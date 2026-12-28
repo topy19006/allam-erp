@@ -160,6 +160,14 @@ public sealed class DatabaseUpgradeService
         try
         {
             await _db.Database.MigrateAsync(cancellationToken);
+
+            // نفس تصحيح الأسماء القديمة اللي بيمشي على SQLite، عشان العميل اللي على SQL Server
+            // ما يفضلش شايف «سبلميشن» في شاشته.
+            var renamed = await _db.Database.ExecuteSqlRawAsync(
+                "UPDATE Warehouses SET NameAr = {0} WHERE NameAr = {1}",
+                "مخزن السبليميشن", "مخزن السبلميشن");
+            if (renamed > 0)
+                pending.Add($"تصحيح اسم المخزن: «مخزن السبلميشن» ← «مخزن السبليميشن» ({renamed})");
         }
         catch (Exception ex)
         {
