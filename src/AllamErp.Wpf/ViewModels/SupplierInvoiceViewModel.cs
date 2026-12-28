@@ -41,8 +41,8 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
     [ObservableProperty] private BillOption? selectedOrder;
     [ObservableProperty] private string billNumber = string.Empty;
     [ObservableProperty] private string billValue = "0";
-    [ObservableProperty] private string billDate = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-    [ObservableProperty] private string dueDate = DateTime.Today.AddDays(30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] private string billDate = DateTime.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+    [ObservableProperty] private string dueDate = DateTime.Today.AddDays(30).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     [ObservableProperty] private string receivedValue = "0";
     [ObservableProperty] private string varianceLabel = "0";
     [ObservableProperty] private string openBillsLabel = "0";
