@@ -43,7 +43,7 @@ public partial class ShellWindow : Window
         Closing += (_, _) => AllamErp.Wpf.Services.WindowBounds.Save(this);
     }
 
-    private double _lastSidebarWidth = 240;
+    private double _lastSidebarWidth = 248;
 
     /// <summary>لوحة أوامر Ctrl+K — نفس مسار التنقل اللي القائمة الفرعية بتستخدمه.</summary>
     private void OpenCommandPalette()
