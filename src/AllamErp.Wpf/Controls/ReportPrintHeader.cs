@@ -52,6 +52,12 @@ public sealed class ReportPrintHeader : Border
         panel.Children.Add(_title);
         panel.Children.Add(_meta);
         Child = panel;
+        // رأس الطباعة للورق بس: «تاريخ الطباعة» معلومة مش صحيحة في اللحظة اللي المستخدم شايفها
+        // على الشاشة. مسار الطباعة (QuestPDF + PrintVisual على Visual مبني لوحده) بيبني رأس
+        // الورق بنفسه، فالإخفاء هنا مش بيأثر على أي مطبوع. أي شاشة عايزة تعرضه تقدر
+        // تظهره بتحديد Visibility صريح.
+        Visibility = Visibility.Collapsed;
+
 
         Refresh();
     }
