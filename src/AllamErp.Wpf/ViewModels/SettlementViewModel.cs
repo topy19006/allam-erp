@@ -86,7 +86,7 @@ public sealed partial class SettlementViewModel : ObservableObject
         if (employee is null) return;
 
         EmployeeLabel = employee.FullName;
-        HireLabel = employee.HireDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        HireLabel = employee.HireDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         var baseSalary = employee.BaseSalaryOrRate;
         BaseSalaryLabel = Money(baseSalary);
 
