@@ -120,7 +120,7 @@
                             <TextBlock Text="اختار السجل من الجدول، وبعدها اطبع الورق PDF بالقوالب المعتمدة"
                                        Style="{StaticResource CardDescription}" Margin="0,4,0,0" TextWrapping="Wrap" />
                         </StackPanel>
-                        <Border Grid.Column="1" Style="{StaticResource PillSuccess}" VerticalAlignment="Center">
+                        <Border Grid.Column="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="سجلات" Style="{StaticResource ChipText}" />
                                 <TextBlock Text="{Binding Records.Count}" Style="{StaticResource ChipText}"
