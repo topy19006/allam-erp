@@ -130,8 +130,7 @@ public static class PdfDocuments
     {
         container.Page(page =>
         {
-            page.Size(PageSizes.A4);
-            page.Margin(24);
+            PageSetup.ApplyA4(page, 24);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
             // مستند عربي: ترتيب الأعمدة من اليمين — «#» يمين، وبعده البيان، والفلوس ناحية الشمال.
             page.Content().ContentFromRightToLeft().Column(column =>
@@ -288,8 +287,7 @@ public static class PdfDocuments
     {
         container.Page(page =>
         {
-            page.Size(PageSizes.A4);
-            page.Margin(20);
+            PageSetup.ApplyA4(page, 20);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
             page.Content().ContentFromRightToLeft().Column(column =>
             {
@@ -380,8 +378,7 @@ public static class PdfDocuments
     {
         container.Page(page =>
         {
-            page.Size(PageSizes.A4);
-            page.Margin(24);
+            PageSetup.ApplyA4(page, 24);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
             page.Content().ContentFromRightToLeft().Column(column =>
             {
