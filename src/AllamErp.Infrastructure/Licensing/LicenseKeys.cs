@@ -56,8 +56,18 @@ Il5AuAe+ym58zryiKpo5CzY29UqLdSaJxIMJfVKk7zOwzHhC9tVAbV+QAQ==
     /// المفتاح العام الفعّال: متغير البيئة ALLAM_LICENSE_PUBLIC_KEY، ثم ملف license-public-key.pem
     /// جنب التطبيق أو في فولدر لوحة الترخيص اللي جنبه، وأخيرًا المفتاح المدمج.
     /// </summary>
+    /// <summary>
+    /// وضع المطوّر: بيتفعّل بعلم صريح (ALLAM_LICENSE_DEV=1) بس. من غيره التطبيق بيتصدّق
+    /// المفتاح المدمج ومفتاح السيرفر فقط — أي مفتاح بيتحط جنب التطبيق أو في متغير بيئة
+    /// مايصحّحش ترخيص، وإلا أي عميل يولّد زوج مفاتيح بنفسه ويوقّع لنفسه للأبد.
+    /// </summary>
+    public static bool DevKeyOverrideEnabled =>
+        string.Equals(Environment.GetEnvironmentVariable("ALLAM_LICENSE_DEV"), "1", StringComparison.Ordinal);
+
     public static string ResolvePublicKeyPem(string? baseDirectory = null)
     {
+        if (!DevKeyOverrideEnabled) return PublicKeyPem;
+
         var fromEnv = Environment.GetEnvironmentVariable("ALLAM_LICENSE_PUBLIC_KEY");
         if (!string.IsNullOrWhiteSpace(fromEnv))
         {
@@ -95,6 +105,11 @@ Il5AuAe+ym58zryiKpo5CzY29UqLdSaJxIMJfVKk7zOwzHhC9tVAbV+QAQ==
     public static void EnsureKeyPair()
     {
         var privatePath = PrivateKeyPath();
+        if (!File.Exists(privatePath) && !DevKeyOverrideEnabled)
+            throw new InvalidOperationException(
+                "مفتاح الترخيص الرسمي مش موجود في فولدر اللوحة. حط license-private-key.pem الرسمي — " +
+                "توليد زوج مفاتيح جديد في الإنتاج مش هيتصدّق في نسخ العملاء.");
+
         if (File.Exists(privatePath))
         {
             if (!File.Exists(PublicKeyPath()))
