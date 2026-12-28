@@ -57,28 +57,28 @@
         </Border>
 
         <UniformGrid Columns="3" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Padding="14" Margin="0,0,13,0">
+            <Border Style="{StaticResource MotionCard}" Padding="20,16" Margin="0,0,16,0">
                 <StackPanel>
-                    <TextBlock Text="{Binding KpiTotalHint}" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding KpiTotalLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,4,0,0" />
-                    <TextBlock Text="ج.م" Style="{StaticResource Caption}" />
+                    <TextBlock Text="{Binding KpiTotalHint}" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding KpiTotalLabel}" Style="{StaticResource KpiNumber}"
+                               Margin="0,8,0,0" />
+                    <TextBlock Text="ج.م" Style="{StaticResource KpiLabel}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14" Margin="0,0,13,0">
+            <Border Style="{StaticResource MotionCard}" Padding="20,16" Margin="0,0,16,0">
                 <StackPanel>
-                    <TextBlock Text="آخر دفعة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding KpiLastPaymentLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,4,0,0" />
-                    <TextBlock Text="{Binding KpiLastPaymentHint}" Style="{StaticResource Caption}" />
+                    <TextBlock Text="آخر دفعة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding KpiLastPaymentLabel}" Style="{StaticResource KpiNumber}"
+                               Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding KpiLastPaymentHint}" Style="{StaticResource KpiLabel}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14">
+            <Border Style="{StaticResource MotionCard}" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="متوسط أيام التأخير" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding KpiDelayLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,4,0,0" />
-                    <TextBlock Text="{Binding KpiDelayHint}" Style="{StaticResource Caption}" />
+                    <TextBlock Text="متوسط أيام التأخير" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding KpiDelayLabel}" Style="{StaticResource KpiNumber}"
+                               Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding KpiDelayHint}" Style="{StaticResource KpiLabel}" />
                 </StackPanel>
             </Border>
         </UniformGrid>

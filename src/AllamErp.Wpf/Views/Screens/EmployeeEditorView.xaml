@@ -7,21 +7,23 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- ١) الهيدر -->
-        <Grid Grid.Row="0" Margin="0,0,0,12">
+        <!-- ١) الهيدر: عنوان الصفحة + سطر الوصف تحته، والأدوات على الطرف المقابل -->
+        <Grid Grid.Row="0" Margin="0,0,0,16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" >
+            <StackPanel Grid.Column="0">
                 <TextBlock Text="موظف جديد / تعديل" Style="{StaticResource PageTitle}" />
-                <TextBlock Text="الكود والاسم ونوع الأجر — والباقي بيتظبط من ملف الموظف" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                <TextBlock Text="الكود والاسم ونوع الأجر — والباقي بيتظبط من ملف الموظف"
+                           Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <Button Content="موظف جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <Button Content="موظف جديد" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding NewCommand}" AutomationProperties.Name="موظف جديد" />
                 <Button Content="تحديث القائمة" Style="{StaticResource SecondaryButton}"
                         Command="{Binding ReloadCommand}" AutomationProperties.Name="تحديث قائمة الموظفين" />
@@ -40,117 +42,116 @@
             </TextBlock.Style>
         </TextBlock>
 
-        <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="14" />
-                <ColumnDefinition Width="380" />
-            </Grid.ColumnDefinitions>
+        <!-- ٢) كارت البيانات: رأس فيه العنوان والأفعال، وجسم بأربع أعمدة حقول -->
+        <Border Grid.Row="2" Style="{StaticResource MotionCard}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-            <!-- ٢) فورم الموظف -->
-            <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="16" VerticalAlignment="Top">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="{Binding FormTitle}" Style="{StaticResource CardTitle}"
-                               Margin="0,0,0,12" />
-                    <Button DockPanel.Dock="Bottom" Content="حفظ الموظف" Style="{StaticResource PrimaryButton}"
-                            HorizontalAlignment="Left" Margin="0,12,0,0" Command="{Binding SaveCommand}"
-                            AutomationProperties.Name="حفظ الموظف" />
-                    <Button DockPanel.Dock="Bottom" Content="إيقاف / إرجاع للعمل" Style="{StaticResource GhostButton}"
-                            HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding ToggleStatusCommand}"
-                            AutomationProperties.Name="إيقاف أو إرجاع الموظف للعمل" />
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <WrapPanel>
-                            <ui:FormField Label="كود الموظف" Width="150" Margin="0,0,10,10" IsRequired="True"
-                                          Hint="كود فريد لكل موظف">
-                                <TextBox Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" />
-                            </ui:FormField>
-                            <ui:FormField Label="الاسم الكامل" Width="260" Margin="0,0,10,10" IsRequired="True">
-                                <TextBox Text="{Binding FullName, UpdateSourceTrigger=PropertyChanged}" />
-                            </ui:FormField>
-                            <ui:FormField Label="القسم" Width="180" Margin="0,0,10,10">
-                                <ComboBox IsEditable="True" ItemsSource="{Binding Departments}"
-                                          Text="{Binding Department, UpdateSourceTrigger=PropertyChanged}" />
-                            </ui:FormField>
-                            <ui:FormField Label="المسمى الوظيفي" Width="180" Margin="0,0,10,10"
-                                          Hint="زي ما يطلع في قسيمة الراتب">
-                                <TextBox Text="{Binding JobTitle, UpdateSourceTrigger=PropertyChanged}" />
-                            </ui:FormField>
-                            <ui:FormField Label="نوع الأجر" Width="150" Margin="0,0,10,10" IsRequired="True">
-                                <ComboBox ItemsSource="{Binding PayTypes}" DisplayMemberPath="Title"
-                                          SelectedValuePath="Value" SelectedValue="{Binding PayType}" />
-                            </ui:FormField>
-                            <ui:FormField Label="الراتب / سعر القطعة" Width="170" Margin="0,0,10,10" IsRequired="True"
-                                          Hint="مش بالسالب">
-                                <TextBox Text="{Binding SalaryText, UpdateSourceTrigger=PropertyChanged}"
-                                         ui:Input.NumericOnly="True" />
-                            </ui:FormField>
-                            <ui:FormField Label="بدل ثابت" Width="140" Margin="0,0,10,10">
-                                <TextBox Text="{Binding AllowanceText, UpdateSourceTrigger=PropertyChanged}"
-                                         ui:Input.NumericOnly="True" />
-                            </ui:FormField>
-                            <ui:FormField Label="تاريخ التعيين" Width="170" Margin="0,0,10,10" IsRequired="True"
-                                          Hint="مش تاريخ مستقبلي">
-                                <DatePicker SelectedDate="{Binding HireDate}" />
-                            </ui:FormField>
-                            <ui:FormField Label="كارت البصمة" Width="160" Margin="0,0,10,10"
-                                          Hint="كارت واحد لكل موظف">
-                                <TextBox Text="{Binding BadgeCode, UpdateSourceTrigger=PropertyChanged}" />
-                            </ui:FormField>
-                            <ui:FormField Label="التليفون" Width="160" Margin="0,0,10,10">
-                                <TextBox Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}"
-                                         ui:Input.NumericOnly="True" />
-                            </ui:FormField>
-                        </WrapPanel>
-                    </ScrollViewer>
-                </DockPanel>
-            </Border>
+                <Grid Grid.Row="0" Margin="20,16,20,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="{Binding FormTitle}" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="الحقول المعلّمة بـ* مطلوبة" Style="{StaticResource CardDescription}"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="إيقاف / إرجاع للعمل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                                Command="{Binding ToggleStatusCommand}"
+                                AutomationProperties.Name="إيقاف أو إرجاع الموظف للعمل" />
+                        <Button Content="حفظ الموظف" Style="{StaticResource PrimaryButton}"
+                                Command="{Binding SaveCommand}" AutomationProperties.Name="حفظ الموظف" />
+                    </StackPanel>
+                </Grid>
 
-            <!-- ٣) بلوك جدول الموظفين -->
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0" VerticalAlignment="Top">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="20,16,20,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="الموظفون" Style="{StaticResource SectionTitle}"
-                                   VerticalAlignment="Center" />
-                        <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
-                                Background="{DynamicResource PrimarySoftBrush}">
-                            <TextBlock Text="{Binding CountLabel}" FontSize="{StaticResource FontXs}"
-                                       FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}"
-                                       FlowDirection="LeftToRight" />
-                        </Border>
-                    </Grid>
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Employees}" SelectedItem="{Binding SelectedEmployee}"
-                              Margin="8,0,8,0" MaxHeight="520" VerticalScrollBarVisibility="Auto"
-                              AutomationProperties.Name="جدول الموظفين">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="0.8*" />
-                            <DataGridTextColumn Header="الاسم" Binding="{Binding FullName}" Width="*" />
-                            <DataGridTextColumn Header="القسم" Binding="{Binding Department}" Width="0.9*" />
-                            <DataGridTextColumn Header="الأجر" Binding="{Binding PayTypeTitle}" Width="0.8*" />
-                            <DataGridTextColumn Header="الحالة"
-                                                Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}"
-                                                Width="1*" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,10"
-                            BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="الموظفون" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding CountLabel}" Margin="8,0,0,0" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
+                <UniformGrid Grid.Row="1" Columns="4" Margin="20,0,20,20">
+                    <ui:FormField Label="كود الموظف" Margin="0,0,16,14" IsRequired="True" Hint="كود فريد لكل موظف">
+                        <TextBox Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" />
+                    </ui:FormField>
+                    <ui:FormField Label="الاسم الكامل" Margin="0,0,16,14" IsRequired="True">
+                        <TextBox Text="{Binding FullName, UpdateSourceTrigger=PropertyChanged}" />
+                    </ui:FormField>
+                    <ui:FormField Label="القسم" Margin="0,0,16,14">
+                        <ComboBox IsEditable="True" ItemsSource="{Binding Departments}"
+                                  Text="{Binding Department, UpdateSourceTrigger=PropertyChanged}" />
+                    </ui:FormField>
+                    <ui:FormField Label="المسمى الوظيفي" Margin="0,0,0,14" Hint="زي ما يطلع في قسيمة الراتب">
+                        <TextBox Text="{Binding JobTitle, UpdateSourceTrigger=PropertyChanged}" />
+                    </ui:FormField>
+                    <ui:FormField Label="نوع الأجر" Margin="0,0,16,14" IsRequired="True">
+                        <ComboBox ItemsSource="{Binding PayTypes}" DisplayMemberPath="Title"
+                                  SelectedValuePath="Value" SelectedValue="{Binding PayType}" />
+                    </ui:FormField>
+                    <ui:FormField Label="الراتب / سعر القطعة" Margin="0,0,16,14" IsRequired="True" Hint="مش بالسالب">
+                        <TextBox Text="{Binding SalaryText, UpdateSourceTrigger=PropertyChanged}"
+                                 ui:Input.NumericOnly="True" />
+                    </ui:FormField>
+                    <ui:FormField Label="بدل ثابت" Margin="0,0,16,14">
+                        <TextBox Text="{Binding AllowanceText, UpdateSourceTrigger=PropertyChanged}"
+                                 ui:Input.NumericOnly="True" />
+                    </ui:FormField>
+                    <ui:FormField Label="تاريخ التعيين" Margin="0,0,0,14" IsRequired="True" Hint="مش تاريخ مستقبلي">
+                        <DatePicker SelectedDate="{Binding HireDate}" />
+                    </ui:FormField>
+                    <ui:FormField Label="كارت البصمة" Margin="0,0,16,0" Hint="كارت واحد لكل موظف">
+                        <TextBox Text="{Binding BadgeCode, UpdateSourceTrigger=PropertyChanged}" />
+                    </ui:FormField>
+                    <ui:FormField Label="التليفون" Margin="0,0,16,0">
+                        <TextBox Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}"
+                                 ui:Input.NumericOnly="True" />
+                    </ui:FormField>
+                </UniformGrid>
+            </Grid>
+        </Border>
+
+        <!-- ٣) كارت الموظفين: جدول بيملأ باقي الشاشة -->
+        <Border Grid.Row="3" Style="{StaticResource MotionCard}" Padding="0" Margin="0,16,0,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="20,16,20,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="الموظفون" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="اختار موظف تحمّل بياناته في الفورم فوق" Style="{StaticResource CardDescription}"
+                                   Margin="0,4,0,0" />
+                    </StackPanel>
+                    <Border Grid.Column="1" Style="{StaticResource PillInfo}" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding CountLabel}" Style="{StaticResource ChipText}" />
                     </Border>
                 </Grid>
-            </Border>
-        </Grid>
+                <DataGrid Grid.Row="1" ItemsSource="{Binding Employees}" SelectedItem="{Binding SelectedEmployee}"
+                          Margin="8,0,8,0" VerticalScrollBarVisibility="Auto"
+                          AutomationProperties.Name="جدول الموظفين">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="0.8*" />
+                        <DataGridTextColumn Header="الاسم" Binding="{Binding FullName}" Width="*" />
+                        <DataGridTextColumn Header="القسم" Binding="{Binding Department}" Width="0.9*" />
+                        <DataGridTextColumn Header="الأجر" Binding="{Binding PayTypeTitle}" Width="0.8*" />
+                        <DataGridTextColumn Header="الحالة"
+                                            Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}"
+                                            Width="1*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,10"
+                        BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="عدد الموظفين" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding CountLabel}" Style="{StaticResource MoneyText}" Margin="8,0,0,0" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>

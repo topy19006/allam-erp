@@ -63,22 +63,22 @@
                 </Grid.RowDefinitions>
 
                 <UniformGrid Grid.Row="0" Columns="3" Margin="0,0,0,12">
-                    <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+                    <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                         <StackPanel>
-                            <TextBlock Text="صافي المسير" Style="{StaticResource Caption}" />
-                            <TextBlock Text="{Binding TotalNetLabel}" Style="{StaticResource NumberInCard}" />
+                            <TextBlock Text="صافي المسير" Style="{StaticResource KpiLabel}" />
+                            <TextBlock Text="{Binding TotalNetLabel}" Style="{StaticResource KpiNumber}" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+                    <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                         <StackPanel>
-                            <TextBlock Text="ضريبة كسب العمل" Style="{StaticResource Caption}" />
-                            <TextBlock Text="{Binding TotalTaxLabel}" Style="{StaticResource NumberInCard}" />
+                            <TextBlock Text="ضريبة كسب العمل" Style="{StaticResource KpiLabel}" />
+                            <TextBlock Text="{Binding TotalTaxLabel}" Style="{StaticResource KpiNumber}" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource MotionCard}" Padding="16,12">
+                    <Border Style="{StaticResource MotionCard}" Padding="20,16">
                         <StackPanel>
-                            <TextBlock Text="التأمينات (الكل)" Style="{StaticResource Caption}" />
-                            <TextBlock Text="{Binding TotalInsuranceLabel}" Style="{StaticResource NumberInCard}" />
+                            <TextBlock Text="التأمينات (الكل)" Style="{StaticResource KpiLabel}" />
+                            <TextBlock Text="{Binding TotalInsuranceLabel}" Style="{StaticResource KpiNumber}" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>

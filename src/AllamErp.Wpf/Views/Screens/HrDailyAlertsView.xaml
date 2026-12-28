@@ -24,25 +24,25 @@
 
         <!-- ٢) الكروت: ٣ أرقام الصباح -->
         <UniformGrid Columns="3" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="غايب النهاردة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding AbsentCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,4,0,0" Foreground="{DynamicResource DangerBrush}" />
+                    <TextBlock Text="غايب النهاردة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding AbsentCountLabel}" Style="{StaticResource KpiNumber}"
+                               Margin="0,8,0,0" Foreground="{DynamicResource DangerBrush}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="متأخر" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding LateCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,4,0,0" Foreground="{DynamicResource WarningBrush}" />
+                    <TextBlock Text="متأخر" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding LateCountLabel}" Style="{StaticResource KpiNumber}"
+                               Margin="0,8,0,0" Foreground="{DynamicResource WarningBrush}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="16,12">
+            <Border Style="{StaticResource MotionCard}" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="عهدة متأخرة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding CustodyCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,4,0,0" />
+                    <TextBlock Text="عهدة متأخرة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding CustodyCountLabel}" Style="{StaticResource KpiNumber}"
+                               Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>

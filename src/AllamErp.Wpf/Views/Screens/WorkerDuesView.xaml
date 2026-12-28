@@ -61,31 +61,31 @@
 
         <!-- ٣) الكروت: ٤ كحد أقصى -->
         <UniformGrid Columns="4" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="إجمالي المستحق" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,4,0,0" />
+                    <TextBlock Text="إجمالي المستحق" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalLabel}" Style="{StaticResource KpiNumber}"
+                               Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="القطع السليمة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding QtyLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,4,0,0" />
+                    <TextBlock Text="القطع السليمة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding QtyLabel}" Style="{StaticResource KpiNumber}"
+                               Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="أيام العمل" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding DaysLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,4,0,0" />
+                    <TextBlock Text="أيام العمل" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding DaysLabel}" Style="{StaticResource KpiNumber}"
+                               Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="16,12">
+            <Border Style="{StaticResource MotionCard}" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="مستحق / مصروف" Style="{StaticResource Caption}" />
-                    <TextBlock Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,4,0,0">
+                    <TextBlock Text="مستحق / مصروف" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Style="{StaticResource KpiNumber}" Margin="0,8,0,0">
                         <Run Text="{Binding UnpaidLabel, Mode=OneWay}" Foreground="{DynamicResource DangerBrush}" />
                         <Run Text=" / " />
                         <Run Text="{Binding PaidLabel, Mode=OneWay}" Foreground="{DynamicResource PrimaryBrush}" />

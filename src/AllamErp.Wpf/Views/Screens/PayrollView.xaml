@@ -90,33 +90,33 @@
 
         <!-- ٣) الكروت: ٤ كحد أقصى -->
         <UniformGrid Columns="4" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="إجمالي الأساسي" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalBaseLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,4,0,0" />
+                    <TextBlock Text="إجمالي الأساسي" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalBaseLabel}" Style="{StaticResource KpiNumber}"
+                               Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="إجمالي الإضافي" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalExtraLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,4,0,0" />
+                    <TextBlock Text="إجمالي الإضافي" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalExtraLabel}" Style="{StaticResource KpiNumber}"
+                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="إجمالي الخصم" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalDeductionLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
+                    <TextBlock Text="إجمالي الخصم" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalDeductionLabel}" Style="{StaticResource KpiNumber}"
+                               Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="16,12">
+            <Border Style="{StaticResource MotionCard}" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="الصافي" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalNet}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,4,0,0" />
-                    <TextBlock Text="{Binding EmployeesLabel}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                    <TextBlock Text="الصافي" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalNet}" Style="{StaticResource KpiNumber}"
+                               Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding EmployeesLabel}" Style="{StaticResource KpiLabel}" Margin="0,2,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>

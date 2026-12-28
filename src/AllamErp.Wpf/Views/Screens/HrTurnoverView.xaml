@@ -23,23 +23,23 @@
             <controls:ReportPrintHeader CompanyName="علام للطباعة" ReportTitle="دوران العمالة" />
 
             <UniformGrid Columns="3">
-                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                     <StackPanel>
-                        <TextBlock Text="نسبة الدوران" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TurnoverLabel}" Style="{StaticResource NumberInCard}"
+                        <TextBlock Text="نسبة الدوران" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding TurnoverLabel}" Style="{StaticResource KpiNumber}"
                                    Foreground="{DynamicResource DangerBrush}" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                     <StackPanel>
-                        <TextBlock Text="متوسط مدة البقاء (سنة)" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TenureLabel}" Style="{StaticResource NumberInCard}" />
+                        <TextBlock Text="متوسط مدة البقاء (سنة)" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding TenureLabel}" Style="{StaticResource KpiNumber}" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MotionCard}" Padding="16,12">
+                <Border Style="{StaticResource MotionCard}" Padding="20,16">
                     <StackPanel>
-                        <TextBlock Text="عدد العمال آخر السنة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding HeadcountLabel}" Style="{StaticResource NumberInCard}" />
+                        <TextBlock Text="عدد العمال آخر السنة" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding HeadcountLabel}" Style="{StaticResource KpiNumber}" />
                     </StackPanel>
                 </Border>
             </UniformGrid>

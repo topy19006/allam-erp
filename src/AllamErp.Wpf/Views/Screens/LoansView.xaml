@@ -68,25 +68,25 @@
         </Border>
 
         <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="قروض شغّالة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding ActiveCountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,4,0,0" />
+                    <TextBlock Text="قروض شغّالة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding ActiveCountLabel}" Style="{StaticResource KpiNumber}"
+                               Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="إجمالي القروض" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalActiveLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,4,0,0" />
+                    <TextBlock Text="إجمالي القروض" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalActiveLabel}" Style="{StaticResource KpiNumber}"
+                               Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="16,12">
+            <Border Style="{StaticResource MotionCard}" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="المتبقي" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalRemainingLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
+                    <TextBlock Text="المتبقي" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalRemainingLabel}" Style="{StaticResource KpiNumber}"
+                               Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>
