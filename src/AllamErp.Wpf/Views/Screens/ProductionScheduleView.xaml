@@ -164,7 +164,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <StackPanel Grid.Row="0" Margin="20,16,20,10">
+                <StackPanel Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                     <TextBlock Text="الأوامر المتأخرة" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="تسليمها عدّى والمراحل لسه مفتوحة — مرتبة بالأقدم"
                                Style="{StaticResource Caption}" Margin="0,3,0,0" />
@@ -225,7 +225,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <StackPanel Grid.Row="0" Margin="20,16,20,10">
+                <StackPanel Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                     <TextBlock Text="خطة الأسبوع" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="المطلوب يوميًا لكل أمر عشان التسليم يدرك"
                                Style="{StaticResource Caption}" Margin="0,3,0,0" />

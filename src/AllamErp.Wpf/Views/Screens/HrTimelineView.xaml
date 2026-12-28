@@ -78,7 +78,7 @@
             <Border Grid.Column="2" Style="{StaticResource MotionCard}" Padding="16,12" VerticalAlignment="Top">
                 <StackPanel>
                     <TextBlock Text="عدد الأحداث" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding CountLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
+                    <TextBlock Text="{Binding CountLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Margin="0,4,0,0" />
                     <TextBlock Text="التايم لاين بيقرأ من العقود والرواتب والجزاءات والإجازات والتقييمات والسلف — أي حدث جديد بيظهر لوحده."
                                Style="{StaticResource Caption}" Margin="0,10,0,0" TextWrapping="Wrap" />

@@ -58,7 +58,7 @@
                             <TextBlock Text="قنوات" Style="{StaticResource KpiLabel}" />
                             <TextBlock Text="{Binding Channels.Count}" Style="{StaticResource KpiNumber}"
                                        Margin="{StaticResource GapTight}" />
-                            <TextBlock Text="واتساب · إيميل · SMS · API" Style="{StaticResource Caption}" />
+                            <TextBlock Text="واتساب · إيميل · SMS · API" Style="{StaticResource CardDescription}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
@@ -66,7 +66,7 @@
                             <TextBlock Text="مفاتيح API" Style="{StaticResource KpiLabel}" />
                             <TextBlock Text="{Binding Keys.Count}" Style="{StaticResource KpiNumber}"
                                        Margin="{StaticResource GapTight}" />
-                            <TextBlock Text="مفتاح نشط على الواجهة" Style="{StaticResource Caption}" />
+                            <TextBlock Text="مفتاح نشط على الواجهة" Style="{StaticResource CardDescription}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
@@ -74,7 +74,7 @@
                             <TextBlock Text="رسائل خارجة" Style="{StaticResource KpiLabel}" />
                             <TextBlock Text="{Binding Messages.Count}" Style="{StaticResource KpiNumber}"
                                        Margin="{StaticResource GapTight}" />
-                            <TextBlock Text="في السجل بنتيجتها" Style="{StaticResource Caption}" />
+                            <TextBlock Text="في السجل بنتيجتها" Style="{StaticResource CardDescription}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource KpiCard}">
@@ -82,7 +82,7 @@
                             <TextBlock Text="تنبيهات" Style="{StaticResource KpiLabel}" />
                             <TextBlock Text="{Binding Notifications.Count}" Style="{StaticResource KpiNumber}"
                                        Margin="{StaticResource GapTight}" />
-                            <TextBlock Text="لكل واحد قناة ومستلم" Style="{StaticResource Caption}" />
+                            <TextBlock Text="لكل واحد قناة ومستلم" Style="{StaticResource CardDescription}" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
@@ -101,13 +101,13 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="حالة القنوات" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="حالة القنوات" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="واتساب أعمال · الإيميل · SMS · الواجهة المحلية"
                                            Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                             </StackPanel>
                             <Border Grid.Column="1" Style="{StaticResource PillInfo}">
                                 <TextBlock Text="{Binding Channels.Count, StringFormat=قنوات: {0}}"
-                                           Style="{StaticResource PillText}" FlowDirection="LeftToRight" />
+                                           Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                             </Border>
                         </Grid>
                         <ItemsControl Grid.Row="1" ItemsSource="{Binding Channels}" Margin="8,0,8,8">
@@ -121,7 +121,7 @@
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Grid.Column="0" Text="{Binding Title}" Style="{StaticResource TableCellStrong}" />
-                                            <TextBlock Grid.Column="1" Text="{Binding Status}" Style="{StaticResource Caption}"
+                                            <TextBlock Grid.Column="1" Text="{Binding Status}" Style="{StaticResource CardDescription}"
                                                        VerticalAlignment="Center" TextWrapping="Wrap" />
                                         </Grid>
                                     </Border>
@@ -132,7 +132,7 @@
                                 BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,1,0,0"
                                 CornerRadius="{StaticResource CardFooterRadius}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="عدد القنوات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="عدد القنوات" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding Channels.Count}" Style="{StaticResource Meta}" Margin="8,0,0,0" />
                             </StackPanel>
                         </Border>
@@ -149,7 +149,7 @@
                     <Border Grid.Column="0" Style="{StaticResource Card}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="واتساب أعمال" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                                <TextBlock Text="واتساب أعمال" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
                                 <CheckBox Content="مفعّل" IsChecked="{Binding WhatsAppEnabled}" Margin="{StaticResource GapInline}"
                                           VerticalAlignment="Center" />
                             </StackPanel>
@@ -170,7 +170,7 @@
                     <Border Grid.Column="1" Style="{StaticResource Card}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="الإيميل (SMTP)" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                                <TextBlock Text="الإيميل (SMTP)" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
                                 <CheckBox Content="مفعّل" IsChecked="{Binding EmailEnabled}" Margin="{StaticResource GapInline}"
                                           VerticalAlignment="Center" />
                             </StackPanel>
@@ -212,7 +212,7 @@
                     <Border Grid.Column="0" Style="{StaticResource Card}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="رسائل SMS" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                                <TextBlock Text="رسائل SMS" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
                                 <CheckBox Content="مفعّل" IsChecked="{Binding SmsEnabled}" Margin="{StaticResource GapInline}"
                                           VerticalAlignment="Center" />
                             </StackPanel>
@@ -230,7 +230,7 @@
                     <Border Grid.Column="1" Style="{StaticResource Card}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="الواجهة البرمجية المحلية" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                                <TextBlock Text="الواجهة البرمجية المحلية" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
                                 <CheckBox Content="مفعّل على 127.0.0.1" IsChecked="{Binding ApiEnabled}"
                                           Margin="{StaticResource GapInline}" VerticalAlignment="Center" />
                             </StackPanel>
@@ -264,13 +264,13 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="سجل الرسائل" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="سجل الرسائل" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="كل رسالة خارجة ونتيجتها" Style="{StaticResource CardDescription}"
                                            Margin="{StaticResource GapLabel}" />
                             </StackPanel>
                             <Border Grid.Column="1" Style="{StaticResource PillNeutral}">
                                 <TextBlock Text="{Binding Messages.Count, StringFormat=رسائل: {0}}"
-                                           Style="{StaticResource PillText}" Foreground="{DynamicResource SecondaryInkBrush}"
+                                           Style="{StaticResource ChipText}" Foreground="{DynamicResource SecondaryInkBrush}"
                                            FlowDirection="LeftToRight" />
                             </Border>
                         </Grid>
@@ -290,7 +290,7 @@
                                 BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,1,0,0"
                                 CornerRadius="{StaticResource CardFooterRadius}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="عدد الرسائل" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="عدد الرسائل" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding Messages.Count}" Style="{StaticResource Meta}" Margin="8,0,0,0" />
                             </StackPanel>
                         </Border>
@@ -312,13 +312,13 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="مفاتيح API" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="مفاتيح API" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="المفتاح بيتعرض مرة واحدة — اللي بيتخزن هو الهاش بس."
                                            Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                             </StackPanel>
                             <Border Grid.Column="1" Style="{StaticResource PillNeutral}">
                                 <TextBlock Text="{Binding Keys.Count, StringFormat=مفاتيح: {0}}"
-                                           Style="{StaticResource PillText}" Foreground="{DynamicResource SecondaryInkBrush}"
+                                           Style="{StaticResource ChipText}" Foreground="{DynamicResource SecondaryInkBrush}"
                                            FlowDirection="LeftToRight" />
                             </Border>
                         </Grid>
@@ -348,7 +348,7 @@
                                 BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,1,0,0"
                                 CornerRadius="{StaticResource CardFooterRadius}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="عدد المفاتيح" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="عدد المفاتيح" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding Keys.Count}" Style="{StaticResource Meta}" Margin="8,0,0,0" />
                             </StackPanel>
                         </Border>
@@ -358,7 +358,7 @@
                 <!-- ٧) التنبيهات -->
                 <Border Style="{StaticResource Card}" Margin="{StaticResource StackGap}">
                     <StackPanel>
-                        <TextBlock Text="التنبيهات" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="التنبيهات" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="لكل تنبيه قناة ومستلم — والتفعيل بمفتاحه"
                                    Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
                         <ItemsControl ItemsSource="{Binding Notifications}">
@@ -408,7 +408,7 @@
                 <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource SmallRadius}"
                         Padding="{StaticResource StripPadding}"
                         Visibility="{Binding StatusMessage, Converter={StaticResource EmptyToCollapsed}}">
-                    <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource CardDescription}" TextWrapping="Wrap" />
                 </Border>
             </StackPanel>
         </ScrollViewer>

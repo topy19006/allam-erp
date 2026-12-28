@@ -54,7 +54,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -71,7 +71,7 @@
                         </Border>
                     </Grid>
 
-                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                         <StackPanel>
                             <Grid Margin="0,0,0,8">
                                 <Grid.ColumnDefinitions>
@@ -206,7 +206,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -222,7 +222,7 @@
                                        Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                         </Border>
                     </Grid>
-                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                         <DataGrid ItemsSource="{Binding Rows}" MaxHeight="430" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="مخازن القسم">
                             <DataGrid.Columns>
@@ -245,7 +245,7 @@
                                        Hint="ابدأ بإضافة مخزن مركزي من الفورم، وبعدها مخازن الأقسام."
                                        Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
-                    <Border Grid.Row="2" Margin="{StaticResource CardBodyPadding}" Padding="20,12"
+                    <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
                             CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="عدد المخازن" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
@@ -316,7 +316,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -332,7 +332,7 @@
                                        Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                         </Border>
                     </Grid>
-                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                         <DataGrid ItemsSource="{Binding CustodyRows}" SelectedItem="{Binding SelectedCustody}"
                                   MaxHeight="360" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="جدول أمانة العملاء">
@@ -396,7 +396,7 @@
                                        Hint="سجّل استلام قماش من عميل من فورم الاستلام تحت."
                                        Visibility="{Binding CustodyRows.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
-                    <Border Grid.Row="2" Margin="{StaticResource CardBodyPadding}" Padding="20,12"
+                    <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
                             CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="عدد سطور الأمانة" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
@@ -579,7 +579,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -595,7 +595,7 @@
                                        Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                         </Border>
                     </Grid>
-                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                         <DataGrid ItemsSource="{Binding RecentTransfers}" MaxHeight="280" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="التحويلات الداخلية">
                             <DataGrid.Columns>
@@ -614,7 +614,7 @@
                                        Hint="أول سند تحويل بين قسمين هيتسجل هنا."
                                        Visibility="{Binding RecentTransfers.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
-                    <Border Grid.Row="2" Margin="{StaticResource CardBodyPadding}" Padding="20,12"
+                    <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
                             CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="عدد التحويلات" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />

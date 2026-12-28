@@ -18,7 +18,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Orientation="Horizontal">
-                    <TextBlock Text="كشف حساب عميل" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                    <TextBlock Text="كشف حساب عميل" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
                                VerticalAlignment="Center" />
                 </StackPanel>
@@ -42,27 +42,27 @@
             <UniformGrid Columns="4" Margin="0,0,0,12">
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="مدين الفترة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TotalDebit}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0" />
+                        <TextBlock Text="مدين الفترة" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding TotalDebit}" Style="{StaticResource KpiNumber}" Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="دائن الفترة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TotalCredit}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0" />
+                        <TextBlock Text="دائن الفترة" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding TotalCredit}" Style="{StaticResource KpiNumber}" Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="{Binding BalanceLabel}" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding Balance}" Style="{StaticResource NumberInCard}" FontSize="22"
+                        <TextBlock Text="{Binding BalanceLabel}" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding Balance}" Style="{StaticResource KpiNumber}"
                                    Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="أقدم من ٩٠ يوم" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding AgingOver90}" Style="{StaticResource NumberInCard}" FontSize="22"
+                        <TextBlock Text="أقدم من ٩٠ يوم" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding AgingOver90}" Style="{StaticResource KpiNumber}"
                                    Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
@@ -82,23 +82,23 @@
                     <TextBlock Grid.Column="0" Text="أعمار الديون" Style="{StaticResource Caption}"
                                VerticalAlignment="Center" Margin="0,0,24,0" />
                     <StackPanel Grid.Column="1">
-                        <TextBlock Text="حالي" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding AgingCurrent}" Style="{StaticResource NumberInCard}" FontSize="18"
+                        <TextBlock Text="حالي" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding AgingCurrent}" Style="{StaticResource Meta}"
                                    Foreground="{DynamicResource PrimaryBrush}" Margin="0,3,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="١-٣٠" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding Aging30}" Style="{StaticResource NumberInCard}" FontSize="18"
+                        <TextBlock Text="١-٣٠" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding Aging30}" Style="{StaticResource Meta}"
                                    Foreground="{DynamicResource WarningBrush}" Margin="0,3,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="3">
-                        <TextBlock Text="٣١-٦٠" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding Aging60}" Style="{StaticResource NumberInCard}" FontSize="18"
+                        <TextBlock Text="٣١-٦٠" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding Aging60}" Style="{StaticResource Meta}"
                                    Foreground="{DynamicResource WarningBrush}" Margin="0,3,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="4">
-                        <TextBlock Text="٦١-٩٠" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding Aging90}" Style="{StaticResource NumberInCard}" FontSize="18"
+                        <TextBlock Text="٦١-٩٠" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding Aging90}" Style="{StaticResource Meta}"
                                    Foreground="{DynamicResource DangerBrush}" Margin="0,3,0,0" />
                     </StackPanel>
                 </Grid>
@@ -113,13 +113,13 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid Grid.Row="0" Margin="20,20,20,14">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="{Binding CustomerName}" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="{Binding CustomerName}" Style="{StaticResource CardTitle}" />
                             <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
                                 <TextBlock Text="{Binding CustomerPhone}" Style="{StaticResource Caption}"
                                            FlowDirection="LeftToRight" Margin="0,0,12,0" />
@@ -154,7 +154,7 @@
                                    Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
 
                     <!-- فوتر ثابت -->
-                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,12"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0"
                             AutomationProperties.Name="إجماليات كشف الحساب">
                         <Grid>

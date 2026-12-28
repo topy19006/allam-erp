@@ -61,7 +61,7 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                            <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -74,7 +74,7 @@
                                                Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                                 </Border>
                             </Grid>
-                            <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                            <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                                 <DataGrid ItemsSource="{Binding Idle60}" MaxHeight="300" VerticalScrollBarVisibility="Auto"
                                           AutomationProperties.Name="جدول الأصناف الراكدة ٦٠ يوم">
                                     <DataGrid.Columns>
@@ -97,7 +97,7 @@
                                                Hint="ده معناه إن كل الأصناف اتحركت خلال الفترة المختارة — غيّر عدد الأيام لو عايز تشوف فترة أطول."
                                                Visibility="{Binding Idle60.Count, Converter={StaticResource EmptyCollection}}" />
                             </Grid>
-                            <Border Grid.Row="2" Margin="{StaticResource CardBodyPadding}" Padding="20,12"
+                            <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
                                     CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -125,7 +125,7 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                            <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -138,7 +138,7 @@
                                                Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                                 </Border>
                             </Grid>
-                            <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                            <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                                 <DataGrid ItemsSource="{Binding Idle90}" MaxHeight="240" VerticalScrollBarVisibility="Auto"
                                           AutomationProperties.Name="جدول الأصناف الراكدة ٩٠ يوم">
                                     <DataGrid.Columns>
@@ -161,7 +161,7 @@
                                                Hint="أي صنف مالوش حركة خلال ٩٠ يوم هيظهر هنا بقيمته."
                                                Visibility="{Binding Idle90.Count, Converter={StaticResource EmptyCollection}}" />
                             </Grid>
-                            <Border Grid.Row="2" Margin="{StaticResource CardBodyPadding}" Padding="20,12"
+                            <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
                                     CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -190,7 +190,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                        <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -203,7 +203,7 @@
                                            Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                             </Border>
                         </Grid>
-                        <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                        <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                             <DataGrid ItemsSource="{Binding Fast}" MaxHeight="560" VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="جدول أسرع الأصناف حركة">
                                 <DataGrid.Columns>
@@ -220,7 +220,7 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
-                        <Border Grid.Row="2" Margin="{StaticResource CardBodyPadding}" Padding="20,12"
+                        <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
                                 CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="عدد الأصناف المتحركة" Style="{StaticResource CardDescription}"

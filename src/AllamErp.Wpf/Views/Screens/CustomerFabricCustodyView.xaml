@@ -90,7 +90,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -106,7 +106,7 @@
                                        Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                         </Border>
                     </Grid>
-                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                         <DataGrid ItemsSource="{Binding Statement}" MaxHeight="300" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="كشف حساب أمانة العميل">
                             <DataGrid.Columns>
@@ -129,7 +129,7 @@
                                        Hint="سجّل استلام قماش من العميل أو صرف للتشغيل أو تسليم من الفورم تحت، والحركة هتظهر هنا بالرصيد بعدها."
                                        Visibility="{Binding Statement.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
-                    <Border Grid.Row="2" Margin="{StaticResource CardBodyPadding}" Padding="20,12"
+                    <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
                             CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="عدد الحركات" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
@@ -149,7 +149,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -165,7 +165,7 @@
                                        Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                         </Border>
                     </Grid>
-                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyPadding}">
+                    <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                         <DataGrid ItemsSource="{Binding Vouchers}" MaxHeight="300" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="سندات أمانة العميل">
                             <DataGrid.Columns>
@@ -184,7 +184,7 @@
                                        Hint="كل استلام أو صرف أو تسليم بيتسجل كسند هنا — ابدأ من «سند جديد» تحت."
                                        Visibility="{Binding Vouchers.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
-                    <Border Grid.Row="2" Margin="{StaticResource CardBodyPadding}" Padding="20,12"
+                    <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
                             CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="عدد السندات" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />

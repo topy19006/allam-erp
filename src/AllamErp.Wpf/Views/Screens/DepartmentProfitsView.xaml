@@ -52,7 +52,7 @@
         </Style>
 
         <Style x:Key="KpiNumber" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="21" />
+            <Setter Property="FontSize" Value="{StaticResource FontH2}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
             <Setter Property="HorizontalAlignment" Value="Right" />
@@ -95,7 +95,7 @@
                     Command="{Binding BackCommand}" VerticalAlignment="Center" />
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="14,0,0,0">
-                <TextBlock Text="أرباح الأقسام" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="أرباح الأقسام" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="كل قسم بقى مركز ربح قائم بذاته — الفرق بين الربح المباشر والربح بعد توزيع المشترك"
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding PeriodLabel}" Style="{StaticResource Caption}" Margin="14,0,0,0"
@@ -205,7 +205,7 @@
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
                                         <Border Style="{StaticResource PillBase}" Margin="6,0,0,0"
                                                 Visibility="{Binding IsTotal, Converter={StaticResource InverseBoolToVisibility}}">
-                                            <TextBlock Text="{Binding ModeLabel}" Style="{StaticResource PillText}" />
+                                            <TextBlock Text="{Binding ModeLabel}" Style="{StaticResource ChipText}" />
                                         </Border>
                                     </StackPanel>
                                 </DataTemplate>
@@ -249,7 +249,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource StatusPill}">
-                                        <TextBlock Text="{Binding Status, Converter={StaticResource StatusToArabic}}" Style="{StaticResource PillText}" />
+                                        <TextBlock Text="{Binding Status, Converter={StaticResource StatusToArabic}}" Style="{StaticResource ChipText}" />
                                     </Border>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>

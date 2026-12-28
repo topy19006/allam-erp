@@ -10,7 +10,7 @@
             <!-- ١) الهيدر: العنوان يمين، والسطر التوضيحي جنبه، في سطر واحد -->
             <Grid Margin="{StaticResource StackGap}">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="الشراء مقابل الاستهلاك" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                    <TextBlock Text="الشراء مقابل الاستهلاك" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
                                VerticalAlignment="Center" />
                 </StackPanel>
@@ -33,7 +33,7 @@
                         <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,8,0">
                             <StackPanel>
                                 <TextBlock Text="{Binding Title}" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding Value}" Style="{StaticResource NumberInCard}" FontSize="22"
+                                <TextBlock Text="{Binding Value}" Style="{StaticResource Meta}" FontSize="{StaticResource FontH2}"
                                            Margin="0,5,0,0" />
                                 <TextBlock Text="{Binding Note}" Style="{StaticResource Caption}" Margin="0,4,0,0"
                                            TextWrapping="Wrap" />

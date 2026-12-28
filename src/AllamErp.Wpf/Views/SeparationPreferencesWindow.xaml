@@ -20,7 +20,7 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="تفضيلات فصل التصميمات" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="زوايا الشبكة والورق والعلامات" Style="{StaticResource CardDescription}" Margin="14,0,0,0"
+                <TextBlock Text="زوايا الشبكة والورق والعلامات" Style="{StaticResource Caption}" Margin="14,0,0,0"
                            VerticalAlignment="Center" />
             </StackPanel>
         </Grid>
@@ -38,7 +38,7 @@
                     <StackPanel>
                         <TextBlock Text="زوايا الشبكة (CMYK)" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="زاوية كل لون بالدرجات — الافتراضي ٧٥ / ١٥ / ٠ / ٤٥."
-                                   Style="{StaticResource CardDescription}" Margin="0,3,0,10" TextWrapping="Wrap" />
+                                   Style="{StaticResource Caption}" Margin="0,3,0,10" TextWrapping="Wrap" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -48,33 +48,33 @@
                                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="سماوي" Style="{StaticResource Label}"
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="سماوي" Style="{StaticResource FieldLabel}"
                                        VerticalAlignment="Center" />
                             <TextBox Grid.Row="0" Grid.Column="1" x:Name="CyanAngleBox" Style="{StaticResource AppTextBox}"
                                      Height="30" Margin="0,0,0,8" FlowDirection="LeftToRight" TextAlignment="Right" />
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="أرجواني" Style="{StaticResource Label}"
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="أرجواني" Style="{StaticResource FieldLabel}"
                                        VerticalAlignment="Center" />
                             <TextBox Grid.Row="1" Grid.Column="1" x:Name="MagentaAngleBox" Style="{StaticResource AppTextBox}"
                                      Height="30" Margin="0,0,0,8" FlowDirection="LeftToRight" TextAlignment="Right" />
-                            <TextBlock Grid.Row="2" Grid.Column="0" Text="أصفر" Style="{StaticResource Label}"
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="أصفر" Style="{StaticResource FieldLabel}"
                                        VerticalAlignment="Center" />
                             <TextBox Grid.Row="2" Grid.Column="1" x:Name="YellowAngleBox" Style="{StaticResource AppTextBox}"
                                      Height="30" Margin="0,0,0,8" FlowDirection="LeftToRight" TextAlignment="Right" />
-                            <TextBlock Grid.Row="3" Grid.Column="0" Text="أسود" Style="{StaticResource Label}"
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="أسود" Style="{StaticResource FieldLabel}"
                                        VerticalAlignment="Center" />
                             <TextBox Grid.Row="3" Grid.Column="1" x:Name="BlackAngleBox" Style="{StaticResource AppTextBox}"
                                      Height="30" FlowDirection="LeftToRight" TextAlignment="Right" />
                         </Grid>
 
-                        <TextBlock Text="تردد الشبكة (LPI)" Style="{StaticResource Label}" Margin="0,12,0,0" />
+                        <TextBlock Text="تردد الشبكة (LPI)" Style="{StaticResource FieldLabel}" Margin="0,12,0,0" />
                         <TextBox x:Name="LpiBox" Style="{StaticResource AppTextBox}" Height="30" Margin="0,4,0,0"
                                  FlowDirection="LeftToRight" TextAlignment="Right" />
-                        <TextBlock Text="من ٢٠ لـ١٠٠ — الافتراضي ٤٥" Style="{StaticResource Hint}" Margin="0,4,0,0" />
+                        <TextBlock Text="من ٢٠ لـ١٠٠ — الافتراضي ٤٥" Style="{StaticResource FieldHint}" Margin="0,4,0,0" />
 
-                        <TextBlock Text="دقة الفيلم (DPI)" Style="{StaticResource Label}" Margin="0,10,0,0" />
+                        <TextBlock Text="دقة الفيلم (DPI)" Style="{StaticResource FieldLabel}" Margin="0,10,0,0" />
                         <TextBox x:Name="DpiBox" Style="{StaticResource AppTextBox}" Height="30" Margin="0,4,0,0"
                                  FlowDirection="LeftToRight" TextAlignment="Right" />
-                        <TextBlock Text="الافتراضي ٧٢٠ زي المواصفة" Style="{StaticResource Hint}" Margin="0,4,0,0" />
+                        <TextBlock Text="الافتراضي ٧٢٠ زي المواصفة" Style="{StaticResource FieldHint}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
 
@@ -88,12 +88,12 @@
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="عرض مخصص (مم)" Style="{StaticResource Label}" />
+                                <TextBlock Text="عرض مخصص (مم)" Style="{StaticResource FieldLabel}" />
                                 <TextBox x:Name="CustomWidthBox" Style="{StaticResource AppTextBox}" Height="30"
                                          Margin="0,4,0,0" FlowDirection="LeftToRight" TextAlignment="Right" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="ارتفاع مخصص (مم)" Style="{StaticResource Label}" />
+                                <TextBlock Text="ارتفاع مخصص (مم)" Style="{StaticResource FieldLabel}" />
                                 <TextBox x:Name="CustomHeightBox" Style="{StaticResource AppTextBox}" Height="30"
                                          Margin="0,4,0,0" FlowDirection="LeftToRight" TextAlignment="Right" />
                             </StackPanel>
@@ -106,22 +106,22 @@
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="مقاس العلامة (مم)" Style="{StaticResource Label}" />
+                                <TextBlock Text="مقاس العلامة (مم)" Style="{StaticResource FieldLabel}" />
                                 <TextBox x:Name="MarkerSizeBox" Style="{StaticResource AppTextBox}" Height="30"
                                          Margin="0,4,0,0" FlowDirection="LeftToRight" TextAlignment="Right" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="بعد العلامة (مم)" Style="{StaticResource Label}" />
+                                <TextBlock Text="بعد العلامة (مم)" Style="{StaticResource FieldLabel}" />
                                 <TextBox x:Name="MarkerOffsetBox" Style="{StaticResource AppTextBox}" Height="30"
                                          Margin="0,4,0,0" FlowDirection="LeftToRight" TextAlignment="Right" />
                             </StackPanel>
                         </Grid>
-                        <TextBlock Text="الافتراضي ٦٫٣٥ مم" Style="{StaticResource Hint}" Margin="0,4,0,0" />
+                        <TextBlock Text="الافتراضي ٦٫٣٥ مم" Style="{StaticResource FieldHint}" Margin="0,4,0,0" />
 
                         <CheckBox x:Name="LayerNameCheck" Content="اسم الطبقة على الفيلم" Margin="0,14,0,0" />
 
                         <TextBlock Text="الواجهة والخصوصية" Style="{StaticResource CardTitle}" Margin="0,16,0,0" />
-                        <TextBlock Text="حجم الواجهة" Style="{StaticResource Label}" Margin="0,6,0,0" />
+                        <TextBlock Text="حجم الواجهة" Style="{StaticResource FieldLabel}" Margin="0,6,0,0" />
                         <ComboBox x:Name="ScaleCombo" Style="{StaticResource AppComboBox}" Height="30" Margin="0,4,0,0" />
                         <CheckBox x:Name="KeepRecentCheck" Content="احفظ الملفات الأخيرة" Margin="0,12,0,0" />
                         <Button x:Name="ClearRecentButton" Content="امسح الملفات الأخيرة" Style="{StaticResource GhostButton}"

@@ -94,9 +94,9 @@
         <Border Grid.Row="1" Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,8">
             <StackPanel>
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Left" Text="{Binding Status}" Style="{StaticResource Caption}"
+                    <TextBlock DockPanel.Dock="Left" Text="{Binding Status}" Style="{StaticResource CardDescription}"
                                VerticalAlignment="Center" />
-                    <TextBlock Text="فصل التصميمات" Style="{StaticResource ScreenTitle}" />
+                    <TextBlock Text="فصل التصميمات" Style="{StaticResource PageTitle}" />
                 </DockPanel>
                 <Border Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1"
                         Padding="8,4" Margin="0,6,0,0">
@@ -267,7 +267,7 @@
                     </StackPanel>
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <TextBlock Text="العملية" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="العملية" Style="{StaticResource CardTitle}" />
                         <!-- العمليات كأربع كروت (٢×٢) زي المرجع -->
                         <ListBox ItemsSource="{Binding Processes}" SelectedItem="{Binding SelectedProcess}"
                                  BorderThickness="0" Background="Transparent" Margin="0,4,0,10"
@@ -321,28 +321,28 @@
                         </Border>
 
                         <!-- تقييم مسبق للعملية المختارة -->
-                        <TextBlock Text="{Binding ProcessHint}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}"
+                        <TextBlock Text="{Binding ProcessHint}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Margin="0,4,0,0" />
 
                         <!-- الفيكتور: تقييم مسبق + توليرانس التنظيف -->
                         <StackPanel Visibility="{Binding ShowVectorPanel, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="تقييم المتجه" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="تقييم المتجه" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="{Binding VectorVerdict}" FontWeight="SemiBold" FontSize="{StaticResource FontBody}"
                                        TextWrapping="Wrap" Margin="0,2,0,2" />
                             <TextBlock Text="{Binding VectorConfidence, StringFormat=ثقة {0}٪}"
-                                       Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}" />
-                            <TextBlock Text="{Binding VectorReasons}" Style="{StaticResource Caption}"
+                                       Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}" />
+                            <TextBlock Text="{Binding VectorReasons}" Style="{StaticResource CardDescription}"
                                        FontSize="{StaticResource FontLabel}" TextWrapping="Wrap" Margin="0,2,0,4" />
-                            <TextBlock Text="تنظيف الألوان المتقاربة" Style="{StaticResource Caption}"
+                            <TextBlock Text="تنظيف الألوان المتقاربة" Style="{StaticResource CardDescription}"
                                        FontSize="{StaticResource FontLabel}" />
                             <Slider Minimum="0" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True"
                                     Value="{Binding CleanupTolerance, UpdateSourceTrigger=PropertyChanged}"
                                     Margin="0,2,0,2" />
-                            <TextBlock Text="{Binding CleanupSummary}" Style="{StaticResource Caption}"
+                            <TextBlock Text="{Binding CleanupSummary}" Style="{StaticResource CardDescription}"
                                        FontSize="{StaticResource FontLabel}" TextWrapping="Wrap" Margin="0,0,0,6" />
                         </StackPanel>
 
-                        <TextBlock Text="الألوان" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="الألوان" Style="{StaticResource CardTitle}" />
                         <Grid Margin="0,4,0,4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -406,10 +406,10 @@
                                 Margin="0,0,0,8"
                                 Visibility="{Binding IsAddingColor, Converter={StaticResource BoolToVis}}">
                             <StackPanel>
-                                <TextBlock Text="اسم اللون" Style="{StaticResource Caption}" />
+                                <TextBlock Text="اسم اللون" Style="{StaticResource CardDescription}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Height="26" Margin="0,2,0,4"
                                          Text="{Binding NewColorName, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock Text="الكود (hex أو rgb)" Style="{StaticResource Caption}" />
+                                <TextBlock Text="الكود (hex أو rgb)" Style="{StaticResource CardDescription}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Height="26" Margin="0,2,0,4"
                                          FlowDirection="LeftToRight"
                                          Text="{Binding NewColorValue, UpdateSourceTrigger=PropertyChanged}" />
@@ -435,14 +435,14 @@
                                     Padding="8,0" Margin="0,0,0,4" Command="{Binding UnmergeCommand}" />
                         </WrapPanel>
 
-                        <TextBlock Text="خيارات الطبقات" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="خيارات الطبقات" Style="{StaticResource CardTitle}" />
                         <CheckBox Content="طبقة رمادي" IsChecked="{Binding IncludeGray}" Margin="0,4,0,0" />
                         <CheckBox Content="طبقة أسود" IsChecked="{Binding BlackLayer}" Margin="0,4,0,0" />
                         <Grid Margin="0,4,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="حد الأسود (٠–٢٥٥)" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="حد الأسود (٠–٢٥٥)" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      Text="{Binding BlackThreshold, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
@@ -450,7 +450,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="قوة الأسود ٪" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="قوة الأسود ٪" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      Text="{Binding BlackStrength, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
@@ -459,7 +459,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="شوك (مم)" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="شوك (مم)" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      Text="{Binding ChokeMm, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
@@ -468,7 +468,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="زاوية القناة (°)" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="زاوية القناة (°)" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      Text="{Binding ChannelAngle, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
@@ -476,7 +476,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="شوك (pt)" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="شوك (pt)" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      Text="{Binding ChokePt, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
@@ -487,28 +487,28 @@
                                 IsSnapToTickEnabled="True" Margin="0,2,0,0"
                                 Value="{Binding TrapMm, UpdateSourceTrigger=PropertyChanged}"
                                 IsEnabled="{Binding TrapEnabled}" />
-                        <TextBlock Text="{Binding TrapLabel}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}" />
-                        <TextBlock Text="{Binding TrapSummary}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}"
+                        <TextBlock Text="{Binding TrapLabel}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}" />
+                        <TextBlock Text="{Binding TrapSummary}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                    Visibility="{Binding HasTrapSummary, Converter={StaticResource BoolToVis}}" />
 
                         <CheckBox Content="أرضية بيضا من الشفافية" IsChecked="{Binding AutoUnderbase}"
                                   Margin="0,10,0,0" />
-                        <TextBlock Text="{Binding UnderbaseLabel}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}" />
+                        <TextBlock Text="{Binding UnderbaseLabel}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}" />
                         <Grid Margin="0,2,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="حد أدنى للمساحة ٪ (٠–٧٠)" Style="{StaticResource Caption}"
+                            <TextBlock Text="حد أدنى للمساحة ٪ (٠–٧٠)" Style="{StaticResource CardDescription}"
                                        VerticalAlignment="Center" TextWrapping="Wrap" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      Text="{Binding UnderbaseFloorPercent, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
-                        <TextBlock Text="{Binding UnderbaseSummary}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}"
+                        <TextBlock Text="{Binding UnderbaseSummary}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                    Visibility="{Binding HasUnderbaseSummary, Converter={StaticResource BoolToVis}}" />
 
-                        <TextBlock Text="{Binding UnderbaseWarning}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}"
+                        <TextBlock Text="{Binding UnderbaseWarning}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
                                    Visibility="{Binding HasUnderbaseWarning, Converter={StaticResource BoolToVis}}" />
                         <Button Content="{Binding SuggestedShrinkLabel}" Height="24" Padding="8,0"
@@ -523,34 +523,34 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="أقل جزيرة (بكسل)" Style="{StaticResource Caption}"
+                            <TextBlock Text="أقل جزيرة (بكسل)" Style="{StaticResource CardDescription}"
                                        VerticalAlignment="Center" TextWrapping="Wrap" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      IsEnabled="{Binding CleanupEnabled}"
                                      Text="{Binding MinIslandPixels, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
-                        <TextBlock Text="{Binding FragmentSummary}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}"
+                        <TextBlock Text="{Binding FragmentSummary}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                    Visibility="{Binding HasFragmentSummary, Converter={StaticResource BoolToVis}}" />
 
-                        <TextBlock Text="{Binding MeasureSummary}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}"
+                        <TextBlock Text="{Binding MeasureSummary}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}" Margin="0,6,0,0"
                                    Visibility="{Binding HasMeasureSummary, Converter={StaticResource BoolToVis}}" />
 
-                        <TextBlock Text="{Binding PantoneSummary}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}"
+                        <TextBlock Text="{Binding PantoneSummary}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}" Margin="0,6,0,0"
                                    Visibility="{Binding HasPantoneSummary, Converter={StaticResource BoolToVis}}" />
 
-                        <TextBlock Text="{Binding LayerHint}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}"
+                        <TextBlock Text="{Binding LayerHint}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
                                    Visibility="{Binding HasLayerHint, Converter={StaticResource BoolToVis}}" />
 
-                        <TextBlock Text="الهافتون" Style="{StaticResource SectionTitle}" Margin="0,10,0,0" />
+                        <TextBlock Text="الهافتون" Style="{StaticResource CardTitle}" Margin="0,10,0,0" />
                         <Grid Margin="0,4,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="110" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="زوايا الأحبار" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="زوايا الأحبار" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <ComboBox Grid.Column="1" Style="{StaticResource AppComboBox}" Height="26"
                                       ItemsSource="{Binding AnglePresetOptions}"
                                       SelectedItem="{Binding AnglePresetLabel}" />
@@ -559,7 +559,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="110" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="شكل النقطة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="شكل النقطة" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <ComboBox Grid.Column="1" Style="{StaticResource AppComboBox}" Height="26"
                                       ItemsSource="{Binding DotShapeOptions}"
                                       SelectedItem="{Binding DotShapeLabel}" />
@@ -568,25 +568,25 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="التردد LPI (٢٥–٦٥)" Style="{StaticResource Caption}"
+                            <TextBlock Text="التردد LPI (٢٥–٦٥)" Style="{StaticResource CardDescription}"
                                        VerticalAlignment="Center" TextWrapping="Wrap" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      Text="{Binding Lpi, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
-                        <TextBlock Text="{Binding HalftoneLabel}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}" />
+                        <TextBlock Text="{Binding HalftoneLabel}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}" />
 
-                        <TextBlock Text="خصائص CMYK" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="خصائص CMYK" Style="{StaticResource CardTitle}" />
                         <CheckBox Content="CMY فقط (بدون K)" IsChecked="{Binding CmyOnly}" Margin="0,4,0,0" />
                         <Grid Margin="0,4,0,8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="أقصى حبر ٪" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="أقصى حبر ٪" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      Text="{Binding MaxInk, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
 
-                        <TextBlock Text="الورق" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="الورق" Style="{StaticResource CardTitle}" />
                         <ComboBox Style="{StaticResource AppComboBox}" Height="30" Margin="0,4,0,12"
                                   ItemsSource="{Binding Papers}" SelectedItem="{Binding PaperLabel}" />
 
@@ -598,7 +598,7 @@
                                 <ColumnDefinition Width="64" />
                                 <ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="مقاس مخصص" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="مقاس مخصص" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26" Margin="2,0"
                                      Text="{Binding CustomWidthDisplay, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="26" Margin="2,0"
@@ -607,15 +607,15 @@
                                       ItemsSource="{Binding Units}" SelectedItem="{Binding PaperUnit}" />
                         </Grid>
 
-                        <TextBlock Text="عرض الطباعة (مم)" Style="{StaticResource Caption}" />
+                        <TextBlock Text="عرض الطباعة (مم)" Style="{StaticResource CardDescription}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="30" Margin="0,4,0,12"
                                  Text="{Binding PrintWidthMm, UpdateSourceTrigger=PropertyChanged}" />
 
-                        <TextBlock Text="التردد LPI" Style="{StaticResource Caption}" />
+                        <TextBlock Text="التردد LPI" Style="{StaticResource CardDescription}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="30" Margin="0,4,0,12"
                                  Text="{Binding Lpi, UpdateSourceTrigger=PropertyChanged}" />
 
-                        <TextBlock Text="مسار التصميم" Style="{StaticResource Caption}" />
+                        <TextBlock Text="مسار التصميم" Style="{StaticResource CardDescription}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="30" Margin="0,4,0,12"
                                  Text="{Binding DesignPath, UpdateSourceTrigger=PropertyChanged}" />
 
@@ -628,7 +628,7 @@
         <!-- شريط الأفلام الأفقي (١٩٢ بكسل، بلاطات ١٢٠×١٦٠) -->
         <Border Grid.Row="3" Style="{StaticResource Card}" Padding="8" Margin="0,8,0,0" Height="192">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="الأفلام" Style="{StaticResource SectionTitle}"
+                <TextBlock DockPanel.Dock="Top" Text="الأفلام" Style="{StaticResource CardTitle}"
                            Margin="0,0,0,6" />
                 <ListBox ItemsSource="{Binding Channels}" SelectedItem="{Binding SelectedTile}"
                          BorderThickness="0" Background="Transparent"
@@ -678,9 +678,9 @@
                                         <Run Text="{Binding MergedBadge, Mode=OneWay}" Foreground="{DynamicResource InfoBrush}" />
                                     </TextBlock>
                                 </DockPanel>
-                                <TextBlock Text="{Binding Coverage}" Style="{StaticResource Caption}"
+                                <TextBlock Text="{Binding Coverage}" Style="{StaticResource CardDescription}"
                                            FontSize="{StaticResource FontLabel}" TextWrapping="NoWrap" HorizontalAlignment="Right" />
-                                <TextBlock Text="{Binding InkHex}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}" />
+                                <TextBlock Text="{Binding InkHex}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}" />
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -698,7 +698,7 @@
                            Margin="8,0" />
                 <Button Content="تكبير" Style="{StaticResource SecondaryButton}" Width="64" Height="28"
                         Command="{Binding SetZoomCommand}" CommandParameter="1.25" />
-                <TextBlock Text="{Binding PaperLabel}" Style="{StaticResource Caption}"
+                <TextBlock Text="{Binding PaperLabel}" Style="{StaticResource CardDescription}"
                            VerticalAlignment="Center" Margin="16,0,0,0" />
                 <Button Content="{Binding ViewModeLabel}" ToolTip="تبديل بين الفيلم وقناع الحبر"
                         Style="{StaticResource SecondaryButton}" Width="96" Height="28"
@@ -725,7 +725,7 @@
                 <Button Content="تطبيق" Style="{StaticResource PrimaryButton}" Width="80" Height="28"
                         Margin="6,0,0,0" Command="{Binding ApplyChangesCommand}"
                         Visibility="{Binding IsDirty, Converter={StaticResource BoolToVis}}" />
-                <TextBlock Text="فيه تغييرات مش مطبَّقة" Style="{StaticResource Caption}"
+                <TextBlock Text="فيه تغييرات مش مطبَّقة" Style="{StaticResource CardDescription}"
                            VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{DynamicResource WarningBrush}"
                            Visibility="{Binding IsDirty, Converter={StaticResource BoolToVis}}" />
                 <Button Content="تراجع (Ctrl+Z)" ToolTip="{Binding UndoLabel}"

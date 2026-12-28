@@ -8,9 +8,9 @@
     <Border Style="{StaticResource Card}" Margin="20">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
-                <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontH2}" FontWeight="Bold" Foreground="{DynamicResource InkBrush}" />
+                <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="بيانات المورد اللي بتظهر في أوامر الشراء وفواتير الموردين."
-                           Style="{StaticResource CardDescription}" Margin="0,6,0,18" TextWrapping="Wrap" />
+                           Style="{StaticResource CardDescription}" Margin="0,8,0,16" TextWrapping="Wrap" />
 
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -18,11 +18,11 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="كود المورد" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBlock Text="كود المورد" Style="{StaticResource Label}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
                     </StackPanel>
                     <StackPanel Grid.Column="1">
-                        <TextBlock Text="اسم المورد" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBlock Text="اسم المورد" Style="{StaticResource Label}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                 </Grid>
@@ -33,17 +33,17 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="التليفون" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBlock Text="التليفون" Style="{StaticResource Label}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
                     </StackPanel>
                     <StackPanel Grid.Column="1">
-                        <TextBlock Text="نوع التوريد" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBlock Text="نوع التوريد" Style="{StaticResource Label}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Category, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                 </Grid>
 
                 <StackPanel Margin="0,14,0,0">
-                    <TextBlock Text="العنوان" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                    <TextBlock Text="العنوان" Style="{StaticResource Label}" Margin="0,0,0,8" />
                     <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
 
@@ -53,11 +53,11 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="مدة السداد (يوم)" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBlock Text="مدة السداد (يوم)" Style="{StaticResource Label}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding PaymentTermsDays, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
                     </StackPanel>
                     <StackPanel Grid.Column="1">
-                        <TextBlock Text="شروط السداد" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBlock Text="شروط السداد" Style="{StaticResource Label}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding PaymentTermsText, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                 </Grid>
@@ -68,21 +68,21 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="الرقم الضريبي" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBlock Text="الرقم الضريبي" Style="{StaticResource Label}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding TaxRegNo, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
                     </StackPanel>
                     <StackPanel Grid.Column="1">
-                        <TextBlock Text="ملاحظات" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBlock Text="ملاحظات" Style="{StaticResource Label}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                 </Grid>
 
                 <CheckBox Content="مورد مفعّل (الموقوف مايظهرش في اختيار الموردين)" IsChecked="{Binding IsActive}" Margin="0,14,0,0" />
 
-                <TextBlock Text="{Binding Message}" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource Hint}"
+                <TextBlock Text="{Binding Message}" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource Body}"
                            Margin="0,12,0,0" TextWrapping="Wrap" />
 
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,18,0,0">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,20,0,0">
                     <Button Content="حفظ" Style="{StaticResource PrimaryButton}" Width="160"
                             Command="{Binding SaveCommand}" IsDefault="True" />
                     <Button Content="إلغاء" Style="{StaticResource SecondaryButton}" Width="120"

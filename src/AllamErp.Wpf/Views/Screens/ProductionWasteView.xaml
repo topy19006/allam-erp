@@ -128,14 +128,14 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="20,16,20,10">
+                <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                     <StackPanel>
                         <TextBlock Text="أسباب الهالك" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="آخر ٩٠ يوم — الكمية والتكلفة ونسبة كل سبب من الإجمالي"
                                    Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
                 </Grid>
-                <DataGrid Grid.Row="1" ItemsSource="{Binding ReasonRows}" Margin="8,0,8,8" MaxHeight="380"
+                <DataGrid Grid.Row="1" ItemsSource="{Binding ReasonRows}" Margin="{StaticResource CardBodyMargin}" MaxHeight="380"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="أسباب الهالك">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" MinWidth="180" />
@@ -150,7 +150,7 @@
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>
                 </DataGrid>
-                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="8,0,8,8"
+                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
                                Title="مفيش هالك مسجّل"
                                Hint="سجّل أول هالك من الفورم فوق — التقرير هيوريك أكتر سبب بيخسرك."
                                Visibility="{Binding ReasonRows.Count, Converter={StaticResource EmptyCollection}}" />

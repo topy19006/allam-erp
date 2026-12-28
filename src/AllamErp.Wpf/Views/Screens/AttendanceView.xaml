@@ -163,7 +163,7 @@
                         <DataGridTemplateColumn Header="حضور" Width="0.9*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBox Style="{StaticResource AppTextBox}" Height="30" FontSize="11.5"
+                                    <TextBox Style="{StaticResource AppTextBox}" Height="30" FontSize="{StaticResource FontSmall}"
                                              FlowDirection="LeftToRight" Margin="0,2"
                                              Text="{Binding CheckIn, UpdateSourceTrigger=PropertyChanged}"
                                              ph:GridKeyboard.SelectAllOnFocus="True"
@@ -174,7 +174,7 @@
                         <DataGridTemplateColumn Header="انصراف" Width="0.9*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBox Style="{StaticResource AppTextBox}" Height="30" FontSize="11.5"
+                                    <TextBox Style="{StaticResource AppTextBox}" Height="30" FontSize="{StaticResource FontSmall}"
                                              FlowDirection="LeftToRight" Margin="0,2"
                                              Text="{Binding CheckOut, UpdateSourceTrigger=PropertyChanged}"
                                              ph:GridKeyboard.SelectAllOnFocus="True"
@@ -197,7 +197,7 @@
                         <DataGridTemplateColumn Header="الحالة" Width="1.3*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <ComboBox Style="{StaticResource AppComboBox}" Height="30" FontSize="11.5"
+                                    <ComboBox Style="{StaticResource AppComboBox}" Height="30" FontSize="{StaticResource FontSmall}"
                                               Margin="0,2" ItemsSource="{Binding StatusOptions}"
                                               DisplayMemberPath="Label" SelectedValuePath="Key"
                                               SelectedValue="{Binding Status, Mode=TwoWay}"
@@ -295,7 +295,7 @@
                     <TextBlock Text="أو الصق محتوى الملف" Style="{StaticResource FieldLabel}" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="120" Margin="0,4,0,10"
                              AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto"
-                             FlowDirection="LeftToRight" FontSize="11.5"
+                             FlowDirection="LeftToRight" FontSize="{StaticResource FontSmall}"
                              Text="{Binding ImportText, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="محتوى ملف الجهاز" />
 
@@ -359,7 +359,7 @@
                                     <DataTemplate>
                                         <Border CornerRadius="{StaticResource PillRadius}" Padding="9,2" HorizontalAlignment="Center"
                                                 VerticalAlignment="Center" Background="{DynamicResource NeutralSoftBrush}">
-                                            <TextBlock x:Name="StateText" Text="{Binding StateLabel}" FontSize="10.5"
+                                            <TextBlock x:Name="StateText" Text="{Binding StateLabel}" FontSize="{StaticResource FontXs}"
                                                        Foreground="{DynamicResource SecondaryInkBrush}" />
                                         </Border>
                                         <DataTemplate.Triggers>
