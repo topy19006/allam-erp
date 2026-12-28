@@ -305,7 +305,7 @@
         </Grid>
 
         <!-- معاينة A4 قبل الطباعة -->
-        <Grid Grid.RowSpan="5" Background="{DynamicResource OverlayColor}"
+        <Grid Grid.RowSpan="5" Background="{DynamicResource OverlayBrush}"
               Visibility="{Binding IsPreviewOpen, Converter={StaticResource BoolToVis}}">
             <Border Style="{StaticResource Card}" Margin="24" Padding="14">
                 <Grid>
