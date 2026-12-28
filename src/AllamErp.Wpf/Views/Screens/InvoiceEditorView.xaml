@@ -4,32 +4,61 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
+        <!-- ===== أنماط محلية على سلّم DESIGN-V3 ===== -->
         <Style x:Key="PreviewHead" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{StaticResource FontXs}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
         </Style>
         <Style x:Key="PreviewCell" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource NumFont}" />
             <Setter Property="FontSize" Value="{StaticResource FontXs}" />
-            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource Ink2Brush}" />
             <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
-        <Style x:Key="TotalLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource FontXs}" />
-            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
-        </Style>
-        <Style x:Key="TotalValue" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource FontLg}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+        <Style x:Key="PreviewPaperTotal" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource NumFont}" />
+            <Setter Property="FontSize" Value="{StaticResource FontH2}" />
+            <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
             <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         </Style>
-        <Style x:Key="NetValue" TargetType="TextBlock" BasedOn="{StaticResource TotalValue}">
-            <Setter Property="FontSize" Value="{StaticResource CardNumberSize}" />
-            <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        <!-- سطر ملخص: تسمية 12 خافت يمين، رقم 12.5 جدولي شمال -->
+        <Style x:Key="SummaryLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontMd}" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="SummaryValue" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource NumFont}" />
+            <Setter Property="FontSize" Value="{StaticResource BodySize}" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            <Setter Property="FlowDirection" Value="LeftToRight" />
+            <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- شريحة شريط الأدوات: تسمية 9.5 فوق قيمة 12/600 -->
+        <Style x:Key="SegmentLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontNavGroup}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+        </Style>
+        <Style x:Key="SegmentValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource FontMd}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style x:Key="SegmentDivider" TargetType="Border">
+            <Setter Property="Width" Value="1" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Background" Value="{DynamicResource DividerBrush}" />
+            <Setter Property="Margin" Value="14,0" />
         </Style>
         <Style x:Key="MessageText" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{StaticResource FontXs}" />
@@ -37,7 +66,7 @@
             <Setter Property="TextWrapping" Value="Wrap" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding MessageTone}" Value="success">
-                    <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding MessageTone}" Value="danger">
                     <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
@@ -46,442 +75,567 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="{StaticResource StackGap}">
 
-        <!-- الهيدر: العنوان يمين، الأدوات شمال، سطر واحد -->
-        <Grid Grid.Row="0" Margin="0,0,0,12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="فاتورة جديدة" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                <Border CornerRadius="999" Padding="10,3" Margin="12,0,0,0" VerticalAlignment="Center"
-                        Background="{DynamicResource PrimarySoftBrush}">
-                    <TextBlock Text="{Binding LastInvoice}" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                               Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
-                </Border>
-            </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <Button Content="إيصال حراري ٨٠مم" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                        Command="{Binding PrintReceiptCommand}" AutomationProperties.Name="طباعة إيصال حراري" />
-                <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}"
-                        AutomationProperties.Name="رجوع" />
-            </StackPanel>
-        </Grid>
+            <!-- ============ ١) العنوان ============ -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-        <!-- بيانات الفاتورة -->
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12">
-            <StackPanel>
-                <TextBlock Text="بيانات الفاتورة" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="2*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="العميل" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
-                        <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Customers}"
-                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedCustomer}"
-                                  AutomationProperties.Name="العميل" />
+                <StackPanel Grid.Column="0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="فاتورة بيع جديدة" Style="{StaticResource PageTitle}"
+                                   FontSize="{StaticResource FontH1}" VerticalAlignment="Center" />
+                        <Border Style="{StaticResource PillSuccess}" Padding="10,3" Margin="12,0,0,0">
+                            <TextBlock Text="{Binding LastInvoice}" Style="{StaticResource ChipText}"
+                                       FlowDirection="LeftToRight" />
+                        </Border>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                        <TextBlock Text="الاستحقاق" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
-                        <TextBox Width="110" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
-                                 TextAlignment="Left" AutomationProperties.Name="تاريخ الاستحقاق"
-                                 Text="{Binding DueDate, UpdateSourceTrigger=PropertyChanged}" />
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock Text="{Binding DraftState}" Style="{StaticResource CardDescription}"
+                                   Visibility="{Binding HasDraftState, Converter={StaticResource BoolToVis}}" />
+                        <TextBlock Text="·" Style="{StaticResource CardDescription}" Margin="8,0"
+                                   Visibility="{Binding HasDraftState, Converter={StaticResource BoolToVis}}" />
+                        <TextBlock Text="{Binding LinesCountLabel}" Style="{StaticResource CardDescription}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
-                        <TextBlock Text="نوع الخصم" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
-                        <ComboBox Width="100" Style="{StaticResource AppComboBox}" ItemsSource="{Binding DiscountKindOptions}"
-                                  SelectedItem="{Binding SelectedDiscountKindOption}" AutomationProperties.Name="نوع الخصم" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="3" Margin="0,0,10,0">
-                        <TextBlock Text="قيمة الخصم" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
-                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
-                                 AutomationProperties.Name="قيمة الخصم"
-                                 Text="{Binding DiscountValue, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="4" Margin="0,0,10,0">
-                        <TextBlock Text="اسم المعتمد (لو فوق الحد)" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
-                        <TextBox Width="150" Style="{StaticResource AppTextBox}"
-                                 AutomationProperties.Name="اسم المعتمد"
-                                 Text="{Binding Approver, UpdateSourceTrigger=PropertyChanged}" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Bottom">
-                        <Button Content="+ عميل جديد" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
-                                Command="{Binding ToggleNewCustomerCommand}"
-                                ToolTip="ضيف عميل من غير ما تسيب الفاتورة"
-                                AutomationProperties.Name="إضافة عميل جديد" />
-                        <Button Content="نسخ من فاتورة" Style="{StaticResource SecondaryButton}"
-                                Command="{Binding ToggleCopyCommand}"
-                                ToolTip="انسخ سطور فاتورة قديمة للعميل نفسه"
-                                AutomationProperties.Name="نسخ من فاتورة قديمة" />
-                    </StackPanel>
-                </Grid>
-
-                <Grid Margin="0,10,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="نوع الفاتورة" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
-                        <ComboBox Width="180" Style="{StaticResource AppComboBox}" ItemsSource="{Binding KindOptions}"
-                                  DisplayMemberPath="Label" SelectedItem="{Binding InvoiceKind}"
-                                  AutomationProperties.Name="نوع الفاتورة" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                        <TextBlock Text="شروط الدفع المرحلي — النسب %" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
-                        <TextBox Width="130" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
-                                 TextAlignment="Left" AutomationProperties.Name="نسب شروط الدفع"
-                                 Text="{Binding StagePercents, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
-                        <TextBlock Text="أيام الاستحقاق" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
-                        <TextBox Width="110" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
-                                 TextAlignment="Left" AutomationProperties.Name="أيام شروط الدفع"
-                                 Text="{Binding StageDays, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom">
-                        <Button Content="معاينة المراحل" Style="{StaticResource GhostButton}" Margin="0,0,6,0"
-                                Command="{Binding PreviewStagesCommand}" AutomationProperties.Name="معاينة شروط الدفع" />
-                        <Button Content="حفظ المراحل" Style="{StaticResource GhostButton}"
-                                Command="{Binding SaveStagesCommand}" AutomationProperties.Name="حفظ شروط الدفع" />
-                    </StackPanel>
-                </Grid>
-
-                <ItemsControl ItemsSource="{Binding StageRows}" Margin="0,8,0,0">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding}" Style="{StaticResource Caption}" />
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <TextBlock Text="{Binding StagesMessage}" Style="{StaticResource Caption}" Margin="0,4,0,6" />
-
-                <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,6,0,10" />
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="{Binding DiscountLimitLabel}" Style="{StaticResource Caption}"
-                               VerticalAlignment="Center" Margin="0,0,14,0" />
-                    <TextBlock Text="{Binding CreditLabel}" Style="{StaticResource Caption}" VerticalAlignment="Center"
-                               Margin="0,0,14,0" />
-                    <TextBlock Text="{Binding Terms, StringFormat=شروط الدفع: {0}}" Style="{StaticResource Caption}"
-                               VerticalAlignment="Center" />
                 </StackPanel>
-            </StackPanel>
-        </Border>
 
-        <!-- عميل جديد جوه الشاشة -->
-        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12"
-                Visibility="{Binding IsNewCustomerOpen, Converter={StaticResource BoolToVis}}">
-            <StackPanel>
-                <TextBlock Text="عميل جديد" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0"
+                            Command="{Binding BackCommand}" AutomationProperties.Name="رجوع" />
+                    <Button Content="إيصال حراري ٨٠مم" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding PrintReceiptCommand}" AutomationProperties.Name="طباعة إيصال حراري" />
+                </StackPanel>
+            </Grid>
+
+            <!-- ============ ٢) شريط الأدوات — ٦٤px ============ -->
+            <Border Style="{StaticResource Card}" Height="{StaticResource ToolbarHeight}"
+                    CornerRadius="{StaticResource ToolbarRadius}" Padding="{StaticResource ToolbarPadding}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="اسم العميل الجديد" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
-                        <TextBox Style="{StaticResource AppTextBox}" AutomationProperties.Name="اسم العميل الجديد"
-                                 Text="{Binding NewCustomerName, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel MinWidth="150" MaxWidth="240">
+                            <TextBlock Text="العميل" Style="{StaticResource SegmentLabel}" />
+                            <TextBlock Text="{Binding SelectedCustomer.Label, FallbackValue=اختار عميل}"
+                                       Style="{StaticResource SegmentValue}" />
+                        </StackPanel>
+                        <Border Style="{StaticResource SegmentDivider}" />
+                        <StackPanel MinWidth="110" MaxWidth="180">
+                            <TextBlock Text="نوع الفاتورة" Style="{StaticResource SegmentLabel}" />
+                            <TextBlock Text="{Binding InvoiceKind.Label}" Style="{StaticResource SegmentValue}" />
+                        </StackPanel>
+                        <Border Style="{StaticResource SegmentDivider}" />
+                        <StackPanel MinWidth="100">
+                            <TextBlock Text="الاستحقاق" Style="{StaticResource SegmentLabel}" />
+                            <TextBlock Text="{Binding DueDate}" Style="{StaticResource SegmentValue}"
+                                       FlowDirection="LeftToRight" TextAlignment="Right"
+                                       FontFamily="{StaticResource NumFont}" />
+                        </StackPanel>
+                        <Border Style="{StaticResource SegmentDivider}" />
+                        <StackPanel MinWidth="90">
+                            <TextBlock Text="السطور" Style="{StaticResource SegmentLabel}" />
+                            <TextBlock Text="{Binding LinesCountLabel}" Style="{StaticResource SegmentValue}" />
+                        </StackPanel>
+                        <Border Style="{StaticResource SegmentDivider}" />
+                        <StackPanel MinWidth="110">
+                            <TextBlock Text="الخصم" Style="{StaticResource SegmentLabel}" />
+                            <TextBlock Text="{Binding DiscountLabel}" Style="{StaticResource SegmentValue}"
+                                       FontFamily="{StaticResource NumFont}" />
+                        </StackPanel>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                        <TextBlock Text="التليفون (اختياري)" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
-                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
-                                 AutomationProperties.Name="تليفون العميل الجديد"
-                                 Text="{Binding NewCustomerPhone, UpdateSourceTrigger=PropertyChanged}" />
-                    </StackPanel>
-                    <Button Grid.Column="2" Content="أضف واختار" Style="{StaticResource SecondaryButton}"
-                            VerticalAlignment="Bottom" Margin="0,0,8,0" Command="{Binding SaveNewCustomerCommand}"
-                            AutomationProperties.Name="حفظ العميل الجديد واختياره" />
-                    <Button Grid.Column="3" Content="إلغاء" Style="{StaticResource SecondaryButton}"
-                            VerticalAlignment="Bottom" Margin="0,0,10,0" Command="{Binding ToggleNewCustomerCommand}"
-                            AutomationProperties.Name="إلغاء إضافة عميل" />
-                    <TextBlock Grid.Column="4" Text="{Binding NewCustomerMessage}" Style="{StaticResource MessageText}"
-                               VerticalAlignment="Bottom" Margin="0,0,0,10" MaxWidth="240" />
+
+                    <Button Grid.Column="1" Content="+ إضافة سطر" Style="{StaticResource SecondaryButton}"
+                            Height="{StaticResource ButtonHeightSmall}" VerticalAlignment="Center"
+                            Command="{Binding AddLineCommand}" AutomationProperties.Name="إضافة سطر" />
                 </Grid>
-            </StackPanel>
-        </Border>
+            </Border>
 
-        <!-- نسخ من فاتورة قديمة -->
-        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12"
-                Visibility="{Binding IsCopyOpen, Converter={StaticResource BoolToVis}}">
-            <StackPanel>
-                <TextBlock Text="نسخ من فاتورة قديمة" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="2*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="فاتورة قديمة للعميل نفسه" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
-                        <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding CustomerInvoices}"
-                                  DisplayMemberPath="Label" SelectedItem="{Binding CopySource}"
-                                  AutomationProperties.Name="فاتورة قديمة للنسخ" />
-                    </StackPanel>
-                    <Button Grid.Column="1" Content="انسخ السطور" Style="{StaticResource SecondaryButton}"
-                            VerticalAlignment="Bottom" Margin="0,0,8,0" Command="{Binding CopyFromInvoiceCommand}"
-                            AutomationProperties.Name="نسخ سطور الفاتورة القديمة" />
-                    <Button Grid.Column="2" Content="إلغاء" Style="{StaticResource SecondaryButton}"
-                            VerticalAlignment="Bottom" Margin="0,0,10,0" Command="{Binding ToggleCopyCommand}"
-                            AutomationProperties.Name="إلغاء النسخ" />
-                    <TextBlock Grid.Column="3" Text="{Binding CopyMessage}" Style="{StaticResource Caption}"
-                               VerticalAlignment="Bottom" Margin="0,0,0,10" TextWrapping="Wrap" />
-                </Grid>
-            </StackPanel>
-        </Border>
-
-        <!-- التحرير على اليمين والمعاينة الحية على الشمال -->
-        <Grid Grid.Row="3">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.35*" />
-                <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
-                        <StackPanel>
-                            <TextBlock Text="سطور الفاتورة" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="البيان والكمية والسعر والضريبة — وأمر الطباعة لو السطر تابع لأمر"
-                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+            <!-- ============ ٣) بيانات الفاتورة ============ -->
+            <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
+                <StackPanel>
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="بيانات الفاتورة" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="العميل والاستحقاق وشروط الدفع" Style="{StaticResource CardDescription}"
+                                       Margin="0,4,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="+ عميل جديد" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
+                                    Command="{Binding ToggleNewCustomerCommand}"
+                                    ToolTip="ضيف عميل من غير ما تسيب الفاتورة"
+                                    AutomationProperties.Name="إضافة عميل جديد" />
+                            <Button Content="نسخ من فاتورة" Style="{StaticResource GhostButton}"
+                                    Command="{Binding ToggleCopyCommand}"
+                                    ToolTip="انسخ سطور فاتورة قديمة للعميل نفسه"
+                                    AutomationProperties.Name="نسخ من فاتورة قديمة" />
                         </StackPanel>
                     </Grid>
 
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                                  MaxHeight="420" Margin="14,0,14,0">
-                        <StackPanel>
-                            <Grid Margin="0,0,0,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="70" />
-                                    <ColumnDefinition Width="90" />
-                                    <ColumnDefinition Width="70" />
-                                    <ColumnDefinition Width="160" />
-                                    <ColumnDefinition Width="70" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="البيان" Style="{StaticResource FieldLabel}" Margin="0,0,6,0" />
-                                <TextBlock Grid.Column="1" Text="الكمية" Style="{StaticResource FieldLabel}" Margin="0,0,6,0" />
-                                <TextBlock Grid.Column="2" Text="سعر الوحدة" Style="{StaticResource FieldLabel}" Margin="0,0,6,0" />
-                                <TextBlock Grid.Column="3" Text="الضريبة %" Style="{StaticResource FieldLabel}" Margin="0,0,6,0" />
-                                <TextBlock Grid.Column="4" Text="أمر الطباعة" Style="{StaticResource FieldLabel}" Margin="0,0,6,0" />
-                                <TextBlock Grid.Column="5" Text="حذف" Style="{StaticResource FieldLabel}" />
-                            </Grid>
-                            <ItemsControl ItemsSource="{Binding Lines}" AutomationProperties.Name="سطور الفاتورة">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid Margin="0,0,0,6">
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto" />
-                                                <RowDefinition Height="Auto" />
-                                            </Grid.RowDefinitions>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="70" />
-                                                <ColumnDefinition Width="90" />
-                                                <ColumnDefinition Width="70" />
-                                                <ColumnDefinition Width="160" />
-                                                <ColumnDefinition Width="70" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBox Grid.Column="0" Style="{StaticResource AppTextBox}" Margin="0,0,6,0"
-                                                     AutomationProperties.Name="وصف السطر"
-                                                     Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
-                                            <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Margin="0,0,6,0"
-                                                     FlowDirection="LeftToRight" TextAlignment="Left"
-                                                     AutomationProperties.Name="الكمية"
-                                                     Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                                            <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Margin="0,0,6,0"
-                                                     FlowDirection="LeftToRight" TextAlignment="Left"
-                                                     AutomationProperties.Name="سعر الوحدة"
-                                                     Text="{Binding UnitPrice, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                                            <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Margin="0,0,6,0"
-                                                     FlowDirection="LeftToRight" TextAlignment="Left"
-                                                     AutomationProperties.Name="نسبة الضريبة"
-                                                     Text="{Binding VatPct, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                                            <ComboBox Grid.Column="4" Style="{StaticResource AppComboBox}" Margin="0,0,6,0"
-                                                      ItemsSource="{Binding DataContext.Jobs, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                      DisplayMemberPath="Label" SelectedItem="{Binding Job}"
-                                                      AutomationProperties.Name="أمر الطباعة" />
-                                            <Button Grid.Column="5" Content="حذف" Style="{StaticResource GhostButton}"
-                                                    FontSize="{StaticResource FontMicro}"
-                                                    Command="{Binding DataContext.RemoveLineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}" AutomationProperties.Name="حذف السطر" />
-                                            <TextBlock Grid.Row="1" Grid.ColumnSpan="6" Text="{Binding Error}"
-                                                       Style="{StaticResource Caption}" Margin="0,3,0,0"
-                                                       Foreground="{DynamicResource DangerBrush}"
-                                                       Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"
-                                                       TextWrapping="Wrap" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <TextBlock Text="العميل" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                            <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Customers}"
+                                      DisplayMemberPath="Label" SelectedItem="{Binding SelectedCustomer}"
+                                      AutomationProperties.Name="العميل" />
                         </StackPanel>
-                    </ScrollViewer>
+                        <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                            <TextBlock Text="الاستحقاق" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                            <TextBox Width="110" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                                     TextAlignment="Left" FontFamily="{StaticResource NumFont}"
+                                     AutomationProperties.Name="تاريخ الاستحقاق"
+                                     Text="{Binding DueDate, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                            <TextBlock Text="نوع الخصم" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                            <ComboBox Width="110" Style="{StaticResource AppComboBox}" ItemsSource="{Binding DiscountKindOptions}"
+                                      SelectedItem="{Binding SelectedDiscountKindOption}" AutomationProperties.Name="نوع الخصم" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Margin="0,0,10,0">
+                            <TextBlock Text="قيمة الخصم" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                            <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                                     FontFamily="{StaticResource NumFont}" AutomationProperties.Name="قيمة الخصم"
+                                     Text="{Binding DiscountValue, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="اسم المعتمد (لو فوق الحد)" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                            <TextBox Width="160" Style="{StaticResource AppTextBox}"
+                                     AutomationProperties.Name="اسم المعتمد"
+                                     Text="{Binding Approver, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                    </Grid>
 
-                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
-                            BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
-                        <Grid>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <TextBlock Text="نوع الفاتورة" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                            <ComboBox Width="180" Style="{StaticResource AppComboBox}" ItemsSource="{Binding KindOptions}"
+                                      DisplayMemberPath="Label" SelectedItem="{Binding InvoiceKind}"
+                                      AutomationProperties.Name="نوع الفاتورة" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                            <TextBlock Text="شروط الدفع المرحلي — النسب %" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                            <TextBox Width="130" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                                     TextAlignment="Left" FontFamily="{StaticResource NumFont}"
+                                     AutomationProperties.Name="نسب شروط الدفع"
+                                     Text="{Binding StagePercents, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                            <TextBlock Text="أيام الاستحقاق" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                            <TextBox Width="110" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                                     TextAlignment="Left" FontFamily="{StaticResource NumFont}"
+                                     AutomationProperties.Name="أيام شروط الدفع"
+                                     Text="{Binding StageDays, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom">
+                            <Button Content="معاينة المراحل" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
+                                    Command="{Binding PreviewStagesCommand}" AutomationProperties.Name="معاينة شروط الدفع" />
+                            <Button Content="حفظ المراحل" Style="{StaticResource GhostButton}"
+                                    Command="{Binding SaveStagesCommand}" AutomationProperties.Name="حفظ شروط الدفع" />
+                        </StackPanel>
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{Binding StageRows}" Margin="0,10,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" Style="{StaticResource Caption}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,12,0,10" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding DiscountLimitLabel}" Style="{StaticResource Hint}"
+                                   VerticalAlignment="Center" Margin="0,0,14,0" />
+                        <TextBlock Text="{Binding CreditLabel}" Style="{StaticResource Hint}"
+                                   VerticalAlignment="Center" Margin="0,0,14,0" />
+                        <TextBlock Text="{Binding Terms, StringFormat=شروط الدفع: {0}}" Style="{StaticResource Hint}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- عميل جديد جوه الشاشة -->
+            <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}"
+                    Visibility="{Binding IsNewCustomerOpen, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock Text="عميل جديد" Style="{StaticResource CardTitle}" Margin="0,0,0,14" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <TextBlock Text="اسم العميل الجديد" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                            <TextBox Style="{StaticResource AppTextBox}" AutomationProperties.Name="اسم العميل الجديد"
+                                     Text="{Binding NewCustomerName, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                            <TextBlock Text="التليفون (اختياري)" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                            <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                                     FontFamily="{StaticResource NumFont}"
+                                     AutomationProperties.Name="تليفون العميل الجديد"
+                                     Text="{Binding NewCustomerPhone, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Content="أضف واختار" Style="{StaticResource SecondaryButton}"
+                                VerticalAlignment="Bottom" Margin="0,0,8,0" Command="{Binding SaveNewCustomerCommand}"
+                                AutomationProperties.Name="حفظ العميل الجديد واختياره" />
+                        <Button Grid.Column="3" Content="إلغاء" Style="{StaticResource GhostButton}"
+                                VerticalAlignment="Bottom" Margin="0,0,10,0" Command="{Binding ToggleNewCustomerCommand}"
+                                AutomationProperties.Name="إلغاء إضافة عميل" />
+                        <TextBlock Grid.Column="4" Text="{Binding NewCustomerMessage}" Style="{StaticResource MessageText}"
+                                   VerticalAlignment="Bottom" Margin="0,0,0,12" MaxWidth="240" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- نسخ من فاتورة قديمة -->
+            <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}"
+                    Visibility="{Binding IsCopyOpen, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock Text="نسخ من فاتورة قديمة" Style="{StaticResource CardTitle}" Margin="0,0,0,14" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <TextBlock Text="فاتورة قديمة للعميل نفسه" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                            <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding CustomerInvoices}"
+                                      DisplayMemberPath="Label" SelectedItem="{Binding CopySource}"
+                                      AutomationProperties.Name="فاتورة قديمة للنسخ" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="انسخ السطور" Style="{StaticResource SecondaryButton}"
+                                VerticalAlignment="Bottom" Margin="0,0,8,0" Command="{Binding CopyFromInvoiceCommand}"
+                                AutomationProperties.Name="نسخ سطور الفاتورة القديمة" />
+                        <Button Grid.Column="2" Content="إلغاء" Style="{StaticResource GhostButton}"
+                                VerticalAlignment="Bottom" Margin="0,0,10,0" Command="{Binding ToggleCopyCommand}"
+                                AutomationProperties.Name="إلغاء النسخ" />
+                        <TextBlock Grid.Column="3" Text="{Binding CopyMessage}" Style="{StaticResource Caption}"
+                                   VerticalAlignment="Bottom" Margin="0,0,0,12" TextWrapping="Wrap" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- ============ ٤) السطور + العمود الجانبي ============ -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="372" />
+                </Grid.ColumnDefinitions>
+
+                <!-- كارت سطور الفاتورة -->
+                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- رأس الكارت -->
+                        <Grid Grid.Row="0" Margin="16,20,20,14">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0" Content="+ سطر" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                                    Command="{Binding AddLineCommand}" AutomationProperties.Name="إضافة سطر" />
-                            <Button Grid.Column="1" Content="إصدار الفاتورة" Style="{StaticResource PrimaryButton}"
-                                    Command="{Binding CreateCommand}" AutomationProperties.Name="إصدار الفاتورة" />
-                            <TextBlock Grid.Column="2" Text="{Binding Message}" Style="{StaticResource MessageText}"
-                                       VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="360" />
-                            <TextBlock Grid.Column="3" Text="{Binding DraftState}" Style="{StaticResource Caption}"
-                                       VerticalAlignment="Center" MaxWidth="260"
-                                       Visibility="{Binding HasDraftState, Converter={StaticResource BoolToVis}}" />
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="سطور الفاتورة" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="البيان والكمية والسعر والضريبة — وأمر الطباعة لو السطر تابع لأمر"
+                                           Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <Border Grid.Column="1" Style="{StaticResource PillNeutral}" Padding="10,3"
+                                    VerticalAlignment="Center">
+                                <TextBlock Text="{Binding LinesCountLabel}" Style="{StaticResource ChipText}"
+                                           Foreground="{DynamicResource SecondaryInkBrush}" />
+                            </Border>
                         </Grid>
-                    </Border>
-                </Grid>
-            </Border>
 
-            <!-- المعاينة الحية -->
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
-                        <StackPanel>
-                            <TextBlock Text="معاينة الفاتورة" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="نفس الشكل اللي هيطلع في الطباعة" Style="{StaticResource Caption}" Margin="0,3,0,0" />
-                        </StackPanel>
-                    </Grid>
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                                  MaxHeight="520" Margin="14,0,14,12"
-                                  AutomationProperties.Name="معاينة الفاتورة">
-                        <Border Padding="12" CornerRadius="{StaticResource InnerRadius}"
-                                Background="{DynamicResource Surface2Brush}">
-                            <StackPanel>
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Left" Text="{Binding PreviewDate}"
-                                               Style="{StaticResource PreviewCell}" FlowDirection="LeftToRight" />
-                                    <TextBlock Text="{Binding PreviewCustomer}" Style="{StaticResource CardTitle}" />
-                                </DockPanel>
-                                <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,8" />
+                        <!-- رأس الجدول ٣٦ -->
+                        <Border Grid.Row="1" Height="{StaticResource TableHeaderHeight}"
+                                Background="{DynamicResource HeaderRowBrush}" Margin="12,0,12,0"
+                                CornerRadius="{StaticResource SmallRadius}">
+                            <Grid Margin="10,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="80" />
+                                    <ColumnDefinition Width="100" />
+                                    <ColumnDefinition Width="80" />
+                                    <ColumnDefinition Width="160" />
+                                    <ColumnDefinition Width="56" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="البيان" Style="{StaticResource ColumnHeader}" />
+                                <TextBlock Grid.Column="1" Text="الكمية" Style="{StaticResource ColumnHeader}" />
+                                <TextBlock Grid.Column="2" Text="سعر الوحدة" Style="{StaticResource ColumnHeader}" />
+                                <TextBlock Grid.Column="3" Text="الضريبة %" Style="{StaticResource ColumnHeader}" />
+                                <TextBlock Grid.Column="4" Text="أمر الطباعة" Style="{StaticResource ColumnHeader}" />
+                                <TextBlock Grid.Column="5" Text="حذف" Style="{StaticResource ColumnHeader}" />
+                            </Grid>
+                        </Border>
 
-                                <Grid Margin="0,0,0,4">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="50" />
-                                        <ColumnDefinition Width="70" />
-                                        <ColumnDefinition Width="80" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="الوصف" Style="{StaticResource PreviewHead}" />
-                                    <TextBlock Grid.Column="1" Text="كمية" Style="{StaticResource PreviewHead}"
-                                               HorizontalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="سعر" Style="{StaticResource PreviewHead}"
-                                               HorizontalAlignment="Center" />
-                                    <TextBlock Grid.Column="3" Text="إجمالي" Style="{StaticResource PreviewHead}"
-                                               HorizontalAlignment="Left" />
-                                </Grid>
-
-                                <ItemsControl ItemsSource="{Binding PreviewLines}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid Margin="0,2">
+                        <!-- الصفوف ٤٤ -->
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled" MaxHeight="360" Margin="12,0,12,0">
+                            <ItemsControl ItemsSource="{Binding Lines}" AutomationProperties.Name="سطور الفاتورة">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1">
+                                            <Grid MinHeight="{StaticResource RowHeight}" Margin="10,4">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="50" />
-                                                    <ColumnDefinition Width="70" />
                                                     <ColumnDefinition Width="80" />
+                                                    <ColumnDefinition Width="100" />
+                                                    <ColumnDefinition Width="80" />
+                                                    <ColumnDefinition Width="160" />
+                                                    <ColumnDefinition Width="56" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="0" Text="{Binding Description}"
-                                                           Style="{StaticResource PreviewCell}" />
-                                                <TextBlock Grid.Column="1" Text="{Binding QtyLabel}"
-                                                           Style="{StaticResource PreviewCell}"
-                                                           HorizontalAlignment="Center" />
-                                                <TextBlock Grid.Column="2" Text="{Binding PriceLabel}"
-                                                           Style="{StaticResource PreviewCell}"
-                                                           HorizontalAlignment="Center" />
-                                                <TextBlock Grid.Column="3" Text="{Binding TotalLabel}"
-                                                           Style="{StaticResource PreviewCell}"
-                                                           HorizontalAlignment="Left" />
+                                                <TextBox Grid.Column="0" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"
+                                                         VerticalAlignment="Center"
+                                                         AutomationProperties.Name="وصف السطر"
+                                                         Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
+                                                <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"
+                                                         FlowDirection="LeftToRight" TextAlignment="Left"
+                                                         FontFamily="{StaticResource NumFont}"
+                                                         Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"
+                                                         AutomationProperties.Name="الكمية"
+                                                         Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                                <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"
+                                                         FlowDirection="LeftToRight" TextAlignment="Left"
+                                                         FontFamily="{StaticResource NumFont}"
+                                                         Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"
+                                                         AutomationProperties.Name="سعر الوحدة"
+                                                         Text="{Binding UnitPrice, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                                <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"
+                                                         FlowDirection="LeftToRight" TextAlignment="Left"
+                                                         FontFamily="{StaticResource NumFont}"
+                                                         Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"
+                                                         AutomationProperties.Name="نسبة الضريبة"
+                                                         Text="{Binding VatPct, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                                <ComboBox Grid.Column="4" Style="{StaticResource AppComboBox}" Margin="0,0,8,0"
+                                                          VerticalAlignment="Center"
+                                                          ItemsSource="{Binding DataContext.Jobs, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                          DisplayMemberPath="Label" SelectedItem="{Binding Job}"
+                                                          AutomationProperties.Name="أمر الطباعة" />
+                                                <Button Grid.Column="5" Content="حذف" Style="{StaticResource GhostButton}"
+                                                        VerticalAlignment="Center"
+                                                        Command="{Binding DataContext.RemoveLineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}" AutomationProperties.Name="حذف السطر" />
+                                                <TextBlock Grid.Row="1" Grid.ColumnSpan="6" Text="{Binding Error}"
+                                                           Style="{StaticResource Caption}" Margin="0,4,0,0"
+                                                           Foreground="{DynamicResource DangerBrush}"
+                                                           Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"
+                                                           TextWrapping="Wrap" />
                                             </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
 
-                                <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,8" />
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0">
-                                        <TextBlock Text="{Binding LinesCountLabel}" Style="{StaticResource Caption}" />
-                                        <TextBlock Text="الإجمالي النهائي" Style="{StaticResource Caption}"
-                                                   Margin="0,6,0,0" />
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{Binding PreviewTotal}"
-                                               Style="{StaticResource NetValue}" VerticalAlignment="Bottom" />
-                                </Grid>
+                        <!-- منطقة إضافة سطر -->
+                        <Button Grid.Row="3" Style="{StaticResource SecondaryButton}" Height="{StaticResource RowHeight}"
+                                Margin="16,12,20,16" Command="{Binding AddLineCommand}"
+                                AutomationProperties.Name="إضافة سطر جديد">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="+ " Style="{StaticResource ChipText}" />
+                                <TextBlock Text="إضافة سطر جديد" Style="{StaticResource ChipText}" />
                             </StackPanel>
-                        </Border>
-                    </ScrollViewer>
-                </Grid>
-            </Border>
-        </Grid>
+                        </Button>
 
-        <!-- شريط الإجمالي الثابت -->
-        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="0" Margin="0,12,0,0"
-                AutomationProperties.Name="إجمالي الفاتورة">
-            <Border Background="{DynamicResource Surface2Brush}" Padding="18,12" CornerRadius="{StaticResource CardRadius}">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <StackPanel Margin="0,0,28,0">
-                        <TextBlock Text="المجموع" Style="{StaticResource TotalLabel}" />
-                        <TextBlock Text="{Binding SubtotalLabel}" Style="{StaticResource TotalValue}" />
-                    </StackPanel>
-                    <StackPanel Margin="0,0,28,0">
-                        <TextBlock Text="الخصم" Style="{StaticResource TotalLabel}" />
-                        <TextBlock Text="{Binding DiscountLabel}" Style="{StaticResource TotalValue}" />
-                    </StackPanel>
-                    <StackPanel Margin="0,0,28,0">
-                        <TextBlock Text="الضريبة" Style="{StaticResource TotalLabel}" />
-                        <TextBlock Text="{Binding VatLabel}" Style="{StaticResource TotalValue}" />
-                    </StackPanel>
-                    <StackPanel Margin="0,0,28,0">
-                        <TextBlock Text="الصافي" Style="{StaticResource TotalLabel}" />
-                        <TextBlock Text="{Binding NetTotalLabel}" Style="{StaticResource NetValue}" />
-                    </StackPanel>
-                    <TextBlock Text="{Binding LinesCountLabel}" Style="{StaticResource Caption}"
-                               VerticalAlignment="Bottom" Margin="0,0,0,6" />
+                        <!-- الفوتر -->
+                        <Border Grid.Row="4" Background="{DynamicResource Surface2Brush}" Padding="20,10"
+                                BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0"
+                                CornerRadius="0,0,18,18">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding Message}" Style="{StaticResource MessageText}"
+                                           VerticalAlignment="Center" MaxWidth="520" />
+                                <TextBlock Grid.Column="1" Text="{Binding DraftState}" Style="{StaticResource Hint}"
+                                           VerticalAlignment="Center" MaxWidth="260"
+                                           Visibility="{Binding HasDraftState, Converter={StaticResource BoolToVis}}" />
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- العمود الجانبي ٣٧٢ -->
+                <StackPanel Grid.Column="1" Margin="14,0,0,0">
+
+                    <!-- ملخص الفاتورة -->
+                    <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="ملخص الفاتورة" Style="{StaticResource CardTitle}" Margin="0,0,0,12" />
+
+                            <Grid Margin="0,6">
+                                <TextBlock Text="المجموع الفرعي" Style="{StaticResource SummaryLabel}" />
+                                <TextBlock Text="{Binding SubtotalLabel}" Style="{StaticResource SummaryValue}" />
+                            </Grid>
+                            <Border Height="1" Background="{DynamicResource DividerBrush}" />
+                            <Grid Margin="0,6">
+                                <TextBlock Text="الخصم" Style="{StaticResource SummaryLabel}" />
+                                <TextBlock Text="{Binding DiscountLabel}" Style="{StaticResource SummaryValue}"
+                                           Foreground="{DynamicResource DangerBrush}" />
+                            </Grid>
+                            <Border Height="1" Background="{DynamicResource DividerBrush}" />
+                            <Grid Margin="0,6">
+                                <TextBlock Text="الضريبة" Style="{StaticResource SummaryLabel}" />
+                                <TextBlock Text="{Binding VatLabel}" Style="{StaticResource SummaryValue}" />
+                            </Grid>
+
+                            <Border Height="2" Background="{DynamicResource BorderBrushSofter}" Margin="0,12" />
+
+                            <TextBlock Text="الإجمالي" Style="{StaticResource KpiLabel}" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,4,0,0">
+                                <TextBlock Text="{Binding NetTotalLabel}" Style="{StaticResource InvoiceTotal}" />
+                                <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="6,0,0,6"
+                                           VerticalAlignment="Bottom" />
+                            </StackPanel>
+
+                            <Grid Margin="0,16,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" Content="إصدار الفاتورة" Style="{StaticResource PrimaryButton}"
+                                        Command="{Binding CreateCommand}" AutomationProperties.Name="إصدار الفاتورة" />
+                                <Button Grid.Column="1" Content="إيصال" Style="{StaticResource SecondaryButton}"
+                                        Margin="10,0,0,0" Command="{Binding PrintReceiptCommand}"
+                                        AutomationProperties.Name="طباعة إيصال حراري" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- معاينة الطباعة -->
+                    <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="معاينة الطباعة" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
+                            <TextBlock Text="نفس الشكل اللي هيطلع في الطباعة" Style="{StaticResource CardDescription}"
+                                       Margin="0,0,0,12" />
+
+                            <Border Background="{DynamicResource PrintPaperBrush}" CornerRadius="{StaticResource SmallRadius}"
+                                    BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="1" Padding="14"
+                                    AutomationProperties.Name="معاينة الفاتورة">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Left" Text="{Binding PreviewDate}"
+                                                   Style="{StaticResource PreviewCell}" FlowDirection="LeftToRight"
+                                                   Foreground="{DynamicResource InkBrush}" />
+                                        <TextBlock Text="{Binding PreviewCustomer}" Style="{StaticResource TableCellStrong}"
+                                                   Foreground="{DynamicResource InkBrush}" />
+                                    </DockPanel>
+                                    <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,8" />
+
+                                    <Grid Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="40" />
+                                            <ColumnDefinition Width="60" />
+                                            <ColumnDefinition Width="70" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="الوصف" Style="{StaticResource PreviewHead}" />
+                                        <TextBlock Grid.Column="1" Text="كمية" Style="{StaticResource PreviewHead}"
+                                                   HorizontalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="سعر" Style="{StaticResource PreviewHead}"
+                                                   HorizontalAlignment="Center" />
+                                        <TextBlock Grid.Column="3" Text="إجمالي" Style="{StaticResource PreviewHead}"
+                                                   HorizontalAlignment="Left" />
+                                    </Grid>
+
+                                    <ItemsControl ItemsSource="{Binding PreviewLines}" MaxHeight="220">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,2">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="40" />
+                                                        <ColumnDefinition Width="60" />
+                                                        <ColumnDefinition Width="70" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{Binding Description}"
+                                                               Style="{StaticResource PreviewCell}"
+                                                               FontFamily="{StaticResource AppFont}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding QtyLabel}"
+                                                               Style="{StaticResource PreviewCell}"
+                                                               HorizontalAlignment="Center" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding PriceLabel}"
+                                                               Style="{StaticResource PreviewCell}"
+                                                               HorizontalAlignment="Center" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding TotalLabel}"
+                                                               Style="{StaticResource PreviewCell}"
+                                                               HorizontalAlignment="Left" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,8" />
+                                    <Grid>
+                                        <TextBlock Text="الإجمالي النهائي" Style="{StaticResource Caption}"
+                                                   VerticalAlignment="Bottom" />
+                                        <TextBlock Text="{Binding PreviewTotal}" Style="{StaticResource PreviewPaperTotal}"
+                                                   HorizontalAlignment="Left" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- حساب العميل -->
+                    <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,10">
+                                <TextBlock Text="حساب العميل" Style="{StaticResource CardTitle}" />
+                                <Border Style="{StaticResource PillInfo}" Padding="10,3" HorizontalAlignment="Left">
+                                    <TextBlock Text="حد الائتمان" Style="{StaticResource ChipText}"
+                                               Foreground="{DynamicResource InfoBrush}" />
+                                </Border>
+                            </Grid>
+                            <TextBlock Text="{Binding CreditLabel}" Style="{StaticResource Body}"
+                                       Foreground="{DynamicResource Ink2Brush}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding DiscountLimitLabel}" Style="{StaticResource Hint}"
+                                       Margin="0,8,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Terms}" Style="{StaticResource Hint}" Margin="0,4,0,0"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
-            </Border>
-        </Border>
-    </Grid>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

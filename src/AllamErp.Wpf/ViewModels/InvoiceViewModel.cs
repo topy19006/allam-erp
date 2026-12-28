@@ -101,6 +101,8 @@ public sealed partial class InvoiceViewModel : ObservableObject
     [ObservableProperty] private string title = "فاتورة بيع";
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private string statusLabel = string.Empty;
+    /// <summary>نبرة الحالة (success/warning/danger/neutral) — الشاشة بتختار لون الpill من الثيم بيها.</summary>
+    [ObservableProperty] private string statusTone = "neutral";
     [ObservableProperty] private string statusBackground = "#EAF2ED";
     [ObservableProperty] private string statusForeground = "#0B4A38";
     [ObservableProperty] private string customerName = "—";
@@ -239,12 +241,12 @@ public sealed partial class InvoiceViewModel : ObservableObject
         Paid = MoneyFormat.Amount(detail.Paid);
         Remaining = MoneyFormat.Amount(detail.Remaining);
 
-        (StatusLabel, StatusBackground, StatusForeground) = detail.Status switch
+        (StatusLabel, StatusTone, StatusBackground, StatusForeground) = detail.Status switch
         {
-            "paid" => ("مسدد بالكامل", "#EAF2ED", "#0B4A38"),
-            "partially_paid" => ("مسدد جزئيًا", "#F7EDD6", "#8C6420"),
-            "cancelled" => ("ملغاة", "#EFE9E3", "#5B5147"),
-            _ => ("غير مسدد", "#F7E3DC", "#A84A32")
+            "paid" => ("مسدد بالكامل", "success", "#EAF2ED", "#0B4A38"),
+            "partially_paid" => ("مسدد جزئيًا", "warning", "#F7EDD6", "#8C6420"),
+            "cancelled" => ("ملغاة", "neutral", "#EFE9E3", "#5B5147"),
+            _ => ("غير مسدد", "danger", "#F7E3DC", "#A84A32")
         };
 
         // نسبة الضريبة بتتقرا من السطر نفسه — قبل كده كانت ثابتة 14% على كل الفواتير،
