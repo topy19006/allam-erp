@@ -18,8 +18,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" >
-                <TextBlock Text="الإجازات والأرصدة" Style="{StaticResource PageTitle}" />
-                <TextBlock Text="سنوية ومرضية وبدون أجر — الرصيد بيقل بالاعتماد ويرجع بالإلغاء" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                <TextBlock Text="الإجازات والأرصدة" Style="{StaticResource ScreenTitle}" />
+                <TextBlock Text="سنوية ومرضية وبدون أجر — الرصيد بيقل بالاعتماد ويرجع بالإلغاء" Style="{StaticResource Caption}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="حفظ رصيد السنة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"

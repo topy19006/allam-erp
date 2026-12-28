@@ -16,8 +16,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
-                <TextBlock Text="تقييم الأداء" Style="{StaticResource PageTitle}" />
-                <TextBlock Text="كفاءة الإنتاج والالتزام والجودة من البيانات الفعلية" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                <TextBlock Text="تقييم الأداء" Style="{StaticResource ScreenTitle}" />
+                <TextBlock Text="كفاءة الإنتاج والالتزام والجودة من البيانات الفعلية" Style="{StaticResource Caption}" Margin="0,8,0,0" />
                 </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تقييم الشهر" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"

@@ -14,8 +14,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" >
-                <TextBlock Text="أسعار القطعة لكل عامل" Style="{StaticResource PageTitle}" />
-                <TextBlock Text="سعر لكل عامل على كل مرحلة بتاريخ سريان — تعديل السعر مايغيّرش أجور قديمة" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                <TextBlock Text="أسعار القطعة لكل عامل" Style="{StaticResource ScreenTitle}" />
+                <TextBlock Text="سعر لكل عامل على كل مرحلة بتاريخ سريان — تعديل السعر مايغيّرش أجور قديمة" Style="{StaticResource Caption}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="مرحلة جديدة" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"

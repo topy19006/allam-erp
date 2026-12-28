@@ -18,9 +18,9 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
-                <TextBlock Text="موظف جديد / تعديل" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="موظف جديد / تعديل" Style="{StaticResource ScreenTitle}" />
                 <TextBlock Text="الكود والاسم ونوع الأجر — والباقي بيتظبط من ملف الموظف"
-                           Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                           Style="{StaticResource Caption}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
                 <Button Content="موظف جديد" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -57,7 +57,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="{Binding FormTitle}" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="الحقول المعلّمة بـ* مطلوبة" Style="{StaticResource CardDescription}"
+                        <TextBlock Text="الحقول المعلّمة بـ* مطلوبة" Style="{StaticResource Caption}"
                                    Margin="0,4,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -124,11 +124,11 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="الموظفون" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="اختار موظف تحمّل بياناته في الفورم فوق" Style="{StaticResource CardDescription}"
+                        <TextBlock Text="اختار موظف تحمّل بياناته في الفورم فوق" Style="{StaticResource Caption}"
                                    Margin="0,4,0,0" />
                     </StackPanel>
                     <Border Grid.Column="1" Style="{StaticResource PillInfo}" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding CountLabel}" Style="{StaticResource ChipText}" />
+                        <TextBlock Text="{Binding CountLabel}" FontSize="{StaticResource FontMicro}" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" />
                     </Border>
                 </Grid>
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Employees}" SelectedItem="{Binding SelectedEmployee}"
@@ -148,7 +148,7 @@
                         BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="عدد الموظفين" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding CountLabel}" Style="{StaticResource MoneyText}" Margin="8,0,0,0" />
+                        <TextBlock Text="{Binding CountLabel}" Style="{StaticResource NumericCell}" Margin="8,0,0,0" />
                     </StackPanel>
                 </Border>
             </Grid>

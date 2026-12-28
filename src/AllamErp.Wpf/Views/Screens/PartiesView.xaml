@@ -66,8 +66,8 @@
                     </Border>
                 </StackPanel>
                 <StackPanel Grid.Row="1">
-                    <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" />
-                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding Title}" Style="{StaticResource ScreenTitle}" />
+                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="0,8,0,0" />
                     </StackPanel>
             </Grid>
 

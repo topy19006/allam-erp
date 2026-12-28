@@ -14,8 +14,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" >
-                <TextBlock Text="الحضور والانصراف" Style="{StaticResource PageTitle}" />
-                <TextBlock Text="تسجيل يدوي ليوم كامل — والتأخير والانصراف المبكر بيتحسبوا من الوردية" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                <TextBlock Text="الحضور والانصراف" Style="{StaticResource ScreenTitle}" />
+                <TextBlock Text="تسجيل يدوي ليوم كامل — والتأخير والانصراف المبكر بيتحسبوا من الوردية" Style="{StaticResource Caption}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <TextBox Style="{StaticResource AppTextBox}" Width="118" Margin="0,0,8,0"
@@ -35,34 +35,34 @@
         <UniformGrid Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="حاضر" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding PresentCountLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="حاضر" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="{Binding PresentCountLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
-                    <TextBlock Text="مع المهمات الخارجية" Style="{StaticResource KpiLabel}" Margin="0,2,0,0" />
+                    <TextBlock Text="مع المهمات الخارجية" Style="{StaticResource FieldLabel}" Margin="0,2,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="غايب" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding AbsentCountLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="غايب" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="{Binding AbsentCountLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
-                    <TextBlock Text="بيتخصم في المسير" Style="{StaticResource KpiLabel}" Margin="0,2,0,0" />
+                    <TextBlock Text="بيتخصم في المسير" Style="{StaticResource FieldLabel}" Margin="0,2,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="متأخر" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding LateCountLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="متأخر" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="{Binding LateCountLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
                                Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
-                    <TextBlock Text="بعد سماح الوردية" Style="{StaticResource KpiLabel}" Margin="0,2,0,0" />
+                    <TextBlock Text="بعد سماح الوردية" Style="{StaticResource FieldLabel}" Margin="0,2,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="انصراف مبكر" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding EarlyCountLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="انصراف مبكر" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="{Binding EarlyCountLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
                                Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
-                    <TextBlock Text="قبل نهاية الوردية" Style="{StaticResource KpiLabel}" Margin="0,2,0,0" />
+                    <TextBlock Text="قبل نهاية الوردية" Style="{StaticResource FieldLabel}" Margin="0,2,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>

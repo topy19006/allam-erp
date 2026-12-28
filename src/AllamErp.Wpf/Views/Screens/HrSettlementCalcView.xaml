@@ -17,8 +17,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
-                <TextBlock Text="مخالصة نهاية الخدمة" Style="{StaticResource PageTitle}" />
-                <TextBlock Text="إجازات غير مستخدمة + مكافأة نهاية الخدمة − سلف وعهدة" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                <TextBlock Text="مخالصة نهاية الخدمة" Style="{StaticResource ScreenTitle}" />
+                <TextBlock Text="إجازات غير مستخدمة + مكافأة نهاية الخدمة − سلف وعهدة" Style="{StaticResource Caption}" Margin="0,8,0,0" />
                 </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <ComboBox Style="{StaticResource AppComboBox}" Width="200" Height="32" Margin="0,0,8,0"
@@ -34,21 +34,21 @@
         <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,12">
             <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="صافي المخالصة" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding NetLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="صافي المخالصة" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="{Binding NetLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
                                Foreground="{DynamicResource PrimaryBrush}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="سنوات الخدمة" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding YearsLabel}" Style="{StaticResource KpiNumber}" />
+                    <TextBlock Text="سنوات الخدمة" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="{Binding YearsLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="20,16">
                 <StackPanel>
-                    <TextBlock Text="إجازات متاحة" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding LeaveLabel}" Style="{StaticResource KpiNumber}" />
+                    <TextBlock Text="إجازات متاحة" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="{Binding LeaveLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold" />
                 </StackPanel>
             </Border>
         </UniformGrid>

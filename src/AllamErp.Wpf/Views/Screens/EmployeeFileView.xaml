@@ -14,8 +14,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" >
-                <TextBlock Text="ملف الموظف" Style="{StaticResource PageTitle}" />
-                <TextBlock Text="العقد وصورة البطاقة والشهادات والتاريخ الوظيفي بمرفقات" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                <TextBlock Text="ملف الموظف" Style="{StaticResource ScreenTitle}" />
+                <TextBlock Text="العقد وصورة البطاقة والشهادات والتاريخ الوظيفي بمرفقات" Style="{StaticResource Caption}" Margin="0,8,0,0" />
             </StackPanel>
             <ComboBox Grid.Column="1" Style="{StaticResource AppComboBox}" Width="260" Height="34"
                       ItemsSource="{Binding Employees}" DisplayMemberPath="Label"

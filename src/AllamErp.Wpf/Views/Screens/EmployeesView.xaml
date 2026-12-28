@@ -54,8 +54,8 @@
                     </Button>
                 </StackPanel>
                 <StackPanel Grid.Row="1">
-                    <TextBlock Text="الموظفون" Style="{StaticResource PageTitle}" />
-                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                    <TextBlock Text="الموظفون" Style="{StaticResource ScreenTitle}" />
+                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="0,8,0,0" />
                     </StackPanel>
             <ItemsControl Grid.Row="2" ItemsSource="{Binding Shortcuts}" Margin="0,10,0,0">
                 <ItemsControl.ItemsPanel>
