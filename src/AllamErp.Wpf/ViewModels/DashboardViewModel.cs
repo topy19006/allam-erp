@@ -797,7 +797,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         PlanCards.Add(new PlanCardItem("stages", "مراحل مفتوحة", TodayStagesCount,
             remaining > 0 ? $"باقي {remaining:N0} قطعة على المراحل" : "مفيش مراحل مفتوحة",
             TodayStages.Count > 0 ? "info" : "success", "\uE9D5"));
-        PlanCards.Add(new PlanCardItem("workers", "عمال مطلوبين", TodayWorkersCount,
+        PlanCards.Add(new PlanCardItem("workers", "عمال مطلوبين على مراحل مفتوحة", TodayWorkersCount,
             workers > 0 ? $"{workers:N0} عامل على المراحل المفتوحة" : "مفيش عمال مطلوبين",
             workers > 0 ? "warning" : "success", "\uE716"));
     }
