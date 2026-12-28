@@ -398,11 +398,14 @@
         <!-- ===== العمود الرئيسي: هيدر ٦٤ + محتوى الشاشة ===== -->
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
-                <RowDefinition Height="{StaticResource HeaderHeight}" />
+                <!-- Auto مش HeaderHeight: RowDefinition.Height بيتعامل مع GridLength،
+                     ومفتاح HeaderHeight في Tokens هو Double فبيقع وقت التحميل.
+                     الارتفاع الثابت على الـBorder نفسه تحت. -->
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Background="Transparent"
+            <Border Grid.Row="0" Height="{StaticResource HeaderHeight}" Background="Transparent"
                     BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,0,0,1">
                 <Grid Margin="24,0">
                     <Grid.ColumnDefinitions>
