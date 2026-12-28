@@ -119,7 +119,7 @@
 
         <!-- التبويبات -->
         <Border Grid.Row="3" Background="{DynamicResource Surface3Brush}" CornerRadius="{StaticResource SmallRadius}"
-                Padding="{StaticResource Space4}" HorizontalAlignment="Right" Margin="0,0,0,12">
+                Padding="4" HorizontalAlignment="Right" Margin="0,0,0,12">
         <StackPanel Orientation="Horizontal">
             <RadioButton Style="{StaticResource Chip}" Content="الشريط الزمني" GroupName="SchedTab" IsChecked="True"
                          Command="{Binding SelectTabCommand}" CommandParameter="timeline"

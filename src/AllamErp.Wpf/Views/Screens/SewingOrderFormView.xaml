@@ -151,7 +151,7 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource InnerRadius}"
-                                Padding="{StaticResource Space8}" Margin="0,0,0,8">
+                                Padding="8" Margin="0,0,0,8">
                             <StackPanel>
                                 <CheckBox Content="{Binding StageName}" IsChecked="{Binding IsIncluded}"
                                           FontWeight="SemiBold" FontSize="{StaticResource FontSmall}" />

@@ -113,7 +113,7 @@
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" Background="{DynamicResource Surface3Brush}" CornerRadius="{StaticResource SmallRadius}"
-                    Padding="{StaticResource Space4}" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    Padding="4" HorizontalAlignment="Right" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal">
                 <RadioButton Style="{StaticResource FilterChip}" Content="الكل" GroupName="Dept"
                              IsChecked="True" Command="{Binding FilterCommand}" CommandParameter="all"

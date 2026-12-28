@@ -68,7 +68,7 @@
 
         <!-- التابات -->
         <Border Grid.Row="1" Background="{DynamicResource Surface3Brush}" CornerRadius="{StaticResource SmallRadius}"
-                Padding="{StaticResource Space4}" HorizontalAlignment="Right" Margin="0,0,0,12">
+                Padding="4" HorizontalAlignment="Right" Margin="0,0,0,12">
         <StackPanel Orientation="Horizontal">
             <RadioButton Content="السجل" Style="{StaticResource Chip}" GroupName="LogTab"
                          IsChecked="{Binding IsLogTab, Mode=OneWay}"
