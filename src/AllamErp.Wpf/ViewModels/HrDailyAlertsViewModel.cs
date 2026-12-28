@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Collections.ObjectModel;
 using AllamErp.Application.Services;
 using AllamErp.Shared;
@@ -36,7 +37,7 @@ public sealed partial class HrDailyAlertsViewModel : ObservableObject
     public async Task LoadAsync()
     {
         var alert = await _alerts.DailyAsync();
-        TodayLabel = alert.Date.ToString("yyyy-MM-dd");
+        TodayLabel = alert.Date.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
 
         Fill(Absent, alert.Absent);
         Fill(Late, alert.Late);
