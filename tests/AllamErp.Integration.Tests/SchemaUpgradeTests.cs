@@ -123,4 +123,32 @@ public sealed class SchemaUpgradeTests : IDisposable
         stage.DefaultPieceRate.Should().Be(0m);
         stage.IsActive.Should().BeTrue();
     }
+
+    [Fact]
+    public async Task Old_warehouse_name_gets_fixed_in_existing_data()
+    {
+        var db = _scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+
+        // قاعدة قديمة فيها الاسم القديم «السبلميشن» (ب دون ياء) ومخزن تاني مالوش علاقة.
+        db.Warehouses.Add(new Warehouse { Code = "SUB", NameAr = "مخزن السبلميشن", Kind = WarehouseKinds.Sub });
+        db.Warehouses.Add(new Warehouse { Code = "SEW", NameAr = "مخزن خياطة", Kind = WarehouseKinds.Central });
+        await db.SaveChangesAsync();
+        await db.Database.ExecuteSqlRawAsync("PRAGMA user_version = 6");
+
+        var upgrade = new DatabaseUpgradeService(db,
+            _scope.ServiceProvider.GetRequiredService<IClock>());
+        var report = await upgrade.UpgradeAsync(Path.Combine(_folder, "backups2"));
+        report.IsSuccess.Should().BeTrue(report.IsFailure ? report.Error.Message : string.Empty);
+        foreach (var step in report.Value.Steps) _out.WriteLine("  · " + step);
+
+        var sub = await db.Warehouses.AsNoTracking().FirstAsync(w => w.Code == "SUB");
+        _out.WriteLine($"اسم المخزن بعد الترقية: «{sub.NameAr}»");
+        sub.NameAr.Should().Be("مخزن السبليميشن");
+
+        var sewing = await db.Warehouses.AsNoTracking().FirstAsync(w => w.Code == "SEW");
+        sewing.NameAr.Should().Be("مخزن خياطة", "أي مخزن تاني ما يتغيّرش");
+
+        report.Value.Steps.Should().Contain(step => step.Contains("السبليميشن"));
+    }
 }
