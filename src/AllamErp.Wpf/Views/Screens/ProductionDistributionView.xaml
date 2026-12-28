@@ -35,7 +35,7 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                    <TextBlock Text="الأمر" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
+                    <TextBlock Text="الأمر" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Orders}"
                               DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}" />
