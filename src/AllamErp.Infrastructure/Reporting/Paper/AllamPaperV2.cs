@@ -117,7 +117,10 @@ public static class AllamPaperV2
                         {
                             text.DefaultTextStyle(s => s.FontFamily(ArabicFonts.Family).FontSize(8.2f)
                                 .FontColor(Colors.Black).SemiBold());
-                            text.Span(value ?? "—");
+                            // القيمة بتتعزل LTR: البطاقة الضريبية والتليفون أرقام بشرطات، ومن غير العزل بتطلع معكوسة.
+                text.Span(AllamErp.Infrastructure.Reporting.PdfDocuments.Isolate(value) is { Length: > 0 } isolated
+                    ? isolated
+                    : "—");
                         });
                     });
                 }
