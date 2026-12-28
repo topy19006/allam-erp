@@ -12,7 +12,7 @@ public enum CostBucket
 }
 
 /// <summary>
-/// مدخلات تكلفة أمر سبلميشن. كل رقم فيها بإدخال من المستخدم — مفيش أي سعر أو نسبة ثابتة في الكود.
+/// مدخلات تكلفة أمر سبليميشن. كل رقم فيها بإدخال من المستخدم — مفيش أي سعر أو نسبة ثابتة في الكود.
 /// الوحدة متر طول قماش، وعرض الرول بالسنتيمتر.
 /// </summary>
 public sealed record SublimationCostInput(
@@ -26,7 +26,7 @@ public sealed record SublimationCostInput(
     bool FabricIsCustomerOwned,
     // سعر متر القماش — بيتحسب في التكلفة لما القماش بتاعنا، وبيتعرض كمقارنة لما يكون بتاع العميل.
     decimal FabricPricePerMetre,
-    // سعر متر مربع ورق السبلميشن.
+    // سعر متر مربع ورق السبليميشن.
     decimal PaperPricePerSqm,
     // عرض رول الورق بالسنتيمتر — لو أضيق من القماش بيحتاج أكتر من متر ورق لكل متر قماش.
     decimal PaperWidthCm,
@@ -85,7 +85,7 @@ public sealed record SublimationCostResult(
     decimal FabricOwnedDelta);
 
 /// <summary>
-/// محرك تكلفة السبلميشن: كل الحساب المالي للقسم بيمر من هنا، ومفيش أي رقم ثابت في الكود.
+/// محرك تكلفة السبليميشن: كل الحساب المالي للقسم بيمر من هنا، ومفيش أي رقم ثابت في الكود.
 /// الخامات بتتحسب على المتر المستهلك (المتر المطلوب + الهالك)، والعمالة والمصاريف على المتر المسلَّم.
 /// </summary>
 public static class SublimationCosting
@@ -143,7 +143,7 @@ public static class SublimationCosting
 
         var lines = new List<SublimationCostLineResult>
         {
-            new(PaperKey, "ورق سبلميشن", CostBucket.Materials, paperPerMetre,
+            new(PaperKey, "ورق سبليميشن", CostBucket.Materials, paperPerMetre,
                 RoundingPolicy.Money(paperPerMetre * consumedMetres), "للمتر المستهلك"),
             new(InkKey, "حبر", CostBucket.Materials, inkPerMetre,
                 RoundingPolicy.Money(inkPerMetre * consumedMetres), "للمتر المستهلك"),
