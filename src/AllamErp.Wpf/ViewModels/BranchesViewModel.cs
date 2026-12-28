@@ -163,7 +163,7 @@ public sealed partial class BranchesViewModel : ObservableObject
         {
             var one = await _branches.ReportAsync(branch.Id, from, today);
             Report.Add(new BranchReportRow(one));
-            ReportTitle = $"تقرير {branch.Name} — {from:yyyy-MM-dd} إلى {today:yyyy-MM-dd}";
+            ReportTitle = $"تقرير {branch.Name} — {from:dd/MM/yyyy} إلى {today:dd/MM/yyyy}";
         }
 
         var company = await _branches.ConsolidatedAsync(from, today);
