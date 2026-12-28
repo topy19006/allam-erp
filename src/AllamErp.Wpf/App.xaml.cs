@@ -31,6 +31,13 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
+        // الكولتور هو اللي بيحدد ترتيب يوم/شهر/سنة في DatePicker (مش Language)،
+        // فبنثبته قبل أي واجهة عشان التواريخ تطلع يوم/شهر/سنة على أي جهاز.
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture =
+            new System.Globalization.CultureInfo("ar-EG");
+        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture =
+            new System.Globalization.CultureInfo("ar-EG");
+
         // كل نافذة بتفتح بحركة دخول خفيفة (تلاشي + تكبير من ٠.٩٦).
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
             new RoutedEventHandler((s, _) =>
