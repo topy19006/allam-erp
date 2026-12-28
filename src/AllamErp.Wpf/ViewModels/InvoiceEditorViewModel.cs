@@ -102,6 +102,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         _drafts = drafts;
         _undo = undo;
         DueDate = DateOnly.FromDateTime(DateTime.Today).AddDays(30).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        SelectedDiscountKindOption = DiscountKindOptions.FirstOrDefault(o => o.Key == DiscountKind) ?? DiscountKindOptions[0];
         Lines.Add(new InvoiceLineDraft());
         Lines.CollectionChanged += (_, _) => RecalculateTotals();
         RecalculateTotals();
@@ -156,7 +157,12 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
                 if (match is not null) SelectedCustomer = match;
             }
 
-            if (!string.IsNullOrWhiteSpace(draft.DueDate)) DueDate = draft.DueDate;
+            // ملاحظة: قراءة تاريخ المسودة مسؤولية جولة التواريخ (AppDate.TryParse) — مش بتلمس هنا.
+            // المسودة بتخزّن التاريخ بصيغة التخزين (ISO)؛ الشاشة بتعرض يوم/شهر/سنة.
+            if (!string.IsNullOrWhiteSpace(draft.DueDate))
+                DueDate = AppDate.TryParse(draft.DueDate, out DateOnly draftDue)
+                    ? AppDate.Short(draftDue)
+                    : draft.DueDate;
             DiscountKind = draft.DiscountKind;
             DiscountValue = draft.DiscountValue;
 
@@ -240,6 +246,15 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
     {
         _zeroTotalConfirmed = false;
         RecalculateTotals();
+
+        var match = DiscountKindOptions.FirstOrDefault(o => o.Key == value);
+        if (match is not null && !ReferenceEquals(SelectedDiscountKindOption, match))
+            SelectedDiscountKindOption = match;
+    }
+
+    partial void OnSelectedDiscountKindOptionChanged(DiscountKindOption? value)
+    {
+        if (value is not null && DiscountKind != value.Key) DiscountKind = value.Key;
     }
     partial void OnDueDateChanged(string value) => RecalculateTotals();
     /// <summary>يفتح/يقفل لوحة العميل الجديد.</summary>
@@ -312,7 +327,15 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
     [ObservableProperty] private string stagesMessage = string.Empty;
     public ObservableCollection<string> StageRows { get; } = new();
 
-    public ObservableCollection<string> DiscountKinds { get; } = new() { "none", "percent", "amount" };
+    /// <summary>أنواع الخصم بالعربي — المفتاح الإنجليزي بيفضل في الكود، والمعروض على الشاشة عربي.</summary>
+    public ObservableCollection<DiscountKindOption> DiscountKindOptions { get; } = new()
+    {
+        new("none", "بدون خصم"),
+        new("percent", "نسبة %"),
+        new("amount", "مبلغ")
+    };
+
+    [ObservableProperty] private DiscountKindOption? selectedDiscountKindOption;
     public ObservableCollection<SilkPickOption> Jobs { get; } = new();
     public ObservableCollection<InvoiceLineDraft> Lines { get; } = new();
     public int? LastInvoiceId { get; private set; }
@@ -785,7 +808,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Message = $"تعذر تجهيز الإيصال: {ex.Message}";
+            Message = $"تعذر تجهيز الإيصال: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
         }
     }
 
@@ -810,3 +833,9 @@ public sealed record InvoiceDraftLine(string Description, string Qty, string Uni
 /// <summary>محتوى المسودة المحفوظ — بيرجع زي ما هو بعد أي إغلاق.</summary>
 public sealed record InvoiceDraftPayload(int? CustomerId, string DueDate, string DiscountKind, string DiscountValue,
     List<InvoiceDraftLine> Lines);
+
+/// <summary>خيار نوع الخصم على الشاشة: المفتاح اللي الكود بيشتغل بيه، والاسم العربي اللي المستخدم بيشوفه.</summary>
+public sealed record DiscountKindOption(string Key, string Label)
+{
+    public override string ToString() => Label;
+}
