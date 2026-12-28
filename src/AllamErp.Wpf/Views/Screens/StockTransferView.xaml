@@ -218,6 +218,7 @@
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="0,0,12,0">
+                <Grid>
                 <DataGrid ItemsSource="{Binding Transfers}" AutoGenerateColumns="False" IsReadOnly="True"
                           HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="32"
                           Background="Transparent" BorderThickness="0" MaxHeight="340" VerticalScrollBarVisibility="Auto"
@@ -242,6 +243,12 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
+
+                <ui:EmptyState VerticalAlignment="Center" Margin="8,0"
+                               Title="مفيش تحويلات بين المخازن لسه"
+                               Hint="ابدأ تحويل من الخطوة ١ فوق: اختار «من مخزن» و«إلى مخزن»، ضيف الأصناف والكميات، وبعدها راجع واعتمد."
+                               Visibility="{Binding Transfers.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
             </Border>
 
             <StackPanel Grid.Column="1" Width="200">
