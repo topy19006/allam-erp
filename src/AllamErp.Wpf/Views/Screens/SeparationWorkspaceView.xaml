@@ -669,7 +669,7 @@
                                            RenderOptions.BitmapScalingMode="LowQuality" />
                                 </Border>
                                 <DockPanel Margin="0,4,0,0">
-                                    <Button DockPanel.Dock="Left" Content="طباعة" FontSize="10" Height="20"
+                                    <Button DockPanel.Dock="Left" Content="طباعة" FontSize="{StaticResource CaptionSize}" Height="20"
                                             Width="44" Padding="0"
                                             Style="{StaticResource SecondaryButton}"
                                             Command="{Binding DataContext.PrintFilmsCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" />
