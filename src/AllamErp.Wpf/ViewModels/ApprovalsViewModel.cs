@@ -17,7 +17,7 @@ public sealed partial class ApprovalItem : ObservableObject
         Title = row.ActionTitle;
         Entity = $"{row.EntityName} {row.EntityId}".Trim();
         RequestedBy = row.RequestedBy;
-        When = row.RequestedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        When = row.RequestedAt.ToLocalTime().ToString(AppDate.DisplayFormatWithTime, CultureInfo.InvariantCulture);
         Status = row.Status == "pending" ? "معلّق" : row.Status == "approved" ? "معتمد" : "مرفوض";
         StatusKind = row.Status;
         Note = row.Note ?? "—";
