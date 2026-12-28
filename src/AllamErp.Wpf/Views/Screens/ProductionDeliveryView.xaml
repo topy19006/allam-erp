@@ -54,24 +54,24 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                    <TextBlock Text="الأمر" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
+                    <TextBlock Text="الأمر" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Orders}"
                               DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                    <TextBlock Text="الكمية" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
+                    <TextBlock Text="الكمية" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding QtyText}"
                              FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Margin="0,0,10,0">
-                    <TextBlock Text="المستلم" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
+                    <TextBlock Text="المستلم" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding ReceivedBy}" />
                 </StackPanel>
                 <StackPanel Grid.Column="3" Margin="0,0,10,0">
-                    <TextBlock Text="التاريخ" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
+                    <TextBlock Text="التاريخ" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding DateText}"
                              FlowDirection="LeftToRight" />
@@ -87,19 +87,19 @@
         <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,12">
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="كمية الأمر" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
+                    <TextBlock Text="كمية الأمر" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding OrderQtyLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="المسلَّم" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
+                    <TextBlock Text="المسلَّم" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding DeliveredLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="المتبقي" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
+                    <TextBlock Text="المتبقي" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding RemainingLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
