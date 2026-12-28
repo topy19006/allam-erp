@@ -141,8 +141,15 @@ jobs:
             $parts = $row.Split('|')
             $section = $parts[0]
             $key = $parts[1]
-            $out = "app-shots/screen-$section-$key.png"
-            & $snap --screen $key --width 1920 --height 1080 --out $out 2>&1 | Tee-Object -FilePath app-shots/screen-sweep.log -Append | Out-Host
+            # خانة رابعة اختيارية: فلتر للشاشة الواحدة (مثلاً supplier لملف الطرف)
+            $arg = if ($parts.Count -gt 3) { $parts[3].Trim() } else { '' }
+            $suffix = if ($arg -ne '') { "-$arg" } else { '' }
+            $out = "app-shots/screen-$section-$key$suffix.png"
+            if ($arg -ne '') {
+              & $snap --screen $key --arg $arg --width 1920 --height 1080 --out $out 2>&1 | Tee-Object -FilePath app-shots/screen-sweep.log -Append | Out-Host
+            } else {
+              & $snap --screen $key --width 1920 --height 1080 --out $out 2>&1 | Tee-Object -FilePath app-shots/screen-sweep.log -Append | Out-Host
+            }
             if ($LASTEXITCODE -ne 0) { $fail += "$section/$key exit=$LASTEXITCODE" }
             elseif (-not (Test-Path $out)) { $fail += "$section/$key no-file" }
             else { $n++ }
