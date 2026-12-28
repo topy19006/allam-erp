@@ -8,26 +8,26 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="{StaticResource StackGap}">
 
-                <Grid Margin="0,0,0,12">
+                <!-- ١) الهيدر -->
+                <Grid Margin="0,0,0,20">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Orientation="Horizontal">
-                        <TextBlock Text="تقارير المحاسبة" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
-                                   VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="تقارير المحاسبة" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Grid>
 
-                <controls:ReportToolbar Margin="0,0,0,12" />
+                <controls:ReportToolbar Margin="0,0,0,16" />
 
-                <controls:ReportPrintHeader Margin="0,0,0,12" CompanyName="علام للطباعة"
+                <controls:ReportPrintHeader Margin="0,0,0,16" CompanyName="علام للطباعة"
                                             ReportTitle="تقارير المحاسبة" />
 
-                <Border Style="{StaticResource Card}" Padding="12,8" Margin="0,0,0,12">
+                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,16">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="التقرير" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                        <TextBlock Text="التقرير" Style="{StaticResource Label}" VerticalAlignment="Center" />
                         <ComboBox Style="{StaticResource AppComboBox}" Width="280" Margin="8,0,0,0"
                                   ItemsSource="{Binding ReportTypes}" DisplayMemberPath="Title"
                                   SelectedItem="{Binding SelectedReportType}"
@@ -35,7 +35,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12"
+                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,16"
                         Visibility="{Binding IsVatReport, Converter={StaticResource BoolToVis}}">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -44,7 +44,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
@@ -52,15 +52,15 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="ضريبة المخرجات في الدفاتر" Style="{StaticResource Caption}"
+                            <TextBlock Grid.Column="0" Text="ضريبة المخرجات في الدفاتر" Style="{StaticResource Label}"
                                        VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="{Binding VatOutput}" Style="{StaticResource CardNumber}"
-                                       Margin="8,0,18,0" />
-                            <TextBlock Grid.Column="2" Text="ضريبة المدخلات في الدفاتر" Style="{StaticResource Caption}"
+                            <TextBlock Grid.Column="1" Text="{Binding VatOutput}" Style="{StaticResource MoneyText}"
+                                       Margin="8,0,20,0" />
+                            <TextBlock Grid.Column="2" Text="ضريبة المدخلات في الدفاتر" Style="{StaticResource Label}"
                                        VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="3" Text="{Binding VatInput}" Style="{StaticResource CardNumber}"
-                                       Margin="8,0,18,0" />
-                            <TextBlock Grid.Column="4" Text="{Binding VatState}" Style="{StaticResource Caption}"
+                            <TextBlock Grid.Column="3" Text="{Binding VatInput}" Style="{StaticResource MoneyText}"
+                                       Margin="8,0,20,0" />
+                            <TextBlock Grid.Column="4" Text="{Binding VatState}" Style="{StaticResource CardDescription}"
                                        VerticalAlignment="Center" TextWrapping="Wrap" />
                         </Grid>
 
@@ -84,7 +84,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="18,0,18,14"
+                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
                                        Title="مفيش فروق ضريبة في الفترة دي"
                                        Hint="كل فاتورة مطابقة لقيودها بتختفي من هنا — وسّع الفترة أو غيّر نوع التقرير لو متوقع أرقام."
                                        Filtered="True"
@@ -92,23 +92,21 @@
                                        ActionCommand="{Binding ClearFilterCommand}"
                                        Visibility="{Binding VatRows.Count, Converter={StaticResource EmptyCollection}}" />
 
-                        <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
-                                BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
+                        <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,12"
+                                CornerRadius="{StaticResource InnerRadius}" Margin="12,8,12,12">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="ضريبة المخرجات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding VatOutput}" Margin="8,0,18,0" FontWeight="Bold"
-                                           Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
-                                           VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding VatOutput}" Margin="8,0,20,0" FontWeight="Bold"
+                                           Style="{StaticResource MoneyText}" VerticalAlignment="Center" />
                                 <TextBlock Text="ضريبة المدخلات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding VatInput}" Margin="8,0,0,0" FontWeight="Bold"
-                                           Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
-                                           VerticalAlignment="Center" />
+                                           Style="{StaticResource MoneyText}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
                     </Grid>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12"
+                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,16"
                         Visibility="{Binding IsAnnualReport, Converter={StaticResource BoolToVis}}">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -116,9 +114,9 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <StackPanel Grid.Row="0" Margin="18,14,18,10">
+                        <StackPanel Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                             <TextBlock Text="ضريبة الإقرار السنوي" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="{Binding AnnualState}" Style="{StaticResource Caption}" Margin="0,3,0,0"
+                            <TextBlock Text="{Binding AnnualState}" Style="{StaticResource CardDescription}" Margin="0,4,0,0"
                                        TextWrapping="Wrap" />
                         </StackPanel>
                         <DataGrid Grid.Row="1" ItemsSource="{Binding AnnualRows}" Margin="8,0,8,0" MaxHeight="420"
@@ -142,7 +140,7 @@
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="18,0,18,14"
+                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
                                        Title="مفيش بيانات ضريبة سنوية للفترة دي"
                                        Hint="اختار سنة فيها فواتير مسجّلة، أو وسّع الفترة من فوق."
                                        Filtered="True"
@@ -152,19 +150,19 @@
                     </Grid>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12"
+                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,16"
                         Visibility="{Binding IsFxReport, Converter={StaticResource BoolToVis}}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <StackPanel Grid.Row="0" Margin="18,14,18,10">
+                        <StackPanel Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                             <TextBlock Text="فروق العملة" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="الفروق بتظهر لما يكون فيه فاتورة أو دفعة بعملة غير الجنيه."
-                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                       Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding FxRows}" Margin="8,0,8,10" MaxHeight="420"
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding FxRows}" Margin="8,0,8,12" MaxHeight="420"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول فروق العملة">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="120"
@@ -183,7 +181,7 @@
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="18,0,18,14"
+                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
                                        Title="مفيش فروق عملة في الفترة دي"
                                        Hint="الفروق بتظهر لما يكون فيه فاتورة أو دفعة بعملة غير الجنيه."
                                        Filtered="True"
@@ -193,19 +191,19 @@
                     </Grid>
                 </Border>
 
-                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12"
+                <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,16"
                         Visibility="{Binding IsPricesReport, Converter={StaticResource BoolToVis}}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <StackPanel Grid.Row="0" Margin="18,14,18,10">
+                        <StackPanel Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                             <TextBlock Text="تغييرات الأسعار" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="أي تعديل سعر بند بيتسجل هنا بالقيمة القديمة والجديدة."
-                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                       Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding PriceRows}" Margin="8,0,8,10" MaxHeight="420"
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding PriceRows}" Margin="8,0,8,12" MaxHeight="420"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول تغييرات الأسعار">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="120"
@@ -223,7 +221,7 @@
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="18,0,18,14"
+                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
                                        Title="مفيش تغييرات أسعار في الفترة دي"
                                        Hint="أي تعديل سعر بند بيتسجل هنا بالقيمة القديمة والجديدة."
                                        Filtered="True"
@@ -240,12 +238,12 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <StackPanel Grid.Row="0" Margin="18,14,18,10">
+                        <StackPanel Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                             <TextBlock Text="فجوات مسلسل المستندات" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="الفجوة معناها رقم مستند اتحذف أو اتلغى — لو مش متوقع، راجع سجل الحذف."
-                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                       Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding GapRows}" Margin="8,0,8,10" MaxHeight="420"
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding GapRows}" Margin="8,0,8,12" MaxHeight="420"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول فجوات المسلسل">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="النوع" Binding="{Binding DocType}" Width="130" />
@@ -256,7 +254,7 @@
                                 <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" MinWidth="180" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="18,0,18,14"
+                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
                                        Title="مفيش فجوات في مسلسل المستندات في الفترة دي"
                                        Hint="الفجوة معناها رقم مستند اتحذف أو اتلغى — لو مش متوقع، راجع سجل الحذف."
                                        Filtered="True"
