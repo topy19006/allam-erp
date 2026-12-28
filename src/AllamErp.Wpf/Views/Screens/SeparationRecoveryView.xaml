@@ -18,7 +18,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="{Binding Title}" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="النسخ دي اتكتبت على القرص قبل القفل غير الطبيعي — مفيش حاجة اتمسحت من شغلك."
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center"
                            TextWrapping="Wrap" />

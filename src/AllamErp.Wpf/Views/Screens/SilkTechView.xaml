@@ -19,7 +19,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="مواصفات أمر الطباعة" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="مواصفات أمر الطباعة" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding JobInfo}" Style="{StaticResource Caption}" Margin="14,0,0,0"
                            VerticalAlignment="Center" />
             </StackPanel>
@@ -61,7 +61,7 @@
         <!-- ٣) تعديل الأمر بعد الحفظ -->
         <Border Grid.Row="2" Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,12">
             <StackPanel>
-                <TextBlock Text="تعديل الأمر بعد الحفظ" Style="{StaticResource SectionTitle}" />
+                <TextBlock Text="تعديل الأمر بعد الحفظ" Style="{StaticResource CardTitle}" />
                 <TextBlock Text="لازم سبب وموافقة، وكل تغيير بيتسجل في السجل" Style="{StaticResource Caption}"
                            Margin="0,3,0,12" />
                 <Grid>
@@ -132,7 +132,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="جدول الخلطة" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="جدول الخلطة" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="كل لون وشبلونته وترتيب طباعته" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -210,7 +210,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="جدول السقوط للمقاسات (سم)" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="جدول السقوط للمقاسات (سم)" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="الكمية وسقوط الرقبة والكم والعرض" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -285,7 +285,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="مصفوفة ألوان القماش" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="مصفوفة ألوان القماش" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="كل لون قماش والألوان المطبوعة عليه" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -365,7 +365,7 @@
                                Foreground="{DynamicResource SecondaryInkBrush}" />
                     <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,12" />
                     <StackPanel Visibility="{Binding ShowMatrixPreview, Converter={StaticResource InverseBoolToVisibility}}">
-                        <TextBlock Text="جدول الخلطة (شبلونة ولون)" Style="{StaticResource SectionTitle}"
+                        <TextBlock Text="جدول الخلطة (شبلونة ولون)" Style="{StaticResource CardTitle}"
                                    Margin="0,0,0,6" />
                         <ItemsControl ItemsSource="{Binding Mix}">
                             <ItemsControl.ItemTemplate>
@@ -389,7 +389,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,12" />
-                        <TextBlock Text="السقوط للمقاسات (سم)" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                        <TextBlock Text="السقوط للمقاسات (سم)" Style="{StaticResource CardTitle}" Margin="0,0,0,6" />
                         <ItemsControl ItemsSource="{Binding Sizes}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -425,7 +425,7 @@
             <Border Grid.Row="0" Style="{StaticResource Card}" Padding="10,8" Margin="0,0,0,8">
                 <DockPanel>
                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                        <TextBlock Text="مصفوفة ألوان القماش — ورقة عرضية" Style="{StaticResource SectionTitle}"
+                        <TextBlock Text="مصفوفة ألوان القماش — ورقة عرضية" Style="{StaticResource CardTitle}"
                                    VerticalAlignment="Center" Margin="0,0,12,0" />
                         <TextBlock Text="{Binding PreviewMessage}" Style="{StaticResource Caption}"
                                    VerticalAlignment="Center" MaxWidth="320" TextTrimming="CharacterEllipsis" />
