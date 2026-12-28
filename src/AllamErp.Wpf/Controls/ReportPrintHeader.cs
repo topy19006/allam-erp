@@ -74,7 +74,10 @@ public sealed class ReportPrintHeader : Border
         _title.Text = ReportTitle;
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(PeriodText)) parts.Add(PeriodText);
-        parts.Add("تاريخ الطباعة " + DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
+        // التاريخ ثم الوقت، والاتنين معزولين LTR جوه سطر عربي: من غير العزل الـbidi
+        // بيرتّبهم «05:25 28/12/2026» — الوقت قبل التاريخ — على الورق.
+        var stamp = DateTime.Now.ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        parts.Add("تاريخ الطباعة " + "\u2066" + stamp + "\u2069");
         if (!string.IsNullOrWhiteSpace(PrintedBy)) parts.Add("بواسطة " + PrintedBy);
         _meta.Text = string.Join(" · ", parts);
     }
