@@ -42,25 +42,25 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
                         <TextBlock Text="المورد" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Suppliers}"
+                        <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Suppliers}"
                                   DisplayMemberPath="Label" SelectedItem="{Binding SelectedSupplier}"
                                   AutomationProperties.Name="المورد" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock Text="تاريخ التوريد المتوقع" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
+                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
                                  TextAlignment="Right" AutomationProperties.Name="تاريخ التوريد المتوقع"
                                  Text="{Binding ExpectedDate, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Margin="0,0,8,0">
                         <TextBlock Text="أمر الإنتاج اللي طلبه" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding ProductionOrders}"
+                        <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding ProductionOrders}"
                                   DisplayMemberPath="Label" SelectedItem="{Binding SelectedProductionOrder}"
                                   AutomationProperties.Name="أمر الإنتاج" />
                     </StackPanel>
                     <StackPanel Grid.Column="3">
                         <TextBlock Text="مسؤول المتابعة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="34" AutomationProperties.Name="مسؤول المتابعة"
+                        <TextBox Style="{StaticResource AppTextBox}" AutomationProperties.Name="مسؤول المتابعة"
                                  Text="{Binding FollowUpOwner, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                 </Grid>
@@ -93,7 +93,7 @@
                         <TextBlock Text="اختار الصنف واكتب الكمية والسعر، وبعدين أضف السطر" Style="{StaticResource Caption}"
                                    Margin="0,3,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Lines.Count, StringFormat=سطور: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -119,7 +119,7 @@
                         <DataGridTemplateColumn Header="حذف" Width="80">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Button Content="حذف" Style="{StaticResource GhostButton}" Height="24" Padding="8,0"
+                                    <Button Content="حذف" Style="{StaticResource GhostButton}" Height="{StaticResource ButtonHeightSmall}" Padding="8,0"
                                             Command="{Binding DataContext.RemoveLineCommand,
                                                 RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                             CommandParameter="{Binding}" AutomationProperties.Name="حذف السطر" />
@@ -144,25 +144,25 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" Height="32" Margin="0,0,6,0"
+                        <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" Height="{StaticResource SearchBoxHeight}" Margin="0,0,6,0"
                                   ItemsSource="{Binding Items}" DisplayMemberPath="Label" SelectedItem="{Binding SelectedItem}"
                                   AutomationProperties.Name="الصنف في السطر الجديد" />
-                        <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,6,0"
+                        <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="{StaticResource SearchBoxHeight}" Margin="0,0,6,0"
                                  FlowDirection="LeftToRight" TextAlignment="Right" AutomationProperties.Name="كمية السطر الجديد"
                                  controls:InputBehaviors.EnterCommand="{Binding AddLineCommand}"
                                  controls:InputBehaviors.ClearOnEnter="False"
                                  Text="{Binding LineQty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                        <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,6,0"
+                        <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="{StaticResource SearchBoxHeight}" Margin="0,0,6,0"
                                  FlowDirection="LeftToRight" TextAlignment="Right" AutomationProperties.Name="سعر السطر الجديد"
                                  controls:InputBehaviors.EnterCommand="{Binding AddLineCommand}"
                                  controls:InputBehaviors.ClearOnEnter="False"
                                  Text="{Binding LinePrice, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                        <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,6,0"
+                        <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Height="{StaticResource SearchBoxHeight}" Margin="0,0,6,0"
                                  FlowDirection="LeftToRight" TextAlignment="Right" AutomationProperties.Name="ضريبة السطر الجديد"
                                  controls:InputBehaviors.EnterCommand="{Binding AddLineCommand}"
                                  controls:InputBehaviors.ClearOnEnter="False"
                                  Text="{Binding VatRate, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                        <Button Grid.Column="4" Content="أضف السطر" Style="{StaticResource SecondaryButton}" Height="32"
+                        <Button Grid.Column="4" Content="أضف السطر" Style="{StaticResource SecondaryButton}" Height="{StaticResource ButtonHeightSmall}"
                                 Command="{Binding AddLineCommand}" AutomationProperties.Name="إضافة السطر" />
                         <TextBlock Grid.Column="5" Text="{Binding LastPriceHint}" Style="{StaticResource Caption}"
                                    Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
@@ -226,7 +226,7 @@
                         <TextBlock Text="الأوامر المحفوظة" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="اختار أمر لإرساله للمورد" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Orders.Count, StringFormat=أوامر: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"

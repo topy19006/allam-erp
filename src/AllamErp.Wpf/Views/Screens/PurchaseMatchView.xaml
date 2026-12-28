@@ -17,7 +17,7 @@
                            Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <ComboBox Style="{StaticResource AppComboBox}" Width="280" Height="34"
+                <ComboBox Style="{StaticResource AppComboBox}" Width="280"
                           ItemsSource="{Binding Orders}" DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}"
                           AutomationProperties.Name="أمر الشراء" />
             </StackPanel>
@@ -27,26 +27,26 @@
         <UniformGrid Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="قيمة أمر الشراء" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding OrderedValue}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0" />
+                    <TextBlock Text="قيمة أمر الشراء" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding OrderedValue}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="قيمة المستلم" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding ReceivedValue}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0" />
+                    <TextBlock Text="قيمة المستلم" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding ReceivedValue}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="قيمة الفاتورة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding InvoicedValue}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0" />
+                    <TextBlock Text="قيمة الفاتورة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding InvoicedValue}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="{Binding MatchStatus}" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding VarianceValue}" Style="{StaticResource NumberInCard}" FontSize="22" Margin="0,5,0,0"
+                    <TextBlock Text="{Binding MatchStatus}" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding VarianceValue}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
                                Foreground="{DynamicResource DangerBrush}" />
                 </StackPanel>
             </Border>
@@ -69,7 +69,7 @@
                         <TextBlock Text="الكمية والسعر في الأمر والاستلام والفاتورة" Style="{StaticResource Caption}"
                                    Margin="0,3,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Lines.Count, StringFormat=بنود: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
