@@ -192,11 +192,10 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
-                <Border Grid.Row="1" Background="{DynamicResource Surface2Brush}"
-                        Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="مفيش أوامر في الفترة دي" Style="{StaticResource Caption}"
-                               HorizontalAlignment="Center" Margin="0,18" />
-                </Border>
+                <controls:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="24"
+                                     Title="مفيش أوامر في الفترة دي"
+                                     Hint="غيّر الفترة من فوق عشان تشوف أوامر تانية"
+                                     Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
             </Grid>
         </Border>
     </Grid>
