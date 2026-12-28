@@ -221,7 +221,7 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject
                 .Where(l => l.ProductionOrderId == order.Id).ToListAsync();
             foreach (var line in costLines)
             {
-                Costs.Add(new OrderCostRow(line.Category, line.Description ?? "—",
+                Costs.Add(new OrderCostRow(SewingCostCategories.Label(line.Category), line.Description ?? "—",
                     Money(line.Estimated), Money(line.Actual)));
             }
 
