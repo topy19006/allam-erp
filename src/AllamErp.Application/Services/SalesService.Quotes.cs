@@ -112,7 +112,7 @@ public sealed partial class SalesService
                 "عرض السعر اتحول لفاتورة — مينفعش يتحول لأمر تشغيل كمان"));
         if (quote.ValidUntil is not null && quote.ValidUntil < _clock.Today)
             return Result.Failure<ProductionOrder>(new Error("sales.quoteExpired",
-                $"عرض السعر منتهي في {quote.ValidUntil:yyyy-MM-dd} — اعمل عرض جديد"));
+                $"عرض السعر منتهي في {quote.ValidUntil:dd/MM/yyyy} — اعمل عرض جديد"));
 
         var lines = quote.Lines.OrderBy(l => l.LineNo).ToList();
         var qty = (int)Math.Round(lines.Sum(l => l.Qty), MidpointRounding.AwayFromZero);
@@ -294,7 +294,7 @@ public sealed partial class SalesService
 
         var journalLines = new List<JournalLineRequest>
         {
-            new(cashAccountId.Value, total, 0m, null, $"توريد تحصيل ميداني {date:yyyy-MM-dd}")
+            new(cashAccountId.Value, total, 0m, null, $"توريد تحصيل ميداني {date:dd/MM/yyyy}")
         };
 
         var toInvoices = 0m;
@@ -385,7 +385,7 @@ public sealed partial class SalesService
         }
 
         var posted = await _posting.PostAsync(new PostJournalRequest(date, journalLines, "system",
-            $"توريد تحصيل ميداني {date:yyyy-MM-dd}", nameof(FieldCollection)), cancellationToken);
+            $"توريد تحصيل ميداني {date:dd/MM/yyyy}", nameof(FieldCollection)), cancellationToken);
 
         if (posted.IsFailure)
         {
