@@ -143,6 +143,9 @@ Il5AuAe+ym58zryiKpo5CzY29UqLdSaJxIMJfVKk7zOwzHhC9tVAbV+QAQ==
         }
 
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        // أول تشغيل على جهاز نضيف: فولدر %LOCALAPPDATA%\AllamErp لسه مش موجود، و WriteAllText
+        // مابيعملش الفولدر بنفسه — من غير السطرين دول اللوحة كانت بتقع قبل ما تكتب المفتاح.
+        EnsureParentDirectory(privatePath);
         File.WriteAllText(privatePath, ecdsa.ExportECPrivateKeyPem());
         File.WriteAllText(PublicKeyPath(), ecdsa.ExportSubjectPublicKeyInfoPem());
         CopyPublicKeyNextToApp();
@@ -213,6 +216,13 @@ Il5AuAe+ym58zryiKpo5CzY29UqLdSaJxIMJfVKk7zOwzHhC9tVAbV+QAQ==
         var ecdsa = ECDsa.Create();
         ecdsa.ImportFromPem(File.ReadAllText(path));
         return ecdsa;
+    }
+
+    /// <summary>بيعمل فولدر الملف لو مش موجود — الكتابة نفسها مابتضمنش وجود الفولدر.</summary>
+    private static void EnsureParentDirectory(string path)
+    {
+        var dir = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
     }
 
     private static void WritePublicFrom(string privatePath)
