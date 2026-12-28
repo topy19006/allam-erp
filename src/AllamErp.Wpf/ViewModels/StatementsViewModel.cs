@@ -58,6 +58,8 @@ public sealed partial class StatementsViewModel : ObservableObject
         {
             var asOf = DateOnly.TryParseExact(AsOfText, AppDate.AcceptedFormats, out var parsed) ? parsed : _clock.Today;
 
+            // الميزانية أول بلوك: بمجرد ما تجهز بنشيل السكيلتون، فالمستخدم بيشوف محتوى بدل
+            // ما يستنى الأربع تقارير كلهم (التدفق النقدي والضريبة والمراكز بيكملوا بعدها).
             var sheet = await _statements.BalanceSheetAsync(asOf);
             Assets.Clear();
             foreach (var row in sheet.Assets.Rows) Assets.Add(new MoneyRowItem($"{row.Code} {row.Name}", row.Amount));
@@ -72,6 +74,9 @@ public sealed partial class StatementsViewModel : ObservableObject
             Equity.Add(new MoneyRowItem("صافي ربح الفترة", sheet.NetProfit));
             Equity.Add(new MoneyRowItem("إجمالي حقوق الملكية", sheet.Equity.Total, true));
             BalanceState = sheet.IsBalanced ? "متوازنة" : "غير متوازنة — راجع القيود";
+
+            // أول بلوك جاهز: الشاشة تعرضه فورًا بدل سكيلتون فاضي.
+            IsLoading = false;
 
             CashFlow.Clear();
             foreach (var row in await _statements.CashFlowAsync(asOf.Year))
