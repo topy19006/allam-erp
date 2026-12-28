@@ -293,8 +293,8 @@ public sealed partial class InventoryViewModel : ObservableObject
             $"تحت الحد الأدنى: {page.Summary.BelowMinimum.ToString("N0", CultureInfo.InvariantCulture)}"
         };
 
-        var result = ScreenExporter.ExportExcel("أصناف المخزون", columns, rows, summary);
-        ExportMessage = result.Message;
+        var result = AllamErp.Wpf.Services.ScreenExporter.ExportAll("أصناف المخزون", columns, rows, summary);
+        ExportMessage = (result.All(r => r.Ok) ? "اتحفظت ٣ ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
         HasExportMessage = true;
     }
 

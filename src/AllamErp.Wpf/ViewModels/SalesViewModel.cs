@@ -191,8 +191,10 @@ public sealed partial class SalesViewModel : ObservableObject
             $"المتبقي: {s.Outstanding.ToString("N2", CultureInfo.InvariantCulture)} ج.م"
         };
 
-        var result = AllamErp.Wpf.Services.ScreenExporter.ExportExcel("فواتير البيع", columns, rows, summary);
-        AllamErp.Wpf.Navigation.ShellNavigation.Toast(result.Message);
+        var results = AllamErp.Wpf.Services.ScreenExporter.ExportAll("فواتير البيع", columns, rows, summary);
+        AllamErp.Wpf.Navigation.ShellNavigation.Toast(results.All(r => r.Ok)
+            ? "اتحفظت ٣ ملفات: Excel و PDF و Word"
+            : results.First(r => !r.Ok).Message);
     }
 
     /// <summary>نفس تعريب الحالة اللي على الشاشة، عشان التصدير يطابقها.</summary>

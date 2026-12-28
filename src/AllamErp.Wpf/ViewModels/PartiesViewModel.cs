@@ -217,8 +217,10 @@ public sealed partial class PartiesViewModel : ObservableObject
             $"إجمالي الأرصدة: {page.Summary.TotalBalance.ToString("N2", CultureInfo.InvariantCulture)} ج.م"
         };
 
-        var result = AllamErp.Wpf.Services.ScreenExporter.ExportExcel(Title, columns, rows, summary);
-        AllamErp.Wpf.Navigation.ShellNavigation.Toast(result.Message);
+        var results = AllamErp.Wpf.Services.ScreenExporter.ExportAll(Title, columns, rows, summary);
+        AllamErp.Wpf.Navigation.ShellNavigation.Toast(results.All(r => r.Ok)
+            ? "اتحفظت ٣ ملفات: Excel و PDF و Word"
+            : results.First(r => !r.Ok).Message);
     }
 
     private static decimal? ParseAmount(string text) =>

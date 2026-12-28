@@ -35,6 +35,9 @@ public static class ReportExporter
 {
     private static readonly CultureInfo Arabic = new("ar-EG");
 
+    /// <summary>اسم المستخدم اللي بيتكتب في الفوتر — البرنامج بيحطه بعد تسجيل الدخول.</summary>
+    public static string CurrentUser { get; set; } = Environment.UserName;
+
     /// <summary>مجلد التصدير الافتراضي: مستندات المستخدم تحت AllamERP\exports.</summary>
     public static string ExportFolder
     {
@@ -92,13 +95,20 @@ public static class ReportExporter
                 page.Content().PaddingVertical(8).Column(column =>
                 {
                     column.Spacing(12);
-                    foreach (var section in sections) AddSection(column, section, bodySize);
+                    foreach (var section in sections) AddSection(column, section, title, bodySize);
                 });
 
                 page.Footer().Row(row =>
                 {
-                    row.RelativeItem().Text($"طُبع {DateTime.Now.ToString("dd/MM/yyyy HH:mm", Arabic)}")
-                        .FontSize(7).FontColor(Colors.Grey.Darken1);
+                    // التاريخ بيتكتب كـspan LTR لوحده جوه سطر RTL — لو اتكتب في نفس النص بيتلخبط ترتيبه.
+                    row.RelativeItem().Text(text =>
+                    {
+                        text.DefaultTextStyle(style => style.FontSize(7).FontColor(Colors.Grey.Darken1));
+                        text.Span("طُبع ").DirectionFromRightToLeft();
+                        text.Span(DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture))
+                            .DirectionFromLeftToRight();
+                        text.Span($" — {CurrentUser}").DirectionFromRightToLeft();
+                    });
                     row.ConstantItem(60).AlignLeft().Text(text =>
                     {
                         text.DefaultTextStyle(style => style.FontSize(7));
@@ -113,57 +123,47 @@ public static class ReportExporter
         return filePath;
     }
 
+    /// <summary>
+    /// ترويسة واحدة لكل الصيغ: بلوك الشركة فوق على اليمين، وتحته عنوان التقرير —
+    /// مستند عربي بيبدأ من اليمين، ونفس الترتيب في PDF وExcel وWord.
+    /// </summary>
     private static void Header(IContainer container, ExportHeader company, string title, string subtitle)
     {
         container.Column(column =>
         {
-            column.Item().Row(row =>
-            {
-                var logo = LogoPath(company);
-                if (logo is not null)
-                {
-                    row.ConstantItem(46).Height(46).Image(logo).FitArea();
-                    row.ConstantItem(8);
-                }
-                else
-                {
-                    row.ConstantItem(42).Height(42).Background(Colors.Green.Darken3).AlignCenter().AlignMiddle()
-                        .Text("علام").FontColor(Colors.White).FontSize(11).SemiBold()
-                        .DirectionFromRightToLeft();
-                    row.ConstantItem(8);
-                }
+            column.Item().AlignRight().Text(company.Name).FontSize(17).Bold().FontColor(Colors.Black)
+                .DirectionFromRightToLeft();
+            column.Item().AlignRight().Text(company.Address).FontSize(8).FontColor(Colors.Grey.Darken2)
+                .DirectionFromRightToLeft();
+            if (!string.IsNullOrWhiteSpace(company.TaxNumber))
+                column.Item().AlignRight().Text($"الرقم الضريبي: {Ltr(company.TaxNumber)}").FontSize(8)
+                    .FontColor(Colors.Grey.Darken2).DirectionFromRightToLeft();
+            if (!string.IsNullOrWhiteSpace(company.Phone))
+                column.Item().AlignRight().Text($"ت: {Ltr(company.Phone)}").FontSize(8)
+                    .FontColor(Colors.Grey.Darken2).DirectionFromRightToLeft();
 
-                row.RelativeItem().Column(info =>
-                {
-                    info.Item().Text(company.Name).FontSize(15).SemiBold().FontColor(Colors.Green.Darken3)
-                        .DirectionFromRightToLeft();
-                    info.Item().Text(company.Address).FontSize(8).FontColor(Colors.Grey.Darken2)
-                        .DirectionFromRightToLeft();
-                    if (!string.IsNullOrWhiteSpace(company.TaxNumber))
-                        info.Item().Text($"الرقم الضريبي: {company.TaxNumber}").FontSize(8)
-                            .DirectionFromRightToLeft();
-                    if (!string.IsNullOrWhiteSpace(company.Phone))
-                        info.Item().Text($"ت: {company.Phone}").FontSize(8).DirectionFromRightToLeft();
-                });
-
-                row.ConstantItem(180).Column(left =>
-                {
-                    left.Item().AlignLeft().Text(title).FontSize(12).Bold().DirectionFromRightToLeft();
-                    if (!string.IsNullOrWhiteSpace(subtitle))
-                        left.Item().AlignLeft().Text(subtitle).FontSize(8).FontColor(Colors.Grey.Darken2)
-                            .DirectionFromRightToLeft();
-                });
-            });
+            column.Item().AlignRight().PaddingTop(5).Text(title).FontSize(12).Bold().FontColor(Colors.Black)
+                .DirectionFromRightToLeft();
+            if (!string.IsNullOrWhiteSpace(subtitle))
+                column.Item().AlignRight().Text(subtitle).FontSize(8).FontColor(Colors.Grey.Darken2)
+                    .DirectionFromRightToLeft();
 
             column.Item().PaddingTop(6).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
         });
     }
 
-    private static void AddSection(ColumnDescriptor column, ExportSection section, float bodySize = 9f)
+    /// <summary>
+    /// عزل سلسلة لاتينية/رقمية (رقم ضريبي، تليفون، تاريخ) عشان ما تتقلبش في نص عربي:
+    /// بدون العزل «512-345-678» بتطلع «678-345-512» على الفاتورة.
+    /// </summary>
+    private static string Ltr(string value) => "\u202A" + value + "\u202C";
+
+    private static void AddSection(ColumnDescriptor column, ExportSection section, string title, float bodySize = 9f)
     {
         var cellSize = Math.Max(6.5f, bodySize - 1f);
-        column.Item().Text(section.Title).FontSize(10).Bold().FontColor(Colors.Green.Darken3)
-            .DirectionFromRightToLeft();
+        if (!string.Equals(section.Title?.Trim(), title.Trim(), StringComparison.Ordinal))
+            column.Item().Text(section.Title).FontSize(11).Bold().FontColor(Colors.Black)
+                .DirectionFromRightToLeft();
 
         if (section.Rows.Count == 0)
         {
@@ -176,27 +176,48 @@ public static class ReportExporter
         {
             table.ColumnsDefinition(columns =>
             {
-                foreach (var col in section.Columns) columns.RelativeColumn(col.Width);
+                // نفس ترتيب الخلايا (معكوس): أول عمود متعرّف بياخد أول خلية، فالخلايا اللي بتتضاف
+                // بالعكس لازم تلاقي تعريفات بعرضها هي بالظبط، وإلا عرض كل عمود يروح لعمود تاني.
+                foreach (var col in section.Columns.Reverse()) columns.RelativeColumn(col.Width);
             });
 
             table.Header(header =>
             {
-                foreach (var col in section.Columns)
+                foreach (var col in section.Columns.Reverse())
                 {
-                    header.Cell().Background(Colors.Grey.Lighten3).Padding(3)
-                        .Text(col.Title).FontSize(cellSize).SemiBold().DirectionFromRightToLeft();
+                    // رأس الجدول: نص عريض أسود + خط سفلي ١pt، من غير أي تعبئة.
+                    header.Cell().BorderBottom(1).BorderColor(Colors.Black).PaddingVertical(4).PaddingHorizontal(4)
+                        .Text(col.Title).FontSize(cellSize).Bold().FontColor(Colors.Black)
+                        .DirectionFromRightToLeft();
                 }
             });
 
             var index = 0;
             foreach (var row in section.Rows)
             {
-                var background = index++ % 2 == 0 ? Colors.White : Colors.Grey.Lighten4;
-                for (var i = 0; i < section.Columns.Count; i++)
+                index++;
+                for (var i = section.Columns.Count - 1; i >= 0; i--)
                 {
                     var value = i < row.Count ? row[i] : string.Empty;
-                    var cell = table.Cell().Background(background).Padding(3);
+                    // فصل الصفوف بخط رفيع رمادي فاتح بدل تظليل متبادل.
+                    var cell = table.Cell().BorderBottom(0.4f).BorderColor(Colors.Grey.Lighten2)
+                        .PaddingVertical(3).PaddingHorizontal(4);
                     var text = cell.Text(value).FontSize(cellSize);
+                    text = section.Columns[i].Numeric
+                        ? text.DirectionFromLeftToRight()
+                        : text.DirectionFromRightToLeft();
+                }
+            }
+
+            // صف الإجماليات جوه نفس الجدول: كده مستحيل يتفصل لوحده على صفحة تانية.
+            if (section.Summary.Count == section.Columns.Count && section.Summary.Count > 0)
+            {
+                for (var i = section.Columns.Count - 1; i >= 0; i--)
+                {
+                    var cell = table.Cell().BorderTop(1).BorderColor(Colors.Black)
+                        .PaddingTop(4).PaddingBottom(3).PaddingHorizontal(4);
+                    var text = cell.Text(section.Summary[i] ?? string.Empty)
+                        .FontSize(cellSize).Bold().FontColor(Colors.Black);
                     text = section.Columns[i].Numeric
                         ? text.DirectionFromLeftToRight()
                         : text.DirectionFromRightToLeft();
@@ -204,14 +225,16 @@ public static class ReportExporter
             }
         });
 
-        if (section.Summary.Count > 0)
+        // ملخص مش متطابق مع عدد الأعمدة (تقارير قديمة): بيتطبع كسطر واحد زي الأول.
+        if (section.Summary.Count > 0 && section.Summary.Count != section.Columns.Count)
         {
-            column.Item().Row(row =>
+            column.Item().BorderTop(1).BorderColor(Colors.Black).PaddingTop(5).Row(row =>
             {
-                foreach (var line in section.Summary)
+                foreach (var line in section.Summary.Where(x => !string.IsNullOrWhiteSpace(x)))
                 {
-                    row.RelativeItem().Background(Colors.Grey.Lighten4).Padding(4)
-                        .Text(line).FontSize(cellSize).SemiBold().DirectionFromRightToLeft();
+                    row.RelativeItem()
+                        .Text(line).FontSize(cellSize).Bold().FontColor(Colors.Black)
+                        .DirectionFromRightToLeft();
                 }
             });
         }
@@ -230,6 +253,7 @@ public static class ReportExporter
         var width = Math.Max(2, sections.Select(s => s.Columns.Count).DefaultIfEmpty(2).Max());
 
         var row = 1;
+        var firstHeaderRow = 0;
         var logo = LogoPath(company);
         if (logo is not null)
         {
@@ -245,13 +269,28 @@ public static class ReportExporter
 
         sheet.Cell(row, 1).Value = company.Name;
         sheet.Range(row, 1, row, Math.Max(1, width - 1)).Merge();
-        sheet.Cell(row, 1).Style.Font.SetBold().Font.SetFontSize(14)
-            .Font.SetFontColor(XLColor.FromHtml("#1B5E20"));
+        sheet.Cell(row, 1).Style.Font.SetBold().Font.SetFontSize(16)
+            .Font.SetFontColor(XLColor.Black);
+        sheet.Cell(row, 1).Style.Alignment.SetVertical(XLAlignmentVerticalValues.Center);
         row++;
 
-        sheet.Cell(row, 1).Value = $"{company.Address}  ·  {title}";
+        var dataLine = company.Address;
+        if (!string.IsNullOrWhiteSpace(company.Phone)) dataLine += $"  ·  ت: {Ltr(company.Phone)}";
+        if (!string.IsNullOrWhiteSpace(company.TaxNumber)) dataLine += $"  ·  الرقم الضريبي: {Ltr(company.TaxNumber)}";
+        sheet.Cell(row, 1).Value = dataLine;
         sheet.Range(row, 1, row, Math.Max(1, width - 1)).Merge();
-        sheet.Cell(row, 1).Style.Font.SetFontSize(9);
+        sheet.Cell(row, 1).Style.Font.SetFontSize(10).Font.SetFontColor(XLColor.FromHtml("#444444"));
+        row++;
+
+        // عنوان التقرير في سطر واضح تحت الترويسة، وبعده خط فاصل زي الـPDF.
+        sheet.Cell(row, 1).Value = title;
+        sheet.Range(row, 1, row, Math.Max(1, width - 1)).Merge();
+        sheet.Cell(row, 1).Style.Font.SetBold().Font.SetFontSize(15);
+        sheet.Cell(row, 1).Style.Alignment.SetVertical(XLAlignmentVerticalValues.Top);
+        row++;
+
+        sheet.Range(row - 1, 1, row - 1, Math.Max(1, width)).Style.Border
+            .SetBottomBorder(XLBorderStyleValues.Medium);
         row++;
 
         if (!string.IsNullOrWhiteSpace(subtitle))
@@ -266,18 +305,25 @@ public static class ReportExporter
 
         foreach (var section in sections)
         {
-            sheet.Cell(row, 1).Value = section.Title;
-            sheet.Range(row, 1, row, Math.Max(1, width)).Merge();
-            sheet.Cell(row, 1).Style.Font.SetBold().Font.SetFontSize(11);
-            row++;
+            if (!string.Equals(section.Title?.Trim(), title.Trim(), StringComparison.Ordinal))
+            {
+                sheet.Cell(row, 1).Value = section.Title;
+                sheet.Range(row, 1, row, Math.Max(1, width)).Merge();
+                sheet.Cell(row, 1).Style.Font.SetBold().Font.SetFontSize(11);
+                row++;
+            }
 
+            var headerRow = row;
+            if (firstHeaderRow == 0) firstHeaderRow = headerRow;
             for (var i = 0; i < section.Columns.Count; i++)
             {
                 var cell = sheet.Cell(row, i + 1);
                 cell.Value = section.Columns[i].Title;
-                cell.Style.Font.SetBold();
-                cell.Style.Fill.SetBackgroundColor(XLColor.FromHtml("#ECEFF1"));
-                cell.Style.Border.SetBottomBorder(XLBorderStyleValues.Thin);
+                cell.Style.Font.SetBold().Font.SetFontColor(XLColor.Black).Font.SetFontSize(10);
+                cell.Style.Alignment.SetHorizontal(section.Columns[i].Numeric
+                    ? XLAlignmentHorizontalValues.Center : XLAlignmentHorizontalValues.Right);
+                cell.Style.Alignment.SetVertical(XLAlignmentVerticalValues.Center);
+                cell.Style.Border.SetBottomBorder(XLBorderStyleValues.Medium);
             }
 
             row++;
@@ -292,29 +338,92 @@ public static class ReportExporter
                     {
                         cell.Value = number;
                         cell.Style.NumberFormat.SetFormat("#,##0.00");
+                        cell.Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
                     }
                     else
                     {
                         cell.Value = value;
+                        cell.Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
                     }
+
+                    cell.Style.Border.SetBottomBorder(XLBorderStyleValues.Hair);
+                    cell.Style.Border.SetBottomBorderColor(XLColor.FromHtml("#C8C8C8"));
                 }
 
                 row++;
             }
 
-            if (section.Summary.Count > 0)
+            if (section.Summary.Count == section.Columns.Count && section.Summary.Count > 0)
             {
-                sheet.Cell(row, 1).Value = string.Join("   ·   ", section.Summary);
+                // نفس تقسيم الأعمدة: رقم الإجمالي تحت عموده بالحرف.
+                for (var i = 0; i < section.Columns.Count; i++)
+                {
+                    var cell = sheet.Cell(row, i + 1);
+                    var total = section.Summary[i] ?? string.Empty;
+                    if (section.Columns[i].Numeric && TryParseNumber(total, out var totalNumber))
+                    {
+                        cell.Value = totalNumber;
+                        cell.Style.NumberFormat.SetFormat("#,##0.00");
+                    }
+                    else if (!string.IsNullOrWhiteSpace(total))
+                    {
+                        cell.Value = total;
+                    }
+
+                    cell.Style.Font.SetBold().Font.SetFontSize(10);
+                    cell.Style.Alignment.SetHorizontal(section.Columns[i].Numeric
+                        ? XLAlignmentHorizontalValues.Right : XLAlignmentHorizontalValues.Right);
+                    cell.Style.Border.SetTopBorder(XLBorderStyleValues.Medium);
+                }
+
+                row++;
+            }
+            else if (section.Summary.Count > 0)
+            {
+                sheet.Cell(row, 1).Value = string.Join("   ·   ", section.Summary.Where(x => !string.IsNullOrWhiteSpace(x)));
                 sheet.Range(row, 1, row, Math.Max(1, width)).Merge();
-                sheet.Cell(row, 1).Style.Font.SetBold();
+                sheet.Cell(row, 1).Style.Font.SetBold().Font.SetFontSize(10);
+                sheet.Range(row, 1, row, Math.Max(1, width)).Style
+                    .Border.SetTopBorder(XLBorderStyleValues.Medium);
                 row++;
             }
 
             row++;
         }
 
-        sheet.Columns(1, width).AdjustToContents(8, 40);
-        sheet.SheetView.FreezeRows(4);
+        for (var i = 0; i < width; i++)
+        {
+            var col = sheet.Column(i + 1);
+            var declared = sections.SelectMany(x => x.Columns).Skip(i).FirstOrDefault();
+            col.Width = declared is null ? 14 : Math.Max(9, Math.Min(34, declared.Width * 1.1));
+        }
+
+        var lastRow = sheet.LastRowUsed()?.RowNumber() ?? 5;
+        if (firstHeaderRow == 0) firstHeaderRow = lastRow;
+        sheet.SheetView.FreezeRows(firstHeaderRow);
+        // ارتفاعات الصفوف: ترويسة أعلى من البيانات، عشان الشيت يبان مصمّم مش dump.
+        for (var r = 1; r <= lastRow; r++)
+        {
+            sheet.Row(r).Height = r switch
+            {
+                1 => 30,
+                2 => 20,
+                3 => 26,
+                4 or 6 => 10,
+                _ when r == firstHeaderRow => 24,
+                _ when r < firstHeaderRow => 18,
+                _ => 22
+            };
+        }
+        sheet.PageSetup.PrintAreas.Add($"A1:{sheet.Cell(lastRow, width).Address}");
+        sheet.PageSetup.PageOrientation = width >= 6 ? XLPageOrientation.Landscape : XLPageOrientation.Portrait;
+        sheet.PageSetup.PaperSize = XLPaperSize.A4Paper;
+        sheet.PageSetup.FitToPages(1, 0);
+        sheet.PageSetup.SetRowsToRepeatAtTop(1, firstHeaderRow);
+        sheet.PageSetup.Margins.SetTop(1.2).SetBottom(1.2).SetLeft(0.6).SetRight(0.6);
+        sheet.PageSetup.Footer.Right.AddText(
+            $"طُبع {DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)} — {CurrentUser}");
+        sheet.PageSetup.Footer.Left.AddText("&P / &N");
         workbook.SaveAs(filePath);
         return filePath;
     }
@@ -363,17 +472,18 @@ public static class ReportExporter
         filePath ??= PathFor(title, "docx");
 
         var body = new StringBuilder();
-        body.Append(Paragraph(company.Name, 30, bold: true, color: "1B5E20"));
+        body.Append(Paragraph(company.Name, 34, bold: true, color: "000000"));
         body.Append(Paragraph(company.Address, 18));
         if (!string.IsNullOrWhiteSpace(company.TaxNumber))
-            body.Append(Paragraph($"الرقم الضريبي: {company.TaxNumber}", 16));
+            body.Append(LabelLine("الرقم الضريبي: ", company.TaxNumber, 16));
         body.Append(Paragraph(title, 26, bold: true));
         if (!string.IsNullOrWhiteSpace(subtitle)) body.Append(Paragraph(subtitle, 18));
-        body.Append(Paragraph($"طُبع {DateTime.Now.ToString("dd/MM/yyyy HH:mm", Arabic)}", 16));
+        var footer = PrintLine(14);
 
         foreach (var section in sections)
         {
-            body.Append(Paragraph(section.Title, 22, bold: true, color: "1B5E20", spaceBefore: 240));
+            if (!string.Equals(section.Title?.Trim(), title.Trim(), StringComparison.Ordinal))
+                body.Append(Paragraph(section.Title, 24, bold: true, color: "000000", spaceBefore: 320));
             if (section.Rows.Count == 0)
             {
                 body.Append(Paragraph("لا توجد بيانات في الفترة", 18));
@@ -381,11 +491,9 @@ public static class ReportExporter
             }
 
             body.Append(Table(section));
-            if (section.Summary.Count > 0)
-                body.Append(Paragraph(string.Join("   ·   ", section.Summary), 18, bold: true));
         }
 
-        WriteDocx(filePath, title, body.ToString());
+        WriteDocx(filePath, title, body.ToString(), footer);
         return filePath;
     }
 
@@ -396,15 +504,61 @@ public static class ReportExporter
         int spaceBefore = 0)
     {
         var run = new StringBuilder();
-        run.Append("<w:r><w:rPr><w:rtl/>");
+        run.Append("<w:r><w:rPr>");
         run.Append($"<w:rFonts w:ascii=\"{FontName}\" w:hAnsi=\"{FontName}\" w:cs=\"{FontName}\"/>");
         if (bold) run.Append("<w:b/><w:bCs/>");
         if (color is not null) run.Append($"<w:color w:val=\"{color}\"/>");
-        run.Append($"<w:sz w:val=\"{halfPoints}\"/><w:szCs w:val=\"{halfPoints}\"/></w:rPr>");
+        run.Append($"<w:sz w:val=\"{halfPoints}\"/><w:szCs w:val=\"{halfPoints}\"/>");
+        run.Append("<w:rtl/></w:rPr>");
         run.Append($"<w:t xml:space=\"preserve\">{Escape(text)}</w:t></w:r>");
 
-        return $"<w:p><w:pPr><w:bidi/><w:jc w:val=\"right\"/>" +
-               $"<w:spacing w:before=\"{spaceBefore}\" w:after=\"60\"/></w:pPr>{run}</w:p>";
+        return $"<w:p><w:pPr><w:bidi/>" +
+               $"<w:spacing w:before=\"{spaceBefore}\" w:after=\"60\"/>" +
+               $"<w:jc w:val=\"both\"/></w:pPr>{run}</w:p>";
+    }
+
+    /// <summary>سطر «نص عربي + قيمة لاتينية»: القيمة بتتكتب كـrun LTR لوحدها عشان ترتيبها ميتلخبطش.</summary>
+    private static string LabelLine(string label, string value, int halfPoints)
+    {
+        var builder = new StringBuilder();
+        builder.Append("<w:p><w:pPr><w:bidi/><w:jc w:val=\"both\"/></w:pPr>");
+        builder.Append($"<w:r><w:rPr><w:rFonts w:ascii=\"{FontName}\" w:hAnsi=\"{FontName}\" w:cs=\"{FontName}\"/>" +
+                       $"<w:sz w:val=\"{halfPoints}\"/><w:szCs w:val=\"{halfPoints}\"/><w:rtl/></w:rPr>" +
+                       $"<w:t xml:space=\"preserve\">{Escape(label)}</w:t></w:r>");
+        builder.Append($"<w:r><w:rPr><w:rFonts w:ascii=\"{FontName}\" w:hAnsi=\"{FontName}\"/>" +
+                       $"<w:sz w:val=\"{halfPoints}\"/><w:szCs w:val=\"{halfPoints}\"/><w:rtl w:val=\"0\"/></w:rPr>" +
+                       $"<w:t xml:space=\"preserve\">\u202A{Escape(value)}\u202C</w:t></w:r>");
+        builder.Append("</w:p>");
+        return builder.ToString();
+    }
+
+    /// <summary>
+    /// سطر «طُبع التاريخ — المستخدم»: التاريخ بيتكتب كـrun LTR لوحده،
+    /// لأن خلطه في نص عربي بيخلّي ترتيبه يتلخبط في Word.
+    /// </summary>
+    private static string PrintLine(int halfPoints)
+    {
+        var builder = new StringBuilder();
+        builder.Append("<w:p><w:pPr><w:bidi/><w:jc w:val=\"center\"/></w:pPr>");
+
+        string Run(string text, bool rtl)
+        {
+            var run = new StringBuilder();
+            run.Append("<w:r><w:rPr>");
+            run.Append($"<w:rFonts w:ascii=\"{FontName}\" w:hAnsi=\"{FontName}\" w:cs=\"{FontName}\"/>");
+            run.Append("<w:color w:val=\"595959\"/>");
+            run.Append($"<w:sz w:val=\"{halfPoints}\"/><w:szCs w:val=\"{halfPoints}\"/>");
+            if (rtl) run.Append("<w:rtl/>");
+            run.Append("</w:rPr>");
+            run.Append($"<w:t xml:space=\"preserve\">{Escape(text)}</w:t></w:r>");
+            return run.ToString();
+        }
+
+        builder.Append(Run("طُبع ", true));
+        builder.Append(Run(DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), false));
+        builder.Append(Run($" — {CurrentUser}", true));
+        builder.Append("</w:p>");
+        return builder.ToString();
     }
 
     private static string Table(ExportSection section)
@@ -412,22 +566,48 @@ public static class ReportExporter
         var builder = new StringBuilder();
         builder.Append("<w:tbl><w:tblPr><w:bidiVisual/><w:tblW w:w=\"5000\" w:type=\"pct\"/>");
         builder.Append("<w:tblBorders>");
-        foreach (var side in new[] { "top", "left", "bottom", "right", "insideH", "insideV" })
-            builder.Append($"<w:{side} w:val=\"single\" w:sz=\"4\" w:color=\"BFC8C4\"/>");
+        foreach (var side in new[] { "top", "left", "bottom", "right", "insideV" })
+            builder.Append($"<w:{side} w:val=\"none\" w:sz=\"0\" w:space=\"0\" w:color=\"auto\"/>");
+        builder.Append("<w:insideH w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"C8C8C8\"/>");
         builder.Append("</w:tblBorders></w:tblPr><w:tblGrid>");
-        foreach (var _ in section.Columns) builder.Append("<w:gridCol w:w=\"1500\"/>");
+        // عرض كل عمود بنسبة عرضه المعلن: بيمنع خلية العميل إنها تلتف على سطرين وتكبّر الصف.
+        var widths = ColumnTwips(section);
+        foreach (var w in widths) builder.Append($"<w:gridCol w:w=\"{w}\"/>");
         builder.Append("</w:tblGrid>");
 
-        builder.Append("<w:tr>");
-        foreach (var column in section.Columns)
-            builder.Append(Cell(column.Title, bold: true, shade: "ECEFF1"));
+        // رأس الجدول بيتكرر في كل صفحة، وكل صف منعاه يتكسر على صفحتين.
+        builder.Append("<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>");
+        for (var c = 0; c < section.Columns.Count; c++)
+            builder.Append(Cell(section.Columns[c].Title, bold: true, color: "000000", bottomBorder: true,
+                width: widths[c]));
         builder.Append("</w:tr>");
 
+        var index = 0;
         foreach (var row in section.Rows)
         {
-            builder.Append("<w:tr>");
+            index++;
+            builder.Append("<w:tr><w:trPr><w:cantSplit/></w:trPr>");
             for (var i = 0; i < section.Columns.Count; i++)
-                builder.Append(Cell(i < row.Count ? row[i] : string.Empty));
+                builder.Append(Cell(i < row.Count ? row[i] : string.Empty, bottomBorder: true,
+                    width: widths[i]));
+            builder.Append("</w:tr>");
+        }
+
+        if (section.Summary.Count == section.Columns.Count && section.Summary.Count > 0)
+        {
+            // صف الإجماليات بنفس خلايا الأعمدة: كل رقم تحت عموده.
+            builder.Append("<w:tr><w:trPr><w:cantSplit/></w:trPr>");
+            for (var i = 0; i < section.Columns.Count; i++)
+                builder.Append(Cell(section.Summary[i] ?? string.Empty, bold: true, topBorder: true,
+                    width: widths[i]));
+            builder.Append("</w:tr>");
+        }
+        else if (section.Summary.Count > 0)
+        {
+            var summary = string.Join("   ·   ", section.Summary.Where(x => !string.IsNullOrWhiteSpace(x)));
+            builder.Append("<w:tr><w:trPr><w:cantSplit/></w:trPr>");
+            builder.Append(Cell(summary, bold: true, span: section.Columns.Count, topBorder: true,
+                width: widths.Sum()));
             builder.Append("</w:tr>");
         }
 
@@ -435,15 +615,38 @@ public static class ReportExporter
         return builder.ToString();
     }
 
-    private static string Cell(string text, bool bold = false, string? shade = null)
+    /// <summary>عرض الأعمدة بالتويبس بنسبة العرض المعلن، على عرض النص في A4 بهامش 1134.</summary>
+    private static int[] ColumnTwips(ExportSection section)
+    {
+        const int pageTwips = 9638;
+        var total = section.Columns.Sum(c => Math.Max(0.1f, c.Width));
+        var widths = section.Columns
+            .Select(c => Math.Max(1250, (int)Math.Round(pageTwips * Math.Max(0.1f, c.Width) / total)))
+            .ToArray();
+        return widths;
+    }
+
+    private static string Cell(string text, bool bold = false, string? shade = null, string? color = null,
+        int span = 1, bool topBorder = false, bool bottomBorder = false, int width = 0)
     {
         var builder = new StringBuilder();
         builder.Append("<w:tc><w:tcPr>");
+        if (width > 0) builder.Append($"<w:tcW w:w=\"{width}\" w:type=\"dxa\"/>");
+        builder.Append("<w:noWrap/>");
+        if (span > 1) builder.Append($"<w:gridSpan w:val=\"{span}\"/>");
+        if (topBorder || bottomBorder)
+        {
+            builder.Append("<w:tcBorders>");
+            if (topBorder) builder.Append("<w:top w:val=\"single\" w:sz=\"12\" w:color=\"000000\"/>");
+            if (bottomBorder) builder.Append("<w:bottom w:val=\"single\" w:sz=\"4\" w:color=\"C8C8C8\"/>");
+            builder.Append("</w:tcBorders>");
+        }
         if (shade is not null) builder.Append($"<w:shd w:val=\"clear\" w:fill=\"{shade}\"/>");
-        builder.Append("</w:tcPr><w:p><w:pPr><w:bidi/><w:jc w:val=\"right\"/></w:pPr>");
-        builder.Append($"<w:r><w:rPr><w:rtl/><w:rFonts w:ascii=\"{FontName}\" w:hAnsi=\"{FontName}\" w:cs=\"{FontName}\"/>");
+        builder.Append("<w:vAlign w:val=\"center\"/></w:tcPr><w:p><w:pPr><w:bidi/><w:jc w:val=\"right\"/></w:pPr>");
+        builder.Append($"<w:r><w:rPr><w:rFonts w:ascii=\"{FontName}\" w:hAnsi=\"{FontName}\" w:cs=\"{FontName}\"/>");
         if (bold) builder.Append("<w:b/><w:bCs/>");
-        builder.Append("<w:sz w:val=\"16\"/><w:szCs w:val=\"16\"/></w:rPr>");
+        if (color is not null) builder.Append($"<w:color w:val=\"{color}\"/>");
+        builder.Append("<w:sz w:val=\"16\"/><w:szCs w:val=\"16\"/><w:rtl/></w:rPr>");
         builder.Append($"<w:t xml:space=\"preserve\">{Escape(text)}</w:t></w:r></w:p></w:tc>");
         return builder.ToString();
     }
@@ -451,12 +654,14 @@ public static class ReportExporter
     private static string Escape(string text) => text
         .Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
 
-    private static void WriteDocx(string filePath, string title, string bodyXml)
+    private static void WriteDocx(string filePath, string title, string bodyXml, string footerXml)
     {
         var document = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
-                       "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" +
+                       "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" " +
+                       "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">" +
                        "<w:body>" + bodyXml +
-                       "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>" +
+                       "<w:sectPr><w:footerReference w:type=\"default\" r:id=\"rId1\"/>" +
+                       "<w:pgSz w:w=\"11906\" w:h=\"16838\"/>" +
                        "<w:pgMar w:top=\"1134\" w:right=\"1134\" w:bottom=\"1134\" w:left=\"1134\"/>" +
                        "<w:bidi/></w:sectPr></w:body></w:document>";
 
@@ -466,6 +671,7 @@ public static class ReportExporter
                            "<Default Extension=\"xml\" ContentType=\"application/xml\"/>" +
                            "<Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/>" +
                            "<Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/>" +
+                           "<Override PartName=\"/word/footer1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml\"/>" +
                            "</Types>";
 
         var rels = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
@@ -473,6 +679,15 @@ public static class ReportExporter
                    "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/>" +
                    "<Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties\" Target=\"docProps/core.xml\"/>" +
                    "</Relationships>";
+
+        var docRels = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+                      "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+                      "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer\" Target=\"footer1.xml\"/>" +
+                      "</Relationships>";
+
+        var footerPart = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+                         "<w:ftr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" +
+                         footerXml + "</w:ftr>";
 
         var core = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
                    "<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" " +
@@ -488,6 +703,8 @@ public static class ReportExporter
         AddEntry(archive, "_rels/.rels", rels);
         AddEntry(archive, "docProps/core.xml", core);
         AddEntry(archive, "word/document.xml", document);
+        AddEntry(archive, "word/_rels/document.xml.rels", docRels);
+        AddEntry(archive, "word/footer1.xml", footerPart);
     }
 
     private static void AddEntry(ZipArchive archive, string name, string content)

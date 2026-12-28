@@ -102,9 +102,9 @@ public sealed partial class StockReportsViewModel : ObservableObject
             row.A, row.B, row.C, row.D, row.E, row.F, row.G
         }).ToList();
 
-        var result = ScreenExporter.ExportExcel(SelectedReport?.Label ?? "تقرير المخزون", columns, rows,
+        var result = AllamErp.Wpf.Services.ScreenExporter.ExportAll(SelectedReport?.Label ?? "تقرير المخزون", columns, rows,
             new[] { $"الإجمالي: {TotalLabel} · السطور: {RowsLabel}" });
-        ExportMessage = result.Message;
+        ExportMessage = (result.All(r => r.Ok) ? "اتحفظت ٣ ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
         HasExportMessage = true;
     }
 
