@@ -77,6 +77,10 @@ public sealed partial class ShellViewModel : ObservableObject
 
         foreach (var group in FilterByPermission(BuildSidebar(), currentUser)) SidebarItems.Add(group);
 
+        // إعدادات الطباعة (مقاس الورق والهامش وعدد النسخ والطابعات) بتتقرا مرة بعد الدخول
+        // عشان المستخدم والجهاز يبقوا معروفين — الطباعة والمستندات بيقروا منها بعد كده.
+        _ = AllamErp.Wpf.Services.PrintPreferences.RefreshAsync(scopes, currentUser.UserName ?? "غير مسجل");
+
         // آخر حالة للقائمة زي ما المستخدم سابها آخر مرة.
         SidebarCollapsed = UiState.GetBool("sidebar.collapsed");
 
