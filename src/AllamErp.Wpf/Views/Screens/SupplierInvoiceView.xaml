@@ -49,32 +49,32 @@
                             <ColumnDefinition Width="140" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                            <TextBlock Text="المورد" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="المورد" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Suppliers}"
                                       DisplayMemberPath="Label" SelectedItem="{Binding SelectedSupplier}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                            <TextBlock Text="أمر الشراء" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="أمر الشراء" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Orders}"
                                       DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="0,0,8,0">
-                            <TextBlock Text="رقم الفاتورة" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="رقم الفاتورة" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="34"
                                      Text="{Binding BillNumber, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         </StackPanel>
                         <StackPanel Grid.Column="3" Margin="0,0,8,0">
-                            <TextBlock Text="القيمة" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="القيمة" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
                                      TextAlignment="Right" Text="{Binding BillValue, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         </StackPanel>
                         <StackPanel Grid.Column="4" Margin="0,0,8,0">
-                            <TextBlock Text="التاريخ" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="التاريخ" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
                                      TextAlignment="Right" Text="{Binding BillDate, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
                         <StackPanel Grid.Column="5">
-                            <TextBlock Text="الاستحقاق" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="الاستحقاق" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
                                      TextAlignment="Right" Text="{Binding DueDate, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
@@ -93,21 +93,21 @@
             <StackPanel Grid.Column="1">
                 <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,8">
                     <StackPanel>
-                        <TextBlock Text="قيمة المستلم" FontSize="10" Foreground="#8A8073" />
+                        <TextBlock Text="قيمة المستلم" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" />
                         <TextBlock Text="{Binding ReceivedValue}" FontSize="18" FontWeight="Bold" Foreground="#0B4A38"
                                    FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,8">
                     <StackPanel>
-                        <TextBlock Text="فرق المطابقة" FontSize="10" Foreground="#8A8073" />
+                        <TextBlock Text="فرق المطابقة" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" />
                         <TextBlock Text="{Binding VarianceLabel}" FontSize="18" FontWeight="Bold" Foreground="#A84A32"
                                    FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="فواتير مفتوحة" FontSize="10" Foreground="#8A8073" />
+                        <TextBlock Text="فواتير مفتوحة" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" />
                         <TextBlock Text="{Binding OpenBillsLabel}" FontSize="18" FontWeight="Bold" Foreground="#1F1B16"
                                    FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,5,0,0" />
                     </StackPanel>
