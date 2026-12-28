@@ -7,6 +7,7 @@
              FontFamily="{StaticResource AppFont}"
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
     <UserControl.Resources>
+        <ui:BindingProxy x:Key="Vm" Data="{Binding}" />
         <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
             <Setter Property="Margin" Value="0,0,0,3" />
         </Style>
@@ -248,7 +249,7 @@
                         <DataGridTextColumn Header="رقم الأمر" Binding="{Binding Number}" Width="1.1*" MinWidth="100" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="120" />
                         <DataGridTextColumn Header="نوع التشغيل" Binding="{Binding ModeTitle}" Width="1.1*" MinWidth="100" />
-                        <DataGridTextColumn Header="{Binding DataContext.QtyHeader, Source={x:Reference Root}}" Binding="{Binding Qty}" ElementStyle="{StaticResource NumericCell}" Width="0.7*" MinWidth="65" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                        <DataGridTextColumn Header="{Binding Data.QtyHeader, Source={StaticResource Vm}}" Binding="{Binding Qty}" ElementStyle="{StaticResource NumericCell}" Width="0.7*" MinWidth="65" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="السعر" Binding="{Binding Price}" ElementStyle="{StaticResource NumericCell}" Width="0.8*" MinWidth="75" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" ElementStyle="{StaticResource NumericCell}" Width="*" MinWidth="85" />
                         <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" ElementStyle="{StaticResource NumericCell}" Width="*" MinWidth="85" EditingElementStyle="{StaticResource NumericCellEditor}"/>
