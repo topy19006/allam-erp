@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Shared;
 using AllamErp.Infrastructure.Reporting;
 using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
@@ -184,16 +185,11 @@ public sealed partial class StockCountViewModel : ObservableObject
         Lines.Clear();
         if (SelectedWarehouse is null) return;
 
-        var rows = await (
-            from balance in _db.StockBalances.AsNoTracking()
-            join item in _db.Items.AsNoTracking() on balance.ItemId equals item.Id
-            where balance.WarehouseId == SelectedWarehouse.Id && !item.IsDeleted
-            orderby item.Sku
-            select new { item.Id, item.Sku, item.Name, item.BaseUnit, balance.Qty, item.AvgCost }).ToListAsync();
+        var rows = await _inventory.BuildCountSheetAsync(SelectedWarehouse.Id, IsBlind);
 
         foreach (var row in rows)
         {
-            var line = new CountLineItem(row.Id, row.Sku, row.Name, row.BaseUnit ?? "قطعة", row.Qty, row.AvgCost);
+            var line = new CountLineItem(row.ItemId, row.Sku, row.Name, row.Unit, row.OnHandQty, row.AvgCost);
             line.SetHideSystem(IsBlind);
             line.PropertyChanged += LineOnPropertyChanged;
             _all.Add(line);
@@ -245,6 +241,68 @@ public sealed partial class StockCountViewModel : ObservableObject
 
             Lines.Add(line);
         }
+
+        // ورقة الجرد بقت بتشمل كل أصناف المخزن (حتى اللي رصيدها صفر)، فلو الأصناف كتير
+        // بنعرض دفعة منها والبحث/المسح بيوصل لأي صنف — بدل ما الشاشة تحمّل آلاف السطور مرة واحدة.
+        if (Lines.Count > CountSheetPageSize && string.IsNullOrWhiteSpace(term))
+        {
+            var hidden = Lines.Count - CountSheetPageSize;
+            while (Lines.Count > CountSheetPageSize) Lines.RemoveAt(Lines.Count - 1);
+            ScanFeedback = $"بيبان أول {CountSheetPageSize:N0} صنف من {_all.Count:N0} — ابحث بالكود أو امسح الباركود للصنف اللي عايزه (وفيه {hidden:N0} مخفيين)";
+        }
+    }
+
+    private const int CountSheetPageSize = 400;
+
+    /// <summary>
+    /// فتح المخزن اللي اتقفل بجرد أعمى واعتماده فشل: قبل كده كان مفيش أي طريق للفتح
+    /// غير الاعتماد الناجح، فالاستلام والصرف يفضلوا واقفين على المخزن.
+    /// الفتح بيتسجل في سجل التعديلات باسم اللي فتحه.
+    /// </summary>
+    [RelayCommand]
+    private async Task UnlockWarehouseAsync()
+    {
+        HasMessage = false;
+        if (SelectedWarehouse is null)
+        {
+            Message = "اختر المخزن الأول.";
+            HasMessage = true;
+            return;
+        }
+
+        var user = App.Services.GetService(typeof(ICurrentUser)) as ICurrentUser;
+        if (user is null || (!user.HasPermission(Modules.Stock, PermissionAction.Edit)
+                             && !user.HasPermission(Modules.Stock, PermissionAction.Delete)))
+        {
+            Message = "فتح المخزن المقفول محتاج صلاحية تعديل أو حذف في المخزون.";
+            HasMessage = true;
+            return;
+        }
+
+        var open = await _db.StockCounts.AsNoTracking()
+            .Where(c => c.WarehouseId == SelectedWarehouse.Id && c.LockWarehouse
+                        && c.UnlockedAt == null && c.Status != "approved")
+            .OrderByDescending(c => c.Id)
+            .Select(c => new { c.Id, c.SessionNumber })
+            .FirstOrDefaultAsync();
+        if (open is null)
+        {
+            Message = $"مخزن «{SelectedWarehouse.Label}» مش مقفول — مفيش جرد مفتوح قافله.";
+            HasMessage = true;
+            return;
+        }
+
+        var confirmed = await Views.ConfirmDialog.AskAsync(null, "فتح المخزن",
+            $"المخزن «{SelectedWarehouse.Label}» مقفول بجرد {open.SessionNumber}. فتحه معناه إن الحركة ترجع تشتغل " +
+            "عليه، والجرد ده هيفضل مسودة من غير اعتماد. نفتح؟", "افتح المخزن");
+        if (!confirmed) return;
+
+        var unlocked = await _inventory.UnlockWarehouseAsync(open.Id, $"فتح يدوي من شاشة الجرد — {open.SessionNumber}");
+        Message = unlocked.IsSuccess
+            ? $"اتفتح مخزن «{SelectedWarehouse.Label}» — الحركة رجعت عليه، والجرد {open.SessionNumber} لسه مسودة."
+            : unlocked.Error.Message;
+        HasMessage = true;
+        await LoadLinesAsync();
     }
 
     [RelayCommand]
