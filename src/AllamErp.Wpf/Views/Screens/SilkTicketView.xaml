@@ -220,11 +220,11 @@
                                 <StackPanel Grid.Row="3" Grid.Column="1">
                                     <TextBlock Text="التجهيز" Style="{StaticResource SpecLabel}" />
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="أفلام: " FontSize="10" Foreground="#6B6259" />
-                                        <TextBlock Text="{Binding FilmReadyText}" FontSize="10" FontWeight="Bold"
+                                        <TextBlock Text="أفلام: " FontSize="{StaticResource CaptionSize}" Foreground="#6B6259" />
+                                        <TextBlock Text="{Binding FilmReadyText}" FontSize="{StaticResource CaptionSize}" FontWeight="Bold"
                                                    Foreground="#0B4A38" Margin="0,0,10,0" />
-                                        <TextBlock Text="شبلونات: " FontSize="10" Foreground="#6B6259" />
-                                        <TextBlock Text="{Binding ScreensReadyText}" FontSize="10" FontWeight="Bold"
+                                        <TextBlock Text="شبلونات: " FontSize="{StaticResource CaptionSize}" Foreground="#6B6259" />
+                                        <TextBlock Text="{Binding ScreensReadyText}" FontSize="{StaticResource CaptionSize}" FontWeight="Bold"
                                                    Foreground="#0B4A38" />
                                     </StackPanel>
                                 </StackPanel>
@@ -263,7 +263,7 @@
                             </Grid>
                             <Border Height="1" Background="#E2DACC" Margin="0,8,0,8" />
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                                <TextBlock Text="إجمالي المستحق: " FontSize="10" Foreground="#6B6259" />
+                                <TextBlock Text="إجمالي المستحق: " FontSize="{StaticResource CaptionSize}" Foreground="#6B6259" />
                                 <TextBlock Text="{Binding TotalDue}" FontSize="13" FontWeight="Bold"
                                            Foreground="#0B4A38" FlowDirection="LeftToRight" />
                             </StackPanel>
@@ -299,13 +299,13 @@
                                             <ColumnDefinition Width="70" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="{Binding No}" FontSize="10" Foreground="#000000" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Order}" FontSize="10" Foreground="#000000" />
-                                        <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="10" FontWeight="SemiBold"
+                                        <TextBlock Grid.Column="0" Text="{Binding No}" FontSize="{StaticResource CaptionSize}" Foreground="#000000" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Order}" FontSize="{StaticResource CaptionSize}" Foreground="#000000" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="{StaticResource CaptionSize}" FontWeight="SemiBold"
                                                    Foreground="#000000" />
-                                        <TextBlock Grid.Column="3" Text="{Binding Ink}" FontSize="10" Foreground="#000000" />
-                                        <TextBlock Grid.Column="4" Text="{Binding Grams}" FontSize="10" Foreground="#000000" />
-                                        <TextBlock Grid.Column="5" Text="{Binding Garments}" FontSize="10" Foreground="#000000"
+                                        <TextBlock Grid.Column="3" Text="{Binding Ink}" FontSize="{StaticResource CaptionSize}" Foreground="#000000" />
+                                        <TextBlock Grid.Column="4" Text="{Binding Grams}" FontSize="{StaticResource CaptionSize}" Foreground="#000000" />
+                                        <TextBlock Grid.Column="5" Text="{Binding Garments}" FontSize="{StaticResource CaptionSize}" Foreground="#000000"
                                                    TextWrapping="Wrap" />
                                     </Grid>
                                 </Border>
@@ -328,11 +328,11 @@
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="0" Text="{Binding Size}" FontSize="10" FontWeight="SemiBold"
+                                                <TextBlock Grid.Column="0" Text="{Binding Size}" FontSize="{StaticResource CaptionSize}" FontWeight="SemiBold"
                                                            Foreground="#000000" />
-                                                <TextBlock Grid.Column="1" Text="{Binding Qty}" FontSize="10" Foreground="#000000" />
-                                                <TextBlock Grid.Column="2" Text="{Binding DropNeck}" FontSize="10" Foreground="#000000" />
-                                                <TextBlock Grid.Column="3" Text="{Binding DropWidth}" FontSize="10" Foreground="#000000" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Qty}" FontSize="{StaticResource CaptionSize}" Foreground="#000000" />
+                                                <TextBlock Grid.Column="2" Text="{Binding DropNeck}" FontSize="{StaticResource CaptionSize}" Foreground="#000000" />
+                                                <TextBlock Grid.Column="3" Text="{Binding DropWidth}" FontSize="{StaticResource CaptionSize}" Foreground="#000000" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -354,9 +354,9 @@
                                                     <ColumnDefinition Width="160" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="0" Text="{Binding Garment}" FontSize="10"
+                                                <TextBlock Grid.Column="0" Text="{Binding Garment}" FontSize="{StaticResource CaptionSize}"
                                                            FontWeight="SemiBold" Foreground="#000000" />
-                                                <TextBlock Grid.Column="1" Text="{Binding Printed}" FontSize="10"
+                                                <TextBlock Grid.Column="1" Text="{Binding Printed}" FontSize="{StaticResource CaptionSize}"
                                                            Foreground="#000000" TextWrapping="Wrap" />
                                             </Grid>
                                         </Border>

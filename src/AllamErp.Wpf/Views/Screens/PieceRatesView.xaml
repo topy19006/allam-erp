@@ -44,25 +44,25 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                    <TextBlock Text="العامل" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
+                    <TextBlock Text="العامل" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Employees}"
                               DisplayMemberPath="Label" SelectedItem="{Binding SelectedEmployee}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                    <TextBlock Text="المرحلة" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
+                    <TextBlock Text="المرحلة" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Stages}"
                               DisplayMemberPath="Label" SelectedItem="{Binding SelectedStage}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Margin="0,0,10,0">
-                    <TextBlock Text="سعر القطعة" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
+                    <TextBlock Text="سعر القطعة" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding RateText}"
                              FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
                 </StackPanel>
                 <StackPanel Grid.Column="3" Margin="0,0,10,0">
-                    <TextBlock Text="ساري من" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
+                    <TextBlock Text="ساري من" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding EffectiveFromText}"
                              FlowDirection="LeftToRight" />

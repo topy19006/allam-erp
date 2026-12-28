@@ -11,7 +11,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace AllamErp.Wpf.ViewModels;
 
 /// <summary>
-/// لوحة قسم السبلميشن: المراحل الأربعة (تصميم معكوس ← طباعة على الورق ← كبس حراري ← تشطيب وفحص)،
+/// لوحة قسم السبليميشن: المراحل الأربعة (تصميم معكوس ← طباعة على الورق ← كبس حراري ← تشطيب وفحص)،
 /// الأوامر الشغالة في كل مرحلة، وكارت المكبس للأمر المختار. الأمر الجديد بيتعمل من هنا.
 /// </summary>
 public sealed partial class SublimationViewModel : ObservableObject

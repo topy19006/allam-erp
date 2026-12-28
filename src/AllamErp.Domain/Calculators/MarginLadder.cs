@@ -15,7 +15,7 @@ public static class PricingUnits
 
     public static readonly string[] All = { Piece, Metre, SquareMetre, Screen };
 
-    /// <summary>الوحدة الطبيعية لكل قسم: الخياطة والسلك سكرين بالقطعة، وDTF والسبلميشن بالمتر.</summary>
+    /// <summary>الوحدة الطبيعية لكل قسم: الخياطة والسلك سكرين بالقطعة، وDTF والسبليميشن بالمتر.</summary>
     public static string ForDepartment(string? department) => Departments.Normalize(department) switch
     {
         Departments.Dtf => Metre,

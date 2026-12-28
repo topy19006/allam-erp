@@ -37,30 +37,30 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                    <TextBlock Text="العامل" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
+                    <TextBlock Text="العامل" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Employees}"
                               DisplayMemberPath="Label" SelectedItem="{Binding SelectedEmployee}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                    <TextBlock Text="النوع" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
+                    <TextBlock Text="النوع" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Kinds}"
                               SelectedItem="{Binding SelectedKind}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Margin="0,0,10,0">
-                    <TextBlock Text="المبلغ" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
+                    <TextBlock Text="المبلغ" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding AmountText}"
                              FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
                 </StackPanel>
                 <StackPanel Grid.Column="3" Margin="0,0,10,0">
-                    <TextBlock Text="السبب" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
+                    <TextBlock Text="السبب" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding ReasonText}" />
                 </StackPanel>
                 <StackPanel Grid.Column="4" Margin="0,0,10,0">
-                    <TextBlock Text="التاريخ" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}"
+                    <TextBlock Text="التاريخ" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}"
                                Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding DateText}"
                              FlowDirection="LeftToRight" />
@@ -73,21 +73,21 @@
         <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,12">
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="مكافآت معتمدة" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
+                    <TextBlock Text="مكافآت معتمدة" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding BonusTotalLabel}" Style="{StaticResource NumberInCard}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="جزاءات معتمدة" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
+                    <TextBlock Text="جزاءات معتمدة" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding PenaltyTotalLabel}" Style="{StaticResource NumberInCard}"
                                Margin="0,5,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Padding="14,12">
                 <StackPanel>
-                    <TextBlock Text="معلّق" FontSize="10" Foreground="{DynamicResource SecondaryInkBrush}" />
+                    <TextBlock Text="معلّق" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource SecondaryInkBrush}" />
                     <TextBlock Text="{Binding PendingLabel}" Style="{StaticResource NumberInCard}" Margin="0,5,0,0" />
                 </StackPanel>
             </Border>

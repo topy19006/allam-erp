@@ -136,7 +136,7 @@ public sealed class WarehouseTreeService
         WarehouseKinds.Garment => "خياطة",
         WarehouseKinds.Printing => "سلك سكرين",
         WarehouseKinds.Dtf => "DTF",
-        WarehouseKinds.Sub => "سبلميشن",
+        WarehouseKinds.Sub => "سبليميشن",
         WarehouseKinds.Finished => "تام الصنع",
         WarehouseKinds.Scrap => "هالك",
         "raw" => "خامات",

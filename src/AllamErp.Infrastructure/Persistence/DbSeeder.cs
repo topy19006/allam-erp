@@ -225,10 +225,10 @@ public sealed class DbSeeder
             _db.Warehouses.Add(new Warehouse { Code = "DTF", NameAr = "مخزن DTF", Kind = WarehouseKinds.Dtf });
         }
 
-        // مخزن السبلميشن: أمر القسم بيتصرف منه القماش والورق، والأمانة بتتسجل عليه.
+        // مخزن السبليميشن: أمر القسم بيتصرف منه القماش والورق، والأمانة بتتسجل عليه.
         if (!await _db.Warehouses.AnyAsync(w => w.Kind == WarehouseKinds.Sub, cancellationToken))
         {
-            _db.Warehouses.Add(new Warehouse { Code = "SUB", NameAr = "مخزن السبلميشن", Kind = WarehouseKinds.Sub });
+            _db.Warehouses.Add(new Warehouse { Code = "SUB", NameAr = "مخزن السبليميشن", Kind = WarehouseKinds.Sub });
         }
 
         if (!await _db.DtfPrinters.AnyAsync(cancellationToken))

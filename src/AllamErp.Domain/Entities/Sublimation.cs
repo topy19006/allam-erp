@@ -1,6 +1,6 @@
 namespace AllamErp.Domain.Entities;
 
-/// <summary>مراحل قسم السبلميشن الأربعة — الترتيب هو ترتيب الشغل.</summary>
+/// <summary>مراحل قسم السبليميشن الأربعة — الترتيب هو ترتيب الشغل.</summary>
 public static class SublimationStatus
 {
     public const string Draft = "draft";
@@ -39,7 +39,7 @@ public static class SublimationStatus
 }
 
 /// <summary>
-/// أمر سبلميشن: الوحدة متر طول قماش + عرض رول بالسنتيمتر، مش قطعة.
+/// أمر سبليميشن: الوحدة متر طول قماش + عرض رول بالسنتيمتر، مش قطعة.
 /// القماش ممكن يكون بتاعنا (سطر تكلفة) أو بتاع العميل (سطر بصفر ومستبعد من التكلفة والفاتورة).
 /// </summary>
 public class SublimationOrder : OrderBase
@@ -125,7 +125,7 @@ public class SublimationOrder : OrderBase
     public ICollection<SublimationStageLog> StageLogs { get; set; } = new List<SublimationStageLog>();
 }
 
-/// <summary>سطر في ورقة تكلفة أمر السبلميشن — كل بند بيتعرض لوحده على الشاشة.</summary>
+/// <summary>سطر في ورقة تكلفة أمر السبليميشن — كل بند بيتعرض لوحده على الشاشة.</summary>
 public class SublimationCostLine
 {
     public int Id { get; set; }
@@ -148,7 +148,7 @@ public class SublimationCostLine
     public SublimationOrder? Order { get; set; }
 }
 
-/// <summary>تسجيل مرحلة على أمر السبلميشن: المتر الداخل والخارج والهالك والوقت والتكلفة.</summary>
+/// <summary>تسجيل مرحلة على أمر السبليميشن: المتر الداخل والخارج والهالك والوقت والتكلفة.</summary>
 public class SublimationStageLog
 {
     public int Id { get; set; }
@@ -186,7 +186,7 @@ public static class SublimationRollStatus
 }
 
 /// <summary>
-/// رول في مخزن السبلميشن. الرصيد بالمتر مش بالقطعة: العرض والجرام والمتر المتاح.
+/// رول في مخزن السبليميشن. الرصيد بالمتر مش بالقطعة: العرض والجرام والمتر المتاح.
 /// </summary>
 public class SublimationRoll
 {

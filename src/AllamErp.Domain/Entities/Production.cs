@@ -123,7 +123,7 @@ public class MaterialIssue
     public int? JournalEntryId { get; set; }
     public int? PrintingJobId { get; set; }
 
-    /// <summary>أمر السبلميشن اللي اتصرف عليه — سند الصرف بيفضل مربوط بأمره.</summary>
+    /// <summary>أمر السبليميشن اللي اتصرف عليه — سند الصرف بيفضل مربوط بأمره.</summary>
     public int? SublimationOrderId { get; set; }
     /// <summary>أمر DTF اللي اتصرفت له الخامات — الصرف بيتقفل على الأمر ويظهر في تكلفته.</summary>
     public int? DtfOrderId { get; set; }

@@ -122,7 +122,7 @@
                                                     </TextBlock>
                                                     <Border Style="{StaticResource PillNeutral}" Margin="8,0,0,0"
                                                             Padding="7,1">
-                                                        <TextBlock Text="{Binding KindLabel}" FontSize="10"
+                                                        <TextBlock Text="{Binding KindLabel}" FontSize="{StaticResource CaptionSize}"
                                                                    Foreground="{DynamicResource SecondaryInkBrush}" />
                                                     </Border>
                                                 </StackPanel>
@@ -183,7 +183,7 @@
                         <RadioButton Content="DTF" Style="{StaticResource TabRadio}" GroupName="dept"
                                      IsChecked="{Binding IsDtf, Mode=OneWay}"
                                      Command="{Binding ShowDtfCommand}" Margin="0,0,8,0" />
-                        <RadioButton Content="السبلميشن" Style="{StaticResource TabRadio}" GroupName="dept"
+                        <RadioButton Content="السبليميشن" Style="{StaticResource TabRadio}" GroupName="dept"
                                      IsChecked="{Binding IsSub, Mode=OneWay}"
                                      Command="{Binding ShowSubCommand}" />
                         <TextBlock Text="{Binding Summary}" Style="{StaticResource Caption}" Margin="14,0,0,0"

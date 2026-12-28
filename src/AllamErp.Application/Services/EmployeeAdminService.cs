@@ -102,7 +102,7 @@ public sealed class EmployeeAdminService
             .OrderBy(d => d)
             .ToListAsync(cancellationToken);
 
-        var standard = new[] { "خياطة", "سلك سكرين", "طباعة", "DTF", "سبلميشن", "فصل ألوان", "قص وليزر", "مخازن", "إدارة" };
+        var standard = new[] { "خياطة", "سلك سكرين", "طباعة", "DTF", "سبليميشن", "فصل ألوان", "قص وليزر", "مخازن", "إدارة" };
         return standard.Concat(used.Where(d => !standard.Contains(d))).ToList();
     }
 

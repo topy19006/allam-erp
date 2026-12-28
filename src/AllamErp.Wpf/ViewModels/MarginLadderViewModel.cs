@@ -82,7 +82,7 @@ public sealed partial class MarginLadderViewModel : ObservableObject
     public ObservableCollection<MarginLadderRowItem> Rows { get; } = new();
     public ObservableCollection<PricingUnitOption> UnitOptions { get; } = new();
 
-    /// <summary>الأقسام بتنادي دي عشان تحط تكلفتها ووحدتها — الوحدة: الخياطة والسلك بالقطعة، DTF والسبلميشن بالمتر.</summary>
+    /// <summary>الأقسام بتنادي دي عشان تحط تكلفتها ووحدتها — الوحدة: الخياطة والسلك بالقطعة، DTF والسبليميشن بالمتر.</summary>
     public void Configure(decimal costPerUnit, decimal quantity, string? unit, string? title = null,
         string? unitTitle = null)
     {

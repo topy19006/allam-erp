@@ -20,7 +20,7 @@ public sealed record SubMarginRow(string MarginLabel, string PricePerMetre, stri
     bool IsTheoretical);
 
 /// <summary>
-/// حاسبة ربحية السبلميشن: المستخدم يدخل تكلفته بس، والبرنامج يطلّع **سعر المتر المطلوب**
+/// حاسبة ربحية السبليميشن: المستخدم يدخل تكلفته بس، والبرنامج يطلّع **سعر المتر المطلوب**
 /// لكل نسبة ربح من ١٠٪ لـ١٠٠٪ على سعر البيع: السعر = التكلفة ÷ (١ − الهامش).
 /// التكلفة كلها من <see cref="SublimationCosting"/> — مفيش محرك تاني، والوحدة متر.
 /// </summary>
@@ -249,7 +249,7 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
     partial void OnWastePercentChanged(string value) => Recalculate();
     partial void OnSetupCostPerOrderChanged(string value) => Recalculate();
 
-    /// <summary>بينقل الأرقام لأمر سبلميشن حقيقي بالسعر المطلوب عند الهامش اللي المستخدم اختاره.</summary>
+    /// <summary>بينقل الأرقام لأمر سبليميشن حقيقي بالسعر المطلوب عند الهامش اللي المستخدم اختاره.</summary>
     [RelayCommand]
     private async Task CreateOrderAsync()
     {

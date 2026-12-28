@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Infrastructure.Persistence;
 
-/// <summary>جداول قسم السبلميشن — كل قسم بيضيف جدوله هنا من غير ما يلمس ملف تاني.</summary>
+/// <summary>جداول قسم السبليميشن — كل قسم بيضيف جدوله هنا من غير ما يلمس ملف تاني.</summary>
 public partial class AppDbContext
 {
     public DbSet<SublimationOrder> SublimationOrders => Set<SublimationOrder>();

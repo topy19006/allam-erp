@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Application.Services;
 
-/// <summary>طلب إنشاء أمر سبلميشن — بيتعمل من جوه القسم، والقسم ثابت في الخدمة.</summary>
+/// <summary>طلب إنشاء أمر سبليميشن — بيتعمل من جوه القسم، والقسم ثابت في الخدمة.</summary>
 public sealed record SublimationOrderRequest(
     int CustomerId,
     decimal FabricMetres,
@@ -104,7 +104,7 @@ public sealed record SublimationCustodyRow(int Id, int CustomerId, string Custom
 }
 
 /// <summary>
-/// قسم السبلميشن: الوحدة متر طول قماش + عرض رول بالسنتيمتر. الأمر بيتعمل من جوه القسم،
+/// قسم السبليميشن: الوحدة متر طول قماش + عرض رول بالسنتيمتر. الأمر بيتعمل من جوه القسم،
 /// وملكية القماش بتحدد إذا كان سطر القماش بيتحسب في التكلفة والفاتورة ولا مستبعد بصفر.
 /// </summary>
 public sealed class SublimationService
@@ -129,14 +129,14 @@ public sealed class SublimationService
         _inventory = inventory;
     }
 
-    /// <summary>مخزن قسم السبلميشن جوه المخزن المركزي — الأمانة والرولات بتتحفظ فيه.</summary>
+    /// <summary>مخزن قسم السبليميشن جوه المخزن المركزي — الأمانة والرولات بتتحفظ فيه.</summary>
     public async Task<int?> DepartmentWarehouseIdAsync(CancellationToken cancellationToken = default) =>
         await _db.Warehouses.AsNoTracking()
             .Where(w => !w.IsDeleted && w.Kind == WarehouseKinds.Sub)
             .Select(w => (int?)w.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
-    /// <summary>إنشاء أمر من جوه قسم السبلميشن — القسم والافتراضيات بتتحدد هنا مش في قائمة منسدلة.</summary>
+    /// <summary>إنشاء أمر من جوه قسم السبليميشن — القسم والافتراضيات بتتحدد هنا مش في قائمة منسدلة.</summary>
     public async Task<Result<SublimationOrder>> CreateAsync(SublimationOrderRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -239,7 +239,7 @@ public sealed class SublimationService
         var order = await _db.SublimationOrders.Include(o => o.CostLines)
             .FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
         if (order is null)
-            return Result.Failure<SublimationCostResult>(new Error("sub.order", "أمر السبلميشن غير موجود"));
+            return Result.Failure<SublimationCostResult>(new Error("sub.order", "أمر السبليميشن غير موجود"));
 
         // [7] ملكية القماش من نوع التشغيل مش من حالة قديمة محفوظة على الأمر.
         order.FabricIsCustomerOwned = !OperationModes.MaterialsInCost(order.Mode);
@@ -335,7 +335,7 @@ public sealed class SublimationService
     {
         var order = await _db.SublimationOrders.FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted,
             cancellationToken);
-        if (order is null) return Result.Failure(new Error("sub.order", "أمر السبلميشن غير موجود"));
+        if (order is null) return Result.Failure(new Error("sub.order", "أمر السبليميشن غير موجود"));
         if (metresOut < 0m || metresDefect < 0m)
             return Result.Failure(new Error("sub.metres", "الأمتار مالهاش قيمة سالبة"));
 
@@ -468,7 +468,7 @@ public sealed class SublimationService
                 order.RentCostPerMetre, order.DepreciationCostPerMetre, order.OutsourceCostPerMetre));
     }
 
-    /// <summary>أوامر قسم السبلميشن بحسب الحالة — استعلام مستقل، مش اشتقاق من اللوحة.</summary>
+    /// <summary>أوامر قسم السبليميشن بحسب الحالة — استعلام مستقل، مش اشتقاق من اللوحة.</summary>
     public async Task<IReadOnlyList<SublimationOrderRow>> ListAsync(string? status,
         CancellationToken cancellationToken = default)
     {
@@ -592,7 +592,7 @@ public sealed class SublimationService
     }
 
     /// <summary>
-    /// استلام أمانة قماش من العميل — بيتسجل في مخزن قسم السبلميشن (مش من غير مخزن)،
+    /// استلام أمانة قماش من العميل — بيتسجل في مخزن قسم السبليميشن (مش من غير مخزن)،
     /// وبيطلع له سند استلام زي باقي سندات المخزن.
     /// </summary>
     public async Task<Result<CustomerCustody>> AddCustodyAsync(int customerId, string fabricDesc, decimal rollWidthCm,
@@ -604,10 +604,10 @@ public sealed class SublimationService
         var warehouse = warehouseId ?? await DepartmentWarehouseIdAsync(cancellationToken);
         if (warehouse is null)
             return Result.Failure<CustomerCustody>(new Error("sub.custody.warehouse",
-                "مفيش مخزن بنوع «sub» — اعمل مخزن قسم السبلميشن الأول عشان الأمانة تتحفظ فيه"));
+                "مفيش مخزن بنوع «sub» — اعمل مخزن قسم السبليميشن الأول عشان الأمانة تتحفظ فيه"));
 
         return await _custody.ReceiveAsync(new ReceiveCustodyRequest(customerId, fabricDesc, rollWidthCm,
-            rollCount, metresIn, _clock.Today, warehouse, null, "استلام من قسم السبلميشن"), cancellationToken);
+            rollCount, metresIn, _clock.Today, warehouse, null, "استلام من قسم السبليميشن"), cancellationToken);
     }
 
     /// <summary>صرف متر من أمانة العميل على أمر — بسند صرف مخزني حقيقي، مش خصم صامت.</summary>
@@ -617,14 +617,14 @@ public sealed class SublimationService
         if (metres <= 0m) return Result.Failure(new Error("sub.custody.metres", "المتر لازم يكون أكبر من صفر"));
 
         var issued = await _custody.IssueAsync(
-            new IssueCustodyRequest(custodyId, metres, _clock.Today, productionOrderId, "صرف على أمر سبلميشن"),
+            new IssueCustodyRequest(custodyId, metres, _clock.Today, productionOrderId, "صرف على أمر سبليميشن"),
             cancellationToken);
 
         return issued.IsFailure ? Result.Failure(issued.Error) : Result.Success();
     }
 
     /// <summary>
-    /// صرف متر من رول المخزن على أمر سبلميشن: الرول بينقص، وبيطلع سند صرف مخزني مرحّل
+    /// صرف متر من رول المخزن على أمر سبليميشن: الرول بينقص، وبيطلع سند صرف مخزني مرحّل
     /// مربوط بالأمر، والمخزن بيتحرك بالتكلفة المتوسطة.
     /// </summary>
     public async Task<Result> IssueRollToOrderAsync(int rollId, int orderId, decimal metres,
@@ -641,11 +641,11 @@ public sealed class SublimationService
             return Result.Failure(new Error("sub.roll.balance", $"المتاح في الرول {roll.MetresAvailable:N2} متر بس"));
 
         var order = await _db.SublimationOrders.FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
-        if (order is null) return Result.Failure(new Error("sub.order", "أمر السبلميشن غير موجود"));
+        if (order is null) return Result.Failure(new Error("sub.order", "أمر السبليميشن غير موجود"));
 
         var warehouse = roll.WarehouseId ?? await DepartmentWarehouseIdAsync(cancellationToken);
         if (warehouse is null)
-            return Result.Failure(new Error("sub.roll.warehouse", "الرول مش مربوط بمخزن ومفيش مخزن قسم سبلميشن"));
+            return Result.Failure(new Error("sub.roll.warehouse", "الرول مش مربوط بمخزن ومفيش مخزن قسم سبليميشن"));
 
         var issue = await _inventory.IssueAsync(warehouse.Value, _clock.Today, new[] { (itemId, metres) },
             productionOrderId: order.ProductionOrderId,

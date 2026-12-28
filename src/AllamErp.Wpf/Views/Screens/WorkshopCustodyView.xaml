@@ -31,7 +31,7 @@
                         <TextBlock Text="عهد مفتوحة: " Style="{StaticResource Caption}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding OpenCustodies}" FontSize="14" FontWeight="Bold" Foreground="#8C6420"
                                    Margin="4,0,10,0" FlowDirection="LeftToRight" />
-                        <TextBlock Text="قيمتها: " FontSize="10" Foreground="#8A8073" VerticalAlignment="Center" />
+                        <TextBlock Text="قيمتها: " FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding OpenValue}" FontSize="14" FontWeight="Bold" Foreground="#0B4A38"
                                    Margin="4,0,0,0" FlowDirection="LeftToRight" />
                     </StackPanel>
@@ -68,22 +68,22 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                            <TextBlock Text="الورشة أو العامل" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="الورشة أو العامل" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="34"
                                      Text="{Binding Custodian, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,8,0">
-                            <TextBlock Text="من مخزن" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="من مخزن" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Warehouses}"
                                       DisplayMemberPath="Label" SelectedItem="{Binding SelectedWarehouse}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="0,0,8,0">
-                            <TextBlock Text="الصنف" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="الصنف" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Items}"
                                       DisplayMemberPath="Label" SelectedItem="{Binding SelectedItem}" />
                         </StackPanel>
                         <StackPanel Grid.Column="3" Margin="0,0,8,0">
-                            <TextBlock Text="الكمية" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="الكمية" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
                                      TextAlignment="Right" Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         </StackPanel>

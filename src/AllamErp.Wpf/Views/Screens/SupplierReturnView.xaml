@@ -47,7 +47,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
-                            <TextBlock Text="المورد" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="المورد" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Suppliers}"
                                       DisplayMemberPath="Label" SelectedItem="{Binding SelectedSupplier}" />
                         </StackPanel>
@@ -57,22 +57,22 @@
                                       DisplayMemberPath="Label" SelectedItem="{Binding SelectedWarehouse}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="0,0,8,0">
-                            <TextBlock Text="الصنف" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="الصنف" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Items}"
                                       DisplayMemberPath="Label" SelectedItem="{Binding SelectedItem}" />
                         </StackPanel>
                         <StackPanel Grid.Column="3" Margin="0,0,8,0">
-                            <TextBlock Text="الكمية" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="الكمية" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
                                      TextAlignment="Right" Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         </StackPanel>
                         <StackPanel Grid.Column="4" Margin="0,0,8,0">
-                            <TextBlock Text="تكلفة الوحدة" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="تكلفة الوحدة" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
                                      TextAlignment="Right" Text="{Binding UnitCost, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         </StackPanel>
                         <StackPanel Grid.Column="5" Margin="0,0,8,0">
-                            <TextBlock Text="السبب" FontSize="10" Foreground="#8A8073" Margin="0,0,0,4" />
+                            <TextBlock Text="السبب" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" Margin="0,0,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="34"
                                      Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
@@ -104,21 +104,21 @@
             <StackPanel Grid.Column="1" Width="240">
                 <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,8">
                     <StackPanel>
-                        <TextBlock Text="إجمالي المرتجعات" FontSize="10" Foreground="#8A8073" />
+                        <TextBlock Text="إجمالي المرتجعات" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" />
                         <TextBlock Text="{Binding TotalReturned}" FontSize="20" FontWeight="Bold" Foreground="#A84A32"
                                    FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,8">
                     <StackPanel>
-                        <TextBlock Text="عدد المرتجعات" FontSize="10" Foreground="#8A8073" />
+                        <TextBlock Text="عدد المرتجعات" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" />
                         <TextBlock Text="{Binding ReturnsCount}" FontSize="20" FontWeight="Bold" Foreground="#1F1B16"
                                    FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Padding="14,12">
                     <StackPanel>
-                        <TextBlock Text="مستحق المورد" FontSize="10" Foreground="#8A8073" />
+                        <TextBlock Text="مستحق المورد" FontSize="{StaticResource CaptionSize}" Foreground="#8A8073" />
                         <TextBlock Text="{Binding SupplierBalance}" FontSize="20" FontWeight="Bold" Foreground="#0B4A38"
                                    FlowDirection="LeftToRight" TextAlignment="Right" Margin="0,5,0,0" />
                     </StackPanel>

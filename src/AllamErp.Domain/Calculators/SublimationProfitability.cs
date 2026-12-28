@@ -3,7 +3,7 @@ using AllamErp.Domain.Common;
 namespace AllamErp.Domain.Calculators;
 
 /// <summary>
-/// مدخلات حاسبة ربحية السبلميشن: مقاس التصميم والكمية بالقطعة، وسعر البيع، وتكلفة تجهيز الطلب.
+/// مدخلات حاسبة ربحية السبليميشن: مقاس التصميم والكمية بالقطعة، وسعر البيع، وتكلفة تجهيز الطلب.
 /// كل رقم فيها بإدخال من المستخدم — مفيش أي رقم ثابت في الكود.
 /// </summary>
 public sealed record SublimationProfitabilityInput(
@@ -41,7 +41,7 @@ public sealed record SublimationProfitability(
     decimal MinimumPricePerPiece);
 
 /// <summary>
-/// حاسبة ربحية السبلميشن — بتمشي على نفس محرك <see cref="SublimationCosting"/> ومابتكررش أي حساب تكلفة.
+/// حاسبة ربحية السبليميشن — بتمشي على نفس محرك <see cref="SublimationCosting"/> ومابتكررش أي حساب تكلفة.
 /// المقاس بيحدد المتر لكل قطعة (طول التصميم ÷ ١٠٠)، والكمية بتحدد الأمتار الكلية،
 /// والمحرك بيطلع التكلفة، وبعدها بنضيف التجهيز الثابت ونطلع التعادل وأقل سعر.
 /// </summary>

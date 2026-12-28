@@ -135,8 +135,8 @@ public class OperationModeCostingTests
     [Fact]
     public void Invoice_line_description_names_the_mode_and_department()
     {
-        OperationModes.InvoiceLineAr(OperationMode.PrintForOthers, "السبلميشن")
-            .Should().Be("أجرة طباعة — السبلميشن");
+        OperationModes.InvoiceLineAr(OperationMode.PrintForOthers, "السبليميشن")
+            .Should().Be("أجرة طباعة — السبليميشن");
         OperationModes.InvoiceLineAr(OperationMode.CmtForOthers, "الخياطة")
             .Should().Be("أجرة تصنيع — الخياطة");
         OperationModes.InvoiceLineAr(OperationMode.OwnAccount, "DTF")

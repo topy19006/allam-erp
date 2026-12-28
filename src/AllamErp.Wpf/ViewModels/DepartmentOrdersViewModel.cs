@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using AllamErp.Domain.Common;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
@@ -22,7 +23,7 @@ public sealed class DepartmentOrderItem
         Number = row.Number;
         Customer = row.Customer;
         ModeTitle = row.ModeTitle;
-        // DTF والسبلميشن بيتحسبوا بالمتر: الكمية والسعر بيتعرضوا بالمتر لو الأمر له أمتار،
+        // DTF والسبليميشن بيتحسبوا بالمتر: الكمية والسعر بيتعرضوا بالمتر لو الأمر له أمتار،
         // بدل ما يبان «١٦٠ قطعة» في قسم شغله بالمتر.
         var perMetre = row.QtyMetres > 0m;
         Qty = perMetre
@@ -47,9 +48,11 @@ public sealed class DepartmentOrderItem
         CostBasisLabel = row.CostBasis == "estimated" ? "تقديري" : "فعلي";
         QtyValue = row.Qty;
         PriceValue = row.PricePerUnit;
-        RevenueValue = row.Revenue;
-        CostValue = row.Cost;
-        ProfitValue = row.Profit;
+        // الكارت بيجمع نفس الأرقام المستديرة اللي المستخدم شايفها في الصفوف،
+        // عشان أي فرق كسور يبقى في التقرير التفصيلي مش في كارت الشاشة.
+        RevenueValue = RoundingPolicy.Money(row.Revenue);
+        CostValue = RoundingPolicy.Money(row.Cost);
+        ProfitValue = RoundingPolicy.Money(row.Profit);
     }
 
     public int OrderId { get; }
@@ -211,8 +214,8 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
             IsEmpty = Rows.Count == 0;
 
             OrderCount = Rows.Count.ToString(CultureInfo.InvariantCulture);
-            TotalRevenue = MoneyFormat.Amount(rows.Sum(r => r.Revenue));
-            TotalProfit = MoneyFormat.Amount(rows.Sum(r => r.Profit));
+            TotalRevenue = MoneyFormat.Amount(Rows.Sum(r => r.RevenueValue));
+            TotalProfit = MoneyFormat.Amount(Rows.Sum(r => r.ProfitValue));
             PeriodLabel = $"{DepartmentTitle} — أوامر {from:yyyy-MM-dd} إلى {to:yyyy-MM-dd}";
 
             if (SelectedOrder is not null)

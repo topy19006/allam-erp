@@ -16,7 +16,7 @@ public sealed record CustodyCustomerOption(int Id, string Label);
 public sealed record RollStatusOption(string Key, string Label);
 
 /// <summary>
-/// مخزن السبلميشن: رولات بالمتر (رقم الرول · العرض · المتر المتاح · الجرام · الحالة)
+/// مخزن السبليميشن: رولات بالمتر (رقم الرول · العرض · المتر المتاح · الجرام · الحالة)
 /// وتبويب أمانة العملاء (قماش العميل: دخل · خرج · رصيد).
 /// </summary>
 public sealed partial class SublimationRollsViewModel : ObservableObject

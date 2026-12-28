@@ -14,7 +14,7 @@ namespace AllamErp.Application.Tests;
 
 /// <summary>
 /// عمالة الأقسام وكشف رواتب الشهر لكل قسم: القسم لازم يتقري بمفتاح العقد مهما كتب المستخدم
-/// («خياطة» · «سلك سكرين» · «طباعة» · «سبلميشن» · «DTF»)، والرواتب تتجمّع على نفس المفاتيح،
+/// («خياطة» · «سلك سكرين» · «طباعة» · «سبليميشن» · «DTF»)، والرواتب تتجمّع على نفس المفاتيح،
 /// وأساس خصم الغياب الافتراضي ٢٦ يوم، والافتراضي القانوني للضريبة والتأمينات قابل للتعديل.
 /// </summary>
 public sealed class DepartmentLabourTests : IDisposable
@@ -125,7 +125,7 @@ public sealed class DepartmentLabourTests : IDisposable
     [InlineData("طباعة", Departments.Silk)]
     [InlineData("silk", Departments.Silk)]
     [InlineData("DTF", Departments.Dtf)]
-    [InlineData("سبلميشن", Departments.Sub)]
+    [InlineData("سبليميشن", Departments.Sub)]
     [InlineData("sub", Departments.Sub)]
     [InlineData("مخزن", Departments.General)]
     [InlineData("", Departments.General)]

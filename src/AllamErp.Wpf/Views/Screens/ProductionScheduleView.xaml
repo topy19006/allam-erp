@@ -167,7 +167,7 @@
                                         <TextBlock Text="{Binding OrderNumber}" FontSize="11.5" FontWeight="Bold"
                                                    Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
                                                    HorizontalAlignment="Right" />
-                                        <TextBlock Text="{Binding Customer}" FontSize="10"
+                                        <TextBlock Text="{Binding Customer}" FontSize="{StaticResource CaptionSize}"
                                                    Foreground="{DynamicResource SecondaryInkBrush}"
                                                    TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
@@ -222,7 +222,7 @@
                                         <TextBlock Text="{Binding OrderNumber}" FontSize="11.5" FontWeight="Bold"
                                                    Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
                                                    HorizontalAlignment="Right" />
-                                        <TextBlock Text="{Binding Customer}" FontSize="10"
+                                        <TextBlock Text="{Binding Customer}" FontSize="{StaticResource CaptionSize}"
                                                    Foreground="{DynamicResource SecondaryInkBrush}"
                                                    TextTrimming="CharacterEllipsis" />
                                     </StackPanel>

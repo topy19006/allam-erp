@@ -53,13 +53,13 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="مخزن السبلميشن" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="مخزن السبليميشن" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="رولات بالمتر · رقم · عرض · جرام · حالة" Style="{StaticResource Caption}"
                            Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="رول جديد" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                        Command="{Binding NewRollCommand}" AutomationProperties.Name="رول سبلميشن جديد" />
+                        Command="{Binding NewRollCommand}" AutomationProperties.Name="رول سبليميشن جديد" />
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding RefreshCommand}" />
                 <Button Content="رجوع للوحة" Style="{StaticResource GhostButton}" Command="{Binding BackCommand}" />
@@ -80,7 +80,7 @@
                               AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                               GridLinesVisibility="Horizontal" Background="Transparent" BorderThickness="0"
                               MinHeight="240"
-                              AutomationProperties.Name="رولات مخزن السبلميشن">
+                              AutomationProperties.Name="رولات مخزن السبليميشن">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="رقم الرول" Binding="{Binding RollNumber}" Width="1.2*" />
                             <DataGridTextColumn Header="العرض" Binding="{Binding WidthLabel}" Width="0.8*"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
@@ -132,7 +132,7 @@
                               DisplayMemberPath="Label" SelectedValuePath="Key"
                               SelectedValue="{Binding SelectedStatus}" Margin="0,0,0,10" />
                     <Button Content="حفظ الرول" Style="{StaticResource PrimaryButton}" Command="{Binding SaveRollCommand}"
-                            AutomationProperties.Name="حفظ رول السبلميشن" />
+                            AutomationProperties.Name="حفظ رول السبليميشن" />
                     <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,12" />
                     <TextBlock Text="الأمر اللي هيتصرف عليه" Style="{StaticResource Field}" />
                     <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Orders}"

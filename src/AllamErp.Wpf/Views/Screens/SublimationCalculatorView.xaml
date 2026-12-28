@@ -108,13 +108,13 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="حاسبة ربحية السبلميشن" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="حاسبة ربحية السبليميشن" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="قبل ما تعمل أمر: هتكسب ولا هتخسر؟" Style="{StaticResource Caption}"
                            Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="رجوع للوحة" Style="{StaticResource GhostButton}" Command="{Binding BackCommand}"
-                        AutomationProperties.Name="رجوع للوحة السبلميشن" />
+                        AutomationProperties.Name="رجوع للوحة السبليميشن" />
             </StackPanel>
         </Grid>
 
@@ -293,7 +293,7 @@
                             <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" ItemsSource="{Binding Customers}"
                                       SelectedItem="{Binding SelectedCustomer}" DisplayMemberPath="Label" Margin="0,0,8,0" />
                             <Button Grid.Column="1" Content="اعمل أمر بالسعر ده" Style="{StaticResource PrimaryButton}"
-                                    Command="{Binding CreateOrderCommand}" AutomationProperties.Name="إنشاء أمر سبلميشن من الحاسبة" />
+                                    Command="{Binding CreateOrderCommand}" AutomationProperties.Name="إنشاء أمر سبليميشن من الحاسبة" />
                         </Grid>
                         <TextBlock Text="{Binding Message}" Style="{StaticResource MessageText}" />
                     </StackPanel>
@@ -324,7 +324,7 @@
                         <DataGrid ItemsSource="{Binding Lines}" AutoGenerateColumns="False" IsReadOnly="True"
                                   HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                   Background="Transparent" BorderThickness="0" MaxHeight="280"
-                                  AutomationProperties.Name="بنود تكلفة حاسبة السبلميشن">
+                                  AutomationProperties.Name="بنود تكلفة حاسبة السبليميشن">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="البند" Binding="{Binding Label}" Width="2*" />
                                 <DataGridTextColumn Header="البوكيه" Binding="{Binding BucketLabel}" Width="0.9*" />

@@ -14,7 +14,7 @@ namespace AllamErp.Integration.Tests;
 
 /// <summary>
 /// تكامل المخازن وأمانة القماش على قاعدة SQLite حقيقية: جرد الأمانة وسند الزيادة/العجز،
-/// التحويل الداخلي بين قسمين (مخزون + أرباح)، وشجرة المخازن مع سطر الأمانة تحت السبلميشن.
+/// التحويل الداخلي بين قسمين (مخزون + أرباح)، وشجرة المخازن مع سطر الأمانة تحت السبليميشن.
 /// </summary>
 public sealed class WarehouseCustodyIntegrationTests : IDisposable
 {
@@ -57,7 +57,7 @@ public sealed class WarehouseCustodyIntegrationTests : IDisposable
 
         var sewing = new Warehouse { Code = "WH-SEW", NameAr = "مخزن الخياطة", Kind = WarehouseKinds.Garment };
         var silk = new Warehouse { Code = "WH-SILK", NameAr = "مخزن السلك سكرين", Kind = WarehouseKinds.Printing };
-        var sub = new Warehouse { Code = "WH-SUB", NameAr = "مخزن السبلميشن", Kind = WarehouseKinds.Sub };
+        var sub = new Warehouse { Code = "WH-SUB", NameAr = "مخزن السبليميشن", Kind = WarehouseKinds.Sub };
         Db.Warehouses.AddRange(sewing, silk, sub);
 
         var item = new Item { Sku = "FAB-001", Name = "قماش أبيض", AvgCost = 30m, BaseUnit = "متر" };
@@ -265,11 +265,11 @@ public sealed class WarehouseCustodyIntegrationTests : IDisposable
         custodyLine.Note.Should().Contain("جرد منفصل · مش في القيمة");
         custodyLine.Depth.Should().Be(2);
 
-        // سطر الأمانة بييجي مرة واحدة، تحت فرع سبلميشن (ممكن يكون فيه أكتر من مخزن سبلميشن).
+        // سطر الأمانة بييجي مرة واحدة، تحت فرع سبليميشن (ممكن يكون فيه أكتر من مخزن سبليميشن).
         var list = tree.Rows.ToList();
         var custodyIndex = list.FindIndex(r => r.IsCustodyLine);
         custodyIndex.Should().BeGreaterThan(0);
-        list[custodyIndex - 1].KindLabel.Should().Be("السبلميشن");
+        list[custodyIndex - 1].KindLabel.Should().Be("السبليميشن");
         list[custodyIndex - 1].Depth.Should().Be(1);
         list.Count(r => r.IsCustodyLine).Should().Be(1);
     }

@@ -96,6 +96,9 @@ public sealed class DatabaseUpgradeService
             var fixedIndexes = await ReplaceLegacyUniqueIndexesAsync(cancellationToken);
             steps.AddRange(fixedIndexes);
 
+            var fixedNames = await FixLegacyNamesAsync(cancellationToken);
+            steps.AddRange(fixedNames);
+
             await transaction.CommitAsync(cancellationToken);
         }
         catch (Exception ex)
@@ -353,6 +356,24 @@ public sealed class DatabaseUpgradeService
     /// بند ٦٥ على قاعدة موجودة: الفهرس الفريد القديم على الأكواد بيتستبدل بفهرس جزئي
     /// (WHERE IsDeleted = 0) عشان الكود يتحرر لما السجل يتحذف ناعم.
     /// </summary>
+    /// <summary>
+    /// تصحيح أسماء قديمة اتكتبت غلط في البيانات: «مخزن السبلميشن» (ب دون ياء) بقى «مخزن السبليميشن».
+    /// بيشتغل مرة واحدة لكل قاعدة (الإصدار بيقفلها)، وآمن لو اتشغّل تاني: مفيش صف بالاسم القديم يبقى مفيش خطوة.
+    /// </summary>
+    private async Task<List<string>> FixLegacyNamesAsync(CancellationToken cancellationToken)
+    {
+        var steps = new List<string>();
+        const string oldName = "مخزن السبلميشن";
+        const string newName = "مخزن السبليميشن";
+
+        var renamed = await _db.Database.ExecuteSqlRawAsync(
+            "UPDATE Warehouses SET NameAr = {0} WHERE NameAr = {1}", newName, oldName);
+        if (renamed > 0)
+            steps.Add($"تصحيح اسم المخزن: «{oldName}» ← «{newName}» ({renamed})");
+
+        return steps;
+    }
+
     private async Task<List<string>> ReplaceLegacyUniqueIndexesAsync(CancellationToken cancellationToken)
     {
         var changed = new List<string>();

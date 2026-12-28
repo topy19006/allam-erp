@@ -4,7 +4,7 @@ public class PrintingJob : OrderBase
 {
     public PrintingJob()
     {
-        // أمر الطباعة بيتولد جوه القسم: سلك سكرين هو الأصل، والـDTF/السبلميشن بيعيّنوا قسمهم وقت الإنشاء.
+        // أمر الطباعة بيتولد جوه القسم: سلك سكرين هو الأصل، والـDTF/السبليميشن بيعيّنوا قسمهم وقت الإنشاء.
         Department = Departments.Silk;
         Mode = OperationMode.PrintForOthers;
     }

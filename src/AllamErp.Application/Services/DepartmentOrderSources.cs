@@ -374,7 +374,7 @@ public sealed class DtfOrderSource : DepartmentOrderSourceBase
 }
 
 /// <summary>
-/// مصدر أوامر السبلميشن — `SublimationOrder` الحقيقي. الوحدة متر طول قماش + عرض رول،
+/// مصدر أوامر السبليميشن — `SublimationOrder` الحقيقي. الوحدة متر طول قماش + عرض رول،
 /// والقماش بتاع العميل بيبقى سطر مستبعد فمابيدخلش تكلفة.
 /// </summary>
 public sealed class SublimationOrderSource : DepartmentOrderSourceBase
@@ -433,7 +433,7 @@ public sealed class SublimationOrderSource : DepartmentOrderSourceBase
         // عرض الرول لازم ييجي من الشاشة (RollWidthCm) — مفيش عرض افتراضي في الكود.
         if (draft.RollWidthCm <= 0m)
             return Result.Failure(new Error("departmentOrders.sub.width",
-                "أمر السبلميشن محتاج عرض الرول بالسنتيمتر — الشاشة الموحّدة لسه مش بتاخده"));
+                "أمر السبليميشن محتاج عرض الرول بالسنتيمتر — الشاشة الموحّدة لسه مش بتاخده"));
 
         var result = await _sublimation.CreateAsync(new SublimationOrderRequest(
             draft.CustomerId,

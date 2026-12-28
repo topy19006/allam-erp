@@ -39,7 +39,7 @@ public static class OperationModes
 
     /// <summary>
     /// الافتراضي حسب القسم — اقتراح بيتغير على الأمر في أي وقت:
-    /// الخياطة تصنيع للغير، وأقسام الطباعة (سلك سكرين · DTF · سبلميشن) طباعة للغير.
+    /// الخياطة تصنيع للغير، وأقسام الطباعة (سلك سكرين · DTF · سبليميشن) طباعة للغير.
     /// </summary>
     public static OperationMode DefaultFor(string? department) =>
         string.Equals(Departments.Normalize(department), Departments.Sewing, StringComparison.Ordinal)
@@ -97,7 +97,7 @@ public static class Departments
 
     /// <summary>
     /// مفتاح القسم من أي نص بييجي من الشاشة أو من بيانات قديمة: الاسم العربي
-    /// («خياطة» · «سلك سكرين» · «طباعة» · «سبلميشن» · «DTF») أو المفتاح الإنجليزي.
+    /// («خياطة» · «سلك سكرين» · «طباعة» · «سبليميشن» · «DTF») أو المفتاح الإنجليزي.
     /// أي نص تاني بيرجع <see cref="General"/> — مفيش قسم بيرجع فاضي، عشان تقرير الأرباح
     /// وكشف الرواتب مايفقدوش سطر عمالة.
     /// </summary>
@@ -107,7 +107,10 @@ public static class Departments
         Silk or "printing" or "print" or "طباعة" or "الطباعة" or "قسم الطباعة" or "سلك"
             or "سلك سكرين" or "قسم السلك سكرين" => Silk,
         Dtf or "دي تي إف" or "قسم dtf" => Dtf,
-        Sub or "sublimation" or "سبلميشن" or "السبلميشن" or "سبلي" or "قسم السبلميشن" => Sub,
+        // السبليميشن اتكتب زمان «سبلميشن» (ب دون ياء) — الاسم القديم لازم يفضل مقبول
+        // عشان أوامر الأقسام اللي متسجلة بالاسم القديم ما تتكسرش بعد التصحيح.
+        Sub or "sublimation" or "سبليميشن" or "السبليميشن" or "سبلميشن" or "السبلميشن"
+            or "سبلي" or "قسم السبليميشن" or "قسم السبلميشن" => Sub,
         _ => General
     };
 
@@ -116,7 +119,7 @@ public static class Departments
         Sewing => "الخياطة",
         Silk => "السلك سكرين",
         Dtf => "DTF",
-        Sub => "السبلميشن",
+        Sub => "السبليميشن",
         _ => "عام"
     };
 
@@ -126,7 +129,7 @@ public static class Departments
         Sewing => "مخزن الخياطة",
         Silk => "مخزن السلك سكرين",
         Dtf => "مخزن DTF",
-        Sub => "مخزن السبلميشن",
+        Sub => "مخزن السبليميشن",
         _ => "مخازن عامة"
     };
 }
@@ -186,7 +189,7 @@ public interface IOperationOrder
 }
 
 /// <summary>
-/// الأساس المشترك لأوامر الشغل في كل الأقسام (خياطة · سلك سكرين · DTF · سبلميشن).
+/// الأساس المشترك لأوامر الشغل في كل الأقسام (خياطة · سلك سكرين · DTF · سبليميشن).
 /// كلاس مش mapped لوحده — الخصائص بتنزل كأعمدة في جدول كل أمر.
 /// </summary>
 public abstract class OrderBase : IOperationOrder
