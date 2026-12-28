@@ -129,7 +129,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="80" />
                             <DataGridTextColumn Header="الماكينة" Binding="{Binding Name}" Width="*" />
-                            <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel}" Width="90" />
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="90" />
                             <DataGridTextColumn Header="طاقة/يوم" Binding="{Binding DailyCapacity}" Width="90" />
                         </DataGrid.Columns>
                     </DataGrid>
