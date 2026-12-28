@@ -7,7 +7,7 @@
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
         <Style x:Key="KpiValue" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="21" />
+            <Setter Property="FontSize" Value="{StaticResource FontH2}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
             <Setter Property="HorizontalAlignment" Value="Right" />
@@ -112,7 +112,7 @@
                 <StackPanel>
                     <TextBlock Text="شبلونات قيد التجهيز" Style="{StaticResource Caption}"
                                TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding KpiScreens}" Style="{StaticResource KpiValue}" Foreground="#8C6420" />
+                    <TextBlock Text="{Binding KpiScreens}" Style="{StaticResource KpiValue}" Foreground="{DynamicResource WarningBrush}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,6,0">
@@ -124,7 +124,7 @@
             <Border Style="{StaticResource MotionCard}" Padding="12,10" Margin="0,0,6,0">
                 <StackPanel>
                     <TextBlock Text="إجمالي الهالك" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding KpiDefects}" Style="{StaticResource KpiValue}" Foreground="#B42318" />
+                    <TextBlock Text="{Binding KpiDefects}" Style="{StaticResource KpiValue}" Foreground="{DynamicResource DangerBrush}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="12,10">
@@ -264,7 +264,7 @@
                                 <DataTemplate>
                                     <TextBlock Text="{Binding DefectQty}" Style="{StaticResource CellStrong}"
                                                FlowDirection="LeftToRight" HorizontalAlignment="Center"
-                                               VerticalAlignment="Center" Foreground="#B42318" />
+                                               VerticalAlignment="Center" Foreground="{DynamicResource DangerBrush}" />
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -412,7 +412,7 @@
         </Border>
 
         <!-- نافذة الإجراء -->
-        <Grid Grid.Row="0" Grid.RowSpan="5" Background="#66000000"
+        <Grid Grid.Row="0" Grid.RowSpan="5" Background="{DynamicResource OverlayBrush}"
               Visibility="{Binding IsDialogOpen, Converter={StaticResource BoolToVis}}">
             <Border Width="430" CornerRadius="16" Background="{DynamicResource CardBrush}" Padding="18,16"
                     VerticalAlignment="Center" HorizontalAlignment="Center">
@@ -464,9 +464,9 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <Border Background="#FDECEA" CornerRadius="8" Padding="10,6" Margin="0,10,0,0"
+                    <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="8" Padding="10,6" Margin="0,10,0,0"
                             Visibility="{Binding HasDialogError, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{Binding DialogError}" FontSize="{StaticResource FontXs}" Foreground="#B42318"
+                        <TextBlock Text="{Binding DialogError}" FontSize="{StaticResource FontXs}" Foreground="{DynamicResource DangerBrush}"
                                    TextWrapping="Wrap" />
                     </Border>
 

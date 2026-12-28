@@ -7,8 +7,8 @@
     <UserControl.Resources>
         <!-- ===== الحقول ===== -->
         <Style x:Key="FieldLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Foreground" Value="#7A7166" />
+            <Setter Property="FontSize" Value="{StaticResource FontLabel}" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Margin" Value="1,0,1,3" />
         </Style>
@@ -16,21 +16,21 @@
             <Setter Property="Height" Value="36" />
             <Setter Property="CornerRadius" Value="9" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="#1F221E1A" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
             <Setter Property="Background">
                 <Setter.Value>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#FFFDF9" Offset="0" />
-                        <GradientStop Color="#F8F2E7" Offset="1" />
+                        <GradientStop Color="{DynamicResource SurfaceColor}" Offset="0" />
+                        <GradientStop Color="{DynamicResource Surface2Color}" Offset="1" />
                     </LinearGradientBrush>
                 </Setter.Value>
             </Setter>
             <Style.Triggers>
                 <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                    <Setter Property="BorderBrush" Value="#A6127A57" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource InfoBrush}" />
                     <Setter Property="Effect">
                         <Setter.Value>
-                            <DropShadowEffect Color="#127A57" BlurRadius="7" ShadowDepth="0" Opacity="0.35" />
+                            <DropShadowEffect Color="{DynamicResource MintColor}" BlurRadius="7" ShadowDepth="0" Opacity="0.35" />
                         </Setter.Value>
                     </Setter>
                 </Trigger>
@@ -38,8 +38,8 @@
         </Style>
         <Style x:Key="FieldIcon" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="Foreground" Value="#8B8073" />
+            <Setter Property="FontSize" Value="{StaticResource FontLg}" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Margin" Value="0,0,6,0" />
         </Style>
@@ -47,30 +47,30 @@
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Padding" Value="0" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="{StaticResource FontMd}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="#2E2822" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         </Style>
         <Style x:Key="FieldUnit" TargetType="Border">
             <Setter Property="CornerRadius" Value="5" />
-            <Setter Property="Background" Value="#0D221E1A" />
+            <Setter Property="Background" Value="{DynamicResource BorderBrushSoft}" />
             <Setter Property="Padding" Value="5,1" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Margin" Value="4,0,0,0" />
         </Style>
         <Style x:Key="FieldUnitText" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="9" />
-            <Setter Property="Foreground" Value="#8B8073" />
+            <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
         </Style>
         <Style x:Key="StepperButton" TargetType="Button">
-            <Setter Property="Width" Value="13" />
-            <Setter Property="Height" Value="10" />
+            <Setter Property="Width" Value="14" />
+            <Setter Property="Height" Value="12" />
             <Setter Property="Padding" Value="0" />
-            <Setter Property="FontSize" Value="6" />
-            <Setter Property="Foreground" Value="#6B6259" />
-            <Setter Property="Background" Value="#0D221E1A" />
+            <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+            <Setter Property="Background" Value="{DynamicResource BorderBrushSoft}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -84,18 +84,18 @@
         </Style>
         <Style x:Key="BareCombo" TargetType="ComboBox" BasedOn="{StaticResource AppComboBox}">
             <Setter Property="Height" Value="36" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontSize" Value="{StaticResource FontMd}" />
             <Setter Property="Padding" Value="30,0,8,0" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="#2E2822" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         </Style>
         <Style x:Key="ComboIcon" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="Foreground" Value="#8B8073" />
+            <Setter Property="FontSize" Value="{StaticResource FontLg}" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="Margin" Value="9,0,0,0" />
@@ -107,56 +107,56 @@
             <Setter Property="CornerRadius" Value="14" />
             <Setter Property="Padding" Value="10,9,12,11" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="#12221E1A" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
             <Setter Property="Background">
                 <Setter.Value>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#FFFCF6" Offset="0" />
-                        <GradientStop Color="#F7F0E4" Offset="1" />
+                        <GradientStop Color="{DynamicResource PrintPaperColor}" Offset="0" />
+                        <GradientStop Color="{DynamicResource Surface2Color}" Offset="1" />
                     </LinearGradientBrush>
                 </Setter.Value>
             </Setter>
             <Setter Property="Effect">
                 <Setter.Value>
-                    <DropShadowEffect Color="#3C3020" BlurRadius="16" ShadowDepth="3" Opacity="0.10" />
+                    <DropShadowEffect Color="{DynamicResource DarkBackgroundColor}" BlurRadius="16" ShadowDepth="3" Opacity="0.10" />
                 </Setter.Value>
             </Setter>
         </Style>
         <Style x:Key="CardHead" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontSize" Value="{StaticResource FontBody}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style x:Key="CardNote" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="9.5" />
+            <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
             <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
         <!-- ===== الرِيل الغامق ===== -->
         <Style x:Key="RailLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="10" />
-            <Setter Property="Foreground" Value="#B7AB99" />
+            <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
+            <Setter Property="Foreground" Value="{DynamicResource HeroMutedBrush}" />
         </Style>
         <Style x:Key="RailValue" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontSize" Value="{StaticResource FontBody}" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="#F4EDE1" />
+            <Setter Property="Foreground" Value="{DynamicResource HeroTextBrush}" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
             <Setter Property="TextAlignment" Value="Right" />
             <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
         <Style x:Key="RailBig" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="27" />
+            <Setter Property="FontSize" Value="{StaticResource FontXl}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
             <Setter Property="TextAlignment" Value="Right" />
             <Setter Property="HorizontalAlignment" Value="Right" />
         </Style>
         <Style x:Key="MiniLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="8.5" />
-            <Setter Property="Foreground" Value="#AEA290" />
+            <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
+            <Setter Property="Foreground" Value="{DynamicResource HeroMutedBrush}" />
             <Setter Property="Margin" Value="0,0,0,2" />
             <!-- الخانة في الشريط ١٤٠px تقريبًا: النص بيلتف بدل ما يتقص على الرقم -->
             <Setter Property="TextWrapping" Value="Wrap" />
@@ -165,15 +165,15 @@
         </Style>
         <Style x:Key="MiniBox" TargetType="TextBox">
             <Setter Property="Height" Value="24" />
-            <Setter Property="FontSize" Value="10.5" />
+            <Setter Property="FontSize" Value="{StaticResource FontXs}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
             <Setter Property="TextAlignment" Value="Right" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Background" Value="#14FFFFFF" />
-            <Setter Property="Foreground" Value="#F4EDE1" />
-            <Setter Property="BorderBrush" Value="#24FFFFFF" />
+            <Setter Property="Background" Value="{DynamicResource SidebarHoverBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource HeroTextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SidebarHoverBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="6,0" />
         </Style>
@@ -226,35 +226,35 @@
 
         <!-- شريط الملخص -->
         <Border Grid.Row="2" CornerRadius="12" Padding="8,6" Margin="0,0,0,9" BorderThickness="1"
-                BorderBrush="#D9FFFFFF" Background="#FFFCF6">
+                BorderBrush="{DynamicResource SidebarActiveBorderBrush}" Background="{DynamicResource PrintPaperBrush}">
             <StackPanel Orientation="Horizontal">
                 <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
-                    <TextBlock Text="العميل" Style="{StaticResource RailLabel}" Foreground="#6B6259"
+                    <TextBlock Text="العميل" Style="{StaticResource RailLabel}" Foreground="{DynamicResource MutedBrush}"
                                VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBlock Text="{Binding SelectedCustomer.Name}" FontSize="11.5" FontWeight="Bold"
+                    <TextBlock Text="{Binding SelectedCustomer.Name}" FontSize="{StaticResource FontSmall}" FontWeight="Bold"
                                Foreground="{DynamicResource InkBrush}" VerticalAlignment="Center" />
                 </StackPanel>
-                <Border Width="1" Background="#12221E1A" Margin="0,0,14,0" />
+                <Border Width="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,0,14,0" />
                 <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
-                    <TextBlock Text="الكمية" Style="{StaticResource RailLabel}" Foreground="#6B6259"
+                    <TextBlock Text="الكمية" Style="{StaticResource RailLabel}" Foreground="{DynamicResource MutedBrush}"
                                VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBlock Text="{Binding QtyRequired}" FontSize="11.5" FontWeight="Bold"
+                    <TextBlock Text="{Binding QtyRequired}" FontSize="{StaticResource FontSmall}" FontWeight="Bold"
                                FlowDirection="LeftToRight" Foreground="{DynamicResource InkBrush}"
                                VerticalAlignment="Center" />
-                    <TextBlock Text="قطعة" Style="{StaticResource RailLabel}" Foreground="#6B6259"
+                    <TextBlock Text="قطعة" Style="{StaticResource RailLabel}" Foreground="{DynamicResource MutedBrush}"
                                VerticalAlignment="Center" Margin="4,0,0,0" />
                 </StackPanel>
-                <Border Width="1" Background="#12221E1A" Margin="0,0,14,0" />
+                <Border Width="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,0,14,0" />
                 <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
-                    <TextBlock Text="نوع الطباعة" Style="{StaticResource RailLabel}" Foreground="#6B6259"
+                    <TextBlock Text="نوع الطباعة" Style="{StaticResource RailLabel}" Foreground="{DynamicResource MutedBrush}"
                                VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBlock Text="سلك سكرين" FontSize="11.5" FontWeight="Bold"
+                    <TextBlock Text="سلك سكرين" FontSize="{StaticResource FontSmall}" FontWeight="Bold"
                                Foreground="{DynamicResource InkBrush}" VerticalAlignment="Center" />
                 </StackPanel>
-                <Border Background="#1A0B4A38" CornerRadius="999" Padding="9,3" VerticalAlignment="Center">
+                <Border Background="{DynamicResource InfoSoftBrush}" CornerRadius="999" Padding="9,3" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="6" Height="6" Fill="#127A57" VerticalAlignment="Center" Margin="0,0,5,0" />
-                        <TextBlock Text="الرقم بيتولد تلقائيًا" FontSize="{StaticResource CaptionSize}" FontWeight="Bold" Foreground="#0B4A38" />
+                        <Ellipse Width="6" Height="6" Fill="{DynamicResource MintBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                        <TextBlock Text="الرقم بيتولد تلقائيًا" FontSize="{StaticResource CaptionSize}" FontWeight="Bold" Foreground="{DynamicResource InfoBrush}" />
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -299,10 +299,10 @@
                                             <Style TargetType="Border" BasedOn="{StaticResource FieldShell}">
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding TitleInvalid}" Value="True">
-                                                        <Setter Property="BorderBrush" Value="#8CB42318" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
                                                         <Setter Property="Effect">
                                                             <Setter.Value>
-                                                                <DropShadowEffect Color="#B42318" BlurRadius="6"
+                                                                <DropShadowEffect Color="{DynamicResource DangerColor}" BlurRadius="6"
                                                                                   ShadowDepth="0" Opacity="0.3" />
                                                             </Setter.Value>
                                                         </Setter>
@@ -321,7 +321,7 @@
                                                      Text="{Binding JobTitle, UpdateSourceTrigger=PropertyChanged}" />
                                         </Grid>
                                     </Border>
-                                    <TextBlock Text="{Binding TitleError}" FontSize="9" Foreground="#B42318"
+                                    <TextBlock Text="{Binding TitleError}" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource DangerBrush}"
                                                Margin="2,3,0,0"
                                                Visibility="{Binding TitleInvalid, Converter={StaticResource BoolToVis}}" />
                                 </StackPanel>
@@ -609,19 +609,19 @@
 
                                 <Border Grid.Column="0" CornerRadius="11" Margin="0,0,9,0"
                                         VerticalAlignment="Top" Height="132"
-                                        BorderThickness="1" BorderBrush="#3A221E1A" Background="#EFE5D2">
+                                        BorderThickness="1" BorderBrush="{DynamicResource BorderBrushSoft}" Background="{DynamicResource Surface3Brush}">
                                     <Grid>
                                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                            <TextBlock Text="&#xE898;" FontFamily="{StaticResource IconFont}" FontSize="17"
-                                                       Foreground="#8B7F6E" HorizontalAlignment="Center" />
-                                            <TextBlock Text="إفلات الصورة" FontSize="9" Foreground="#8B7F6E"
+                                            <TextBlock Text="&#xE898;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSection}"
+                                                       Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
+                                            <TextBlock Text="إفلات الصورة" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource MutedBrush}"
                                                        HorizontalAlignment="Center" Margin="0,4,0,0" />
-                                            <TextBlock Text="PNG · JPG" FontSize="8" Foreground="#9C9081"
+                                            <TextBlock Text="PNG · JPG" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource MutedBrush}"
                                                        HorizontalAlignment="Center" />
                                         </StackPanel>
                                         <Image Source="{Binding ImagePreviewPath}" Stretch="UniformToFill"
                                                Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}" />
-                                        <Button Content="&#xE71E;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                        <Button Content="&#xE71E;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontBody}"
                                                 Style="{StaticResource IconButton}" HorizontalAlignment="Left"
                                                 VerticalAlignment="Top" Margin="3"
                                                 Command="{Binding PreviewDesignCommand}"
@@ -657,12 +657,12 @@
                                                    VerticalAlignment="Center" Margin="8,0,0,0"
                                                    TextTrimming="CharacterEllipsis" MaxWidth="160" />
                                     </StackPanel>
-                                    <Border Grid.Row="1" CornerRadius="9" BorderThickness="1" BorderBrush="#33221E1A"
-                                            Background="#FDFAF2" MinHeight="132" VerticalAlignment="Stretch">
+                                    <Border Grid.Row="1" CornerRadius="9" BorderThickness="1" BorderBrush="{DynamicResource BorderBrushSoft}"
+                                            Background="{DynamicResource PrintPaperBrush}" MinHeight="132" VerticalAlignment="Stretch">
                                         <TextBox TextWrapping="Wrap" AcceptsReturn="True"
                                                  VerticalAlignment="Stretch" VerticalContentAlignment="Top"
                                                  Padding="9,7" BorderThickness="0" Background="Transparent"
-                                                 FontFamily="{StaticResource AppFont}" FontSize="11"
+                                                 FontFamily="{StaticResource AppFont}" FontSize="{StaticResource FontLabel}"
                                                  Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
                                     </Border>
                                 </Grid>
@@ -675,16 +675,16 @@
             <Border Grid.Column="0" CornerRadius="20,0,0,20" Padding="15,13" BorderThickness="1" Margin="0,0,10,0">
                 <Border.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="0.4,1">
-                        <GradientStop Color="#2E2924" Offset="0" />
-                        <GradientStop Color="#221E1A" Offset="0.46" />
-                        <GradientStop Color="#191613" Offset="1" />
+                        <GradientStop Color="{DynamicResource DarkCardStartColor}" Offset="0" />
+                        <GradientStop Color="{DynamicResource DarkCardMidColor}" Offset="0.46" />
+                        <GradientStop Color="{DynamicResource DarkCardEndColor}" Offset="1" />
                     </LinearGradientBrush>
                 </Border.Background>
                 <Border.BorderBrush>
-                    <SolidColorBrush Color="#1AFFFFFF" />
+                    <SolidColorBrush Color="{DynamicResource SidebarHoverColor}" />
                 </Border.BorderBrush>
                 <Border.Effect>
-                    <DropShadowEffect Color="#181410" BlurRadius="24" ShadowDepth="5" Opacity="0.35" />
+                    <DropShadowEffect Color="{DynamicResource DarkBackgroundColor}" BlurRadius="24" ShadowDepth="5" Opacity="0.35" />
                 </Border.Effect>
 
                 <Grid>
@@ -702,29 +702,29 @@
 
                     <!-- هيدر -->
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,4">
-                        <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}" FontSize="14"
-                                   Foreground="#E0A02B" VerticalAlignment="Center" Margin="0,0,7,0" />
-                        <TextBlock Text="الحاسبة الحية" FontSize="12.5" FontWeight="Bold" Foreground="#F4EDE1"
+                        <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontLg}"
+                                   Foreground="{DynamicResource SectionAccent6Brush}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                        <TextBlock Text="الحاسبة الحية" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="{DynamicResource HeroTextBrush}"
                                    VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding CostHint}" FontSize="9.5" Foreground="#F6D79A"
+                        <TextBlock Text="{Binding CostHint}" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource SectionAccent6Brush}"
                                    Margin="9,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                    MaxWidth="190" AutomationProperties.Name="مدخلات ناقصة في الحاسبة" />
-                        <Border Background="#12FFFFFF" CornerRadius="999" Padding="7,2" Margin="9,0,0,0"
+                        <Border Background="{DynamicResource SidebarHoverBrush}" CornerRadius="999" Padding="7,2" Margin="9,0,0,0"
                                 VerticalAlignment="Center">
-                            <TextBlock Text="معادلات المشروع القديم" FontSize="9" Foreground="#D8C9A8" />
+                            <TextBlock Text="معادلات المشروع القديم" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource HeroMutedBrush}" />
                         </Border>
                     </StackPanel>
-                    <TextBlock Grid.Row="1" Text="{Binding JobNumber}" FontSize="9.5" Foreground="#9C9182"
+                    <TextBlock Grid.Row="1" Text="{Binding JobNumber}" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource MutedBrush}"
                                FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="0,0,0,8" />
 
                     <!-- بانر التحذير -->
-                    <Border Grid.Row="2" Background="#33FF6B5E" CornerRadius="10" Padding="8,6" Margin="0,0,0,9"
-                            BorderBrush="#66FF6B5E" BorderThickness="1"
+                    <Border Grid.Row="2" Background="{DynamicResource DangerRingBrush}" CornerRadius="10" Padding="8,6" Margin="0,0,0,9"
+                            BorderBrush="{DynamicResource DangerBrush}" BorderThickness="1"
                             Visibility="{Binding IsBelowBreakEven, Converter={StaticResource BoolToVis}}">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Right" Text="&#xE7BA;" FontFamily="{StaticResource IconFont}"
-                                       FontSize="12" Foreground="#FFB3AA" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBlock Text="{Binding BreakEvenMessage}" FontSize="{StaticResource CaptionSize}" Foreground="#FFC9C2"
+                                       FontSize="{StaticResource FontBody}" Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <TextBlock Text="{Binding BreakEvenMessage}" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource DangerBrush}"
                                        TextWrapping="Wrap" VerticalAlignment="Center" />
                         </DockPanel>
                     </Border>
@@ -732,14 +732,14 @@
                     <!-- الحلقة والأرقام -->
                     <DockPanel Grid.Row="3" Margin="0,0,0,8" LastChildFill="False">
                         <Grid DockPanel.Dock="Left" Width="158" Height="158">
-                            <Ellipse Width="144" Height="144" Stroke="#18FFFFFF" StrokeThickness="14" />
+                            <Ellipse Width="144" Height="144" Stroke="{DynamicResource SidebarHoverBrush}" StrokeThickness="14" />
                             <Path Data="{Binding MarginArc}" Stroke="{Binding MarginTone}" StrokeThickness="14"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                <TextBlock Text="{Binding ProfitMargin}" FontSize="25" FontWeight="Bold"
+                                <TextBlock Text="{Binding ProfitMargin}" FontSize="{StaticResource FontXl}" FontWeight="Bold"
                                            FlowDirection="LeftToRight" HorizontalAlignment="Center"
                                            Foreground="{Binding MarginTone}" />
-                                <TextBlock Text="هامش الربح" FontSize="9" Foreground="#B7AB99"
+                                <TextBlock Text="هامش الربح" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource HeroMutedBrush}"
                                            HorizontalAlignment="Center" Margin="0,3,0,0" />
                             </StackPanel>
                         </Grid>
@@ -747,7 +747,7 @@
                         <StackPanel DockPanel.Dock="Left" FlowDirection="LeftToRight" Margin="0,0,12,0"
                                     VerticalAlignment="Center">
                             <TextBlock Text="{Binding TotalUnitCost}" Style="{StaticResource RailBig}"
-                                       Foreground="#F6EFE3" HorizontalAlignment="Stretch" />
+                                       Foreground="{DynamicResource HeroTextBrush}" HorizontalAlignment="Stretch" />
                             <TextBlock Text="تكلفة القطعة (جنيه)" Style="{StaticResource RailLabel}" Margin="0,2,0,12"
                                        HorizontalAlignment="Stretch" TextAlignment="Right" />
                             <TextBlock Text="{Binding NetProfit}" Style="{StaticResource RailBig}"
@@ -769,7 +769,7 @@
                         </DockPanel>
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Right" Text="{Binding BreakEven}" Style="{StaticResource RailValue}"
-                                       Foreground="#E0A02B" />
+                                       Foreground="{DynamicResource SectionAccent6Brush}" />
                             <TextBlock Text="نقطة التعادل للقطعة" Style="{StaticResource RailLabel}" VerticalAlignment="Center" />
                         </DockPanel>
                     </StackPanel>
@@ -777,7 +777,7 @@
                     <!-- شريط التكلفة المتقسّم + الليجند -->
                     <StackPanel Grid.Row="5" Margin="0,0,0,8">
                         <Grid Height="13">
-                            <Border CornerRadius="3" Background="#18FFFFFF" />
+                            <Border CornerRadius="3" Background="{DynamicResource SidebarHoverBrush}" />
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="{Binding InkShare, Converter={StaticResource RatioStar}}" />
@@ -788,10 +788,10 @@
                                     <ColumnDefinition Width="2" />
                                     <ColumnDefinition Width="{Binding OverheadShare, Converter={StaticResource RatioStar}}" />
                                 </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Background="#5FE0B4" CornerRadius="3,0,0,3" />
-                                <Border Grid.Column="2" Background="#8FC0F2" />
-                                <Border Grid.Column="4" Background="#F0B44A" />
-                                <Border Grid.Column="6" Background="#D3B2F0" CornerRadius="0,3,3,0" />
+                                <Border Grid.Column="0" Background="{DynamicResource SectionAccent3Brush}" CornerRadius="3,0,0,3" />
+                                <Border Grid.Column="2" Background="{DynamicResource SectionAccent8Brush}" />
+                                <Border Grid.Column="4" Background="{DynamicResource SectionAccent6Brush}" />
+                                <Border Grid.Column="6" Background="{DynamicResource SectionAccent9Brush}" CornerRadius="0,3,3,0" />
                             </Grid>
                         </Grid>
 
@@ -809,60 +809,60 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <Rectangle Grid.Row="0" Grid.Column="0" Width="6" Height="6" Fill="#5FE0B4" RadiusX="2"
+                            <Rectangle Grid.Row="0" Grid.Column="0" Width="6" Height="6" Fill="{DynamicResource SectionAccent3Brush}" RadiusX="2"
                                        RadiusY="2" Margin="0,0,5,0" VerticalAlignment="Center" />
                             <TextBlock Grid.Row="0" Grid.Column="1" Text="الحبر" Style="{StaticResource RailLabel}" />
                             <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding InkShare, StringFormat={}{0:N0}%}"
-                                       Style="{StaticResource RailLabel}" Foreground="#8E8271" FontSize="9"
+                                       Style="{StaticResource RailLabel}" Foreground="{DynamicResource MutedBrush}" FontSize="{StaticResource FontMicro}"
                                        Margin="0,0,6,0" FlowDirection="LeftToRight" />
                             <TextBlock Grid.Row="0" Grid.Column="3" Text="{Binding InkCostPerPiece}"
-                                       Style="{StaticResource RailValue}" FontSize="10.5" />
+                                       Style="{StaticResource RailValue}" FontSize="{StaticResource FontXs}" />
 
-                            <Rectangle Grid.Row="1" Grid.Column="0" Width="6" Height="6" Fill="#8FC0F2" RadiusX="2"
+                            <Rectangle Grid.Row="1" Grid.Column="0" Width="6" Height="6" Fill="{DynamicResource SectionAccent8Brush}" RadiusX="2"
                                        RadiusY="2" Margin="0,0,5,0" VerticalAlignment="Center" />
                             <TextBlock Grid.Row="1" Grid.Column="1" Text="العمالة" Style="{StaticResource RailLabel}" />
                             <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding LaborShare, StringFormat={}{0:N0}%}"
-                                       Style="{StaticResource RailLabel}" Foreground="#8E8271" FontSize="9"
+                                       Style="{StaticResource RailLabel}" Foreground="{DynamicResource MutedBrush}" FontSize="{StaticResource FontMicro}"
                                        Margin="0,0,6,0" FlowDirection="LeftToRight" />
                             <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding LaborPerPiece}"
-                                       Style="{StaticResource RailValue}" FontSize="10.5" />
+                                       Style="{StaticResource RailValue}" FontSize="{StaticResource FontXs}" />
 
-                            <Rectangle Grid.Row="2" Grid.Column="0" Width="6" Height="6" Fill="#F0B44A" RadiusX="2"
+                            <Rectangle Grid.Row="2" Grid.Column="0" Width="6" Height="6" Fill="{DynamicResource SectionAccent6Brush}" RadiusX="2"
                                        RadiusY="2" Margin="0,0,5,0" VerticalAlignment="Center" />
                             <TextBlock Grid.Row="2" Grid.Column="1" Text="تجهيز الأفلام" Style="{StaticResource RailLabel}" />
                             <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding PrepShare, StringFormat={}{0:N0}%}"
-                                       Style="{StaticResource RailLabel}" Foreground="#8E8271" FontSize="9"
+                                       Style="{StaticResource RailLabel}" Foreground="{DynamicResource MutedBrush}" FontSize="{StaticResource FontMicro}"
                                        Margin="0,0,6,0" FlowDirection="LeftToRight" />
                             <TextBlock Grid.Row="2" Grid.Column="3" Text="{Binding PrepCostPerPiece}"
-                                       Style="{StaticResource RailValue}" FontSize="10.5" />
+                                       Style="{StaticResource RailValue}" FontSize="{StaticResource FontXs}" />
 
-                            <Rectangle Grid.Row="3" Grid.Column="0" Width="6" Height="6" Fill="#D3B2F0" RadiusX="2"
+                            <Rectangle Grid.Row="3" Grid.Column="0" Width="6" Height="6" Fill="{DynamicResource SectionAccent9Brush}" RadiusX="2"
                                        RadiusY="2" Margin="0,0,5,0" VerticalAlignment="Center" />
                             <TextBlock Grid.Row="3" Grid.Column="1" Text="كهرباء ومذيبات" Style="{StaticResource RailLabel}" />
                             <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding OverheadShare, StringFormat={}{0:N0}%}"
-                                       Style="{StaticResource RailLabel}" Foreground="#8E8271" FontSize="9"
+                                       Style="{StaticResource RailLabel}" Foreground="{DynamicResource MutedBrush}" FontSize="{StaticResource FontMicro}"
                                        Margin="0,0,6,0" FlowDirection="LeftToRight" />
                             <TextBlock Grid.Row="3" Grid.Column="3" Text="{Binding OverheadPerPiece}"
-                                       Style="{StaticResource RailValue}" FontSize="10.5" />
+                                       Style="{StaticResource RailValue}" FontSize="{StaticResource FontXs}" />
                         </Grid>
                     </StackPanel>
 
                     <!-- مسطرة السعر -->
                     <StackPanel Grid.Row="6" Margin="0,0,0,8">
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
-                            <Rectangle Width="6" Height="6" Fill="#8FE7C4" RadiusX="2" RadiusY="2"
+                            <Rectangle Width="6" Height="6" Fill="{DynamicResource SectionAccent3Brush}" RadiusX="2" RadiusY="2"
                                        Margin="0,0,5,0" VerticalAlignment="Center" />
                             <TextBlock Text="مسطرة السعر" Style="{StaticResource RailLabel}" />
                         </StackPanel>
                         <Canvas Width="288" Height="104" FlowDirection="LeftToRight">
                             <Line X1="{Binding RulerAxisStart}" Y1="30" X2="{Binding RulerAxisEnd}" Y2="30"
-                                  Stroke="#42FFFFFF" StrokeThickness="3" StrokeStartLineCap="Round"
+                                  Stroke="{DynamicResource SidebarActiveBorderBrush}" StrokeThickness="3" StrokeStartLineCap="Round"
                                   StrokeEndLineCap="Round" />
                             <Line X1="{Binding RulerBreakEvenX}" Y1="21" X2="{Binding RulerBreakEvenX}" Y2="39"
-                                  Stroke="#E0A02B" StrokeThickness="2" StrokeStartLineCap="Round"
+                                  Stroke="{DynamicResource SectionAccent6Brush}" StrokeThickness="2" StrokeStartLineCap="Round"
                                   StrokeEndLineCap="Round" />
                             <TextBlock Canvas.Left="{Binding RulerBreakEvenLabelX}" Canvas.Top="{Binding RulerBreakEvenLabelTop}" Width="86"
-                                       Text="التعادل 10.38" FontSize="9" Foreground="#C9A25E" TextAlignment="Left" />
+                                       Text="التعادل 10.38" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource SectionAccent6Brush}" TextAlignment="Left" />
 
                             <ItemsControl ItemsSource="{Binding RulerMarks}">
                                 <ItemsControl.ItemsPanel>
@@ -882,10 +882,10 @@
                                             <Border CornerRadius="3" Padding="2,2" Background="{Binding ChipFill}"
                                                     BorderBrush="{Binding ChipStroke}" BorderThickness="1">
                                                 <StackPanel>
-                                                    <TextBlock Text="{Binding Price}" FontSize="9" FontWeight="Bold"
+                                                    <TextBlock Text="{Binding Price}" FontSize="{StaticResource FontMicro}" FontWeight="Bold"
                                                                FlowDirection="LeftToRight" HorizontalAlignment="Center"
                                                                Foreground="{Binding Tone}" />
-                                                    <TextBlock Text="{Binding Margin}" FontSize="6.5"
+                                                    <TextBlock Text="{Binding Margin}" FontSize="{StaticResource FontMicro}"
                                                                HorizontalAlignment="Center" Foreground="{Binding Tone}" />
                                                 </StackPanel>
                                             </Border>
@@ -908,23 +908,23 @@
                                 </ItemsControl.ItemContainerStyle>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Ellipse Width="7" Height="7" Fill="#D8C9A8" Margin="-3,0,0,0" />
+                                        <Ellipse Width="7" Height="7" Fill="{DynamicResource HeroMutedBrush}" Margin="-3,0,0,0" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
                             <TextBlock Canvas.Left="{Binding RulerPinLabelX}" Canvas.Top="{Binding RulerPinLabelTop}" Width="80"
-                                       Text="{Binding RulerPinLabel}" FontSize="9" FontWeight="Bold"
+                                       Text="{Binding RulerPinLabel}" FontSize="{StaticResource FontMicro}" FontWeight="Bold"
                                        Foreground="{Binding RulerPinTone}" TextAlignment="Center" />
                             <Ellipse Canvas.Left="{Binding RulerPinX}" Canvas.Top="25" Width="10" Height="10"
                                      Fill="{Binding RulerPinTone}" Margin="-5,0,0,0" />
                         </Canvas>
-                        <TextBlock Text="{Binding PriceNote}" FontSize="9.5" Foreground="#C6BAA8" />
+                        <TextBlock Text="{Binding PriceNote}" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource HeroMutedBrush}" />
                     </StackPanel>
 
                     <!-- المدخلات -->
-                    <Border Grid.Row="7" Background="#0BFFFFFF" CornerRadius="11" Padding="8" BorderThickness="1"
-                            BorderBrush="#14FFFFFF" VerticalAlignment="Bottom">
+                    <Border Grid.Row="7" Background="{DynamicResource SidebarHoverBrush}" CornerRadius="11" Padding="8" BorderThickness="1"
+                            BorderBrush="{DynamicResource SidebarHoverBrush}" VerticalAlignment="Bottom">
                         <UniformGrid Columns="2">
                             <StackPanel Margin="0,0,6,6">
                                 <TextBlock Text="سعر كيلو الحبر" Style="{StaticResource MiniLabel}" />
@@ -969,8 +969,8 @@
  AutomationProperties.Name="مذيبات (إجمالي)" ui:Input.NumericOnly="True" />
                             </StackPanel>
                             <StackPanel Margin="0,0,0,0">
-                                <TextBlock Text="سعر بيع القطعة" Style="{StaticResource MiniLabel}" Foreground="#F0B44A" />
-                                <TextBox Style="{StaticResource MiniBox}" BorderBrush="#8CE0A02B"
+                                <TextBlock Text="سعر بيع القطعة" Style="{StaticResource MiniLabel}" Foreground="{DynamicResource SectionAccent6Brush}" />
+                                <TextBox Style="{StaticResource MiniBox}" BorderBrush="{DynamicResource WarningBrush}"
                                          Text="{Binding SellingPrice, UpdateSourceTrigger=PropertyChanged}"
  AutomationProperties.Name="سعر بيع القطعة" ui:Input.NumericOnly="True" />
                             </StackPanel>
@@ -978,26 +978,26 @@
                     </Border>
 
                     <!-- تذييل الرِيل -->
-                    <Border Grid.Row="8" BorderThickness="0,1,0,0" BorderBrush="#14FFFFFF" Padding="0,7,0,0"
+                    <Border Grid.Row="8" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SidebarHoverBrush}" Padding="0,7,0,0"
                             Margin="0,7,0,0">
                         <UniformGrid Columns="3">
                             <StackPanel>
-                                <TextBlock Text="الكمية" FontSize="9" Foreground="#AEA290" HorizontalAlignment="Center" />
-                                <TextBlock Text="{Binding QtyRequired}" FontSize="11.5" FontWeight="Bold"
-                                           Foreground="#EFE6D7" HorizontalAlignment="Center"
+                                <TextBlock Text="الكمية" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource HeroMutedBrush}" HorizontalAlignment="Center" />
+                                <TextBlock Text="{Binding QtyRequired}" FontSize="{StaticResource FontSmall}" FontWeight="Bold"
+                                           Foreground="{DynamicResource HeroTextBrush}" HorizontalAlignment="Center"
                                            FlowDirection="LeftToRight" />
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock Text="ألوان / شبلونات" FontSize="9" Foreground="#AEA290"
+                                <TextBlock Text="ألوان / شبلونات" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource HeroMutedBrush}"
                                            HorizontalAlignment="Center" />
-                                <TextBlock Text="{Binding ColorsScreensText}" FontSize="11.5" FontWeight="Bold"
-                                           Foreground="#EFE6D7" HorizontalAlignment="Center"
+                                <TextBlock Text="{Binding ColorsScreensText}" FontSize="{StaticResource FontSmall}" FontWeight="Bold"
+                                           Foreground="{DynamicResource HeroTextBrush}" HorizontalAlignment="Center"
                                            FlowDirection="LeftToRight" />
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock Text="الحرير" FontSize="9" Foreground="#AEA290" HorizontalAlignment="Center" />
-                                <TextBlock Text="{Binding MeshCount}" FontSize="11.5" FontWeight="Bold"
-                                           Foreground="#EFE6D7" HorizontalAlignment="Center"
+                                <TextBlock Text="الحرير" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource HeroMutedBrush}" HorizontalAlignment="Center" />
+                                <TextBlock Text="{Binding MeshCount}" FontSize="{StaticResource FontSmall}" FontWeight="Bold"
+                                           Foreground="{DynamicResource HeroTextBrush}" HorizontalAlignment="Center"
                                            FlowDirection="LeftToRight" />
                             </StackPanel>
                         </UniformGrid>

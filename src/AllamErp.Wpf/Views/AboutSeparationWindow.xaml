@@ -37,7 +37,7 @@
                 </DockPanel>
 
                 <!-- بانر التحديث الإجباري -->
-                <Border Background="#FFFDECEA" BorderBrush="#FFC0392B" BorderThickness="1" Padding="10,8"
+                <Border Background="{DynamicResource DangerSoftBrush}" BorderBrush="{DynamicResource DangerBrush}" BorderThickness="1" Padding="10,8"
                         Margin="0,8,0,0">
                     <Border.Style>
                         <Style TargetType="Border">
@@ -50,8 +50,8 @@
                     </Border.Style>
                     <StackPanel>
                         <TextBlock Text="تحديث إجباري — الشغل متوقف لحد ما تحدّث"
-                                   Foreground="#FFC0392B" FontWeight="SemiBold" FontSize="13" />
-                        <TextBlock Text="{Binding Message}" Foreground="#FF7A1F15" FontSize="12"
+                                   Foreground="{DynamicResource DangerBrush}" FontWeight="SemiBold" FontSize="{StaticResource FontMd}" />
+                        <TextBlock Text="{Binding Message}" Foreground="{DynamicResource DangerBrush}" FontSize="{StaticResource FontBody}"
                                    TextWrapping="Wrap" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
@@ -69,20 +69,20 @@
                     <TextBlock Grid.Row="0" Grid.Column="0" Text="الحالة" Style="{StaticResource Caption}"
                                VerticalAlignment="Center" />
                     <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding StateLabel}" FontWeight="SemiBold"
-                               FontSize="12" Margin="8,0,0,4" />
+                               FontSize="{StaticResource FontBody}" Margin="8,0,0,4" />
                     <TextBlock Grid.Row="1" Grid.Column="0" Text="أحدث نسخة" Style="{StaticResource Caption}"
                                VerticalAlignment="Center" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding LatestLabel}" FontSize="12"
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding LatestLabel}" FontSize="{StaticResource FontBody}"
                                Margin="8,0,0,4" />
                     <TextBlock Grid.Row="2" Grid.Column="0" Text="ملاحظات" Style="{StaticResource Caption}"
                                VerticalAlignment="Top" />
-                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Notes}" FontSize="12"
+                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Notes}" FontSize="{StaticResource FontBody}"
                                TextWrapping="Wrap" Margin="8,0,0,0" />
                 </Grid>
 
                 <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="0,8,0,0"
                            TextWrapping="Wrap" />
-                <Border Background="#FFF4F4F4" BorderBrush="#FFD0D0D0" BorderThickness="1" Padding="8,4"
+                <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="1" Padding="8,4"
                         Margin="0,8,0,0">
                     <Border.Style>
                         <Style TargetType="Border">
@@ -94,8 +94,8 @@
                         </Style>
                     </Border.Style>
                     <StackPanel>
-                        <TextBlock Text="رابط التنزيل" Style="{StaticResource Caption}" FontSize="11" />
-                        <TextBlock Text="{Binding DownloadUrl}" FontSize="11" TextWrapping="Wrap"
+                        <TextBlock Text="رابط التنزيل" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}" />
+                        <TextBlock Text="{Binding DownloadUrl}" FontSize="{StaticResource FontLabel}" TextWrapping="Wrap"
                                    FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                     </StackPanel>
                 </Border>
