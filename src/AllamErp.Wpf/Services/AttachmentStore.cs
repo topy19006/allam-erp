@@ -68,7 +68,7 @@ public sealed class AttachmentStore
         }
         catch (Exception ex)
         {
-            return Result.Failure<string>(new Error("attachment.copy", $"تعذر نسخ الملف: {ex.Message}"));
+            return Result.Failure<string>(new Error("attachment.copy", $"تعذر نسخ الملف: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}"));
         }
     }
 
