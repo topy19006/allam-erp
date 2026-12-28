@@ -5,7 +5,22 @@
              xmlns:ph="clr-namespace:AllamErp.Wpf.Controls.ProdHr"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <StackPanel Margin="{StaticResource StackGap}">
+        <UserControl.Resources>
+        <!-- صف جدول مصنوع بالإيد: ٤٤px، فاصل خفيف، وهوفر بيدج على الصف -->
+        <Style x:Key="TableRow" TargetType="Border">
+            <Setter Property="MinHeight" Value="{StaticResource RowHeight}" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+<StackPanel Margin="{StaticResource StackGap}">
 
         <!-- الهيدر -->
         <Grid Margin="0,0,0,12">
@@ -13,10 +28,10 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="دفعات مراحل الخياطة" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="٣٠٪ اعتماد · ٤٠٪ بعد الإنتاج · ٣٠٪ عند التسليم" Style="{StaticResource Caption}"
-                           Margin="14,0,0,0" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="دفعات مراحل الخياطة" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="٣٠٪ اعتماد · ٤٠٪ بعد الإنتاج · ٣٠٪ عند التسليم" Style="{StaticResource CardDescription}"
+                           Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"
@@ -25,7 +40,7 @@
         </Grid>
 
         <!-- اختيار الأوردر -->
-        <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,12">
+        <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}" Margin="0,0,0,12">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="320" />
@@ -48,7 +63,7 @@
         </Border>
 
         <!-- ملخص: مستحق / مدفوع / باقي + شريط تقدم -->
-        <Border Style="{StaticResource MotionCard}" Padding="16,14" Margin="0,0,0,12">
+        <Border Style="{StaticResource Card}" Margin="0,0,0,12">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -62,19 +77,19 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="المستحق" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding DueLabel}" Style="{StaticResource NumberInCard}" FontSize="22"
-                                   Margin="0,5,0,0" />
+                        <TextBlock Text="المستحق" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding DueLabel}" Style="{StaticResource KpiNumber}"
+                                   Margin="0,8,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1">
-                        <TextBlock Text="المدفوع" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TotalReceived}" Style="{StaticResource NumberInCard}" FontSize="22"
-                                   Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
+                        <TextBlock Text="المدفوع" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding TotalReceived}" Style="{StaticResource KpiNumber}"
+                                   Foreground="{DynamicResource SuccessBrush}" Margin="0,8,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="الباقي" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TotalRemaining}" Style="{StaticResource NumberInCard}" FontSize="22"
-                                   Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
+                        <TextBlock Text="الباقي" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding TotalRemaining}" Style="{StaticResource KpiNumber}"
+                                   Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                     </StackPanel>
                     <Border Grid.Column="3" Style="{StaticResource PillInfo}" Padding="12,6" VerticalAlignment="Center">
                         <TextBlock Text="{Binding PaidPercentLabel}" Style="{StaticResource PillText}"
@@ -94,17 +109,17 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="20,16,20,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="مراحل الأوردر" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="مراحل الأوردر" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="كل مرحلة بنسبتها والمحصَّل منها" Style="{StaticResource Caption}"
                                    Margin="0,3,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Stages.Count, StringFormat=مراحل: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -116,8 +131,7 @@
                     <ItemsControl ItemsSource="{Binding Stages}" Margin="8,0,8,8">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,0,0,1"
-                                        Padding="10,10,10,10">
+                                <Border Style="{StaticResource TableRow}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
@@ -142,7 +156,7 @@
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="المحصَّل" Style="{StaticResource Caption}" />
                                             <TextBlock Text="{Binding Received}" Style="{StaticResource NumericCell}"
-                                                       FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"
+                                                       FontWeight="Bold" Foreground="{DynamicResource SuccessBrush}"
                                                        HorizontalAlignment="Right" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="3">
@@ -152,13 +166,15 @@
                                                        HorizontalAlignment="Right" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="4" VerticalAlignment="Center">
-                                            <Border Style="{StaticResource PillSuccess}" HorizontalAlignment="Right"
+                                            <Border Style="{StaticResource PillBase}" Background="{DynamicResource SuccessSoftBrush}"
+                                                    HorizontalAlignment="Right"
                                                     Visibility="{Binding IsComplete, Converter={StaticResource BoolToVis}}">
-                                                <TextBlock Text="محصّلة ✓" Style="{StaticResource PillText}" />
+                                                <TextBlock Text="محصّلة ✓" Style="{StaticResource PillText}"
+                                                           Foreground="{DynamicResource SuccessBrush}" />
                                             </Border>
                                         </StackPanel>
-                                        <Button Grid.Column="5" Content="تحصيل" Style="{StaticResource PrimaryButton}"
-                                                VerticalAlignment="Center" Padding="14,5"
+                                        <Button Grid.Column="5" Content="تحصيل" Style="{StaticResource SecondaryButton}"
+                                                VerticalAlignment="Center" Padding="14,0"
                                                 Command="{Binding DataContext.CollectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
                                                 AutomationProperties.Name="{Binding Stage, StringFormat=تحصيل {0}}" />

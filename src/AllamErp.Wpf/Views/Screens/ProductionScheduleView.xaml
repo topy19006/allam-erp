@@ -14,16 +14,19 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="ChipBorder" CornerRadius="9" Background="{DynamicResource Surface2Brush}"
-                                BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" Padding="14,0"
-                                Height="{StaticResource ControlHeight}">
+                        <Border x:Name="Chip" CornerRadius="{StaticResource SmallRadius}" Background="Transparent"
+                                BorderThickness="0" Padding="14,0" Height="{StaticResource ButtonHeightSmall}">
                             <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Surface2Brush}" />
+                            </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="ChipBorder" Property="Background" Value="{DynamicResource PrimaryBrush}" />
-                                <Setter TargetName="ChipBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                <Setter Property="Foreground" Value="White" />
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource CardBrush}" />
+                                <Setter TargetName="Chip" Property="Effect" Value="{DynamicResource CardShadowNear}" />
+                                <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -52,10 +55,10 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="جدول التشغيل" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="جدول التشغيل" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="شريط زمني بالأيام لكل أمر ومرحلة، وفلاتر القسم والمرحلة والفترة"
-                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                           Style="{StaticResource CardDescription}" Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <TextBlock Text="{Binding TodayLabel}" Style="{StaticResource Caption}" VerticalAlignment="Center"
@@ -66,7 +69,7 @@
         </Grid>
 
         <!-- الفلاتر -->
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12">
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}" Margin="0,0,0,12">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="170" />
@@ -115,7 +118,9 @@
         </UniformGrid>
 
         <!-- التبويبات -->
-        <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,10">
+        <Border Grid.Row="3" Background="{DynamicResource Surface3Brush}" CornerRadius="{StaticResource SmallRadius}"
+                Padding="{StaticResource Space4}" HorizontalAlignment="Right" Margin="0,0,0,12">
+        <StackPanel Orientation="Horizontal">
             <RadioButton Style="{StaticResource Chip}" Content="الشريط الزمني" GroupName="SchedTab" IsChecked="True"
                          Command="{Binding SelectTabCommand}" CommandParameter="timeline"
                          AutomationProperties.Name="عرض الشريط الزمني" />
@@ -126,6 +131,7 @@
                          Command="{Binding SelectTabCommand}" CommandParameter="week"
                          AutomationProperties.Name="عرض خطة الأسبوع" />
         </StackPanel>
+        </Border>
 
         <!-- الشريط الزمني -->
         <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
@@ -158,8 +164,8 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <StackPanel Grid.Row="0" Margin="18,14,18,10">
-                    <TextBlock Text="الأوامر المتأخرة" Style="{StaticResource SectionTitle}" />
+                <StackPanel Grid.Row="0" Margin="20,16,20,10">
+                    <TextBlock Text="الأوامر المتأخرة" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="تسليمها عدّى والمراحل لسه مفتوحة — مرتبة بالأقدم"
                                Style="{StaticResource Caption}" Margin="0,3,0,0" />
                 </StackPanel>
@@ -187,7 +193,7 @@
                                         <ColumnDefinition Width="80" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="{Binding OrderNumber}" FontSize="11.5" FontWeight="Bold"
+                                        <TextBlock Text="{Binding OrderNumber}" FontSize="{StaticResource FontSmall}" FontWeight="Bold"
                                                    Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
                                                    HorizontalAlignment="Right" />
                                         <TextBlock Text="{Binding Customer}" FontSize="{StaticResource CaptionSize}"
@@ -219,8 +225,8 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <StackPanel Grid.Row="0" Margin="18,14,18,10">
-                    <TextBlock Text="خطة الأسبوع" Style="{StaticResource SectionTitle}" />
+                <StackPanel Grid.Row="0" Margin="20,16,20,10">
+                    <TextBlock Text="خطة الأسبوع" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="المطلوب يوميًا لكل أمر عشان التسليم يدرك"
                                Style="{StaticResource Caption}" Margin="0,3,0,0" />
                 </StackPanel>
@@ -248,7 +254,7 @@
                                         <ColumnDefinition Width="90" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="{Binding OrderNumber}" FontSize="11.5" FontWeight="Bold"
+                                        <TextBlock Text="{Binding OrderNumber}" FontSize="{StaticResource FontSmall}" FontWeight="Bold"
                                                    Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
                                                    HorizontalAlignment="Right" />
                                         <TextBlock Text="{Binding Customer}" FontSize="{StaticResource CaptionSize}"

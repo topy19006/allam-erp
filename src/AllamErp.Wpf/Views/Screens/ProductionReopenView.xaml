@@ -4,7 +4,22 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <StackPanel Margin="{StaticResource StackGap}">
+        <UserControl.Resources>
+        <!-- صف جدول مصنوع بالإيد: ٤٤px، فاصل خفيف، وهوفر بيدج على الصف -->
+        <Style x:Key="TableRow" TargetType="Border">
+            <Setter Property="MinHeight" Value="{StaticResource RowHeight}" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+<StackPanel Margin="{StaticResource StackGap}">
 
         <!-- الهيدر -->
         <Grid Margin="0,0,0,12">
@@ -12,15 +27,15 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="إعادة تشغيل ومرتجع" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="إعادة تشغيل ومرتجع" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="إعادة فتح مرحلة أو أمر بموافقة وسبب — من غير ما الأجور تتحسب مرتين"
-                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                           Style="{StaticResource CardDescription}" Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
         </Grid>
 
         <!-- فورم إعادة الفتح -->
-        <Border Style="{StaticResource Card}" Padding="18,14">
+        <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
             <StackPanel>
                 <TextBlock Text="إعادة فتح مرحلة" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                 <Grid>
@@ -68,11 +83,11 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="18,14">
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
                 <StackPanel>
-                    <TextBlock Text="إيه اللي بيحصل" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                    <TextBlock Text="إيه اللي بيحصل" Style="{StaticResource CardTitle}" Margin="0,0,0,8" />
                     <TextBlock Text="إعادة الفتح بترجّع المرحلة لحالة «شغّالة» وبتمسح تاريخ الإقفال، وبتتسجل بسببها وموافقتها في سجل التغييرات. سطور الإنتاج القديمة بتفضل زي ما هي، فالأجور مش بتتحسب مرتين."
-                               Style="{StaticResource Body}" TextWrapping="Wrap" LineHeight="22" />
+                               Style="{StaticResource Body}" TextWrapping="Wrap" LineHeight="{StaticResource LineHeightBody}" />
                 </StackPanel>
             </Border>
 
@@ -82,9 +97,9 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid Grid.Row="0" Margin="20,16,20,10">
                         <StackPanel>
-                            <TextBlock Text="آخر عمليات إعادة الفتح" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="آخر عمليات إعادة الفتح" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="بالسبب والموافقة — الأحدث فوق" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                         </StackPanel>
                     </Grid>
@@ -93,8 +108,7 @@
                                       AutomationProperties.Name="آخر عمليات إعادة الفتح">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,0,0,1"
-                                            Padding="0,10">
+                                    <Border Style="{StaticResource TableRow}">
                                         <StackPanel>
                                             <TextBlock Text="{Binding When}" Style="{StaticResource Caption}"
                                                        FlowDirection="LeftToRight" HorizontalAlignment="Right" />

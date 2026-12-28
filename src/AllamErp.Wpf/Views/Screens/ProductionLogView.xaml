@@ -14,16 +14,19 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="ChipBorder" CornerRadius="9" Background="{DynamicResource Surface2Brush}"
-                                BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" Padding="14,0"
-                                Height="{StaticResource ControlHeight}">
+                        <Border x:Name="Chip" CornerRadius="{StaticResource SmallRadius}" Background="Transparent"
+                                BorderThickness="0" Padding="14,0" Height="{StaticResource ButtonHeightSmall}">
                             <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Surface2Brush}" />
+                            </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="ChipBorder" Property="Background" Value="{DynamicResource PrimaryBrush}" />
-                                <Setter TargetName="ChipBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                <Setter Property="Foreground" Value="White" />
+                                <Setter TargetName="Chip" Property="Background" Value="{DynamicResource CardBrush}" />
+                                <Setter TargetName="Chip" Property="Effect" Value="{DynamicResource CardShadowNear}" />
+                                <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -47,13 +50,13 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="سجل الإنتاج ويومية العمال" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="كمية الإنتاج حسب العامل والمرحلة" Style="{StaticResource Caption}"
-                           Margin="14,0,0,0" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="سجل الإنتاج ويومية العمال" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="كمية الإنتاج حسب العامل والمرحلة" Style="{StaticResource CardDescription}"
+                           Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="8" Padding="10,5" Margin="0,0,8,0"
+                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource SmallRadius}" Padding="10,5" Margin="0,0,8,0"
                         VerticalAlignment="Center">
                     <TextBlock Text="{Binding MonthLabel}" FontSize="{StaticResource FontSmall}"
                                Foreground="{DynamicResource SecondaryInkBrush}" FlowDirection="LeftToRight" />
@@ -64,7 +67,9 @@
         </Grid>
 
         <!-- التابات -->
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
+        <Border Grid.Row="1" Background="{DynamicResource Surface3Brush}" CornerRadius="{StaticResource SmallRadius}"
+                Padding="{StaticResource Space4}" HorizontalAlignment="Right" Margin="0,0,0,12">
+        <StackPanel Orientation="Horizontal">
             <RadioButton Content="السجل" Style="{StaticResource Chip}" GroupName="LogTab"
                          IsChecked="{Binding IsLogTab, Mode=OneWay}"
                          Command="{Binding SelectTabCommand}" CommandParameter="log"
@@ -78,6 +83,7 @@
                          Command="{Binding SelectTabCommand}" CommandParameter="analytics"
                          AutomationProperties.Name="تاب التحليلات" />
         </StackPanel>
+        </Border>
 
         <!-- المؤشرات -->
         <UniformGrid Grid.Row="2" Columns="4" Margin="0,0,0,12">
@@ -89,7 +95,7 @@
         </UniformGrid>
 
         <!-- فلاتر السجل -->
-        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,12"
+        <Border Grid.Row="3" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}" Margin="0,0,0,12"
                 Visibility="{Binding IsLogTab, Converter={StaticResource BoolToVis}}">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -133,7 +139,7 @@
                              ph:GridKeyboard.SelectAllOnFocus="True" AutomationProperties.Name="إلى تاريخ" />
                 </StackPanel>
                 <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Bottom">
-                    <Button Content="طبّق الفترة" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                    <Button Content="طبّق الفترة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Command="{Binding ReloadLogsCommand}"
                             AutomationProperties.Name="تطبيق فلتر الفترة" />
                     <Button Content="امسح الفلاتر" Style="{StaticResource SecondaryButton}"
@@ -157,9 +163,9 @@
                     <ColumnDefinition Width="12" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="14,12">
+                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
                     <StackPanel>
-                        <TextBlock Text="توزيع الإنتاج والأجور على المراحل" Style="{StaticResource SectionTitle}"
+                        <TextBlock Text="توزيع الإنتاج والأجور على المراحل" Style="{StaticResource CardTitle}"
                                    Margin="0,0,0,8" />
                         <DataGrid ItemsSource="{Binding StageAnalytics}" MaxHeight="320"
                                   VerticalScrollBarVisibility="Auto"
@@ -178,9 +184,9 @@
                         </DataGrid>
                     </StackPanel>
                 </Border>
-                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,12">
+                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
                     <StackPanel>
-                        <TextBlock Text="صدارة العمال والمستحقات" Style="{StaticResource SectionTitle}"
+                        <TextBlock Text="صدارة العمال والمستحقات" Style="{StaticResource CardTitle}"
                                    Margin="0,0,0,8" />
                         <DataGrid ItemsSource="{Binding WorkerAnalytics}" MaxHeight="320"
                                   VerticalScrollBarVisibility="Auto"
@@ -201,7 +207,7 @@
         </Grid>
 
         <!-- كشف الدفعة -->
-        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="14,12"
+        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}"
                 Visibility="{Binding IsBatchTab, Converter={StaticResource BoolToVis}}">
             <StackPanel>
                 <Grid Margin="0,0,0,10">
@@ -210,7 +216,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Orientation="Horizontal">
-                        <TextBlock Text="كشف دفعة إنتاج" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                        <TextBlock Text="كشف دفعة إنتاج" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
                         <ComboBox Style="{StaticResource AppComboBox}" Width="220" Margin="12,0,0,0"
                                   Height="{StaticResource ControlHeight}"
                                   ItemsSource="{Binding Orders}" DisplayMemberPath="Label"
@@ -272,7 +278,7 @@
         </Border>
 
         <!-- تسجيل سريع -->
-        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="14,12"
+        <Border Grid.Row="4" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}"
                 Visibility="{Binding IsLogTab, Converter={StaticResource BoolToVis}}">
             <Grid>
                 <Grid.RowDefinitions>
@@ -280,7 +286,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="تسجيل إنتاج" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
+                <TextBlock Grid.Row="0" Text="تسجيل إنتاج" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                 <Grid Grid.Row="1" Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -375,7 +381,7 @@
                             <DataGridTemplateColumn Header="الحالة" Width="90">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border CornerRadius="999" Padding="8,2" HorizontalAlignment="Right"
+                                        <Border CornerRadius="{StaticResource PillRadius}" Padding="8,2" HorizontalAlignment="Right"
                                                 VerticalAlignment="Center">
                                             <Border.Style>
                                                 <Style TargetType="Border" BasedOn="{StaticResource PillBase}">
