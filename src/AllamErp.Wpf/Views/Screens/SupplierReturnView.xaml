@@ -48,37 +48,37 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
                             <TextBlock Text="المورد" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                            <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Suppliers}"
+                            <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Suppliers}"
                                       DisplayMemberPath="Label" SelectedItem="{Binding SelectedSupplier}"
                                       AutomationProperties.Name="المورد" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,8,0">
                             <TextBlock Text="من مخزن" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                            <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Warehouses}"
+                            <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Warehouses}"
                                       DisplayMemberPath="Label" SelectedItem="{Binding SelectedWarehouse}"
                                       AutomationProperties.Name="من مخزن" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="0,0,8,0">
                             <TextBlock Text="الصنف" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                            <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Items}"
+                            <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Items}"
                                       DisplayMemberPath="Label" SelectedItem="{Binding SelectedItem}"
                                       AutomationProperties.Name="الصنف" />
                         </StackPanel>
                         <StackPanel Grid.Column="3" Margin="0,0,8,0">
                             <TextBlock Text="الكمية" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
+                            <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
                                      TextAlignment="Right" Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.Name="الكمية" ui:Input.NumericOnly="True" />
                         </StackPanel>
                         <StackPanel Grid.Column="4" Margin="0,0,8,0">
                             <TextBlock Text="تكلفة الوحدة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
+                            <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
                                      TextAlignment="Right" Text="{Binding UnitCost, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.Name="تكلفة الوحدة" ui:Input.NumericOnly="True" />
                         </StackPanel>
                         <StackPanel Grid.Column="5" Margin="0,0,8,0">
                             <TextBlock Text="السبب" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" Height="34"
+                            <TextBox Style="{StaticResource AppTextBox}"
                                      Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.Name="السبب" />
                         </StackPanel>
@@ -93,7 +93,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
                             <TextBlock Text="الاستلام الأصلي اللي بيتخصم منه" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                            <ComboBox Style="{StaticResource AppComboBox}" Height="34" ItemsSource="{Binding Receipts}"
+                            <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Receipts}"
                                       DisplayMemberPath="Label" SelectedItem="{Binding SelectedReceipt}"
                                       AutomationProperties.Name="الاستلام الأصلي" />
                         </StackPanel>
@@ -113,21 +113,21 @@
                 <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,8">
                     <StackPanel>
                         <TextBlock Text="إجمالي المرتجعات" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TotalReturned}" Style="{StaticResource NumberInCard}" FontSize="20"
+                        <TextBlock Text="{Binding TotalReturned}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
                                    Margin="0,5,0,0" Foreground="{DynamicResource DangerBrush}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,8">
                     <StackPanel>
                         <TextBlock Text="عدد المرتجعات" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding ReturnsCount}" Style="{StaticResource NumberInCard}" FontSize="20"
+                        <TextBlock Text="{Binding ReturnsCount}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
                                    Margin="0,5,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="مستحق المورد" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding SupplierBalance}" Style="{StaticResource NumberInCard}" FontSize="20"
+                        <TextBlock Text="{Binding SupplierBalance}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
                                    Margin="0,5,0,0" Foreground="{DynamicResource PrimaryBrush}" />
                     </StackPanel>
                 </Border>
@@ -151,7 +151,7 @@
                         <TextBlock Text="المرتجعات المسجلة" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="كل مرتجع بتاريخه وسببه" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Rows.Count, StringFormat=مرتجعات: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
