@@ -90,7 +90,7 @@
                             <DataGridTextColumn Header="الرقم" Binding="{Binding Number}" Width="1.2*" MinWidth="110" />
                             <DataGridTextColumn Header="الطرف / البيان" Binding="{Binding Party}" Width="1.6*" MinWidth="140" />
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1*" MinWidth="95" />
-                            <DataGridTextColumn Header="البيان" Binding="{Binding Detail}" Width="1.6*" MinWidth="140" />
+                            <DataGridTextColumn Header="تفاصيل" Binding="{Binding Detail}" Width="1.6*" MinWidth="140" />
                         </DataGrid.Columns>
                     </DataGrid>
 
