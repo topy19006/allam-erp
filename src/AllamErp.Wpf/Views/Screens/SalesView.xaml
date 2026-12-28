@@ -300,13 +300,13 @@
                                     Visibility="{Binding HasMore, Converter={StaticResource BoolToVis}}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,8,18,8">
-                            <Button Content="&#xE76C;" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="10"
+                            <Button Content="&#xE76C;" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="{StaticResource CaptionSize}"
                                     Command="{Binding PreviousPageCommand}" />
                             <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource PrimaryBrush}" Margin="6,0">
                                 <TextBlock Text="{Binding PageLabel}" Foreground="White" FontSize="{StaticResource FontXs}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
-                            <Button Content="&#xE76B;" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="10"
+                            <Button Content="&#xE76B;" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="{StaticResource CaptionSize}"
                                     Command="{Binding NextPageCommand}" />
                         </StackPanel>
                     </Grid>
