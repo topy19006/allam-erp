@@ -6,16 +6,16 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="{StaticResource StackGap}">
 
-                <Grid Margin="0,0,0,12">
+                <Grid Margin="0,0,0,20">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Orientation="Horizontal">
-                        <TextBlock Text="إقفال الفترات والسنة" Style="{StaticResource ScreenTitle}"
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="إقفال الفترات والسنة" Style="{StaticResource PageTitle}"
                                    VerticalAlignment="Center" />
                         <TextBlock Text="قائمة تحقق قبل الإقفال — مفيش قفل بيسيب قيد مفتوح"
-                                   Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                                   Style="{StaticResource CardDescription}" Margin="0,4,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                     <Button Grid.Column="1" Content="تحديث" Style="{StaticResource SecondaryButton}"
                             Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث الفترات" />

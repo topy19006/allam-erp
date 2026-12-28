@@ -7,15 +7,15 @@
         <StackPanel Margin="{StaticResource StackGap}">
 
             <!-- ١) الهيدر -->
-            <Grid Margin="0,0,0,12">
+            <Grid Margin="0,0,0,20">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Orientation="Horizontal">
-                    <TextBlock Text="التسوية البنكية" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="التسوية البنكية" Style="{StaticResource PageTitle}" />
                     <TextBlock Text="رصيد الكشف مقابل رصيد الدفاتر، والفرق بيتسوّى بقيد"
-                               Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                               Style="{StaticResource CardDescription}" Margin="0,4,0,0" VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <TextBlock Text="{Binding UnmatchedLabel}" Style="{StaticResource Caption}"

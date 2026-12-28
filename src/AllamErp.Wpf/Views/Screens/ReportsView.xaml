@@ -16,9 +16,9 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Orientation="Horizontal">
-                        <TextBlock Text="التقارير" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="التقارير" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="0,4,0,0"
                                    VerticalAlignment="Center" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
