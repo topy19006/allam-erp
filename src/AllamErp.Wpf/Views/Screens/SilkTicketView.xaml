@@ -6,18 +6,18 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
-        <!-- ألوان الورقة المطبوعة: دي أحبار الطباعة مش ألوان الثيم — لازم تفضل هي هي في الفاتح والغامق
-             وفي الـPDF، عشان الورقة اللي بتطلع من الطابعة. -->
+        <!-- أحبار الورقة المطبوعة: مفاتيح PrintInk* في Tokens.xaml/TokensDark.xaml بنفس القيمة في الوضعين،
+             فالورقة اللي بتطلع من الطابعة والـPDF زي ما هي في الفاتح والغامق. مفيش لون مكتوب بالإيد. -->
         <Style x:Key="MetaLabel" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
             <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
-            <Setter Property="Foreground" Value="#8A8073" />
+            <Setter Property="Foreground" Value="{DynamicResource PrintInkMutedBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
         <Style x:Key="MetaValue" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource NumFont}" />
             <Setter Property="FontSize" Value="{StaticResource BodySize}" />
-            <Setter Property="Foreground" Value="#1F1B16" />
+            <Setter Property="Foreground" Value="{DynamicResource PrintInkBrush}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Margin" Value="0,4,0,0" />
             <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
@@ -25,12 +25,12 @@
         <Style x:Key="SpecLabel" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
             <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
-            <Setter Property="Foreground" Value="#8A8073" />
+            <Setter Property="Foreground" Value="{DynamicResource PrintInkMutedBrush}" />
         </Style>
         <Style x:Key="SpecValue" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
             <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
-            <Setter Property="Foreground" Value="#1F1B16" />
+            <Setter Property="Foreground" Value="{DynamicResource PrintInkBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
@@ -38,7 +38,7 @@
             <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
             <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="#0B4A38" />
+            <Setter Property="Foreground" Value="{DynamicResource PrintInkAccentBrush}" />
             <Setter Property="Margin" Value="0,0,0,6" />
         </Style>
     </UserControl.Resources>
@@ -106,45 +106,45 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="{Binding FactoryName}" FontSize="19" FontWeight="Bold" Foreground="#1F1B16" />
-                        <TextBlock Text="{Binding FactoryLine}" FontSize="9.5" Foreground="#6B6259" Margin="0,3,0,0" />
+                        <TextBlock Text="{Binding FactoryName}" FontSize="{StaticResource FontH2}" FontWeight="Bold" Foreground="{DynamicResource PrintInkBrush}" />
+                        <TextBlock Text="{Binding FactoryLine}" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource PrintInkMutedBrush}" Margin="0,3,0,0" />
                         <!-- أسود على أبيض بس: مفيش تعبئة لون ولا مساحة غامقة على الورق المطبوع -->
-                        <Border Background="Transparent" BorderBrush="#000000" BorderThickness="1" CornerRadius="0"
+                        <Border Background="Transparent" BorderBrush="{DynamicResource PrintInkBrush}" BorderThickness="1" CornerRadius="0"
                                 Padding="7,2" HorizontalAlignment="Right" Margin="0,8,0,0">
-                            <TextBlock Text="كارت تشغيل ورشة — Workshop Traveler" FontSize="8.5"
-                                       Foreground="#000000" FontWeight="Bold" />
+                            <TextBlock Text="كارت تشغيل ورشة — Workshop Traveler" FontSize="{StaticResource FontMicro}"
+                                       Foreground="{DynamicResource PrintInkBrush}" FontWeight="Bold" />
                         </Border>
                     </StackPanel>
                     <StackPanel Grid.Column="1" HorizontalAlignment="Left">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                             <StackPanel Margin="0,0,10,0">
                                 <TextBlock Text="TICKET" Style="{StaticResource MetaLabel}" HorizontalAlignment="Left" />
-                                <TextBlock Text="{Binding JobNumber}" FontSize="11" FontWeight="Bold"
-                                           Foreground="#1F1B16" FlowDirection="LeftToRight" />
+                                <TextBlock Text="{Binding JobNumber}" FontSize="{StaticResource FontLabel}" FontWeight="Bold"
+                                           Foreground="{DynamicResource PrintInkBrush}" FlowDirection="LeftToRight" />
                             </StackPanel>
                             <StackPanel>
                                 <TextBlock Text="ORDER REF" Style="{StaticResource MetaLabel}" HorizontalAlignment="Left" />
-                                <TextBlock Text="{Binding OrderRef}" FontSize="11" FontWeight="Bold"
-                                           Foreground="#1F1B16" FlowDirection="LeftToRight" />
+                                <TextBlock Text="{Binding OrderRef}" FontSize="{StaticResource FontLabel}" FontWeight="Bold"
+                                           Foreground="{DynamicResource PrintInkBrush}" FlowDirection="LeftToRight" />
                             </StackPanel>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,8,0,0" Height="26">
-                            <Rectangle Width="2" Height="26" Fill="#1F1B16" Margin="0,0,2,0" />
-                            <Rectangle Width="1" Height="26" Fill="#1F1B16" Margin="0,0,3,0" />
-                            <Rectangle Width="3" Height="26" Fill="#1F1B16" Margin="0,0,2,0" />
-                            <Rectangle Width="1" Height="26" Fill="#1F1B16" Margin="0,0,2,0" />
-                            <Rectangle Width="2" Height="26" Fill="#1F1B16" Margin="0,0,4,0" />
-                            <Rectangle Width="1" Height="26" Fill="#1F1B16" Margin="0,0,2,0" />
-                            <Rectangle Width="3" Height="26" Fill="#1F1B16" Margin="0,0,2,0" />
-                            <Rectangle Width="1" Height="26" Fill="#1F1B16" Margin="0,0,3,0" />
-                            <Rectangle Width="2" Height="26" Fill="#1F1B16" Margin="0,0,2,0" />
-                            <Rectangle Width="1" Height="26" Fill="#1F1B16" Margin="0,0,2,0" />
-                            <Rectangle Width="3" Height="26" Fill="#1F1B16" />
+                            <Rectangle Width="2" Height="26" Fill="{DynamicResource PrintInkBrush}" Margin="0,0,2,0" />
+                            <Rectangle Width="1" Height="26" Fill="{DynamicResource PrintInkBrush}" Margin="0,0,3,0" />
+                            <Rectangle Width="3" Height="26" Fill="{DynamicResource PrintInkBrush}" Margin="0,0,2,0" />
+                            <Rectangle Width="1" Height="26" Fill="{DynamicResource PrintInkBrush}" Margin="0,0,2,0" />
+                            <Rectangle Width="2" Height="26" Fill="{DynamicResource PrintInkBrush}" Margin="0,0,4,0" />
+                            <Rectangle Width="1" Height="26" Fill="{DynamicResource PrintInkBrush}" Margin="0,0,2,0" />
+                            <Rectangle Width="3" Height="26" Fill="{DynamicResource PrintInkBrush}" Margin="0,0,2,0" />
+                            <Rectangle Width="1" Height="26" Fill="{DynamicResource PrintInkBrush}" Margin="0,0,3,0" />
+                            <Rectangle Width="2" Height="26" Fill="{DynamicResource PrintInkBrush}" Margin="0,0,2,0" />
+                            <Rectangle Width="1" Height="26" Fill="{DynamicResource PrintInkBrush}" Margin="0,0,2,0" />
+                            <Rectangle Width="3" Height="26" Fill="{DynamicResource PrintInkBrush}" />
                         </StackPanel>
                     </StackPanel>
                 </Grid>
 
-                <Border Grid.Row="1" Height="1" Background="#D8D0C2" Margin="0,14,0,0" />
+                <Border Grid.Row="1" Height="1" Background="{DynamicResource PrintInkLineBrush}" Margin="0,14,0,0" />
 
                 <!-- شريط البيانات -->
                 <Grid Grid.Row="2" Margin="0,12,0,0">
@@ -158,7 +158,7 @@
                     <StackPanel Grid.Column="0" Margin="0,0,18,0">
                         <TextBlock Text="تاريخ الإنشاء" Style="{StaticResource MetaLabel}" />
                         <TextBlock Text="{Binding CreatedText}" Style="{StaticResource MetaValue}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" FontSize="10.5" />
+                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" FontSize="{StaticResource FontXs}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,18,0">
                         <TextBlock Text="حالة التشغيل" Style="{StaticResource MetaLabel}" />
@@ -189,7 +189,7 @@
                         <ColumnDefinition Width="230" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" BorderBrush="#E2DACC" BorderThickness="1" CornerRadius="6" Padding="12,10">
+                    <Border Grid.Column="0" BorderBrush="{DynamicResource PrintInkLineBrush}" BorderThickness="1" CornerRadius="6" Padding="12,10">
                         <StackPanel>
                             <TextBlock Text="بيانات الأمر والمواصفات" Style="{StaticResource SectionHead}" />
                             <Grid>
@@ -240,26 +240,26 @@
                                 <StackPanel Grid.Row="3" Grid.Column="1">
                                     <TextBlock Text="التجهيز" Style="{StaticResource SpecLabel}" />
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="أفلام: " FontSize="{StaticResource CaptionSize}" Foreground="#6B6259" />
+                                        <TextBlock Text="أفلام: " FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource PrintInkMutedBrush}" />
                                         <TextBlock Text="{Binding FilmReadyText}" FontSize="{StaticResource CaptionSize}" FontWeight="Bold"
-                                                   Foreground="#0B4A38" Margin="0,0,10,0" />
-                                        <TextBlock Text="شبلونات: " FontSize="{StaticResource CaptionSize}" Foreground="#6B6259" />
+                                                   Foreground="{DynamicResource PrintInkAccentBrush}" Margin="0,0,10,0" />
+                                        <TextBlock Text="شبلونات: " FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource PrintInkMutedBrush}" />
                                         <TextBlock Text="{Binding ScreensReadyText}" FontSize="{StaticResource CaptionSize}" FontWeight="Bold"
-                                                   Foreground="#0B4A38" />
+                                                   Foreground="{DynamicResource PrintInkAccentBrush}" />
                                     </StackPanel>
                                 </StackPanel>
                             </Grid>
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Column="2" BorderBrush="#E2DACC" BorderThickness="1" CornerRadius="6"
-                            Background="#FAF6EE" Padding="10">
+                    <Border Grid.Column="2" BorderBrush="{DynamicResource PrintInkLineBrush}" BorderThickness="1" CornerRadius="6"
+                            Background="{DynamicResource PrintInkSoftBrush}" Padding="10">
                         <StackPanel>
                             <TextBlock Text="معاينة الرسمة (Strike Preview)" Style="{StaticResource SectionHead}" />
-                            <Border Height="120" CornerRadius="4" Background="#EFE7D7" BorderBrush="#DCD3C2"
+                            <Border Height="120" CornerRadius="4" Background="{DynamicResource PrintInkSoftBrush}" BorderBrush="{DynamicResource PrintInkLineBrush}"
                                     BorderThickness="1">
                                 <Grid>
-                                    <TextBlock Text="لا توجد صورة مرفقة" FontSize="9" Foreground="#8A8073"
+                                    <TextBlock Text="لا توجد صورة مرفقة" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource PrintInkMutedBrush}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     <Image Source="{Binding DesignImage}" Stretch="Uniform"
                                            Visibility="{Binding DesignImage, Converter={StaticResource EmptyToCollapsed}}" />
@@ -281,35 +281,35 @@
                                                FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                                 </StackPanel>
                             </Grid>
-                            <Border Height="1" Background="#E2DACC" Margin="0,8,0,8" />
+                            <Border Height="1" Background="{DynamicResource PrintInkLineBrush}" Margin="0,8,0,8" />
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                                <TextBlock Text="إجمالي المستحق: " FontSize="{StaticResource CaptionSize}" Foreground="#6B6259" />
-                                <TextBlock Text="{Binding TotalDue}" FontSize="13" FontWeight="Bold"
-                                           Foreground="#0B4A38" FlowDirection="LeftToRight" />
+                                <TextBlock Text="إجمالي المستحق: " FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource PrintInkMutedBrush}" />
+                                <TextBlock Text="{Binding TotalDue}" FontSize="{StaticResource FontMd}" FontWeight="Bold"
+                                           Foreground="{DynamicResource PrintInkAccentBrush}" FlowDirection="LeftToRight" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
                 </Grid>
 
                 <!-- الملاحظات -->
-                <Border Grid.Row="4" BorderBrush="#E2DACC" BorderThickness="1" CornerRadius="6" Padding="12,9"
-                        Margin="0,14,0,0" Background="#FDFBF6">
+                <Border Grid.Row="4" BorderBrush="{DynamicResource PrintInkLineBrush}" BorderThickness="1" CornerRadius="6" Padding="12,9"
+                        Margin="0,14,0,0" Background="{DynamicResource PrintPaperBrush}">
                     <StackPanel>
                         <TextBlock Text="ملاحظات فنية / Pantone" Style="{StaticResource SectionHead}" />
-                        <TextBlock Text="{Binding Notes}" FontSize="11" Foreground="#3A332B" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Notes}" FontSize="{StaticResource FontLabel}" Foreground="{DynamicResource PrintInkBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
 
 
                 <!-- كارت الصنايعي: أسود بس، خطوط من غير تعبئة — موفّر للحبر -->
                 <StackPanel Grid.Row="5" Margin="0,16,0,0">
-                    <TextBlock Text="الشبلونة والألوان — سقوط الطبعة" FontSize="11.5" FontWeight="Bold"
-                               Foreground="#000000" Margin="0,0,0,6" />
+                    <TextBlock Text="الشبلونة والألوان — سقوط الطبعة" FontSize="{StaticResource FontSmall}" FontWeight="Bold"
+                               Foreground="{DynamicResource PrintInkBrush}" Margin="0,0,0,6" />
 
                     <ItemsControl ItemsSource="{Binding Colors}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="#000000" BorderThickness="0,0,0,1" Padding="0,4">
+                                <Border BorderBrush="{DynamicResource PrintInkBrush}" BorderThickness="0,0,0,1" Padding="0,4">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="34" />
@@ -319,13 +319,13 @@
                                             <ColumnDefinition Width="70" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="{Binding No}" FontSize="{StaticResource CaptionSize}" Foreground="#000000" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Order}" FontSize="{StaticResource CaptionSize}" Foreground="#000000" />
+                                        <TextBlock Grid.Column="0" Text="{Binding No}" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource PrintInkBrush}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Order}" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource PrintInkBrush}" />
                                         <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="{StaticResource CaptionSize}" FontWeight="SemiBold"
-                                                   Foreground="#000000" />
-                                        <TextBlock Grid.Column="3" Text="{Binding Ink}" FontSize="{StaticResource CaptionSize}" Foreground="#000000" />
-                                        <TextBlock Grid.Column="4" Text="{Binding Grams}" FontSize="{StaticResource CaptionSize}" Foreground="#000000" />
-                                        <TextBlock Grid.Column="5" Text="{Binding Garments}" FontSize="{StaticResource CaptionSize}" Foreground="#000000"
+                                                   Foreground="{DynamicResource PrintInkBrush}" />
+                                        <TextBlock Grid.Column="3" Text="{Binding Ink}" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource PrintInkBrush}" />
+                                        <TextBlock Grid.Column="4" Text="{Binding Grams}" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource PrintInkBrush}" />
+                                        <TextBlock Grid.Column="5" Text="{Binding Garments}" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource PrintInkBrush}"
                                                    TextWrapping="Wrap" />
                                     </Grid>
                                 </Border>
@@ -335,12 +335,12 @@
 
                     <Grid Margin="0,10,0,0" Visibility="{Binding HasSizes, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
-                            <TextBlock Text="المقاسات وسقوط الطبعة" FontSize="11.5" FontWeight="Bold"
-                                       Foreground="#000000" Margin="0,0,0,6" />
+                            <TextBlock Text="المقاسات وسقوط الطبعة" FontSize="{StaticResource FontSmall}" FontWeight="Bold"
+                                       Foreground="{DynamicResource PrintInkBrush}" Margin="0,0,0,6" />
                             <ItemsControl ItemsSource="{Binding Sizes}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="#000000" BorderThickness="0,0,0,1" Padding="0,4">
+                                        <Border BorderBrush="{DynamicResource PrintInkBrush}" BorderThickness="0,0,0,1" Padding="0,4">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="120" />
@@ -349,10 +349,10 @@
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Grid.Column="0" Text="{Binding Size}" FontSize="{StaticResource CaptionSize}" FontWeight="SemiBold"
-                                                           Foreground="#000000" />
-                                                <TextBlock Grid.Column="1" Text="{Binding Qty}" FontSize="{StaticResource CaptionSize}" Foreground="#000000" />
-                                                <TextBlock Grid.Column="2" Text="{Binding DropNeck}" FontSize="{StaticResource CaptionSize}" Foreground="#000000" />
-                                                <TextBlock Grid.Column="3" Text="{Binding DropWidth}" FontSize="{StaticResource CaptionSize}" Foreground="#000000" />
+                                                           Foreground="{DynamicResource PrintInkBrush}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Qty}" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource PrintInkBrush}" />
+                                                <TextBlock Grid.Column="2" Text="{Binding DropNeck}" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource PrintInkBrush}" />
+                                                <TextBlock Grid.Column="3" Text="{Binding DropWidth}" FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource PrintInkBrush}" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -363,21 +363,21 @@
 
                     <Grid Margin="0,10,0,0" Visibility="{Binding HasGarments, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
-                            <TextBlock Text="لون القطعة والألوان المطبوعة عليه" FontSize="11.5" FontWeight="Bold"
-                                       Foreground="#000000" Margin="0,0,0,6" />
+                            <TextBlock Text="لون القطعة والألوان المطبوعة عليه" FontSize="{StaticResource FontSmall}" FontWeight="Bold"
+                                       Foreground="{DynamicResource PrintInkBrush}" Margin="0,0,0,6" />
                             <ItemsControl ItemsSource="{Binding Garments}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="#000000" BorderThickness="0,0,0,1" Padding="0,4">
+                                        <Border BorderBrush="{DynamicResource PrintInkBrush}" BorderThickness="0,0,0,1" Padding="0,4">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="160" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
                                                 <TextBlock Grid.Column="0" Text="{Binding Garment}" FontSize="{StaticResource CaptionSize}"
-                                                           FontWeight="SemiBold" Foreground="#000000" />
+                                                           FontWeight="SemiBold" Foreground="{DynamicResource PrintInkBrush}" />
                                                 <TextBlock Grid.Column="1" Text="{Binding Printed}" FontSize="{StaticResource CaptionSize}"
-                                                           Foreground="#000000" TextWrapping="Wrap" />
+                                                           Foreground="{DynamicResource PrintInkBrush}" TextWrapping="Wrap" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -395,16 +395,16 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,14,0">
-                        <Border Height="1" Background="#B9AE9C" />
-                        <TextBlock Text="توقيع فني الطباعة" FontSize="9" Foreground="#6B6259" Margin="0,5,0,0" />
+                        <Border Height="1" Background="{DynamicResource PrintInkLineBrush}" />
+                        <TextBlock Text="توقيع فني الطباعة" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource PrintInkMutedBrush}" Margin="0,5,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,14,0">
-                        <Border Height="1" Background="#B9AE9C" />
-                        <TextBlock Text="مراقب الجودة" FontSize="9" Foreground="#6B6259" Margin="0,5,0,0" />
+                        <Border Height="1" Background="{DynamicResource PrintInkLineBrush}" />
+                        <TextBlock Text="مراقب الجودة" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource PrintInkMutedBrush}" Margin="0,5,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <Border Height="1" Background="#B9AE9C" />
-                        <TextBlock Text="توقيع العميل المستلم" FontSize="9" Foreground="#6B6259" Margin="0,5,0,0" />
+                        <Border Height="1" Background="{DynamicResource PrintInkLineBrush}" />
+                        <TextBlock Text="توقيع العميل المستلم" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource PrintInkMutedBrush}" Margin="0,5,0,0" />
                     </StackPanel>
                 </Grid>
             </Grid>

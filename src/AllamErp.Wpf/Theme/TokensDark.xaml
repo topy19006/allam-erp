@@ -24,6 +24,12 @@
     <Color x:Key="RowAlternateColor">#151B23</Color>
     <Color x:Key="NeutralSoftColor">#1B232E</Color>
     <Color x:Key="PrintPaperColor">#FFFFFF</Color>
+    <!-- أحبار الورق المطبوع: نفس القيمة في الفاتح والغامق — الورقة اللي بتطلع من الطابعة مالهاش وضع غامق. -->
+    <Color x:Key="PrintInkColor">#1F1B16</Color>
+    <Color x:Key="PrintInkMutedColor">#6B6259</Color>
+    <Color x:Key="PrintInkAccentColor">#0B4A38</Color>
+    <Color x:Key="PrintInkLineColor">#E2DACC</Color>
+    <Color x:Key="PrintInkSoftColor">#FAF6EE</Color>
 
     <!-- ===== ٢. حدود ===== -->
     <Color x:Key="BorderSubtleColor">#2A323C</Color>
@@ -122,6 +128,11 @@
     <SolidColorBrush x:Key="RowAlternateBrush" Color="{StaticResource RowAlternateColor}" />
     <SolidColorBrush x:Key="NeutralSoftBrush" Color="{StaticResource NeutralSoftColor}" />
     <SolidColorBrush x:Key="PrintPaperBrush" Color="{StaticResource PrintPaperColor}" />
+    <SolidColorBrush x:Key="PrintInkBrush" Color="{StaticResource PrintInkColor}" />
+    <SolidColorBrush x:Key="PrintInkMutedBrush" Color="{StaticResource PrintInkMutedColor}" />
+    <SolidColorBrush x:Key="PrintInkAccentBrush" Color="{StaticResource PrintInkAccentColor}" />
+    <SolidColorBrush x:Key="PrintInkLineBrush" Color="{StaticResource PrintInkLineColor}" />
+    <SolidColorBrush x:Key="PrintInkSoftBrush" Color="{StaticResource PrintInkSoftColor}" />
 
     <SolidColorBrush x:Key="BorderBrushSoft" Color="{StaticResource BorderSubtleColor}" />
     <SolidColorBrush x:Key="BorderBrushSofter" Color="{StaticResource BorderSofterColor}" />

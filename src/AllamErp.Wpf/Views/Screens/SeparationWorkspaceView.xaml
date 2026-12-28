@@ -24,7 +24,7 @@
 
         <!-- شريط القوائم (S18): ملف / عرض / أدوات / مساعدة -->
         <Border Grid.Row="0" Style="{StaticResource Card}" Padding="4,2" Margin="0,0,0,6">
-            <Menu Background="Transparent" FontSize="12">
+            <Menu Background="Transparent" FontSize="{StaticResource FontBody}">
                 <MenuItem Header="ملف">
                     <MenuItem Header="فتح تصميم…" Command="{Binding OpenDesignCommand}" InputGestureText="Ctrl+O" />
                     <MenuItem Header="ملفات أخيرة" ItemsSource="{Binding RecentFiles}"
@@ -109,7 +109,7 @@
                             </Style.Triggers>
                         </Style>
                     </Border.Style>
-                    <TextBlock Text="{Binding FilmWarning}" TextWrapping="Wrap" FontSize="12"
+                    <TextBlock Text="{Binding FilmWarning}" TextWrapping="Wrap" FontSize="{StaticResource FontBody}"
                                Foreground="{DynamicResource WarningBrush}" />
                 </Border>
             </StackPanel>
@@ -155,7 +155,7 @@
 
                     <!-- توست: تأكيد الإجراء (مقاس الصورة، المعاينة، المسح) من غير نافذة منبثقة -->
                     <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,34"
-                            Background="#F0202020" BorderBrush="#FF3A6EA5" BorderThickness="1"
+                            Background="{DynamicResource DarkCardBrush}" BorderBrush="{DynamicResource PrimaryBrush}" BorderThickness="1"
                             CornerRadius="4" Padding="12,6" IsHitTestVisible="False">
                         <Border.Style>
                             <Style TargetType="Border">
@@ -166,11 +166,11 @@
                                 </Style.Triggers>
                             </Style>
                         </Border.Style>
-                        <TextBlock Text="{Binding Toast}" FontSize="12" Foreground="#FFEDEDED" />
+                        <TextBlock Text="{Binding Toast}" FontSize="{StaticResource FontBody}" Foreground="{DynamicResource HeroTextBrush}" />
                     </Border>
 
                     <!-- شاشة التقدّم: الخطوة بالاسم + إلغاء، فوق الكانفس -->
-                    <Border Background="#E0101010" BorderBrush="#FF3A6EA5" BorderThickness="1"
+                    <Border Background="{DynamicResource DarkBackgroundBrush}" BorderBrush="{DynamicResource PrimaryBrush}" BorderThickness="1"
                             Padding="20,14" HorizontalAlignment="Center" VerticalAlignment="Center"
                             MinWidth="320">
                         <Border.Style>
@@ -183,9 +183,9 @@
                             </Style>
                         </Border.Style>
                         <StackPanel>
-                            <TextBlock Text="بيولّد الأفلام" FontSize="15" FontWeight="SemiBold"
-                                       Foreground="#FFEDEDED" HorizontalAlignment="Center" />
-                            <TextBlock Text="{Binding ProgressText}" FontSize="12" Foreground="#FFB8D4F0"
+                            <TextBlock Text="بيولّد الأفلام" FontSize="{StaticResource FontSection}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource HeroTextBrush}" HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding ProgressText}" FontSize="{StaticResource FontBody}" Foreground="{DynamicResource HeroMutedBrush}"
                                        Margin="0,6,0,10" HorizontalAlignment="Center" TextWrapping="Wrap" />
                             <Button Content="إلغاء التوليد" Style="{StaticResource SecondaryButton}"
                                     Width="130" Height="28" HorizontalAlignment="Center"
@@ -194,11 +194,11 @@
                     </Border>
 
                     <!-- بيانات الملف تحت الكانفس -->
-                    <TextBlock Text="{Binding FileInfoLine}" FontSize="11" Foreground="#FFA0A0A0"
+                    <TextBlock Text="{Binding FileInfoLine}" FontSize="{StaticResource FontLabel}" Foreground="{DynamicResource HeroMutedBrush}"
                                VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="8,0,0,6" />
 
                     <!-- صفر أفلام: السبب بالأرقام بدل كانفس فاضي -->
-                    <Border Background="#FF3A1E1E" BorderBrush="#FFB03030" BorderThickness="1"
+                    <Border Background="{DynamicResource DangerSoftBrush}" BorderBrush="{DynamicResource DangerBrush}" BorderThickness="1"
                             Padding="16,12" MaxWidth="760" VerticalAlignment="Center"
                             HorizontalAlignment="Center">
                         <Border.Style>
@@ -211,15 +211,15 @@
                             </Style>
                         </Border.Style>
                         <StackPanel>
-                            <TextBlock Text="مفيش فيلم اتولّد" Foreground="#FFFF9A9A" FontWeight="SemiBold"
-                                       FontSize="15" HorizontalAlignment="Right" />
+                            <TextBlock Text="مفيش فيلم اتولّد" Foreground="{DynamicResource DangerBrush}" FontWeight="SemiBold"
+                                       FontSize="{StaticResource FontSection}" HorizontalAlignment="Right" />
                             <TextBlock Text="{Binding FilmError}" Foreground="White" Opacity="0.9"
-                                       TextWrapping="Wrap" FontSize="13" Margin="0,6,0,0" />
+                                       TextWrapping="Wrap" FontSize="{StaticResource FontMd}" Margin="0,6,0,0" />
                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                 <Button Content="صغّر للاتساع" Style="{StaticResource PrimaryButton}"
                                         Height="28" Width="120" Command="{Binding FitToSheetCommand}" />
-                                <TextBlock Text="{Binding FitSuggestion}" Foreground="#FFFFD08A"
-                                           FontSize="12" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                <TextBlock Text="{Binding FitSuggestion}" Foreground="{DynamicResource WarningBrush}"
+                                           FontSize="{StaticResource FontBody}" VerticalAlignment="Center" Margin="10,0,0,0" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -240,9 +240,9 @@
                             </Style>
                         </StackPanel.Style>
                         <TextBlock Text="اختار تصميمًا وابدأ الفصل" Foreground="White" Opacity="0.75"
-                                   FontSize="18" HorizontalAlignment="Center" />
+                                   FontSize="{StaticResource FontSection}" HorizontalAlignment="Center" />
                         <TextBlock Text="الكانفس هيعرض الفيلم المختار، وشريط الأفلام هيتعبّى بعد التوليد"
-                                   Foreground="White" Opacity="0.45" FontSize="13"
+                                   Foreground="White" Opacity="0.45" FontSize="{StaticResource FontMd}"
                                    HorizontalAlignment="Center" Margin="0,6,0,0" />
                     </StackPanel>
                     <!-- اسم الملف موجود أصلاً في FileInfoLine تحت الكانفس — كان هنا سطر تاني
@@ -283,15 +283,15 @@
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="ListBoxItem">
-                                                <Border x:Name="Card" Background="#FFF7F7F7" BorderBrush="#FFD0D0D0"
+                                                <Border x:Name="Card" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSofter}"
                                                         BorderThickness="1" Padding="6,8" CornerRadius="4">
-                                                    <TextBlock Text="{TemplateBinding Content}" FontSize="12"
+                                                    <TextBlock Text="{TemplateBinding Content}" FontSize="{StaticResource FontBody}"
                                                                HorizontalAlignment="Center" TextWrapping="Wrap" />
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsSelected" Value="True">
-                                                        <Setter TargetName="Card" Property="Background" Value="#FFE3F1E8" />
-                                                        <Setter TargetName="Card" Property="BorderBrush" Value="#FF0A5C3A" />
+                                                        <Setter TargetName="Card" Property="Background" Value="{DynamicResource InfoSoftBrush}" />
+                                                        <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource InfoBrush}" />
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -314,32 +314,32 @@
                                 </Style>
                             </Border.Style>
                             <StackPanel>
-                                <TextBlock Text="تقرير الجودة" FontSize="11" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding QualitySummary}" FontSize="11" TextWrapping="Wrap"
+                                <TextBlock Text="تقرير الجودة" FontSize="{StaticResource FontLabel}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding QualitySummary}" FontSize="{StaticResource FontLabel}" TextWrapping="Wrap"
                                            FlowDirection="LeftToRight" HorizontalAlignment="Right" />
                             </StackPanel>
                         </Border>
 
                         <!-- تقييم مسبق للعملية المختارة -->
-                        <TextBlock Text="{Binding ProcessHint}" Style="{StaticResource Caption}" FontSize="11"
+                        <TextBlock Text="{Binding ProcessHint}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Margin="0,4,0,0" />
 
                         <!-- الفيكتور: تقييم مسبق + توليرانس التنظيف -->
                         <StackPanel Visibility="{Binding ShowVectorPanel, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="تقييم المتجه" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="{Binding VectorVerdict}" FontWeight="SemiBold" FontSize="12"
+                            <TextBlock Text="{Binding VectorVerdict}" FontWeight="SemiBold" FontSize="{StaticResource FontBody}"
                                        TextWrapping="Wrap" Margin="0,2,0,2" />
                             <TextBlock Text="{Binding VectorConfidence, StringFormat=ثقة {0}٪}"
-                                       Style="{StaticResource Caption}" FontSize="11" />
+                                       Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}" />
                             <TextBlock Text="{Binding VectorReasons}" Style="{StaticResource Caption}"
-                                       FontSize="11" TextWrapping="Wrap" Margin="0,2,0,4" />
+                                       FontSize="{StaticResource FontLabel}" TextWrapping="Wrap" Margin="0,2,0,4" />
                             <TextBlock Text="تنظيف الألوان المتقاربة" Style="{StaticResource Caption}"
-                                       FontSize="11" />
+                                       FontSize="{StaticResource FontLabel}" />
                             <Slider Minimum="0" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True"
                                     Value="{Binding CleanupTolerance, UpdateSourceTrigger=PropertyChanged}"
                                     Margin="0,2,0,2" />
                             <TextBlock Text="{Binding CleanupSummary}" Style="{StaticResource Caption}"
-                                       FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6" />
+                                       FontSize="{StaticResource FontLabel}" TextWrapping="Wrap" Margin="0,0,0,6" />
                         </StackPanel>
 
                         <TextBlock Text="الألوان" Style="{StaticResource SectionTitle}" />
@@ -380,7 +380,7 @@
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsSelected" Value="True">
-                                                        <Setter TargetName="Ring" Property="BorderBrush" Value="#FF1E6FD9" />
+                                                        <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
@@ -391,7 +391,7 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <Border Width="26" Height="26" Margin="3" BorderThickness="1"
-                                            BorderBrush="#FF909090" Background="{Binding Brush}"
+                                            BorderBrush="{DynamicResource MutedBrush}" Background="{Binding Brush}"
                                             ToolTip="{Binding ToolTipText}" />
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -413,7 +413,7 @@
                                 <TextBox Style="{StaticResource AppTextBox}" Height="26" Margin="0,2,0,4"
                                          FlowDirection="LeftToRight"
                                          Text="{Binding NewColorValue, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock Text="{Binding NewColorError}" Foreground="{DynamicResource DangerBrush}" FontSize="11"
+                                <TextBlock Text="{Binding NewColorError}" Foreground="{DynamicResource DangerBrush}" FontSize="{StaticResource FontLabel}"
                                            TextWrapping="Wrap" />
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                     <Button Content="حفظ" Height="26" Width="60"
@@ -487,14 +487,14 @@
                                 IsSnapToTickEnabled="True" Margin="0,2,0,0"
                                 Value="{Binding TrapMm, UpdateSourceTrigger=PropertyChanged}"
                                 IsEnabled="{Binding TrapEnabled}" />
-                        <TextBlock Text="{Binding TrapLabel}" Style="{StaticResource Caption}" FontSize="11" />
-                        <TextBlock Text="{Binding TrapSummary}" Style="{StaticResource Caption}" FontSize="11"
+                        <TextBlock Text="{Binding TrapLabel}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}" />
+                        <TextBlock Text="{Binding TrapSummary}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                    Visibility="{Binding HasTrapSummary, Converter={StaticResource BoolToVis}}" />
 
                         <CheckBox Content="أرضية بيضا من الشفافية" IsChecked="{Binding AutoUnderbase}"
                                   Margin="0,10,0,0" />
-                        <TextBlock Text="{Binding UnderbaseLabel}" Style="{StaticResource Caption}" FontSize="11" />
+                        <TextBlock Text="{Binding UnderbaseLabel}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}" />
                         <Grid Margin="0,2,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
@@ -504,12 +504,12 @@
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      Text="{Binding UnderbaseFloorPercent, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
-                        <TextBlock Text="{Binding UnderbaseSummary}" Style="{StaticResource Caption}" FontSize="11"
+                        <TextBlock Text="{Binding UnderbaseSummary}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                    Visibility="{Binding HasUnderbaseSummary, Converter={StaticResource BoolToVis}}" />
 
-                        <TextBlock Text="{Binding UnderbaseWarning}" Style="{StaticResource Caption}" FontSize="11"
-                                   TextWrapping="Wrap" Foreground="#FFB45309"
+                        <TextBlock Text="{Binding UnderbaseWarning}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
                                    Visibility="{Binding HasUnderbaseWarning, Converter={StaticResource BoolToVis}}" />
                         <Button Content="{Binding SuggestedShrinkLabel}" Height="24" Padding="8,0"
                                 HorizontalAlignment="Right" Margin="0,4,0,0"
@@ -529,20 +529,20 @@
                                      IsEnabled="{Binding CleanupEnabled}"
                                      Text="{Binding MinIslandPixels, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
-                        <TextBlock Text="{Binding FragmentSummary}" Style="{StaticResource Caption}" FontSize="11"
+                        <TextBlock Text="{Binding FragmentSummary}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                    Visibility="{Binding HasFragmentSummary, Converter={StaticResource BoolToVis}}" />
 
-                        <TextBlock Text="{Binding MeasureSummary}" Style="{StaticResource Caption}" FontSize="11"
+                        <TextBlock Text="{Binding MeasureSummary}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}" Margin="0,6,0,0"
                                    Visibility="{Binding HasMeasureSummary, Converter={StaticResource BoolToVis}}" />
 
-                        <TextBlock Text="{Binding PantoneSummary}" Style="{StaticResource Caption}" FontSize="11"
+                        <TextBlock Text="{Binding PantoneSummary}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}" Margin="0,6,0,0"
                                    Visibility="{Binding HasPantoneSummary, Converter={StaticResource BoolToVis}}" />
 
-                        <TextBlock Text="{Binding LayerHint}" Style="{StaticResource Caption}" FontSize="11"
-                                   TextWrapping="Wrap" Foreground="#FFB45309"
+                        <TextBlock Text="{Binding LayerHint}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
                                    Visibility="{Binding HasLayerHint, Converter={StaticResource BoolToVis}}" />
 
                         <TextBlock Text="الهافتون" Style="{StaticResource SectionTitle}" Margin="0,10,0,0" />
@@ -573,7 +573,7 @@
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      Text="{Binding Lpi, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
-                        <TextBlock Text="{Binding HalftoneLabel}" Style="{StaticResource Caption}" FontSize="11" />
+                        <TextBlock Text="{Binding HalftoneLabel}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}" />
 
                         <TextBlock Text="خصائص CMYK" Style="{StaticResource SectionTitle}" />
                         <CheckBox Content="CMY فقط (بدون K)" IsChecked="{Binding CmyOnly}" Margin="0,4,0,0" />
@@ -652,7 +652,7 @@
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="Ring" Property="BorderBrush" Value="#FF0A5C3A" />
+                                                <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource InfoBrush}" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -663,8 +663,8 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Width="120">
-                                <Border BorderBrush="#FFD0D0D0" BorderThickness="1" Height="140"
-                                        Background="#FF111111">
+                                <Border BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="1" Height="140"
+                                        Background="{DynamicResource DarkBackgroundBrush}">
                                     <Image Source="{Binding FilmPath}" Stretch="Uniform"
                                            RenderOptions.BitmapScalingMode="LowQuality" />
                                 </Border>
@@ -673,14 +673,14 @@
                                             Width="44" Padding="0"
                                             Style="{StaticResource SecondaryButton}"
                                             Command="{Binding DataContext.PrintFilmsCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" />
-                                    <TextBlock FontWeight="SemiBold" FontSize="12" TextTrimming="CharacterEllipsis">
+                                    <TextBlock FontWeight="SemiBold" FontSize="{StaticResource FontBody}" TextTrimming="CharacterEllipsis">
                                         <Run Text="{Binding Name, Mode=OneWay}" />
-                                        <Run Text="{Binding MergedBadge, Mode=OneWay}" Foreground="#FF2E7D32" />
+                                        <Run Text="{Binding MergedBadge, Mode=OneWay}" Foreground="{DynamicResource InfoBrush}" />
                                     </TextBlock>
                                 </DockPanel>
                                 <TextBlock Text="{Binding Coverage}" Style="{StaticResource Caption}"
-                                           FontSize="11" TextWrapping="NoWrap" HorizontalAlignment="Right" />
-                                <TextBlock Text="{Binding InkHex}" Style="{StaticResource Caption}" FontSize="11" />
+                                           FontSize="{StaticResource FontLabel}" TextWrapping="NoWrap" HorizontalAlignment="Right" />
+                                <TextBlock Text="{Binding InkHex}" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}" />
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -726,7 +726,7 @@
                         Margin="6,0,0,0" Command="{Binding ApplyChangesCommand}"
                         Visibility="{Binding IsDirty, Converter={StaticResource BoolToVis}}" />
                 <TextBlock Text="فيه تغييرات مش مطبَّقة" Style="{StaticResource Caption}"
-                           VerticalAlignment="Center" Margin="8,0,0,0" Foreground="#FFB06000"
+                           VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{DynamicResource WarningBrush}"
                            Visibility="{Binding IsDirty, Converter={StaticResource BoolToVis}}" />
                 <Button Content="تراجع (Ctrl+Z)" ToolTip="{Binding UndoLabel}"
                         Style="{StaticResource SecondaryButton}" Width="110" Height="28"

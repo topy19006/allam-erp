@@ -78,6 +78,20 @@
 | `WarningColor` | #C07414 | #F5B94A |
 | `WarningSoftColor` | #FAF1E3 | #2E2618 |
 
+## أحبار الورق المطبوع (Print*)
+
+الورقة اللي بتطلع من الطابعة مالهاش وضع غامق، فالمفاتيح دي **نفس القيمة في `Tokens.xaml` و`TokensDark.xaml`**.
+أي شاشة أو مستند بيتطبع (كارت تشغيل، ورقة أمر، إيصال) بتاخد أحبارها من هنا مش من ألوان الثيم ومش بلون مكتوب بالإيد.
+
+| المفتاح (لون) | المفتاح (فرشاة) | القيمة | الاستخدام |
+| --- | --- | --- | --- |
+| `PrintPaperColor` | `PrintPaperBrush` | #FFFFFF | الورقة نفسها |
+| `PrintInkColor` | `PrintInkBrush` | #1F1B16 | النص الأساسي على الورق |
+| `PrintInkMutedColor` | `PrintInkMutedBrush` | #6B6259 | التسميات والنص الثانوي |
+| `PrintInkAccentColor` | `PrintInkAccentBrush` | #0B4A38 | أكسنت الطبعة (أخضر غامق) |
+| `PrintInkLineColor` | `PrintInkLineBrush` | #E2DACC | خطوط وأُطر الورقة |
+| `PrintInkSoftColor` | `PrintInkSoftBrush` | #FAF6EE | خلفية خفيفة على الورق |
+
 ## الفرش
 
 | المفتاح | فاتح | غامق |

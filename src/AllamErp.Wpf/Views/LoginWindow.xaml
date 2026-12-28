@@ -102,10 +102,10 @@
 
         <Border Grid.Column="1" Background="{DynamicResource PrimaryBrush}" CornerRadius="0">
             <StackPanel VerticalAlignment="Center" Margin="34">
-                <TextBlock Text="مطبعة علام" Foreground="White" FontSize="34" FontWeight="Bold" TextAlignment="Right" />
-                <TextBlock Text="نظام إدارة الطباعة والخياطة" Foreground="#D7E4DD" FontSize="16" Margin="0,10,0,0"
+                <TextBlock Text="مطبعة علام" Foreground="{StaticResource WhiteBrush}" FontSize="{StaticResource FontPageTitle}" FontWeight="Bold" TextAlignment="Right" />
+                <TextBlock Text="نظام إدارة الطباعة والخياطة" Foreground="{StaticResource WhiteBrush}" Opacity="0.85" FontSize="{StaticResource FontSection}" Margin="0,10,0,0"
                            TextAlignment="Right" />
-                <TextBlock Text="يعمل على الشبكة المحلية دون إنترنت" Foreground="#B9CCC2" FontSize="13" Margin="0,26,0,0"
+                <TextBlock Text="يعمل على الشبكة المحلية دون إنترنت" Foreground="{StaticResource WhiteBrush}" Opacity="0.7" FontSize="{StaticResource FontMd}" Margin="0,26,0,0"
                            TextAlignment="Right" />
             </StackPanel>
         </Border>
