@@ -13,7 +13,7 @@ namespace AllamErp.Wpf.ViewModels;
 public sealed record PaperTypeRow(PaperKind Kind, string Title, string Hint, bool NeedsRecord);
 
 /// <summary>سطر في قايمة السجلات الجاهزة للطباعة.</summary>
-public sealed record PaperRecordRow(int Id, string Number, string Party, string Date, string Detail);
+public sealed record PaperRecordRow(int Id, string Number, string Party, string Date, string Detail, string Amount);
 
 /// <summary>
 /// مركز الورق المطبوع: تختار نوع الورق، تشوف سجلاته الحقيقية، وتطبع المستند PDF بنفس القوالب المعتمدة.
@@ -158,9 +158,30 @@ public sealed partial class PaperCenterViewModel : ObservableObject
                 var rows = await query.OrderByDescending(x => x.InvoiceDate).ThenByDescending(x => x.Id)
                     .Take(pageSize).ToListAsync();
 
-                return rows.Select(r => new PaperRecordRow(r.Id, r.InvoiceNumber, r.CustomerName,
-                    r.InvoiceDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
-                    r.Total.ToString("N2", CultureInfo.InvariantCulture))).ToList();
+                // «البيان» وصف السطر مش رقم: بنجيب أول وصف صنف من بنود الفاتورة، والإجمالي ليه عموده.
+                var ids = rows.Select(r => r.Id).ToList();
+                var lineInfo = await _db.InvoiceLines.AsNoTracking()
+                    .Where(l => ids.Contains(l.InvoiceId))
+                    .GroupBy(l => l.InvoiceId)
+                    .Select(g => new
+                    {
+                        InvoiceId = g.Key,
+                        Count = g.Count(),
+                        First = g.OrderBy(l => l.LineNo).Select(l => l.Description).FirstOrDefault()
+                    })
+                    .ToListAsync();
+
+                return rows.Select(r =>
+                {
+                    var info = lineInfo.FirstOrDefault(x => x.InvoiceId == r.Id);
+                    var detail = info?.First;
+                    if (string.IsNullOrWhiteSpace(detail)) detail = "فاتورة بيع";
+                    else if (info!.Count > 1) detail = $"{detail} +{info.Count - 1}";
+                    return new PaperRecordRow(r.Id, r.InvoiceNumber, r.CustomerName,
+                        r.InvoiceDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                        detail,
+                        r.Total.ToString("N2", CultureInfo.InvariantCulture));
+                }).ToList();
             }
 
             case PaperKind.WorkOrder:
@@ -190,7 +211,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
 
                 return rows.Select(r => new PaperRecordRow(r.Id, r.OrderNumber, r.CustomerName,
                     r.OrderDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
-                    $"{r.Qty} قطعة · {r.ProductName ?? "—"}")).ToList();
+                    $"{r.Qty} قطعة · {r.ProductName ?? "—"}", "")).ToList();
             }
 
             case PaperKind.SilkCard:
@@ -217,7 +238,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
 
                 return rows.Select(r => new PaperRecordRow(r.Id, r.JobNumber, r.CustomerName,
                     DateOnly.FromDateTime(r.CreatedAt.ToLocalTime()).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
-                    $"{r.QtyRequired} قطعة · {r.DesignName ?? "بدون رسمة"}")).ToList();
+                    $"{r.QtyRequired} قطعة · {r.DesignName ?? "بدون رسمة"}", "")).ToList();
             }
 
             case PaperKind.WarehouseIssue:
@@ -240,7 +261,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
                     .Take(pageSize).ToListAsync();
 
                 return rows.Select(r => new PaperRecordRow(r.Id, r.IssueNumber, r.OrderNumber,
-                    r.IssueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), "صرف مخزن")).ToList();
+                    r.IssueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), "صرف مخزن", "")).ToList();
             }
 
             case PaperKind.Voucher:
@@ -258,8 +279,9 @@ public sealed partial class PaperCenterViewModel : ObservableObject
                     .ToListAsync();
 
                 return rows.Select(r => new PaperRecordRow(r.Id, r.VoucherNumber,
-                    r.VoucherType == "payment" ? "سند صرف" : "سند قبض",
+                    "—",
                     r.VoucherDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                    r.VoucherType == "payment" ? "سند صرف" : "سند قبض",
                     r.Amount.ToString("N2", CultureInfo.InvariantCulture))).ToList();
             }
 
@@ -289,7 +311,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
 
                 return rows.Select(r => new PaperRecordRow(r.Id, r.DeliveryNumber, r.CustomerName,
                     r.DeliveryDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
-                    $"{r.Qty} قطعة · {r.OrderNumber}")).ToList();
+                    $"{r.Qty} قطعة · {r.OrderNumber}", "")).ToList();
             }
 
             default:
