@@ -13,11 +13,9 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="أسعار القطعة لكل عامل" Style="{StaticResource ScreenTitle}"
-                           VerticalAlignment="Center" />
-                <TextBlock Text="سعر لكل عامل على كل مرحلة بتاريخ سريان — تعديل السعر مايغيّرش أجور قديمة"
-                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0" >
+                <TextBlock Text="أسعار القطعة لكل عامل" Style="{StaticResource ScreenTitle}" />
+                <TextBlock Text="سعر لكل عامل على كل مرحلة بتاريخ سريان — تعديل السعر مايغيّرش أجور قديمة" Style="{StaticResource Caption}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="مرحلة جديدة" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
@@ -30,7 +28,7 @@
         </Grid>
 
         <!-- ٢) سعر جديد -->
-        <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
+        <Border Style="{StaticResource MotionCard}" Padding="16,12" Margin="0,0,0,12">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -84,7 +82,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="20,16,20,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -92,9 +90,9 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="الأسعار السارية" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="تعديل السعر هنا بيتسجل بتاريخ سريان، والأجور المحسوبة قبل كده بتفضل زي ما هي"
-                                   Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                   Style="{StaticResource Caption}" Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Rows.Count, StringFormat=أسعار: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -122,7 +120,7 @@
                     <ItemsControl ItemsSource="{Binding Rows}" Margin="18,0,18,6">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Grid Margin="0,0,0,6" MinHeight="44">
+                                <Grid Margin="0,0,0,8" MinHeight="44">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="*" />
@@ -162,7 +160,7 @@
                                Hint="اختار العامل والمرحلة من فوق، اكتب سعر القطعة وتاريخ السريان، واضغط «حفظ السعر»."
                                Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
 
-                <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="20,10"
                         BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="عدد الأسعار السارية" Style="{StaticResource Caption}" VerticalAlignment="Center" />

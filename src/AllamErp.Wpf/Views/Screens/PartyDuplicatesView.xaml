@@ -4,6 +4,7 @@
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <Grid Margin="{StaticResource StackGap}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -16,11 +17,10 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="كشف العملاء المكررين" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="نفس الرقم أو نفس الاسم — بمعاينة قبل الدمج" Style="{StaticResource Caption}"
-                           Margin="14,0,0,0" VerticalAlignment="Center" />
-            </StackPanel>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="كشف العملاء المكررين" Style="{StaticResource ScreenTitle}" />
+                <TextBlock Text="نفس الرقم أو نفس الاسم — بمعاينة قبل الدمج" Style="{StaticResource Caption}" Margin="0,8,0,0" />
+                </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="بحث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding LoadCommand}" AutomationProperties.Name="بحث عن المكررين" />
@@ -46,11 +46,11 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid Grid.Row="0" Margin="20,16,20,10">
                         <StackPanel>
                             <TextBlock Text="مجموعات مكررة" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="اختار مجموعة تشوف أطرافها على الشمال"
-                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                       Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Grid>
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}"
@@ -58,13 +58,15 @@
                               AutomationProperties.Name="جدول المجموعات المكررة">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="التطابق" Binding="{Binding MatchOn}" Width="100" />
-                            <DataGridTextColumn Header="القيمة" Binding="{Binding Key}" Width="1.4*" MinWidth="110" />
+                            <DataGridTextColumn Header="القيمة" Binding="{Binding Key}" Width="1.4*" MinWidth="110"
+                                                    ElementStyle="{StaticResource NumericCell}"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="عدد" Binding="{Binding Count}" Width="70"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,10"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="عدد المجموعات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
@@ -89,15 +91,15 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <Grid Grid.Row="0" Margin="20,16,20,10">
                             <StackPanel>
                                 <TextBlock Text="أطراف المجموعة" Style="{StaticResource SectionTitle}" />
                                 <TextBlock Text="الرصيد وعدد المستندات لكل طرف قبل الدمج"
-                                           Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                           Style="{StaticResource Caption}" Margin="0,4,0,0" />
                             </StackPanel>
                         </Grid>
                         <DataGrid Grid.Row="1" ItemsSource="{Binding Parties}" SelectedItem="{Binding SelectedPrimary}"
-                                  Margin="8,0,8,8" VerticalScrollBarVisibility="Auto"
+                                  Margin="8,0,8,8" MaxHeight="360" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="أطراف المجموعة المكررة">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90" />
@@ -117,19 +119,19 @@
                 <StackPanel Grid.Row="1" Margin="0,12,0,0">
                     <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
                         <StackPanel>
-                            <Grid Margin="18,14,18,10">
+                            <Grid Margin="20,16,20,10">
                                 <StackPanel>
                                     <TextBlock Text="الأصل والمكرر" Style="{StaticResource SectionTitle}" />
                                     <TextBlock Text="الدمج مش راجع — اتأكد من الطرفين قبل التنفيذ"
-                                               Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                               Style="{StaticResource Caption}" Margin="0,4,0,0" />
                                 </StackPanel>
                             </Grid>
-                            <Grid Margin="18,0,18,14">
+                            <Grid Margin="20,0,20,14">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                     <TextBlock Text="الأصل" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                                     <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
                                               ItemsSource="{Binding Parties}" DisplayMemberPath="Name"
@@ -145,10 +147,10 @@
                                 </StackPanel>
                             </Grid>
                             <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
-                                     Margin="18,0,18,10"
+                                     Margin="20,0,20,10"
                                      Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.Name="سبب الدمج" />
-                            <Border Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                            <Border Background="{DynamicResource Surface2Brush}" Padding="20,10"
                                     BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                                 <TextBlock Text="{Binding PreviewLabel}" Style="{StaticResource Caption}"
                                            TextWrapping="Wrap" />
@@ -156,7 +158,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource Card}" Padding="14,12"
+                    <Border Style="{StaticResource Card}" Padding="16,12"
                             Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Style="{StaticResource Caption}"
                                    Foreground="{DynamicResource PrimaryBrush}" />
@@ -165,4 +167,5 @@
             </Grid>
         </Grid>
     </Grid>
+    </ScrollViewer>
 </UserControl>

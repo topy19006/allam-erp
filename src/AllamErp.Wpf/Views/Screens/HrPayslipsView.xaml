@@ -14,11 +14,9 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="قسايم الرواتب والتحويل البنكي" Style="{StaticResource ScreenTitle}"
-                           VerticalAlignment="Center" />
-                <TextBlock Text="تفصيل كامل لكل موظف ورصيد إجازاته وسلفه" Style="{StaticResource Caption}"
-                           Margin="14,0,0,0" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0" >
+                <TextBlock Text="قسايم الرواتب والتحويل البنكي" Style="{StaticResource ScreenTitle}" />
+                <TextBlock Text="تفصيل كامل لكل موظف ورصيد إجازاته وسلفه" Style="{StaticResource Caption}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث المسيرات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -65,22 +63,25 @@
                 </Grid.RowDefinitions>
 
                 <UniformGrid Grid.Row="0" Columns="3" Margin="0,0,0,12">
-                    <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+                    <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                         <StackPanel>
-                            <TextBlock Text="صافي المسير" Style="{StaticResource Caption}" />
-                            <TextBlock Text="{Binding TotalNetLabel}" Style="{StaticResource NumberInCard}" />
+                            <TextBlock Text="صافي المسير" Style="{StaticResource FieldLabel}" />
+                            <TextBlock Text="{Binding TotalNetLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+                    <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                         <StackPanel>
-                            <TextBlock Text="ضريبة كسب العمل" Style="{StaticResource Caption}" />
-                            <TextBlock Text="{Binding TotalTaxLabel}" Style="{StaticResource NumberInCard}" />
+                            <TextBlock Text="ضريبة كسب العمل" Style="{StaticResource FieldLabel}" />
+                            <TextBlock Text="{Binding TotalTaxLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource MotionCard}" Padding="14,12">
+                    <Border Style="{StaticResource MotionCard}" Padding="20,16">
                         <StackPanel>
-                            <TextBlock Text="التأمينات (الكل)" Style="{StaticResource Caption}" />
-                            <TextBlock Text="{Binding TotalInsuranceLabel}" Style="{StaticResource NumberInCard}" />
+                            <TextBlock Text="التأمينات (الكل)" Style="{StaticResource FieldLabel}" />
+                            <TextBlock Text="{Binding TotalInsuranceLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
@@ -104,7 +105,7 @@
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Button Content="معاينة" Style="{StaticResource GhostButton}" Padding="8,3"
-                                                    Margin="0,0,6,0"
+                                                    Margin="0,0,8,0"
                                                     Command="{Binding DataContext.PreviewPayslipCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}" />
                                             <Button Content="طباعة" Style="{StaticResource GhostButton}" Padding="8,3"
@@ -123,7 +124,7 @@
                     </Grid>
                 </Border>
 
-                <Border Grid.Row="2" Style="{StaticResource Card}" Padding="14,12" Margin="0,12,0,0" Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
+                <Border Grid.Row="2" Style="{StaticResource Card}" Padding="16,12" Margin="0,12,0,0" Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="{StaticResource FontSmall}"
                                Foreground="{DynamicResource PrimaryBrush}"
                                Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />

@@ -12,10 +12,9 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Orientation="Horizontal">
-                    <TextBlock Text="دوران العمالة" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding YearLabel}" Style="{StaticResource Caption}" Margin="14,0,0,0"
-                               VerticalAlignment="Center" FlowDirection="LeftToRight" />
+                <StackPanel Grid.Column="0" >
+                    <TextBlock Text="دوران العمالة" Style="{StaticResource ScreenTitle}" />
+                    <TextBlock Text="{Binding YearLabel}" Style="{StaticResource Caption}" Margin="0,8,0,0" />
                 </StackPanel>
                 <Button Grid.Column="1" Content="تحديث" Style="{StaticResource SecondaryButton}"
                         Command="{Binding LoadCommand}" />
@@ -24,23 +23,26 @@
             <controls:ReportPrintHeader CompanyName="علام للطباعة" ReportTitle="دوران العمالة" />
 
             <UniformGrid Columns="3">
-                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                     <StackPanel>
-                        <TextBlock Text="نسبة الدوران" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TurnoverLabel}" Style="{StaticResource NumberInCard}"
+                        <TextBlock Text="نسبة الدوران" Style="{StaticResource FieldLabel}" />
+                        <TextBlock Text="{Binding TurnoverLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right"
                                    Foreground="{DynamicResource DangerBrush}" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                     <StackPanel>
-                        <TextBlock Text="متوسط مدة البقاء (سنة)" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TenureLabel}" Style="{StaticResource NumberInCard}" />
+                        <TextBlock Text="متوسط مدة البقاء (سنة)" Style="{StaticResource FieldLabel}" />
+                        <TextBlock Text="{Binding TenureLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MotionCard}" Padding="14,12">
+                <Border Style="{StaticResource MotionCard}" Padding="20,16">
                     <StackPanel>
-                        <TextBlock Text="عدد العمال آخر السنة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding HeadcountLabel}" Style="{StaticResource NumberInCard}" />
+                        <TextBlock Text="عدد العمال آخر السنة" Style="{StaticResource FieldLabel}" />
+                        <TextBlock Text="{Binding HeadcountLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontKpi}" FontWeight="Bold"
+                               FlowDirection="RightToLeft" HorizontalAlignment="Stretch" TextAlignment="Right" />
                     </StackPanel>
                 </Border>
             </UniformGrid>
@@ -51,10 +53,10 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid Grid.Row="0" Margin="20,16,20,10">
                         <StackPanel>
                             <TextBlock Text="دوران العمالة شهريًا" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="الداخل والخارج ومتوسط البقاء وعدد العمال لكل شهر" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                            <TextBlock Text="الداخل والخارج ومتوسط البقاء وعدد العمال لكل شهر" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Grid>
                     <Grid Grid.Row="1" Margin="8,0,8,8">
@@ -78,9 +80,9 @@
                 </Grid>
             </Border>
 
-            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Padding="16,12">
                 <StackPanel>
-                    <TextBlock Text="أسباب الخروج (كل الفترات)" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                    <TextBlock Text="أسباب الخروج (كل الفترات)" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                     <ItemsControl ItemsSource="{Binding ExitReasons}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
