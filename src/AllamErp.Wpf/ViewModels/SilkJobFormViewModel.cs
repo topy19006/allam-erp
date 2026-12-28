@@ -52,9 +52,9 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     [ObservableProperty] private string imageName = string.Empty;
     [ObservableProperty] private string? imagePreviewPath;
     [ObservableProperty] private bool hasImage;
-    [ObservableProperty] private int qtyRequired = 500;
-    [ObservableProperty] private int colorsCount = 2;
-    [ObservableProperty] private int screensCount = 2;
+    [ObservableProperty] private int qtyRequired;
+    [ObservableProperty] private int colorsCount = 1;
+    [ObservableProperty] private int screensCount = 1;
     [ObservableProperty] private string inkType = "بلاستيزول";
     [ObservableProperty] private string printLocation = "صدر";
     [ObservableProperty] private string meshCount = "77T";
@@ -65,8 +65,10 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     [ObservableProperty] private string notes = string.Empty;
     [ObservableProperty] private int qtyPrinted;
     [ObservableProperty] private int defectQty;
-    [ObservableProperty] private decimal sellingPrice = 22m;
+    [ObservableProperty] private decimal sellingPrice;
     [ObservableProperty] private string message = string.Empty;
+    /// <summary>رسالة الحاسبة لما يكون فيه مدخل ناقص — بدل ما تعرض تكلفة محسوبة بأرقام مخترعة.</summary>
+    [ObservableProperty] private string costHint = string.Empty;
     [ObservableProperty] private bool hasMessage;
 
     // حالات الحقول
@@ -75,13 +77,13 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     [ObservableProperty] private bool hasOrders = true;
 
     // مدخلات الحاسبة (نفس افتراضيات القديم) — ظاهرة وقابلة للتعديل
-    [ObservableProperty] private decimal inkCostPerKg = 350m;
-    [ObservableProperty] private decimal inkGramsPerPrint = 8m;
-    [ObservableProperty] private decimal filmCostPerColor = 50m;
-    [ObservableProperty] private decimal emulsionCostPerScreen = 70m;
-    [ObservableProperty] private decimal laborCostPerPiece = 3.5m;
-    [ObservableProperty] private decimal electricityCostPerPiece = 0.5m;
-    [ObservableProperty] private decimal solventsCostTotal = 150m;
+    [ObservableProperty] private decimal inkCostPerKg;
+    [ObservableProperty] private decimal inkGramsPerPrint;
+    [ObservableProperty] private decimal filmCostPerColor;
+    [ObservableProperty] private decimal emulsionCostPerScreen;
+    [ObservableProperty] private decimal laborCostPerPiece;
+    [ObservableProperty] private decimal electricityCostPerPiece;
+    [ObservableProperty] private decimal solventsCostTotal;
 
     // نواتج الحاسبة
     [ObservableProperty] private string inkCostPerPiece = "0.00";
@@ -246,6 +248,18 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
 
     public void Recalculate()
     {
+        // مفيش أرقام مخترعة: لو أي مدخل ناقص بنقول للمستخدم يكتبه بدل ما نطلع تكلفة وهمية.
+        var missing = SilkScreenCosting.MissingInputs(Params());
+        if (missing.Count > 0)
+        {
+            CostHint = "اكتب: " + string.Join(" · ", missing);
+            InkCostPerPiece = PrepCostPerPiece = LaborPerPiece = OverheadPerPiece = "0.00";
+            TotalUnitCost = TotalJobCost = TotalRevenue = NetProfit = BreakEven = "0.00";
+            ProfitMargin = "0.00%";
+            return;
+        }
+
+        CostHint = string.Empty;
         var p = SilkScreenCosting.Calculate(Params());
 
         InkCostPerPiece = Money(p.InkCostPerPiece);
@@ -544,9 +558,9 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
         HasImage = false;
         SelectedOrder = Orders.FirstOrDefault();
         Status = SilkStatus.Label(SilkStatus.ScreensPrep);
-        QtyRequired = 500;
-        ColorsCount = 2;
-        ScreensCount = 2;
+        QtyRequired = 0;
+        ColorsCount = 1;
+        ScreensCount = 1;
         InkType = "بلاستيزول";
         PrintLocation = "صدر";
         MeshCount = "77T";
@@ -556,7 +570,7 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
         Notes = string.Empty;
         QtyPrinted = 0;
         DefectQty = 0;
-        SellingPrice = 22m;
+        SellingPrice = 0m;
         HasMessage = false;
         TitleInvalid = false;
         TitleError = string.Empty;
