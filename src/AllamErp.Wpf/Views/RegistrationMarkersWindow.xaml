@@ -4,61 +4,89 @@
         FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}"
         Title="علامات التسجيل"
-        Width="720" Height="520"
+        Width="740" Height="540"
+        Background="{DynamicResource BackgroundBrush}"
         WindowStartupLocation="CenterOwner">
-    <Grid Margin="16">
+    <Grid Margin="18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="علامات التسجيل" Style="{StaticResource ScreenTitle}" Margin="0,0,0,10" />
+        <!-- الهيدر -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,14">
+            <TextBlock Text="علامات التسجيل" Style="{StaticResource ScreenTitle}" />
+            <TextBlock Text="علامات طباعة بتتحط على الورقة لضبط التسجيل بين الألوان"
+                       Style="{StaticResource Caption}" Margin="0,4,0,0" />
+        </StackPanel>
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="16" />
-                <ColumnDefinition Width="300" />
+                <ColumnDefinition Width="320" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="10">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="المكتبة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                    <WrapPanel x:Name="MarkerPanel" />
-                </DockPanel>
+            <!-- المكتبة -->
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <StackPanel>
+                            <TextBlock Text="المكتبة" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="اختار العلامة اللي عايز تحطها على الورقة" Style="{StaticResource Caption}"
+                                       Margin="0,3,0,0" />
+                        </StackPanel>
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="380" Margin="14,0,14,12">
+                        <WrapPanel x:Name="MarkerPanel" />
+                    </ScrollViewer>
+                </Grid>
             </Border>
 
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="10">
+            <!-- المعاينة -->
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="18,14">
                 <StackPanel>
-                    <TextBlock Text="معاينة على الورقة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                    <Border BorderBrush="#FFB0B0B0" BorderThickness="1" Background="White" Height="240">
+                    <TextBlock Text="معاينة على الورقة" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
+                    <Border BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1"
+                            CornerRadius="{StaticResource InnerRadius}" Background="White" Height="240">
                         <Canvas x:Name="PreviewCanvas" ClipToBounds="True" />
                     </Border>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="110" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="المقاس (مم)" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1" x:Name="SizeBox" Style="{StaticResource AppTextBox}"
+                                 FlowDirection="LeftToRight" TextAlignment="Left" AutomationProperties.Name="مقاس العلامة" />
+                    </Grid>
                     <Grid Margin="0,10,0,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" /><ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="110" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="المقاس (مم)" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                        <TextBox Grid.Column="1" x:Name="SizeBox" Style="{StaticResource AppTextBox}" Height="26"
-                             FlowDirection="LeftToRight" TextAlignment="Left" />
-                    </Grid>
-                    <Grid Margin="0,6,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" /><ColumnDefinition Width="110" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="البعد (مم)" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                        <TextBox Grid.Column="1" x:Name="OffsetBox" Style="{StaticResource AppTextBox}" Height="26"
-                             FlowDirection="LeftToRight" TextAlignment="Left" />
+                        <TextBlock Text="البعد (مم)" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1" x:Name="OffsetBox" Style="{StaticResource AppTextBox}"
+                                 FlowDirection="LeftToRight" TextAlignment="Left" AutomationProperties.Name="بعد العلامة" />
                     </Grid>
                 </StackPanel>
             </Border>
         </Grid>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,12,0,0">
-            <Button Content="إلغاء" Style="{StaticResource SecondaryButton}" Width="100" Height="34"
-                    Margin="0,0,8,0" Click="OnCancel" />
-            <Button Content="موافق" Style="{StaticResource PrimaryButton}" Width="120" Height="34" Click="OnOk" />
-        </StackPanel>
+        <!-- الأزرار -->
+        <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,12" Margin="0,14,0,0"
+                CornerRadius="{StaticResource InnerRadius}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <Button Content="إلغاء" Style="{StaticResource SecondaryButton}" Width="100"
+                        Margin="0,0,8,0" Click="OnCancel" AutomationProperties.Name="إلغاء" />
+                <Button Content="موافق" Style="{StaticResource PrimaryButton}" Width="120" Click="OnOk"
+                        AutomationProperties.Name="موافق" />
+            </StackPanel>
+        </Border>
     </Grid>
 </Window>

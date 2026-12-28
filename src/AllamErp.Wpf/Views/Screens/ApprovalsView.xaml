@@ -4,104 +4,125 @@
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <Grid>
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel>
-                <TextBlock Text="اعتماد العمليات الحساسة" Style="{StaticResource ScreenTitle}" Margin="{StaticResource StackGap}" />
-                <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,0,0,10" TextWrapping="Wrap" />
+        <StackPanel Margin="{StaticResource StackGap}">
 
-                <!-- ١٩٦: بطاقة لكل طلب فيها الملخص وزرار موافقة/رفض -->
-                <ItemsControl ItemsSource="{Binding Rows}" Margin="0,0,0,13">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,10">
-                                <StackPanel>
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Grid.Column="0">
-                                            <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" />
-                                            <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0">
-                                                <Run Text="{Binding Entity, Mode=OneWay}" /><Run Text=" · طلبها " /><Run Text="{Binding RequestedBy, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding When, Mode=OneWay}" />
-                                            </TextBlock>
-                                        </StackPanel>
-                                        <Border Grid.Column="1" x:Name="StatusPill" CornerRadius="999" Padding="10,3"
-                                                VerticalAlignment="Top" Background="{DynamicResource WarningSoftBrush}">
-                                            <TextBlock x:Name="StatusText" Text="{Binding Status}" FontSize="{StaticResource FontXs}"
-                                                       FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}" />
-                                        </Border>
-                                    </Grid>
+            <!-- ١) الهيدر -->
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <TextBlock Text="اعتماد العمليات الحساسة" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
+                    <TextBlock Text="طلب بيتعتمد أو بيترفض — والرفض لازم بسببه"
+                               Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث الطلبات" />
+                </StackPanel>
+            </Grid>
 
-                                    <TextBlock Text="{Binding Note}" Style="{StaticResource Caption}" Margin="0,8,0,0"
-                                               TextWrapping="Wrap" />
+            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,0,0,12"
+                       TextWrapping="Wrap" />
 
-                                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0"
-                                                Visibility="{Binding IsPending, Converter={StaticResource BoolToVis}}">
-                                        <Button Content="اعتماد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
-                                                Command="{Binding DataContext.ApproveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                CommandParameter="{Binding}" AutomationProperties.Name="اعتماد الطلب" />
-                                        <Button Content="رفض" Style="{StaticResource DangerButton}"
-                                                Command="{Binding DataContext.StartRejectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                CommandParameter="{Binding}" AutomationProperties.Name="رفض الطلب" />
+            <!-- ٢) طلب لكل كارت -->
+            <ItemsControl ItemsSource="{Binding Rows}" Margin="0,0,0,12">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,0,10">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" />
+                                        <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0">
+                                            <Run Text="{Binding Entity, Mode=OneWay}" /><Run Text=" · طلبها " /><Run Text="{Binding RequestedBy, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding When, Mode=OneWay}" />
+                                        </TextBlock>
                                     </StackPanel>
-
-                                    <!-- ١٩٧: الرفض بسبب إلزامي -->
-                                    <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="10" Padding="12" Margin="0,12,0,0"
-                                            Visibility="{Binding IsRejecting, Converter={StaticResource BoolToVis}}">
-                                        <StackPanel>
-                                            <TextBlock Text="سبب الرفض (إلزامي — بيوصل لصاحب الطلب)" Style="{StaticResource Caption}"
-                                                       Foreground="{DynamicResource DangerBrush}" Margin="0,0,0,6" />
-                                            <TextBox Style="{StaticResource AppTextBox}"
-                                                     Text="{Binding RejectReason, UpdateSourceTrigger=PropertyChanged}"
-                                                     AutomationProperties.Name="سبب الرفض" />
-                                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                                <Button Content="تأكيد الرفض" Style="{StaticResource DangerButton}" Margin="0,0,8,0"
-                                                        Command="{Binding DataContext.RejectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                        CommandParameter="{Binding}" AutomationProperties.Name="تأكيد الرفض" />
-                                                <Button Content="إلغاء" Style="{StaticResource GhostButton}"
-                                                        Command="{Binding DataContext.CancelRejectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                        CommandParameter="{Binding}" AutomationProperties.Name="إلغاء الرفض" />
-                                            </StackPanel>
-                                        </StackPanel>
+                                    <Border Grid.Column="1" x:Name="StatusPill" Style="{StaticResource PillWarning}"
+                                            VerticalAlignment="Top">
+                                        <TextBlock x:Name="StatusText" Text="{Binding Status}"
+                                                   Style="{StaticResource PillText}"
+                                                   Foreground="{DynamicResource WarningBrush}" />
                                     </Border>
-                                </StackPanel>
-                            </Border>
-                            <DataTemplate.Triggers>
-                                <DataTrigger Binding="{Binding StatusKind}" Value="approved">
-                                    <Setter TargetName="StatusPill" Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
-                                    <Setter TargetName="StatusText" Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding StatusKind}" Value="rejected">
-                                    <Setter TargetName="StatusPill" Property="Background" Value="{DynamicResource DangerSoftBrush}" />
-                                    <Setter TargetName="StatusText" Property="Foreground" Value="{DynamicResource DangerBrush}" />
-                                </DataTrigger>
-                            </DataTemplate.Triggers>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                                </Grid>
 
-                <Border Style="{StaticResource MotionCard}" Padding="16">
-                    <StackPanel>
-                        <TextBlock Text="النسخ الاحتياطي والاستعادة" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                        <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,8">
-                            <Run Text="صلاحية الاستعادة: " /><Run Text="{Binding CanRestoreLabel, Mode=OneWay}" />
-                        </TextBlock>
-                        <TextBox Style="{StaticResource AppTextBox}" Text="{Binding BackupFile, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8" />
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="اختار نسخة" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
-                                    Command="{Binding PickBackupCommand}" />
-                            <Button Content="استعادة (بنسخة أمان)" Style="{StaticResource DangerButton}"
-                                    Command="{Binding RestoreCommand}" />
-                            <Button Content="تحديث" Style="{StaticResource GhostButton}" Margin="12,0,0,0"
-                                    Command="{Binding RefreshCommand}" />
-                        </StackPanel>
+                                <TextBlock Text="{Binding Note}" Style="{StaticResource Caption}" Margin="0,8,0,0"
+                                           TextWrapping="Wrap" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0"
+                                            Visibility="{Binding IsPending, Converter={StaticResource BoolToVis}}">
+                                    <Button Content="اعتماد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                                            Command="{Binding DataContext.ApproveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}" AutomationProperties.Name="اعتماد الطلب" />
+                                    <Button Content="رفض" Style="{StaticResource DangerButton}"
+                                            Command="{Binding DataContext.StartRejectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}" AutomationProperties.Name="رفض الطلب" />
+                                </StackPanel>
+
+                                <!-- ١٩٧: الرفض بسبب إلزامي -->
+                                <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="10" Padding="12" Margin="0,12,0,0"
+                                        Visibility="{Binding IsRejecting, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel>
+                                        <TextBlock Text="سبب الرفض (إلزامي — بيوصل لصاحب الطلب)" Style="{StaticResource Caption}"
+                                                   Foreground="{DynamicResource DangerBrush}" Margin="0,0,0,6" />
+                                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                                                 Text="{Binding RejectReason, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="سبب الرفض" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                            <Button Content="تأكيد الرفض" Style="{StaticResource DangerButton}" Margin="0,0,8,0"
+                                                    Command="{Binding DataContext.RejectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}" AutomationProperties.Name="تأكيد الرفض" />
+                                            <Button Content="إلغاء" Style="{StaticResource GhostButton}"
+                                                    Command="{Binding DataContext.CancelRejectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}" AutomationProperties.Name="إلغاء الرفض" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding StatusKind}" Value="approved">
+                                <Setter TargetName="StatusPill" Property="Background" Value="{DynamicResource PrimarySoftBrush}" />
+                                <Setter TargetName="StatusText" Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding StatusKind}" Value="rejected">
+                                <Setter TargetName="StatusPill" Property="Background" Value="{DynamicResource DangerSoftBrush}" />
+                                <Setter TargetName="StatusText" Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- ٣) النسخ الاحتياطي والاستعادة -->
+            <Border Style="{StaticResource Card}" Padding="18,14">
+                <StackPanel>
+                    <TextBlock Text="النسخ الاحتياطي والاستعادة" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="الاستعادة بتحتفظ بنسخة أمان قبل ما تستبدل قاعدة البيانات"
+                               Style="{StaticResource Caption}" Margin="0,3,0,10" />
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,8">
+                        <Run Text="صلاحية الاستعادة: " /><Run Text="{Binding CanRestoreLabel, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                             Text="{Binding BackupFile, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10"
+                             AutomationProperties.Name="مسار النسخة الاحتياطية" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="اختار نسخة" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
+                                Command="{Binding PickBackupCommand}" AutomationProperties.Name="اختيار نسخة احتياطية" />
+                        <Button Content="استعادة (بنسخة أمان)" Style="{StaticResource DangerButton}"
+                                Command="{Binding RestoreCommand}" AutomationProperties.Name="استعادة النسخة" />
                     </StackPanel>
-                </Border>
-            </StackPanel>
-        </ScrollViewer>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
         <Border Background="{DynamicResource BackgroundBrush}"
-                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}" >
+                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
             <controls:Skeleton Rows="6" RowHeight="34" />
         </Border>
     </Grid>
