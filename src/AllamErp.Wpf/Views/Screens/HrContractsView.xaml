@@ -48,7 +48,7 @@
                                 <DataGridTextColumn Header="البداية" Binding="{Binding Start}" Width="100" />
                                 <DataGridTextColumn Header="النهاية" Binding="{Binding End}" Width="100" />
                                 <DataGridTextColumn Header="باقي أيام" Binding="{Binding Days}" Width="90" />
-                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="90" />
+                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="90" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </TabItem>
@@ -60,7 +60,7 @@
                                 <DataGridTextColumn Header="النوع" Binding="{Binding Type}" Width="110" />
                                 <DataGridTextColumn Header="البداية" Binding="{Binding Start}" Width="110" />
                                 <DataGridTextColumn Header="النهاية" Binding="{Binding End}" Width="110" />
-                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="100" />
+                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </TabItem>
