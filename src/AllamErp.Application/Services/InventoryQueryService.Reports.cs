@@ -63,10 +63,13 @@ public sealed partial class InventoryQueryService
         var running = 0m;
         foreach (var movement in movements)
         {
-            running += movement.Qty;
+            // استهلاك العهدة مش بيصرف من المخزن تاني — الخامة خرجت وقت إنشاء العهدة،
+            // فالسطر بيتعرض بقيمته من غير ما ينزل بالرصيد الجاري (كان الرصيد يقل مرتين).
+            var affectsStock = movement.MovementType != "custody_consume";
+            if (affectsStock) running += movement.Qty;
             rows.Add(new ItemCardMovement(movement.CreatedAt, Label(movement.MovementType),
                 movement.Qty > 0m ? movement.Qty : 0m,
-                movement.Qty < 0m ? -movement.Qty : 0m,
+                movement.Qty < 0m && affectsStock ? -movement.Qty : 0m,
                 RoundingPolicy.Quantity(running), movement.UnitCost,
                 string.IsNullOrWhiteSpace(movement.ReferenceType) ? "—" : movement.ReferenceType!));
         }

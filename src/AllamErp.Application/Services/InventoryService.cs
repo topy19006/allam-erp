@@ -524,10 +524,26 @@ public sealed partial class InventoryService
     /// <summary>Approves a stock count: variance becomes a movement and a non-cash P&amp;L line.</summary>
     public async Task<Result> ApproveCountAsync(int stockCountId, CancellationToken cancellationToken = default)
     {
+        // اعتماد الجرد بيكتب أرصدة المخزن وحركات وقيد — لازم صلاحية تعديل مخزون،
+        // زي ما التحويل والصرف بيطلبوها. قبل كده أي مستخدم شايف كان يقدر يعتمد.
+        if (!_currentUser.HasPermission(Modules.Stock, PermissionAction.Edit))
+            return Result.Failure(new Error("count.permission", "لا تملك صلاحية اعتماد الجرد"));
+
         var count = await _db.StockCounts.Include(c => c.Lines)
             .FirstOrDefaultAsync(c => c.Id == stockCountId, cancellationToken);
         if (count is null) return Result.Failure(new Error("count.missing", "الجرد غير موجود"));
         if (count.Status == "approved") return Result.Failure(new Error("count.approved", "الجرد معتمد بالفعل"));
+        if (!string.Equals(count.Status, "draft", StringComparison.OrdinalIgnoreCase))
+            return Result.Failure(new Error("count.status",
+                $"حالة الجرد «{count.Status}» مش مسودة — مايتعمدش"));
+        if (count.Lines.Count == 0)
+            return Result.Failure(new Error("count.lines", "الجرد مفيهوش سطور — اعمل جرد فيه أصناف الأول"));
+
+        // سطر مكرر لنفس الصنف كان بيتعمد مرتين على نفس رصيد النظام، فالفرق يتخصم مرتين.
+        var duplicateLine = count.Lines.GroupBy(l => l.ItemId).FirstOrDefault(g => g.Count() > 1);
+        if (duplicateLine is not null)
+            return Result.Failure(new Error("count.duplicate",
+                $"الصنف رقم {duplicateLine.Key} متكرر {duplicateLine.Count()} مرات في الجرد — الجرد ده مايتعمدش"));
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 

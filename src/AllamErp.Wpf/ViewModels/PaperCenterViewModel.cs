@@ -31,6 +31,13 @@ public sealed partial class PaperCenterViewModel : ObservableObject
     [ObservableProperty] private DateTime fromDate = new(DateTime.Today.Year, DateTime.Today.Month, 1);
     [ObservableProperty] private DateTime toDate = DateTime.Today;
 
+    /// <summary>بحث في سجلات النوع المختار: الرقم أو اسم الطرف أو قيمة المستند.</summary>
+    [ObservableProperty] private string search = string.Empty;
+
+    public bool IsRecordType => SelectedType?.NeedsRecord == true;
+
+    partial void OnSearchChanged(string value) => _ = LoadRecordsAsync();
+
     public ObservableCollection<PaperTypeRow> Types { get; } = new();
     public ObservableCollection<PaperRecordRow> Records { get; } = new();
 
@@ -76,6 +83,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
     partial void OnSelectedTypeChanged(PaperTypeRow? value)
     {
         OnPropertyChanged(nameof(IsReportType));
+        OnPropertyChanged(nameof(IsRecordType));
         OnPropertyChanged(nameof(SelectedTitle));
         OnPropertyChanged(nameof(SelectedHint));
         SelectedRecord = null;
@@ -99,8 +107,10 @@ public sealed partial class PaperCenterViewModel : ObservableObject
             foreach (var row in rows) Records.Add(row);
             SelectedRecord = Records.FirstOrDefault();
             StatusMessage = Records.Count == 0
-                ? "مفيش سجلات من النوع ده لسه."
-                : $"{Records.Count} سجل جاهز للطباعة";
+                ? (string.IsNullOrWhiteSpace(Search)
+                    ? "مفيش سجلات من النوع ده لسه."
+                    : $"مفيش سجل بالبحث «{Search.Trim()}» — جرّب رقم أو اسم تاني.")
+                : $"{Records.Count} سجل جاهز للطباعة" + (Records.Count >= 500 ? " (بيبان أحدث ٥٠٠ — استخدم البحث للوصول لمستند أقدم)" : string.Empty);
         }
         catch (Exception ex)
         {
@@ -113,24 +123,40 @@ public sealed partial class PaperCenterViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// سجلات النوع المختار. البحث بيتنفّذ في القاعدة على الرقم واسم الطرف،
+    /// فمستند قديم أقدم من آخر صفحة بيتوصل له بالبحث — قبل كده كانت القايمة آخر ٨٠ سجل بس
+    /// ومفيش بحث، يعني إعادة طباعة فاتورة قديمة كانت مستحيلة.
+    /// </summary>
     private async Task<IReadOnlyList<PaperRecordRow>> LoadRowsAsync(PaperKind kind)
     {
+        var term = Search?.Trim();
+        var hasTerm = !string.IsNullOrWhiteSpace(term);
+        const int pageSize = 500;
+
         switch (kind)
         {
             case PaperKind.Invoice:
             {
-                var rows = await (
-                        from invoice in _db.Invoices.AsNoTracking()
-                        join customer in _db.Customers.AsNoTracking() on invoice.CustomerId equals customer.Id into customers
-                        from customer in customers.DefaultIfEmpty()
-                        where !invoice.IsDeleted
-                        orderby invoice.InvoiceDate descending
-                        select new
-                        {
-                            invoice.Id, invoice.InvoiceNumber, invoice.InvoiceDate, invoice.Total,
-                            CustomerName = customer != null ? customer.Name : "—"
-                        })
-                    .Take(80).ToListAsync();
+                var query = from invoice in _db.Invoices.AsNoTracking()
+                            join customer in _db.Customers.AsNoTracking() on invoice.CustomerId equals customer.Id into customers
+                            from customer in customers.DefaultIfEmpty()
+                            where !invoice.IsDeleted
+                            select new
+                            {
+                                invoice.Id, invoice.InvoiceNumber, invoice.InvoiceDate, invoice.Total,
+                                CustomerName = customer != null ? customer.Name : "—"
+                            };
+
+                if (hasTerm)
+                {
+                    query = query.Where(x => x.InvoiceNumber.Contains(term!)
+                                             || x.CustomerName.Contains(term!)
+                                             || x.Total.ToString().Contains(term!));
+                }
+
+                var rows = await query.OrderByDescending(x => x.InvoiceDate).ThenByDescending(x => x.Id)
+                    .Take(pageSize).ToListAsync();
 
                 return rows.Select(r => new PaperRecordRow(r.Id, r.InvoiceNumber, r.CustomerName,
                     r.InvoiceDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
@@ -142,18 +168,25 @@ public sealed partial class PaperCenterViewModel : ObservableObject
             case PaperKind.SewingCard:
             {
                 var sewingOnly = kind == PaperKind.SewingCard;
-                var rows = await (
-                        from order in _db.ProductionOrders.AsNoTracking()
-                        join customer in _db.Customers.AsNoTracking() on order.CustomerId equals customer.Id into customers
-                        from customer in customers.DefaultIfEmpty()
-                        where !order.IsDeleted && (!sewingOnly || (order.Department ?? "").Trim().ToLower() == AllamErp.Domain.Entities.Departments.Sewing)
-                        orderby order.OrderDate descending
-                        select new
-                        {
-                            order.Id, order.OrderNumber, order.OrderDate, order.Qty, order.ProductName,
-                            CustomerName = customer != null ? customer.Name : "—"
-                        })
-                    .Take(80).ToListAsync();
+                var query = from order in _db.ProductionOrders.AsNoTracking()
+                            join customer in _db.Customers.AsNoTracking() on order.CustomerId equals customer.Id into customers
+                            from customer in customers.DefaultIfEmpty()
+                            where !order.IsDeleted && (!sewingOnly || (order.Department ?? "").Trim().ToLower() == AllamErp.Domain.Entities.Departments.Sewing)
+                            select new
+                            {
+                                order.Id, order.OrderNumber, order.OrderDate, order.Qty, order.ProductName,
+                                CustomerName = customer != null ? customer.Name : "—"
+                            };
+
+                if (hasTerm)
+                {
+                    query = query.Where(x => x.OrderNumber.Contains(term!)
+                                             || x.CustomerName.Contains(term!)
+                                             || (x.ProductName != null && x.ProductName.Contains(term!)));
+                }
+
+                var rows = await query.OrderByDescending(x => x.OrderDate).ThenByDescending(x => x.Id)
+                    .Take(pageSize).ToListAsync();
 
                 return rows.Select(r => new PaperRecordRow(r.Id, r.OrderNumber, r.CustomerName,
                     r.OrderDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
@@ -162,18 +195,25 @@ public sealed partial class PaperCenterViewModel : ObservableObject
 
             case PaperKind.SilkCard:
             {
-                var rows = await (
-                        from job in _db.PrintingJobs.AsNoTracking()
-                        join customer in _db.Customers.AsNoTracking() on job.CustomerId equals customer.Id into customers
-                        from customer in customers.DefaultIfEmpty()
-                        where !job.IsDeleted
-                        orderby job.CreatedAt descending
-                        select new
-                        {
-                            job.Id, job.JobNumber, job.QtyRequired, job.DesignName, job.CreatedAt,
-                            CustomerName = customer != null ? customer.Name : "—"
-                        })
-                    .Take(80).ToListAsync();
+                var query = from job in _db.PrintingJobs.AsNoTracking()
+                            join customer in _db.Customers.AsNoTracking() on job.CustomerId equals customer.Id into customers
+                            from customer in customers.DefaultIfEmpty()
+                            where !job.IsDeleted
+                            select new
+                            {
+                                job.Id, job.JobNumber, job.QtyRequired, job.DesignName, job.CreatedAt,
+                                CustomerName = customer != null ? customer.Name : "—"
+                            };
+
+                if (hasTerm)
+                {
+                    query = query.Where(x => x.JobNumber.Contains(term!)
+                                             || x.CustomerName.Contains(term!)
+                                             || (x.DesignName != null && x.DesignName.Contains(term!)));
+                }
+
+                var rows = await query.OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
+                    .Take(pageSize).ToListAsync();
 
                 return rows.Select(r => new PaperRecordRow(r.Id, r.JobNumber, r.CustomerName,
                     DateOnly.FromDateTime(r.CreatedAt.ToLocalTime()).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
@@ -182,17 +222,22 @@ public sealed partial class PaperCenterViewModel : ObservableObject
 
             case PaperKind.WarehouseIssue:
             {
-                var rows = await (
-                        from issue in _db.MaterialIssues.AsNoTracking()
-                        join order in _db.ProductionOrders.AsNoTracking() on issue.ProductionOrderId equals order.Id into orders
-                        from order in orders.DefaultIfEmpty()
-                        orderby issue.IssueDate descending
-                        select new
-                        {
-                            issue.Id, issue.IssueNumber, issue.IssueDate,
-                            OrderNumber = order != null ? order.OrderNumber : "—"
-                        })
-                    .Take(80).ToListAsync();
+                var query = from issue in _db.MaterialIssues.AsNoTracking()
+                            join order in _db.ProductionOrders.AsNoTracking() on issue.ProductionOrderId equals order.Id into orders
+                            from order in orders.DefaultIfEmpty()
+                            select new
+                            {
+                                issue.Id, issue.IssueNumber, issue.IssueDate,
+                                OrderNumber = order != null ? order.OrderNumber : "—"
+                            };
+
+                if (hasTerm)
+                {
+                    query = query.Where(x => x.IssueNumber.Contains(term!) || x.OrderNumber.Contains(term!));
+                }
+
+                var rows = await query.OrderByDescending(x => x.IssueDate).ThenByDescending(x => x.Id)
+                    .Take(pageSize).ToListAsync();
 
                 return rows.Select(r => new PaperRecordRow(r.Id, r.IssueNumber, r.OrderNumber,
                     r.IssueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), "صرف مخزن")).ToList();
@@ -200,9 +245,15 @@ public sealed partial class PaperCenterViewModel : ObservableObject
 
             case PaperKind.Voucher:
             {
-                var rows = await _db.Vouchers.AsNoTracking()
-                    .OrderByDescending(v => v.VoucherDate)
-                    .Take(80)
+                var query = _db.Vouchers.AsNoTracking().AsQueryable();
+                if (hasTerm)
+                {
+                    query = query.Where(v => v.VoucherNumber.Contains(term!)
+                                             || v.Amount.ToString().Contains(term!));
+                }
+
+                var rows = await query.OrderByDescending(v => v.VoucherDate).ThenByDescending(v => v.Id)
+                    .Take(pageSize)
                     .Select(v => new { v.Id, v.VoucherNumber, v.VoucherDate, v.Amount, v.VoucherType })
                     .ToListAsync();
 
@@ -214,20 +265,27 @@ public sealed partial class PaperCenterViewModel : ObservableObject
 
             case PaperKind.Delivery:
             {
-                var rows = await (
-                        from note in _db.DeliveryNotes.AsNoTracking()
-                        join order in _db.ProductionOrders.AsNoTracking() on note.ProductionOrderId equals order.Id into orders
-                        from order in orders.DefaultIfEmpty()
-                        join customer in _db.Customers.AsNoTracking() on order.CustomerId equals customer.Id into customers
-                        from customer in customers.DefaultIfEmpty()
-                        orderby note.DeliveryDate descending
-                        select new
-                        {
-                            note.Id, note.DeliveryNumber, note.DeliveryDate, note.Qty,
-                            OrderNumber = order != null ? order.OrderNumber : "—",
-                            CustomerName = customer != null ? customer.Name : "—"
-                        })
-                    .Take(80).ToListAsync();
+                var query = from note in _db.DeliveryNotes.AsNoTracking()
+                            join order in _db.ProductionOrders.AsNoTracking() on note.ProductionOrderId equals order.Id into orders
+                            from order in orders.DefaultIfEmpty()
+                            join customer in _db.Customers.AsNoTracking() on order.CustomerId equals customer.Id into customers
+                            from customer in customers.DefaultIfEmpty()
+                            select new
+                            {
+                                note.Id, note.DeliveryNumber, note.DeliveryDate, note.Qty,
+                                OrderNumber = order != null ? order.OrderNumber : "—",
+                                CustomerName = customer != null ? customer.Name : "—"
+                            };
+
+                if (hasTerm)
+                {
+                    query = query.Where(x => x.DeliveryNumber.Contains(term!)
+                                             || x.OrderNumber.Contains(term!)
+                                             || x.CustomerName.Contains(term!));
+                }
+
+                var rows = await query.OrderByDescending(x => x.DeliveryDate).ThenByDescending(x => x.Id)
+                    .Take(pageSize).ToListAsync();
 
                 return rows.Select(r => new PaperRecordRow(r.Id, r.DeliveryNumber, r.CustomerName,
                     r.DeliveryDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
@@ -238,7 +296,6 @@ public sealed partial class PaperCenterViewModel : ObservableObject
                 return Array.Empty<PaperRecordRow>();
         }
     }
-
     [RelayCommand]
     private Task RefreshAsync() => LoadRecordsAsync();
 

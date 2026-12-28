@@ -92,6 +92,22 @@ public sealed partial class InventoryService
         if (transfer.Status == "approved")
             return Result.Failure<StockTransfer>(new Error("transfer.approved", "التحويل معتمد بالفعل"));
 
+        // الاعتماد للتحويل اللي لسه مسودة بس. التحويل اللي اتبعت أو اتستلم أو اتقفل رصيده اتحرّك،
+        // واعتماده تاني كان بينقص المخزن المرسل ويزود المستلم مرة إضافية.
+        if (!string.Equals(transfer.Status, "draft", StringComparison.OrdinalIgnoreCase))
+            return Result.Failure<StockTransfer>(new Error("transfer.notDraft",
+                $"التحويل {transfer.TransferNumber} حالته «{StatusLabel(transfer.Status)}» مش مسودة — مايتعتمدش من هنا"));
+        if (transfer.Lines.Count == 0)
+            return Result.Failure<StockTransfer>(new Error("transfer.lines", "التحويل مفيهوش سطور — مفيش حاجة تتحرك"));
+
+        // المخزن المقفول لجرد مايتحركش رصيده في وسط العد — كان الاستلام والصرف بيمنعوا والتحويل بيعدي.
+        if (await IsWarehouseLockedAsync(transfer.FromWarehouseId, cancellationToken))
+            return Result.Failure<StockTransfer>(new Error("transfer.locked",
+                "المخزن المرسل مقفول لجرد جاري — اعتمد الجرد أو اقفله قبل التحويل"));
+        if (await IsWarehouseLockedAsync(transfer.ToWarehouseId, cancellationToken))
+            return Result.Failure<StockTransfer>(new Error("transfer.locked",
+                "المخزن المستلم مقفول لجرد جاري — اعتمد الجرد أو اقفله قبل التحويل"));
+
         var allowNegative = await _settings.GetBoolAsync(SettingKeys.AllowNegativeStock, false, cancellationToken);
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
@@ -121,15 +137,39 @@ public sealed partial class InventoryService
 
         foreach (var line in transfer.Lines)
         {
-            approveBalances.TryGetValue((line.ItemId, transfer.FromWarehouseId), out var fromBalance);
-            var available = fromBalance?.Qty ?? 0m;
-            if (!allowNegative && available < line.Qty)
+            if (line.Qty <= 0m)
             {
-                var name = approveNames.TryGetValue(line.ItemId, out var itemName) ? itemName : line.ItemId.ToString();
                 await transaction.RollbackAsync(cancellationToken);
-                return Result.Failure<StockTransfer>(new Error("transfer.stock",
-                    $"الرصيد غير كافٍ للصنف {name}: المتاح {available} والمطلوب {line.Qty}"));
+                return Result.Failure<StockTransfer>(new Error("transfer.qty",
+                    $"فيه سطر بكمية {line.Qty} — الكمية لازم تكون أكبر من صفر"));
             }
+        }
+
+        // تمريرة تحقق أولاً والتعديل بعدها: قبل كده الرصيد كان بيتخصم سطر سطر،
+        // ولما سطر يفشل كان التعديل بيفضل في الـChangeTracker وأي حفظ بعدها يصرف رصيد بلا سند.
+        if (!allowNegative)
+        {
+            var requested = new Dictionary<int, decimal>();
+            foreach (var line in transfer.Lines)
+            {
+                approveBalances.TryGetValue((line.ItemId, transfer.FromWarehouseId), out var lineBalance);
+                var alreadyRequested = requested.TryGetValue(line.ItemId, out var soFar) ? soFar : 0m;
+                var available = RoundingPolicy.Quantity((lineBalance?.Qty ?? 0m) - alreadyRequested);
+                if (available < line.Qty)
+                {
+                    var name = approveNames.TryGetValue(line.ItemId, out var itemName) ? itemName : line.ItemId.ToString();
+                    await transaction.RollbackAsync(cancellationToken);
+                    return Result.Failure<StockTransfer>(new Error("transfer.stock",
+                        $"الرصيد غير كافٍ للصنف {name}: المتاح {available} والمطلوب {line.Qty}"));
+                }
+
+                requested[line.ItemId] = alreadyRequested + line.Qty;
+            }
+        }
+
+        foreach (var line in transfer.Lines)
+        {
+            approveBalances.TryGetValue((line.ItemId, transfer.FromWarehouseId), out var fromBalance);
 
             if (fromBalance is not null)
             {
@@ -230,6 +270,17 @@ public sealed partial class InventoryService
             return Result.Failure<StockCount>(new Error("count.permission", "لا تملك صلاحية عمل جرد"));
         if (lines.Count == 0)
             return Result.Failure<StockCount>(new Error("count.lines", "الجرد بلا سطور"));
+
+        // الصنف الواحد مرة واحدة في الجرد: السطر المكرر كان بيتعمد مرتين على نفس رصيد النظام،
+        // فالفرق يتخصم مرتين والرصيد يطلع غلط من غير ما حد ياخد باله.
+        var repeated = lines.GroupBy(l => l.ItemId).FirstOrDefault(g => g.Count() > 1);
+        if (repeated is not null)
+        {
+            var repeatedName = await _db.Items.Where(i => i.Id == repeated.Key)
+                .Select(i => i.Name).FirstOrDefaultAsync(cancellationToken) ?? repeated.Key.ToString();
+            return Result.Failure<StockCount>(new Error("count.duplicate",
+                $"الصنف «{repeatedName}» متكرر {repeated.Count()} مرات في نفس الجرد — سيب سطر واحد بالكمية المعدودة"));
+        }
 
         var warehouse = await _db.Warehouses.FirstOrDefaultAsync(w => w.Id == warehouseId, cancellationToken);
         if (warehouse is null)

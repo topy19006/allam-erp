@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 namespace AllamErp.Application.Services;
 
 /// <summary>سطر شيت جرد: في الجرد الأعمى رصيد النظام بيكون مخفي (null).</summary>
-public sealed record CountSheetRow(int ItemId, string Sku, string Name, decimal? SystemQty, decimal OnHandQty);
+public sealed record CountSheetRow(int ItemId, string Sku, string Name, string Unit, decimal? SystemQty,
+    decimal OnHandQty, decimal AvgCost);
 
 /// <summary>جدول جرد دوري: المخزن والتكرار والاستحقاق القادم.</summary>
 public sealed record CountScheduleRow(int Id, int WarehouseId, string WarehouseName, string Frequency,
@@ -32,7 +33,7 @@ public sealed partial class InventoryService
         var items = await _db.Items.AsNoTracking()
             .Where(i => !i.IsDeleted && i.IsActive)
             .OrderBy(i => i.Sku)
-            .Select(i => new { i.Id, i.Sku, i.Name })
+            .Select(i => new { i.Id, i.Sku, i.Name, i.BaseUnit, i.AvgCost })
             .ToListAsync(cancellationToken);
 
         var balances = await _db.StockBalances.AsNoTracking()
@@ -40,11 +41,17 @@ public sealed partial class InventoryService
             .Select(b => new { b.ItemId, b.Qty })
             .ToListAsync(cancellationToken);
 
+        // الورقة بتشمل كل الأصناف النشطة، والصنف اللي ملهوش صف رصيد في المخزن ده بيظهر برصيد صفر.
+        // قبل كده الورقة كانت بتتبني من الأرصدة بس، فمخزن جديد (أو صنف لسه مااتسجلش فيه) كان
+        // بيطلع ورقة فاضية ومفيش طريقة تعدّ اللي موجود فعلًا.
+        var onHandByItem = balances.GroupBy(b => b.ItemId)
+            .ToDictionary(g => g.Key, g => g.Sum(b => b.Qty));
+
         return items.Select(item =>
         {
-            var onHand = balances.FirstOrDefault(b => b.ItemId == item.Id)?.Qty ?? 0m;
-            return new CountSheetRow(item.Id, item.Sku, item.Name, blind ? null : RoundingPolicy.Quantity(onHand),
-                RoundingPolicy.Quantity(onHand));
+            var onHand = onHandByItem.TryGetValue(item.Id, out var qty) ? qty : 0m;
+            return new CountSheetRow(item.Id, item.Sku, item.Name, item.BaseUnit ?? "قطعة",
+                blind ? null : RoundingPolicy.Quantity(onHand), RoundingPolicy.Quantity(onHand), item.AvgCost);
         }).ToList();
     }
 
