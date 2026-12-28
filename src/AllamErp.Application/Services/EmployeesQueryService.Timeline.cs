@@ -63,12 +63,12 @@ public sealed partial class EmployeesQueryService
         var leaves = await _db.LeaveRequests.AsNoTracking()
             .Where(l => l.EmployeeId == employeeId && l.Status == "approved").ToListAsync(cancellationToken);
         events.AddRange(leaves.Select(l => new EmployeeTimelineEvent(l.FromDate, "leave", "إجازة",
-            $"{l.LeaveType} — {l.Days} يوم حتى {l.ToDate:yyyy-MM-dd}", null)));
+            $"{l.LeaveType} — {l.Days} يوم حتى {l.ToDate:dd/MM/yyyy}", null)));
 
         var contracts = await _db.EmployeeContracts.AsNoTracking().Where(c => c.EmployeeId == employeeId)
             .ToListAsync(cancellationToken);
         events.AddRange(contracts.Select(c => new EmployeeTimelineEvent(c.StartDate, "contract", "عقد",
-            $"{c.ContractType} حتى {c.EndDate:yyyy-MM-dd}", c.FilePath)));
+            $"{c.ContractType} حتى {c.EndDate:dd/MM/yyyy}", c.FilePath)));
 
         var evaluations = await _db.EmployeeEvaluations.AsNoTracking().Where(e => e.EmployeeId == employeeId)
             .ToListAsync(cancellationToken);
