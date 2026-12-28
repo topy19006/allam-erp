@@ -190,7 +190,7 @@ public sealed partial class PurchasesViewModel : ObservableObject
     }
 
     private static DateOnly? ParseDate(string value) =>
-        DateOnly.TryParse(value, CultureInfo.InvariantCulture, out var parsed) ? parsed : null;
+        AppDate.TryParse(value, out DateOnly parsed) ? parsed : null;
 
     [RelayCommand]
     private async Task NextPageAsync()
@@ -324,7 +324,7 @@ public sealed partial class PurchasesViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Message = "تعذّرت الطباعة: " + ex.Message;
+            Message = "تعذّرت الطباعة: " + AllamErp.Application.Services.FriendlyErrors.Message(ex);
         }
 
         HasMessage = true;

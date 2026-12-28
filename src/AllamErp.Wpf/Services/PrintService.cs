@@ -70,7 +70,7 @@ public sealed class PrintService
         }
         catch (Exception ex)
         {
-            return Result.Failure<string>(new Error("print.failed", $"تعذر تجهيز الطباعة: {ex.Message}"));
+            return Result.Failure<string>(new Error("print.failed", $"تعذر تجهيز الطباعة: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}"));
         }
     }
 
@@ -85,7 +85,7 @@ public sealed class PrintService
         }
         catch (Exception ex)
         {
-            return Result.Failure<string>(new Error("print.failed", $"تعذر تجهيز الملصق: {ex.Message}"));
+            return Result.Failure<string>(new Error("print.failed", $"تعذر تجهيز الملصق: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}"));
         }
     }
 
@@ -112,7 +112,7 @@ public sealed class PrintService
         }
         catch (Exception ex)
         {
-            return ex.Message;
+            return AllamErp.Application.Services.FriendlyErrors.Message(ex);
         }
     }
 }

@@ -120,7 +120,11 @@
                         <TextBlock Text="جدول الخلطة (شبلونة ولون)" Style="{StaticResource SectionTitle}"
                                    VerticalAlignment="Center" />
                     </DockPanel>
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Mix}" RowStyle="{StaticResource MotionRow}"
+                                        <controls:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="18"
+                                         Title="مفيش ألوان في الخلطة"
+                                         Hint="اضغط «+ لون» وتكتب اللون ونوع الحبر ورقم الشبلونة وترتيب الطباعة."
+                                         Visibility="{Binding Mix, Converter={StaticResource EmptyCollection}}" />
+<DataGrid Grid.Row="1" ItemsSource="{Binding Mix}" RowStyle="{StaticResource MotionRow}"
                               AutoGenerateColumns="False" CanUserAddRows="False">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="ترتيب" Binding="{Binding PrintOrder}" Width="60" />
@@ -165,7 +169,11 @@
                         <TextBlock Text="جدول السقوط للمقاسات (سم)" Style="{StaticResource SectionTitle}"
                                    VerticalAlignment="Center" />
                     </DockPanel>
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Sizes}" RowStyle="{StaticResource MotionRow}"
+                                        <controls:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="18"
+                                         Title="مفيش مقاسات في جدول السقوط"
+                                         Hint="اضغط «+ مقاس» وتكتب الكمية وسقوط الرقبة والكم والعرض بالسنتيمتر."
+                                         Visibility="{Binding Sizes, Converter={StaticResource EmptyCollection}}" />
+<DataGrid Grid.Row="1" ItemsSource="{Binding Sizes}" RowStyle="{StaticResource MotionRow}"
                               AutoGenerateColumns="False" CanUserAddRows="False">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="المقاس" Binding="{Binding SizeName}" Width="*" />
@@ -200,7 +208,11 @@
                         <TextBlock Text="مصفوفة ألوان القماش — كل لون قماش والألوان المطبوعة عليه" 
                                    Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
                     </DockPanel>
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Fabrics}" RowStyle="{StaticResource MotionRow}"
+                                        <controls:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="18"
+                                         Title="مفيش ألوان قماش لسه"
+                                         Hint="اضغط «+ لون قماش» وتكتب لون القماش والألوان المطبوعة عليه."
+                                         Visibility="{Binding Fabrics, Converter={StaticResource EmptyCollection}}" />
+<DataGrid Grid.Row="1" ItemsSource="{Binding Fabrics}" RowStyle="{StaticResource MotionRow}"
                               AutoGenerateColumns="False" CanUserAddRows="False">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="ترتيب" Binding="{Binding PrintOrder}" Width="60" />

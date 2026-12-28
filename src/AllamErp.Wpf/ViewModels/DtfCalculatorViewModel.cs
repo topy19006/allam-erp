@@ -41,10 +41,10 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
     [ObservableProperty] private DtfOption? selectedQuality;
     [ObservableProperty] private DtfOption? selectedFilm;
 
-    [ObservableProperty] private string designWidth = "10";
-    [ObservableProperty] private string designHeight = "10";
-    [ObservableProperty] private string quantity = "100";
-    [ObservableProperty] private string whiteCoverage = "80";
+    [ObservableProperty] private string designWidth = string.Empty;
+    [ObservableProperty] private string designHeight = string.Empty;
+    [ObservableProperty] private string quantity = string.Empty;
+    [ObservableProperty] private string whiteCoverage = string.Empty;
     [ObservableProperty] private string wastePercent = "0";
     [ObservableProperty] private bool whiteInkMode = true;
     [ObservableProperty] private bool machineOwned = true;
@@ -85,17 +85,37 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
         }
         catch (Exception ex)
         {
-            Message = ex.Message;
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
             MessageTone = "danger";
         }
     }
 
     public Task ReloadAsync() => LoadAsync();
 
-    /// <summary>إعادة حساب واحدة في المرة: أي تغيير بيلغي الحساب القديم ويبدأ واحد جديد.</summary>
+    /// <summary>
+    /// إعادة حساب واحدة في المرة: أي تغيير بيلغي الحساب القديم ويبدأ واحد جديد.
+    /// القفل ضروري لأن كل تغيير في خانة بينادي الحساب، والحساب بيمر على الـDbContext —
+    /// من غير القفل بيطلع للمستخدم بانر إنجليزي: A second operation was started on this context instance.
+    /// </summary>
     private async Task RecalculateAsync()
     {
         var token = ++_recalcToken;
+        await _recalcGate.WaitAsync();
+        try
+        {
+            if (token != _recalcToken) return;
+            await RecalculateCoreAsync(token);
+        }
+        finally
+        {
+            _recalcGate.Release();
+        }
+    }
+
+    private readonly SemaphoreSlim _recalcGate = new(1, 1);
+
+    private async Task RecalculateCoreAsync(int token)
+    {
         var result = await _calculator.CalculateAsync(BuildInput());
         if (token != _recalcToken) return;
 
@@ -109,6 +129,17 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
         }
 
         var value = result.Value;
+
+        // حماية: تكلفة صفر بتطلع سلّم فاضي، وApplyChosenMargin بيفترض صف واحد على الأقل.
+        if (value.Ladder.Count == 0)
+        {
+            HasResult = false;
+            Ladder.Clear();
+            Message = "اكتب التصميم والكمية والتكلفة الأول عشان الحاسبة تطلع سلّم ربحية.";
+            MessageTone = "warning";
+            return;
+        }
+
         HasResult = true;
         Metres = value.Metres.ToString("0.###", CultureInfo.InvariantCulture);
         CostPerMetre = MoneyFormat.Amount(value.CostPerMetre);

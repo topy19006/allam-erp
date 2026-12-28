@@ -321,7 +321,7 @@ public sealed partial class AccountingStatementsViewModel : ReportPageViewModel
         }
         catch (Exception ex)
         {
-            SetStatus($"التقرير ماقدرش يتحمّل: {ex.Message}");
+            SetStatus($"التقرير ماقدرش يتحمّل: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}");
         }
         finally
         {

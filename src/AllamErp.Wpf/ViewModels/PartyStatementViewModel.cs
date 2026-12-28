@@ -163,7 +163,7 @@ public sealed partial class PartyStatementViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Message = $"تعذر تجهيز الطباعة: {ex.Message}";
+            Message = $"تعذر تجهيز الطباعة: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
         }
     }
 

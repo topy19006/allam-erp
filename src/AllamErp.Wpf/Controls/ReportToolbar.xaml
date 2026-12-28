@@ -65,9 +65,9 @@
                              IsChecked="{Binding IsCustomPreset, Mode=OneWay}"
                              Command="{Binding SelectPeriodCommand}" CommandParameter="custom"
                              AutomationProperties.Name="فترة: مخصص" />
-                <DatePicker SelectedDate="{Binding FromDate}" Width="118" FlowDirection="LeftToRight"
+                <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding FromDate}" Width="130"
                             Margin="10,0,4,0" AutomationProperties.Name="من تاريخ" />
-                <DatePicker SelectedDate="{Binding ToDate}" Width="118" FlowDirection="LeftToRight"
+                <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding ToDate}" Width="130"
                             AutomationProperties.Name="إلى تاريخ" />
             </StackPanel>
 

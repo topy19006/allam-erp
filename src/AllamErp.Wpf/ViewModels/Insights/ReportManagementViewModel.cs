@@ -76,7 +76,7 @@ public sealed partial class ReportManagementViewModel : InsightTableViewModel
         }
         catch (Exception ex)
         {
-            SetStatus($"توليد التقرير فشل: {ex.Message}");
+            SetStatus($"توليد التقرير فشل: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}");
         }
     }
 }

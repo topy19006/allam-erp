@@ -62,7 +62,7 @@ public sealed class DocumentShareService
         }
         catch (Exception ex)
         {
-            return $"الملف اتحفظ: {filePath} — واتساب مش مفتوح ({ex.Message})";
+            return $"الملف اتحفظ: {filePath} — واتساب مش مفتوح ({AllamErp.Application.Services.FriendlyErrors.Message(ex)})";
         }
     }
 
@@ -76,7 +76,7 @@ public sealed class DocumentShareService
         }
         catch (Exception ex)
         {
-            return ex.Message;
+            return AllamErp.Application.Services.FriendlyErrors.Message(ex);
         }
     }
 }

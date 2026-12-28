@@ -14,7 +14,8 @@ public sealed record SalesLineRequest(int LineNo, int? ItemId, string? Descripti
 public sealed record InvoiceListRow(int Id, string Number, DateOnly Date, string CustomerName, decimal Total,
     decimal Paid, string Status, int ItemsCount = 0, decimal Remaining = 0m, DateOnly? DueDate = null);
 
-public sealed record InvoiceLineRow(int LineNo, string Description, decimal Qty, decimal UnitPrice, decimal Total);
+public sealed record InvoiceLineRow(int LineNo, string Description, decimal Qty, decimal UnitPrice, decimal Total,
+    decimal VatRatePct = 0m);
 
 public sealed record InvoiceDetail(int Id, string Number, string Customer, string CustomerCode, string? Phone,
     string? Address, DateOnly Date, DateOnly? DueDate, string Status, decimal Subtotal, decimal Discount,
@@ -756,7 +757,7 @@ public sealed partial class SalesService
 
         var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == invoice.CustomerId, cancellationToken);
         var lines = await _db.InvoiceLines.Where(l => l.InvoiceId == invoiceId).OrderBy(l => l.LineNo)
-            .Select(l => new InvoiceLineRow(l.LineNo, l.Description ?? "—", l.Qty, l.UnitPrice, l.Total))
+            .Select(l => new InvoiceLineRow(l.LineNo, l.Description ?? "—", l.Qty, l.UnitPrice, l.Total, l.VatRatePct))
             .ToListAsync(cancellationToken);
 
         var net = RoundingPolicy.Money(invoice.Subtotal - invoice.DiscountAmount);

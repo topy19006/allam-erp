@@ -25,17 +25,17 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
     private readonly SalesService? _sales;
     private readonly IAppDbContext? _db;
 
-    [ObservableProperty] private string quantity = "500";
-    [ObservableProperty] private string colorsCount = "2";
-    [ObservableProperty] private string screensCount = "2";
-    [ObservableProperty] private string inkCostPerKg = "350";
-    [ObservableProperty] private string inkGramsPerPrint = "8";
-    [ObservableProperty] private string filmCostPerColor = "50";
-    [ObservableProperty] private string emulsionCostPerScreen = "70";
-    [ObservableProperty] private string laborCostPerPiece = "3.5";
-    [ObservableProperty] private string electricityCostPerPiece = "0.5";
-    [ObservableProperty] private string cleaningSolventsCostTotal = "150";
-    [ObservableProperty] private string sellingPricePerPiece = "22";
+    [ObservableProperty] private string quantity = string.Empty;
+    [ObservableProperty] private string colorsCount = string.Empty;
+    [ObservableProperty] private string screensCount = string.Empty;
+    [ObservableProperty] private string inkCostPerKg = string.Empty;
+    [ObservableProperty] private string inkGramsPerPrint = string.Empty;
+    [ObservableProperty] private string filmCostPerColor = string.Empty;
+    [ObservableProperty] private string emulsionCostPerScreen = string.Empty;
+    [ObservableProperty] private string laborCostPerPiece = string.Empty;
+    [ObservableProperty] private string electricityCostPerPiece = string.Empty;
+    [ObservableProperty] private string cleaningSolventsCostTotal = string.Empty;
+    [ObservableProperty] private string sellingPricePerPiece = string.Empty;
 
     [ObservableProperty] private string inkCost = "0.00";
     [ObservableProperty] private string prepCost = "0.00";
@@ -100,7 +100,7 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
     [RelayCommand]
     private void Recalculate()
     {
-        var result = SilkScreenCosting.Calculate(new SilkScreenCostingParams(
+        var inputs = new SilkScreenCostingParams(
             Quantity: ParseInt(Quantity),
             ColorsCount: ParseInt(ColorsCount),
             ScreensCount: ParseInt(ScreensCount),
@@ -111,7 +111,22 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
             LaborCostPerPiece: Parse(LaborCostPerPiece),
             ElectricityCostPerPiece: Parse(ElectricityCostPerPiece),
             CleaningSolventsCostTotal: Parse(CleaningSolventsCostTotal),
-            SellingPricePerPiece: Parse(SellingPricePerPiece)));
+            SellingPricePerPiece: Parse(SellingPricePerPiece));
+
+        // مفيش أرقام مخترعة: بنقول للمستخدم يكتب الناقص بدل ما نطلع تكلفة وهمية.
+        var missing = SilkScreenCosting.MissingInputs(inputs);
+        if (missing.Count > 0)
+        {
+            InkCost = PrepCost = LaborCost = OverheadCost = UnitCost = JobCost = "0.00";
+            Revenue = Profit = ProfitPerPiece = Margin = BreakEven = "0.00";
+            Price20 = Price30 = Price40 = Price50 = "0.00";
+            Verdict = "—";
+            VerdictTone = "neutral";
+            Summary = "اكتب: " + string.Join(" · ", missing);
+            return;
+        }
+
+        var result = SilkScreenCosting.Calculate(inputs);
 
         InkCost = N(result.InkCostPerPiece);
         PrepCost = N(result.ScreensPrepCostPerPiece);

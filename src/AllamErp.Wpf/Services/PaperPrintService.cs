@@ -49,7 +49,7 @@ public sealed class PaperPrintService
         }
         catch (Exception ex)
         {
-            return Result.Failure<string>(new Error("paper.failed", $"تعذر تجهيز الورق: {ex.Message}"));
+            return Result.Failure<string>(new Error("paper.failed", $"تعذر تجهيز الورق: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}"));
         }
     }
 

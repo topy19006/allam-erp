@@ -1,6 +1,7 @@
 <UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls" x:Class="AllamErp.Wpf.Views.Screens.SublimationView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
@@ -425,6 +426,10 @@
                             <DataGridTextColumn Header="الربح" Binding="{Binding Profit, StringFormat={}{0:N2}}" Width="0.9*" />
                         </DataGrid.Columns>
                     </DataGrid>
+                        <controls:EmptyState Margin="14,10,14,16" VerticalAlignment="Center"
+                                             Title="مفيش أوامر سبليميشن خلصت في الفترة دي"
+                                             Hint="غيّر الفترة من فوق، أو اضغط «كل الفترات»."
+                                             Visibility="{Binding Recent, Converter={StaticResource EmptyCollection}}" />
                 </DockPanel>
             </Border>
         </Grid>

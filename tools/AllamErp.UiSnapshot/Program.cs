@@ -1890,6 +1890,11 @@ public static class Program
 
         foreach (var spec in invoiceSpecs)
         {
+            // الكمية × سعر الوحدة لازم تساوي إجمالي السطر بالظبط. قبل كده كانت الكمية
+            // بتتقص (48735 / 120 = 406) والإجمالي بيفضل 48735، فالسطر كان بيقرا
+            // 406 × 120 = 48720 على الشاشة — فرق 15 جنيه في بيانات العرض.
+            var lineQty = Math.Max(1, (int)(spec.Total / 120m));
+            var lineTotal = lineQty * 120m;
             var invoice = new Invoice
             {
                 InvoiceNumber = spec.Number,
@@ -1897,9 +1902,9 @@ public static class Program
                 InvoiceDate = today.AddDays(-spec.DayOffset),
                 DueDate = today.AddDays(15 - spec.DayOffset),
                 Status = spec.Status,
-                Subtotal = spec.Total,
-                Total = spec.Total,
-                PaidAmount = spec.Paid
+                Subtotal = lineTotal,
+                Total = lineTotal,
+                PaidAmount = spec.Status == "paid" ? lineTotal : Math.Min(spec.Paid, lineTotal)
             };
             db.Invoices.Add(invoice);
             await db.SaveChangesAsync();
@@ -1909,10 +1914,10 @@ public static class Program
                 InvoiceId = invoice.Id,
                 LineNo = 1,
                 Description = "تيشيرت قطن — أبيض",
-                Qty = Math.Max(1, (int)(spec.Total / 120m)),
+                Qty = lineQty,
                 UnitPrice = 120m,
-                Net = spec.Total,
-                Total = spec.Total
+                Net = lineTotal,
+                Total = lineTotal
             });
         }
 

@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:app="clr-namespace:AllamErp.Wpf.Controls"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}"
              Background="{DynamicResource BackgroundBrush}">
@@ -66,7 +67,13 @@
             </DockPanel>
         </Border>
 
-        <app:PaperPreview Grid.Row="1" Paper="A4Portrait" Caption="معاينة كارت التشغيل قبل الطباعة">
+        <controls:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="24"
+                             Title="مفيش أمر طباعة يتطبع"
+                             Hint="اعمل أمر من «أوامر السلك سكرين» الأول، وبعدها الكارت بيتطبع بالألوان والمقاسات وسقوط الطبعة."
+                             Visibility="{Binding HasJob, Converter={StaticResource InverseBoolToVisibility}}" />
+
+        <app:PaperPreview Grid.Row="1" Paper="A4Portrait" Caption="معاينة كارت التشغيل قبل الطباعة"
+                          Visibility="{Binding HasJob, Converter={StaticResource BoolToVis}}">
             <app:PaperPreview.PaperContent>
         <Border Width="790" Background="Transparent">
             <Grid Margin="30,24,30,24">
@@ -89,10 +96,11 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="{Binding FactoryName}" FontSize="19" FontWeight="Bold" Foreground="#1F1B16" />
                         <TextBlock Text="{Binding FactoryLine}" FontSize="9.5" Foreground="#6B6259" Margin="0,3,0,0" />
-                        <Border Background="#0B4A38" CornerRadius="4" Padding="7,2" HorizontalAlignment="Right"
-                                Margin="0,8,0,0">
+                        <!-- أسود على أبيض بس: مفيش تعبئة لون ولا مساحة غامقة على الورق المطبوع -->
+                        <Border Background="Transparent" BorderBrush="#000000" BorderThickness="1" CornerRadius="0"
+                                Padding="7,2" HorizontalAlignment="Right" Margin="0,8,0,0">
                             <TextBlock Text="كارت تشغيل ورشة — Workshop Traveler" FontSize="8.5"
-                                       Foreground="#F3EFE6" FontWeight="Bold" />
+                                       Foreground="#000000" FontWeight="Bold" />
                         </Border>
                     </StackPanel>
                     <StackPanel Grid.Column="1" HorizontalAlignment="Left">

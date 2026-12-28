@@ -29,13 +29,13 @@
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding FirstLabel}" Style="{StaticResource Body}" FontWeight="SemiBold"
                                VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <DatePicker SelectedDate="{Binding FirstFromDate}" Width="120" FlowDirection="LeftToRight" Margin="0,0,6,0" />
-                    <DatePicker SelectedDate="{Binding FirstToDate}" Width="120" FlowDirection="LeftToRight" Margin="0,0,18,0" />
+                    <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding FirstFromDate}" Width="130" Margin="0,0,6,0" />
+                    <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding FirstToDate}" Width="130" Margin="0,0,18,0" />
 
                     <TextBlock Text="{Binding SecondLabel}" Style="{StaticResource Body}" FontWeight="SemiBold"
                                VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <DatePicker SelectedDate="{Binding SecondFromDate}" Width="120" FlowDirection="LeftToRight" Margin="0,0,6,0" />
-                    <DatePicker SelectedDate="{Binding SecondToDate}" Width="120" FlowDirection="LeftToRight" Margin="0,0,18,0" />
+                    <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding SecondFromDate}" Width="130" Margin="0,0,6,0" />
+                    <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding SecondToDate}" Width="130" Margin="0,0,18,0" />
 
                     <TextBlock Text="المستوى" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,6,0" />
                     <ComboBox ItemsSource="{Binding Levels}" SelectedItem="{Binding Level}" Width="130"

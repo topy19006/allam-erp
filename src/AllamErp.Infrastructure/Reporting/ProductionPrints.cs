@@ -1,3 +1,4 @@
+using System.Globalization;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -39,6 +40,15 @@ public static class ProductionPrints
         QuestPDF.Settings.UseEnvironmentFonts = true;
     }
 
+    /// <summary>عزل LTR لقيمة لاتينية جوه سطر عربي — الأرقام والتواريخ وأرقام المستندات.</summary>
+    private static string Iso(string value) => "\u2066" + value + "\u2069";
+
+    /// <summary>
+    /// «لابل: قيمة» كوحدة واحدة معزولة RTL (RLI…PDI): العزل حول الوحدة كلها بيمنع الـbidi
+    /// من إنه يقدّم القيمة على اللابل أو يقلب النقطتين — وده اللي كان بيطلع «28/12/2026 :التاريخ».
+    /// </summary>
+    private static string Segment(string label, string value) => "\u2067" + label + ": " + value + "\u2069";
+
     public static IDocument DeliveryNote(DeliveryNotePrintModel model) => Document.Create(container =>
     {
         container.Page(page =>
@@ -46,13 +56,13 @@ public static class ProductionPrints
             page.Size(PageSizes.A5.Landscape());
             page.Margin(18);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
-            page.Content().Column(column =>
+            page.Content().ContentFromRightToLeft().Column(column =>
             {
                 column.Item().Row(row =>
                 {
                     row.RelativeItem().Column(col =>
                     {
-                        col.Item().Text(model.Company.Name).FontSize(16).SemiBold().FontColor(Colors.Green.Darken3);
+                        col.Item().Text(model.Company.Name).FontSize(16).SemiBold().FontColor(Colors.Black);
                         col.Item().Text(model.Company.Address).FontSize(9).FontColor(Colors.Grey.Darken2);
                     });
                     row.ConstantItem(180).Column(col =>
@@ -68,14 +78,16 @@ public static class ProductionPrints
                 {
                     text.Span($"العميل: {model.CustomerName}").DirectionFromRightToLeft();
                 });
+                // القيم اللاتينية (رقم الأمر والتاريخ) معزولة LTR: من غير العزل الـbidi بيقدّم
+                // التاريخ على لابل «التاريخ» والنقطتين بتتقفّل في مكان غلط.
                 column.Item().Text(text =>
                 {
-                    text.Span($"الأمر: {model.OrderNumber} · التاريخ: {model.Date:yyyy-MM-dd}")
+                    text.Span($"{Segment("الأمر", model.OrderNumber)} · {Segment("التاريخ", model.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))}")
                         .DirectionFromRightToLeft();
                 });
                 column.Item().Text(text =>
                 {
-                    text.Span($"كمية الأمر: {model.OrderQty} · المسلَّم حتى الآن: {model.DeliveredQty}")
+                    text.Span($"{Segment("كمية الأمر", model.OrderQty.ToString(CultureInfo.InvariantCulture))} · {Segment("المسلَّم حتى الآن", model.DeliveredQty.ToString(CultureInfo.InvariantCulture))}")
                         .DirectionFromRightToLeft();
                 });
 
@@ -90,11 +102,11 @@ public static class ProductionPrints
 
                     table.Header(header =>
                     {
-                        header.Cell().Background(Colors.Grey.Lighten3).Padding(5).Text(text =>
+                        header.Cell().Padding(5).BorderBottom(1).BorderColor(Colors.Black).Text(text =>
                             text.Span("الصنف").DirectionFromRightToLeft().SemiBold());
-                        header.Cell().Background(Colors.Grey.Lighten3).Padding(5).Text(text =>
+                        header.Cell().Padding(5).BorderBottom(1).BorderColor(Colors.Black).Text(text =>
                             text.Span("الكمية").DirectionFromRightToLeft().SemiBold());
-                        header.Cell().Background(Colors.Grey.Lighten3).Padding(5).Text(text =>
+                        header.Cell().Padding(5).BorderBottom(1).BorderColor(Colors.Black).Text(text =>
                             text.Span("ملاحظة").DirectionFromRightToLeft().SemiBold());
                     });
 
@@ -108,6 +120,12 @@ public static class ProductionPrints
                             text.Span(line.Note ?? "—").DirectionFromRightToLeft());
                     }
                 });
+
+                // إجمالي المسلَّم في الإذن نفسه: المستلم والمخزن بيراجعوا عدد القطع قبل التوقيع،
+                // وإذن تسليم من غير إجمالي بيخلّي المراجعة عين مجرّدة.
+                column.Item().PaddingTop(6).AlignLeft().Text(text =>
+                    text.Span($"{Segment("إجمالي المسلَّم في الإذن", model.Lines.Sum(l => l.Qty).ToString("N0", CultureInfo.InvariantCulture) + " قطعة")}")
+                        .Bold().DirectionFromRightToLeft());
 
                 column.Item().PaddingTop(14).Row(row =>
                 {
@@ -129,13 +147,13 @@ public static class ProductionPrints
             page.Size(PageSizes.A4);
             page.Margin(20);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
-            page.Content().Column(column =>
+            page.Content().ContentFromRightToLeft().Column(column =>
             {
                 column.Item().Text(text =>
                     text.Span($"{model.Company.Name} — لوحة توزيع العمل").FontSize(16).SemiBold()
                         .DirectionFromRightToLeft());
                 column.Item().Text(text =>
-                    text.Span($"الأمر: {model.OrderNumber} · التاريخ: {model.Date:yyyy-MM-dd}").FontSize(9)
+                    text.Span($"الأمر: {model.OrderNumber} · التاريخ: {model.Date:dd/MM/yyyy}").FontSize(9)
                         .DirectionFromRightToLeft().FontColor(Colors.Grey.Darken2));
 
                 column.Item().PaddingTop(10).Table(table =>
@@ -152,7 +170,7 @@ public static class ProductionPrints
                     {
                         foreach (var title in new[] { "المرحلة", "العامل", "الكمية", "المتبقي" })
                         {
-                            header.Cell().Background(Colors.Grey.Lighten3).Padding(6).Text(text =>
+                            header.Cell().Padding(6).Text(text =>
                                 text.Span(title).DirectionFromRightToLeft().SemiBold());
                         }
                     });
@@ -180,13 +198,13 @@ public static class ProductionPrints
             page.Size(PageSizes.A4);
             page.Margin(20);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
-            page.Content().Column(column =>
+            page.Content().ContentFromRightToLeft().Column(column =>
             {
                 column.Item().Row(row =>
                 {
                     row.RelativeItem().Column(col =>
                     {
-                        col.Item().Text(model.Company.Name).FontSize(16).SemiBold().FontColor(Colors.Green.Darken3);
+                        col.Item().Text(model.Company.Name).FontSize(16).SemiBold().FontColor(Colors.Black);
                         col.Item().Text(model.Company.Address).FontSize(9).FontColor(Colors.Grey.Darken2);
                     });
                     row.ConstantItem(220).Column(col =>
@@ -198,7 +216,7 @@ public static class ProductionPrints
 
                 column.Item().PaddingTop(8).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
                 column.Item().PaddingTop(8).Text(text =>
-                    text.Span($"العامل: {model.EmployeeName} · من {model.From:yyyy-MM-dd} إلى {model.To:yyyy-MM-dd}")
+                    text.Span($"العامل: {model.EmployeeName} · من {model.From:dd/MM/yyyy} إلى {model.To:dd/MM/yyyy}")
                         .DirectionFromRightToLeft().SemiBold());
 
                 column.Item().PaddingTop(8).Table(table =>
@@ -217,7 +235,7 @@ public static class ProductionPrints
                     {
                         foreach (var title in new[] { "التاريخ", "الأمر", "المرحلة", "سليم", "السعر", "الأجر" })
                         {
-                            header.Cell().Background(Colors.Grey.Lighten3).Padding(5).Text(text =>
+                            header.Cell().Padding(5).BorderBottom(1).BorderColor(Colors.Black).Text(text =>
                                 text.Span(title).DirectionFromRightToLeft().SemiBold());
                         }
                     });
@@ -269,19 +287,19 @@ public static class SettlementPrints
             page.Size(PageSizes.A4);
             page.Margin(24);
             page.DefaultTextStyle(style => style.FontFamily(ProductionPrints.ArabicFont).FontSize(11));
-            page.Content().Column(column =>
+            page.Content().ContentFromRightToLeft().Column(column =>
             {
                 column.Item().Row(row =>
                 {
                     row.RelativeItem().Column(col =>
                     {
-                        col.Item().Text(model.Company.Name).FontSize(16).SemiBold().FontColor(Colors.Green.Darken3);
+                        col.Item().Text(model.Company.Name).FontSize(16).SemiBold().FontColor(Colors.Black);
                         col.Item().Text(model.Company.Address).FontSize(9).FontColor(Colors.Grey.Darken2);
                     });
                     row.ConstantItem(220).Column(col =>
                     {
                         col.Item().AlignLeft().Text("مخالصة نهاية خدمة").FontSize(14).Bold();
-                        col.Item().AlignLeft().Text($"{model.Date:yyyy-MM-dd}").FontSize(9)
+                        col.Item().AlignLeft().Text($"{model.Date:dd/MM/yyyy}").FontSize(9)
                             .FontColor(Colors.Grey.Darken2);
                     });
                 });
@@ -364,24 +382,23 @@ public static class WorkSheetPrints
             page.Margin(12, Unit.Millimetre);
             page.DefaultTextStyle(style => style.FontFamily(ProductionPrints.ArabicFont).FontSize(11));
 
-            page.Header().Column(header =>
+            page.Header().ContentFromRightToLeft().Column(header =>
             {
                 header.Item().Row(row =>
                 {
-                    // شعار الورشة: مربع بلون العلامة + الاسم — بدل صورة الشعار لو مش مرفوعة.
-                    row.ConstantItem(16).Height(16).Background(Colors.Green.Darken3);
-                    row.ConstantItem(8);
+                    // مفيش مربع لون مكان الشعار: على ليزر أبيض/أسود المربع بيتحول لمساحة سودة بتاكل حبر،
+                    // والاسم العريض بيأدي نفس الغرض.
                     row.RelativeItem().Column(col =>
                     {
-                        col.Item().Text(model.Company.Name).FontSize(16).Bold().FontColor(Colors.Green.Darken3);
+                        col.Item().Text(model.Company.Name).FontSize(16).Bold().FontColor(Colors.Black);
                         col.Item().Text(model.Company.Address).FontSize(9).FontColor(Colors.Grey.Darken2);
                     });
                     row.ConstantItem(180).Column(col =>
                     {
                         col.Item().AlignLeft().Text("ورقة تشغيل").FontSize(15).Bold();
                         col.Item().AlignLeft().Text(model.OrderNumber).FontSize(11).SemiBold()
-                            .FontColor(Colors.Green.Darken3);
-                        col.Item().AlignLeft().Text($"طُبعت {model.PrintedOn:yyyy-MM-dd}").FontSize(9)
+                            .FontColor(Colors.Black);
+                        col.Item().AlignLeft().Text($"طُبعت {model.PrintedOn:dd/MM/yyyy}").FontSize(9)
                             .FontColor(Colors.Grey.Darken2);
                     });
                 });
@@ -389,7 +406,7 @@ public static class WorkSheetPrints
                 header.Item().PaddingTop(8).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
             });
 
-            page.Content().PaddingVertical(10).Column(column =>
+            page.Content().ContentFromRightToLeft().PaddingVertical(10).Column(column =>
             {
                 column.Item().Row(row =>
                 {
@@ -428,7 +445,7 @@ public static class WorkSheetPrints
                         .Text($"اتسلّم: {model.Delivered}").FontSize(12).Bold();
                     row.ConstantItem(6);
                     row.RelativeItem().Border(1).BorderColor(Colors.Grey.Lighten1).Padding(8)
-                        .Text($"المتبقي: {model.Remaining}").FontSize(12).Bold().FontColor(Colors.Green.Darken3);
+                        .Text($"المتبقي: {model.Remaining}").FontSize(12).Bold().FontColor(Colors.Black);
                 });
 
                 column.Item().PaddingTop(14).Table(table =>
@@ -443,13 +460,13 @@ public static class WorkSheetPrints
 
                     table.Header(head =>
                     {
-                        head.Cell().Background(Colors.Grey.Lighten3).Padding(7)
+                        head.Cell().Padding(7).BorderBottom(1).BorderColor(Colors.Black)
                             .Text("المرحلة").FontSize(11).SemiBold();
-                        head.Cell().Background(Colors.Grey.Lighten3).Padding(7)
+                        head.Cell().Padding(7).BorderBottom(1).BorderColor(Colors.Black)
                             .Text("المكتمل").FontSize(11).SemiBold();
-                        head.Cell().Background(Colors.Grey.Lighten3).Padding(7)
+                        head.Cell().Padding(7).BorderBottom(1).BorderColor(Colors.Black)
                             .Text("المتبقي").FontSize(11).SemiBold();
-                        head.Cell().Background(Colors.Grey.Lighten3).Padding(7)
+                        head.Cell().Padding(7).BorderBottom(1).BorderColor(Colors.Black)
                             .Text("الحالة").FontSize(11).SemiBold();
                     });
 

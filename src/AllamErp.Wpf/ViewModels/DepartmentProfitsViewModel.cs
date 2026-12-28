@@ -219,7 +219,7 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
         }
         catch (Exception ex)
         {
-            BackfillMessage = $"الأداة ما اشتغلتش: {ex.Message}";
+            BackfillMessage = $"الأداة ما اشتغلتش: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
         }
     }
 

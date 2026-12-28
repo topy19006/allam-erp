@@ -47,7 +47,7 @@ public partial class LockWindow : Window
         {
             // الرسالة inline للمستخدم، والتفاصيل في سجل الأخطاء — قفل الشاشة كان بيفشل بصمت.
             Serilog.Log.Error(ex, "Unlock failed");
-            ErrorText.Text = "تعذر فك القفل: " + ex.Message;
+            ErrorText.Text = "تعذر فك القفل: " + AllamErp.Application.Services.FriendlyErrors.Message(ex);
             ErrorText.Visibility = Visibility.Visible;
         }
     }

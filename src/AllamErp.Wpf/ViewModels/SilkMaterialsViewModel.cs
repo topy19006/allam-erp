@@ -55,7 +55,7 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
     [ObservableProperty] private SilkPickOption? selectedJob;
     [ObservableProperty] private SilkPickOption? selectedWarehouse;
     [ObservableProperty] private SilkPickOption? selectedItem;
-    [ObservableProperty] private string quantity = "1";
+    [ObservableProperty] private string quantity = string.Empty;
     [ObservableProperty] private string date = string.Empty;
     [ObservableProperty] private string notes = string.Empty;
     [ObservableProperty] private string message = string.Empty;
@@ -202,7 +202,26 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
     partial void OnKindFilterChanged(string value) => ApplyFilter();
 
     /// <summary>رصيد الخامة في المخزن المختار مقابل الكمية المطلوبة — تحذير قبل الصرف.</summary>
+    /// <summary>
+    /// قفل على قراءة الرصيد: الخانة بتنادي الدالة دي مع كل حرف، وقراءتين على نفس الـDbContext
+    /// في نفس اللحظة بيطلّعوا للمستخدم بانر EF إنجليزي.
+    /// </summary>
+    private readonly SemaphoreSlim _availabilityGate = new(1, 1);
+
     private async Task UpdateAvailabilityAsync()
+    {
+        await _availabilityGate.WaitAsync();
+        try
+        {
+            await UpdateAvailabilityCoreAsync();
+        }
+        finally
+        {
+            _availabilityGate.Release();
+        }
+    }
+
+    private async Task UpdateAvailabilityCoreAsync()
     {
         if (SelectedItem is null || SelectedWarehouse is null)
         {

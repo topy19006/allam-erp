@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Domain.Common;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -71,10 +72,10 @@ public static class PdfDocuments
             {
                 row.RelativeItem().Column(col =>
                 {
-                    col.Item().Text(company.Name).FontSize(18).SemiBold().FontColor(Colors.Green.Darken3);
+                    col.Item().Text(company.Name).FontSize(18).SemiBold().FontColor(Colors.Black);
                     col.Item().Text($"{company.Address}").FontSize(9).FontColor(Colors.Grey.Darken2);
                     if (!string.IsNullOrWhiteSpace(company.TaxNumber))
-                        col.Item().Text($"الرقم الضريبي: {company.TaxNumber}").FontSize(9);
+                        col.Item().Text($"الرقم الضريبي: {Isolate(company.TaxNumber)}").FontSize(9);
                 });
                 row.ConstantItem(160).Column(col =>
                 {
@@ -92,6 +93,39 @@ public static class PdfDocuments
         if (bold) span.SemiBold();
     }
 
+    /// <summary>
+    /// قيمة لاتينية/رقمية جوه سطر عربي بتتعزل LTR كوحدة واحدة (LRI…PDI).
+    /// من غير العزل «512-345-678» بتطلع «678-345-512» و«0100-123-4567» بتطلع «4567-123-0100»:
+    /// الشرطة محايدة اتجاهيًا فالمقاطع الرقمية بتترتب معكوسة. رقم ضريبي مقلوب على مستند رسمي = مستند غلط.
+    /// </summary>
+    internal static string Isolate(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return string.Empty;
+        // نص فيه حروف عربية بيتساب زي ما هو — عزل LTR ليه بيلخبط ترتيبه.
+        if (value.Any(c => c >= '\u0600' && c <= '\u06FF')) return value;
+        return "\u2066" + value + "\u2069";
+    }
+
+    /// <summary>
+    /// رقم مبلغ في مستند مطبوع. السالب بيتعزل LTR: في نص عربي علامة الناقص بتقفز لآخر
+    /// الرقم («142,000.00-») وده رقم بيتقرا غلط في قائمة مالية.
+    /// </summary>
+    internal static string PrintMoney(decimal value, string format = "N2") =>
+        value < 0m ? "\u2066" + value.ToString(format, CultureInfo.InvariantCulture) + "\u2069"
+                   : value.ToString(format, CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// مقاس خط خانة المبلغ: المبلغ الكبير (ملايين) بيتصغّر بدل ما يتكسر على سطرين —
+    /// «1,680,000.00» مكسورة على «1,680,000.0» و«0» في خانة الضريبة بتقرا رقم تاني خالص.
+    /// </summary>
+    internal static float AmountSize(string text, float normal = 9f) => text.Length switch
+    {
+        <= 9 => normal,
+        <= 12 => normal - 0.8f,
+        <= 15 => normal - 1.6f,
+        _ => normal - 2.4f
+    };
+
     public static IDocument Invoice(InvoicePrintModel model) => Document.Create(container =>
     {
         container.Page(page =>
@@ -99,43 +133,49 @@ public static class PdfDocuments
             page.Size(PageSizes.A4);
             page.Margin(24);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
-            page.Content().Column(column =>
+            // مستند عربي: ترتيب الأعمدة من اليمين — «#» يمين، وبعده البيان، والفلوس ناحية الشمال.
+            page.Content().ContentFromRightToLeft().Column(column =>
             {
                 column.Item().Element(c => Header(c, model.Company, "فاتورة", model.InvoiceNumber));
                 column.Item().PaddingTop(8).Row(row =>
                 {
                     row.RelativeItem().RtlText($"العميل: {model.CustomerName}");
-                    row.ConstantItem(150).RtlText($"التاريخ: {model.InvoiceDate:yyyy-MM-dd}");
+                    row.ConstantItem(150).RtlText($"التاريخ: {model.InvoiceDate:dd/MM/yyyy}");
                 });
 
                 column.Item().PaddingTop(10).Table(table =>
                 {
                     table.ColumnsDefinition(columns =>
                     {
-                        columns.ConstantColumn(28);
+                        columns.ConstantColumn(26);
                         columns.RelativeColumn(3);
-                        columns.ConstantColumn(50);
-                        columns.ConstantColumn(60);
-                        columns.ConstantColumn(55);
-                        columns.ConstantColumn(65);
-                        columns.ConstantColumn(55);
+                        columns.ConstantColumn(46);
+                        columns.ConstantColumn(62);
+                        columns.ConstantColumn(58);
+                        columns.ConstantColumn(66);
+                        columns.ConstantColumn(62);
                     });
 
                     table.Header(header =>
                     {
                         foreach (var title in new[] { "#", "البيان", "الكمية", "السعر", "خصم", "الصافي", "الضريبة" })
-                            header.Cell().Background(Colors.Grey.Lighten3).Padding(4).RtlText(title, 9);
+                            header.Cell().Padding(4).BorderBottom(1).BorderColor(Colors.Black).RtlText(title, 9);
                     });
 
                     foreach (var line in model.Lines)
                     {
+                        var qty = line.Qty.ToString("0.###");
+                        var price = line.UnitPrice.ToString("N2");
+                        var discount = line.Discount.ToString("N2");
+                        var net = line.Net.ToString("N2");
+                        var vat = line.Vat.ToString("N2");
                         table.Cell().Padding(4).RtlText(line.LineNo.ToString(), 9);
                         table.Cell().Padding(4).RtlText(line.Description, 9);
-                        table.Cell().Padding(4).RtlText(line.Qty.ToString("0.###"), 9);
-                        table.Cell().Padding(4).RtlText(line.UnitPrice.ToString("N2"), 9);
-                        table.Cell().Padding(4).RtlText(line.Discount.ToString("N2"), 9);
-                        table.Cell().Padding(4).RtlText(line.Net.ToString("N2"), 9);
-                        table.Cell().Padding(4).RtlText(line.Vat.ToString("N2"), 9);
+                        table.Cell().Padding(4).RtlText(qty, AmountSize(qty));
+                        table.Cell().Padding(4).RtlText(price, AmountSize(price));
+                        table.Cell().Padding(4).RtlText(discount, AmountSize(discount));
+                        table.Cell().Padding(4).RtlText(net, AmountSize(net));
+                        table.Cell().Padding(4).RtlText(vat, AmountSize(vat));
                     }
                 });
 
@@ -147,8 +187,13 @@ public static class PdfDocuments
                     totals.Item().RtlText($"الضريبة: {model.VatAmount:N2} {model.CurrencySymbol}");
                     totals.Item().RtlText($"الإجمالي: {model.Total:N2} {model.CurrencySymbol}", bold: true);
                     totals.Item().RtlText($"المدفوع: {model.PaidAmount:N2} {model.CurrencySymbol}");
-                    totals.Item().RtlText($"المتبقي: {RoundingPolicy.Money(model.Total - model.PaidAmount):N2} {model.CurrencySymbol}");
+                    totals.Item().RtlText($"المتبقي: {PrintMoney(RoundingPolicy.Money(model.Total - model.PaidAmount))} {model.CurrencySymbol}");
                 });
+
+                // المبلغ كتابةً: بند في الفاتورة الضريبية المصرية. سطر مستقل بعرض الصفحة كله — جوه
+                // بلوك الإجماليات (عرضه على قد أطول سطر) بيتجاوز الحد ويتكسر في مكان غريب بالملايين.
+                column.Item().PaddingTop(6).RtlText(
+                    $"المبلغ كتابةً: {Paper.Tafqeet.Amount(model.Total)}", 8);
             });
             page.Footer().AlignCenter().RtlText("شكرًا لتعاملكم معنا", 8);
         });
@@ -161,18 +206,18 @@ public static class PdfDocuments
             page.Size(PageSizes.A5.Landscape());
             page.Margin(20);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
-            page.Content().Column(column =>
+            page.Content().ContentFromRightToLeft().Column(column =>
             {
                 column.Item().Element(c => Header(c, model.Company, "إيصال تحصيل", model.VoucherNumber));
                 column.Item().PaddingTop(12).RtlText($"استلمنا من السيد/السيدات: {model.CustomerName}", 12);
                 column.Item().PaddingTop(8).RtlText($"مبلغًا وقدره: {model.Amount:N2}", 14, bold: true);
                 column.Item().PaddingTop(8).RtlText($"المخصص على فواتير: {model.Allocated:N2}");
                 column.Item().RtlText($"رصيد دائن متبقٍ: {model.CreditBalance:N2}");
-                column.Item().PaddingTop(8).RtlText($"التاريخ: {model.Date:yyyy-MM-dd}");
+                column.Item().PaddingTop(8).RtlText($"التاريخ: {model.Date:dd/MM/yyyy}");
                 if (!string.IsNullOrWhiteSpace(model.Notes))
                     column.Item().PaddingTop(8).RtlText($"ملاحظات: {model.Notes}");
             });
-            page.Footer().PaddingTop(24).Row(row =>
+            page.Footer().PaddingTop(24).ContentFromRightToLeft().Row(row =>
             {
                 row.RelativeItem().RtlText("توقيع المستلم: ....................");
                 row.RelativeItem().RtlText("توقيع العميل: ....................");
@@ -187,7 +232,7 @@ public static class PdfDocuments
             page.Size(PageSizes.A5.Landscape());
             page.Margin(20);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
-            page.Content().Column(column =>
+            page.Content().ContentFromRightToLeft().Column(column =>
             {
                 column.Item().Element(c => Header(c, model.Company, "كارت تشغيل أمر طباعة", model.JobNumber));
                 column.Item().PaddingTop(10).RtlText($"التصميم: {model.DesignName ?? "-"}");
@@ -195,7 +240,7 @@ public static class PdfDocuments
                 column.Item().RtlText($"الكمية المطلوبة: {model.QtyRequired}");
                 column.Item().RtlText($"عدد الألوان: {model.ColorsCount} · عدد الشبلونات: {model.ScreensCount}");
                 column.Item().RtlText($"نوع الحبر: {model.InkType ?? "-"} · مكان الطباعة: {model.PrintLocation ?? "-"}");
-                column.Item().RtlText($"تاريخ الإنشاء: {model.CreatedOn:yyyy-MM-dd}");
+                column.Item().RtlText($"تاريخ الإنشاء: {model.CreatedOn:dd/MM/yyyy}");
                 if (!string.IsNullOrWhiteSpace(model.Notes))
                     column.Item().PaddingTop(6).RtlText($"ملاحظات: {model.Notes}");
                 column.Item().PaddingTop(18).Table(table =>
@@ -210,7 +255,7 @@ public static class PdfDocuments
                     table.Header(header =>
                     {
                         foreach (var title in new[] { "تجهيز الشبلونة", "الطباعة", "الفرن", "الجودة" })
-                            header.Cell().Background(Colors.Grey.Lighten3).Padding(6).RtlText(title, 9);
+                            header.Cell().Padding(6).RtlText(title, 9);
                     });
                     for (var i = 0; i < 1; i++)
                         for (var c = 0; c < 4; c++)
@@ -228,11 +273,11 @@ public static class PdfDocuments
             page.Size(PageSizes.A6.Landscape());
             page.Margin(16);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
-            page.Content().Column(column =>
+            page.Content().ContentFromRightToLeft().Column(column =>
             {
                 column.Item().Element(c => Header(c, model.Company, "إيصال إنتاج عامل", model.OrderNumber));
                 column.Item().PaddingTop(8).RtlText($"العامل: {model.EmployeeName}");
-                column.Item().RtlText($"المرحلة: {model.Stage} · التاريخ: {model.WorkDate:yyyy-MM-dd}");
+                column.Item().RtlText($"المرحلة: {model.Stage} · التاريخ: {model.WorkDate:dd/MM/yyyy}");
                 column.Item().RtlText($"الكمية السليمة: {model.QtyGood} · التالف: {model.QtyDefect}");
                 column.Item().RtlText($"سعر القطعة: {model.PieceRate:N2} · الأجر: {model.Wage:N2}", bold: true);
             });
@@ -246,7 +291,7 @@ public static class PdfDocuments
             page.Size(PageSizes.A4);
             page.Margin(20);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
-            page.Content().Column(column =>
+            page.Content().ContentFromRightToLeft().Column(column =>
             {
                 column.Item().Element(c => Header(c, model.Company, "مسير رواتب", model.Month));
                 column.Item().PaddingTop(10).Table(table =>
@@ -263,16 +308,21 @@ public static class PdfDocuments
                     table.Header(header =>
                     {
                         foreach (var title in new[] { "الموظف", "الأساسي", "بالقطعة", "بدلات", "خصومات", "الصافي" })
-                            header.Cell().Background(Colors.Grey.Lighten3).Padding(4).RtlText(title, 9);
+                            header.Cell().Padding(4).BorderBottom(1).BorderColor(Colors.Black).RtlText(title, 9);
                     });
                     foreach (var line in model.Lines)
                     {
+                        var basePay = line.Base.ToString("N2");
+                        var piecework = line.Piecework.ToString("N2");
+                        var allowance = line.Allowance.ToString("N2");
+                        var deductions = line.Deductions.ToString("N2");
+                        var net = line.Net.ToString("N2");
                         table.Cell().Padding(4).RtlText(line.EmployeeName, 9);
-                        table.Cell().Padding(4).RtlText(line.Base.ToString("N2"), 9);
-                        table.Cell().Padding(4).RtlText(line.Piecework.ToString("N2"), 9);
-                        table.Cell().Padding(4).RtlText(line.Allowance.ToString("N2"), 9);
-                        table.Cell().Padding(4).RtlText(line.Deductions.ToString("N2"), 9);
-                        table.Cell().Padding(4).RtlText(line.Net.ToString("N2"), 9);
+                        table.Cell().Padding(4).RtlText(basePay, AmountSize(basePay));
+                        table.Cell().Padding(4).RtlText(piecework, AmountSize(piecework));
+                        table.Cell().Padding(4).RtlText(allowance, AmountSize(allowance));
+                        table.Cell().Padding(4).RtlText(deductions, AmountSize(deductions));
+                        table.Cell().Padding(4).RtlText(net, AmountSize(net));
                     }
                 });
                 column.Item().PaddingTop(10).AlignLeft().RtlText($"إجمالي الصافي: {model.TotalNet:N2}", bold: true);
@@ -287,7 +337,7 @@ public static class PdfDocuments
             page.Size(PageSizes.A5.Landscape());
             page.Margin(20);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
-            page.Content().Column(column =>
+            page.Content().ContentFromRightToLeft().Column(column =>
             {
                 column.Item().Element(c => Header(c, model.Company, "قسيمة راتب", model.Month));
                 column.Item().PaddingTop(10).RtlText($"الموظف: {model.EmployeeName}", bold: true);
@@ -309,11 +359,11 @@ public static class PdfDocuments
             page.Size(PageSizes.A5.Landscape());
             page.Margin(20);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
-            page.Content().Column(column =>
+            page.Content().ContentFromRightToLeft().Column(column =>
             {
                 column.Item().Element(c => Header(c, model.Company, "سند مصروف", model.VoucherNumber));
                 column.Item().PaddingTop(10).RtlText($"البيان: {model.Title}");
-                column.Item().RtlText($"التصنيف: {model.Category} · التاريخ: {model.Date:yyyy-MM-dd}");
+                column.Item().RtlText($"التصنيف: {model.Category} · التاريخ: {model.Date:dd/MM/yyyy}");
                 column.Item().RtlText($"المبلغ: {model.Amount:N2} · الضريبة: {model.VatAmount:N2}", bold: true);
                 if (!string.IsNullOrWhiteSpace(model.Notes))
                     column.Item().RtlText($"ملاحظات: {model.Notes}");
@@ -333,10 +383,10 @@ public static class PdfDocuments
             page.Size(PageSizes.A4);
             page.Margin(24);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
-            page.Content().Column(column =>
+            page.Content().ContentFromRightToLeft().Column(column =>
             {
                 column.Item().Element(c => Header(c, model.Company, model.Title,
-                    $"{model.FromDate:yyyy-MM-dd} — {model.ToDate:yyyy-MM-dd}"));
+                    $"{model.FromDate:dd/MM/yyyy} — {model.ToDate:dd/MM/yyyy}"));
                 column.Item().PaddingTop(10).Table(table =>
                 {
                     table.ColumnsDefinition(columns =>
@@ -348,17 +398,18 @@ public static class PdfDocuments
                     table.Header(header =>
                     {
                         foreach (var title in new[] { "الكود", "البيان", "المبلغ" })
-                            header.Cell().Background(Colors.Grey.Lighten3).Padding(4).RtlText(title, 9);
+                            header.Cell().Padding(4).BorderBottom(1).BorderColor(Colors.Black).RtlText(title, 9);
                     });
                     foreach (var row in model.Rows)
                     {
+                        var amount = PrintMoney(row.Amount);
                         table.Cell().Padding(4).RtlText(row.Code, 9);
                         table.Cell().Padding(4).RtlText(row.Name, 9);
-                        table.Cell().Padding(4).RtlText(row.Amount.ToString("N2"), 9);
+                        table.Cell().Padding(4).RtlText(amount, AmountSize(amount));
                     }
                 });
                 column.Item().PaddingTop(10).AlignLeft()
-                    .RtlText($"الإجمالي: {model.Total:N2} {model.CurrencySymbol}", bold: true);
+                    .RtlText($"الإجمالي: {PrintMoney(model.Total)} {model.CurrencySymbol}", bold: true);
             });
         });
     });

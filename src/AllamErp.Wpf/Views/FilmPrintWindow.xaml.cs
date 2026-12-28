@@ -78,7 +78,7 @@ public partial class FilmPrintWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, $"الطباعة وقفت: {ex.Message}", "طباعة الأفلام",
+            MessageBox.Show(this, $"الطباعة وقفت: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}", "طباعة الأفلام",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }

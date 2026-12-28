@@ -168,7 +168,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Message = ex.Message;
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
             MessageTone = "danger";
         }
     }
@@ -289,7 +289,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Message = ex.Message;
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
             MessageTone = "danger";
         }
     }
@@ -348,7 +348,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Message = ex.Message;
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
             MessageTone = "danger";
         }
     }
@@ -381,7 +381,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Message = ex.Message;
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
             MessageTone = "danger";
         }
     }
@@ -400,7 +400,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Message = ex.Message;
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
             MessageTone = "danger";
         }
     }
@@ -418,7 +418,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Message = ex.Message;
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
             MessageTone = "danger";
         }
     }

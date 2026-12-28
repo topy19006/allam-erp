@@ -66,22 +66,22 @@ public static class AdminPdfDocuments
             page.Size(PageSizes.A5.Landscape());
             page.Margin(20);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
-            page.Content().Column(column =>
+            page.Content().ContentFromRightToLeft().Column(column =>
             {
                 column.Item().Row(row =>
                 {
                     row.RelativeItem().Column(col =>
                     {
-                        col.Item().Text(model.Company.Name).FontSize(16).SemiBold().FontColor(Colors.Green.Darken3);
+                        col.Item().Text(model.Company.Name).FontSize(16).SemiBold().FontColor(Colors.Black);
                         col.Item().Text(model.Company.Address).FontSize(8).FontColor(Colors.Grey.Darken2);
                         if (!string.IsNullOrWhiteSpace(model.Company.TaxNumber))
-                            col.Item().Text($"الرقم الضريبي: {model.Company.TaxNumber}").FontSize(8);
+                            col.Item().Text($"الرقم الضريبي: {PdfDocuments.Isolate(model.Company.TaxNumber)}").FontSize(8);
                     });
                     row.ConstantItem(170).Column(col =>
                     {
                         col.Item().AlignLeft().Text(model.Title).FontSize(14).Bold();
                         col.Item().AlignLeft().Text($"رقم: {model.VoucherNumber}").FontSize(9);
-                        col.Item().AlignLeft().Text($"التاريخ: {model.Date:yyyy-MM-dd}").FontSize(9);
+                        col.Item().AlignLeft().Text($"التاريخ: {model.Date:dd/MM/yyyy}").FontSize(9);
                     });
                 });
 
@@ -89,7 +89,7 @@ public static class AdminPdfDocuments
 
                 column.Item().PaddingTop(12).Text($"الطرف: {model.PartyName}")
                     .FontFamily(ArabicFont).FontSize(11).DirectionFromRightToLeft();
-                column.Item().PaddingTop(6).Text($"المبلغ: {model.Amount:0.00}")
+                column.Item().PaddingTop(6).Text($"المبلغ: {model.Amount:N2}")
                     .FontFamily(ArabicFont).FontSize(14).Bold().DirectionFromRightToLeft();
                 column.Item().PaddingTop(4).Text($"طريقة الدفع: {model.PaymentMethod} · الخزينة: {model.CashBoxName}")
                     .FontFamily(ArabicFont).FontSize(9).DirectionFromRightToLeft();
@@ -128,11 +128,11 @@ public static class AdminPdfDocuments
             page.Size(PageSizes.A5);
             page.Margin(22);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10));
-            page.Content().Column(column =>
+            page.Content().ContentFromRightToLeft().Column(column =>
             {
-                column.Item().Text(model.Company.Name).FontSize(15).SemiBold().FontColor(Colors.Green.Darken3);
+                column.Item().Text(model.Company.Name).FontSize(15).SemiBold().FontColor(Colors.Black);
                 column.Item().Text("شهادة خصم وإضافة من المنبع").FontSize(13).Bold();
-                column.Item().Text($"رقم: {model.CertNumber}    التاريخ: {model.Date:yyyy-MM-dd}").FontSize(9);
+                column.Item().Text($"رقم: {model.CertNumber}    التاريخ: {model.Date:dd/MM/yyyy}").FontSize(9);
                 column.Item().PaddingTop(8).LineHorizontal(1).LineColor(Colors.Grey.Medium);
 
                 column.Item().PaddingTop(8).Text(text =>
@@ -145,7 +145,7 @@ public static class AdminPdfDocuments
                     column.Item().Text(text =>
                     {
                         text.Span("الرقم الضريبي: ").SemiBold();
-                        text.Span(model.SupplierTaxNumber);
+                        text.Span(PdfDocuments.Isolate(model.SupplierTaxNumber));
                     });
                 }
                 if (!string.IsNullOrWhiteSpace(model.VoucherNumber))

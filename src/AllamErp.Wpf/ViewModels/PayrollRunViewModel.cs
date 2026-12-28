@@ -267,7 +267,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Message = $"قاعدة وعاء الضريبة ما اتحفظتش: {ex.Message}";
+            Message = $"قاعدة وعاء الضريبة ما اتحفظتش: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
             HasMessage = true;
         }
     }
@@ -690,7 +690,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Say($"النسب ما اتحفظتش: {ex.Message}");
+            Say($"النسب ما اتحفظتش: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}");
         }
     }
 
@@ -806,7 +806,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Say($"التصدير ما نجحش: {ex.Message}");
+            Say($"التصدير ما نجحش: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}");
         }
     }
 

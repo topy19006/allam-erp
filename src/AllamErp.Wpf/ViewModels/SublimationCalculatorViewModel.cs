@@ -46,6 +46,10 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
 
     public ObservableCollection<SublimationCostLineItem> Lines { get; } = new();
     public ObservableCollection<SubMarginRow> Ladder { get; } = new();
+
+    /// <summary>رسالة الجداول الفاضية: المستخدم لازم يعرف إنه محتاج يكتب المقاسات والتكلفة.</summary>
+    [ObservableProperty] private string ladderHint = string.Empty;
+    [ObservableProperty] private bool hasLadder;
     public ObservableCollection<SublimationCalcCustomerOption> Customers { get; } = new();
 
     // ── المقاس والكمية ─────────────────────────────────────────────────────
@@ -172,6 +176,11 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
 
             // السلايدر: نفس المعادلة عند النسبة اللي المستخدم واقف عليها.
             // ١٠٠٪ حد نظري: السلايدر بيقف عند أقصى نسبة آمنة بدل ما يطلع سعر صفر أو استثناء.
+            HasLadder = Ladder.Count > 0;
+            LadderHint = HasLadder
+                ? string.Empty
+                : "اكتب مقاس التصميم وعدد الأطباق وتكلفة الورق والحبر الأول — الجدول بيتحسب من المدخلات دي.";
+
             var margin = Math.Min((decimal)Math.Round(TargetMarginPct, 0), MarginLadderCalculator.MaxSafeMarginPct);
             var pricePerMetre = MarginLadderCalculator.PriceFor(costPerMetreValue, margin);
             RequiredPricePerMetre = MoneyFormat.Amount(pricePerMetre);
@@ -203,7 +212,7 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
         }
         catch (DomainException ex)
         {
-            Message = ex.Message;
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "السبليميشن");
             MessageTone = "warning";
         }
     }
@@ -311,7 +320,7 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
         }
         catch (DomainException ex)
         {
-            Message = ex.Message;
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "السبليميشن");
             MessageTone = "danger";
         }
     }

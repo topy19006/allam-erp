@@ -45,7 +45,7 @@ public static class SewingPrints
             page.Margin(14);
             page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(10).FontColor(Colors.Black));
 
-            page.Header().Column(header =>
+            page.Header().ContentFromRightToLeft().Column(header =>
             {
                 header.Item().Row(row =>
                 {
@@ -64,7 +64,7 @@ public static class SewingPrints
                 header.Item().PaddingTop(4).LineHorizontal(0.8f).LineColor(Colors.Black);
             });
 
-            page.Content().PaddingTop(6).Column(column =>
+            page.Content().ContentFromRightToLeft().PaddingTop(6).Column(column =>
             {
                 column.Item().Text(text =>
                 {
@@ -78,7 +78,7 @@ public static class SewingPrints
                 });
                 column.Item().Text(text =>
                 {
-                    text.Span($"التاريخ: {model.OrderDate:yyyy-MM-dd}   ·   التسليم: {model.DueDate:yyyy-MM-dd}")
+                    text.Span($"التاريخ: {model.OrderDate:dd/MM/yyyy}   ·   التسليم: {model.DueDate:dd/MM/yyyy}")
                         .DirectionFromRightToLeft();
                 });
 

@@ -230,7 +230,7 @@ public partial class DatabasePasswordWindow : Window
         }
         catch (Exception ex)
         {
-            ShowMessage("تعذر تفعيل التشفير: " + ex.Message);
+            ShowMessage("تعذر تفعيل التشفير: " + AllamErp.Application.Services.FriendlyErrors.Message(ex));
         }
     }
 
@@ -251,7 +251,7 @@ public partial class DatabasePasswordWindow : Window
         }
         catch (Exception ex)
         {
-            SetFeedback("تعذر النسخ: " + ex.Message);
+            SetFeedback("تعذر النسخ: " + AllamErp.Application.Services.FriendlyErrors.Message(ex));
         }
     }
 
@@ -279,7 +279,7 @@ public partial class DatabasePasswordWindow : Window
         }
         catch (Exception ex)
         {
-            SetFeedback("تعذر الحفظ: " + ex.Message);
+            SetFeedback("تعذر الحفظ: " + AllamErp.Application.Services.FriendlyErrors.Message(ex));
         }
     }
 

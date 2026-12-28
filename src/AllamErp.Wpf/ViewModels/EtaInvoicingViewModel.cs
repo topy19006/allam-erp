@@ -314,7 +314,7 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            StatusMessage = "مش قادر أفتح المجلد: " + ex.Message;
+            StatusMessage = "مش قادر أفتح المجلد: " + AllamErp.Application.Services.FriendlyErrors.Message(ex);
         }
     }
 }

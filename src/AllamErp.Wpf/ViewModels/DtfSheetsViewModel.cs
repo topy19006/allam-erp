@@ -52,15 +52,15 @@ public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableSc
     [ObservableProperty] private DtfSheetRowVm? selectedSheet;
 
     [ObservableProperty] private string workDate = string.Empty;
-    [ObservableProperty] private string metersPrinted = "0";
-    [ObservableProperty] private string metersSpoiled = "0";
-    [ObservableProperty] private string cmykMl = "0";
-    [ObservableProperty] private string whiteMl = "0";
-    [ObservableProperty] private string powderOut = "0";
-    [ObservableProperty] private string powderReturned = "0";
-    [ObservableProperty] private string curingMinutes = "0";
-    [ObservableProperty] private string pressedGood = "0";
-    [ObservableProperty] private string pressedDefect = "0";
+    [ObservableProperty] private string metersPrinted = string.Empty;
+    [ObservableProperty] private string metersSpoiled = string.Empty;
+    [ObservableProperty] private string cmykMl = string.Empty;
+    [ObservableProperty] private string whiteMl = string.Empty;
+    [ObservableProperty] private string powderOut = string.Empty;
+    [ObservableProperty] private string powderReturned = string.Empty;
+    [ObservableProperty] private string curingMinutes = string.Empty;
+    [ObservableProperty] private string pressedGood = string.Empty;
+    [ObservableProperty] private string pressedDefect = string.Empty;
     [ObservableProperty] private string spoilReason = string.Empty;
     [ObservableProperty] private bool issueMaterials = true;
 
@@ -112,7 +112,7 @@ public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableSc
         }
         catch (Exception ex)
         {
-            Message = ex.Message;
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
             MessageTone = "danger";
         }
     }
@@ -149,7 +149,7 @@ public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableSc
         }
         catch (Exception ex)
         {
-            Message = ex.Message;
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
             MessageTone = "danger";
         }
     }
@@ -196,7 +196,7 @@ public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableSc
         }
         catch (Exception ex)
         {
-            Message = ex.Message;
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
             MessageTone = "danger";
         }
     }

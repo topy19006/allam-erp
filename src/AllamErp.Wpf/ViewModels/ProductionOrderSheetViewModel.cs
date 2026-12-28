@@ -360,7 +360,7 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Message = $"تعذّر تجهيز الورقة: {ex.Message}";
+            Message = $"تعذّر تجهيز الورقة: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
             HasMessage = true;
         }
     }
@@ -378,7 +378,7 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Message = $"تعذّرت الطباعة: {ex.Message}";
+            Message = $"تعذّرت الطباعة: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
             HasMessage = true;
         }
     }

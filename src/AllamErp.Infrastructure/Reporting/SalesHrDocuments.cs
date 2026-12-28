@@ -70,9 +70,9 @@ public static class SalesHrDocuments
                     {
                         col.Item().AlignRight().Text("QUOTATION").FontSize(16).Bold();
                         col.Item().AlignRight().Text($"No: {model.QuoteNumber}").FontSize(9);
-                        col.Item().AlignRight().Text($"Date: {model.QuoteDate:yyyy-MM-dd}").FontSize(9);
+                        col.Item().AlignRight().Text($"Date: {model.QuoteDate:dd/MM/yyyy}").FontSize(9);
                         if (model.ValidUntil is not null)
-                            col.Item().AlignRight().Text($"Valid until: {model.ValidUntil:yyyy-MM-dd}").FontSize(9);
+                            col.Item().AlignRight().Text($"Valid until: {model.ValidUntil:dd/MM/yyyy}").FontSize(9);
                     });
                 });
 
@@ -103,7 +103,7 @@ public static class SalesHrDocuments
                     table.Header(header =>
                     {
                         foreach (var title in new[] { "#", "Description", "Qty", "Unit price", "Discount", "Net", "Total" })
-                            header.Cell().Background(Colors.Grey.Lighten3).Padding(5)
+                            header.Cell().Padding(5).BorderBottom(1).BorderColor(Colors.Black)
                                 .Text(title).FontSize(9).SemiBold();
                     });
 
@@ -157,7 +157,7 @@ public static class SalesHrDocuments
 
             var payslip = model.Payslip;
 
-            page.Content().Column(column =>
+            page.Content().ContentFromRightToLeft().Column(column =>
             {
                 column.Item().Row(row =>
                 {
@@ -226,11 +226,11 @@ public static class SalesHrDocuments
             page.Margin(14);
             page.DefaultTextStyle(style => style.FontFamily(PdfDocuments.ArabicFont).FontSize(10));
 
-            page.Content().Column(column =>
+            page.Content().ContentFromRightToLeft().Column(column =>
             {
                 column.Item().RtlText(model.Company.Name, bold: true);
                 column.Item().RtlText("وصل تحصيل ميداني", bold: true);
-                column.Item().PaddingTop(6).RtlText($"رقم: {model.ReceiptNumber} · {model.Date:yyyy-MM-dd}");
+                column.Item().PaddingTop(6).RtlText($"رقم: {model.ReceiptNumber} · {model.Date:dd/MM/yyyy}");
                 column.Item().RtlText($"العميل: {model.CustomerName}");
                 column.Item().RtlText($"المندوب: {model.RepName}");
                 column.Item().RtlText($"المبلغ: {model.Amount:N2} ({model.Method})", bold: true);

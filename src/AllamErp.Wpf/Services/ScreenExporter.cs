@@ -95,7 +95,7 @@ public static class ScreenExporter
         }
         catch (Exception ex)
         {
-            return new ScreenExportResult(false, "التصدير فشل: " + ex.Message, null);
+            return new ScreenExportResult(false, "التصدير فشل: " + AllamErp.Application.Services.FriendlyErrors.Message(ex), null);
         }
     }
 
@@ -148,7 +148,7 @@ public static class ScreenExporter
         }
         catch (Exception ex)
         {
-            return new ScreenExportResult(false, "التصدير فشل: " + ex.Message, null);
+            return new ScreenExportResult(false, "التصدير فشل: " + AllamErp.Application.Services.FriendlyErrors.Message(ex), null);
         }
     }
 

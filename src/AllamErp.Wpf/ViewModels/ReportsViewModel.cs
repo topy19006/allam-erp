@@ -370,7 +370,7 @@ public sealed partial class ReportsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            SetStatus($"التصدير فشل: {ex.Message}");
+            SetStatus($"التصدير فشل: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}");
         }
     }
 
@@ -397,7 +397,7 @@ public sealed partial class ReportsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            SetStatus($"حزمة الشهر فشلت: {ex.Message}");
+            SetStatus($"حزمة الشهر فشلت: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}");
         }
     }
 
@@ -473,7 +473,7 @@ public sealed partial class ReportsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            SetStatus($"تشغيل التقارير المجدولة: {ex.Message}");
+            SetStatus($"تشغيل التقارير المجدولة: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}");
         }
     }
 

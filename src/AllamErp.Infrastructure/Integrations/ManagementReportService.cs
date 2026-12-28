@@ -43,8 +43,11 @@ public sealed class ManagementReportService
             .SumAsync(l => (int?)l.QtyGood, cancellationToken) ?? 0;
         var wasteValue = await _db.WasteLogs.Where(w => w.WorkDate >= from && w.WorkDate <= to)
             .SumAsync(w => (decimal?)w.CostValue, cancellationToken) ?? 0m;
-        var payroll = await _db.PayrollRuns.Where(r => r.Status != "cancelled")
-            .OrderByDescending(r => r.Month).Select(r => r.TotalNet).FirstOrDefaultAsync(cancellationToken);
+        // الراتب لازم يكون لشهر التقرير نفسه. قبل كده كان بياخد آخر مسير متسجل مهما كان شهره،
+        // فتقرير شهر قديم كان بيطلع براتب شهر تاني.
+        var payrollMonth = $"{year:0000}-{month:00}";
+        var payroll = await _db.PayrollRuns.Where(r => r.Status != "cancelled" && r.Month == payrollMonth)
+            .OrderByDescending(r => r.CreatedAt).Select(r => r.TotalNet).FirstOrDefaultAsync(cancellationToken);
         var sales = owner.Find("sales")?.Value ?? 0m;
         var collected = owner.Find("collections")?.Value ?? 0m;
         var stock = owner.Find("stock")?.Value ?? 0m;

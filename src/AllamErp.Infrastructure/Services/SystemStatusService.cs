@@ -75,6 +75,8 @@ public sealed class SystemStatusService
         items.Add(new SystemStatusItem("القاعدة", "حجم القاعدة", Human(sizeBytes), sizeBytes > 2L * 1024 * 1024 * 1024 ? "warn" : "ok",
             sizeBytes > 2L * 1024 * 1024 * 1024 ? "القاعدة عدّت ٢ جيجا — راجع الأرشفة والتنظيف" : null));
 
+        // التواريخ هنا نص جاهز للعرض: الصيغة لازم تفضل مطابقة لـAppDate.DisplayFormat ("dd/MM/yyyy").
+        // أي تغيير في AppDate لازم يتغيّر معاه كل صيغة في الملف ده.
         var lastBackup = await _db.BackupLogs.AsNoTracking().OrderByDescending(b => b.At)
             .FirstOrDefaultAsync(cancellationToken);
         if (lastBackup is null)
@@ -86,7 +88,7 @@ public sealed class SystemStatusService
         {
             // آخر محاولة فشلت: لازم تبان كفشل صريح مش كـ«نسخة قديمة».
             items.Add(new SystemStatusItem("النسخ", "آخر نسخة احتياطية",
-                $"فشلت {lastBackup.At:yyyy-MM-dd HH:mm} ({Human(_clock.UtcNow - lastBackup.At)})", "fail",
+                $"فشلت {lastBackup.At:dd/MM/yyyy HH:mm} ({Human(_clock.UtcNow - lastBackup.At)})", "fail",
                 "آخر محاولة نسخ فشلت: " + (string.IsNullOrWhiteSpace(lastBackup.Note) ? "من غير تفاصيل" : lastBackup.Note)));
         }
         else
@@ -94,12 +96,12 @@ public sealed class SystemStatusService
             var age = _clock.UtcNow - lastBackup.At;
             var status = age.TotalHours > 48 ? "fail" : age.TotalHours > 24 ? "warn" : "ok";
             items.Add(new SystemStatusItem("النسخ", "آخر نسخة احتياطية",
-                $"{lastBackup.At:yyyy-MM-dd HH:mm} ({Human(age)})", status,
+                $"{lastBackup.At:dd/MM/yyyy HH:mm} ({Human(age)})", status,
                 status == "ok" ? null : "آخر نسخة قديمة — شغّل نسخة من الإعدادات أو راجع النسخ المجدول"));
         }
 
         var errors = await _db.AppErrorLogs.AsNoTracking().OrderByDescending(e => e.At).Take(10)
-            .Select(e => $"{e.At:yyyy-MM-dd HH:mm} · {e.Screen ?? "—"} · {e.Message}")
+            .Select(e => $"{e.At:dd/MM/yyyy HH:mm} · {e.Screen ?? "—"} · {e.Message}")
             .ToListAsync(cancellationToken);
         items.Add(new SystemStatusItem("الأخطاء", "آخر ١٠ أخطاء", errors.Count == 0 ? "مفيش" : errors.Count.ToString(CultureInfo.InvariantCulture),
             errors.Count > 0 ? "warn" : "ok", errors.Count > 0 ? "راجع القائمة تحت — كل خطأ له رقم مرجعي" : null));
@@ -114,7 +116,7 @@ public sealed class SystemStatusService
             var daysLeft = (license.ExpiresAt - _clock.UtcNow).TotalDays;
             var status = daysLeft < 0 ? "fail" : daysLeft <= 30 ? "warn" : "ok";
             items.Add(new SystemStatusItem("الترخيص", "حالة الترخيص",
-                $"ينتهي {license.ExpiresAt:yyyy-MM-dd} (فاضل {Math.Floor(daysLeft)} يوم)", status,
+                $"ينتهي {license.ExpiresAt:dd/MM/yyyy} (فاضل {Math.Floor(daysLeft)} يوم)", status,
                 status == "ok" ? null : "جدّد بكود جديد قبل الانتهاء — البيانات مش هتتأثر"));
         }
 
@@ -129,7 +131,7 @@ public sealed class SystemStatusService
         items.Add(support is null
             ? new SystemStatusItem("الدعم", "حساب دعم مؤقت", "مفيش", "ok", null)
             : new SystemStatusItem("الدعم", "حساب دعم مؤقت",
-                $"{support.UserName} · ينتهي {support.ExpiresAt:yyyy-MM-dd} · {(support.IsActive ? "شغال" : "مقفول")}",
+                $"{support.UserName} · ينتهي {support.ExpiresAt:dd/MM/yyyy} · {(support.IsActive ? "شغال" : "مقفول")}",
                 support.IsActive ? "warn" : "ok", support.IsActive ? "حساب دعم مفتوح — بيتقفل تلقائيًا في ميعاده" : null));
 
         return new SystemStatus(_clock.UtcNow, UpdateService.CurrentVersion, items, errors);

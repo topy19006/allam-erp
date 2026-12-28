@@ -115,7 +115,7 @@ public sealed partial class SalesService
             return Result.Failure<Invoice>(new Error("sales.quoteUsed", "تم تحويل عرض السعر إلى فاتورة بالفعل"));
         if (quote.ValidUntil is not null && quote.ValidUntil < _clock.Today)
             return Result.Failure<Invoice>(new Error("sales.quoteExpired",
-                $"عرض السعر منتهي في {quote.ValidUntil:yyyy-MM-dd} — اعمل عرض جديد بالسعر الحالي"));
+                $"عرض السعر منتهي في {quote.ValidUntil:dd/MM/yyyy} — اعمل عرض جديد بالسعر الحالي"));
 
         var request = new InvoiceRequest(quote.CustomerId, invoiceDate ?? _clock.Today,
             quote.ValidUntil, Array.Empty<SalesLineRequest>(), DiscountKind.None, 0m, 0m, null,
@@ -1027,7 +1027,7 @@ public sealed partial class SalesService
         var customer = await _db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == invoice.CustomerId,
             cancellationToken);
         var lines = await _db.InvoiceLines.AsNoTracking().Where(l => l.InvoiceId == invoiceId).OrderBy(l => l.LineNo)
-            .Select(l => new InvoiceLineRow(l.LineNo, l.Description ?? "—", l.Qty, l.UnitPrice, l.Total))
+            .Select(l => new InvoiceLineRow(l.LineNo, l.Description ?? "—", l.Qty, l.UnitPrice, l.Total, l.VatRatePct))
             .ToListAsync(cancellationToken);
 
         var companyName = await _settings.GetAsync(SettingKeys.CompanyName, cancellationToken) ?? "مطبعة علام";

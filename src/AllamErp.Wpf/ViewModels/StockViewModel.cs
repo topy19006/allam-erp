@@ -154,10 +154,11 @@ public sealed partial class StockViewModel : ObservableObject
 
     private async Task LoadMovementsAsync()
     {
-        var from = DateOnly.TryParse(MovementFrom, CultureInfo.InvariantCulture, out var parsedFrom)
+        // الشاشة بتعرض يوم/شهر/سنة، فالفلاتر لازم تتقرا بنفس الصيغة (AppDate بيقبل dd/MM/yyyy وISO).
+        var from = AppDate.TryParse(MovementFrom, out DateOnly parsedFrom)
             ? parsedFrom
             : DateOnly.FromDateTime(DateTime.Today).AddDays(-29);
-        var to = DateOnly.TryParse(MovementTo, CultureInfo.InvariantCulture, out var parsedTo)
+        var to = AppDate.TryParse(MovementTo, out DateOnly parsedTo)
             ? parsedTo
             : DateOnly.FromDateTime(DateTime.Today);
 

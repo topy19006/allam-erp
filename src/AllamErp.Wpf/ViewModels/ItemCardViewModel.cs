@@ -246,7 +246,7 @@ public sealed partial class ItemCardViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Message = "تعذّر حفظ الصورة: " + ex.Message;
+            Message = "تعذّر حفظ الصورة: " + AllamErp.Application.Services.FriendlyErrors.Message(ex);
             HasMessage = true;
         }
     }
@@ -381,7 +381,7 @@ public sealed partial class ItemCardViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            return "تعذّر توليد الملصقات: " + ex.Message;
+            return "تعذّر توليد الملصقات: " + AllamErp.Application.Services.FriendlyErrors.Message(ex);
         }
     }
 

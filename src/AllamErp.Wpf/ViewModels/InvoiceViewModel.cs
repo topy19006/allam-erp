@@ -247,12 +247,13 @@ public sealed partial class InvoiceViewModel : ObservableObject
             _ => ("غير مسدد", "#F7E3DC", "#A84A32")
         };
 
-        var vatRate = detail.Lines.Count > 0 ? 14m : 14m;
+        // نسبة الضريبة بتتقرا من السطر نفسه — قبل كده كانت ثابتة 14% على كل الفواتير،
+        // فكانت فاتورة معفاة (ضريبة 0.00) بتعرض «14» قدام كل بند.
         Lines.Clear();
         var index = 1;
         foreach (var line in detail.Lines)
         {
-            Lines.Add(new InvoiceLineEdit(index++, line.Description, line.Qty, line.UnitPrice, vatRate));
+            Lines.Add(new InvoiceLineEdit(index++, line.Description, line.Qty, line.UnitPrice, line.VatRatePct));
         }
 
         HasLines = Lines.Count > 0;
@@ -260,8 +261,11 @@ public sealed partial class InvoiceViewModel : ObservableObject
         LinesTotalAmount = detail.Lines.Sum(l => l.Total).ToString("N2", CultureInfo.InvariantCulture);
         PaidPercent = detail.Total <= 0 ? 0 : (double)(detail.Paid / detail.Total) * 100;
         PaidBarWidth = Math.Round(280 * PaidPercent / 100);
-        Subtitle = $"{detail.Customer} · {Lines.Count.ToString("N0", CultureInfo.InvariantCulture)} أصناف · " +
-                   $"{LinesTotalQty} قطعة · التسليم {DueDate}";
+        // «1 أصناف» كانت بتظهر على فاتورة ببند واحد — العدد بيتكتب صح في المفرد والجمع.
+        var itemsLabel = Lines.Count == 1
+            ? "صنف واحد"
+            : $"{Lines.Count.ToString("N0", CultureInfo.InvariantCulture)} أصناف";
+        Subtitle = $"{detail.Customer} · {itemsLabel} · {LinesTotalQty} قطعة · التسليم {DueDate}";
 
         var invoice = await _db.Invoices.AsNoTracking().FirstOrDefaultAsync(i => i.Id == invoiceId);
         DiscountMode = invoice?.DiscountKind switch
@@ -422,7 +426,7 @@ public sealed partial class InvoiceViewModel : ObservableObject
         if (!decimal.TryParse(DiscountValue, NumberStyles.Any, CultureInfo.InvariantCulture, out var discount))
             discount = 0m;
 
-        DateOnly? due = DateOnly.TryParse(EditDueDate, CultureInfo.InvariantCulture, out var parsedDue) ? parsedDue : null;
+        DateOnly? due = AppDate.TryParse(EditDueDate, out DateOnly parsedDue) ? parsedDue : null;
 
         var result = await _editor.UpdateAsync(invoiceId,
             new InvoiceEditRequest(requests, kind, discount, due, string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim()));
@@ -470,9 +474,9 @@ public sealed partial class InvoiceViewModel : ObservableObject
             return;
         }
 
-        if (!DateOnly.TryParse(PaymentDate, CultureInfo.InvariantCulture, out var date))
+        if (!AppDate.TryParse(PaymentDate, out DateOnly date))
         {
-            ShowMessage("التاريخ مكتوب غلط — اكتبه بالشكل 2026-12-24.", "danger");
+            ShowMessage("التاريخ مكتوب غلط — اكتبه بالشكل 28/12/2026.", "danger");
             return;
         }
 
@@ -525,7 +529,7 @@ public sealed partial class InvoiceViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ShowMessage($"تعذر تجهيز الطباعة: {ex.Message}", "danger");
+            ShowMessage($"تعذر تجهيز الطباعة: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}", "danger");
         }
     }
 

@@ -165,6 +165,24 @@ public sealed class InsightsAndIntegrationsTests : IDisposable
     }
 
     [Fact]
+    public async Task Supplier_aging_puts_a_balance_without_bills_in_the_current_bucket()
+    {
+        var db = await SeedAsync();
+        db.Suppliers.Add(new Supplier { Code = "S-9", Name = "مورد برصيد افتتاحي", Balance = 41800m });
+        await db.SaveChangesAsync();
+
+        var aging = await Insights().SupplierAgingAsync();
+
+        var row = aging.Rows.Should().ContainSingle(r => r.Supplier == "مورد برصيد افتتاحي").Subject;
+        // الرصيد من غير فواتير كان بيتحسب في الإجمالي بس وكل الخانات صفر، فالجدول ماكانش بيتطابق.
+        row.Current.Should().Be(41800m);
+        row.Total.Should().Be(41800m);
+        (row.Current + row.DueSoon + row.Late + row.Older).Should().Be(row.Total);
+        aging.Total.Should().Be(aging.TotalDueSoon + aging.TotalLate +
+                                aging.Rows.Sum(r => r.Current + r.Older));
+    }
+
+    [Fact]
     public async Task Order_actual_cost_divides_materials_labour_and_waste_by_delivered_pieces()
     {
         var db = await SeedAsync();

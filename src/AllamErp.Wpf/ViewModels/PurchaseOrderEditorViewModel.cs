@@ -326,7 +326,7 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            SendMessage = "تعذّر توليد الملف: " + ex.Message;
+            SendMessage = "تعذّر توليد الملف: " + AllamErp.Application.Services.FriendlyErrors.Message(ex);
         }
 
         HasSendMessage = true;
@@ -350,7 +350,7 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
             return;
         }
 
-        var expected = DateOnly.TryParse(ExpectedDate, CultureInfo.InvariantCulture, out var parsed)
+        var expected = AppDate.TryParse(ExpectedDate, out DateOnly parsed)
             ? parsed
             : (DateOnly?)null;
 

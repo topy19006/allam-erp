@@ -157,6 +157,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
+                <Grid>
                 <DataGrid Grid.Row="0" ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" IsReadOnly="False"
                           AutoGenerateColumns="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                           RowHeight="34" Background="Transparent" BorderThickness="0" MaxHeight="480"
@@ -197,6 +198,11 @@
                         <DataGridTextColumn Header="قيمة الفرق" Binding="{Binding VarianceValueLabel}" Width="1.2*" IsReadOnly="True"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     </DataGrid.Columns>
                 </DataGrid>
+                <ui:EmptyState VerticalAlignment="Center" Margin="8,0"
+                               Title="مفيش أصناف في الجرد ده"
+                               Hint="اختار المخزن والتاريخ من فوق واضغط «جرد جديد»، أو امسح الفلتر لو الأصناف مختفية بسبب البحث."
+                               Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
 
                 <Border Grid.Row="1" Background="{DynamicResource Surface2Brush}" Padding="18,10">
                     <Grid>

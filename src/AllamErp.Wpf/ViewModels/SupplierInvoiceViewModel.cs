@@ -195,10 +195,10 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
             return;
         }
 
-        var date = DateOnly.TryParse(BillDate, CultureInfo.InvariantCulture, out var parsed)
+        var date = AppDate.TryParse(BillDate, out DateOnly parsed)
             ? parsed
             : DateOnly.FromDateTime(DateTime.Today);
-        DateOnly? due = DateOnly.TryParse(DueDate, CultureInfo.InvariantCulture, out var parsedDue) ? parsedDue : null;
+        DateOnly? due = AppDate.TryParse(DueDate, out DateOnly parsedDue) ? parsedDue : null;
 
         var saved = await _inventory.CreateSupplierInvoiceAsync(SelectedSupplier.Id, SelectedOrder?.Id,
             BillNumber, date, due, value);

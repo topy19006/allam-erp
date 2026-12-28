@@ -153,7 +153,7 @@ public sealed partial class ToolsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            StatusMessage = ex.Message;
+            StatusMessage = AllamErp.Application.Services.FriendlyErrors.Message(ex);
         }
         finally
         {

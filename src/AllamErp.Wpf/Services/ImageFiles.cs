@@ -63,7 +63,7 @@ public static class ImageFiles
         }
         catch (Exception ex)
         {
-            return Result.Failure<string>(new Error("attachment.prepare", "تعذر تجهيز المرفق: " + ex.Message));
+            return Result.Failure<string>(new Error("attachment.prepare", "تعذر تجهيز المرفق: " + AllamErp.Application.Services.FriendlyErrors.Message(ex)));
         }
     }
 }

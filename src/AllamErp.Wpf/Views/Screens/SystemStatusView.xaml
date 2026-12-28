@@ -1,4 +1,4 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.SystemStatusView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls" x:Class="AllamErp.Wpf.Views.Screens.SystemStatusView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
@@ -60,6 +60,10 @@
             <Border Style="{StaticResource Card}" Margin="{StaticResource StackGap}" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="آخر الأخطاء" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" />
+                    <ui:EmptyState VerticalAlignment="Center" Margin="14,10,14,10"
+                                   Title="مفيش أخطاء مسجّلة"
+                                   Hint="أي خطأ يحصل في البرنامج بيتسجل هنا بوقته والشاشة اللي حصل فيها — الشاشة نضيفة دلوقتي."
+                                   Visibility="{Binding Errors.Count, Converter={StaticResource EmptyCollection}}" />
                     <ItemsControl ItemsSource="{Binding Errors}" Margin="0,8,0,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>

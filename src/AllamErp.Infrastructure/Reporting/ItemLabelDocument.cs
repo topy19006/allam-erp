@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Domain.Common;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -82,7 +83,7 @@ public static class ItemLabelDocument
                                     if (!string.IsNullOrWhiteSpace(label.LotNo) || label.ExpiryDate is not null)
                                     {
                                         var lot = string.IsNullOrWhiteSpace(label.LotNo) ? "—" : label.LotNo;
-                                        var expiry = label.ExpiryDate is null ? "—" : label.ExpiryDate.Value.ToString("yyyy-MM-dd");
+                                        var expiry = label.ExpiryDate is null ? "—" : label.ExpiryDate.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
                                         card.Item().Text($"دفعة {lot} · ينتهي {expiry}")
                                             .FontSize(8).DirectionFromRightToLeft();
                                     }

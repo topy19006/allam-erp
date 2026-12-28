@@ -120,7 +120,19 @@ public sealed partial class InventoryQueryService
     public async Task<IReadOnlyList<ValuationRow>> ValuationVsLastPurchaseAsync(
         CancellationToken cancellationToken = default)
     {
-        var rows = await LoadAsync(new InventoryFilter(null, null, null, 1, 5000), cancellationToken);
+        // التقييم بيقرا كل الأرصدة مباشرة: قبل كده كان بياخد صفحة واحدة بحد ٥٠٠٠ سطر،
+        // فأي شركة عندها أكتر من كده كان التقرير بيطلع ناقص من غير ما حد يعرف.
+        var balances = await (
+            from balance in _db.StockBalances.AsNoTracking()
+            join item in _db.Items.AsNoTracking() on balance.ItemId equals item.Id
+            join warehouse in _db.Warehouses.AsNoTracking() on balance.WarehouseId equals warehouse.Id
+            where balance.Qty != 0m && !item.IsDeleted && !warehouse.IsDeleted
+            select new
+            {
+                item.Id, item.Sku, item.Name, Unit = item.BaseUnit ?? "قطعة",
+                balance.Qty, item.AvgCost, balance.WarehouseId
+            }).ToListAsync(cancellationToken);
+
         var purchases = await (
             from line in _db.GoodsReceiptLines.AsNoTracking()
             join receipt in _db.GoodsReceipts.AsNoTracking() on line.ReceiptId equals receipt.Id
@@ -128,15 +140,16 @@ public sealed partial class InventoryQueryService
             orderby receipt.ReceiptDate descending, receipt.Id descending
             select new { line.ItemId, line.UnitPrice }).ToListAsync(cancellationToken);
 
-        return rows.Rows.Select(row =>
+        return balances.Select(row =>
         {
-            var last = purchases.FirstOrDefault(p => p.ItemId == row.ItemId)?.UnitPrice;
+            var last = purchases.FirstOrDefault(p => p.ItemId == row.Id)?.UnitPrice;
             var difference = last is null ? (decimal?)null : RoundingPolicy.Money(last.Value - row.AvgCost);
             var percent = last is null || row.AvgCost <= 0m
                 ? (decimal?)null
                 : RoundingPolicy.Percent((last.Value - row.AvgCost) / row.AvgCost * 100m);
-            return new ValuationRow(row.Sku, row.Name, row.Qty, row.AvgCost, row.Value, last, difference, percent);
-        }).ToList();
+            return new ValuationRow(row.Sku, row.Name, RoundingPolicy.Quantity(row.Qty), row.AvgCost,
+                RoundingPolicy.Money(row.Qty * row.AvgCost), last, difference, percent);
+        }).OrderBy(r => r.Sku, StringComparer.Ordinal).ToList();
     }
 
     /// <summary>Items with no movement for the given number of days, and the fastest movers of the same window.</summary>
