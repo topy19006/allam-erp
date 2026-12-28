@@ -277,8 +277,10 @@ public sealed partial class AccountingViewModel : ObservableObject
             HasDifference ? $"فرق: {DifferenceLabel}" : "الميزان متوازن"
         };
 
-        var result = AllamErp.Wpf.Services.ScreenExporter.ExportExcel("ميزان المراجعة", columns, rows, summary);
-        AllamErp.Wpf.Navigation.ShellNavigation.Toast(result.Message);
+        var results = AllamErp.Wpf.Services.ScreenExporter.ExportAll("ميزان المراجعة", columns, rows, summary);
+        AllamErp.Wpf.Navigation.ShellNavigation.Toast(results.All(r => r.Ok)
+            ? "اتحفظت ٣ ملفات: Excel و PDF و Word"
+            : results.First(r => !r.Ok).Message);
     }
 
     private static string Format(decimal value) => value.ToString("N0", CultureInfo.InvariantCulture);
