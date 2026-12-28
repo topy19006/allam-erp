@@ -7,22 +7,20 @@
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر -->
-        <Grid Margin="0,0,0,12">
+        <Grid Margin="0,0,0,20">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="التقرير المالي" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="القسمين مع بعض — بدون عدّ مزدوج (FIN-02)" Style="{StaticResource Caption}"
-                           Margin="14,0,0,0" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="التقرير المالي" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="القسمين مع بعض — بدون عدّ مزدوج (FIN-02)"
+                           Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
             </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource ControlRadius}"
-                        Padding="10,5" Margin="0,0,8,0" VerticalAlignment="Center"
-                        BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="1">
-                    <TextBlock Text="{Binding PeriodLabel}" Style="{StaticResource Caption}"
-                               FlowDirection="LeftToRight" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <Border Style="{StaticResource PillNeutral}" Margin="0,0,8,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding PeriodLabel}" Style="{StaticResource ChipText}"
+                               FlowDirection="LeftToRight" />
                 </Border>
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"
                         AutomationProperties.Name="تحديث التقرير المالي" />
@@ -31,135 +29,133 @@
 
         <!-- ترويسة الطباعة الموحّدة -->
         <ctl:ReportPrintHeader CompanyName="علام للطباعة" ReportTitle="التقرير المالي — الإيراد والتكلفة والربح"
-                               PeriodText="{Binding PeriodLabel}" Margin="0,0,0,12" />
+                               PeriodText="{Binding PeriodLabel}" Margin="0,0,0,16" />
 
-        <!-- ٢) الكروت: ٤ كحد أقصى -->
-        <UniformGrid Columns="4" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+        <!-- ٢) أربع كروت: تسمية 11/500 + رقم 34/700 جدولي -->
+        <UniformGrid Columns="4" Margin="0,0,0,16">
+            <Border Style="{StaticResource Card}" Margin="{StaticResource CardGap}">
                 <StackPanel>
-                    <TextBlock Text="إجمالي الإيراد" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalRevenue}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
+                    <TextBlock Text="إجمالي الإيراد" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalRevenue}" Style="{StaticResource KpiNumber}"
+                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource Card}" Margin="{StaticResource CardGap}">
                 <StackPanel>
-                    <TextBlock Text="إجمالي التكلفة" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding TotalCost}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
+                    <TextBlock Text="إجمالي التكلفة" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalCost}" Style="{StaticResource KpiNumber}"
+                               Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource Card}" Margin="{StaticResource CardGap}">
                 <StackPanel>
-                    <TextBlock Text="صافي الربح قبل المصروفات" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding Profit}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Margin="0,5,0,0" />
+                    <TextBlock Text="صافي الربح قبل المصروفات" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding Profit}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+            <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="هامش الربح" Style="{StaticResource Caption}" />
-                    <TextBlock Text="{Binding Margin}" Style="{StaticResource NumberInCard}" FontSize="22"
-                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
+                    <TextBlock Text="هامش الربح" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding Margin}" Style="{StaticResource KpiNumber}"
+                               Foreground="{DynamicResource InfoBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>
 
         <!-- ٣) تفصيل الإيراد -->
-        <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
+        <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,16">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="الإيراد" Style="{StaticResource SectionTitle}"
                                VerticalAlignment="Center" />
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
-                            Background="{DynamicResource PrimarySoftBrush}">
-                        <TextBlock Text="FIN-02" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                    <Border Grid.Column="1" Style="{StaticResource PillNeutral}"
+                            Background="{DynamicResource PrimarySoftBrush}" VerticalAlignment="Center">
+                        <TextBlock Text="FIN-02" Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                     </Border>
                 </Grid>
-                <UniformGrid Grid.Row="1" Columns="4" Margin="18,0,18,16">
+                <UniformGrid Grid.Row="1" Columns="4" Margin="{StaticResource CardBodyPadding}">
                     <StackPanel Margin="0,0,12,0">
-                        <TextBlock Text="خياطة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding SewingRevenue}" Style="{StaticResource CardNumber}" Margin="0,5,0,0" />
+                        <TextBlock Text="خياطة" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding SewingRevenue}" Style="{StaticResource Meta}" Margin="0,8,0,0" />
                     </StackPanel>
                     <StackPanel Margin="0,0,12,0">
-                        <TextBlock Text="طباعة مستقلة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding PrintingRevenue}" Style="{StaticResource CardNumber}" Margin="0,5,0,0" />
+                        <TextBlock Text="طباعة مستقلة" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding PrintingRevenue}" Style="{StaticResource Meta}" Margin="0,8,0,0" />
                     </StackPanel>
                     <StackPanel Margin="0,0,12,0">
-                        <TextBlock Text="إجمالي الإيراد" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TotalRevenue}" Style="{StaticResource CardNumber}" Margin="0,5,0,0"
+                        <TextBlock Text="إجمالي الإيراد" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding TotalRevenue}" Style="{StaticResource Meta}" Margin="0,8,0,0"
                                    Foreground="{DynamicResource PrimaryBrush}" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="فواتير مصدرة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding InvoicedRevenue}" Style="{StaticResource CardNumber}" Margin="0,5,0,0" />
+                        <TextBlock Text="فواتير مصدرة" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding InvoicedRevenue}" Style="{StaticResource Meta}" Margin="0,8,0,0" />
                     </StackPanel>
                 </UniformGrid>
             </Grid>
         </Border>
 
         <!-- ٤) تفصيل التكلفة -->
-        <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
+        <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,16">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="التكلفة" Style="{StaticResource SectionTitle}"
                                VerticalAlignment="Center" />
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
-                            Background="{DynamicResource DangerSoftBrush}">
-                        <TextBlock Text="FIN-02" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                    <Border Grid.Column="1" Style="{StaticResource PillNeutral}"
+                            Background="{DynamicResource DangerSoftBrush}" VerticalAlignment="Center">
+                        <TextBlock Text="FIN-02" Style="{StaticResource ChipText}"
                                    Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight" />
                     </Border>
                 </Grid>
-                <UniformGrid Grid.Row="1" Columns="4" Margin="18,0,18,16">
+                <UniformGrid Grid.Row="1" Columns="4" Margin="{StaticResource CardBodyPadding}">
                     <StackPanel Margin="0,0,12,0">
-                        <TextBlock Text="خياطة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding SewingCost}" Style="{StaticResource CardNumber}" Margin="0,5,0,0" />
+                        <TextBlock Text="خياطة" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding SewingCost}" Style="{StaticResource Meta}" Margin="0,8,0,0" />
                     </StackPanel>
                     <StackPanel Margin="0,0,12,0">
-                        <TextBlock Text="طباعة مستقلة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding PrintingCost}" Style="{StaticResource CardNumber}" Margin="0,5,0,0" />
+                        <TextBlock Text="طباعة مستقلة" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding PrintingCost}" Style="{StaticResource Meta}" Margin="0,8,0,0" />
                     </StackPanel>
                     <StackPanel Margin="0,0,12,0">
-                        <TextBlock Text="إجمالي التكلفة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TotalCost}" Style="{StaticResource CardNumber}" Margin="0,5,0,0"
+                        <TextBlock Text="إجمالي التكلفة" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding TotalCost}" Style="{StaticResource Meta}" Margin="0,8,0,0"
                                    Foreground="{DynamicResource DangerBrush}" />
                     </StackPanel>
                     <StackPanel>
-                        <TextBlock Text="أوامر طباعة داخلة (FIN-02)" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding StandaloneJobsText}" Style="{StaticResource CardNumber}" Margin="0,5,0,0" />
+                        <TextBlock Text="أوامر طباعة داخلة (FIN-02)" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding StandaloneJobsText}" Style="{StaticResource Meta}" Margin="0,8,0,0" />
                     </StackPanel>
                 </UniformGrid>
             </Grid>
         </Border>
 
         <!-- ٥) قاعدة الحساب -->
-        <Border Style="{StaticResource Card}" Padding="16,14">
+        <Border Style="{StaticResource Card}">
             <StackPanel>
                 <TextBlock Text="قاعدة الحساب" Style="{StaticResource CardTitle}" Margin="0,0,0,8" />
                 <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="{StaticResource InnerRadius}"
-                        Padding="10,7" Margin="0,0,0,8"
+                        Padding="12,10" Margin="0,0,0,8"
                         Visibility="{Binding CostMissing, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="{Binding CostMissingNote}" Style="{StaticResource Caption}"
                                Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" FontWeight="SemiBold" />
                 </Border>
-                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                <TextBlock Style="{StaticResource CardDescription}" TextWrapping="Wrap"
                            Text="أوامر الطباعة المرتبطة بأوردر مصنع بتتحسب جوّه الأوردر (تكلفة وإيراد مرة واحدة)، وأوامر الطباعة المستقلة بتدخل هنا لوحدها لو حالتها «مكتمل» أو متسوّاة وغير ملغاة — نفس قاعدة financial.rs في المشروع القديم." />
             </StackPanel>
         </Border>

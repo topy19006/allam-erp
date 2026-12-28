@@ -7,19 +7,17 @@
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر -->
-        <Grid Margin="0,0,0,12">
+        <Grid Margin="0,0,0,20">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="الميزانية والتدفق النقدي والضريبة" Style="{StaticResource ScreenTitle}"
-                           VerticalAlignment="Center" />
-                <TextBlock Text="{Binding BalanceState}" Style="{StaticResource Caption}" Margin="14,0,0,0"
-                           VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="الميزانية والتدفق النقدي والضريبة" Style="{StaticResource PageTitle}" />
+                <TextBlock Text="{Binding BalanceState}" Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
             </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <TextBlock Text="في تاريخ" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <TextBlock Text="في تاريخ" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <TextBox Style="{StaticResource AppTextBox}" Width="130" Margin="0,0,8,0"
                          FlowDirection="LeftToRight" TextAlignment="Right"
                          Text="{Binding AsOfText, UpdateSourceTrigger=PropertyChanged}"
@@ -30,24 +28,25 @@
         </Grid>
 
         <ctl:ReportPrintHeader CompanyName="علام للطباعة" ReportTitle="الميزانية والتدفق النقدي والضريبة"
-                               PeriodText="{Binding AsOfText}" Margin="0,0,0,12" />
+                               PeriodText="{Binding AsOfText}" Margin="0,0,0,16" />
 
         <!-- ٢) الميزانية: أصول / خصوم / حقوق ملكية -->
-        <Grid Margin="0,0,0,12">
+        <Grid Margin="0,0,0,16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="0,0,12,0">
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="{StaticResource CardGap}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Text="الأصول" Style="{StaticResource SectionTitle}" Margin="18,14,18,10" />
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Assets}" Margin="8,0,8,8" MaxHeight="320"
+                    <TextBlock Grid.Row="0" Text="الأصول" Style="{StaticResource SectionTitle}"
+                               Margin="{StaticResource CardHeaderPadding}" />
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Assets}" Margin="8,0,8,12" MaxHeight="320"
                               HeadersVisibility="None" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="جدول الأصول">
                         <DataGrid.Columns>
@@ -60,14 +59,15 @@
                 </Grid>
             </Border>
 
-            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="0" Margin="0,0,12,0">
+            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="0" Margin="{StaticResource CardGap}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Text="الخصوم" Style="{StaticResource SectionTitle}" Margin="18,14,18,10" />
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Liabilities}" Margin="8,0,8,8" MaxHeight="320"
+                    <TextBlock Grid.Row="0" Text="الخصوم" Style="{StaticResource SectionTitle}"
+                               Margin="{StaticResource CardHeaderPadding}" />
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Liabilities}" Margin="8,0,8,12" MaxHeight="320"
                               HeadersVisibility="None" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="جدول الخصوم">
                         <DataGrid.Columns>
@@ -86,8 +86,9 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Text="حقوق الملكية" Style="{StaticResource SectionTitle}" Margin="18,14,18,10" />
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Equity}" Margin="8,0,8,8" MaxHeight="320"
+                    <TextBlock Grid.Row="0" Text="حقوق الملكية" Style="{StaticResource SectionTitle}"
+                               Margin="{StaticResource CardHeaderPadding}" />
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Equity}" Margin="8,0,8,12" MaxHeight="320"
                               HeadersVisibility="None" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="جدول حقوق الملكية">
                         <DataGrid.Columns>
@@ -105,7 +106,7 @@
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="16" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
@@ -116,8 +117,8 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Text="التدفق النقدي الشهري" Style="{StaticResource SectionTitle}"
-                               Margin="18,14,18,10" />
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding CashFlow}" Margin="8,0,8,8" MaxHeight="260"
+                               Margin="{StaticResource CardHeaderPadding}" />
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding CashFlow}" Margin="8,0,8,12" MaxHeight="260"
                               HeadersVisibility="None" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="جدول التدفق النقدي الشهري">
                         <DataGrid.Columns>
@@ -132,30 +133,31 @@
 
             <StackPanel Grid.Column="2">
                 <!-- تقرير الضريبة -->
-                <Border Style="{StaticResource MotionCard}" Padding="16" Margin="0,0,0,12">
+                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
                     <StackPanel>
                         <TextBlock Text="تقرير ضريبة القيمة المضافة (الشهر)" Style="{StaticResource CardTitle}"
                                    Margin="0,0,0,10" />
-                        <Grid Margin="0,3">
+                        <Grid Margin="0,4">
                             <TextBlock Text="ضريبة المخرجات" Style="{StaticResource Body}" HorizontalAlignment="Right" />
-                            <TextBlock Text="{Binding OutputVat}" Style="{StaticResource NumericCell}"
+                            <TextBlock Text="{Binding OutputVat}" Style="{StaticResource MoneyText}"
                                        HorizontalAlignment="Left" />
                         </Grid>
-                        <Grid Margin="0,3">
+                        <Grid Margin="0,4">
                             <TextBlock Text="ضريبة المدخلات" Style="{StaticResource Body}" HorizontalAlignment="Right" />
-                            <TextBlock Text="{Binding InputVat}" Style="{StaticResource NumericCell}"
+                            <TextBlock Text="{Binding InputVat}" Style="{StaticResource MoneyText}"
                                        HorizontalAlignment="Left" />
                         </Grid>
-                        <Border Background="{DynamicResource Surface2Brush}" Padding="0,8" Margin="0,6,0,0"
+                        <Border Background="{DynamicResource Surface2Brush}" Padding="12,10" Margin="0,8,0,0"
+                                CornerRadius="{StaticResource InnerRadius}"
                                 BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                             <Grid>
                                 <TextBlock Text="الصافي المستحق" Style="{StaticResource Body}" FontWeight="Bold"
                                            HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding NetVat}" Style="{StaticResource NumericCell}" FontWeight="Bold"
+                                <TextBlock Text="{Binding NetVat}" Style="{StaticResource MoneyText}" FontWeight="Bold"
                                            Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Left" />
                             </Grid>
                         </Border>
-                        <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,0">
+                        <TextBlock Style="{StaticResource CardDescription}" Margin="0,8,0,0">
                             <Run Text="فواتير " /><Run Text="{Binding InvoiceCount, Mode=OneWay}" />
                             <Run Text=" · مستندات موردين " /><Run Text="{Binding BillCount, Mode=OneWay}" />
                         </TextBlock>
@@ -170,8 +172,8 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="تكلفة مراكز التكلفة" Style="{StaticResource SectionTitle}"
-                                   Margin="18,14,18,10" />
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding CostCenters}" Margin="8,0,8,8" MaxHeight="200"
+                                   Margin="{StaticResource CardHeaderPadding}" />
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding CostCenters}" Margin="8,0,8,12" MaxHeight="200"
                                   HeadersVisibility="None" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="جدول تكلفة مراكز التكلفة">
                             <DataGrid.Columns>
@@ -187,6 +189,7 @@
         </Grid>
     </StackPanel>
 
+        <!-- التحميل التدريجي: السكلتون بيتشال أول ما أول بلوك يوصل، والجداول بتتعبّى بعده -->
         <Border Background="{DynamicResource BackgroundBrush}"
                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
             <ctl:Skeleton Rows="6" />
