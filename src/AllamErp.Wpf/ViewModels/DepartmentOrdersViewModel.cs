@@ -35,7 +35,7 @@ public sealed class DepartmentOrderItem
         Profit = MoneyFormat.Amount(row.Profit);
         Margin = row.MarginPct.ToString("0.0", CultureInfo.InvariantCulture) + "%";
         Status = row.Status;
-        DueDate = row.DueDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—";
+        DueDate = row.DueDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—";
         Tone = row.Profit < 0m ? "danger" : "success";
         Mode = row.Mode;
         MachineOwned = row.MachineOwned;
@@ -172,9 +172,9 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
         _silk = printing;
         _db = db;
         _clock = clock;
-        DueDateText = _clock.Today.AddDays(7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        FromDate = _clock.Today.AddMonths(-3).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        ToDate = _clock.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        DueDateText = _clock.Today.AddDays(7).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        FromDate = _clock.Today.AddMonths(-3).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        ToDate = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
 
         foreach (var mode in OperationModes.All)
             ModeOptions.Add(new ModeOption(mode, OperationModes.TitleAr(mode)));
@@ -216,7 +216,7 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
             OrderCount = Rows.Count.ToString(CultureInfo.InvariantCulture);
             TotalRevenue = MoneyFormat.Amount(Rows.Sum(r => r.RevenueValue));
             TotalProfit = MoneyFormat.Amount(Rows.Sum(r => r.ProfitValue));
-            PeriodLabel = $"{DepartmentTitle} — أوامر {from:yyyy-MM-dd} إلى {to:yyyy-MM-dd}";
+            PeriodLabel = $"{DepartmentTitle} — أوامر {from:dd/MM/yyyy} إلى {to:dd/MM/yyyy}";
 
             if (SelectedOrder is not null)
                 SelectedOrder = Rows.FirstOrDefault(r => r.OrderId == SelectedOrder.OrderId && r.Source == SelectedOrder.Source);
@@ -478,7 +478,7 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
     }
 
     private static DateOnly ParseDate(string? text, DateOnly fallback) =>
-        DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
+        DateOnly.TryParseExact(text, AppDate.AcceptedFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
             ? parsed
             : fallback;
 
