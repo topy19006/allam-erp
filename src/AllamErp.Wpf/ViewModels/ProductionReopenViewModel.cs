@@ -111,7 +111,7 @@ public sealed partial class ProductionReopenViewModel : ObservableObject
                              && orders.TryGetValue(orderId, out var number)
                 ? number
                 : "—";
-            History.Add(new ReopenHistoryRow(log.At.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture),
+            History.Add(new ReopenHistoryRow(log.At.ToString(AppDate.DisplayFormatWithTime, CultureInfo.InvariantCulture),
                 orderLabel, parts.Length > 1 ? parts[1] : "—", log.Reason ?? "—",
                 log.UserId is { } userId && users.TryGetValue(userId, out var userName)
                     ? userName
