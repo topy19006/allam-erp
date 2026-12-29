@@ -160,6 +160,16 @@ public sealed class SeparationOptions
     {
         public bool Enabled { get; set; }
         public double Mm { get; set; } = 0.2;
+
+        /// <summary>
+        /// تراب اتجاهي: الحبر الأفتح بس هو اللي بيمتد تحت الحبر الأغمق (اللي بيتطبع بعده)،
+        /// مش الاتنين في بعض. الحبرين اللي إضاءتهم قريبة بيفضلوا متماثلين.
+        /// الأرضية البيضا دايمًا بتمتد تحت الكل.
+        /// </summary>
+        public bool UnderDarkOnly { get; set; }
+
+        /// <summary>أقل فرق إضاءة (٠–١) بين حبرين قبل ما واحد يتعامل كـ«تحت» والتاني «فوق».</summary>
+        public double UnderDarkLuminanceGap { get; set; } = 0.25;
     }
 
     /// <summary>خصائص CMYK: CMY Only وMax Ink.</summary>

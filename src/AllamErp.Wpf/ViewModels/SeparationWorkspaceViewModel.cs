@@ -761,6 +761,12 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 
     partial void OnTrapEnabledChanged(bool value) => MarkDirty();
 
+    /// <summary>تراب اتجاهي: الأفتح يمتد تحت الأغمق بس — مش الاتنين في بعض.</summary>
+    [ObservableProperty]
+    private bool _trapUnderDark;
+
+    partial void OnTrapUnderDarkChanged(bool value) => MarkDirty();
+
     [ObservableProperty]
     private string _trapSummary = string.Empty;
 
@@ -1308,6 +1314,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         Settings.ApplyTo(_options);
         _options.Trap.Enabled = TrapEnabled;
         _options.Trap.Mm = Math.Clamp(TrapMm, 0.1, 0.5);
+        _options.Trap.UnderDarkOnly = TrapUnderDark;
         _options.Spot.IncludeGray = IncludeGray;
         _options.Spot.BlackLayer = BlackLayer;
         _options.Spot.BlackThreshold = BlackThreshold;
