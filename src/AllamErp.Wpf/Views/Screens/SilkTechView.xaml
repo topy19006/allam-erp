@@ -81,7 +81,7 @@
             <StackPanel>
                 <TextBlock Text="تعديل الأمر بعد الحفظ" Style="{StaticResource CardTitle}" />
                 <TextBlock Text="لازم سبب وموافقة، وكل تغيير بيتسجل في السجل" Style="{StaticResource Caption}"
-                           Margin="0,3,0,12" />
+                           Margin="0,4,0,12" />
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="90" />
@@ -137,24 +137,24 @@
             </Grid.RowDefinitions>
 
             <!-- جدول الخلطة -->
-            <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="0,0,6,12">
+            <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="0,0,4,12">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid Grid.Row="0" Margin="16,14,16,10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="جدول الخلطة" Style="{StaticResource CardTitle}" />
-                            <TextBlock Text="كل لون وشبلونته وترتيب طباعته" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                            <TextBlock Text="كل لون وشبلونته وترتيب طباعته" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
-                            <Border CornerRadius="999" Padding="10,3" VerticalAlignment="Center" Margin="0,0,8,0"
+                            <Border CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center" Margin="0,0,8,0"
                                     Background="{DynamicResource PrimarySoftBrush}">
                                 <TextBlock Text="{Binding Mix.Count, StringFormat=ألوان: {0}}"
                                            FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -176,7 +176,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal">
-                                                <app:SwatchDot ColorName="{Binding ColorName}" Diameter="16" Margin="0,0,6,0" />
+                                                <app:SwatchDot ColorName="{Binding ColorName}" Diameter="16" Margin="0,0,4,0" />
                                                 <TextBlock Text="{Binding ColorName}" VerticalAlignment="Center"
                                                            TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
@@ -202,7 +202,7 @@
                                        Hint="اضغط «+ لون» وتكتب اللون ونوع الحبر ورقم الشبلونة وترتيب الطباعة."
                                        Visibility="{Binding Mix, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
-                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="16,10"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="عدد الألوان" Style="{StaticResource Caption}" VerticalAlignment="Center" />
@@ -215,24 +215,24 @@
             </Border>
 
             <!-- جدول السقوط -->
-            <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource Card}" Padding="0" Margin="6,0,0,12">
+            <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource Card}" Padding="0" Margin="4,0,0,12">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid Grid.Row="0" Margin="16,14,16,10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="جدول السقوط للمقاسات (سم)" Style="{StaticResource CardTitle}" />
-                            <TextBlock Text="الكمية وسقوط الرقبة والكم والعرض" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                            <TextBlock Text="الكمية وسقوط الرقبة والكم والعرض" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
-                            <Border CornerRadius="999" Padding="10,3" VerticalAlignment="Center" Margin="0,0,8,0"
+                            <Border CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center" Margin="0,0,8,0"
                                     Background="{DynamicResource PrimarySoftBrush}">
                                 <TextBlock Text="{Binding Sizes.Count, StringFormat=مقاسات: {0}}"
                                            FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -277,7 +277,7 @@
                                        Hint="اضغط «+ مقاس» وتكتب الكمية وسقوط الرقبة والكم والعرض بالسنتيمتر."
                                        Visibility="{Binding Sizes, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
-                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="16,10"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="عدد المقاسات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
@@ -297,17 +297,17 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid Grid.Row="0" Margin="16,14,16,10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="مصفوفة ألوان القماش" Style="{StaticResource CardTitle}" />
-                            <TextBlock Text="كل لون قماش والألوان المطبوعة عليه" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                            <TextBlock Text="كل لون قماش والألوان المطبوعة عليه" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal">
-                            <Border CornerRadius="999" Padding="10,3" VerticalAlignment="Center" Margin="0,0,8,0"
+                            <Border CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center" Margin="0,0,8,0"
                                     Background="{DynamicResource PrimarySoftBrush}">
                                 <TextBlock Text="{Binding Fabrics.Count, StringFormat=ألوان قماش: {0}}"
                                            FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -329,7 +329,7 @@
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel Orientation="Horizontal">
-                                                <app:SwatchDot ColorName="{Binding FabricColorName}" Diameter="16" Margin="0,0,6,0" />
+                                                <app:SwatchDot ColorName="{Binding FabricColorName}" Diameter="16" Margin="0,0,4,0" />
                                                 <TextBlock Text="{Binding FabricColorName}" VerticalAlignment="Center"
                                                            TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
@@ -355,7 +355,7 @@
                                        Hint="اضغط «+ لون قماش» وتكتب لون القماش والألوان المطبوعة عليه."
                                        Visibility="{Binding Fabrics, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
-                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="16,10"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="عدد ألوان القماش" Style="{StaticResource Caption}" VerticalAlignment="Center" />
@@ -384,11 +384,11 @@
                     <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,12" />
                     <StackPanel Visibility="{Binding ShowMatrixPreview, Converter={StaticResource InverseBoolToVisibility}}">
                         <TextBlock Text="جدول الخلطة (شبلونة ولون)" Style="{StaticResource CardTitle}"
-                                   Margin="0,0,0,6" />
+                                   Margin="0,0,0,4" />
                         <ItemsControl ItemsSource="{Binding Mix}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Margin="0,2">
+                                    <Grid Margin="0,4">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="40" />
                                             <ColumnDefinition Width="*" />
@@ -397,7 +397,7 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{Binding PrintOrder}" Style="{StaticResource Body}" />
                                         <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                            <app:SwatchDot ColorName="{Binding ColorName}" Diameter="14" Margin="0,0,6,0" />
+                                            <app:SwatchDot ColorName="{Binding ColorName}" Diameter="14" Margin="0,0,4,0" />
                                             <TextBlock Text="{Binding ColorName}" Style="{StaticResource Body}" />
                                         </StackPanel>
                                         <TextBlock Grid.Column="2" Text="{Binding InkType}" Style="{StaticResource Body}" />
@@ -407,11 +407,11 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,12" />
-                        <TextBlock Text="السقوط للمقاسات (سم)" Style="{StaticResource CardTitle}" Margin="0,0,0,6" />
+                        <TextBlock Text="السقوط للمقاسات (سم)" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
                         <ItemsControl ItemsSource="{Binding Sizes}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Margin="0,2">
+                                    <Grid Margin="0,4">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="80" />
@@ -463,14 +463,14 @@
             <app:PaperPreview Grid.Row="1" Paper="A4Landscape" Caption="مصفوفة الألوان على A4 عرضي"
                               AutomationProperties.Name="معاينة مصفوفة الألوان">
                 <app:PaperPreview.PaperContent>
-                    <StackPanel Margin="26">
+                    <StackPanel Margin="24">
                         <TextBlock Text="مصفوفة ألوان القماش" FontSize="{StaticResource FontXl}"
                                    FontWeight="Bold" HorizontalAlignment="Center"
                                    Foreground="{DynamicResource InkBrush}" />
                         <TextBlock Text="{Binding JobInfo}" FontSize="{StaticResource FontSmall}"
                                    HorizontalAlignment="Center" Margin="0,4,0,14"
                                    Foreground="{DynamicResource SecondaryInkBrush}" />
-                        <Grid Margin="0,0,0,6">
+                        <Grid Margin="0,0,0,4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="50" />
                                 <ColumnDefinition Width="1.4*" />
@@ -483,10 +483,10 @@
                             <TextBlock Grid.Column="3" Text="ملاحظات" Style="{StaticResource ColumnHeader}" />
                         </Grid>
                         <Border Height="1" Background="{DynamicResource BorderBrushSoft}" />
-                        <ItemsControl ItemsSource="{Binding Fabrics}" Margin="0,6,0,0">
+                        <ItemsControl ItemsSource="{Binding Fabrics}" Margin="0,4,0,0">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Margin="0,3">
+                                    <Grid Margin="0,4">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="50" />
                                             <ColumnDefinition Width="1.4*" />
@@ -495,7 +495,7 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{Binding PrintOrder}" Style="{StaticResource Body}" />
                                         <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                            <app:SwatchDot ColorName="{Binding FabricColorName}" Diameter="14" Margin="0,0,6,0" />
+                                            <app:SwatchDot ColorName="{Binding FabricColorName}" Diameter="14" Margin="0,0,4,0" />
                                             <TextBlock Text="{Binding FabricColorName}" Style="{StaticResource Body}" />
                                         </StackPanel>
                                         <TextBlock Grid.Column="2" Text="{Binding ColorsPrinted}" Style="{StaticResource Body}"
