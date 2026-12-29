@@ -62,7 +62,8 @@
     <!-- الأرقام LTR جوه خلية RTL، وبأرقام ثابتة العرض عشان ما ترقصش وهي بتتحدث -->
     <Style x:Key="NumericCell" TargetType="TextBlock">
         <Setter Property="FlowDirection" Value="LeftToRight" />
-        <Setter Property="TextAlignment" Value="Left" />
+        <!-- نفس قاعدة MoneyText: LTR + محاذاة يمين عشان الخلية تقعد تحت رأس عمودها -->
+        <Setter Property="TextAlignment" Value="Right" />
         <Setter Property="Margin" Value="10,0" />
         <Setter Property="FontFamily" Value="{StaticResource NumFont}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
