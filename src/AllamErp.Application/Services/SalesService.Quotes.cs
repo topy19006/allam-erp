@@ -444,7 +444,7 @@ public sealed partial class SalesService
 
         if (row is null) return null;
 
-        var companyName = await _settings.GetAsync(SettingKeys.CompanyName, cancellationToken) ?? "مطبعة علام";
+        var companyName = await _settings.GetAsync(SettingKeys.CompanyName, cancellationToken) ?? "علام تكستايل";
         return (companyName, row.collection.ReceiptNumber, row.Name, row.CustomerName, row.collection.CollectionDate,
             row.collection.Amount, row.collection.Method, row.collection.Reference);
     }

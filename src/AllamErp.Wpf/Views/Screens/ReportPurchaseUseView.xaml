@@ -18,7 +18,7 @@
 
             <controls:ReportToolbar Margin="{StaticResource StackGap}" />
 
-            <controls:ReportPrintHeader Margin="{StaticResource StackGap}" CompanyName="علام للطباعة"
+            <controls:ReportPrintHeader Margin="{StaticResource StackGap}" CompanyName="علام تكستايل"
                                         ReportTitle="الشراء مقابل الاستهلاك" />
 
             <!-- ٢) الكروت: MotionCard و٤ في الصف، والرقم LTR جوه سياق RTL -->

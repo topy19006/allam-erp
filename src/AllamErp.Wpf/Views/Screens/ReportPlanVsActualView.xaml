@@ -22,7 +22,7 @@
 
             <controls:ReportToolbar />
 
-            <controls:ReportPrintHeader CompanyName="علام للطباعة" ReportTitle="الخطط مقابل التنفيذ" />
+            <controls:ReportPrintHeader CompanyName="علام تكستايل" ReportTitle="الخطط مقابل التنفيذ" />
 
             <!-- ٢) الكروت: MotionCard، تتابع ٤٠ms -->
             <ItemsControl ItemsSource="{Binding Cards}">

@@ -15,7 +15,7 @@
             </StackPanel>
 
             <controls:ReportToolbar />
-            <controls:ReportPrintHeader CompanyName="علام للطباعة" ReportTitle="المخزون الراكد" />
+            <controls:ReportPrintHeader CompanyName="علام تكستايل" ReportTitle="المخزون الراكد" />
 
             <!-- ٢) الكروت -->
             <UniformGrid Columns="3">

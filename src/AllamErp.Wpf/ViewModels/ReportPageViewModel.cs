@@ -272,7 +272,7 @@ public abstract partial class ReportPageViewModel : ObservableObject
 
     protected async Task<ExportHeader> BuildHeaderAsync()
     {
-        var name = "مطبعة علام";
+        var name = "علام تكستايل";
         var address = "بلبيس - الشرقية";
         string? tax = null;
         string? phone = null;

@@ -101,8 +101,8 @@
                         <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrushSoft}"
                                 BorderThickness="1" CornerRadius="12" Padding="16">
                             <StackPanel>
-                                <TextBlock Text="علام للطباعة" Style="{StaticResource CardTitle}" HorizontalAlignment="Center" />
-                                <TextBlock Text="ALLAM Textile ERP" Style="{StaticResource Caption}" HorizontalAlignment="Center"
+                                <TextBlock Text="علام تكستايل" Style="{StaticResource CardTitle}" HorizontalAlignment="Center" />
+                                <TextBlock Text="TEXTILE ERP" Style="{StaticResource Caption}" HorizontalAlignment="Center"
                                            Margin="0,2,0,10" FlowDirection="LeftToRight" />
                                 <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,0,0,10" />
                                 <TextBlock HorizontalAlignment="Center" Style="{StaticResource SectionTitle}" Margin="0,0,0,10">

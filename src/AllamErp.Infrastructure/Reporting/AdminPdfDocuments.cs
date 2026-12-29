@@ -114,7 +114,7 @@ public static class AdminPdfDocuments
                     }
                 });
             });
-            page.Footer().AlignCenter().Text("تم إنشاء المستند من نظام علام ERP")
+            page.Footer().AlignCenter().Text("تم إنشاء المستند من نظام علام تكستايل")
                 .FontFamily(ArabicFont).FontSize(7).FontColor(Colors.Grey.Darken1).DirectionFromRightToLeft();
         });
     });

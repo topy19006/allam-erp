@@ -170,7 +170,7 @@
                     <TextBlock Text="توقيع المستلم" FontSize="{StaticResource FontMicro}"
                                Foreground="{DynamicResource SecondaryInkBrush}" Margin="0,10,0,0" />
                     <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,18,0,0" />
-                    <TextBlock Text="شكرًا لتعاملكم مع مصنع علام" FontSize="{StaticResource FontMicro}"
+                    <TextBlock Text="شكرًا لتعاملكم مع علام تكستايل" FontSize="{StaticResource FontMicro}"
                                HorizontalAlignment="Center" Margin="0,10,0,0"
                                Foreground="{DynamicResource SecondaryInkBrush}" />
                 </StackPanel>

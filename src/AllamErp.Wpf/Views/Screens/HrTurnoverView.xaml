@@ -20,7 +20,7 @@
                         Command="{Binding LoadCommand}" />
             </Grid>
 
-            <controls:ReportPrintHeader CompanyName="علام للطباعة" ReportTitle="دوران العمالة" />
+            <controls:ReportPrintHeader CompanyName="علام تكستايل" ReportTitle="دوران العمالة" />
 
             <UniformGrid Columns="3">
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">

@@ -36,7 +36,7 @@
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Text="مطبعة علام" Foreground="{DynamicResource HeroTextBrush}"
+                        <TextBlock Text="علام تكستايل" Foreground="{DynamicResource HeroTextBrush}"
                                    FontSize="{StaticResource FontSection}" FontWeight="Bold" />
                         <TextBlock Text="TEXTILE ERP" Foreground="{DynamicResource HeroMutedBrush}"
                                    FontFamily="{StaticResource NumFont}" FontSize="{StaticResource FontMicro}" />

@@ -123,7 +123,7 @@
                 </Grid.RowDefinitions>
 
                 <!-- ١٤٨: ترويسة الطباعة الموحّدة -->
-                <ctl:ReportPrintHeader Grid.Row="0" CompanyName="علام للطباعة"
+                <ctl:ReportPrintHeader Grid.Row="0" CompanyName="علام تكستايل"
                                        ReportTitle="كشف حساب طرف" PeriodText="{Binding PeriodText}"
                                        Margin="20,16,20,0" />
 

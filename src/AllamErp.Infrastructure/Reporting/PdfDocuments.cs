@@ -9,7 +9,7 @@ namespace AllamErp.Infrastructure.Reporting;
 /// <summary>Header data shared by every printed document.</summary>
 public sealed record CompanyHeader(string Name, string Address, string? TaxNumber, string? Phone)
 {
-    public static CompanyHeader Default => new("مطبعة علام", "بلبيس - الشرقية", null, null);
+    public static CompanyHeader Default => new("علام تكستايل", "بلبيس - الشرقية", null, null);
 }
 
 public sealed record InvoicePrintLine(int LineNo, string Description, decimal Qty, decimal UnitPrice,

@@ -12,7 +12,7 @@ public sealed class ReportPrintHeader : Border
 {
     public static readonly DependencyProperty CompanyNameProperty = DependencyProperty.Register(
         nameof(CompanyName), typeof(string), typeof(ReportPrintHeader),
-        new PropertyMetadata("علام للطباعة", OnChanged));
+        new PropertyMetadata("علام تكستايل", OnChanged));
 
     public static readonly DependencyProperty ReportTitleProperty = DependencyProperty.Register(
         nameof(ReportTitle), typeof(string), typeof(ReportPrintHeader), new PropertyMetadata(string.Empty, OnChanged));

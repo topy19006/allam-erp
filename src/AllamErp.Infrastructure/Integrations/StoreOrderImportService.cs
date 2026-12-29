@@ -69,7 +69,7 @@ public sealed class StoreOrderImportService
         var unmatched = 0;
         var year = _clock.Today.Year;
         var company = await _settings.GetAsync(AllamErp.Shared.SettingKeys.CompanyName, cancellationToken)
-                      ?? "مطبعة علام";
+                      ?? "علام تكستايل";
 
         // كل الأصناف باستعلام واحد بدل صنف لكل سطر: استيراد ١٠٠ أمر × ٥ سطور كان بيعمل
         // ٥٠٠ رحلة للقاعدة. الأصناف قليلة والملف بيشاور على نفس الـSKU كذا مرة.

@@ -22,7 +22,7 @@
 
             <controls:ReportToolbar />
 
-            <controls:ReportPrintHeader CompanyName="علام للطباعة" ReportTitle="أداء الأقسام" />
+            <controls:ReportPrintHeader CompanyName="علام تكستايل" ReportTitle="أداء الأقسام" />
 
             <!-- ٢) الكروت: MotionCard، تتابع ٤٠ms -->
             <ItemsControl ItemsSource="{Binding Cards}">

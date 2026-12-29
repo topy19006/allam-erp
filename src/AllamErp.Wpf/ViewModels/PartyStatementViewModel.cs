@@ -143,7 +143,7 @@ public sealed partial class PartyStatementViewModel : ObservableObject
         if (statement is null) return;
 
         var company = new CompanyHeader(
-            await _settings.GetAsync(SettingKeys.CompanyName) ?? "مطبعة علام",
+            await _settings.GetAsync(SettingKeys.CompanyName) ?? "علام تكستايل",
             await _settings.GetAsync(SettingKeys.CompanyAddress) ?? string.Empty,
             await _settings.GetAsync(SettingKeys.CompanyTaxNo),
             await _settings.GetAsync(SettingKeys.CompanyPhone));

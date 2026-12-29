@@ -130,7 +130,7 @@ public static class LicensePage
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8" />
-<title>لوحة أكواد مصنع علام</title>
+<title>لوحة أكواد علام تكستايل</title>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
@@ -155,7 +155,7 @@ public static class LicensePage
 </style>
 </head>
 <body>
-  <h1>لوحة أكواد مصنع علام</h1>
+  <h1>لوحة أكواد علام تكستايل</h1>
   <p class="sub">إصدار كود تفعيل لجهاز ورشة، ومتابعة الأكواد الصادرة وإلغاؤها. اللوحة دي للمالك بس.</p>
   <p class="sub">المفتاح الخاص بيتولّد هنا أول تشغيل ويفضل في الفولدر ده — التطبيق بياخد المفتاح العام بس.</p>
 

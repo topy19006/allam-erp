@@ -155,7 +155,7 @@ public sealed partial class HrPayslipsViewModel : ObservableObject
         var folder = System.IO.Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AllamERP");
         var path = System.IO.Path.Combine(folder, $"bank-transfers-{SelectedRun.Month}.xlsx");
-        var count = _bank.Write(path, rows, "مطبعة علام");
+        var count = _bank.Write(path, rows, "علام تكستايل");
         Show($"اتصدّر ملف تحويل {count} موظف: {path}");
     }
 

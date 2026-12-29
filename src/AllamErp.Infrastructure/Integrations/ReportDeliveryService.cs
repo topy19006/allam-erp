@@ -93,7 +93,7 @@ public sealed class ReportDeliveryService
                 else
                 {
                     var sent = await _messaging.SendAsync(new OutboundRequest(delivery.Channel, "report",
-                        delivery.Recipient, OutboundMessagingService.Template("report", "عميلنا", "مطبعة علام",
+                        delivery.Recipient, OutboundMessagingService.Template("report", "عميلنا", "علام تكستايل",
                             delivery.Title), Subject: delivery.Title, AttachmentPath: path,
                         RelatedType: nameof(ReportDelivery), RelatedId: delivery.Id), cancellationToken);
                     status = sent.Sent ? "ok" : sent.Status == "needs-config" ? "needs-config" : "failed";

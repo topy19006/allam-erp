@@ -23,7 +23,7 @@
             </StackPanel>
         </Grid>
 
-        <controls:ReportPrintHeader Margin="0,0,0,12" CompanyName="علام للطباعة" ReportTitle="تحليل المبيعات" />
+        <controls:ReportPrintHeader Margin="0,0,0,12" CompanyName="علام تكستايل" ReportTitle="تحليل المبيعات" />
 
         <!-- ٢) فلتر الفترة -->
         <Border Style="{StaticResource MotionCard}" Padding="20" Margin="0,0,0,12">

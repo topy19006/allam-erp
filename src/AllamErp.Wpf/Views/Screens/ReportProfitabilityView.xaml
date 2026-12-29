@@ -23,7 +23,7 @@
             <!-- شريط الفترة وأدوات التقرير -->
             <controls:ReportToolbar Margin="{StaticResource StackGap}" />
 
-            <controls:ReportPrintHeader Margin="{StaticResource StackGap}" CompanyName="علام للطباعة"
+            <controls:ReportPrintHeader Margin="{StaticResource StackGap}" CompanyName="علام تكستايل"
                                         ReportTitle="ربحية الأمر والقطعة" />
 
             <!-- ٢) الكروت: ٤ كحد أقصى -->

@@ -12,7 +12,7 @@ namespace AllamErp.Infrastructure.Reporting;
 /// <summary>هيدر الشركة اللي بيتطبع في كل صيغة: الاسم والعنوان والرقم الضريبي والتليفون والشعار.</summary>
 public sealed record ExportHeader(string Name, string Address, string? TaxNumber, string? Phone, string? LogoPath = null)
 {
-    public static ExportHeader Default => new("مطبعة علام", "بلبيس - الشرقية", null, null);
+    public static ExportHeader Default => new("علام تكستايل", "بلبيس - الشرقية", null, null);
 }
 
 /// <summary>عمود في تقرير: العنوان، عرضه النسبي، وهل بيتحاذى لليسار لأنه رقم.</summary>

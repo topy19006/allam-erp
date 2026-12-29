@@ -16,7 +16,7 @@ public static class PaperSamples
 {
     private static readonly PaperCompany Company = new(
         "علام تكستايل",
-        "ALLAM TEXTILE",
+        "TEXTILE ERP",
         "512345678900003",
         "12345",
         "المنطقة الصناعية — طنطا، الغربية",

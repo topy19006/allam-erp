@@ -37,7 +37,7 @@ var sections = new[]
 };
 
 ReportExporter.CurrentUser = "محمد";
-var header = new ExportHeader("مطبعة علام", "بلبيس - الشرقية", "512-345-678", "01001234567");
+var header = new ExportHeader("علام تكستايل", "بلبيس - الشرقية", "512-345-678", "01001234567");
 const string title = "فواتير البيع";
 const string subtitle = "كل العملاء · 8 فواتير · من 01/12/2026 إلى 27/12/2026";
 

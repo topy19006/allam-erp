@@ -112,7 +112,7 @@ public partial class App : System.Windows.Application
                 var instance = SingleInstanceLock.Acquire(lockPath);
                 if (instance.IsFailure)
                 {
-                    MessageBox.Show(instance.Error.Message, "علام للطباعة", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(instance.Error.Message, "علام تكستايل", MessageBoxButton.OK, MessageBoxImage.Warning);
                     Shutdown(1);
                     return;
                 }
@@ -204,7 +204,7 @@ public partial class App : System.Windows.Application
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"تعذر تشغيل البرنامج:\n{AllamErp.Application.Services.FriendlyErrors.Message(ex)}", "علام للطباعة", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"تعذر تشغيل البرنامج:\n{AllamErp.Application.Services.FriendlyErrors.Message(ex)}", "علام تكستايل", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
     }

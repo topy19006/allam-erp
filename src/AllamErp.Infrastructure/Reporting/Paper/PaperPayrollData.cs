@@ -41,7 +41,7 @@ public sealed class PaperPayrollData
             await _settings.CompanyAsync(cancellationToken),
             await _settings.SignaturesAsync("payslip", cancellationToken),
             await _settings.TextAsync("doc.payslip.note",
-                "الكشف صادر من نظام علام ERP — أي تعديل بعد الصرف يتسجل في سجل التغييرات.",
+                "الكشف صادر من نظام علام تكستايل — أي تعديل بعد الصرف يتسجل في سجل التغييرات.",
                 cancellationToken) ?? string.Empty);
     }
 

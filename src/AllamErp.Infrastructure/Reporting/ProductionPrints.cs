@@ -480,7 +480,7 @@ public static class WorkSheetPrints
                 });
 
                 column.Item().PaddingTop(18).Text(
-                        "الورقة دي بتتطبع من نظام علام ERP — أي تعديل بعد الطباعة يتسجل في سجل التغييرات.")
+                        "الورقة دي بتتطبع من نظام علام تكستايل — أي تعديل بعد الطباعة يتسجل في سجل التغييرات.")
                     .FontSize(9).FontColor(Colors.Grey.Darken2).DirectionFromRightToLeft();
 
                 column.Item().PaddingTop(24).Row(row =>
