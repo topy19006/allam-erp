@@ -59,7 +59,7 @@
                                Margin="{StaticResource CardHeaderPadding}" />
                     <Border Grid.Row="1" MaxWidth="560" HorizontalAlignment="Right" Margin="8,0,8,12">
                         <DataGrid ItemsSource="{Binding Assets}" MaxHeight="320"
-                              HeadersVisibility="None" VerticalScrollBarVisibility="Hidden"
+                              HeadersVisibility="None" RowHeaderWidth="0" GridLinesVisibility="Horizontal" VerticalScrollBarVisibility="Hidden"
                               AutomationProperties.Name="جدول الأصول">
                         <DataGrid.Columns>
                             <DataGridTextColumn Binding="{Binding Name}" Width="220" />
@@ -83,7 +83,7 @@
                                Margin="{StaticResource CardHeaderPadding}" />
                     <Border Grid.Row="1" MaxWidth="560" HorizontalAlignment="Right" Margin="8,0,8,12">
                         <DataGrid ItemsSource="{Binding Liabilities}" MaxHeight="320"
-                              HeadersVisibility="None" VerticalScrollBarVisibility="Hidden"
+                              HeadersVisibility="None" RowHeaderWidth="0" GridLinesVisibility="Horizontal" VerticalScrollBarVisibility="Hidden"
                               AutomationProperties.Name="جدول الخصوم">
                         <DataGrid.Columns>
                             <DataGridTextColumn Binding="{Binding Name}" Width="220" />
@@ -107,7 +107,7 @@
                                Margin="{StaticResource CardHeaderPadding}" />
                     <Border Grid.Row="1" MaxWidth="560" HorizontalAlignment="Right" Margin="8,0,8,12">
                         <DataGrid ItemsSource="{Binding Equity}" MaxHeight="320"
-                              HeadersVisibility="None" VerticalScrollBarVisibility="Hidden"
+                              HeadersVisibility="None" RowHeaderWidth="0" GridLinesVisibility="Horizontal" VerticalScrollBarVisibility="Hidden"
                               AutomationProperties.Name="جدول حقوق الملكية">
                         <DataGrid.Columns>
                             <DataGridTextColumn Binding="{Binding Name}" Width="220" />
@@ -140,7 +140,7 @@
                                Margin="{StaticResource CardHeaderPadding}" />
                     <Border Grid.Row="1" MaxWidth="560" HorizontalAlignment="Right" Margin="8,0,8,12">
                         <DataGrid ItemsSource="{Binding CashFlow}" MaxHeight="260"
-                              HeadersVisibility="None" VerticalScrollBarVisibility="Hidden"
+                              HeadersVisibility="None" RowHeaderWidth="0" GridLinesVisibility="Horizontal" VerticalScrollBarVisibility="Hidden"
                               AutomationProperties.Name="جدول التدفق النقدي الشهري">
                         <DataGrid.Columns>
                             <DataGridTextColumn Binding="{Binding Name}" Width="220" />
@@ -208,7 +208,7 @@
                                    Margin="{StaticResource CardHeaderPadding}" />
                         <Border Grid.Row="1" MaxWidth="560" HorizontalAlignment="Right" Margin="8,0,8,12">
                         <DataGrid ItemsSource="{Binding CostCenters}" MaxHeight="200"
-                                  HeadersVisibility="None" VerticalScrollBarVisibility="Hidden"
+                                  HeadersVisibility="None" RowHeaderWidth="0" GridLinesVisibility="Horizontal" VerticalScrollBarVisibility="Hidden"
                                   AutomationProperties.Name="جدول تكلفة مراكز التكلفة">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Binding="{Binding Name}" Width="300" />
