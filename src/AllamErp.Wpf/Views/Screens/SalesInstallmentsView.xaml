@@ -15,7 +15,7 @@
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="الفواتير الآجلة والأقساط" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="جدول أقساط بتاريخ استحقاق لكل قسط" Style="{StaticResource Caption}"
-                           Margin="14,0,0,0" VerticalAlignment="Center" />
+                           Margin="16,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -27,18 +27,18 @@
 
         <!-- الكروت -->
         <UniformGrid Columns="2" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="أقساط مستحقة خلال ٣٠ يوم" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding UpcomingTotalLabel}" Style="{StaticResource KpiNumber}"
-                               Margin="0,5,0,0" />
+                               Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="أقساط متأخرة" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding OverdueTotalLabel}" Style="{StaticResource KpiNumber}"
-                               Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
+                               Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -59,7 +59,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Grid Grid.Row="0" Margin="18,14,18,4">
+                    <Grid Grid.Row="0" Margin="20,16,20,4">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -67,9 +67,9 @@
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="الأقساط" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="القريبة والمتأخرة وجدول الفاتورة المختارة" Style="{StaticResource Caption}"
-                                       Margin="0,3,0,0" />
+                                       Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                        <Border Grid.Column="1" CornerRadius="999" Padding="12,4" VerticalAlignment="Center"
                                 Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding Upcoming.Count, StringFormat=قريبة: {0}}"
                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -184,22 +184,22 @@
 
             <!-- العمود الجانبي -->
             <StackPanel Grid.Column="2">
-                <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
+                <Border Style="{StaticResource MotionCard}" Padding="16,12" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="تقسيط فاتورة" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
-                        <TextBlock Text="الفاتورة المفتوحة" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                        <TextBlock Text="تقسيط فاتورة" Style="{StaticResource CardTitle}" Margin="0,0,0,12" />
+                        <TextBlock Text="الفاتورة المفتوحة" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                         <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,8"
                                   ItemsSource="{Binding OpenInvoices}" DisplayMemberPath="Value"
                                   SelectedItem="{Binding SelectedInvoice}" AutomationProperties.Name="الفاتورة المفتوحة" />
-                        <TextBlock Text="عدد الأقساط" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                        <TextBlock Text="عدد الأقساط" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,8"
                                  Text="{Binding Count, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight"
                                  AutomationProperties.Name="عدد الأقساط" ui:Input.NumericOnly="True" />
-                        <TextBlock Text="تاريخ أول قسط" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                        <TextBlock Text="تاريخ أول قسط" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,8"
                                  Text="{Binding FirstDue, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight"
                                  AutomationProperties.Name="تاريخ أول قسط" />
-                        <TextBlock Text="الفاصل بالأيام" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                        <TextBlock Text="الفاصل بالأيام" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,12"
                                  Text="{Binding IntervalDays, UpdateSourceTrigger=PropertyChanged}"
                                  FlowDirection="LeftToRight" AutomationProperties.Name="الفاصل بالأيام"
@@ -209,7 +209,7 @@
                     </StackPanel>
                 </Border>
 
-                <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="10" Padding="14,10"
+                <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="10" Padding="16,12"
                         Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="{StaticResource FontSmall}"
                                Foreground="{DynamicResource PrimaryBrush}" />

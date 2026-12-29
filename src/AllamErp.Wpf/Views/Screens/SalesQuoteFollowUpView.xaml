@@ -15,7 +15,7 @@
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="متابعة عروض الأسعار" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="الحالة وميعاد المتابعة والتحويل لأمر أو فاتورة" Style="{StaticResource Caption}"
-                           Margin="14,0,0,0" VerticalAlignment="Center" />
+                           Margin="16,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -40,7 +40,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="20,20,20,14">
+                    <Grid Grid.Row="0" Margin="20,20,20,16">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -48,9 +48,9 @@
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="عروض الأسعار" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="اختار عرض من الجدول عشان تحدّث حالته أو تحوّله لأمر تشغيل"
-                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                       Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                        <Border Grid.Column="1" CornerRadius="999" Padding="12,4" VerticalAlignment="Center"
                                 Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding Rows.Count, StringFormat=عروض: {0}}"
                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -99,7 +99,7 @@
                     <StackPanel>
                         <TextBlock Text="تحديث العرض المختار" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="الحالة والمتابعة، وبعدها التحويل لأمر تشغيل" Style="{StaticResource Caption}"
-                                   Margin="0,3,0,10" />
+                                   Margin="0,4,0,12" />
                         <TextBlock Text="الحالة" Style="{StaticResource Label}" Margin="0,0,0,4" />
                         <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,8"
                                   SelectedValue="{Binding Status}" SelectedValuePath="Tag" AutomationProperties.Name="حالة العرض">
@@ -114,14 +114,14 @@
                                  Text="{Binding NextFollowUp, UpdateSourceTrigger=PropertyChanged}"
                                  FlowDirection="LeftToRight" AutomationProperties.Name="ميعاد المتابعة" />
                         <TextBlock Text="سبب الرفض" Style="{StaticResource Label}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,10"
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,12"
                                  Text="{Binding LostReason, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="سبب الرفض" />
                         <Button Content="حفظ الحالة" Style="{StaticResource SecondaryButton}" Margin="0,0,0,12"
                                 Command="{Binding UpdateStatusCommand}" AutomationProperties.Name="حفظ حالة العرض" />
-                        <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,0,0,10" />
+                        <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,0,0,12" />
                         <TextBlock Text="تاريخ تسليم أمر التشغيل" Style="{StaticResource Label}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,10"
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,12"
                                  Text="{Binding DueDate, UpdateSourceTrigger=PropertyChanged}"
                                  FlowDirection="LeftToRight" AutomationProperties.Name="تاريخ تسليم أمر التشغيل" />
                         <Button Content="تحويل لأمر تشغيل" Style="{StaticResource PrimaryButton}"
@@ -139,13 +139,13 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="20,20,20,14">
+                        <Grid Grid.Row="0" Margin="20,20,20,16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="العرض الإنجليزي (LTR)" Style="{StaticResource CardTitle}" />
-                            <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                            <Border Grid.Column="1" CornerRadius="999" Padding="12,4" VerticalAlignment="Center"
                                     Background="{DynamicResource NeutralSoftBrush}">
                                 <TextBlock Text="{Binding EnglishLines.Count, StringFormat=أسطر: {0}}"
                                            FontSize="{StaticResource FontXs}" FontWeight="SemiBold"

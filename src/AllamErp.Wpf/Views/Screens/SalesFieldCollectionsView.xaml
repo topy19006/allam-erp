@@ -15,7 +15,7 @@
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="التحصيل الميداني" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="قبض المندوب وتوريده للخزنة ومطابقة آخر اليوم" Style="{StaticResource Caption}"
-                           Margin="14,0,0,0" VerticalAlignment="Center" />
+                           Margin="16,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <ComboBox Style="{StaticResource AppComboBox}" Width="150" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
@@ -36,25 +36,25 @@
 
         <!-- الكروت: ٣ كروت -->
         <UniformGrid Columns="3" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="قبض اليوم" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding CollectedLabel}" Style="{StaticResource KpiNumber}"
-                               Margin="0,5,0,0" />
+                               Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="اتورّد" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding DepositedLabel}" Style="{StaticResource KpiNumber}"
-                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
+                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="في عهدة المندوب" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding OutstandingLabel}" Style="{StaticResource KpiNumber}"
-                               Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
+                               Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -68,7 +68,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="20,20,20,14">
+                <Grid Grid.Row="0" Margin="20,20,20,16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -76,9 +76,9 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="وصولات المندوب" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="كل وصل قبضه المندوب النهارده، وحالة توريـده للخزنة" Style="{StaticResource Caption}"
-                                   Margin="0,3,0,0" />
+                                   Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="999" Padding="12,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Rows.Count, StringFormat=وصولات: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -141,7 +141,7 @@
         </Border>
 
         <!-- رسالة الشاشة -->
-        <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="10" Padding="14,10"
+        <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="10" Padding="16,12"
                 Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="{StaticResource FontSmall}"
                        Foreground="{DynamicResource PrimaryBrush}" />

@@ -14,7 +14,7 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="كشف حساب الطرف" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding PeriodText}" Style="{StaticResource Caption}" Margin="14,0,0,0"
+                <TextBlock Text="{Binding PeriodText}" Style="{StaticResource Caption}" Margin="16,0,0,0"
                            VerticalAlignment="Center" FlowDirection="LeftToRight" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -36,8 +36,8 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,10,0">
-                    <Button Content="عملاء" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,12,0">
+                    <Button Content="عملاء" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Command="{Binding SwitchKindCommand}" CommandParameter="customer"
                             AutomationProperties.Name="عملاء" />
                     <Button Content="موردون" Style="{StaticResource SecondaryButton}"
@@ -63,7 +63,7 @@
                              Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,8,0">
-                    <Button Content="عرض" Style="{StaticResource PrimaryButton}" Margin="0,0,6,0"
+                    <Button Content="عرض" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
                             Command="{Binding RefreshCommand}" AutomationProperties.Name="عرض الكشف" />
                     <Button Content="٣٠ يوم" Style="{StaticResource GhostButton}" Margin="0,0,4,0"
                             Command="{Binding SetPeriodCommand}" CommandParameter="30"
@@ -82,32 +82,32 @@
 
         <!-- الكروت: افتتاحي / مدين / دائن / ختامي -->
         <UniformGrid Columns="4" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="الرصيد الافتتاحي" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding OpeningLabel}" Style="{StaticResource KpiNumber}"
-                               Margin="0,5,0,0" />
+                               Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="مدين في الفترة" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding DebitLabel}" Style="{StaticResource KpiNumber}"
-                               Margin="0,5,0,0" />
+                               Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="دائن في الفترة" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding CreditLabel}" Style="{StaticResource KpiNumber}"
-                               Margin="0,5,0,0" />
+                               Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="الرصيد الختامي" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding ClosingLabel}" Style="{StaticResource KpiNumber}"
-                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
+                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -125,9 +125,9 @@
                 <!-- ١٤٨: ترويسة الطباعة الموحّدة -->
                 <ctl:ReportPrintHeader Grid.Row="0" CompanyName="علام للطباعة"
                                        ReportTitle="كشف حساب طرف" PeriodText="{Binding PeriodText}"
-                                       Margin="18,14,18,0" />
+                                       Margin="20,16,20,0" />
 
-                <Grid Grid.Row="1" Margin="18,10,18,10">
+                <Grid Grid.Row="1" Margin="20,12,20,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -135,9 +135,9 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="حركات الحساب" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="كل حركة بالتاريخ والمستند والرصيد التراكمي بعدها" Style="{StaticResource Caption}"
-                                   Margin="0,3,0,0" />
+                                   Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="999" Padding="12,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Rows.Count, StringFormat=حركات: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -197,17 +197,17 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="الإجمالي في الفترة" Style="{StaticResource Caption}"
                                    VerticalAlignment="Center" />
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,18,0">
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,20,0">
                             <TextBlock Text="الافتتاحي " Style="{StaticResource Caption}" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding OpeningLabel}" Style="{StaticResource Body}"
                                        FontWeight="Bold" />
                         </StackPanel>
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,18,0">
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,20,0">
                             <TextBlock Text="مدين " Style="{StaticResource Caption}" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding DebitLabel}" Style="{StaticResource Body}"
                                        FontWeight="Bold" />
                         </StackPanel>
-                        <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="0,0,18,0">
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="0,0,20,0">
                             <TextBlock Text="دائن " Style="{StaticResource Caption}" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding CreditLabel}" Style="{StaticResource Body}"
                                        FontWeight="Bold" />

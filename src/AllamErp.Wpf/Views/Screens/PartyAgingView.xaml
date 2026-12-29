@@ -91,7 +91,7 @@
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="أعمار الديون لكل طرف" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="الرصيد موزّع على خانات القِدَم في تاريخ معيّن" Style="{StaticResource Caption}"
-                           Margin="14,0,0,0" VerticalAlignment="Center" />
+                           Margin="16,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}"
@@ -103,14 +103,14 @@
         <Border Style="{StaticResource Card}" Padding="20" Margin="0,0,0,12">
             <StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                    <Button Content="عملاء" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
+                    <Button Content="عملاء" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Command="{Binding SwitchKindCommand}" CommandParameter="customer"
                             AutomationProperties.Name="عملاء" />
-                    <Button Content="موردون" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0"
+                    <Button Content="موردون" Style="{StaticResource SecondaryButton}" Margin="0,0,12,0"
                             Command="{Binding SwitchKindCommand}" CommandParameter="supplier"
                             AutomationProperties.Name="موردون" />
                     <TextBlock Text="في تاريخ" Style="{StaticResource Label}" VerticalAlignment="Center"
-                               Margin="0,0,6,0" />
+                               Margin="0,0,8,0" />
                     <TextBox Style="{StaticResource AppTextBox}" Width="180" Height="{StaticResource ControlHeight}"
                              FlowDirection="LeftToRight" AutomationProperties.Name="تاريخ الأعمار"
                              Text="{Binding AsOf, UpdateSourceTrigger=PropertyChanged}" />
@@ -122,46 +122,46 @@
 
         <!-- الكروت: الإجمالي + خانات القِدَم -->
         <UniformGrid Columns="6" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="الإجمالي" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding TotalLabel}" Style="{StaticResource Meta}"
-                               Margin="0,5,0,0" />
+                               Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="حالي" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding CurrentLabel}" Style="{StaticResource Meta}"
-                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,5,0,0" />
+                               Foreground="{DynamicResource PrimaryBrush}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="١-٣٠ يوم" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding Days30Label}" Style="{StaticResource Meta}"
-                               Margin="0,5,0,0" />
+                               Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="٣١-٦٠ يوم" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding Days60Label}" Style="{StaticResource Meta}"
-                               Foreground="{DynamicResource WarningBrush}" Margin="0,5,0,0" />
+                               Foreground="{DynamicResource WarningBrush}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="٦١-٩٠ يوم" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding Days90Label}" Style="{StaticResource Meta}"
-                               Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
+                               Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="أكتر من ٩٠" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding Over90Label}" Style="{StaticResource Meta}"
-                               Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
+                               Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -177,9 +177,9 @@
                 </Grid.RowDefinitions>
 
                 <controls:ReportPrintHeader Grid.Row="0" CompanyName="علام للطباعة" ReportTitle="أعمار المديونية"
-                                            Margin="18,14,18,0" />
+                                            Margin="20,16,20,0" />
 
-                <Grid Grid.Row="1" Margin="18,10,18,10">
+                <Grid Grid.Row="1" Margin="20,12,20,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -187,9 +187,9 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="أعمار الدين لكل طرف" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="أسوأ خانة بتوضّح أقدم جزء من الدين" Style="{StaticResource Caption}"
-                                   Margin="0,3,0,0" />
+                                   Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="999" Padding="12,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Rows.Count, StringFormat=أطراف: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
