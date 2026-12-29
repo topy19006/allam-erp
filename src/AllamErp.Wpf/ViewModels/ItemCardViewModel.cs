@@ -39,11 +39,15 @@ public sealed partial class ItemCardViewModel : ObservableObject
 
     private readonly InventoryService _stock;
 
-    public ItemCardViewModel(InventoryQueryService inventory, IAppDbContext db, InventoryService stock)
+    private readonly AllamErp.Wpf.Services.IItemEditorDialog _itemEditor;
+
+    public ItemCardViewModel(InventoryQueryService inventory, IAppDbContext db, InventoryService stock,
+        AllamErp.Wpf.Services.IItemEditorDialog itemEditor)
     {
         _inventory = inventory;
         _db = db;
         _stock = stock;
+        _itemEditor = itemEditor;
     }
 
     public ObservableCollection<CardItemOption> Items { get; } = new();
@@ -256,8 +260,7 @@ public sealed partial class ItemCardViewModel : ObservableObject
     private async Task EditItemAsync()
     {
         if (SelectedItem is null) return;
-        var saved = AllamErp.Wpf.Views.ItemEditorWindow.ShowEditor(
-            System.Windows.Application.Current?.MainWindow, SelectedItem.Id);
+        var saved = _itemEditor.Show(SelectedItem.Id);
         if (saved == true) await LoadAsync();
     }
 

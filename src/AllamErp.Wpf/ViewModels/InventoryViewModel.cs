@@ -105,10 +105,14 @@ public sealed partial class InventoryViewModel : ObservableObject
     private int _page = 1;
     private int _total;
 
-    public InventoryViewModel(InventoryQueryService service, AllamErp.Wpf.Services.DocumentShareService share)
+    private readonly AllamErp.Wpf.Services.IItemEditorDialog _itemEditor;
+
+    public InventoryViewModel(InventoryQueryService service, AllamErp.Wpf.Services.DocumentShareService share,
+        AllamErp.Wpf.Services.IItemEditorDialog itemEditor)
     {
         _service = service;
         _share = share;
+        _itemEditor = itemEditor;
     }
 
     public ObservableCollection<InventoryRowItem> Rows { get; } = new();
@@ -350,8 +354,7 @@ public sealed partial class InventoryViewModel : ObservableObject
     [RelayCommand]
     private async Task NewItemAsync()
     {
-        var saved = AllamErp.Wpf.Views.ItemEditorWindow.ShowEditor(
-            System.Windows.Application.Current?.MainWindow, null);
+        var saved = _itemEditor.Show(null);
         if (saved == true) await LoadAsync();
     }
 
