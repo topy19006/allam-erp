@@ -1,5 +1,7 @@
 using System.Linq;
 using System.IO;
+using System.Security.Cryptography;
+using AllamErp.Infrastructure.Licensing;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -451,6 +453,46 @@ public static class Program
             }
 
             Log($"code accepted for machine {licenseService.MachineId}, expires {activation.Value.ExpiresAt:yyyy-MM-dd}");
+        }
+
+        // لقطات التسويق لازم تبان على نظام مرخّص. ده مسار تجريبي صريح (--demo-license) بيشتغل
+        // في أداة اللقطات بس: بيولّد زوج مفاتيح محلي، بيثق فيه بالوضع التجريبي (ALLAM_LICENSE_DEV=1)،
+        // وبيوقّع ترخيص سنة للجهاز الحالي. التطبيق اللي بيتباع ما بيعرفش الحكاية دي خالص.
+        if (args.Contains("--demo-license", StringComparer.OrdinalIgnoreCase))
+        {
+            var demoLicense = host.Services.GetRequiredService<ILicenseService>();
+            var pubPath = Path.Combine(AppContext.BaseDirectory, LicenseKeys.PublicFileName);
+            var privPath = Path.Combine(AppContext.BaseDirectory, LicenseKeys.PrivateFileName);
+            if (!File.Exists(pubPath) || !File.Exists(privPath))
+            {
+                using var fresh = RSA.Create(2048);
+                File.WriteAllText(pubPath, fresh.ExportSubjectPublicKeyInfoPem());
+                File.WriteAllText(privPath, fresh.ExportPkcs8PrivateKeyPem());
+            }
+
+            Environment.SetEnvironmentVariable("ALLAM_LICENSE_DEV", "1");
+            Environment.SetEnvironmentVariable("ALLAM_LICENSE_PUBLIC_KEY", pubPath);
+
+            var issuedAt = DateTime.UtcNow;
+            var payload = new LicensePayload
+            {
+                LicenseKey = "ALLAMDEMO0000001",
+                CustomerName = "علام تكستايل",
+                MachineId = demoLicense.MachineId.Trim().ToUpperInvariant(),
+                IssuedAt = issuedAt,
+                ExpiresAt = issuedAt.AddMonths(12),
+                Features = "core",
+                Edition = "standard",
+            };
+
+            using var signer = RSA.Create();
+            signer.ImportFromPem(File.ReadAllText(privPath));
+            var demoPath = Path.Combine(Path.GetTempPath(), "allam-demo.lic");
+            File.WriteAllText(demoPath, LicenseService.SignPayload(payload, signer));
+            var demoImport = demoLicense.ImportAsync(demoPath).GetAwaiter().GetResult();
+            Log(demoImport.IsFailure
+                ? $"demo license failed: {demoImport.Error.Code} — {demoImport.Error.Message}"
+                : $"demo license active for machine {payload.MachineId}, expires {payload.ExpiresAt:yyyy-MM-dd}");
         }
 
         var licenseFile = ValueOf(args, "--license-file");
