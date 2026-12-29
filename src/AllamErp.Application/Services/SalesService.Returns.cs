@@ -68,11 +68,12 @@ public sealed partial class SalesService
                 "قيمة المرتجع يجب أن تكون أكبر من صفر"));
 
         // المتبقي بيخصم اللي اترد قبل كده كمان: مرتجعين ورا بعض ما يعدّوش إجمالي الفاتورة.
+        // المدفوع مش بيقلّل المتبقي — اللي دفع زيادة بيبقى رصيد دائن ليه.
         var credited = RoundingPolicy.Money(
             await _db.CreditNotes
                 .Where(c => c.InvoiceId == invoiceId && c.Status != "cancelled")
                 .SumAsync(c => (decimal?)c.Total, cancellationToken) ?? 0m);
-        var remaining = CreditNoteMath.Refundable(invoice.Total, invoice.PaidAmount, credited);
+        var remaining = CreditNoteMath.Refundable(invoice.Total, credited);
         if (amount > remaining)
             return Result.Failure<ReturnWithQualityResult>(new Error("credit.exceeds",
                 credited > 0m
