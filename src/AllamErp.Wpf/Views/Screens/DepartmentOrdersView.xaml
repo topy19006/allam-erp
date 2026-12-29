@@ -22,7 +22,7 @@
         </Style>
         <Style x:Key="KpiUnit" TargetType="TextBlock" BasedOn="{StaticResource KpiLabel}">
             <Setter Property="VerticalAlignment" Value="Bottom" />
-            <Setter Property="Margin" Value="6,0,0,4" />
+            <Setter Property="Margin" Value="8,0,0,4" />
         </Style>
         <Style x:Key="ProfitCell" TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
             <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -185,32 +185,32 @@
                     </StackPanel>
                 </Grid>
 
-                <UniformGrid Columns="6" Margin="0,14,0,0">
-                    <StackPanel Margin="0,0,10,12">
+                <UniformGrid Columns="6" Margin="0,16,0,0">
+                    <StackPanel Margin="0,0,12,12">
                         <TextBlock Text="العميل" Style="{StaticResource FieldCap}" />
                         <ComboBox Style="{StaticResource AppComboBox}"
                                   ItemsSource="{Binding Customers}" DisplayMemberPath="Name"
                                   SelectedItem="{Binding SelectedCustomer}" AutomationProperties.Name="عميل الأمر" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,12">
+                    <StackPanel Margin="0,0,12,12">
                         <TextBlock Text="نوع التشغيل" Style="{StaticResource FieldCap}" />
                         <ComboBox Style="{StaticResource AppComboBox}"
                                   ItemsSource="{Binding ModeOptions}" DisplayMemberPath="Title"
                                   SelectedItem="{Binding SelectedMode}" AutomationProperties.Name="نوع التشغيل" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,12">
+                    <StackPanel Margin="0,0,12,12">
                         <TextBlock Text="{Binding UnitLabel, StringFormat='الكمية ({0})'}" Style="{StaticResource FieldCap}" />
                         <TextBox Style="{StaticResource AppTextBox}"
                                  FlowDirection="LeftToRight" Text="{Binding QtyText, UpdateSourceTrigger=PropertyChanged}"
                                  ui:Input.NumericOnly="True" AutomationProperties.Name="كمية الأمر" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,12">
+                    <StackPanel Margin="0,0,12,12">
                         <TextBlock Text="{Binding UnitLabel, StringFormat='السعر / الوحدة ({0})'}" Style="{StaticResource FieldCap}" />
                         <TextBox Style="{StaticResource AppTextBox}"
                                  FlowDirection="LeftToRight" Text="{Binding PriceText, UpdateSourceTrigger=PropertyChanged}"
                                  ui:Input.NumericOnly="True" AutomationProperties.Name="سعر الوحدة" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,12">
+                    <StackPanel Margin="0,0,12,12">
                         <TextBlock Text="التسليم (يوم/شهر/سنة)" Style="{StaticResource FieldCap}" />
                         <TextBox Style="{StaticResource AppTextBox}"
                                  FlowDirection="LeftToRight" Text="{Binding DueDateText, UpdateSourceTrigger=PropertyChanged}"
@@ -225,31 +225,31 @@
                 </UniformGrid>
 
                 <UniformGrid Columns="6">
-                    <StackPanel Margin="0,0,10,12">
+                    <StackPanel Margin="0,0,12,12">
                         <TextBlock Text="الماكنة" Style="{StaticResource FieldCap}" />
                         <CheckBox IsChecked="{Binding MachineOwned}"
                                   Height="{StaticResource ControlHeight}" Content="ملكي (إهلاك)"
                                   AutomationProperties.Name="الماكنة ملكي" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,12">
+                    <StackPanel Margin="0,0,12,12">
                         <TextBlock Text="إهلاك الملك / وحدة" Style="{StaticResource FieldCap}" />
                         <TextBox Style="{StaticResource AppTextBox}"
                                  FlowDirection="LeftToRight" Text="{Binding MachineOwnedText, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="إهلاك الملك للوحدة" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,12">
+                    <StackPanel Margin="0,0,12,12">
                         <TextBlock Text="تطبيع عند الغير / وحدة" Style="{StaticResource FieldCap}" />
                         <TextBox Style="{StaticResource AppTextBox}"
                                  FlowDirection="LeftToRight" Text="{Binding MachineOutsourceText, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="تطبيع عند الغير للوحدة" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,12">
+                    <StackPanel Margin="0,0,12,12">
                         <TextBlock Text="الهالك ٪" Style="{StaticResource FieldCap}" />
                         <TextBox Style="{StaticResource AppTextBox}"
                                  FlowDirection="LeftToRight" Text="{Binding WastePercentText, UpdateSourceTrigger=PropertyChanged}"
                                  ui:Input.NumericOnly="True" AutomationProperties.Name="نسبة الهالك" />
                     </StackPanel>
-                    <StackPanel Margin="0,0,10,12">
+                    <StackPanel Margin="0,0,12,12">
                         <TextBlock Text="بضاعة العميل / وحدة" Style="{StaticResource FieldCap}" />
                         <TextBox Style="{StaticResource AppTextBox}"
                                  FlowDirection="LeftToRight" Text="{Binding CustomerGoodsText, UpdateSourceTrigger=PropertyChanged}"
@@ -320,7 +320,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="أوامر الفترة" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="أوامر الفترة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="{Binding PeriodLabel}" Style="{StaticResource CardDescription}"
                                    Margin="0,4,0,0" />
                     </StackPanel>
@@ -337,15 +337,15 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
                         <TextBlock Text="من (يوم/شهر/سنة)" Style="{StaticResource FieldCap}" />
-                        <TextBox Width="140" Style="{StaticResource AppTextBox}"
+                        <TextBox Width="180" Style="{StaticResource AppTextBox}"
                                  FlowDirection="LeftToRight" AutomationProperties.Name="من تاريخ"
                                  Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,12,0">
                         <TextBlock Text="إلى (يوم/شهر/سنة)" Style="{StaticResource FieldCap}" />
-                        <TextBox Width="140" Style="{StaticResource AppTextBox}"
+                        <TextBox Width="180" Style="{StaticResource AppTextBox}"
                                  FlowDirection="LeftToRight" AutomationProperties.Name="إلى تاريخ"
                                  Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
@@ -424,7 +424,7 @@
                 <StackPanel Grid.Column="0" Margin="0,0,16,0">
                     <TextBlock Text="الأمر المفتوح" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="{Binding SelectedOrder.Number}" Style="{StaticResource CardDescription}"
-                               Margin="0,4,0,14" FlowDirection="LeftToRight" TextAlignment="Right" />
+                               Margin="0,4,0,16" FlowDirection="LeftToRight" TextAlignment="Right" />
 
                     <Grid Style="{StaticResource KeyValueRow}">
                         <Grid.ColumnDefinitions>
@@ -460,7 +460,7 @@
                     </Grid>
 
                     <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource SmallRadius}"
-                            Padding="12,10" Margin="0,8,0,0">
+                            Padding="12,12" Margin="0,8,0,0">
                         <StackPanel>
                             <TextBlock Text="التكلفة بند بند (الفعلي المسجَّل)" Style="{StaticResource Mini}"
                                        Margin="0,0,0,8" />
@@ -521,7 +521,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Margin="0,0,10,12">
+                        <StackPanel Grid.Column="0" Margin="0,0,12,12">
                             <TextBlock Text="نوع التشغيل" Style="{StaticResource FieldCap}" />
                             <ComboBox Style="{StaticResource AppComboBox}"
                                       ItemsSource="{Binding ModeOptions}" DisplayMemberPath="Title"
@@ -541,13 +541,13 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
                             <TextBlock Text="إهلاك الملك / وحدة" Style="{StaticResource FieldCap}" />
                             <TextBox Style="{StaticResource AppTextBox}"
                                      FlowDirection="LeftToRight" Text="{Binding MachineOwnedText, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.Name="إهلاك الملك على الأمر" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <StackPanel Grid.Column="1" Margin="0,0,12,0">
                             <TextBlock Text="تطبيع عند الغير / وحدة" Style="{StaticResource FieldCap}" />
                             <TextBox Style="{StaticResource AppTextBox}"
                                      FlowDirection="LeftToRight" Text="{Binding MachineOutsourceText, UpdateSourceTrigger=PropertyChanged}"
