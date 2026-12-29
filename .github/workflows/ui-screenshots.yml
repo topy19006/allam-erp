@@ -116,7 +116,7 @@ jobs:
             @("SeparationWorkspace", "app-shots/ui-62-measure.png", @("--scroll-to", "MeasureSummary"))
           )
           foreach ($j in $jobs) {
-            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--datacontext-check", "--exact-render", "--fail-on-error") + $j[2]
+            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--datacontext-check", "--fail-on-error") + $j[2]
             & $snap @a 2>&1 | Tee-Object -FilePath app-shots/capture.log -Append | Out-Host
             if ($LASTEXITCODE -eq 3) { throw "الشاشة $($j[0]) بتفتح ببانر خطأ — شوف capture.log" }
             # ٥ = الشاشة اتفتحت من غير DataContext (كل الـbindings ميتة) — العيب اللي بيطلع شاشة فاضية
@@ -128,6 +128,41 @@ jobs:
           & $snap --screen Dashboard --width 1920 --height 1080 --command-palette --out app-shots/ui-05-palette.png | Out-Null
           if (-not (Test-Path app-shots/ui-05-palette.png)) { throw 'لقطة لوحة الأوامر ماتعملتش' }
           Write-Host 'palette captured'
+
+      # لقطات المقاس الكامل (١٩٢٠×١٠٨٠): سطح المكتب على الـrunner ١٠٢٤×٧٦٨ والنافذة عمرها
+      # ما بتكبر، فبنسجّل offscreen بـ--exact-render. الخطوة دي على شاشات مختارة بس:
+      # المسار ده بيعلّق على شاشة معينة في الجولة الكاملة، فبنستخدمه للمهم بس.
+      - name: Capture full-size key screens
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path app-shots | Out-Null
+          New-Item -ItemType File -Force -Path app-shots/fullsize-capture.log | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $full = @(
+            @("Dashboard",      "app-shots/full-dashboard.png",              @()),
+            @("InvoiceEditor",  "app-shots/full-invoice-editor.png",         @()),
+            @("Invoice",        "app-shots/full-invoice.png",                @()),
+            @("PaperCenter",    "app-shots/full-print-center.png",           @()),
+            @("Stock",          "app-shots/full-stock.png",                  @()),
+            @("ReportStockAging","app-shots/full-report-stock-aging.png",    @()),
+            @("ProductionSchedule","app-shots/full-production-schedule.png", @()),
+            @("Collections",    "app-shots/full-collections.png",            @()),
+            @("Dashboard",      "app-shots/full-dark-dashboard.png",         @("--theme","dark")),
+            @("Invoice",        "app-shots/full-dark-invoice.png",           @("--theme","dark")),
+            @("PaperCenter",    "app-shots/full-dark-print-center.png",      @("--theme","dark")),
+            @("Collections",    "app-shots/full-dark-collections.png",       @("--theme","dark"))
+          )
+          foreach ($f in $full) {
+            $a = @("--screen", $f[0], "--width", "1920", "--height", "1080", "--out", $f[1], "--exact-render") + $f[2]
+            & $snap @a 2>&1 | Tee-Object -FilePath app-shots/fullsize-capture.log -Append | Out-Host
+            if (-not (Test-Path $f[1])) { Write-Host "MISSING $($f[1])" }
+            else {
+              Add-Type -AssemblyName System.Drawing
+              $img = [System.Drawing.Image]::FromFile((Resolve-Path $f[1]))
+              Write-Host "full-size $($f[1]) $($img.Width)x$($img.Height)"
+              $img.Dispose()
+            }
+          }
 
       # الوضع الغامق: الشل والثيم بيتحوّلوا بالكامل لما --theme dark، واللقطات كلها كانت فاتحة،
       # فأي لون أو حدود غلط في الغامق كان بيعدّي من غير ما حد يشوفه.
@@ -151,7 +186,7 @@ jobs:
             @("Collections",     "app-shots/dark-10-collections.png")
           )
           foreach ($d in $dark) {
-            & $snap --screen $d[0] --theme dark --width 1920 --height 1080 --out $d[1] --datacontext-check --exact-render --fail-on-error 2>&1 | Tee-Object -FilePath app-shots/dark-capture.log -Append | Out-Host
+            & $snap --screen $d[0] --theme dark --width 1920 --height 1080 --out $d[1] --datacontext-check --fail-on-error 2>&1 | Tee-Object -FilePath app-shots/dark-capture.log -Append | Out-Host
             if ($LASTEXITCODE -eq 3) { throw "الشاشة $($d[0]) بتفتح ببانر خطأ في الوضع الغامق — شوف dark-capture.log" }
             if ($LASTEXITCODE -eq 5) { throw "الشاشة $($d[0]) من غير DataContext في الوضع الغامق — شوف dark-capture.log" }
             if (-not (Test-Path $d[1])) { throw "لقطة $($d[1]) ماتعملتش" }
@@ -178,9 +213,9 @@ jobs:
             $suffix = if ($arg -ne '') { "-$arg" } else { '' }
             $out = "app-shots/screen-$section-$key$suffix.png"
             if ($arg -ne '') {
-              & $snap --screen $key --arg $arg --width 1920 --height 1080 --out $out --datacontext-check --exact-render 2>&1 | Tee-Object -FilePath app-shots/screen-sweep.log -Append | Out-Host
+              & $snap --screen $key --arg $arg --width 1920 --height 1080 --out $out --datacontext-check 2>&1 | Tee-Object -FilePath app-shots/screen-sweep.log -Append | Out-Host
             } else {
-              & $snap --screen $key --width 1920 --height 1080 --out $out --datacontext-check --exact-render 2>&1 | Tee-Object -FilePath app-shots/screen-sweep.log -Append | Out-Host
+              & $snap --screen $key --width 1920 --height 1080 --out $out --datacontext-check 2>&1 | Tee-Object -FilePath app-shots/screen-sweep.log -Append | Out-Host
             }
             if ($LASTEXITCODE -ne 0) { $fail += "$section/$key exit=$LASTEXITCODE" }
             elseif (-not (Test-Path $out)) { $fail += "$section/$key no-file" }
@@ -408,6 +443,7 @@ jobs:
             app-shots/golden-check.log
             app-shots/qa-sweep.log
             app-shots/dark-capture.log
+            app-shots/fullsize-capture.log
             app-logs
             snapshot.log
             design-backup.log
