@@ -169,7 +169,7 @@
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="القيد" Binding="{Binding Number}" Width="160"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*" MinWidth="160" />
+                                <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*" MinWidth="160"  ElementStyle="{StaticResource TableCell}" />
                                 <DataGridTextColumn Header="مدين" Binding="{Binding Debit}" Width="130"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -208,7 +208,7 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="120"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" MinWidth="160" />
+                                <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" MinWidth="160"  ElementStyle="{StaticResource TableCell}" />
                                 <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="100" />
                                 <DataGridTextColumn Header="قبل" Binding="{Binding OldValue}" Width="120"
                                                     ElementStyle="{StaticResource NumericCell}"
@@ -216,7 +216,7 @@
                                 <DataGridTextColumn Header="بعد" Binding="{Binding NewValue}" Width="120"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="غيّره" Binding="{Binding ChangedByName}" Width="140" />
+                                <DataGridTextColumn Header="غيّره" Binding="{Binding ChangedByName}" Width="140"  ElementStyle="{StaticResource TableCell}" />
                                 <DataGridTextColumn Header="التاريخ" Binding="{Binding ChangedAt}" Width="180"
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
@@ -251,7 +251,7 @@
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="الرقم الناقص" Binding="{Binding MissingNumber}" Width="140"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" MinWidth="180" />
+                                <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" MinWidth="180"  ElementStyle="{StaticResource TableCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
                         <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
