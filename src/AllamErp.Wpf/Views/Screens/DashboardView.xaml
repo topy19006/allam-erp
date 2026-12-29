@@ -768,7 +768,8 @@
                             </Grid>
                             <DataGrid Grid.Row="1" ItemsSource="{Binding Overdue}" AutoGenerateColumns="False" IsReadOnly="True"
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
-                                      Background="Transparent" BorderThickness="0" Margin="8,0,8,10" MinHeight="160" VerticalScrollBarVisibility="Disabled">
+                                      Background="Transparent" BorderThickness="0" Margin="8,0,8,10" MinHeight="160" VerticalScrollBarVisibility="Disabled"
+                                      Visibility="{Binding HasOverdue, Converter={StaticResource BoolToVis}}">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
                                     <DataGridTextColumn Header="المستحق" Binding="{Binding Due}" Width="110" />
@@ -786,6 +787,9 @@
                                     </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
+                            <ui:EmptyState Grid.Row="1" Title="مفيش متأخرات"
+                                           Hint="كل العملاء سددوا في الميعاد — أي تأخير جديد هيظهر هنا."
+                                           Visibility="{Binding HasOverdue, Converter={StaticResource InverseBoolToVisibility}}" />
                         </Grid>
                     </Border>
                 </Grid>

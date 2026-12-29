@@ -412,6 +412,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string greetingSubtitle = string.Empty;
     [ObservableProperty] private string greetingTitle = "أهلاً";
     [ObservableProperty] private bool hasStageBars;
+    [ObservableProperty] private bool hasOverdue;
     [ObservableProperty] private string heroSalesValue = "0";
     [ObservableProperty] private string heroCompareChip = string.Empty;
     [ObservableProperty] private bool heroCompareUp;
@@ -541,6 +542,7 @@ public sealed partial class DashboardViewModel : ObservableObject
 
         Overdue.Clear();
         foreach (var row in overview.Overdue) Overdue.Add(new OverdueItem(row));
+        HasOverdue = Overdue.Count > 0;
 
         TreasuryIn = overview.Treasury.TodayIn.ToString("N2", CultureInfo.InvariantCulture);
         TreasuryOut = overview.Treasury.TodayOut.ToString("N2", CultureInfo.InvariantCulture);
