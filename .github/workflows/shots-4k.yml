@@ -39,8 +39,12 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
-          $w = '${{ inputs.width }}'
-          $h = '${{ inputs.height }}'
+          # المقاس المدخل = مقاس الصورة النهائية بالبكسل. مسار --exact-render بيرسم بمقياس ٢،
+          # فبنبعتله نص المقاس عشان الصورة تطلع بالمقاس المطلوب بالظبط (٣٨٤٠×٢١٦٠ مش ٧٦٨٠×٤٣٢٠).
+          $outW = [int]'${{ inputs.width }}'
+          $outH = [int]'${{ inputs.height }}'
+          $w = [string]([int]($outW / 2))
+          $h = [string]([int]($outH / 2))
           $dir = 'shots4k'
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           New-Item -ItemType File -Force -Path shots4k.log | Out-Null
@@ -110,6 +114,8 @@ jobs:
           if (-not (Test-Path shots4k/README.md)) { $idx | Set-Content -Encoding utf8 shots4k/README.md }
           "captured=$ok total=$($rows.Count) missing=$($missing.Count)" | Set-Content -Encoding utf8 shots4k/summary.txt
           if ($ok -eq 0) { throw 'مفيش ولا لقطة اتلقطت' }
+          # شاشة فشلت مش بتفشّل الشريحة كلها — اسمها بيتكتب في الفهرس والملخص، والباقي بيتنشر.
+          exit 0
 
       # الهيدر على تلات عروض: ١٢٨٠ هو أضيق عرض مدعوم، و١٤٤٠ و١٩٢٠ القياسيين.
       - name: Header at three widths
