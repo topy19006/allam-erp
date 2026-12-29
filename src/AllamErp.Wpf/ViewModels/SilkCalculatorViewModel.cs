@@ -91,6 +91,12 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
         SelectedCustomer ??= Customers.FirstOrDefault();
     }
 
+    /// <summary>خانة فاضية = «لسه مفيش سعر» (null) مش صفر — عشان الحاسبة تشتغل من التكلفة لوحدها.</summary>
+    private static decimal? ParseOptional(string value) =>
+        AllamErp.Shared.ArabicInput.TryNumber(value, out var parsedNumber) && !string.IsNullOrWhiteSpace(value)
+            ? parsedNumber
+            : null;
+
     private static decimal Parse(string value) =>
         AllamErp.Shared.ArabicInput.TryNumber(value, out var parsedNumber) ? parsedNumber : 0m;
 
@@ -111,7 +117,7 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
             LaborCostPerPiece: Parse(LaborCostPerPiece),
             ElectricityCostPerPiece: Parse(ElectricityCostPerPiece),
             CleaningSolventsCostTotal: Parse(CleaningSolventsCostTotal),
-            SellingPricePerPiece: Parse(SellingPricePerPiece));
+            SellingPricePerPiece: ParseOptional(SellingPricePerPiece));
 
         // مفيش أرقام مخترعة: بنقول للمستخدم يكتب الناقص بدل ما نطلع تكلفة وهمية.
         var missing = SilkScreenCosting.MissingInputs(inputs);
@@ -134,10 +140,11 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
         OverheadCost = N(result.OverheadCostPerPiece);
         UnitCost = N(result.TotalUnitCost);
         JobCost = N(result.TotalJobCost);
-        Revenue = N(result.TotalRevenue);
-        Profit = N(result.NetProfit);
-        ProfitPerPiece = N(result.ProfitPerPiece);
-        Margin = N(result.ProfitMarginPercent);
+        // من غير سعر بيع: التكلفة والأسعار المقترحة بس، والربح والهامش «—» مش أصفار.
+        Revenue = result.HasSellingPrice ? N(result.TotalRevenue) : "—";
+        Profit = result.HasSellingPrice ? N(result.NetProfit) : "—";
+        ProfitPerPiece = result.HasSellingPrice ? N(result.ProfitPerPiece) : "—";
+        Margin = result.HasSellingPrice ? N(result.ProfitMarginPercent) : "—";
         BreakEven = N(result.BreakEvenPrice);
         Price20 = N(result.RecommendedPrice20);
         Price30 = N(result.RecommendedPrice30);
@@ -145,13 +152,21 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
         Price50 = N(result.RecommendedPrice50);
 
         // اللون جاي من التوكنز في الـXAML؛ الكود بيقول نوع الحالة بس.
-        Verdict = result.IsLoss ? "خسارة" : result.IsLowMargin ? "هامش ضعيف" : "مربح";
-        VerdictTone = result.IsLoss ? "danger" : result.IsLowMargin ? "warning" : "success";
+        if (!result.HasSellingPrice)
+        {
+            Verdict = "اكتب سعر البيع";
+            VerdictTone = "neutral";
+        }
+        else
+        {
+            Verdict = result.IsLoss ? "خسارة" : result.IsLowMargin ? "هامش ضعيف" : "مربح";
+            VerdictTone = result.IsLoss ? "danger" : result.IsLowMargin ? "warning" : "success";
+        }
 
         Summary = $"الكمية {ParseInt(Quantity).ToString("N0", CultureInfo.InvariantCulture)} قطعة · " +
                   $"{ParseInt(ColorsCount).ToString("N0", CultureInfo.InvariantCulture)} لون · " +
                   $"{ParseInt(ScreensCount).ToString("N0", CultureInfo.InvariantCulture)} شبلونة · " +
-                  $"الهامش {Margin}%";
+                  (result.HasSellingPrice ? $"الهامش {Margin}%" : $"التكلفة للقطعة {UnitCost}");
     }
 
     partial void OnQuantityChanged(string value) => Recalculate();

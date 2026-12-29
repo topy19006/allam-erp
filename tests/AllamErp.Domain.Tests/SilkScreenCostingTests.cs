@@ -57,16 +57,23 @@ public class SilkScreenCostingTests
         missing.Should().Contain("سعر كيلو الحبر");
         missing.Should().Contain("جرامات الحبر للقطعة");
         missing.Should().Contain("سعر الفيلم للون");
-        missing.Should().Contain("سعر البيع أو الأجرة للقطعة");
+        // سعر البيع بقى اختياري: الحاسبة بتطلع التكلفة والأسعار المقترحة من غيره.
+        missing.Should().NotContain("سعر البيع أو الأجرة للقطعة");
         missing.Should().NotContain("الكمية");
     }
 
     [Fact]
-    public void Selling_price_is_required_too()
+    public void Without_a_selling_price_it_still_costs_and_suggests_prices()
     {
-        var act = () => SilkScreenCosting.Calculate(Full() with { SellingPricePerPiece = null });
+        var cost = SilkScreenCosting.Calculate(Full() with { SellingPricePerPiece = null });
 
-        act.Should().Throw<DomainException>().WithMessage("*سعر البيع*");
+        cost.HasSellingPrice.Should().BeFalse();
+        cost.TotalUnitCost.Should().BeGreaterThan(0m);
+        cost.TotalRevenue.Should().Be(0m);
+        cost.NetProfit.Should().Be(0m);
+        cost.ProfitMarginPercent.Should().Be(0m);
+        cost.IsLoss.Should().BeFalse();
+        cost.RecommendedPrice20.Should().BeGreaterThan(cost.TotalUnitCost);
     }
 
     [Fact]

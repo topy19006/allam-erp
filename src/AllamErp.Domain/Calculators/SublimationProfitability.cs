@@ -67,7 +67,9 @@ public static class SublimationProfitabilityCalculator
         var totalCost = RoundingPolicy.Money(cost.TotalCost + setup);
         var revenue = RoundingPolicy.Money(input.SalePricePerPiece * input.Pieces);
         var profit = RoundingPolicy.Money(revenue - totalCost);
-        var margin = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
+        var margin = revenue > 0m
+            ? RoundingPolicy.Percent(profit / revenue * 100m)
+            : totalCost > 0m ? -100m : 0m;
 
         var variablePerPiece = RoundingPolicy.Money(cost.TotalCost / input.Pieces);
         var costPerPiece = RoundingPolicy.Money(totalCost / input.Pieces);
