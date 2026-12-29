@@ -32,6 +32,8 @@ internal static class Bench
                 case "pipe": Pipe(); break;
                 case "tone-detail": ToneDetail(); break;
                 case "diag": Diag(); break;
+                case "render": Render(); break;
+                case "smallcell": SmallCell(); break;
                 case "angle": Angles(); break;
                 case "lpi": Lpis(); break;
                 case "res": Resolution(); break;
@@ -207,6 +209,58 @@ internal static class Bench
             RT("DIAG", $"px_{x}_{y}", $"cell=({cx},{cy}) u={u:0.000} v={v:0.000} half={half:0.000} center=({px:0.0},{py:0.0})",
                 $"gx={gx:0.000} gy={gy:0.000}");
         }
+    }
+
+    private static void SmallCell()
+    {
+        var cases = new (double Dpi, int Lpi)[] { (300, 100), (300, 65), (150, 65), (150, 45), (96, 65), (72, 65), (720, 65) };
+        foreach (var (dpi, lpi) in cases)
+        {
+            double newSum = 0, newMax = 0, oldSum = 0, oldMax = 0;
+            var n = 0;
+            foreach (var c in new[] { 10, 25, 40, 50, 60, 75, 90 })
+            {
+                var plate = Flat(512, 512, c / 100.0);
+                var screen = HalftoneScreen.Screen(plate, dpi, lpi, 15, 0, 0, 100);
+                var legacy = LegacyHalftoneScreen.Screen(plate, dpi, lpi, 15, 0, 0, 100);
+                var e1 = Math.Abs(InkPercent(screen) - c);
+                var e2 = Math.Abs(InkPercent(legacy) - c);
+                newSum += e1;
+                oldSum += e2;
+                if (e1 > newMax) newMax = e1;
+                if (e2 > oldMax) oldMax = e2;
+                n++;
+            }
+            var cell = Math.Max(1.5, dpi / (double)lpi);
+            R("SMALL", $"{dpi}dpi_{lpi}lpi", newSum / n, "pp",
+                $"خلية {cell:0.00}px — جديد مكس {newMax:0.00} / قديم متوسط {oldSum / n:0.00} ومكس {oldMax:0.00}");
+        }
+    }
+
+    private static void Render()
+    {
+        var dir = "/tmp/films";
+        Directory.CreateDirectory(dir);
+        void Write(string name, Mask mask)
+        {
+            var rows = new List<byte[]>(mask.Height);
+            for (var y = 0; y < mask.Height; y++)
+            {
+                var row = new byte[mask.Width];
+                for (var x = 0; x < mask.Width; x++) row[x] = mask[x, y] == 0 ? (byte)255 : (byte)0;
+                rows.Add(row);
+            }
+            Allam.Separation.Output.PngGrayWriter.Write(Path.Combine(dir, name), mask.Width, mask.Height, 720, rows);
+        }
+
+        Write("patch40-45deg.png", HalftoneScreen.Screen(Flat(320, 320, 0.4), 720, 45, 45, 0, 0, 100));
+        Write("patch40-0deg.png", HalftoneScreen.Screen(Flat(320, 320, 0.4), 720, 45, 0, 0, 0, 100));
+        Write("patch25-oval.png", HalftoneScreen.Screen(Flat(320, 320, 0.25), 720, 45, 15, 0, 0, 100, "oval"));
+        var grad = new Mask(256, 256);
+        for (var y = 0; y < 256; y++)
+        for (var x = 0; x < 256; x++) grad[x, y] = (byte)x;
+        Write("gradient.png", HalftoneScreen.Screen(grad, 720, 45, 15, 20, 3, 98));
+        RT("RENDER", "dir", dir, "الملفات جاهزة");
     }
 
     // ---------- 2) نفس القياس بعد PreserveThinLines (اللي بيحصل في الـpipeline) ----------

@@ -21,6 +21,48 @@ public static class HalftoneScreen
     /// <summary>أصغر خلية ممكنة بالبكسل — أقل من كده النقطة مش هتترسم.</summary>
     private const double MinCellPx = 1.5;
 
+    /// <summary>تحت الحجم ده النقطة مش بتترسم كشكل، فبنقطّع بالتقطيع المرتّب بدل ما نطلع بقع.</summary>
+    private const double MinDotCellPx = 3.0;
+
+    /// <summary>مصفوفة ٨×٨ للتقطيع المرتّب (Bayer) — متوسط الحبر بيطلع زي التغطية بالظبط.</summary>
+    private static readonly byte[] Bayer8 =
+    {
+        0, 32, 8, 40, 2, 34, 10, 42,
+        48, 16, 56, 24, 50, 18, 58, 26,
+        12, 44, 4, 36, 14, 46, 6, 38,
+        60, 28, 52, 20, 62, 30, 54, 22,
+        3, 35, 11, 43, 1, 33, 9, 41,
+        51, 19, 59, 27, 49, 17, 57, 25,
+        15, 47, 7, 39, 13, 45, 5, 37,
+        63, 31, 55, 23, 61, 29, 53, 21,
+    };
+
+    /// <summary>
+    /// تقطيع مرتّب: بكسل يبقى حبر لو تغطيته أكبر من عتبة الخلية في المصفوفة.
+    /// بيحافظ على متوسط التغطية لما الخلية تبقى أصغر من إنها تتشكّل نقطة.
+    /// </summary>
+    private static Mask OrderedDither(Mask coverage, double dotGainPercent, byte minDotPercent, byte maxDotPercent)
+    {
+        var result = new Mask(coverage.Width, coverage.Height);
+        for (var y = 0; y < coverage.Height; y++)
+        {
+            var row = y * coverage.Width;
+            var matrixRow = (y & 7) * 8;
+            for (var x = 0; x < coverage.Width; x++)
+            {
+                var value = coverage.Data[row + x] / 255.0;
+                if (value <= 0) continue;
+                var dot = ApplyCurve(value, dotGainPercent, minDotPercent, maxDotPercent);
+                if (dot <= 0) continue;
+                var threshold = (Bayer8[matrixRow + (x & 7)] + 0.5) / 64.0;
+                if (dot > threshold) result.Data[row + x] = 255;
+            }
+        }
+
+        if (result.CountNonZero() == 0 && coverage.CountNonZero() > 0) return Solid(coverage);
+        return result;
+    }
+
     public static readonly string[] Shapes = { "round", "oval", "square", "diamond", "line" };
 
     private enum ShapeKind { Round, Oval, Square, Diamond, Line }
@@ -28,6 +70,11 @@ public static class HalftoneScreen
     /// <summary>
     /// مصفوفة ترتيب ٤×٤ لتهدئة حد النقطة نصف بكسل. من غيرها، الشاشة اللي زاويتها ٠°
     /// بتحط كل النقط على نفس إزاحة البكسل، فخطأ التقريب بيتجمع: ٤٠٪ كانت بتطلع ٤٣٫٧٥٪.
+    ///
+    /// المقابل: حد النقطة بيطلع متعرج ١ بكسل في الشاشات اللي زاويتها ٠° أو ٩٠° (بالبكسل،
+    /// مش بالمليمتر: ٠٫٠٣٥ مم على ٧٢٠ DPI). على الزوايا التانية التعرج بيتوزّع ومش باين.
+    /// لو المطبعة اشتكت من خشونة الحد، الحل إما تهدئة أنعم (jitter أقل) أو تنعيم الحد
+    /// بخطوة منفصلة — والاتنين بيغيّروا دقة التغطية، فبيتقاسوا الأول.
     /// </summary>
     private static readonly double[] EdgeDither =
     {
@@ -64,6 +111,11 @@ public static class HalftoneScreen
         var ratio = SafeRatio(ovalRatio);
 
         var cellPx = Math.Max(MinCellPx, dpi / Math.Max(1, lpi));
+
+        // خلية أصغر من ٣ بكسل: النقطة مش هتلاقي مكان تترسم فيه (٦٥ خط على ١٥٠ DPI = ٢٫٣ بكسل).
+        // بنحوّل للتقطيع المرتّب (ordered dither): التغطية تفضل مظبوطة، والشكل هو اللي بيتنازل عنه.
+        if (cellPx < MinDotCellPx)
+            return OrderedDither(coverage, dotGainPercent, minDotPercent, maxDotPercent);
         var rad = angleDegrees * Math.PI / 180.0;
         var cos = Math.Cos(rad);
         var sin = Math.Sin(rad);
@@ -225,18 +277,19 @@ public static class HalftoneScreen
         var jitter = 0.9 / Math.Max(0.5, Math.Min(a, b));
         var width = target.Width;
         var data = target.Data;
+        Span<double> limit = stackalloc double[4];
         for (var y = yStart; y <= yEnd; y++)
         {
             var dy = y + 0.5 - py;
             var row = y * width;
             var ditherRow = (y & 3) * 4;
+            for (var k = 0; k < 4; k++) limit[k] = 1 + (EdgeDither[ditherRow + k] - 7.5) / 8.0 * jitter;
             for (var x = xStart; x <= xEnd; x++)
             {
                 var dx = x + 0.5 - px;
                 var u = dx * cos + dy * sin;
                 var v = -dx * sin + dy * cos;
-                var edge = (EdgeDither[ditherRow + (x & 3)] - 7.5) / 8.0 * jitter;
-                if (u * u * invA + v * v * invB <= 1 + edge) data[row + x] = 255;
+                if (u * u * invA + v * v * invB <= limit[x & 3]) data[row + x] = 255;
             }
         }
     }
