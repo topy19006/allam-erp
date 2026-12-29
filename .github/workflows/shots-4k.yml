@@ -12,6 +12,12 @@ on:
       height:
         description: ارتفاع اللقطة بالبكسل
         default: '2160'
+      from:
+        description: أول صف في الكتالوج (١ = البداية)
+        default: '1'
+      to:
+        description: آخر صف في الكتالوج (فاضي = لآخر الكتالوج)
+        default: ''
 
 permissions:
   contents: write
@@ -33,17 +39,31 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
-          $w = '${{ inputs.width }}'
-          $h = '${{ inputs.height }}'
+          # المقاس المدخل = مقاس الصورة النهائية بالبكسل. مسار --exact-render بيرسم بمقياس ٢،
+          # فبنبعتله نص المقاس عشان الصورة تطلع بالمقاس المطلوب بالظبط (٣٨٤٠×٢١٦٠ مش ٧٦٨٠×٤٣٢٠).
+          $outW = [int]'${{ inputs.width }}'
+          $outH = [int]'${{ inputs.height }}'
+          $w = [string]([int]($outW / 2))
+          $h = [string]([int]($outH / 2))
           $dir = 'shots4k'
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           New-Item -ItemType File -Force -Path shots4k.log | Out-Null
           $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
-          $rows = Get-Content tools/AllamErp.UiSnapshot/screens.list |
+          $all = Get-Content tools/AllamErp.UiSnapshot/screens.list |
             Where-Object { $_.Trim() -ne '' -and -not $_.TrimStart().StartsWith('#') } |
             ForEach-Object { ,@($_.Split('|')) }
-          Write-Host "catalog rows: $($rows.Count)"
-          $i = 0
+          # الجولة اتقسمت على أكتر من run: كل run بياخد شريحة من الكتالوج بأرقام الصفوف،
+          # والترقيم في أسماء الملفات بيفضل رقم الصف الأصلي عشان الفهرس يتجمع من غير تعارض.
+          $from = 1
+          [int]::TryParse('${{ inputs.from }}', [ref]$from) | Out-Null
+          if ($from -lt 1) { $from = 1 }
+          $to = $all.Count
+          if ('${{ inputs.to }}' -ne '') { [int]::TryParse('${{ inputs.to }}', [ref]$to) | Out-Null }
+          if ($to -gt $all.Count) { $to = $all.Count }
+          $rows = @()
+          for ($k = $from; $k -le $to; $k++) { $rows += ,$all[$k - 1] }
+          Write-Host "catalog rows: $($all.Count) — capturing $from..$to ($($rows.Count) rows)"
+          $i = $from - 1
           $ok = 0
           $missing = @()
           foreach ($r in $rows) {
@@ -51,12 +71,15 @@ jobs:
             $section = $r[0].Trim()
             $screen  = $r[1].Trim()
             $label   = if ($r.Count -gt 2) { $r[2].Trim() } else { '' }
-            $arg     = if ($r.Count -gt 3) { $r[3].Trim() } else { '' }
+            # العمود الرابع (وأي عمود بعده) = وسائط إضافية للأداة مفصولة بـ|،
+            # زي --click|أمر قسم جديد أو --click-modal|إضافة مرحلة إنتاج.
+            $extra = @()
+            if ($r.Count -gt 3) { $extra = @($r[3..($r.Count - 1)] | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' }) }
             $file = '{0:000}-{1}.png' -f $i, $screen
             $out = Join-Path $dir $file
             $a = @('--screen', $screen, '--width', $w, '--height', $h, '--out', $out, '--datacontext-check')
             if ($screen -notin @('Login','Activation')) { $a += '--exact-render' }
-            if ($arg) { $a += @('--arg', $arg) }
+            if ($extra.Count -gt 0) { $a += $extra }
             & $snap @a 2>&1 | Tee-Object -FilePath shots4k.log -Append | Out-Null
             if (Test-Path $out) {
               Add-Type -AssemblyName System.Drawing
@@ -71,7 +94,8 @@ jobs:
           }
           # الفهرس اللي بيتقرأ منه اللي بيطلب لقطة: رقم | قسم | شاشة | وصف | مسار
           $idx = @('# فهرس لقطات 4K', '', '| # | القسم | الشاشة | الوصف | المسار |', '|---|---|---|---|---|')
-          $i = 0
+          $i = $from - 1
+          $i = $from - 1
           foreach ($r in $rows) {
             $i++
             $section = $r[0].Trim(); $screen = $r[1].Trim()
@@ -86,9 +110,12 @@ jobs:
             $idx += '## شاشات مطلعتش'
             $missing | ForEach-Object { $idx += "- $_" }
           }
-          $idx | Set-Content -Encoding utf8 shots4k/README.md
+          $idx | Set-Content -Encoding utf8 "shots4k/README-$from-$to.md"
+          if (-not (Test-Path shots4k/README.md)) { $idx | Set-Content -Encoding utf8 shots4k/README.md }
           "captured=$ok total=$($rows.Count) missing=$($missing.Count)" | Set-Content -Encoding utf8 shots4k/summary.txt
           if ($ok -eq 0) { throw 'مفيش ولا لقطة اتلقطت' }
+          # شاشة فشلت مش بتفشّل الشريحة كلها — اسمها بيتكتب في الفهرس والملخص، والباقي بيتنشر.
+          exit 0
 
       # الهيدر على تلات عروض: ١٢٨٠ هو أضيق عرض مدعوم، و١٤٤٠ و١٩٢٠ القياسيين.
       - name: Header at three widths
