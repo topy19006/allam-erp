@@ -75,14 +75,14 @@
                 <StackPanel>
                     <TextBlock Text="متأخر / حالي" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding LateLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
-                               Foreground="{DynamicResource DangerBrush}" />
+                               Foreground="{DynamicResource InkBrush}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="مستحق حالي" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding CurrentLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
-                               Foreground="{DynamicResource WarningBrush}" />
+                               Foreground="{DynamicResource InkBrush}" />
                 </StackPanel>
             </Border>
         </UniformGrid>

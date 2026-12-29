@@ -100,7 +100,19 @@
         <!-- ٣) طلب جديد -->
         <Border Style="{StaticResource MotionCard}" Padding="16,14" Margin="0,0,0,12">
             <StackPanel>
-                <TextBlock Text="طلب جديد" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="260" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="طلب جديد" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="المورد" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Suppliers}"
+                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedSupplier}"
+                                  AutomationProperties.Name="المورد" />
+                    </StackPanel>
+                </Grid>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -203,10 +215,6 @@
                     <TextBlock Text="الحفظ والاعتماد" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                     <Button Content="حفظ الطلب" Style="{StaticResource PrimaryButton}" Command="{Binding CreateCommand}"
                             AutomationProperties.Name="حفظ الطلب" />
-                    <TextBlock Text="المورد" Style="{StaticResource FieldLabel}" Margin="0,12,0,4" />
-                    <ComboBox Style="{StaticResource AppComboBox}" Margin="0,0,0,10"
-                              ItemsSource="{Binding Suppliers}" DisplayMemberPath="Label"
-                              SelectedItem="{Binding SelectedSupplier}" AutomationProperties.Name="المورد" />
                     <Button Content="اعتماد" Style="{StaticResource SecondaryButton}" Margin="0,0,0,8"
                             Command="{Binding ApproveCommand}" AutomationProperties.Name="اعتماد الطلب" />
                     <Button Content="تحويل لأمر شراء" Style="{StaticResource SecondaryButton}"
