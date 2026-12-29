@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Media;
 
@@ -59,6 +60,29 @@ public sealed class LineChart : FrameworkElement
         get => (Brush?)GetValue(GridBrushProperty);
         set => SetValue(GridBrushProperty, value);
     }
+
+    /// <summary>
+    /// نفس حكاية الدونات: الـViewModel بيملأ الكولكشن بعد الـbinding (Clear + Add) فالقيمة نفسها
+    /// مابتتغيّرش. من غير الاشتراك ده الخط كان بيفضل فاضي.
+    /// </summary>
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.Property == FirstPointsProperty)
+        {
+            if (e.OldValue is INotifyCollectionChanged oldFirst) oldFirst.CollectionChanged -= OnPointsChanged;
+            if (e.NewValue is INotifyCollectionChanged newFirst) newFirst.CollectionChanged += OnPointsChanged;
+        }
+        else if (e.Property == SecondPointsProperty)
+        {
+            if (e.OldValue is INotifyCollectionChanged oldSecond) oldSecond.CollectionChanged -= OnPointsChanged;
+            if (e.NewValue is INotifyCollectionChanged newSecond) newSecond.CollectionChanged += OnPointsChanged;
+        }
+
+        InvalidateVisual();
+    }
+
+    private void OnPointsChanged(object? sender, NotifyCollectionChangedEventArgs e) => InvalidateVisual();
 
     protected override void OnRender(DrawingContext dc)
     {

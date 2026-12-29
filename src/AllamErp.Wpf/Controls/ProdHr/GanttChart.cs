@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Specialized;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -50,7 +51,29 @@ public sealed class GanttChart : Border
     public IEnumerable? Rows { get => (IEnumerable?)GetValue(RowsProperty); set => SetValue(RowsProperty, value); }
     public IEnumerable? Days { get => (IEnumerable?)GetValue(DaysProperty); set => SetValue(DaysProperty, value); }
 
-    private static void OnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => (d as GanttChart)?.Rebuild();
+    private static void OnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not GanttChart chart) return;
+
+        // الـViewModel بيعمل Clear() + Add() بعد الـbinding، فالقيمة نفسها مابتتغيّرش والـRebuild
+        // مكانش بيتنادى تاني — الشريط الزمني كان بيفضل أبيض مع إن فيه مراحل. الاشتراك في
+        // CollectionChanged بيعيد البناء مع كل تغيير في المحتوى.
+        if (e.Property == RowsProperty)
+        {
+            if (e.OldValue is INotifyCollectionChanged oldRows) oldRows.CollectionChanged -= chart.OnRowsChanged;
+            if (e.NewValue is INotifyCollectionChanged newRows) newRows.CollectionChanged += chart.OnRowsChanged;
+        }
+        else if (e.Property == DaysProperty)
+        {
+            if (e.OldValue is INotifyCollectionChanged oldDays) oldDays.CollectionChanged -= chart.OnDaysChanged;
+            if (e.NewValue is INotifyCollectionChanged newDays) newDays.CollectionChanged += chart.OnDaysChanged;
+        }
+
+        chart.Rebuild();
+    }
+
+    private void OnRowsChanged(object? sender, NotifyCollectionChangedEventArgs e) => Rebuild();
+    private void OnDaysChanged(object? sender, NotifyCollectionChangedEventArgs e) => Rebuild();
 
     private void Rebuild()
     {
@@ -60,9 +83,9 @@ public sealed class GanttChart : Border
 
         var days = Days?.Cast<GanttDayItem>().ToList() ?? new List<GanttDayItem>();
         var rows = Rows?.Cast<GanttRowItem>().ToList() ?? new List<GanttRowItem>();
-        if (days.Count == 0) return;
 
-        if (rows.Count == 0)
+        // مفيش أيام أو مفيش صفوف = حالة فاضية بالرسالة، مش كارت أبيض فاضي.
+        if (days.Count == 0 || rows.Count == 0)
         {
             _grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             _grid.Children.Add(_empty);
