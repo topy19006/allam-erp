@@ -87,8 +87,16 @@ public sealed partial class ProductionReopenViewModel : ObservableObject
         {
             var row = progress.FirstOrDefault(p => p.StageId == stage.Id);
             if (row is null) continue;
+            // حالة المرحلة كانت بتطلع بكودها الإنجليزي جوه القائمة («done») — بقت عربي
+            var statusAr = row.Status switch
+            {
+                "done" => "خلصت",
+                "in_progress" => "شغّالة",
+                "pending" => "مستنية",
+                _ => row.Status
+            };
             Stages.Add(new ReopenStageOption(stage.Id,
-                $"{stage.Name} — مكتمل {row.QtyCompleted} ({row.Status})"));
+                $"{stage.Name} — مكتمل {row.QtyCompleted} ({statusAr})"));
         }
 
         SelectedStage ??= Stages.FirstOrDefault();
