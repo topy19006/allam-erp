@@ -88,7 +88,10 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="فاتورة بيع جديدة" Style="{StaticResource PageTitle}"
                                    FontSize="{StaticResource FontH1}" VerticalAlignment="Center" />
-                        <Border Style="{StaticResource PillNeutral}" Padding="12,4" Margin="12,0,0,0">
+                        <!-- الشيب بيختفي وهو فاضي: قبل كده كان بيرسم شرطة صغيرة جنب العنوان -->
+                        <Border Style="{StaticResource PillNeutral}" Padding="12,4" Margin="12,0,0,0"
+                                VerticalAlignment="Center"
+                                Visibility="{Binding LastInvoice, Converter={StaticResource EmptyToCollapsed}}">
                             <TextBlock Text="{Binding LastInvoice}" Style="{StaticResource ChipText}"
                                        FlowDirection="LeftToRight" />
                         </Border>
@@ -110,51 +113,8 @@
                 </StackPanel>
             </Grid>
 
-            <!-- ============ ٢) شريط الأدوات — ٦٤px ============ -->
-            <Border Style="{StaticResource Card}" Height="{StaticResource ToolbarHeight}"
-                    CornerRadius="{StaticResource ToolbarRadius}" Padding="{StaticResource ToolbarPadding}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <StackPanel MinWidth="150" MaxWidth="240">
-                            <TextBlock Text="العميل" Style="{StaticResource SegmentLabel}" />
-                            <TextBlock Text="{Binding SelectedCustomer.Label, FallbackValue=اختار عميل}"
-                                       Style="{StaticResource SegmentValue}" />
-                        </StackPanel>
-                        <Border Style="{StaticResource SegmentDivider}" />
-                        <StackPanel MinWidth="110" MaxWidth="180">
-                            <TextBlock Text="نوع الفاتورة" Style="{StaticResource SegmentLabel}" />
-                            <TextBlock Text="{Binding InvoiceKind.Label}" Style="{StaticResource SegmentValue}" />
-                        </StackPanel>
-                        <Border Style="{StaticResource SegmentDivider}" />
-                        <StackPanel MinWidth="100">
-                            <TextBlock Text="الاستحقاق" Style="{StaticResource SegmentLabel}" />
-                            <TextBlock Text="{Binding DueDate}" Style="{StaticResource SegmentValue}"
-                                       FlowDirection="LeftToRight" TextAlignment="Right"
-                                       FontFamily="{StaticResource NumFont}" />
-                        </StackPanel>
-                        <Border Style="{StaticResource SegmentDivider}" />
-                        <StackPanel MinWidth="116">
-                            <TextBlock Text="السطور" Style="{StaticResource SegmentLabel}" />
-                            <TextBlock Text="{Binding LinesCountLabel}" Style="{StaticResource SegmentValue}" />
-                        </StackPanel>
-                        <Border Style="{StaticResource SegmentDivider}" />
-                        <StackPanel MinWidth="110">
-                            <TextBlock Text="الخصم" Style="{StaticResource SegmentLabel}" />
-                            <TextBlock Text="{Binding DiscountLabel}" Style="{StaticResource SegmentValue}"
-                                       FontFamily="{StaticResource NumFont}" />
-                        </StackPanel>
-                    </StackPanel>
-
-                    <Button Grid.Column="1" Content="+ إضافة سطر" Style="{StaticResource SecondaryButton}"
-                            Height="{StaticResource ButtonHeightSmall}" VerticalAlignment="Center"
-                            Command="{Binding AddLineCommand}" AutomationProperties.Name="إضافة سطر" />
-                </Grid>
-            </Border>
+            <!-- الشريط العلوي اتشال: كل اللي كان فيه (العميل/نوع الفاتورة/الاستحقاق/الخصم/السطور)
+                 موجود في الفورم تحت، وكان بيكرر نفس المعلومة مرتين في الشاشة -->
 
             <!-- ============ ٣) بيانات الفاتورة ============ -->
             <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
@@ -265,15 +225,6 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,12,0,12" />
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{Binding DiscountLimitLabel}" Style="{StaticResource Hint}"
-                                   VerticalAlignment="Center" Margin="0,0,16,0" />
-                        <TextBlock Text="{Binding CreditLabel}" Style="{StaticResource Hint}"
-                                   VerticalAlignment="Center" Margin="0,0,16,0" />
-                        <TextBlock Text="{Binding Terms, StringFormat=شروط الدفع: {0}}" Style="{StaticResource Hint}"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
                 </StackPanel>
             </Border>
 
@@ -373,11 +324,6 @@
                                 <TextBlock Text="البيان والكمية والسعر والضريبة — وأمر الطباعة لو السطر تابع لأمر"
                                            Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                             </StackPanel>
-                            <Border Grid.Column="1" Style="{StaticResource PillNeutral}" Padding="12,4"
-                                    VerticalAlignment="Center">
-                                <TextBlock Text="{Binding LinesCountLabel}" Style="{StaticResource ChipText}"
-                                           Foreground="{DynamicResource SecondaryInkBrush}" />
-                            </Border>
                         </Grid>
 
                         <!-- رأس الجدول ٣٦ -->
@@ -390,12 +336,12 @@
                                  حدود صف الإدخال. -->
                             <Grid>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="80" />
+                                    <ColumnDefinition Width="*" MinWidth="240" />
+                                    <ColumnDefinition Width="96" />
+                                    <ColumnDefinition Width="130" />
                                     <ColumnDefinition Width="100" />
-                                    <ColumnDefinition Width="80" />
-                                    <ColumnDefinition Width="160" />
-                                    <ColumnDefinition Width="56" />
+                                    <ColumnDefinition Width="180" />
+                                    <ColumnDefinition Width="72" />
                                     <ColumnDefinition Width="10" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="البيان" Style="{StaticResource ColumnHeader}" />
@@ -420,12 +366,12 @@
                                                     <RowDefinition Height="Auto" />
                                                 </Grid.RowDefinitions>
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="80" />
+                                                    <ColumnDefinition Width="*" MinWidth="240" />
+                                                    <ColumnDefinition Width="96" />
+                                                    <ColumnDefinition Width="130" />
                                                     <ColumnDefinition Width="100" />
-                                                    <ColumnDefinition Width="80" />
-                                                    <ColumnDefinition Width="160" />
-                                                    <ColumnDefinition Width="56" />
+                                                    <ColumnDefinition Width="180" />
+                                                    <ColumnDefinition Width="72" />
                                                 </Grid.ColumnDefinitions>
                                                 <TextBox Grid.Column="0" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"
                                                          VerticalAlignment="Center"

@@ -111,27 +111,34 @@
                                        Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Grid>
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,8"
-                              MaxHeight="420" VerticalScrollBarVisibility="Auto"
-                              AutomationProperties.Name="جدول التسليمات المجدولة">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="التقرير" Binding="{Binding Title}" Width="1.6*" MinWidth="140" />
-                            <DataGridTextColumn Header="التكرار" Binding="{Binding Frequency}" Width="90" />
-                            <DataGridTextColumn Header="القناة" Binding="{Binding Channel}" Width="90" />
-                            <DataGridTextColumn Header="المستقبِل" Binding="{Binding Recipient}" Width="2*" MinWidth="160" />
-                            <DataGridTextColumn Header="الصيغة" Binding="{Binding Format}" Width="80" />
-                            <DataGridTextColumn Header="التشغيل الجاي" Binding="{Binding NextRun}" Width="120"
-                                                ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="آخر تشغيل" Binding="{Binding LastRun}" Width="120"
-                                                ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="100" />
-                        </DataGrid.Columns>
-                    </DataGrid>
+                    <!-- الجسم: رأس الجدول فوق والحالة الفاضية جوّه المساحة، مش فوق الرأس -->
+                    <Grid Grid.Row="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <DataGrid Grid.Row="0" ItemsSource="{Binding Rows}" Margin="8,0,8,0"
+                                  MaxHeight="420" VerticalScrollBarVisibility="Auto"
+                                  AutomationProperties.Name="جدول التسليمات المجدولة">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="التقرير" Binding="{Binding Title}" Width="1.6*" MinWidth="140" />
+                                <DataGridTextColumn Header="التكرار" Binding="{Binding Frequency}" Width="90" />
+                                <DataGridTextColumn Header="القناة" Binding="{Binding Channel}" Width="90" />
+                                <DataGridTextColumn Header="المستقبِل" Binding="{Binding Recipient}" Width="2*" MinWidth="160" />
+                                <DataGridTextColumn Header="الصيغة" Binding="{Binding Format}" Width="80" />
+                                <DataGridTextColumn Header="التشغيل الجاي" Binding="{Binding NextRun}" Width="120"
+                                                    ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="آخر تشغيل" Binding="{Binding LastRun}" Width="120"
+                                                    ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="100" />
+                            </DataGrid.Columns>
+                        </DataGrid>
 
-<ui:EmptyState VerticalAlignment="Center" Margin="8,0,8,8"
-               Title="مفيش تقارير مجدولة"
-               Hint="اختار تقرير وتكرار وقناة واضغط إضافة — هيظهر هنا."
-               Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
+                        <ui:EmptyState Grid.Row="1" MinHeight="180" Margin="8,8,8,8"
+                                       Title="مفيش تقارير مجدولة"
+                                       Hint="اختار تقرير وتكرار وقناة واضغط إضافة — هيظهر هنا."
+                                       Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
+                    </Grid>
                 </Grid>
             </Border>
         </StackPanel>

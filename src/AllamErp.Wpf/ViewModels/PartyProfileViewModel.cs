@@ -331,9 +331,15 @@ public sealed partial class PartyProfileViewModel : ObservableObject
         DeliveryContactName = profile.DeliveryContactName ?? string.Empty;
         DeliveryContactPhone = profile.DeliveryContactPhone ?? string.Empty;
         Notes = profile.Notes ?? string.Empty;
-        AgingLabel = $"حالي {profile.Aging.Current:N2} · ١-٣٠ {profile.Aging.Days1To30:N2} · " +
-                     $"٣١-٦٠ {profile.Aging.Days31To60:N2} · ٦١-٩٠ {profile.Aging.Days61To90:N2} · " +
-                     $"+٩٠ {profile.Aging.Over90:N2}";
+        // نطاقات زي «١-٣٠» بتتقلب بصرياً في RTL لما تتحط في سطر واحد، فبنكتبها بالكلام
+        // وبنعرض الأوعية اللي فيها رصيد بس بدل صف أصفار مش مقروء
+        // الأوعية الخمسة بتتعرض كلها زي كشف حساب العميل، بالتسميات بالكلام عشان مفيش قلب في RTL
+        AgingLabel = string.Join(" · ",
+            $"حالي {profile.Aging.Current:N2}",
+            $"حتى ٣٠ يوم {profile.Aging.Days1To30:N2}",
+            $"حتى ٦٠ يوم {profile.Aging.Days31To60:N2}",
+            $"حتى ٩٠ يوم {profile.Aging.Days61To90:N2}",
+            $"فوق ٩٠ يوم {profile.Aging.Over90:N2}");
         FollowUpSummary = profile.NextContact is null
             ? "مفيش ميعاد متابعة"
             : $"آخر تواصل {profile.LastContact:dd/MM/yyyy} · الميعاد الجاي {profile.NextContact:dd/MM/yyyy}";

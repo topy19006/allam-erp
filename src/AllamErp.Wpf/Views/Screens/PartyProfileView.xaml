@@ -168,47 +168,68 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
                         <TextBlock Text="عنوان التسليم" Style="{StaticResource Caption}" />
                         <TextBox Height="{StaticResource ControlHeight}"
                                  Text="{Binding DeliveryAddress, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                    <StackPanel Grid.Column="1">
                         <TextBlock Text="ملاحظاتك عليه" Style="{StaticResource Caption}" />
                         <TextBox Height="{StaticResource ControlHeight}"
                                  Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2">
-                        <TextBlock Text="الأعمار / المتابعة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding AgingLabel}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding FollowUpSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                    </StackPanel>
                 </Grid>
+                <!-- الأعمار والمتابعة: كانت في عمود ضيق والخط صغير فالسينية بقت مش مقروءة -->
+                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource SmallRadius}"
+                        Padding="12,8" Margin="0,12,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal">
+                            <TextBlock Text="الأعمار:" Style="{StaticResource Caption}" VerticalAlignment="Center"
+                                       Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding AgingLabel}" Style="{StaticResource Body}"
+                                       VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding FollowUpSummary}" Style="{StaticResource Caption}"
+                                   VerticalAlignment="Center" Margin="16,0,0,0" />
+                    </Grid>
+                </Border>
                 <TextBlock Text="{Binding Message}" Foreground="{Binding MessageTone}" FontSize="{StaticResource FontXs}"
                            Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
             </Border>
             <!-- ١٥١: آخر ٥ حركات على الشمال جنب البيانات -->
             <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="12" Margin="12,0,0,0">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="آخر ٥ حركات" Style="{StaticResource SectionTitle}"
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="آخر ٥ حركات" Style="{StaticResource SectionTitle}"
                                Margin="0,0,0,8" />
-                    <DataGrid ItemsSource="{Binding LastMovements}"
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding LastMovements}"
                               AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                               AutomationProperties.Name="آخر خمس حركات">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="180"
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="120"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="*" />
+                            <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="*" MinWidth="90" />
                             <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
                     </DataGrid>
-                </DockPanel>
+                    <ui:EmptyState Grid.Row="2" MinHeight="140" Padding="16" Margin="0,8,0,0"
+                                   Title="مفيش حركات"
+                                   Hint="مفيش فواتير أو مدفوعات على الطرف ده في الفترة المختارة."
+                                   Visibility="{Binding LastMovements.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
             </Border>
         </Grid>
 
@@ -222,136 +243,192 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
+            <!-- جهات الاتصال: رأس + جدول + سطر إضافة -->
             <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource MotionCard}" Padding="12" Margin="0,0,8,12">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="جهات الاتصال" Style="{StaticResource SectionTitle}"
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="جهات الاتصال" Style="{StaticResource SectionTitle}"
                                Margin="0,0,0,8" />
-                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBox Width="120" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
-                                 Text="{Binding ContactName, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBox Width="100" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
-                                 Text="{Binding ContactRole, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBox Width="110" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
-                                 FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
-                                 Text="{Binding ContactPhone, UpdateSourceTrigger=PropertyChanged}" />
-                        <CheckBox Content="أساسي" IsChecked="{Binding ContactIsPrimary}" VerticalAlignment="Center"
-                                  Margin="0,0,8,0" />
-                        <Button Content="إضافة" Style="{StaticResource SecondaryButton}"
-                                Command="{Binding AddContactCommand}" />
-                    </StackPanel>
-                    <DataGrid ItemsSource="{Binding Contacts}"
-                              AutoGenerateColumns="False" CanUserAddRows="False">
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Contacts}"
+                              AutoGenerateColumns="False" CanUserAddRows="False"
+                              AutomationProperties.Name="جهات اتصال الطرف">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" />
-                            <DataGridTextColumn Header="الوظيفة" Binding="{Binding Role}" Width="110" />
-                            <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="110" />
+                            <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" MinWidth="90" />
+                            <DataGridTextColumn Header="الوظيفة" Binding="{Binding Role}" Width="*" MinWidth="80" />
+                            <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="130"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="أساسي" Binding="{Binding IsPrimaryLabel}" Width="70" />
                         </DataGrid.Columns>
                     </DataGrid>
-                </DockPanel>
+                    <ui:EmptyState Grid.Row="2" MinHeight="140" Padding="16" Margin="0,8,0,0"
+                                   Title="مفيش جهات اتصال"
+                                   Hint="أضف اسم ورقم للطرف — هيظهروا هنا."
+                                   Visibility="{Binding Contacts.Count, Converter={StaticResource EmptyCollection}}" />
+                    <Grid Grid.Row="3" Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="140" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                                 AutomationProperties.Name="اسم جهة الاتصال"
+                                 Text="{Binding ContactName, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                                 AutomationProperties.Name="وظيفة جهة الاتصال"
+                                 Text="{Binding ContactRole, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                                 FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
+                                 AutomationProperties.Name="تليفون جهة الاتصال"
+                                 Text="{Binding ContactPhone, UpdateSourceTrigger=PropertyChanged}" />
+                        <CheckBox Grid.Column="3" Content="أساسي" IsChecked="{Binding ContactIsPrimary}"
+                                  VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <Button Grid.Column="4" Content="إضافة" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding AddContactCommand}" AutomationProperties.Name="إضافة جهة اتصال" />
+                    </Grid>
+                </Grid>
             </Border>
 
+            <!-- سجل المتابعة: رأس + جدول + سطر إضافة -->
             <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource MotionCard}" Padding="12" Margin="8,0,0,12">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="سجل المتابعة" Style="{StaticResource SectionTitle}"
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="سجل المتابعة" Style="{StaticResource SectionTitle}"
                                Margin="0,0,0,8" />
-                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBox Width="140" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
-                                 Text="{Binding FollowResult, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBox Width="120" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
-                                 Text="{Binding FollowNotes, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBox Width="110" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
-                                 FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
-                                 Text="{Binding FollowNext, UpdateSourceTrigger=PropertyChanged}" />
-                        <Button Content="تسجيل متابعة" Style="{StaticResource SecondaryButton}"
-                                Command="{Binding AddFollowUpCommand}" />
-                    </StackPanel>
-                    <DataGrid ItemsSource="{Binding FollowUps}"
-                              AutoGenerateColumns="False" CanUserAddRows="False">
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding FollowUps}"
+                              AutoGenerateColumns="False" CanUserAddRows="False"
+                              AutomationProperties.Name="سجل متابعة الطرف">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding ContactLabel}" Width="180"
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding ContactLabel}" Width="130"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الوسيلة" Binding="{Binding Channel}" Width="90" />
-                            <DataGridTextColumn Header="النتيجة" Binding="{Binding Result}" Width="*" />
-                            <DataGridTextColumn Header="الميعاد الجاي" Binding="{Binding NextLabel}" Width="110" />
+                            <DataGridTextColumn Header="الوسيلة" Binding="{Binding Channel}" Width="100" />
+                            <DataGridTextColumn Header="النتيجة" Binding="{Binding Result}" Width="*" MinWidth="90" />
+                            <DataGridTextColumn Header="الميعاد الجاي" Binding="{Binding NextLabel}" Width="150"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
                     </DataGrid>
-                </DockPanel>
+                    <ui:EmptyState Grid.Row="2" MinHeight="140" Padding="16" Margin="0,8,0,0"
+                                   Title="مفيش متابعات"
+                                   Hint="سجّل متابعة بتاريخ ومسؤول — هتظهر هنا بالحالة."
+                                   Visibility="{Binding FollowUps.Count, Converter={StaticResource EmptyCollection}}" />
+                    <Grid Grid.Row="3" Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                                 AutomationProperties.Name="نتيجة المتابعة"
+                                 Text="{Binding FollowResult, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                                 AutomationProperties.Name="ملاحظات المتابعة"
+                                 Text="{Binding FollowNotes, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                                 FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
+                                 AutomationProperties.Name="ميعاد المتابعة الجاي"
+                                 Text="{Binding FollowNext, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Grid.Column="3" Content="تسجيل متابعة" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding AddFollowUpCommand}" AutomationProperties.Name="تسجيل متابعة" />
+                    </Grid>
+                </Grid>
             </Border>
 
+            <!-- المستندات -->
             <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource MotionCard}" Padding="12" Margin="0,0,8,0">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="المستندات" Style="{StaticResource SectionTitle}"
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="المستندات" Style="{StaticResource SectionTitle}"
                                Margin="0,0,0,8" />
-                    <DataGrid ItemsSource="{Binding Documents}"
-                              AutoGenerateColumns="False" CanUserAddRows="False">
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Documents}"
+                              AutoGenerateColumns="False" CanUserAddRows="False"
+                              AutomationProperties.Name="مستندات الطرف">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="180"
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="120"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="*" />
-                            <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="120" />
+                            <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="*" MinWidth="90" />
+                            <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="110" />
                             <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
                     </DataGrid>
-                </DockPanel>
+                    <ui:EmptyState Grid.Row="2" MinHeight="140" Padding="16" Margin="0,8,0,0"
+                                   Title="مفيش مستندات"
+                                   Hint="ارفع مستند للطرف (عقد أو بطاقة) — هيظهر هنا."
+                                   Visibility="{Binding Documents.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
             </Border>
 
+            <!-- بيانات توريد المورد -->
             <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource MotionCard}" Padding="12" Margin="8,0,0,0">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="بيانات توريد المورد" Style="{StaticResource SectionTitle}"
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="بيانات توريد المورد" Style="{StaticResource SectionTitle}"
                                Margin="0,0,0,8" />
-                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
-                        <ComboBox Width="180" Style="{StaticResource AppComboBox}" ItemsSource="{Binding Items}"
-                                  DisplayMemberPath="Label" SelectedItem="{Binding SupplyItem}" />
-                        <TextBox Width="70" Height="{StaticResource ControlHeight}" Margin="8,0"
-                                 Text="{Binding SupplyLeadTime, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBox Width="80" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
-                                 FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
-                                 Text="{Binding SupplyPrice, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                        <Button Content="إضافة" Style="{StaticResource SecondaryButton}"
-                                Command="{Binding AddSupplyItemCommand}" />
-                    </StackPanel>
-                    <DataGrid ItemsSource="{Binding SuppliedItems}"
-                              AutoGenerateColumns="False" CanUserAddRows="False">
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding SuppliedItems}"
+                              AutoGenerateColumns="False" CanUserAddRows="False"
+                              AutomationProperties.Name="أصناف توريد المورد">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الخامة" Binding="{Binding ItemName}" Width="*" />
+                            <DataGridTextColumn Header="الخامة" Binding="{Binding ItemName}" Width="*" MinWidth="90" />
                             <DataGridTextColumn Header="مدة التوريد" Binding="{Binding LeadTimeLabel}" Width="100" />
-                            <DataGridTextColumn Header="آخر سعر" Binding="{Binding PriceLabel}" Width="100"
+                            <DataGridTextColumn Header="آخر سعر" Binding="{Binding PriceLabel}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="مفضل" Binding="{Binding PreferredLabel}" Width="70" />
                         </DataGrid.Columns>
                     </DataGrid>
-
-<ui:EmptyState VerticalAlignment="Center" Margin="8,0,8,8"
-               Title="مفيش أصناف موردة"
-               Hint="اربط صنف بالطرف بسعر التوريد — هيظهر هنا."
-               Visibility="{Binding SuppliedItems.Count, Converter={StaticResource EmptyCollection}}" />
-
-<ui:EmptyState VerticalAlignment="Center" Margin="8,0,8,8"
-               Title="مفيش مستندات"
-               Hint="ارفع مستند للطرف (عقد أو بطاقة) — هيظهر هنا."
-               Visibility="{Binding Documents.Count, Converter={StaticResource EmptyCollection}}" />
-
-<ui:EmptyState VerticalAlignment="Center" Margin="8,0,8,8"
-               Title="مفيش متابعات"
-               Hint="سجّل متابعة بتاريخ ومسؤول — هتظهر هنا بالحالة."
-               Visibility="{Binding FollowUps.Count, Converter={StaticResource EmptyCollection}}" />
-
-<ui:EmptyState VerticalAlignment="Center" Margin="8,0,8,8"
-               Title="مفيش جهات اتصال"
-               Hint="أضف اسم ورقم للطرف — هيظهروا هنا."
-               Visibility="{Binding Contacts.Count, Converter={StaticResource EmptyCollection}}" />
-
-<ui:EmptyState VerticalAlignment="Center" Margin="8,0,8,8"
-               Title="مفيش حركات"
-               Hint="مفيش فواتير أو مدفوعات على الطرف ده في الفترة المختارة."
-               Visibility="{Binding LastMovements.Count, Converter={StaticResource EmptyCollection}}" />
-                </DockPanel>
+                    <ui:EmptyState Grid.Row="2" MinHeight="140" Padding="16" Margin="0,8,0,0"
+                                   Title="مفيش أصناف موردة"
+                                   Hint="اربط صنف بالطرف بسعر التوريد — هيظهر هنا."
+                                   Visibility="{Binding SuppliedItems.Count, Converter={StaticResource EmptyCollection}}" />
+                    <Grid Grid.Row="3" Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="90" />
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
+                                  Margin="0,0,8,0" ItemsSource="{Binding Items}"
+                                  DisplayMemberPath="Label" SelectedItem="{Binding SupplyItem}"
+                                  AutomationProperties.Name="الصنف المورد" />
+                        <TextBox Grid.Column="1" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                                 FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
+                                 AutomationProperties.Name="مدة التوريد"
+                                 Text="{Binding SupplyLeadTime, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="2" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                                 FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
+                                 AutomationProperties.Name="سعر التوريد"
+                                 Text="{Binding SupplyPrice, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                        <Button Grid.Column="3" Content="إضافة" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding AddSupplyItemCommand}" AutomationProperties.Name="إضافة صنف مورد" />
+                    </Grid>
+                </Grid>
             </Border>
         </Grid>
     </Grid>
