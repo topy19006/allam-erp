@@ -36,6 +36,10 @@ public static class UiRegistration
 
         // محرر المراحل: الشاشة بتطلبه بالعقد وبيتفتح في نطاقه، مش من App.Services.
         services.AddTransient<AllamErp.Wpf.Services.IStageEditorDialog, AllamErp.Wpf.Services.StageEditorDialog>();
+
+        // محررات الأصناف والموردين: نفس النمط — عقد ونطاق بدل App.Services.
+        services.AddTransient<AllamErp.Wpf.Services.IItemEditorDialog, AllamErp.Wpf.Services.ItemEditorDialog>();
+        services.AddTransient<AllamErp.Wpf.Services.ISupplierEditorDialog, AllamErp.Wpf.Services.SupplierEditorDialog>();
         services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService, AllamErp.Wpf.Services.IdleSessionService>();
 
         // نموذج أمر السلك سكرين: القسم متعبّي ومعطّل، والحساب من SilkOrderCosting.
