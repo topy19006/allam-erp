@@ -113,51 +113,8 @@
                 </StackPanel>
             </Grid>
 
-            <!-- ============ ٢) شريط الأدوات — ٦٤px ============ -->
-            <Border Style="{StaticResource Card}" Height="{StaticResource ToolbarHeight}"
-                    CornerRadius="{StaticResource ToolbarRadius}" Padding="{StaticResource ToolbarPadding}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <StackPanel MinWidth="150" MaxWidth="240">
-                            <TextBlock Text="العميل" Style="{StaticResource SegmentLabel}" />
-                            <TextBlock Text="{Binding SelectedCustomer.Label, FallbackValue=اختار عميل}"
-                                       Style="{StaticResource SegmentValue}" />
-                        </StackPanel>
-                        <Border Style="{StaticResource SegmentDivider}" />
-                        <StackPanel MinWidth="110" MaxWidth="180">
-                            <TextBlock Text="نوع الفاتورة" Style="{StaticResource SegmentLabel}" />
-                            <TextBlock Text="{Binding InvoiceKind.Label}" Style="{StaticResource SegmentValue}" />
-                        </StackPanel>
-                        <Border Style="{StaticResource SegmentDivider}" />
-                        <StackPanel MinWidth="100">
-                            <TextBlock Text="الاستحقاق" Style="{StaticResource SegmentLabel}" />
-                            <TextBlock Text="{Binding DueDate}" Style="{StaticResource SegmentValue}"
-                                       FlowDirection="LeftToRight" TextAlignment="Right"
-                                       FontFamily="{StaticResource NumFont}" />
-                        </StackPanel>
-                        <Border Style="{StaticResource SegmentDivider}" />
-                        <StackPanel MinWidth="90">
-                            <TextBlock Text="السطور" Style="{StaticResource SegmentLabel}" />
-                            <TextBlock Text="{Binding LinesCountLabel}" Style="{StaticResource SegmentValue}" />
-                        </StackPanel>
-                        <Border Style="{StaticResource SegmentDivider}" />
-                        <StackPanel MinWidth="110">
-                            <TextBlock Text="الخصم" Style="{StaticResource SegmentLabel}" />
-                            <TextBlock Text="{Binding DiscountLabel}" Style="{StaticResource SegmentValue}"
-                                       FontFamily="{StaticResource NumFont}" />
-                        </StackPanel>
-                    </StackPanel>
-
-                    <Button Grid.Column="1" Content="+ إضافة سطر" Style="{StaticResource SecondaryButton}"
-                            Height="{StaticResource ButtonHeightSmall}" VerticalAlignment="Center"
-                            Command="{Binding AddLineCommand}" AutomationProperties.Name="إضافة سطر" />
-                </Grid>
-            </Border>
+            <!-- الشريط العلوي اتشال: كل اللي كان فيه (العميل/نوع الفاتورة/الاستحقاق/الخصم/السطور)
+                 موجود في الفورم تحت، وكان بيكرر نفس المعلومة مرتين في الشاشة -->
 
             <!-- ============ ٣) بيانات الفاتورة ============ -->
             <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">

@@ -168,24 +168,36 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
                         <TextBlock Text="عنوان التسليم" Style="{StaticResource Caption}" />
                         <TextBox Height="{StaticResource ControlHeight}"
                                  Text="{Binding DeliveryAddress, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                    <StackPanel Grid.Column="1">
                         <TextBlock Text="ملاحظاتك عليه" Style="{StaticResource Caption}" />
                         <TextBox Height="{StaticResource ControlHeight}"
                                  Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2">
-                        <TextBlock Text="الأعمار / المتابعة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding AgingLabel}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding FollowUpSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                    </StackPanel>
                 </Grid>
+                <!-- الأعمار والمتابعة: كانت في عمود ضيق والخط صغير فالسينية بقت مش مقروءة -->
+                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource SmallRadius}"
+                        Padding="12,8" Margin="0,12,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal">
+                            <TextBlock Text="الأعمار:" Style="{StaticResource Caption}" VerticalAlignment="Center"
+                                       Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding AgingLabel}" Style="{StaticResource Body}"
+                                       VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding FollowUpSummary}" Style="{StaticResource Caption}"
+                                   VerticalAlignment="Center" Margin="16,0,0,0" />
+                    </Grid>
+                </Border>
                 <TextBlock Text="{Binding Message}" Foreground="{Binding MessageTone}" FontSize="{StaticResource FontXs}"
                            Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
