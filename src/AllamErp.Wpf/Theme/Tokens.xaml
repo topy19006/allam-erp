@@ -280,14 +280,14 @@
 
     <Thickness x:Key="PagePadding">24</Thickness>
     <Thickness x:Key="CardPadding">20</Thickness>
-    <Thickness x:Key="CardHeaderPadding">16,16,0,0</Thickness>
+    <Thickness x:Key="CardHeaderPadding">16,20,0,0</Thickness>
     <Thickness x:Key="CardBodyPadding">12,20,20,20</Thickness>
     <Thickness x:Key="HeroCardPadding">22</Thickness>
     <!-- هوامش رأس/جسم الكارت (DESIGN-V3 §4) بصيغة Margin — عشان الشاشات ماتكتبش أرقام بإيدها -->
     <Thickness x:Key="CardHeaderMargin">20,16,20,10</Thickness>
     <Thickness x:Key="CardBodyMargin">20,12,20,20</Thickness>
     <Thickness x:Key="ToolbarPadding">14,0</Thickness>
-    <Thickness x:Key="StackGap">0,0,0,14</Thickness>
+    <Thickness x:Key="StackGap">0,0,0,16</Thickness>
     <Thickness x:Key="CardGap">0,0,16,0</Thickness>
     <Thickness x:Key="FieldPadding">12,0</Thickness>
 
@@ -323,10 +323,10 @@
     <sys:Double x:Key="AvatarSize">36</sys:Double>
     <sys:Double x:Key="AvatarSizeSmall">30</sys:Double>
     <sys:Double x:Key="AvatarSizeTiny">26</sys:Double>
-    <sys:Double x:Key="ChartHeight">126</sys:Double>
+    <sys:Double x:Key="ChartHeight">150</sys:Double>
     <sys:Double x:Key="SparkWidth">64</sys:Double>
     <sys:Double x:Key="SparkHeight">52</sys:Double>
-    <sys:Double x:Key="AlertBarHeight">48</sys:Double>
+    <sys:Double x:Key="AlertBarHeight">56</sys:Double>
     <sys:Double x:Key="KpiRowHeight">168</sys:Double>
     <sys:Double x:Key="SidebarPanelWidth">372</sys:Double>
 
