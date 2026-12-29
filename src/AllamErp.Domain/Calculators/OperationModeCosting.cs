@@ -61,28 +61,39 @@ public static class OperationModeCosting
 {
     public static OperationModeCostResult Calculate(OperationModeCostInput input)
     {
-        var qty = NonNegative(input.Qty);
+        // أي مدخل سالب غلطة إدخال، وبيترفض برسالة واضحة — مش يتحول لصفر بهدوء
+        // فيبقى العميل شايف تكلفة ناقصة وهو مش واخد باله.
+        if (input.Qty < 0m) throw new DomainException("الكمية مالهاش قيمة سالبة.");
+        if (input.PricePerUnit < 0m) throw new DomainException("سعر الوحدة مالهوش قيمة سالبة.");
+        if (input.CustomerGoodsPerUnit < 0m) throw new DomainException("بضاعة العميل مالهاش قيمة سالبة.");
+        if (input.MaterialsPerUnit < 0m || input.LabourPerUnit < 0m || input.DirectExpensesPerUnit < 0m)
+            throw new DomainException("بنود التكلفة (مواد/عمالة/مصاريف) مالهاش قيمة سالبة.");
+        if (input.MachineDepreciationPerUnit < 0m || input.MachineOutsourcePerUnit < 0m)
+            throw new DomainException("تكلفة المكن مالهاش قيمة سالبة.");
+        if (input.WastePercent < 0m) throw new DomainException("نسبة الهالك مالهاش قيمة سالبة.");
+
+        var qty = input.Qty;
         var mode = input.Mode;
         var countsCustomerGoods = OperationModes.MaterialsInCost(mode);
 
-        var customerGoods = countsCustomerGoods ? NonNegative(input.CustomerGoodsPerUnit) : 0m;
-        var excludedGoods = countsCustomerGoods ? 0m : NonNegative(input.CustomerGoodsPerUnit);
-        var materials = NonNegative(input.MaterialsPerUnit);
-        var wastePercent = NonNegative(input.WastePercent);
+        var customerGoods = countsCustomerGoods ? input.CustomerGoodsPerUnit : 0m;
+        var excludedGoods = countsCustomerGoods ? 0m : input.CustomerGoodsPerUnit;
+        var materials = input.MaterialsPerUnit;
+        var wastePercent = input.WastePercent;
         // الهالك والتكلفة بيتحسبوا على القيمة الكاملة، والتقريب مرة واحدة:
         // تقريب تكلفة القطعة الأول ثم ضربها في الكمية بيضخّم فرق الربع قرش على الأمر الكبير.
         var wasteExact = (customerGoods + materials) * wastePercent / 100m;
         var waste = RoundingPolicy.Money(wasteExact);
         var machine = input.MachineOwned
-            ? NonNegative(input.MachineDepreciationPerUnit)
-            : NonNegative(input.MachineOutsourcePerUnit);
-        var labour = NonNegative(input.LabourPerUnit);
-        var expenses = NonNegative(input.DirectExpensesPerUnit);
+            ? input.MachineDepreciationPerUnit
+            : input.MachineOutsourcePerUnit;
+        var labour = input.LabourPerUnit;
+        var expenses = input.DirectExpensesPerUnit;
 
         var costPerUnitExact = customerGoods + materials + wasteExact + machine + labour + expenses;
         var costPerUnit = RoundingPolicy.Money(costPerUnitExact);
         var totalCost = RoundingPolicy.Money(costPerUnitExact * qty);
-        var revenue = RoundingPolicy.Money(qty * NonNegative(input.PricePerUnit));
+        var revenue = RoundingPolicy.Money(qty * input.PricePerUnit);
         var profit = RoundingPolicy.Money(revenue - totalCost);
         // أمر ليه تكلفة ومفيش إيراد = خسارة كاملة، مش «هامش ٠٪».
         var margin = revenue > 0m
@@ -105,8 +116,8 @@ public static class OperationModeCosting
             margin,
             excludedGoods,
             RoundingPolicy.Money(excludedGoods * qty),
-            RoundingPolicy.Money(NonNegative(input.MachineOutsourcePerUnit) - NonNegative(input.MachineDepreciationPerUnit)),
-            NonNegative(input.MachineOutsourcePerUnit));
+            RoundingPolicy.Money(input.MachineOutsourcePerUnit - input.MachineDepreciationPerUnit),
+            input.MachineOutsourcePerUnit);
     }
 
     /// <summary>
@@ -124,9 +135,9 @@ public static class OperationModeCosting
     }
 
     public static MachineKey MachineKeyOf(OperationModeCostInput input) => new(
-        NonNegative(input.MachineDepreciationPerUnit),
-        NonNegative(input.MachineOutsourcePerUnit),
-        RoundingPolicy.Money(NonNegative(input.MachineOutsourcePerUnit) - NonNegative(input.MachineDepreciationPerUnit)),
+        input.MachineDepreciationPerUnit,
+        input.MachineOutsourcePerUnit,
+        RoundingPolicy.Money(input.MachineOutsourcePerUnit - input.MachineDepreciationPerUnit),
         input.MachineOwned);
 
     /// <summary>
@@ -136,5 +147,4 @@ public static class OperationModeCosting
     public static decimal DepartmentCostPerUnit(OperationModeCostInput input) =>
         Calculate(input with { CustomerGoodsPerUnit = 0m }).CostPerUnit;
 
-    private static decimal NonNegative(decimal value) => value < 0m ? 0m : value;
 }

@@ -45,22 +45,23 @@ def dtf_reference(s: dict) -> dict:
     ink_loss = D(1) + D(p["inkLoss"]) / D(100)
     powder_loss = D(1) + D(p["powderLoss"]) / D(100)
 
-    film = r2(gross_len * D(p["filmPrice"]))
+    # Every money line is rounded once to 4 decimals (Money), 2 decimals only on screen.
+    film = r4(gross_len * D(p["filmPrice"]))
     cmyk_ml = gross_printed * D(p["cmykMlPerM2"]) * ink_loss
-    cmyk = r2(cmyk_ml * D(p["cmykPrice"]))
+    cmyk = r4(cmyk_ml * D(p["cmykPrice"]))
     coverage = D(p["whiteCoverage"]) / D(100) if p["white"] else D(0)
     white_ml = gross_printed * coverage * D(p["whiteMlPerM2"]) * ink_loss
-    white = r2(white_ml * D(p["whitePrice"]))
+    white = r4(white_ml * D(p["whitePrice"]))
     powder_g = (gross_film_area if p["powderOnFilmArea"] else gross_printed) * D(p["powderGPerM2"]) * powder_loss
-    powder = r2(powder_g * D(p["powderPrice"]))
-    blank = r2(D(p["blankUnit"]) * transfers) if p["blanksOurs"] else D(0)
-    waste = r2((film + cmyk + white + powder) * D(p["wastePct"]) / D(100))
+    powder = r4(powder_g * D(p["powderPrice"]))
+    blank = r4(D(p["blankUnit"]) * transfers) if p["blanksOurs"] else D(0)
+    waste = r4((film + cmyk + white + powder) * D(p["wastePct"]) / D(100))
 
     hours = gross_film_area / D(p["speed"])
-    electricity = r2(hours * (D(p["elecPerHour"]) + D(p["ovenPerHour"])))
-    maintenance = r2(hours * D(p["maintPerHour"]))
-    machine = r2(hours * (D(p["deprPerHour"]) if p["owned"] else D(p["outsourcePerHour"])))
-    rent = r2(hours * D(p["rentPerHour"]))
+    electricity = r4(hours * (D(p["elecPerHour"]) + D(p["ovenPerHour"])))
+    maintenance = r4(hours * D(p["maintPerHour"]))
+    machine = r4(hours * (D(p["deprPerHour"]) if p["owned"] else D(p["outsourcePerHour"])))
+    rent = r4(hours * D(p["rentPerHour"]))
 
     setup_minutes = D(p["sheets"]) * D(p["minPerSheet"])
     piece_minutes = transfers * D(p["minPerPiece"])
@@ -69,18 +70,18 @@ def dtf_reference(s: dict) -> dict:
     if p["pressing"]:
         gross_pieces = (transfers * gross).to_integral_value(rounding="ROUND_CEILING")
         press_minutes = gross_pieces * D(p["pressSeconds"]) / D(60)
-        press_cost = r2(press_minutes / D(60) * D(p["pressPerHour"]))
+        press_cost = r4(press_minutes / D(60) * D(p["pressPerHour"]))
         piece_minutes += press_minutes
-    labour_fixed = r2(setup_minutes / D(60) * D(p["labourRate"]))
-    labour_variable = r2(piece_minutes / D(60) * D(p["labourRate"]))
-    labour = r2(setup_minutes / D(60) * D(p["labourRate"]) + piece_minutes / D(60) * D(p["labourRate"]))
-    electricity = r2(electricity + press_cost)
+    labour_fixed = r4(setup_minutes / D(60) * D(p["labourRate"]))
+    labour_variable = r4(piece_minutes / D(60) * D(p["labourRate"]))
+    labour = r4(setup_minutes / D(60) * D(p["labourRate"]) + piece_minutes / D(60) * D(p["labourRate"]))
+    electricity = r4(electricity + press_cost)
 
     materials = film + cmyk + white + powder + blank
     expenses = electricity + maintenance + machine + rent
-    total = r2(materials + labour + expenses + waste)
-    revenue = r2(D(p["selling"]))
-    profit = r2(revenue - total)
+    total = r4(materials + labour + expenses + waste)
+    revenue = r4(D(p["selling"]))
+    profit = r4(revenue - total)
 
     # Intended rule (same as SilkOrderCosting/SilkScreenCosting): a job that costs money
     # and brings nothing is a 100% loss, not a 0% margin.
@@ -94,8 +95,8 @@ def dtf_reference(s: dict) -> dict:
     # Fixed = what does not grow with the number of pieces. In DTF everything is
     # proportional to film area/pieces except the per-sheet handling of the order.
     fixed = labour_fixed
-    variable_per_transfer = r2((total - fixed) / transfers)
-    price_per_transfer = r2(revenue / transfers) if transfers else D(0)
+    variable_per_transfer = r4((total - fixed) / transfers)
+    price_per_transfer = r4(revenue / transfers) if transfers else D(0)
     contribution = price_per_transfer - variable_per_transfer
     if contribution > 0 and fixed > 0:
         break_even = (fixed / contribution).to_integral_value(rounding="ROUND_CEILING")
@@ -110,7 +111,7 @@ def dtf_reference(s: dict) -> dict:
         "expenses": expenses,
         "waste": waste,
         "total": total,
-        "costPerTransfer": r2(total / transfers),
+        "costPerTransfer": r4(total / transfers),
         "grossFilmLength": r4(gross_len),
         "revenue": revenue,
         "profit": profit,

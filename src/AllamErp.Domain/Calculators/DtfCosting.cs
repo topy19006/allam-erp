@@ -335,8 +335,11 @@ public static class DtfCosting
             input.DefectRatePct, defectExtraCost);
     }
 
-    /// <summary>تقريب فلوس بخانتين — مرة واحدة لكل بند زي قاعدة المشروع.</summary>
-    private static decimal Round(decimal value) => RoundingPolicy.Cash(value);
+    /// <summary>
+    /// تقريب جوه الحساب ٤ خانات (نفس Money اللي القيود والفواتير بتستخدمه)، و٢ خانة للعرض بس.
+    /// كان بيقرّب ٢ هنا، فورقة التكلفة كانت تفرق عن القيد بالقرش.
+    /// </summary>
+    private static decimal Round(decimal value) => RoundingPolicy.Money(value);
 
     private static decimal Round(decimal value, int decimals) => RoundingPolicy.Round(value, decimals);
 }

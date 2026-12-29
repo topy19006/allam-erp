@@ -51,6 +51,24 @@ All formulas live in `AllamErp.Domain.Calculators`. The UI only displays their r
 - "Cost if the fabric were ours" adds the fabric only when the fabric is the customer's; when it is ours the
   figure equals the total. The delta is the fabric money that swings either way.
 
+## Precision
+
+- Every money value is rounded once, to 4 decimals (`RoundingPolicy.Money`), inside the calculation.
+  Two decimals are for display only. The cost sheet and the journal entry must land on the same piastre.
+- Percentages keep 2 decimals; quantities keep 3.
+
+## Silk screen calculator (`SilkScreenCosting`)
+
+- The selling price is optional. Without it the calculator still returns the cost per piece, the job cost,
+  break-even and the recommended prices for each margin level, and reports `HasSellingPrice = false`.
+  Profit and margin are then left empty on screen, not shown as zero.
+- A job that costs money and brings nothing is a full loss (−100 %).
+
+## Operation mode (`OperationModeCosting`)
+
+- A negative quantity, price, cost line, machine rate or waste percent is rejected with a clear Arabic
+  message. It is never coerced to zero, because a silent zero hides an input mistake.
+
 ## Margin
 
 - Margin is always on the selling price: margin % = profit ÷ revenue.

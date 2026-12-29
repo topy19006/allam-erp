@@ -158,7 +158,47 @@ public class CostEngineHardeningTests
             true, 0m, 60m, 120m, 0m, 0m, new[] { new SewingStageInput("خياطة", 100, 12m, 6m, 3m) }));
         sewing.MarginPct.Should().Be(-100m);
     }
-}
+
+    [Fact]
+    public void Silk_screen_calculator_works_without_a_selling_price()
+    {
+        var cost = SilkScreenCosting.Calculate(new SilkScreenCostingParams(
+            Quantity: 300, ColorsCount: 3, ScreensCount: 3, InkCostPerKg: 320m, InkGramsPerPrint: 1.2m,
+            FilmCostPerColor: 35m, EmulsionCostPerScreen: 45m, LaborCostPerPiece: 2.5m,
+            ElectricityCostPerPiece: 1.25m, CleaningSolventsCostTotal: 180m, SellingPricePerPiece: null));
+
+        cost.HasSellingPrice.Should().BeFalse();
+        cost.TotalUnitCost.Should().BeGreaterThan(0m);
+        cost.TotalJobCost.Should().BeGreaterThan(0m);
+        cost.TotalRevenue.Should().Be(0m);
+        cost.NetProfit.Should().Be(0m);
+        cost.ProfitMarginPercent.Should().Be(0m);
+        cost.IsLoss.Should().BeFalse();
+        // الأسعار المقترحة بتتحسب من التكلفة — دي فايدة الحاسبة من غير سعر.
+        cost.RecommendedPrice30.Should().BeGreaterThan(cost.TotalUnitCost);
+        SilkScreenCosting.MissingInputs(new SilkScreenCostingParams(
+            Quantity: 300, ColorsCount: 3, ScreensCount: 3, InkCostPerKg: 320m, InkGramsPerPrint: 1.2m,
+            FilmCostPerColor: 35m, EmulsionCostPerScreen: 45m, LaborCostPerPiece: 2.5m,
+            ElectricityCostPerPiece: 1.25m, CleaningSolventsCostTotal: 180m, SellingPricePerPiece: null))
+            .Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Dtf_and_silk_keep_four_decimals_inside_the_calculation()
+    {
+        // ورقة التكلفة والقيد لازم يطلعوا نفس الرقم: التقريب ٢ خانة للعرض بس.
+        var dtf = DtfCosting.Calculate(Dtf());
+        dtf.Lines.Sum(l => l.Amount).Should().Be(dtf.TotalCost);
+        var fractional = dtf.Lines.Where(l => l.Amount != Math.Round(l.Amount, 2, MidpointRounding.AwayFromZero)).ToList();
+        fractional.Should().NotBeEmpty("فيه بنود بتطلع كسور في الخانة الثالثة والرابعة");
+
+        var silk = SilkScreenCosting.Calculate(new SilkScreenCostingParams(
+            Quantity: 137, ColorsCount: 3, ScreensCount: 3, InkCostPerKg: 320m, InkGramsPerPrint: 0.333m,
+            FilmCostPerColor: 35m, EmulsionCostPerScreen: 45m, LaborCostPerPiece: 2.3456m,
+            ElectricityCostPerPiece: 0.9876m, CleaningSolventsCostTotal: 133.33m, SellingPricePerPiece: 17.777m));
+        silk.TotalUnitCost.Should().Be(Math.Round(silk.TotalUnitCost, 4, MidpointRounding.AwayFromZero));
+        (silk.TotalUnitCost * 10000m % 1m).Should().Be(0m);
+    }}
 
 internal static class DtfResultExtensions
 {
