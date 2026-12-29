@@ -111,7 +111,8 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
                         <TextBlock Text="الصنف" Style="{StaticResource Label}" />
-                        <ComboBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
+                        <ComboBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0" MaxWidth="360"
+                                  ClipToBounds="True"
                                   ItemsSource="{Binding Items}" DisplayMemberPath="Label"
                                   SelectedItem="{Binding SelectedItem}" AutomationProperties.Name="الصنف المصروف" />
                     </StackPanel>

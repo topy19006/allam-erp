@@ -138,7 +138,7 @@
                                        FontFamily="{StaticResource NumFont}" />
                         </StackPanel>
                         <Border Style="{StaticResource SegmentDivider}" />
-                        <StackPanel MinWidth="90">
+                        <StackPanel MinWidth="116">
                             <TextBlock Text="السطور" Style="{StaticResource SegmentLabel}" />
                             <TextBlock Text="{Binding LinesCountLabel}" Style="{StaticResource SegmentValue}" />
                         </StackPanel>
@@ -214,7 +214,8 @@
                                      Text="{Binding DiscountValue, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         </StackPanel>
                         <StackPanel Grid.Column="4">
-                            <TextBlock Text="اسم المعتمد (لو فوق الحد)" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                            <TextBlock Text="اسم المعتمد" Style="{StaticResource Label}" Margin="0,0,0,8"
+                                       ToolTip="لو فوق حد الخصم المسموح" TextTrimming="CharacterEllipsis" />
                             <TextBox Width="160" Style="{StaticResource AppTextBox}"
                                      AutomationProperties.Name="اسم المعتمد"
                                      Text="{Binding Approver, UpdateSourceTrigger=PropertyChanged}" />

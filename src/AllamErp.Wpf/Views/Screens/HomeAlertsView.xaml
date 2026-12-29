@@ -171,6 +171,7 @@
                               HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                               Background="Transparent" BorderThickness="0" MinHeight="120"
                               VerticalScrollBarVisibility="Disabled"
+                              Visibility="{Binding Done.Count, Converter={StaticResource FilledCollection}}"
                               AutomationProperties.Name="التنبيهات اللي اتعملت">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="0.9*" MinWidth="90" />
