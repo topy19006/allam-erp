@@ -633,8 +633,12 @@
                     <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
                         <StackPanel>
                             <Grid Margin="0,0,0,10">
-                                <TextBlock Text="حساب العميل" Style="{StaticResource CardTitle}" />
-                                <Border Style="{StaticResource PillInfo}" Padding="10,3" HorizontalAlignment="Left">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="حساب العميل" Style="{StaticResource CardTitle}" />
+                                <Border Grid.Column="1" Style="{StaticResource PillInfo}" Padding="10,3" VerticalAlignment="Center">
                                     <TextBlock Text="حد الائتمان" Style="{StaticResource ChipText}"
                                                Foreground="{DynamicResource InfoBrush}" />
                                 </Border>
