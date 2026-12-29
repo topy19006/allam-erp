@@ -16,7 +16,12 @@
         <Setter Property="FontSize" Value="{DynamicResource FontPageTitle}" />
         <Setter Property="FontWeight" Value="ExtraBold" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-        <Setter Property="TextAlignment" Value="Right" />
+        <!-- عنوان الصفحة عربي دايماً: الاتجاه صريح هنا مش موروث، عشان لو الشاشة حطّت الهيدر
+             جوه شبكة LeftToRight (زي لوحة التحكم) النص ما يتقلبش على الشمال.
+             ومفيش TextAlignment خالص: في RTL الافتراضي بيحاذي على اليمين، وأي Right/Left هنا
+             بيتعكس فيزيائياً فالعنوان كان بيقف على الشمال في الشاشات اللي مفيهاش أزرار. -->
+        <Setter Property="FlowDirection" Value="RightToLeft" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="LineHeight" Value="{DynamicResource LineHeightHeading}" />
         <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
         <Setter Property="TextTrimming" Value="CharacterEllipsis" />

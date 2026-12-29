@@ -18,7 +18,9 @@
         <Setter Property="FontSize" Value="{StaticResource ScreenTitleSize}" />
         <Setter Property="FontWeight" Value="ExtraBold" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-        <Setter Property="TextAlignment" Value="Right" />
+        <!-- نفس قاعدة PageTitle: اتجاه صريح وStretch ومن غير TextAlignment -->
+        <Setter Property="FlowDirection" Value="RightToLeft" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="LineHeight" Value="{StaticResource LineHeightHeading}" />
         <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
     </Style>
