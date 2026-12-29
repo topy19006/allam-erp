@@ -150,7 +150,9 @@
         <Setter Property="FontWeight" Value="Medium" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="FlowDirection" Value="LeftToRight" />
-        <Setter Property="TextAlignment" Value="Left" />
+        <!-- الأرقام والأكواد LTR، والمحاذاة يمين عشان تقعد تحت رأس عمودها في RTL.
+             Left هنا بتقع على الشمال الفيزيائي فالكود كان بيلزق في اسم الصنف. -->
+        <Setter Property="TextAlignment" Value="Right" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     </Style>
