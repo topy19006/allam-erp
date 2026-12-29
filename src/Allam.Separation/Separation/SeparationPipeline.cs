@@ -29,6 +29,9 @@ public sealed class SeparationPipeline
     /// <summary>تقرير الشظايا لآخر تشغيل.</summary>
     public FragmentCleaner.FragmentReport? Fragments { get; private set; }
 
+    /// <summary>تقرير سد الفتحات الصغيرة لآخر تشغيل (لو المفتاح مفتوح).</summary>
+    public Masks.HoleFillTotals? Holes { get; private set; }
+
     /// <summary>تقرير قياس الأفلام لآخر تصدير (±٠٫١ مم).</summary>
     public FilmMeasure.MeasureReport? Measure { get; private set; }
 
@@ -76,6 +79,7 @@ public sealed class SeparationPipeline
         Trap = ProcessSeparator.LastTrap;
         Underbase = ProcessSeparator.LastUnderbase;
         Fragments = ProcessSeparator.LastFragments;
+        Holes = ProcessSeparator.LastHoles;
         var files = new List<FilmFile>();
         var measurements = new List<FilmMeasure.FilmMeasurement>();
 
