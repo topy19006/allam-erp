@@ -117,7 +117,7 @@ jobs:
             @("SeparationWorkspace", "app-shots/ui-62-measure.png", @("--scroll-to", "MeasureSummary"))
           )
           foreach ($j in $jobs) {
-            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--datacontext-check", "--fail-on-error") + $j[2]
+            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--datacontext-check", "--exact-render", "--fail-on-error") + $j[2]
             & $snap @a 2>&1 | Tee-Object -FilePath app-shots/capture.log -Append | Out-Host
             if ($LASTEXITCODE -eq 3) { throw "الشاشة $($j[0]) بتفتح ببانر خطأ — شوف capture.log" }
             # ٥ = الشاشة اتفتحت من غير DataContext (كل الـbindings ميتة) — العيب اللي بيطلع شاشة فاضية
@@ -152,7 +152,7 @@ jobs:
             @("Collections",     "app-shots/dark-10-collections.png")
           )
           foreach ($d in $dark) {
-            & $snap --screen $d[0] --theme dark --width 1920 --height 1080 --out $d[1] --datacontext-check --fail-on-error 2>&1 | Tee-Object -FilePath app-shots/dark-capture.log -Append | Out-Host
+            & $snap --screen $d[0] --theme dark --width 1920 --height 1080 --out $d[1] --datacontext-check --exact-render --fail-on-error 2>&1 | Tee-Object -FilePath app-shots/dark-capture.log -Append | Out-Host
             if ($LASTEXITCODE -eq 3) { throw "الشاشة $($d[0]) بتفتح ببانر خطأ في الوضع الغامق — شوف dark-capture.log" }
             if ($LASTEXITCODE -eq 5) { throw "الشاشة $($d[0]) من غير DataContext في الوضع الغامق — شوف dark-capture.log" }
             if (-not (Test-Path $d[1])) { throw "لقطة $($d[1]) ماتعملتش" }
@@ -179,9 +179,9 @@ jobs:
             $suffix = if ($arg -ne '') { "-$arg" } else { '' }
             $out = "app-shots/screen-$section-$key$suffix.png"
             if ($arg -ne '') {
-              & $snap --screen $key --arg $arg --width 1920 --height 1080 --out $out --datacontext-check 2>&1 | Tee-Object -FilePath app-shots/screen-sweep.log -Append | Out-Host
+              & $snap --screen $key --arg $arg --width 1920 --height 1080 --out $out --datacontext-check --exact-render 2>&1 | Tee-Object -FilePath app-shots/screen-sweep.log -Append | Out-Host
             } else {
-              & $snap --screen $key --width 1920 --height 1080 --out $out --datacontext-check 2>&1 | Tee-Object -FilePath app-shots/screen-sweep.log -Append | Out-Host
+              & $snap --screen $key --width 1920 --height 1080 --out $out --datacontext-check --exact-render 2>&1 | Tee-Object -FilePath app-shots/screen-sweep.log -Append | Out-Host
             }
             if ($LASTEXITCODE -ne 0) { $fail += "$section/$key exit=$LASTEXITCODE" }
             elseif (-not (Test-Path $out)) { $fail += "$section/$key no-file" }

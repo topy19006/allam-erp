@@ -737,10 +737,11 @@ public static class Program
         // سطح المكتب على الـrunner أصغر من المقاسات الكبيرة، فبنرندر الشل نفسه بالحجم المطلوب
         // بدل ما نصغّره — الليّوت بيتحسب بالمقاس الحقيقي زي ما المستخدم شايفه.
         var shellRoot = window.Content as FrameworkElement;
-        // سطح المكتب على الـrunner ١٠٢٤px، فبنلتقط النافذة الحقيقية بحجمها الفعلي.
-        // المقاسات الأكبر من كده بتتقص من ويندوز، فمفيش فايدة من محاولة رندر أكبر منها.
-        const bool exactRender = false;
-        if (exactRender) Log($"rendering the shell at the exact requested size {width}x{height}");
+        // سطح المكتب على الـrunner ١٠٢٤×٧٦٨ وSet-DisplayResolution مش بتطبق، فالنافذة
+        // عمرها ما بتكبر لـ١٩٢٠ واللقطات بتطلع ١٠٤٤×٧٥٧ والشاشات بتبان مضغوطة ومكسورة.
+        // --exact-render بيرسم الشل offscreen بمقاسه المطلوب من غير ما يعتمد على الشاشة.
+        var exactRender = args.Contains("--exact-render");
+        if (exactRender) Log($"rendering the shell offscreen at the exact requested size {width}x{height}");
 
         var shell = (ShellViewModel)window.DataContext;
 
