@@ -1516,9 +1516,11 @@ public static class Program
                 {
                     var dataContext = shellRoot.DataContext;
                     exactHost = new Border { Width = width, Height = height, DataContext = dataContext };
+                    // الحاوية بتفضل مفرّغة من النافذة: لو حطّيناها جوه النافذة، الـlayout بتاعها
+                    // بيرجّع ترتيبها لمقاس عميل النافذة الحقيقي (١٠٤٤×٧٨٨) بعد الـPump،
+                    // فالرسم بيطلع صغير في ركن الإطار وفاضل سواد حواليه.
                     window.Content = null;
                     exactHost.Child = shellRoot;
-                    window.Content = exactHost;
                 }
 
                 var host = exactHost;
@@ -1553,9 +1555,8 @@ public static class Program
                 // القلب لازم يكون حوالين مركز الصورة. ScaleTransform(-1,1) من غير مركز
                 // بيقلب حوالين (0,0) فاللي كان على اليمين بيروح لبرة الإطار (سالب X)،
                 // والناتج بيطلع نصه سواد والمحتوى متقص.
-                var mirrored = window.FlowDirection == FlowDirection.RightToLeft
-                               || shellRoot.FlowDirection == FlowDirection.RightToLeft;
-                if (!mirrored) return bitmap;
+                // الرسم الـoffscreen بيطلع معكوس دايمًا مهما كان اتجاه النافذة، فبنقلبه
+                // من غير أي شرط. القلب حوالين مركز الصورة مش حوالين (0,0).
                 var cx = bitmap.PixelWidth / 2.0;
                 var cy = bitmap.PixelHeight / 2.0;
                 return new TransformedBitmap(bitmap, new ScaleTransform(-1, 1, cx, cy));
