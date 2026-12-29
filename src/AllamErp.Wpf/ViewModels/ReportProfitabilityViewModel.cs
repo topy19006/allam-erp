@@ -20,6 +20,8 @@ public sealed class ProfitRowItem
         OrderNumber = row.OrderNumber;
         Customer = row.Customer;
         Qty = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
+        RevenueValue = row.Revenue;
+        CostValue = row.Cost;
         Revenue = MoneyFormat.Amount(row.Revenue);
         Materials = row.Materials.ToString("N2", CultureInfo.InvariantCulture);
         Labor = row.Labor.ToString("N2", CultureInfo.InvariantCulture);
@@ -35,6 +37,8 @@ public sealed class ProfitRowItem
     public string OrderNumber { get; }
     public string Customer { get; }
     public string Qty { get; }
+    public decimal RevenueValue { get; }
+    public decimal CostValue { get; }
     public string Revenue { get; }
     public string Materials { get; }
     public string Labor { get; }
@@ -110,10 +114,15 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
             foreach (var row in _report.Rows) Rows.Add(new ProfitRowItem(row));
 
             BuildGroups();
-            Revenue = MoneyFormat.Amount(_report.Revenue);
-            Cost = MoneyFormat.Amount(_report.Cost);
-            Profit = MoneyFormat.Amount(_report.Profit);
-            Margin = ArFormat.Percent(_report.MarginPct, "0.0");
+            // بند ٦: كروت الإجماليات بتتجمع من نفس الصفوف اللي الجدول بيعرضها — مصدر واحد للحقيقة،
+            // بدل ما الكروت تقرا توتالز الخدمة والجدول يقرا الصفوف فيختلفوا.
+            var totalRevenue = Rows.Sum(r => r.RevenueValue);
+            var totalCost = Rows.Sum(r => r.CostValue);
+            var totalProfit = totalRevenue - totalCost;
+            Revenue = MoneyFormat.Amount(totalRevenue);
+            Cost = MoneyFormat.Amount(totalCost);
+            Profit = MoneyFormat.Amount(totalProfit);
+            Margin = ArFormat.Percent(totalRevenue > 0m ? totalProfit / totalRevenue * 100m : 0m, "0.0");
             Subtitle = $"{_report.Rows.Count:N0} أمر · {PeriodLabel} · الأقل ربحية الأول";
             IsEmpty = Rows.Count == 0;
             MarkUpdated();
