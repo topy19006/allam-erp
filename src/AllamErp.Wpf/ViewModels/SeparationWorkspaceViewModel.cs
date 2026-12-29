@@ -14,11 +14,14 @@ public sealed record RulerMark(double X, string Label);
 /// <summary>بلاطة في شريط الأفلام: صورة الفيلم نفسها، ومعاها زر طباعة.</summary>
 public sealed partial class SeparationTile : ObservableObject
 {
-    public SeparationTile(SeparationChannel channel, string filmPath, string? maskPath = null)
+    public SeparationTile(SeparationChannel channel, string filmPath, string? maskPath = null,
+        string? beforePath = null, string? afterPath = null)
     {
         Channel = channel;
         FilmPath = filmPath;
         MaskPath = maskPath;
+        BeforePath = beforePath;
+        AfterPath = afterPath;
     }
 
     public SeparationChannel Channel { get; }
@@ -28,6 +31,30 @@ public sealed partial class SeparationTile : ObservableObject
     public string? MaskPath { get; }
 
     public string Name => Channel.Name;
+
+    /// <summary>معاينة «قبل»: قناع القناة قبل الترابينج والتنضيف وسد الفتحات والتخين.</summary>
+    public string? BeforePath { get; }
+
+    /// <summary>معاينة «بعد»: نفس القناة بعد كل خطوات التنضيف — بنفس مقاس «قبل».</summary>
+    public string? AfterPath { get; }
+
+    /// <summary>فيه اتنين صور يتنقل بينهم؟ (الأرضية بتتولد بعد التنضيف فمالهاش «قبل»).</summary>
+    public bool HasBefore => BeforePath is not null && AfterPath is not null;
+
+    [ObservableProperty]
+    private bool _showingBefore;
+
+    /// <summary>الصورة اللي بتتعرض دلوقتي — نفس البلاطة، مفيش توسيع للشاشة.</summary>
+    public string? PreviewPath => ShowingBefore && BeforePath is not null ? BeforePath : AfterPath ?? FilmPath;
+
+    /// <summary>نص الزرار بيقول إيه اللي هيشوفه لو داس.</summary>
+    public string PreviewToggleLabel => ShowingBefore ? "بعد" : "قبل";
+
+    partial void OnShowingBeforeChanged(bool value)
+    {
+        OnPropertyChanged(nameof(PreviewPath));
+        OnPropertyChanged(nameof(PreviewToggleLabel));
+    }
 
     /// <summary>عدد الدرجات المدموجة في البلاطة (شارة +N زي البرنامج).</summary>
     [ObservableProperty]
@@ -1292,6 +1319,8 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         _options.Cleanup.Enabled = CleanupEnabled;
         _options.Cleanup.MinIslandPixels = MinIslandPixels;
         _options.Cleanup.FillSmallHolesMm = FillSmallHoles ? Math.Clamp(FillSmallHolesMm, 0.05, 3) : 0;
+        // معاينة قبل/بعد في البلاطة: نسخة القناع قبل التنضيف (بتتحسب في الشاشة بس).
+        _options.KeepBeforePreview = true;
         _options.Halftone.AnglePreset = AnglePresetLabel.StartsWith("٤٥") ? "pair45" : "pair22";
         _options.Halftone.DotShape = DotShapeLabel == "بيضاوية" ? "oval" : "round";
         _options.Underbase.AutoFromTransparency = AutoUnderbase;
@@ -1317,9 +1346,10 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         IReadOnlyList<SeparationPipeline.FilmFile> files;
         IReadOnlyList<string> notes;
         List<Allam.Separation.Output.FilmLayout> blocked;
+        Dictionary<string, (string? Before, string? After)> previews;
         try
         {
-            (files, notes, blocked) = await Task.Run(() =>
+            (files, notes, blocked, previews) = await Task.Run(() =>
             {
                 token.ThrowIfCancellationRequested();
                 var f = pipeline.RunToFiles(image, _options,
@@ -1327,7 +1357,19 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
                     SeparationPipeline.FilmOutputFormat.Png,
                     ch => Path.Combine(outDir, $"{ch.Name}-حبر.png"));
                 token.ThrowIfCancellationRequested();
-                return (f, n, pipeline.BlockedLayouts.ToList());
+                // معاينة قبل/بعد بنفس المقاس: صورة القناة قبل التنضيف وصورتها بعده.
+                var preview = new Dictionary<string, (string? Before, string? After)>();
+                foreach (var file in f)
+                {
+                    var after = WritePreview(file.Channel.Coverage,
+                        Path.Combine(outDir, $"{file.Channel.Name}-معاينة-بعد.png"));
+                    var before = file.Channel.BeforeCoverage is null
+                        ? null
+                        : WritePreview(file.Channel.BeforeCoverage,
+                            Path.Combine(outDir, $"{file.Channel.Name}-معاينة-قبل.png"));
+                    preview[file.Channel.Name] = (before, after);
+                }
+                return (f, n, pipeline.BlockedLayouts.ToList(), preview);
             }, token);
         }
         catch (OperationCanceledException)
@@ -1342,15 +1384,18 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             return;
         }
 
-        var result = (Files: files, Notes: notes, Blocked: blocked);
+        var result = (Files: files, Notes: notes, Blocked: blocked, Previews: previews);
         OnUi(() => ProgressText = "٣/٣ تجهيز البلاطات واللوحة");
 
         OnUi(() =>
         {
             foreach (var note in result.Notes) Notes.Add(note);
             foreach (var file in result.Files)
+            {
+                result.Previews.TryGetValue(file.Channel.Name, out var preview);
                 Channels.Add(new SeparationTile(file.Channel, file.Path,
-                    Path.Combine(outDir, $"{file.Channel.Name}-حبر.png")));
+                    Path.Combine(outDir, $"{file.Channel.Name}-حبر.png"), preview.Before, preview.After));
+            }
             SelectedTile = Channels.FirstOrDefault();
             // تاب «سبوت» = الألوان المكتشفة في التصميم، وكل واحد معاه تغطيته.
             DetectedSwatches.Clear();
@@ -1672,6 +1717,51 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         catch (Exception)
         {
             return null;
+        }
+    }
+
+    /// <summary>
+    /// معاينة صغيرة (عرض ١٢٠ بكسل) لقناع: أبيض = مفيش حبر، أسود = حبر.
+    /// «قبل» و«بعد» بيتكتبوا بنفس المقاس عشان العين تقارن، ومش بيتحجّم معهم الشاشة.
+    /// </summary>
+    private static string? WritePreview(Allam.Separation.Core.Mask mask, string path, int targetWidth = 120)
+    {
+        try
+        {
+            // تصغير بمتوسط التغطية (مش أقرب بكسل): الخط الرفيع والفتحة الصغيرة بيبانوا
+            // كدرجة رمادية بدل ما يختفوا، والمعاينة تفضل بنفس مساحة البلاطة.
+            var scale = Math.Min(1.0, targetWidth / (double)mask.Width);
+            var width = Math.Max(1, (int)Math.Round(mask.Width * scale));
+            var height = Math.Max(1, (int)Math.Round(mask.Height * scale));
+            var rows = new List<byte[]>(height);
+            for (var y = 0; y < height; y++)
+            {
+                var row = new byte[width];
+                var y0 = y * mask.Height / height;
+                var y1 = Math.Max(y0 + 1, (y + 1) * mask.Height / height);
+                for (var x = 0; x < width; x++)
+                {
+                    var x0 = x * mask.Width / width;
+                    var x1 = Math.Max(x0 + 1, (x + 1) * mask.Width / width);
+                    long ink = 0;
+                    long total = 0;
+                    for (var sy = y0; sy < y1; sy++)
+                    for (var sx = x0; sx < x1; sx++)
+                    {
+                        total++;
+                        if (mask[sx, sy] != 0) ink++;
+                    }
+                    row[x] = (byte)Math.Clamp(255 - ink * 255 / Math.Max(1, total), 0, 255);
+                }
+                rows.Add(row);
+            }
+
+            Allam.Separation.Output.PngGrayWriter.Write(path, width, height, 96, rows);
+            return path;
+        }
+        catch
+        {
+            return null;   // المعاينة راحة مش أساس — الفيلم نفسه اتكتب خلاص.
         }
     }
 
