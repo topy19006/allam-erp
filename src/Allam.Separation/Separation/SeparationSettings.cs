@@ -75,7 +75,8 @@ public sealed class SeparationSettings
         MagentaAngle = ClampInt(MagentaAngle, 0, 360, 30);
         YellowAngle = ClampInt(YellowAngle, 0, 360, 0);
         BlackAngle = ClampInt(BlackAngle, 0, 360, 75);
-        LinePerInch = ClampInt(LinePerInch, 20, 100, 45);
+        // المدى من المحرك نفسه: أقل من ٢٥ النقط بتبان، وأكتر من ٦٥ الشبلونة بتتسدّ.
+        LinePerInch = Math.Clamp(LinePerInch, SeparationOptions.HalftoneOptions.MinLpi, SeparationOptions.HalftoneOptions.MaxLpi);
         PrintSize = Sizes.Contains(PrintSize) ? PrintSize : "a4";
         LastPaper = Sizes.Contains(LastPaper) ? LastPaper : "";
         CustomWidthMm = ClampDouble(CustomWidthMm, 50, 2000, 329);

@@ -1,4 +1,5 @@
 using Allam.Separation.Core;
+using Allam.Separation.Halftone;
 
 namespace Allam.Separation.Separation;
 
@@ -44,8 +45,8 @@ public sealed class SeparationOptions
         public double[] CmykAngles { get; set; } = { 15, 30, 0, 75 };
 
         /// <summary>حدود الـLPI في الورشة: أقل من ٢٥ النقط بتبان، وأكتر من ٦٥ الشبلونة بتتسدّ.</summary>
-        public const int MinLpi = 25;
-        public const int MaxLpi = 65;
+        public const int MinLpi = HalftoneScreen.MinLpi;
+        public const int MaxLpi = HalftoneScreen.MaxLpi;
 
         public int EffectiveLpi => Math.Clamp(Lpi, MinLpi, MaxLpi);
 
