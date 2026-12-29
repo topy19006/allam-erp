@@ -465,9 +465,9 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <!-- الكارت الداكن المسيطر: مبيعات الفترة — رقم 44/700 + ميتا + هدف + sparkline -->
+                    <!-- كارت مبيعات الفترة: في v6 كل الكروت فاتحة — الرقم 44/700 + ميتا + هدف + sparkline -->
                     <Border Grid.Row="0" Grid.Column="1" Grid.RowSpan="2" CornerRadius="{StaticResource CardRadius}"
-                            Background="{DynamicResource HeroCardBrush}" BorderThickness="0"
+                            Background="{DynamicResource CardBrush}" BorderThickness="0"
                             Padding="{StaticResource HeroCardPadding}" Effect="{DynamicResource CardShadow}">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -484,11 +484,11 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="مبيعات الفترة" Style="{StaticResource Label}"
-                                           Foreground="{DynamicResource HeroMutedBrush}" VerticalAlignment="Center" />
+                                           Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
                                 <Border Grid.Column="1" Style="{StaticResource PillBase}"
-                                        Background="{DynamicResource HeroGridBrush}" VerticalAlignment="Center">
+                                        Background="{DynamicResource BorderSubtleBrush}" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding HeroCompareChip}" Style="{StaticResource ChipText}"
-                                               Foreground="{DynamicResource HeroTextBrush}" FlowDirection="LeftToRight" />
+                                               Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight" />
                                 </Border>
                             </Grid>
 
@@ -498,30 +498,31 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Bottom">
-                                    <TextBlock Text="{Binding HeroSalesValue}" Style="{StaticResource HeroValue}" />
+                                    <TextBlock Text="{Binding HeroSalesValue}" Style="{StaticResource HeroValue}"
+                                                       Foreground="{DynamicResource InkBrush}" />
                                     <TextBlock Text="ج.م" Style="{StaticResource Label}" Margin="8,0,0,8"
-                                               VerticalAlignment="Bottom" Foreground="{DynamicResource HeroMutedBrush}" />
+                                               VerticalAlignment="Bottom" Foreground="{DynamicResource MutedBrush}" />
                                 </StackPanel>
                             </Grid>
 
                             <UniformGrid Grid.Row="2" Columns="3" Margin="0,20,0,0">
                                 <StackPanel>
                                     <TextBlock Text="قيمة المخزون" Style="{StaticResource Hint}"
-                                               Foreground="{DynamicResource HeroMutedBrush}" />
+                                               Foreground="{DynamicResource MutedBrush}" />
                                     <TextBlock Text="{Binding HeroStockValue}" Style="{StaticResource Meta}"
-                                               Foreground="{DynamicResource HeroTextBrush}" Margin="0,4,0,0" />
+                                               Foreground="{DynamicResource InkBrush}" Margin="0,4,0,0" />
                                 </StackPanel>
                                 <StackPanel>
                                     <TextBlock Text="تحصيل النهاردة" Style="{StaticResource Hint}"
-                                               Foreground="{DynamicResource HeroMutedBrush}" />
+                                               Foreground="{DynamicResource MutedBrush}" />
                                     <TextBlock Text="{Binding HeroCashIn}" Style="{StaticResource Meta}"
-                                               Foreground="{DynamicResource HeroTextBrush}" Margin="0,4,0,0" />
+                                               Foreground="{DynamicResource InkBrush}" Margin="0,4,0,0" />
                                 </StackPanel>
                                 <StackPanel>
                                     <TextBlock Text="رصيد الخزنة" Style="{StaticResource Hint}"
-                                               Foreground="{DynamicResource HeroMutedBrush}" />
+                                               Foreground="{DynamicResource MutedBrush}" />
                                     <TextBlock Text="{Binding HeroCashBalance}" Style="{StaticResource Meta}"
-                                               Foreground="{DynamicResource HeroTextBrush}" Margin="0,4,0,0" />
+                                               Foreground="{DynamicResource InkBrush}" Margin="0,4,0,0" />
                                 </StackPanel>
                             </UniformGrid>
 
@@ -532,9 +533,9 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="هدف الشهر" Style="{StaticResource Hint}"
-                                               Foreground="{DynamicResource HeroMutedBrush}" VerticalAlignment="Center" />
+                                               Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="{Binding HeroTargetPct}" Style="{StaticResource Label}"
-                                               Foreground="{DynamicResource HeroTextBrush}"
+                                               Foreground="{DynamicResource InkBrush}"
                                                FlowDirection="LeftToRight" />
                                 </Grid>
                                 <ProgressBar Style="{StaticResource GoalBar}" Height="4" Minimum="0" Maximum="100"

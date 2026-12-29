@@ -213,9 +213,11 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- v6: آخر السايدبار سطر الترخيص وشريحة المستخدم بس. كارت «ملخص اليوم»
+                         كان بيطول أكتر من المساحة المتاحة فيتراكب مع «الإعدادات». -->
                     <Border Margin="12,0,12,12" CornerRadius="{StaticResource ControlRadius}" Padding="12"
                             Background="{DynamicResource SidebarActiveBrush}"
-                            Visibility="{Binding ShowTodaySummary, Converter={StaticResource BoolToVis}}">
+                            Visibility="Collapsed">
                         <StackPanel>
                             <TextBlock Text="أوامر التشغيل" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
                                        Foreground="{DynamicResource SidebarTextBrush}" />
