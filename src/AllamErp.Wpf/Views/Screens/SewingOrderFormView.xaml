@@ -273,7 +273,7 @@
                     </Grid>
 
                     <Button Content="استخدم السعر ده على الأمر" Style="{StaticResource SecondaryButton}"
-                            HorizontalAlignment="Left" Command="{Binding ApplyMarginCommand}" Margin="0,0,0,10"
+ Command="{Binding ApplyMarginCommand}" Margin="0,0,0,10"
                             AutomationProperties.Name="استخدم سعر الحاسبة على الأمر" />
 
                     <Grid Margin="0,0,0,4">

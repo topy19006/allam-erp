@@ -448,7 +448,7 @@
                         <TextBlock Text="{Binding PreviewMessage}" Style="{StaticResource Caption}"
                                    VerticalAlignment="Center" MaxWidth="320" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal">
                         <Button Content="اطبع المصفوفة" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
                                 Command="{Binding PrintMatrixCommand}"
                                 AutomationProperties.Name="طباعة المصفوفة على ورقة أفقية" />

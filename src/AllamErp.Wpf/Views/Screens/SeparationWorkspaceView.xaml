@@ -512,7 +512,7 @@
                                    TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
                                    Visibility="{Binding HasUnderbaseWarning, Converter={StaticResource BoolToVis}}" />
                         <Button Content="{Binding SuggestedShrinkLabel}" Height="24" Padding="8,0"
-                                HorizontalAlignment="Right" Margin="0,4,0,0"
+ Margin="0,4,0,0"
                                 Style="{StaticResource SecondaryButton}"
                                 Command="{Binding ApplySuggestedShrinkCommand}"
                                 Visibility="{Binding HasUnderbaseWarning, Converter={StaticResource BoolToVis}}" />

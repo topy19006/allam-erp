@@ -44,7 +44,7 @@
                                VerticalAlignment="Center" FlowDirection="LeftToRight"
                                Visibility="{Binding HasReceipt, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal">
                     <Button Content="رجوع" Style="{StaticResource SecondaryButton}"
                             Command="{Binding BackCommand}" AutomationProperties.Name="رجوع" />
                 </StackPanel>

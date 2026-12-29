@@ -185,7 +185,7 @@
                                             <TextBlock Text="{Binding Detail}" Style="{StaticResource CardDescription}"
                                                        TextWrapping="Wrap" Margin="0,8,0,10" />
                                             <Button Content="افتح الشاشة" Style="{StaticResource SecondaryButton}"
-                                                    HorizontalAlignment="Right"
+
                                                     Command="{Binding DataContext.OpenQuickStartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}"
                                                     AutomationProperties.Name="{Binding Title, StringFormat=افتح شاشة {0}}" />
