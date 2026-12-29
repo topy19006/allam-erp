@@ -100,8 +100,6 @@
                         <TextBlock Grid.Column="1" Text="{Binding AvailableLabel}" Style="{StaticResource Caption}"
                                    VerticalAlignment="Bottom" TextWrapping="Wrap" />
                     </Grid>
-                    <TextBlock Text="{Binding AvailableLabel}" Style="{StaticResource Caption}" Margin="0,8,0,0" Visibility="Collapsed"
-                               TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="0,4,0,0"
                                TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
