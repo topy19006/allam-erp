@@ -78,20 +78,20 @@
                     </Border>
                 </Grid>
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Lines}" Margin="8,0,8,0" MaxHeight="300"
-                          VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول فروق المطابقة">
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="جدول فروق المطابقة">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="90" />
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
-                        <DataGridTextColumn Header="مطلوب" Binding="{Binding Ordered}" Width="75"
+                        <DataGridTextColumn Header="مطلوب" Binding="{Binding Ordered}" Width="90"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="مستلم" Binding="{Binding Received}" Width="75"
+                        <DataGridTextColumn Header="مستلم" Binding="{Binding Received}" Width="90"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="مفوتر" Binding="{Binding Invoiced}" Width="75"
+                        <DataGridTextColumn Header="مفوتر" Binding="{Binding Invoiced}" Width="90"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="سعر الأمر" Binding="{Binding OrderedPrice}" Width="95"
+                        <DataGridTextColumn Header="سعر الأمر" Binding="{Binding OrderedPrice}" Width="100"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="سعر الاستلام" Binding="{Binding ReceivedPrice}" Width="180"
@@ -100,7 +100,7 @@
                         <DataGridTextColumn Header="سعر الفاتورة" Binding="{Binding InvoicedPrice}" Width="180"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="فرق كمية" Binding="{Binding QtyVariance}" Width="85"
+                        <DataGridTextColumn Header="فرق كمية" Binding="{Binding QtyVariance}" Width="90"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="فرق سعر" Binding="{Binding PriceVariance}" Width="90"
