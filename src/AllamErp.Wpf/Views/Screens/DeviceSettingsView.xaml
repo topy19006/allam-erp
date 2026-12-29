@@ -43,7 +43,8 @@
             </Grid>
 
             <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource SmallRadius}"
-                    Padding="{StaticResource StripPadding}" Margin="{StaticResource StackGap}">
+                    Padding="{StaticResource StripPadding}" Margin="{StaticResource StackGap}"
+                    Visibility="{Binding StatusMessage, Converter={StaticResource EmptyToCollapsed}}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource IconSizeField}"
                                Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center"

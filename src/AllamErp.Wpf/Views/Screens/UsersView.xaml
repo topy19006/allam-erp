@@ -38,7 +38,7 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="المستخدمون والصلاحيات" Style="{StaticResource PageTitle}" />
                         <TextBlock Text="إضافة مستخدم، تصفير السر، PIN الورشة، ومحاولات الدخول"
-                                   Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
+                                   Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
                         <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
@@ -58,7 +58,7 @@
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <TextBlock Text="مستخدمون" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding Users.Count}" Style="{StaticResource KpiNumber}"
+                            <TextBlock Text="{Binding Users.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="حساب مسجّل" Style="{StaticResource CardDescription}" />
                         </StackPanel>
@@ -66,7 +66,7 @@
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <TextBlock Text="أدوار" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding RoleCards.Count}" Style="{StaticResource KpiNumber}"
+                            <TextBlock Text="{Binding RoleCards.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="دور معرّف بصلاحياته" Style="{StaticResource CardDescription}" />
                         </StackPanel>
@@ -74,7 +74,7 @@
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <TextBlock Text="محاولات دخول (٧ أيام)" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding Attempts.Count}" Style="{StaticResource KpiNumber}"
+                            <TextBlock Text="{Binding Attempts.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="ناجحة وفاشلة" Style="{StaticResource CardDescription}" />
                         </StackPanel>
@@ -82,7 +82,7 @@
                     <Border Style="{StaticResource KpiCard}">
                         <StackPanel>
                             <TextBlock Text="أجهزة بمحاولات فاشلة" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding SuspiciousDevices.Count}" Style="{StaticResource KpiNumber}"
+                            <TextBlock Text="{Binding SuspiciousDevices.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
                                        Foreground="{DynamicResource DangerBrush}" Margin="{StaticResource GapTight}" />
                             <TextBlock Text="راجعها قبل فك القفل" Style="{StaticResource CardDescription}" />
                         </StackPanel>
@@ -112,7 +112,7 @@
                     <StackPanel>
                         <TextBlock Text="مستخدم جديد" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="اسم الدخول والاسم الكامل والدور وكلمة سر مؤقتة"
-                                   Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
+                                   Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                         <Grid Margin="{StaticResource GapRow}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -176,7 +176,7 @@
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="المستخدمون" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="اختار مستخدم عشان تصفّر سره أو توقف حسابه أو تفك القفل"
-                                           Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
+                                           Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                             </StackPanel>
                             <Border Grid.Column="1" Style="{StaticResource PillInfo}">
                                 <TextBlock Text="{Binding Users.Count, StringFormat=مستخدمين: {0}}"
@@ -188,33 +188,33 @@
                                       MaxHeight="260" VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="جدول المستخدمين">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="المستخدم" Binding="{Binding UserName}" Width="130"
+                                    <DataGridTextColumn Header="المستخدم" Binding="{Binding UserName}" Width="110"
                                                         ElementStyle="{StaticResource TableCellStrong}" />
                                     <DataGridTextColumn Header="الاسم" Binding="{Binding FullName}" Width="*"
                                                         ElementStyle="{StaticResource TableCell}" />
-                                    <DataGridTextColumn Header="الدور" Binding="{Binding RoleName}" Width="130"
+                                    <DataGridTextColumn Header="الدور" Binding="{Binding RoleName}" Width="110"
                                                         ElementStyle="{StaticResource TableCell}" />
                                     <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}"
                                                         Width="80" ElementStyle="{StaticResource TableCell}" />
-                                    <DataGridTextColumn Header="آخر دخول" Binding="{Binding LastLogin}" Width="140"
+                                    <DataGridTextColumn Header="آخر دخول" Binding="{Binding LastLogin}" Width="120"
                                                         ElementStyle="{StaticResource MoneyText}" />
-                                    <DataGridTextColumn Header="PIN" Binding="{Binding Pin}" Width="80"
+                                    <DataGridTextColumn Header="PIN" Binding="{Binding Pin}" Width="60"
                                                         ElementStyle="{StaticResource MoneyText}" />
-                                    <DataGridTextColumn Header="الموظف" Binding="{Binding Employee}" Width="150"
+                                    <DataGridTextColumn Header="الموظف" Binding="{Binding Employee}" Width="120"
                                                         ElementStyle="{StaticResource TableCell}" />
-                                    <DataGridTextColumn Header="مقفل حتى" Binding="{Binding Locked}" Width="100"
+                                    <DataGridTextColumn Header="مقفل حتى" Binding="{Binding Locked}" Width="90"
                                                         ElementStyle="{StaticResource MoneyText}" />
-                                    <DataGridTemplateColumn Header="إجراءات" Width="260">
+                                    <DataGridTemplateColumn Header="إجراءات" Width="250">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal">
-                                                    <Button Content="تصفير السر" Style="{StaticResource GhostButton}" Margin="0,0,4,0"
+                                                    <Button Content="تصفير السر" Style="{StaticResource GhostButton}" Height="{StaticResource ButtonHeightSmall}" Padding="8,0" Margin="0,0,4,0"
                                                             Command="{Binding DataContext.ResetPasswordCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                             CommandParameter="{Binding}" AutomationProperties.Name="تصفير السر" />
-                                                    <Button Content="تفعيل/إيقاف" Style="{StaticResource GhostButton}" Margin="0,0,4,0"
+                                                    <Button Content="تفعيل/إيقاف" Style="{StaticResource GhostButton}" Height="{StaticResource ButtonHeightSmall}" Padding="8,0" Margin="0,0,4,0"
                                                             Command="{Binding DataContext.ToggleActiveCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                             CommandParameter="{Binding}" AutomationProperties.Name="تفعيل/إيقاف" />
-                                                    <Button Content="فك القفل" Style="{StaticResource GhostButton}"
+                                                    <Button Content="فك القفل" Style="{StaticResource GhostButton}" Height="{StaticResource ButtonHeightSmall}" Padding="8,0"
                                                             Command="{Binding DataContext.UnlockCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                             CommandParameter="{Binding}" AutomationProperties.Name="فك القفل" />
                                                 </StackPanel>
@@ -282,7 +282,7 @@
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="مراجعة الأدوار والصلاحيات" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="وصف كل دور وعدد مستخدميه وصلاحيات الحذف والتصدير"
-                                           Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
+                                           Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                             </StackPanel>
                             <Button Grid.Column="1" Content="تقرير المراجعة" Style="{StaticResource SecondaryButton}"
                                     Command="{Binding LoadReviewCommand}" VerticalAlignment="Center"

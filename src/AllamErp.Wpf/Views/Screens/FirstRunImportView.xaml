@@ -21,7 +21,7 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
                 <TextBlock Text="استيراد أول مرة" Style="{StaticResource PageTitle}" />
-                <TextBlock Text="عملاء ← موردين ← أصناف ← أرصدة افتتاحية" Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
+                <TextBlock Text="عملاء ← موردين ← أصناف ← أرصدة افتتاحية" Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="شغّل كل اللي ليه ملف" Style="{StaticResource PrimaryButton}"

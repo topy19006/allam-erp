@@ -25,7 +25,7 @@
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="سجل التدقيق" Style="{StaticResource PageTitle}" />
                     <TextBlock Text="كل إضافة وتعديل وحذف بالوقت والمستخدم والسبب"
-                               Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
+                               Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <Button Content="بحث" Style="{StaticResource PrimaryButton}"
@@ -85,7 +85,7 @@
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="السجلات" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="الأحدث فوق — الضغط على صف بيوضّح القيمة القديمة والجديدة"
-                                       Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
+                                       Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <Border Style="{StaticResource PillSuccess}" Margin="0,0,6,0">
