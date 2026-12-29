@@ -10,11 +10,12 @@
         Background="{DynamicResource BackgroundBrush}">
     <Grid>
         <Grid.ColumnDefinitions>
+            <!-- اللوحة الفنية يمين (العمود ٠ في RTL) والنموذج ٤٠٤ على الشمال — زي v6. -->
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="420" />
+            <ColumnDefinition Width="404" />
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Background="{DynamicResource CardBrush}" Margin="40" Style="{StaticResource Card}">
+        <Border Grid.Column="1" Background="{DynamicResource SurfaceBrush}">
             <Grid>
             <!-- بند ٦: أول تشغيل — تعيين كلمة سر المدير قبل أي دخول. -->
             <StackPanel x:Name="FirstRunPanel" VerticalAlignment="Center" Margin="30" Visibility="Collapsed">
@@ -100,14 +101,69 @@
             </Grid>
         </Border>
 
-        <Border Grid.Column="1" Background="{DynamicResource PrimaryBrush}" CornerRadius="0">
-            <StackPanel VerticalAlignment="Center" Margin="34">
-                <TextBlock Text="مطبعة علام" Foreground="{DynamicResource WhiteBrush}" FontSize="{StaticResource FontPageTitle}" FontWeight="Bold" TextAlignment="Right" />
-                <TextBlock Text="نظام إدارة الطباعة والخياطة" Foreground="{DynamicResource WhiteBrush}" Opacity="0.82" FontSize="{StaticResource FontLg}" Margin="0,10,0,0"
-                           TextAlignment="Right" />
-                <TextBlock Text="يعمل على الشبكة المحلية دون إنترنت" Foreground="{DynamicResource WhiteBrush}" Opacity="0.66" FontSize="{StaticResource FontSmall}" Margin="0,26,0,0"
-                           TextAlignment="Right" />
-            </StackPanel>
+        <!-- اللوحة الفنية: فحمي v6 بتدرّج، العلامة فوق يمين والنص في النص والأرقام تحت. -->
+        <Border Grid.Column="0" CornerRadius="0">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0.15,0" EndPoint="0.85,1">
+                    <GradientStop Color="{DynamicResource DarkCardStartColor}" Offset="0" />
+                    <GradientStop Color="{DynamicResource DarkBackgroundColor}" Offset="0.55" />
+                    <GradientStop Color="{DynamicResource DarkCardEndColor}" Offset="1" />
+                </LinearGradientBrush>
+            </Border.Background>
+            <Grid Margin="40">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource PrimaryBrush}">
+                        <TextBlock Text="ع" FontFamily="{StaticResource AppFont}" FontSize="{StaticResource FontSection}"
+                                   FontWeight="Bold" Foreground="{DynamicResource WhiteBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="مطبعة علام" Foreground="{DynamicResource HeroTextBrush}"
+                                   FontSize="{StaticResource FontSection}" FontWeight="Bold" />
+                        <TextBlock Text="TEXTILE ERP" Foreground="{DynamicResource HeroMutedBrush}"
+                                   FontFamily="{StaticResource NumFont}" FontSize="{StaticResource FontMicro}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Right" MaxWidth="520">
+                    <TextBlock Text="TEXTILE ERP · إدارة مطبعة" Foreground="{DynamicResource PrimaryBrush}"
+                               FontFamily="{StaticResource NumFont}" FontSize="{StaticResource FontMicro}" />
+                    <TextBlock Text="كل المطبعة في شاشة واحدة." Foreground="{DynamicResource HeroTextBrush}"
+                               FontSize="{StaticResource FontDisplay}" FontWeight="Bold" TextWrapping="Wrap" Margin="0,12,0,0" />
+                    <TextBlock Text="أوامر، مخزون، تسعير السلك سكرين، طباعة وخياطة وحسابات — بأرقام مظبوطة ولوحة واحدة بتتحرك خطوة بخطوة."
+                               Foreground="{DynamicResource HeroMutedBrush}" Style="{StaticResource Body}"
+                               TextWrapping="Wrap" Margin="0,14,0,0" />
+                </StackPanel>
+
+                <Grid Grid.Row="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="98.6%" Foreground="{DynamicResource HeroTextBrush}" FontFamily="{StaticResource NumFont}"
+                                   FontSize="{StaticResource FontH2}" FontWeight="Bold" />
+                        <TextBlock Text="دقة القيد" Foreground="{DynamicResource HeroMutedBrush}" FontSize="{StaticResource FontMicro}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="386" Foreground="{DynamicResource HeroTextBrush}" FontFamily="{StaticResource NumFont}"
+                                   FontSize="{StaticResource FontH2}" FontWeight="Bold" />
+                        <TextBlock Text="مصنّف أقمشة" Foreground="{DynamicResource HeroMutedBrush}" FontSize="{StaticResource FontMicro}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="1,240" Foreground="{DynamicResource HeroTextBrush}" FontFamily="{StaticResource NumFont}"
+                                   FontSize="{StaticResource FontH2}" FontWeight="Bold" />
+                        <TextBlock Text="أمر تشغيل هذا الشهر" Foreground="{DynamicResource HeroMutedBrush}" FontSize="{StaticResource FontMicro}" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
         </Border>
     </Grid>
 </Window>
