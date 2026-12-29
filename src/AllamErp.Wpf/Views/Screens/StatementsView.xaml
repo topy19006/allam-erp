@@ -207,7 +207,7 @@
                         <TextBlock Grid.Row="0" Text="تكلفة مراكز التكلفة" Style="{StaticResource SectionTitle}"
                                    Margin="{StaticResource CardHeaderPadding}" />
                         <Border Grid.Row="1" MaxWidth="560" HorizontalAlignment="Right" Margin="8,0,8,12">
-                        <DataGrid ItemsSource="{Binding CostCenters}" MaxHeight="200"
+                        <DataGrid ItemsSource="{Binding CostCenters}" MaxHeight="480"
                                   HeadersVisibility="None" RowHeaderWidth="0" GridLinesVisibility="Horizontal" VerticalScrollBarVisibility="Hidden"
                                   AutomationProperties.Name="جدول تكلفة مراكز التكلفة">
                             <DataGrid.Columns>
