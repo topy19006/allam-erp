@@ -1521,7 +1521,7 @@ public static class Program
                     // الـWindow.Background مبيترسمش، فاللقطة بتطلع بشرايط سودا فوق وتحت
                     // وعنوان الصفحة بيبقى أسود على أسود. بننقل نفس الخلفية على الحاوية.
                     var background = window.Background
-                                     ?? Application.Current?.TryFindResource("BackgroundBrush") as Brush;
+                                     ?? System.Windows.Application.Current?.TryFindResource("BackgroundBrush") as Brush;
                     exactHost = new Border
                     {
                         Width = width,
