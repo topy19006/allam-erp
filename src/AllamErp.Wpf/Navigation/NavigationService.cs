@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Linq;
 using System.Reflection;
 using System.Windows;
 using AllamErp.Application.Abstractions;
@@ -430,6 +431,14 @@ public sealed class NavigationService
             return view;
         }
 
+        // شاشة جدولها في صف نجمي (ارتفاعها محدود بتصميمها) بتتعرض من غير ScrollViewer خارجي،
+        // فتاخد ارتفاع الشل والجدول يرسم الصفوف الظاهرة بس (virtualization) بدل كل الصفوف.
+        if (HasStarConstrainedGrid(view)) return view;
+
+        // أي جدول في محتوى بيسكرول ومن غير حد ارتفاع بياخد MaxHeight، فيبقى ليه سكرول داخلي
+        // وvirtualization بدل ما يرسم كل صفوفه مرة واحدة.
+        CapUnboundedGrids(view);
+
         var scroll = new System.Windows.Controls.ScrollViewer
         {
             Content = view,
@@ -450,6 +459,73 @@ public sealed class NavigationService
         });
 
         return scroll;
+    }
+
+    /// <summary>أقصى ارتفاع لجدول محطوط في محتوى بيسكرول: ~١٤ صف ظاهر والباقي سكرول داخلي.</summary>
+    private const double UnboundedGridMaxHeight = 640;
+
+    private static void CapUnboundedGrids(DependencyObject root)
+    {
+        foreach (var grid in Descendants<System.Windows.Controls.DataGrid>(root))
+        {
+            if (double.IsNaN(grid.Height) && double.IsPositiveInfinity(grid.MaxHeight)
+                && !IsStarConstrained(grid, root))
+            {
+                grid.MaxHeight = UnboundedGridMaxHeight;
+            }
+        }
+    }
+
+    private static bool HasStarConstrainedGrid(FrameworkElement view) =>
+        Descendants<System.Windows.Controls.DataGrid>(view).Any(grid => IsStarConstrained(grid, view));
+
+    /// <summary>
+    /// الجدول مقيد بارتفاع محدود لو كل أب ليه لحد جذر الشاشة بيمرر ارتفاع محدود:
+    /// صف نجمي في Grid، أو DockPanel/Border. أي StackPanel أو ScrollViewer أو صف Auto
+    /// في الطريق يعني الجدول بياخد ارتفاع محتواه كله.
+    /// </summary>
+    private static bool IsStarConstrained(FrameworkElement element, DependencyObject root)
+    {
+        DependencyObject current = element;
+        while (!ReferenceEquals(current, root))
+        {
+            var parent = System.Windows.LogicalTreeHelper.GetParent(current);
+            if (parent is null) return false;
+
+            switch (parent)
+            {
+                case System.Windows.Controls.StackPanel:
+                case System.Windows.Controls.ScrollViewer:
+                case System.Windows.Controls.WrapPanel:
+                case System.Windows.Controls.Canvas:
+                    return false;
+                case System.Windows.Controls.Grid grid:
+                    if (current is FrameworkElement child && grid.RowDefinitions.Count > 0)
+                    {
+                        var row = System.Windows.Controls.Grid.GetRow(child);
+                        if (row >= 0 && row < grid.RowDefinitions.Count
+                            && grid.RowDefinitions[row].Height.IsAuto)
+                            return false;
+                    }
+                    break;
+            }
+
+            current = parent;
+        }
+
+        return root is System.Windows.Controls.Grid
+            or System.Windows.Controls.DockPanel
+            or System.Windows.Controls.Border;
+    }
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        foreach (var child in System.Windows.LogicalTreeHelper.GetChildren(root))
+        {
+            if (child is not DependencyObject node) continue;
+            if (node is T match) yield return match;
+            foreach (var nested in Descendants<T>(node)) yield return nested;
+        }
     }
 
 
