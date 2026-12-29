@@ -33,6 +33,7 @@ internal static class Program
             if (only is null or "pairs") Pairs();
             if (only is null or "diagonal") Diagonal();
             if (only is null or "legacy") Legacy();
+            if (only is null or "holes") Holes();
         }
         catch (Exception ex)
         {
@@ -484,6 +485,38 @@ internal static class Program
             var (_, iMax) = Bounds(ink.Coverage);
             var (_, uMax) = Bounds(ub.Coverage);
             M($"hard.choke025.dpi{(int)dpi}.insetMm", $"{(iMax - uMax) / dpi * 25.4:0.000}");
+        }
+    }
+
+    // ================= ١٣) سد الفتحات الصغيرة من أول المحرك لآخره =================
+    private static void Holes()
+    {
+        var img = Blank(700, 500, 300);
+        img.Fill(Rgb.White);
+        var red = Rgb.FromHex("#B0202E");
+        for (var y = 60; y < 440; y++)
+        for (var x = 40; x < 400; x++)
+            img.SetRgb(x, y, red);
+        for (var i = 0; i < 20; i++) img.SetRgb(80 + i * 12, 200, Rgb.White);
+        for (var y = 120; y < 340; y++)
+        for (var x = 460; x < 680; x++)
+        {
+            var ring = x < 480 || x >= 660 || y < 140 || y >= 320;
+            if (ring) img.SetRgb(x, y, red);
+        }
+
+        foreach (var threshold in new[] { 0.0, 0.2, 1.0 })
+        {
+            var o = Opt(4);
+            o.Cleanup.FillSmallHolesMm = threshold;
+            var ch = ProcessSeparator.Separate(img, o, out var notes, out _);
+            var ink = ch.FirstOrDefault();
+            var tag = $"mm{threshold:0.0#}";
+            if (ink is null) { M($"holes.{tag}.ink", "none"); continue; }
+            M($"holes.{tag}.enclosedPixels", CountHoles(ink.Coverage));
+            M($"holes.{tag}.letterCounter", ink.Coverage[570, 230] == 0 ? "open" : "filled");
+            M($"holes.{tag}.report", ProcessSeparator.LastHoles?.Summary ?? "none");
+            M($"holes.{tag}.warning", notes.Any(n => n.Contains("بطن الحروف")) ? "yes" : "no");
         }
     }
 
