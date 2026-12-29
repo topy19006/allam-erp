@@ -62,7 +62,15 @@ public sealed class EditorDialogTests
         var editor = new FakeSupplierEditor { Result = false };
         using var scope = host.CreateScope();
 
+        // مورد واحد موجود الأول — عشان الصف يتحدد ويتعدل
+        var supplierEditor = scope.ServiceProvider.GetRequiredService<SupplierEditorViewModel>();
+        await supplierEditor.LoadAsync(null);
+        supplierEditor.Code = "SUP-E1";
+        supplierEditor.Name = "مورد للتعديل";
+        await supplierEditor.SaveCommand.ExecuteAsync(null);
+
         var vm = new PartiesViewModel(scope.ServiceProvider.GetRequiredService<PartiesQueryService>(), editor);
+        await vm.SetKindAsync("supplier");
         await vm.LoadAsync();
         vm.Rows.Should().NotBeEmpty();
         var partyId = vm.Rows[0].Id;
