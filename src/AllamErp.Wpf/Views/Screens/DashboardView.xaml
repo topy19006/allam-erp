@@ -715,7 +715,7 @@
                             <DataGrid Grid.Row="1" ItemsSource="{Binding Orders}" RowStyle="{StaticResource MotionRow}"
                                       Margin="8,12,8,8" MaxHeight="248" VerticalScrollBarVisibility="Auto">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="الفاتورة" Width="120">
+                                    <DataGridTemplateColumn Header="الفاتورة" Width="100">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <Border Background="{DynamicResource NeutralSoftBrush}" CornerRadius="6"
@@ -726,12 +726,12 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
-                                    <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="90"
+                                    <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" MinWidth="120" />
+                                    <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="70"
                                                         ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="110" />
-                                    <DataGridTextColumn Header="التسليم" Binding="{Binding Due}" Width="180" />
-                                    <DataGridTemplateColumn Header="الحالة" Width="120">
+                                    <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="90" />
+                                    <DataGridTextColumn Header="التسليم" Binding="{Binding Due}" Width="110" />
+                                    <DataGridTemplateColumn Header="الحالة" Width="96">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <Border Style="{StaticResource MotionPill}"
