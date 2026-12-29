@@ -27,6 +27,17 @@
             </StackPanel>
         </Grid>
 
+        <!-- لافتة التحقق: بتظهر بس لو الأصول ≠ الخصوم + حقوق الملكية، أو فيه بند بإشارة غلط.
+             بتسمّي الفرق والحساب المسؤول بدل ما تعرض إجمالي غلط كأنه صح. -->
+        <Border Style="{StaticResource Card}" Background="{DynamicResource WarningSoftBrush}"
+                BorderBrush="{DynamicResource WarningBrush}"
+                Padding="{StaticResource Space12}" Margin="0,0,0,16"
+                Visibility="{Binding HasIntegrityWarning, Converter={StaticResource BoolToVis}}"
+                AutomationProperties.Name="لافتة تحقق الميزانية">
+            <TextBlock Text="{Binding IntegrityBanner}" Style="{StaticResource Body}"
+                       Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" />
+        </Border>
+
         <ctl:ReportPrintHeader CompanyName="علام تكستايل" ReportTitle="الميزانية والتدفق النقدي والضريبة"
                                PeriodText="{Binding AsOfText}" Margin="0,0,0,16" />
 

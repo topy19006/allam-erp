@@ -10,7 +10,22 @@ public sealed record BalanceSheetSection(string Title, IReadOnlyList<StatementRo
 
 public sealed record BalanceSheetResult(DateOnly AsOf, BalanceSheetSection Assets, BalanceSheetSection Liabilities,
     BalanceSheetSection Equity, decimal NetProfit, decimal TotalAssets, decimal TotalLiabilitiesAndEquity,
-    bool IsBalanced);
+    bool IsBalanced)
+{
+    /// <summary>الفرق بين الأصول والطرف الآخر (خصوم + حقوق ملكية). صفر يعني متوازنة.</summary>
+    public decimal Difference => RoundingPolicy.Money(TotalAssets - TotalLiabilitiesAndEquity);
+
+    /// <summary>البنود اللي بتفسّر الفرق أو إشارتها غلط — باسم الحساب ورصيده.</summary>
+    public IReadOnlyList<BalanceSheetIssue> Issues { get; init; } = Array.Empty<BalanceSheetIssue>();
+
+    /// <summary>لافتة عربية جاهزة للعرض: بتسمّي الفرق والبند المسؤول. فاضية لما كل حاجة سليمة.</summary>
+    public string IntegrityMessage { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// بند مش سليم في الميزانية: حساب مستبعد من الإجماليات، أو نوع مش معروف، أو رصيد على عكس طبيعته.
+/// </summary>
+public sealed record BalanceSheetIssue(string Code, string Name, decimal Amount, string Message);
 
 public sealed record CashFlowMonth(string Month, string MonthTitle, decimal Operating, decimal Investing,
     decimal Financing, decimal Net, decimal Opening, decimal Closing);
@@ -45,29 +60,134 @@ public sealed class FinancialStatementsService
         _clock = clock;
     }
 
+    /// <summary>
+    /// الميزانية في تاريخ. التصنيف بيتعمل من <c>AccountType</c> بتاع الحساب نفسه — مش من أول رقم في الكود،
+    /// لأن أي حساب جديد المستخدم بيدخله بكود مش على الترتيب (٦١٠٠ مصروف مثلًا) كان بيتشال من الإجمالي
+    /// والبند يفضل معروض، فتطلع الميزانية مش متوازنة من غير ما حد يعرف السبب.
+    /// وكل بند بره الإجماليات (حساب رئيسي عليه قيود، نوع مش معروف، رصيد على عكس طبيعته) بيتسمّى في <see cref="BalanceSheetResult.Issues"/>.
+    /// </summary>
     public async Task<BalanceSheetResult> BalanceSheetAsync(DateOnly asOf, CancellationToken cancellationToken = default)
     {
-        var rows = await _accounting.BalanceSheetAsync(asOf, cancellationToken);
-        var income = await _accounting.IncomeStatementAsync(new DateOnly(1900, 1, 1), asOf, cancellationToken);
+        // كل سطور القيود المرحّلة لحد التاريخ — بالحساب كامل (بما فيه الرئيسية) عشان نقدر نسمّي اللي اتستبعد.
+        var raw = await (
+            from line in _db.JournalLines
+            join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
+            join account in _db.Accounts on line.AccountId equals account.Id
+            where entry.IsPosted && entry.EntryDate <= asOf
+            select new
+            {
+                account.Id,
+                account.Code,
+                account.Name,
+                account.AccountType,
+                account.IsHeader,
+                account.NormalSide,
+                line.Debit,
+                line.Credit
+            }).ToListAsync(cancellationToken);
 
-        var assets = rows.Where(r => r.Code.StartsWith("1")).OrderBy(r => r.Code).ToList();
-        var liabilities = rows.Where(r => r.Code.StartsWith("2")).OrderBy(r => r.Code).ToList();
-        var equity = rows.Where(r => r.Code.StartsWith("3")).OrderBy(r => r.Code).ToList();
+        var issues = new List<BalanceSheetIssue>();
 
-        // الإيراد بيطلع موجب في قائمة الدخل والمصروف كمان موجب، فالصافي = إيراد - مصروف.
-        var revenue = RoundingPolicy.Money(income.Where(r => r.Code.StartsWith("4")).Sum(r => r.Amount));
-        var expenses = RoundingPolicy.Money(income.Where(r => r.Code.StartsWith("5")).Sum(r => r.Amount));
+        // ١) الدفاتر نفسها: مجموع المدين لازم يساوي مجموع الدائن. لو اختلفوا، المشكلة في القيود مش في العرض.
+        var ledgerDebit = RoundingPolicy.Money(raw.Sum(r => r.Debit));
+        var ledgerCredit = RoundingPolicy.Money(raw.Sum(r => r.Credit));
+        var ledgerGap = RoundingPolicy.Money(ledgerDebit - ledgerCredit);
+
+        var balances = raw
+            .GroupBy(r => new { r.Id, r.Code, r.Name, r.AccountType, r.IsHeader, r.NormalSide })
+            .Select(g => new
+            {
+                g.Key.Code,
+                g.Key.Name,
+                g.Key.AccountType,
+                g.Key.IsHeader,
+                g.Key.NormalSide,
+                Closing = RoundingPolicy.Money(g.Sum(x => x.Debit - x.Credit))
+            })
+            .OrderBy(r => r.Code, StringComparer.Ordinal)
+            .ToList();
+
+        var known = new[] { "asset", "liability", "equity", "revenue", "expense" };
+
+        // ٢) الحسابات اللي بره الميزانية: رئيسية عليها قيود، أو نوعها مش معروف. دول اللي بيفسّروا أي فرق.
+        var excluded = balances
+            .Where(r => r.IsHeader || !known.Contains(r.AccountType))
+            .Where(r => r.Closing != 0m)
+            .ToList();
+
+        foreach (var row in excluded.Where(r => r.IsHeader))
+            issues.Add(new BalanceSheetIssue(row.Code, row.Name, row.Closing,
+                $"{row.Code} {row.Name}: قيود على حساب رئيسي — الحساب مش داخل في الإجمالي، فرصيده بيفرّق الميزانية"));
+
+        foreach (var row in excluded.Where(r => !r.IsHeader))
+            issues.Add(new BalanceSheetIssue(row.Code, row.Name, row.Closing,
+                $"{row.Code} {row.Name}: نوع الحساب «{row.AccountType}» مش من الأنواع المعروفة — رصيده بره الميزانية"));
+
+        // ٣) البنود الداخلة — كلها بالنوع، ومفيش استبعاد بكود الحساب.
+        var included = balances.Where(r => !r.IsHeader && known.Contains(r.AccountType)).ToList();
+
+        static decimal AmountOf(string type, decimal closing) => type == "asset" ? closing : -closing;
+
+        var assets = included.Where(r => r.AccountType == "asset")
+            .Select(r => new StatementRow(r.Code, r.Name, RoundingPolicy.Money(AmountOf(r.AccountType, r.Closing)))).ToList();
+        var liabilities = included.Where(r => r.AccountType == "liability")
+            .Select(r => new StatementRow(r.Code, r.Name, RoundingPolicy.Money(AmountOf(r.AccountType, r.Closing)))).ToList();
+        var equity = included.Where(r => r.AccountType == "equity")
+            .Select(r => new StatementRow(r.Code, r.Name, RoundingPolicy.Money(AmountOf(r.AccountType, r.Closing)))).ToList();
+
+        // ٤) بنود بإشارة غلط: رصيد على عكس الطبيعة (خزينة دائنة، مخزون سالب، مورد مدين).
+        foreach (var row in included)
+        {
+            if (row.AccountType is not ("asset" or "liability" or "equity")) continue;
+            var amount = AmountOf(row.AccountType, row.Closing);
+            if (amount >= 0m) continue;
+            var side = row.NormalSide == "credit" ? "دائن" : "مدين";
+            issues.Add(new BalanceSheetIssue(row.Code, row.Name, RoundingPolicy.Money(amount),
+                $"{row.Code} {row.Name}: رصيده عكس طبيعته ({side}) بمقدار {Math.Abs(amount):N2} — البند ده محتاج مراجعة"));
+        }
+
+        var revenue = RoundingPolicy.Money(included.Where(r => r.AccountType == "revenue").Sum(r => -r.Closing));
+        var expenses = RoundingPolicy.Money(included.Where(r => r.AccountType == "expense").Sum(r => r.Closing));
         var netProfit = RoundingPolicy.Money(revenue - expenses);
         var totalAssets = RoundingPolicy.Money(assets.Sum(r => r.Amount));
         var totalLiabilities = RoundingPolicy.Money(liabilities.Sum(r => r.Amount));
         var totalEquity = RoundingPolicy.Money(equity.Sum(r => r.Amount) + netProfit);
+        var totalRight = RoundingPolicy.Money(totalLiabilities + totalEquity);
+        var difference = RoundingPolicy.Money(totalAssets - totalRight);
+        var isBalanced = Math.Abs(difference) < 0.01m && Math.Abs(ledgerGap) < 0.01m;
+
+        // ٥) لافتة واحدة بتقول الفرق ومين مسؤول عنه — مش إجمالي غلط من غير تفسير.
+        var message = string.Empty;
+        if (!isBalanced)
+        {
+            var suspects = excluded
+                .OrderByDescending(r => Math.Abs(r.Closing))
+                .Take(3)
+                .Select(r => $"{r.Code} {r.Name} ({r.Closing:N2})")
+                .ToList();
+            var why = suspects.Count > 0
+                ? "البند المسؤول: " + string.Join(" · ", suspects)
+                : ledgerGap != 0m
+                    ? $"الدفاتر نفسها مش متوازنة: مدين {ledgerDebit:N2} مقابل دائن {ledgerCredit:N2} (فرق {ledgerGap:N2})"
+                    : "مفيش بند واحد مسؤول — راجع القيود اليدوية";
+            message = $"الميزانية مش متوازنة — الفرق {Math.Abs(difference):N2} — {why}";
+        }
+        else if (issues.Count > 0)
+        {
+            var names = string.Join(" · ", issues.Take(3).Select(i => $"{i.Code} {i.Name}"));
+            var more = issues.Count > 3 ? $" وغيرها {issues.Count - 3}" : string.Empty;
+            message = $"الميزانية متوازنة، لكن فيها {issues.Count} بند بإشارة غلط أو مستبعد: {names}{more}";
+        }
 
         return new BalanceSheetResult(asOf,
             new BalanceSheetSection("الأصول", assets, totalAssets),
             new BalanceSheetSection("الخصوم", liabilities, totalLiabilities),
             new BalanceSheetSection("حقوق الملكية", equity, totalEquity),
-            netProfit, totalAssets, RoundingPolicy.Money(totalLiabilities + totalEquity),
-            Math.Abs(totalAssets - RoundingPolicy.Money(totalLiabilities + totalEquity)) < 0.01m);
+            netProfit, totalAssets, totalRight, isBalanced)
+        {
+            Issues = issues,
+            IntegrityMessage = message
+        };
     }
 
     /// <summary>
