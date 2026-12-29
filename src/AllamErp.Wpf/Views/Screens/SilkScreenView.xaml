@@ -228,10 +228,10 @@
                                         <!-- في أب RTL، HorizontalAlignment=Right بيتقلب للشمال الفيزيائي فالنص
                                              كان يلزق في العمود اللي جنبه. Left هنا = يمين الشاشة فعليا. -->
                                         <TextBlock Text="{Binding JobNumber}" Style="{StaticResource CellStrong}"
-                                                   FlowDirection="LeftToRight" HorizontalAlignment="Left" Margin="0,0,10,0"
+                                                   FlowDirection="LeftToRight" Margin="0,0,10,0"
                                                    FontSize="{StaticResource FontXs}" />
                                         <TextBlock Text="{Binding OrderNumber}" Style="{StaticResource CellSoft}"
-                                                   FlowDirection="LeftToRight" HorizontalAlignment="Left" Margin="0,0,10,0"
+                                                   FlowDirection="LeftToRight" Margin="0,0,10,0"
                                                    TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </DataTemplate>
@@ -254,7 +254,7 @@
                                         <TextBlock Text="{Binding Specs}" Style="{StaticResource CellStrong}"
                                                    FontWeight="Normal" />
                                         <TextBlock Text="{Binding Progress}" Style="{StaticResource CellSoft}"
-                                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                                   FlowDirection="LeftToRight" />
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -285,9 +285,9 @@
                                 <DataTemplate>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="{Binding TotalDue}" Style="{StaticResource CellStrong}"
-                                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                                   FlowDirection="LeftToRight" />
                                         <TextBlock Text="{Binding RemainingText}" Style="{StaticResource CellSoft}"
-                                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                                   FlowDirection="LeftToRight" />
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -362,7 +362,7 @@
                                                            FontWeight="SemiBold" Foreground="{Binding StatusInk}" />
                                             </Border>
                                             <TextBlock Text="{Binding JobNumber}" FontSize="{StaticResource FontXs}"
-                                                       FlowDirection="LeftToRight" HorizontalAlignment="Right"
+                                                       FlowDirection="LeftToRight"
                                                        Foreground="{DynamicResource SecondaryInkBrush}" />
                                         </DockPanel>
                                         <TextBlock Text="{Binding JobTitle}" Style="{StaticResource CellStrong}"
@@ -390,7 +390,7 @@
                                                        Foreground="{Binding PaymentTone}" />
                                             <TextBlock Text="{Binding RemainingText}" Style="{StaticResource CellSoft}"
                                                        Margin="0" FlowDirection="LeftToRight"
-                                                       HorizontalAlignment="Right" />
+ />
                                         </DockPanel>
                                     </StackPanel>
                                 </Border>

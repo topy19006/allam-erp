@@ -201,7 +201,7 @@
                                                 <TextBlock Text="{Binding RateLabel}" Style="{StaticResource Caption}"
                                                            FontSize="{StaticResource FontMicro}"
                                                            FlowDirection="LeftToRight" TextAlignment="Right"
-                                                           HorizontalAlignment="Right" />
+ />
                                             </StackPanel>
                                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="32"
                                                      Margin="4,0" Text="{Binding Good, UpdateSourceTrigger=PropertyChanged}"

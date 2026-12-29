@@ -309,7 +309,7 @@
                                         <!-- بند ٤٣: الرقم بيتصغّر لو طويل -->
                                         <TextBlock Text="{Binding Value}" Style="{StaticResource KpiNumber}"
                                                    FontSize="{Binding Value, Converter={StaticResource FitFontSize}}"
-                                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                                   FlowDirection="LeftToRight" />
                                         <TextBlock Text="{Binding Hint}" Style="{StaticResource CardDescription}"
                                                    TextTrimming="CharacterEllipsis" />
                                     </StackPanel>

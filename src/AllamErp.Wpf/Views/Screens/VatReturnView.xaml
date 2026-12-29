@@ -37,7 +37,7 @@
                     <StackPanel>
                         <TextBlock Text="ضريبة المخرجات" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding OutputLabel}" Style="{StaticResource Meta}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                   FlowDirection="LeftToRight" />
                         <TextBlock Text="من الدفاتر" Style="{StaticResource Caption}" />
                     </StackPanel>
                 </Border>
@@ -45,7 +45,7 @@
                     <StackPanel>
                         <TextBlock Text="ضريبة المدخلات" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding InputLabel}" Style="{StaticResource Meta}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                   FlowDirection="LeftToRight" />
                         <TextBlock Text="من الدفاتر" Style="{StaticResource Caption}" />
                     </StackPanel>
                 </Border>
@@ -53,7 +53,7 @@
                     <StackPanel>
                         <TextBlock Text="الصافي" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding PayableLabel}" Style="{StaticResource Meta}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                   FlowDirection="LeftToRight" />
                         <TextBlock Text="{Binding PayableSide}" Style="{StaticResource Caption}" />
                     </StackPanel>
                 </Border>
@@ -61,7 +61,7 @@
                     <StackPanel>
                         <TextBlock Text="المستندات" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding DocumentsLabel}" Style="{StaticResource Body}"
-                                   HorizontalAlignment="Right" Margin="0,6,0,0" />
+ Margin="0,6,0,0" />
                         <TextBlock Text="للمطابقة مع الإقرار" Style="{StaticResource Caption}" />
                     </StackPanel>
                 </Border>
@@ -91,14 +91,14 @@
                     <StackPanel>
                         <TextBlock Text="إجمالي المبيعات (قاعدة)" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding SalesLabel}" Style="{StaticResource Meta}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                   FlowDirection="LeftToRight" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="1" Style="{StaticResource Card}" Padding="14">
                     <StackPanel>
                         <TextBlock Text="إجمالي المشتريات (قاعدة)" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding PurchasesLabel}" Style="{StaticResource Meta}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                   FlowDirection="LeftToRight" />
                     </StackPanel>
                 </Border>
             </Grid>

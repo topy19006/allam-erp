@@ -96,7 +96,7 @@
                     <StackPanel>
                         <TextBlock Text="رابط التنزيل" Style="{StaticResource Caption}" FontSize="{StaticResource FontLabel}" />
                         <TextBlock Text="{Binding DownloadUrl}" FontSize="{StaticResource FontLabel}" TextWrapping="Wrap"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                   FlowDirection="LeftToRight" />
                     </StackPanel>
                 </Border>
             </StackPanel>

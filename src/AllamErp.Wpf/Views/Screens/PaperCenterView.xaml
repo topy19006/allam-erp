@@ -23,7 +23,7 @@
             <StackPanel Grid.Column="0">
                 <TextBlock Text="مركز الطباعة" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="{Binding SelectedHint}" Style="{StaticResource CardDescription}"
-                           Margin="0,8,0,0" MaxWidth="640" HorizontalAlignment="Right" TextWrapping="Wrap" />
+                           Margin="0,8,0,0" MaxWidth="640" TextWrapping="Wrap" />
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">

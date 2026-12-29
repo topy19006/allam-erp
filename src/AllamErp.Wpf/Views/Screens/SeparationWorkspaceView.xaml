@@ -212,7 +212,7 @@
                         </Border.Style>
                         <StackPanel>
                             <TextBlock Text="مفيش فيلم اتولّد" Foreground="{DynamicResource DangerBrush}" FontWeight="SemiBold"
-                                       FontSize="{StaticResource FontSection}" HorizontalAlignment="Right" />
+                                       FontSize="{StaticResource FontSection}" />
                             <TextBlock Text="{Binding FilmError}" Foreground="White" Opacity="0.9"
                                        TextWrapping="Wrap" FontSize="{StaticResource FontMd}" Margin="0,6,0,0" />
                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
@@ -316,7 +316,7 @@
                             <StackPanel>
                                 <TextBlock Text="تقرير الجودة" FontSize="{StaticResource FontLabel}" FontWeight="SemiBold" />
                                 <TextBlock Text="{Binding QualitySummary}" FontSize="{StaticResource FontLabel}" TextWrapping="Wrap"
-                                           FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                           FlowDirection="LeftToRight" />
                             </StackPanel>
                         </Border>
 
@@ -679,7 +679,7 @@
                                     </TextBlock>
                                 </DockPanel>
                                 <TextBlock Text="{Binding Coverage}" Style="{StaticResource CardDescription}"
-                                           FontSize="{StaticResource FontLabel}" TextWrapping="NoWrap" HorizontalAlignment="Right" />
+                                           FontSize="{StaticResource FontLabel}" TextWrapping="NoWrap" />
                                 <TextBlock Text="{Binding InkHex}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}" />
                             </StackPanel>
                         </DataTemplate>

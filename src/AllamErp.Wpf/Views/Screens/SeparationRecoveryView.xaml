@@ -57,7 +57,7 @@
                                                     </Grid.ColumnDefinitions>
                                                     <StackPanel Grid.Column="0">
                                                         <TextBlock Text="{Binding SavedAtLabel}" Style="{StaticResource CardTitle}"
-                                                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                                                   FlowDirection="LeftToRight" />
                                                         <TextBlock Text="{Binding DesignName}" Style="{StaticResource Caption}"
                                                                    TextTrimming="CharacterEllipsis" />
                                                     </StackPanel>

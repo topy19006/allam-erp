@@ -111,7 +111,7 @@
                                     <Border Style="{StaticResource TableRow}">
                                         <StackPanel>
                                             <TextBlock Text="{Binding When}" Style="{StaticResource Caption}"
-                                                       FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                                       FlowDirection="LeftToRight" />
                                             <TextBlock Style="{StaticResource Body}" FontWeight="SemiBold" Margin="0,3,0,0">
                                                 <Run Text="{Binding Order, Mode=OneWay}" />
                                                 <Run Text=" · " />

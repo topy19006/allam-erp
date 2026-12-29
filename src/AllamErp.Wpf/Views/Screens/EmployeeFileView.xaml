@@ -50,14 +50,14 @@
                 <StackPanel Grid.Column="1">
                     <TextBlock Text="التواصل" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding PhoneLabel}" Style="{StaticResource Body}" Margin="0,4,0,0"
-                               FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Right" />
+                               FlowDirection="LeftToRight" TextAlignment="Right" />
                     <TextBlock Text="{Binding NationalIdLabel}" Style="{StaticResource Caption}" Margin="0,4,0,0"
-                               FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Right" />
+                               FlowDirection="LeftToRight" TextAlignment="Right" />
                 </StackPanel>
                 <StackPanel Grid.Column="2">
                     <TextBlock Text="التعيين / الأجر" Style="{StaticResource FieldLabel}" />
                     <TextBlock Text="{Binding HireDateLabel}" Style="{StaticResource Body}" Margin="0,4,0,0"
-                               FlowDirection="LeftToRight" TextAlignment="Right" HorizontalAlignment="Right" />
+                               FlowDirection="LeftToRight" TextAlignment="Right" />
                     <TextBlock Text="{Binding PayLabel}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                 </StackPanel>
                 <StackPanel Grid.Column="3">
