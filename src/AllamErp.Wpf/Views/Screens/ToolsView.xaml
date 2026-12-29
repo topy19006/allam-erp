@@ -138,7 +138,7 @@
                                       SelectedItem="{Binding SelectedKind}" Margin="{StaticResource GapTight}"
                                       AutomationProperties.Name="نوع الاستيراد" />
                             <Button Content="تنزيل القالب" Style="{StaticResource SecondaryButton}" Margin="{StaticResource GapTight}"
-                                    HorizontalAlignment="Right" Command="{Binding MakeTemplateCommand}"
+ Command="{Binding MakeTemplateCommand}"
                                     AutomationProperties.Name="تنزيل القالب" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="{StaticResource GapTight}"
                                      Text="{Binding ImportFile, UpdateSourceTrigger=PropertyChanged}"
@@ -214,7 +214,7 @@
                                      Text="{Binding ArchiveCutoff, UpdateSourceTrigger=PropertyChanged}"
                                      FlowDirection="LeftToRight" TextAlignment="Right"
                                      AutomationProperties.Name="تاريخ الأرشفة" />
-                            <Button Content="أرشفة (بموافقة مدير)" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Right"
+                            <Button Content="أرشفة (بموافقة مدير)" Style="{StaticResource SecondaryButton}"
                                     Command="{Binding ArchiveAttachmentsCommand}"
                                     AutomationProperties.Name="أرشفة المرفقات" />
                         </StackPanel>
@@ -259,7 +259,7 @@
                                              FlowDirection="LeftToRight" TextAlignment="Right"
                                              AutomationProperties.Name="عدد نسخ الملصق" />
                                 </StackPanel>
-                                <Button Content="توليد الملصق" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right"
+                                <Button Content="توليد الملصق" Style="{StaticResource PrimaryButton}"
                                         Command="{Binding GenerateLabelCommand}"
                                         AutomationProperties.Name="توليد الملصق" />
                             </StackPanel>
