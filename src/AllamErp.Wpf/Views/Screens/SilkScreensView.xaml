@@ -141,7 +141,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="المختارة" Style="{StaticResource Caption}" VerticalAlignment="Center"
-                                       Margin="0,0,10,0" />
+                                       Margin="0,0,8,0" />
                             <TextBlock Text="{Binding SelectedScreen.ScreenNo}" Style="{StaticResource MoneyText}"
                                        VerticalAlignment="Center" />
                         </StackPanel>

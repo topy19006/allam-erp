@@ -234,6 +234,24 @@ public sealed class DatabaseUpgradeService
             }
         }
 
+        // ٢ب) ترحيل بيانات: صفوف الأرصدة القديمة بتاخد متوسط الصنف مرة واحدة وقت الترقية،
+        // فقيمتها تفضل زي ما كانت بالظبط وبعد كده متوسط المخزن بيتحرك باستلاماته هو.
+        if (added.Any(a => a.Contains("StockBalances.AvgCost", StringComparison.OrdinalIgnoreCase)))
+        {
+            try
+            {
+                var backfilled = await _db.Database.ExecuteSqlRawAsync(
+                    "UPDATE StockBalances SET AvgCost = (SELECT Items.AvgCost FROM Items WHERE Items.Id = StockBalances.ItemId) WHERE AvgCost IS NULL",
+                    cancellationToken);
+                if (backfilled > 0) added.Add($"تقييم {backfilled} رصيد قديم بمتوسط الصنف");
+            }
+            catch (Exception ex)
+            {
+                // القارئ بيرجع لمتوسط الصنف لو العمود فاضي، فالفشل هنا مش خطر على الأرقام.
+                added.Add("تعذّر ترحيل متوسط المخزن: " + ex.Message);
+            }
+        }
+
         // ٣) الفهارس في الآخر — فهرس على عمود جديد لازم يتعمل بعد ما العمود يبقى موجود.
         foreach (var statement in statements)
         {

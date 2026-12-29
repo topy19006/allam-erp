@@ -277,7 +277,7 @@
                                        Foreground="{DynamicResource HeroTextBrush}" />
                             <TextBlock Text="من سعر البيع" Style="{StaticResource KpiLabel}"
                                        Foreground="{DynamicResource HeroMutedBrush}" VerticalAlignment="Bottom"
-                                       Margin="8,0,0,6" />
+                                       Margin="8,0,0,8" />
                         </StackPanel>
                     </StackPanel>
                     <Border Grid.Column="1" Width="1" Background="{DynamicResource HeroGridBrush}"
@@ -348,7 +348,7 @@
                                                                TextTrimming="CharacterEllipsis" />
                                                     <TextBlock Text="{Binding Customer}" Style="{StaticResource Mini}"
                                                                Margin="0,4,0,0" />
-                                                    <Grid Margin="0,10,0,0">
+                                                    <Grid Margin="0,8,0,0">
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*" />
                                                             <ColumnDefinition Width="*" />
@@ -452,7 +452,7 @@
                                             <TextBlock Text="{Binding Detail}" Style="{StaticResource Mini}"
                                                        Margin="0,4,0,0" TextWrapping="Wrap" />
                                             <Button Content="افتح الأمر" Style="{StaticResource MiniButton}"
-                                                    Margin="0,10,0,0"
+                                                    Margin="0,8,0,0"
                                                     Visibility="{Binding HasOrder, Converter={StaticResource BoolToVis}}"
                                                     Command="{Binding DataContext.OpenTodoCommand,
                                                               RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -486,10 +486,6 @@
                             <TextBlock Text="كل الأوامر على كل المراحل — الرقم والعميل والهامش"
                                        Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Orders.Count, StringFormat=أوامر: {0}}"
-                                       Style="{StaticResource PillText}" />
-                        </Border>
                     </Grid>
 
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Orders}" AutoGenerateColumns="False" IsReadOnly="True"

@@ -132,8 +132,8 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
             Subtitle = "آخر سعر شراء لكل مورد لنفس الخامة — الفرق الموجب يعني المورد أغلى من أرخص عرض";
             TotalLabel = rows.Count.ToString("N0", CultureInfo.InvariantCulture);
             RowsLabel = rows.Count.ToString("N0", CultureInfo.InvariantCulture);
-            CurrentLabel = "—";
-            LateLabel = "—";
+            CurrentLabel = "0.00";
+            LateLabel = "0.00";
         }
         else if (key == "delivery")
         {

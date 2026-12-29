@@ -95,7 +95,7 @@
                         <ItemsControl ItemsSource="{Binding Workers}" AutomationProperties.Name="العمال">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border CornerRadius="{StaticResource MarkRadius}" Padding="10,8" Margin="0,0,0,8" Cursor="Hand"
+                                    <Border CornerRadius="{StaticResource MarkRadius}" Padding="12,8" Margin="0,0,0,8" Cursor="Hand"
                                             BorderThickness="1" Background="{DynamicResource Surface2Brush}"
                                             BorderBrush="{DynamicResource BorderBrushSoft}"
                                             PreviewMouseLeftButtonDown="OnWorkerMouseDown"

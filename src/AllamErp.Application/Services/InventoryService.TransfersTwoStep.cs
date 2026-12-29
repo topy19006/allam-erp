@@ -1,3 +1,4 @@
+using AllamErp.Domain.Calculators;
 using System.Text.Json;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
@@ -164,6 +165,11 @@ public sealed partial class InventoryService
 
         // أرصدة المخزن المستلم باستعلام واحد بدل استعلام لكل سطر.
         var receiveItemIds = transfer.Lines.Select(l => l.ItemId).Distinct().ToList();
+        var receiveItemCosts = receiveItemIds.Count == 0
+            ? new Dictionary<int, decimal>()
+            : (await _db.Items.AsNoTracking().Where(i => receiveItemIds.Contains(i.Id))
+                    .Select(i => new { i.Id, i.AvgCost }).ToListAsync(cancellationToken))
+                .ToDictionary(x => x.Id, x => x.AvgCost);
         var receiveBalances = receiveItemIds.Count == 0
             ? new Dictionary<int, StockBalance>()
             : (await _db.StockBalances
@@ -183,6 +189,10 @@ public sealed partial class InventoryService
                 receiveBalances[line.ItemId] = toBalance;
             }
 
+            // التحويل بيحمل تكلفته معاه: متوسط المخزن المستلم بيتحدّث بتكلفة سطر التحويل.
+            toBalance.AvgCost = WacCalculator.NewAverage(Math.Max(0m, toBalance.Qty),
+                toBalance.AvgCost ?? (receiveItemCosts.TryGetValue(line.ItemId, out var itemAvg) ? itemAvg : line.UnitCost),
+                line.Qty, line.UnitCost);
             toBalance.Qty = RoundingPolicy.Quantity(toBalance.Qty + line.Qty);
             toBalance.UpdatedAt = _clock.UtcNow;
 

@@ -125,7 +125,8 @@ public class SewingCostingTests
 
         result.UnitCost.Should().Be(0m);
         result.UnitRevenue.Should().Be(0m);
-        result.MarginPct.Should().Be(0m);
+        // أمر ليه تكلفة (مكن ومصاريف) ومفيش قطع ولا إيراد = خسارة كاملة، مش هامش صفر.
+        result.MarginPct.Should().Be(-100m);
     }
 
     [Fact]

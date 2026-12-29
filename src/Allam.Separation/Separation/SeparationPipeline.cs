@@ -11,6 +11,12 @@ public sealed class SeparationPipeline
 
     public List<string> Notes { get; } = new();
 
+    /// <summary>تحذيرات إعدادات الهافتون (تردد مقصوص، زاوية غلط، شكل نقطة مش معروف…).</summary>
+    public static IReadOnlyList<string> HalftoneWarnings(SeparationOptions options)
+        => HalftoneScreen.Validate(options.Dpi, options.Halftone.Lpi, options.Halftone.SpotAngle,
+            options.Halftone.DotGainPercent, options.Halftone.MinDotPercent, options.Halftone.MaxDotPercent,
+            options.Halftone.DotShape, options.Halftone.OvalRatio);
+
     /// <summary>قياس جودة آخر تشغيل: عدد الألوان وخطأ ΔE — بيتعرض في الشاشة بالأرقام.</summary>
     public SeparationQuality? Quality { get; private set; }
 
@@ -22,6 +28,12 @@ public sealed class SeparationPipeline
 
     /// <summary>تقرير الشظايا لآخر تشغيل.</summary>
     public FragmentCleaner.FragmentReport? Fragments { get; private set; }
+
+    /// <summary>تقرير سد الفتحات الصغيرة لآخر تشغيل (لو المفتاح مفتوح).</summary>
+    public Masks.HoleFillTotals? Holes { get; private set; }
+
+    /// <summary>تقييم جودة القنوات لآخر تشغيل (لو ComputeChannelQuality مفتوح).</summary>
+    public Quality.ChannelQualityReport? ChannelQuality { get; private set; }
 
     /// <summary>تقرير قياس الأفلام لآخر تصدير (±٠٫١ مم).</summary>
     public FilmMeasure.MeasureReport? Measure { get; private set; }
@@ -64,11 +76,14 @@ public sealed class SeparationPipeline
     {
         Notes.Clear();
         BlockedLayouts.Clear();
+        Notes.AddRange(HalftoneWarnings(options));
         var channels = ProcessSeparator.Separate(image, options, out notes, out var quality);
         Quality = quality;
         Trap = ProcessSeparator.LastTrap;
         Underbase = ProcessSeparator.LastUnderbase;
         Fragments = ProcessSeparator.LastFragments;
+        Holes = ProcessSeparator.LastHoles;
+        ChannelQuality = ProcessSeparator.LastChannelQuality;
         var files = new List<FilmFile>();
         var measurements = new List<FilmMeasure.FilmMeasurement>();
 
@@ -206,6 +221,7 @@ public sealed class SeparationPipeline
         out IReadOnlyList<string> notes)
     {
         Notes.Clear();
+        Notes.AddRange(HalftoneWarnings(options));
         var channels = ProcessSeparator.Separate(image, options, out notes);
         var renderer = new FilmRenderer(options);
         foreach (var channel in channels)
@@ -258,6 +274,7 @@ public sealed class SeparationPipeline
         out IReadOnlyList<string> notes)
     {
         Notes.Clear();
+        Notes.AddRange(HalftoneWarnings(options));
         var channels = ProcessSeparator.Separate(image, options, out notes);
         var pages = 0;
         var width = 0;
@@ -307,6 +324,7 @@ public sealed class SeparationPipeline
         out IReadOnlyList<string> notes)
     {
         Notes.Clear();
+        Notes.AddRange(HalftoneWarnings(options));
         var channels = ProcessSeparator.Separate(image, options, out notes);
         var films = new List<ChannelFilm>();
         var renderer = new FilmRenderer(options);

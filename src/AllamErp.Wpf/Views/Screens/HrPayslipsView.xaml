@@ -48,7 +48,7 @@
                         <DataGridTextColumn Header="الصافي" Binding="{Binding TotalNet}" ElementStyle="{StaticResource NumericCell}" Width="100" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                     </DataGrid.Columns>
                 </DataGrid>
-                <ui:EmptyState VerticalAlignment="Center" Margin="14,30,14,0"
+                <ui:EmptyState VerticalAlignment="Center" Margin="14,32,14,0"
                                Title="مفيش مسير رواتب متحسب"
                                Hint="القسايم بتتولد من مسير الرواتب — احسب الشهر من «تشغيل الرواتب» الأول، وبعدها ارجع هنا واضغط «تحديث»."
                                Visibility="{Binding Runs.Count, Converter={StaticResource EmptyCollection}}" />
@@ -101,11 +101,11 @@
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Button Content="معاينة" Style="{StaticResource GhostButton}" Padding="8,3"
+                                            <Button Content="معاينة" Style="{StaticResource GhostButton}" Padding="8,4"
                                                     Margin="0,0,8,0"
                                                     Command="{Binding DataContext.PreviewPayslipCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}" />
-                                            <Button Content="طباعة" Style="{StaticResource GhostButton}" Padding="8,3"
+                                            <Button Content="طباعة" Style="{StaticResource GhostButton}" Padding="8,4"
                                                     Command="{Binding DataContext.PrintPayslipCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}" />
                                         </StackPanel>
@@ -114,7 +114,7 @@
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <ui:EmptyState VerticalAlignment="Center" Margin="14,30,14,0"
+                    <ui:EmptyState VerticalAlignment="Center" Margin="14,32,14,0"
                                    Title="مفيش قسايم معروضة"
                                    Hint="اختار مسير من القائمة على الشمال واضغط «عرض القسايم» — لو المسير لسه ما اتحسبش مفيش قسايم تتعرض."
                                    Visibility="{Binding Payslips.Count, Converter={StaticResource EmptyCollection}}" />

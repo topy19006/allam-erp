@@ -37,7 +37,7 @@
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="سجل التغييرات والموافقات" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="كل تعديل بعد الحفظ وكل موافقة بتتسجل بتاريخها واللي عملها"
-                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                           Style="{StaticResource Caption}" Margin="12,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -46,9 +46,9 @@
                         AutomationProperties.Name="رجوع" />
             </StackPanel>
         </Grid>
-        <Border Grid.Row="1" Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,0,10">
+        <Border Grid.Row="1" Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,0,8">
             <DockPanel>
-                <Grid DockPanel.Dock="Top" Margin="16,14,16,10">
+                <Grid DockPanel.Dock="Top" Margin="16,12,16,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -58,7 +58,7 @@
                         <TextBlock Text="القديم مشطوب بالأحمر والجديد بالأخضر — مع السبب واللي غيّره"
                                    Style="{StaticResource Caption}" Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="12,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Changes.Count, StringFormat=تعديلات: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -111,7 +111,7 @@
         </Border>
         <Border Grid.Row="2" Style="{StaticResource MotionCard}" Padding="0">
             <DockPanel>
-                <Grid DockPanel.Dock="Top" Margin="16,14,16,10">
+                <Grid DockPanel.Dock="Top" Margin="16,12,16,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -121,7 +121,7 @@
                         <TextBlock Text="المبلغ والنسبة والسبب والمعتمد — لكل مستند اتاخد عليه قرار"
                                    Style="{StaticResource Caption}" Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="12,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Approvals.Count, StringFormat=موافقات: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"

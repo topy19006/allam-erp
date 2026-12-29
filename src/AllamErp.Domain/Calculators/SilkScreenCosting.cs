@@ -37,7 +37,9 @@ public sealed record SilkScreenProfitability(
     decimal RecommendedPrice20,
     decimal RecommendedPrice30,
     decimal RecommendedPrice40,
-    decimal RecommendedPrice50);
+    decimal RecommendedPrice50,
+    /// <summary>هل فيه سعر بيع مدخل؟ لو لأ، التكلفة والأسعار المقترحة بس، ومفيش ربح ولا هامش.</summary>
+    bool HasSellingPrice = true);
 
 /// <summary>
 /// محرك تكلفة السلك سكرين — منقول حرفيًا من `calculate_silk_screen_profitability`
@@ -64,7 +66,7 @@ public static class SilkScreenCosting
         if (p.LaborCostPerPiece is null) missing.Add("أجر الطباعة للقطعة");
         if (p.ElectricityCostPerPiece is null) missing.Add("كهرباء وفرن للقطعة");
         if (p.CleaningSolventsCostTotal is null) missing.Add("تكلفة التنظيف والسولفت");
-        if (p.SellingPricePerPiece is null) missing.Add("سعر البيع أو الأجرة للقطعة");
+        // سعر البيع اختياري: محمد عايز يحط تكلفته والبرنامج يحسب السعر (٢٩ ديسمبر).
         return missing;
     }
 
@@ -101,34 +103,39 @@ public static class SilkScreenCosting
         var variableTotal = (ink + labor + overhead) * qty;
         var totalJobCost = Round2(variableTotal + prepFixed);
 
-        // 7. الإيراد المتوقع
-        var revenue = Round2(p.SellingPricePerPiece!.Value * qty);
+        // 7. الإيراد المتوقع — لو مفيش سعر بيع، مفيش إيراد ولا ربح ولا هامش (مش صفر مضلل)
+        var hasPrice = p.SellingPricePerPiece is not null;
+        var price = p.SellingPricePerPiece ?? 0m;
+        var revenue = hasPrice ? Round2(price * qty) : 0m;
 
         // 8. صافي الربح وربح القطعة
-        var netProfit = Round2(revenue - totalJobCost);
-        var profitPerPiece = Round2(p.SellingPricePerPiece!.Value - unitCost);
+        var netProfit = hasPrice ? Round2(revenue - totalJobCost) : 0m;
+        var profitPerPiece = hasPrice ? Round2(price - unitCost) : 0m;
 
         // 9. الهامش
-        var margin = revenue > 0m
-            ? Round2(netProfit / revenue * 100m)
-            : netProfit < 0m ? -100m : 0m;
+        var margin = !hasPrice
+            ? 0m
+            : revenue > 0m
+                ? Round2(netProfit / revenue * 100m)
+                : netProfit < 0m ? -100m : 0m;
 
-        var isLoss = netProfit < 0m;
-        var isLowMargin = !isLoss && margin < LowMarginThresholdPct;
+        var isLoss = hasPrice && netProfit < 0m;
+        var isLowMargin = hasPrice && !isLoss && margin < LowMarginThresholdPct;
 
         // 10. نقطة التعادل ومستشار التسعير (٢٠/٣٠/٤٠/٥٠٪)
         var breakEven = unitCost;
         return new SilkScreenProfitability(ink, prepPerPiece, labor, overhead, unitCost, totalJobCost,
             revenue, netProfit, profitPerPiece, margin, isLoss, isLowMargin, breakEven,
             Suggested(unitCost, 0.20m), Suggested(unitCost, 0.30m),
-            Suggested(unitCost, 0.40m), Suggested(unitCost, 0.50m));
+            Suggested(unitCost, 0.40m), Suggested(unitCost, 0.50m), hasPrice);
     }
 
     /// <summary>السعر المقترح لهامش مستهدف m: تكلفة القطعة ÷ (1 − m).</summary>
     private static decimal Suggested(decimal unitCost, decimal margin) =>
         unitCost > 0m ? Round2(unitCost / (1m - margin)) : 0m;
 
-    private static decimal Round2(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+    /// <summary>التقريب جوه الحساب ٤ خانات (زي Money) — و٢ خانة للعرض بس.</summary>
+    private static decimal Round2(decimal value) => RoundingPolicy.Money(value);
 }
 
 /// <summary>حسابات الأمر المحفوظ والتحصيل — منقولة من queries.rs.</summary>

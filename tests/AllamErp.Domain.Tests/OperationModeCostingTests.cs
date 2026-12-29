@@ -154,19 +154,19 @@ public class OperationModeCostingTests
     }
 
     [Fact]
-    public void Negative_inputs_never_make_a_negative_cost_line()
+    public void Negative_inputs_are_rejected_instead_of_silently_becoming_zero()
     {
-        var result = OperationModeCosting.Calculate(Input(OperationMode.PrintForOthers) with
+        // المدخل السالب غلطة إدخال: بيترفض برسالة واضحة، مش يتحول صفر ويخف.
+        var act = () => OperationModeCosting.Calculate(Input(OperationMode.PrintForOthers) with
         {
-            MaterialsPerUnit = -5m,
-            MachineDepreciationPerUnit = -1m,
-            WastePercent = -3m,
-            Qty = -10m
+            MaterialsPerUnit = -5m
         });
+        act.Should().Throw<DomainException>().WithMessage("*سالب*");
 
-        result.MaterialsPerUnit.Should().Be(0m);
-        result.MachinePerUnit.Should().Be(0m);
-        result.WastePerUnit.Should().Be(0m);
-        result.TotalCost.Should().Be(0m);
+        var waste = () => OperationModeCosting.Calculate(Input(OperationMode.PrintForOthers) with { WastePercent = -3m });
+        waste.Should().Throw<DomainException>();
+
+        var qty = () => OperationModeCosting.Calculate(Input(OperationMode.PrintForOthers) with { Qty = -10m });
+        qty.Should().Throw<DomainException>();
     }
 }

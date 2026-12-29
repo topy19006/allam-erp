@@ -48,7 +48,7 @@
                             <TextBlock Text="الأحداث" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="مرتبة من الأحدث للأقدم" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                        <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                                 Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding CountLabel, StringFormat=أحداث: {0}}"
                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"

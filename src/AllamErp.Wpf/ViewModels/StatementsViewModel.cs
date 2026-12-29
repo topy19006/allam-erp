@@ -32,6 +32,9 @@ public sealed partial class StatementsViewModel : ObservableObject
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string asOfText = string.Empty;
     [ObservableProperty] private string balanceState = "—";
+    /// <summary>لافتة التحقق: بتظهر بس لما الميزانية مش متوازنة أو فيها بند بإشارة غلط.</summary>
+    [ObservableProperty] private string integrityBanner = string.Empty;
+    [ObservableProperty] private bool hasIntegrityWarning;
     [ObservableProperty] private string outputVat = "0";
     [ObservableProperty] private string inputVat = "0";
     [ObservableProperty] private string netVat = "0";
@@ -73,7 +76,11 @@ public sealed partial class StatementsViewModel : ObservableObject
             foreach (var row in sheet.Equity.Rows) Equity.Add(new MoneyRowItem($"{row.Code} {row.Name}", row.Amount));
             Equity.Add(new MoneyRowItem("صافي ربح الفترة", sheet.NetProfit));
             Equity.Add(new MoneyRowItem("إجمالي حقوق الملكية", sheet.Equity.Total, true));
-            BalanceState = sheet.IsBalanced ? "متوازنة" : "غير متوازنة — راجع القيود";
+            BalanceState = sheet.IsBalanced
+                ? sheet.Issues.Count > 0 ? $"متوازنة · {sheet.Issues.Count} بند محتاج مراجعة" : "متوازنة"
+                : "غير متوازنة — راجع القيود";
+            IntegrityBanner = sheet.IntegrityMessage;
+            HasIntegrityWarning = !string.IsNullOrWhiteSpace(sheet.IntegrityMessage);
 
             // أول بلوك جاهز: الشاشة تعرضه فورًا بدل سكيلتون فاضي.
             IsLoading = false;

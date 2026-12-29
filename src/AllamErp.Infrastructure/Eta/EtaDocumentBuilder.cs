@@ -18,10 +18,18 @@ public sealed record EtaBuildInput(
     IReadOnlyList<string>? References = null);
 
 /// <summary>نتيجة التوليد: المستند، أو قائمة الأسباب اللي منعته (بالعربي، جاهزة للعرض).</summary>
-public sealed record EtaBuildOutcome(EtaInvoiceDocument? Document, IReadOnlyList<string> Problems)
+public sealed record EtaBuildOutcome(EtaInvoiceDocument? Document, IReadOnlyList<string> Problems,
+    IReadOnlyList<EtaTaxGroup>? TaxBreakdown = null)
 {
     public bool Ok => Document is not null && Problems.Count == 0;
 }
+
+/// <summary>
+/// تفصيل الضريبة على المستند بالنوع الفرعي (V009 خاضعة / V004 غير خاضعة…): الأساس والضريبة لكل نوع.
+/// ETA بتستقبل <c>taxTotals</c> بنوع الضريبة بس (T1) — التفصيل ده للعرض والمراجعة وللتأكد إن
+/// مجموع <c>taxableItems</c> على السطور بيساوي إجمالي الضريبة اللي في المستند.
+/// </summary>
+public sealed record EtaTaxGroup(string TaxType, string SubType, decimal Rate, decimal Net, decimal Tax);
 
 /// <summary>
 /// بيحوّل فاتورة البرنامج لمستند ETA (Invoice v1.0) بنفس قواعد المواصفة:
@@ -57,6 +65,7 @@ public sealed class EtaDocumentBuilder
 
         var exempt = InvoiceKinds.Of(invoice, input.Lines) == InvoiceKinds.Exempt;
         var lines = new List<EtaInvoiceLine>();
+        var taxGroups = new Dictionary<(string TaxType, string SubType, decimal Rate), (decimal Net, decimal Tax)>();
         var lineTaxTotal = 0m;
         var lineNetTotal = 0m;
         var salesTotal = 0m;
@@ -125,6 +134,15 @@ public sealed class EtaDocumentBuilder
             };
 
             lines.Add(lineDocument);
+            if (lineDocument.TaxableItems is { Count: > 0 })
+            {
+                foreach (var tax in lineDocument.TaxableItems)
+                {
+                    var key = (tax.TaxType, tax.SubType ?? string.Empty, tax.Rate);
+                    var current = taxGroups.TryGetValue(key, out var foundGroup) ? foundGroup : (0m, 0m);
+                    taxGroups[key] = (RoundingPolicy.Money(current.Item1 + net), RoundingPolicy.Money(current.Item2 + tax.Amount));
+                }
+            }
             salesTotal += gross;
             discountTotal += discount;
             lineNetTotal += net;
@@ -133,14 +151,21 @@ public sealed class EtaDocumentBuilder
 
         // الإضافات على الفاتورة (شحن/خدمات) بتتحول لبند مستقل، عشان totalAmount يفضل مطابق لإجمالي البرنامج.
         var addition = Round5(invoice.AdditionAmount);
-        var additionVat = Round5(invoice.VatAmount - lineTaxTotal);
+        // ضريبة الإضافة هي اللي الفاتورة حسبتها فعلاً (الفرق المخزّن)، والنسبة هي نسبة الفاتورة —
+        // مش نسبة مستخرجة بالقسمة من المبلغ (القسمة كانت بتزيغ: ٣٣٫٣٣ إضافة بضريبة ٤٫٦٦ كانت تطلع ١٣٫٩٨٪).
+        var additionRate = Round5(invoice.VatRatePct);
+        var storedAdditionVat = Round5(invoice.VatAmount - lineTaxTotal);
+        var additionVat = storedAdditionVat >= 0m ? storedAdditionVat : Round5(addition * additionRate / 100m);
         if (additionVat < 0m) additionVat = 0m;
+        // فاتورة قديمة نسبة فاتورتها صفر وضريبة إضافتها متسجلة: نستخرج النسبة كحل أخير عشان المستند يعدي فحص ETA.
+        if (addition > 0m && additionRate <= 0m && additionVat > 0m)
+            additionRate = Round5(additionVat * 100m / addition);
 
         if (addition > 0m)
         {
             var additionCode = string.IsNullOrWhiteSpace(setup.DefaultItemCode) ? "ADD-000" : setup.DefaultItemCode;
             var additionUnit = string.IsNullOrWhiteSpace(setup.DefaultUnitType) ? "EA" : setup.DefaultUnitType;
-            var rate = addition > 0m ? Round5(additionVat * 100m / addition) : 0m;
+            var rate = additionRate;
 
             lines.Add(new EtaInvoiceLine
             {
@@ -161,6 +186,12 @@ public sealed class EtaDocumentBuilder
                     : null
             });
 
+            if (additionVat > 0m)
+            {
+                var key = (VatTaxType, "V009", rate);
+                var current = taxGroups.TryGetValue(key, out var foundGroup) ? foundGroup : (0m, 0m);
+                taxGroups[key] = (RoundingPolicy.Money(current.Item1 + addition), RoundingPolicy.Money(current.Item2 + additionVat));
+            }
             salesTotal += addition;
             lineNetTotal += addition;
             lineTaxTotal += additionVat;
@@ -210,7 +241,17 @@ public sealed class EtaDocumentBuilder
             TotalAmount = totalAmount
         };
 
-        return new EtaBuildOutcome(document, problems);
+        var breakdown = taxGroups
+            .Select(g => new EtaTaxGroup(g.Key.TaxType, g.Key.SubType, g.Key.Rate, g.Value.Net, g.Value.Tax))
+            .OrderByDescending(g => g.Tax)
+            .ToList();
+
+        // الضريبة اللي في المستند لازم تساوي مجموع اللي على السطور بالنوع الفرعي — وإلا ETA بترفضه.
+        var breakdownTax = Round5(breakdown.Sum(g => g.Tax));
+        if (Math.Abs(breakdownTax - taxTotal) > 0.01m)
+            problems.Add($"تفصيل الضريبة ({breakdownTax:0.####}) مش مطابق لإجمالي ضريبة المستند ({taxTotal:0.####}).");
+
+        return new EtaBuildOutcome(document, problems, breakdown);
     }
 
     /// <summary>

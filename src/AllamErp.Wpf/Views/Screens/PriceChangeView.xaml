@@ -102,7 +102,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="الأصناف" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="علّم على الأصناف اللي هيتغير سعرها، والفورم فوق بيطبّق على المعلّم بس"
+                        <TextBlock Text="علّم على الأصناف اللي هيتغير سعرها، والفورم فوق بيطبّق على المعلّم بس" TextWrapping="Wrap"
                                    Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">

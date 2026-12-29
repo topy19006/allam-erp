@@ -1,3 +1,4 @@
+using System.Linq;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -1330,6 +1331,57 @@ public static class Program
 
         // تحديد صف وفوكس على البحث عشان لقطة تبديل الوضع الليلي توري إن الحالة سليمة بعد التبديل.
         if (args.Contains("--select-row")) SelectFirstRow(shell.CurrentView as DependencyObject);
+        // --click <اسم>: بيضغط زر على الشاشة الحالية قبل اللقطة، بالاسم اللي في
+        // AutomationProperties.Name أو AutomationId أو نص الزر.
+        // --click-modal: نفس الضغطة بس الزرار بيفتح نافذة (ShowDialog) — بنستنى النافذة
+        // على الـdispatcher ونلقطها هي نفسها ونقفلها، وإلا الضغطة تعلّق الأداة.
+        var clickName = ValueOf(args, "--click") ?? ValueOf(args, "--click-modal");
+        if (!string.IsNullOrWhiteSpace(clickName))
+        {
+            var modalDone = false;
+            if (args.Contains("--click-modal"))
+            {
+                // النافذة بتتفتح جوه ShowDialog (nested dispatcher loop)، فبنستناها من
+                // callback على الـidle — بس بنلمّها كام مرة قبل ما نستسلم، لأنها ساعات
+                // بتظهر بعد أول لفة. ولما نلقطها بنرجع من الأمر كله عشان اللقطة العادية
+                // بعد كده ما تطمسش لقطة النافذة.
+                window.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    Window? dialog = null;
+                    for (var i = 0; i < 40 && dialog is null; i++)
+                    {
+                        dialog = System.Windows.Application.Current.Windows.OfType<Window>()
+                            .LastOrDefault(w => !ReferenceEquals(w, window) && w.IsVisible);
+                        if (dialog is null) Pump(100);
+                    }
+
+                    if (dialog is null)
+                    {
+                        Log("modal did not open");
+                        modalDone = true;
+                        return;
+                    }
+
+                    Pump(400);
+                    var modalShot = ScreenCapture.Capture(dialog, 0, out var modalPercent);
+                    ScreenCapture.Save(modalShot, outFile);
+                    Log($"modal {dialog.Title} captured ({modalPercent}% content)");
+                    dialog.Close();
+                    modalDone = true;
+                }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            }
+
+            // بندوّر في الشاشة الحالية الأول، وبعدين في النافذة كلها — فيه أزرار
+            // (زي «أمر قسم جديد» في الهيدر و«إضافة مرحلة إنتاج» جوه صف الجدول) مش
+            // جوه شجرة الـview الحالي.
+            if (!ClickButton(shell.CurrentView as DependencyObject, clickName)
+                && !ClickButton(window, clickName))
+                throw new InvalidOperationException($"زر «{clickName}» مش موجود على شاشة {screen}");
+
+            Pump(900);
+            Log($"clicked {clickName}");
+            if (modalDone) return 0;
+        }
         if (args.Contains("--focus-search")) FocusSearch(window);
         Pump(300);
 
@@ -1720,6 +1772,66 @@ public static class Program
         }
 
         return null;
+    }
+
+    /// <summary>بيضغط زر بالاسم الظاهر (AutomationProperties.Name / AutomationId / نص الزر).</summary>
+    private static bool ClickButton(DependencyObject? root, string name)
+    {
+        if (root is null) return false;
+
+        if (root is System.Windows.Controls.Primitives.ButtonBase button && MatchesButton(button, name))
+        {
+            if (button.Command is not null && button.Command.CanExecute(button.CommandParameter))
+                button.Command.Execute(button.CommandParameter);
+            else
+                button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            return true;
+        }
+
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+            if (ClickButton(System.Windows.Media.VisualTreeHelper.GetChild(root, i), name)) return true;
+
+        return false;
+    }
+
+    private static bool MatchesButton(FrameworkElement element, string name)
+    {
+        var wanted = NormalizeLabel(name);
+        if (wanted.Length == 0) return false;
+
+        if (NormalizeLabel(System.Windows.Automation.AutomationProperties.GetName(element)) == wanted) return true;
+        if (NormalizeLabel(System.Windows.Automation.AutomationProperties.GetAutomationId(element)) == wanted) return true;
+        if (element.ToolTip is string tip && NormalizeLabel(tip) == wanted) return true;
+
+        if (element is System.Windows.Controls.ContentControl content)
+        {
+            if (content.Content is string text && NormalizeLabel(text) == wanted) return true;
+            // الزر اللي جواه أيقونة + نص: الـContent بيبقى StackPanel مش string.
+            if (content.Content is DependencyObject visual && NormalizeLabel(TextOf(visual)) == wanted) return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>مسافات ونصف-مسافة و«ال» الزايدة بتفرق في المقارنة، فبنوحّدها.</summary>
+    private static string NormalizeLabel(string? value) =>
+        string.IsNullOrWhiteSpace(value)
+            ? string.Empty
+            : new string(value.Where(c => !char.IsWhiteSpace(c) && c != '\u200f' && c != '\u200e').ToArray());
+
+    /// <summary>كل النصوص اللي جوه عنصر (TextBlock) متجمّعة — للزراير المركّبة.</summary>
+    private static string TextOf(DependencyObject root)
+    {
+        var text = new System.Text.StringBuilder();
+        void Walk(DependencyObject node)
+        {
+            if (node is TextBlock block) text.Append(block.Text);
+            var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(node);
+            for (var i = 0; i < count; i++) Walk(System.Windows.Media.VisualTreeHelper.GetChild(node, i));
+        }
+        Walk(root);
+        return text.ToString();
     }
 
     private static void SelectFirstRow(DependencyObject? root)
@@ -2266,22 +2378,26 @@ public static class Program
         }
 
         var accounts = await db.Accounts.Where(a => !a.IsHeader).ToDictionaryAsync(a => a.Code, a => a.Id);
+        // السيد لازم يبقى دفتر متسق، مش مجرد أرقام شكلها حلو: مخزون افتتاحي قبل أي تكلفة مبيعات،
+        // وخزينة موجبة، وموردين بدائن (مش مدين). قبل ٢٩ ديسمبر كانت تكلفة المبيعات ٧٤٢٬٠٠٠ على
+        // مخزون فيه ٩٦٬٤٠٠، فالبنود كانت بتطلع سالبة واللافتة في الميزانية بتظهر على كل لقطة.
         var entrySpecs = new (int DayOffset, string Description, string DebitCode, string CreditCode, decimal Amount)[]
         {
+            (30, "رصيد افتتاحي — الخزينة", "1110", "3110", 400000m),
+            (30, "رصيد افتتاحي — مخزون", "1310", "3110", 250000m),
+            (4, "شراء خامات", "1310", "2110", 150000m),
+            (5, "تكلفة مبيعات", "5110", "1310", 200000m),
             (1, "فاتورة مبيعات SO-2087", "1210", "4110", 487350m),
-            (2, "تحصيل من عميل", "1110", "1210", 32400m),
             (3, "فاتورة مبيعات SO-2086", "1210", "4110", 324000m),
-            (4, "شراء خامات", "1310", "2110", 96400m),
-            (5, "تكلفة مبيعات", "5110", "1310", 742000m),
+            (13, "فاتورة مبيعات SO-2085", "1210", "4110", 473150m),
             (6, "إيراد طباعة", "1210", "4120", 184000m),
+            (12, "ضريبة مخرجات", "1210", "2120", 61000m),
             (7, "خصم مسموح", "4210", "1210", 18400m),
-            (8, "رواتب الشهر", "5220", "1110", 148000m),
-            (9, "مصروفات تشغيل", "5210", "1110", 38400m),
+            (2, "تحصيل من عميل", "1110", "1210", 32400m),
             (10, "تحصيل من عميل", "1110", "1210", 210500m),
             (11, "سداد مورد", "2110", "1110", 120000m),
-            (12, "ضريبة مخرجات", "1210", "2120", 61000m),
-            (13, "فاتورة مبيعات SO-2085", "1210", "4110", 473150m),
-            (30, "رصيد افتتاحي - الخزينة", "1110", "3110", 400000m)
+            (8, "رواتب الشهر", "5220", "1110", 148000m),
+            (9, "مصروفات تشغيل", "5210", "1110", 38400m)
         };
 
         var entryNo = 1;
@@ -2304,6 +2420,10 @@ public static class Program
             db.JournalLines.Add(new JournalLine { JournalEntryId = entry.Id, AccountId = accounts[spec.CreditCode], Debit = 0m, Credit = spec.Amount });
             entryNo++;
         }
+
+        // حفظ سطور آخر قيد — من غيرها كان القيد بيتسجل من غير أطرافه في السيد (اللوب كان بيحفظ
+        // سطور القيد اللي بعده بس)، فكان رصيد الافتتاح يختفي من الميزانية.
+        await db.SaveChangesAsync();
 
         if (!await db.Employees.AnyAsync())
         {

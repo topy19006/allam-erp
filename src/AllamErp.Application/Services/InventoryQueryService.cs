@@ -34,13 +34,15 @@ public sealed partial class InventoryQueryService
             where !item.IsDeleted && !warehouse.IsDeleted
             select new
             {
-                item.Id,
+                ItemId = item.Id,
                 item.Sku,
                 item.Name,
                 Warehouse = warehouse.NameAr,
+                WarehouseId = balance.WarehouseId,
                 Unit = item.BaseUnit ?? "قطعة",
                 balance.Qty,
-                item.AvgCost,
+                ItemAvgCost = item.AvgCost,
+                WarehouseAvgCost = balance.AvgCost,
                 item.MinQty,
                 balance.UpdatedAt
             };
@@ -51,16 +53,20 @@ public sealed partial class InventoryQueryService
             query = query.Where(x => x.Name.Contains(term) || x.Sku.Contains(term));
         }
 
+        // الفلتر بمعرّف المخزن مش باسمه: مخزنين بنفس الاسم (فرعين مثلاً) كانوا بيرجعوا أرصدة بعض،
+        // فالشاشة كانت بتعرض أصناف مخزن تاني على إنها أصناف المخزن المختار.
         if (filter.WarehouseId is > 0)
-        {
-            query = query.Where(x => x.Warehouse == _db.Warehouses
-                .Where(w => w.Id == filter.WarehouseId).Select(w => w.NameAr).First());
-        }
+            query = query.Where(x => x.WarehouseId == filter.WarehouseId);
 
         var rows = await query.OrderBy(x => x.Sku).ToListAsync(cancellationToken);
 
-        var mapped = rows.Select(x => new InventoryRow(x.Id, x.Sku, x.Name, x.Warehouse, x.Unit,
-            x.Qty, x.AvgCost, RoundingPolicy.Money(x.Qty * x.AvgCost), x.MinQty, StatusOf(x.Qty, x.MinQty))).ToList();
+        var mapped = rows.Select(x =>
+        {
+            // صف قديم من غير متوسط مخزن بيرجع لمتوسط الصنف — نفس قيمة ما قبل التغيير.
+            var rowCost = x.WarehouseAvgCost ?? x.ItemAvgCost;
+            return new InventoryRow(x.ItemId, x.Sku, x.Name, x.Warehouse, x.Unit,
+                x.Qty, rowCost, RoundingPolicy.Money(x.Qty * rowCost), x.MinQty, StatusOf(x.Qty, x.MinQty));
+        }).ToList();
 
         if (!string.IsNullOrWhiteSpace(filter.Status))
         {
@@ -78,7 +84,7 @@ public sealed partial class InventoryQueryService
 
         // «آخر حركة» في الشاشة معناها آخر حركة مخزون فعلية، مش آخر مرة اتكتب فيها سطر رصيد:
         // الرصيد بيتكتب عند التهيئة/الاستيراد كمان، فالكارت كان بيقول «آخر حركة ٢٧/١٢» وقايمة الحركات فاضية.
-        var itemIds = rows.Select(x => x.Id).Distinct().ToList();
+        var itemIds = rows.Select(x => x.ItemId).Distinct().ToList();
         DateTime? lastMovementUtc = null;
         if (itemIds.Count > 0)
         {

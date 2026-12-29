@@ -33,6 +33,7 @@
         <!-- ٢) بيانات الأمر -->
         <Border Style="{StaticResource MotionCard}" Padding="16,14" Margin="0,0,0,12">
             <StackPanel>
+                <TextBlock Text="بيانات الأمر" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -235,7 +236,7 @@
                 </Grid>
 
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Orders}" MaxHeight="320"
-                          VerticalScrollBarVisibility="Auto" Margin="8,0,8,8"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="8,0,8,8"
                           SelectedItem="{Binding SelectedOrder}" AutomationProperties.Name="جدول أوامر الشراء المحفوظة">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="رقم الأمر" Binding="{Binding Number}" Width="1.4*" />

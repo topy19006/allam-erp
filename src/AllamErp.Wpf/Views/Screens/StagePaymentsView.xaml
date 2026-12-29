@@ -97,10 +97,10 @@
                     </Border>
                 </Grid>
                 <ph:RatioBar Grid.Row="1" Ratio="{Binding PaidRatio}" BarHeight="10" Tone="success"
-                             Margin="0,14,0,0"
+                             Margin="0,16,0,0"
                              Visibility="{Binding HasPayments, Converter={StaticResource BoolToVis}}" />
                 <TextBlock Grid.Row="1" Text="لسه مفيش تحصيل على الأمر ده" Style="{StaticResource Hint}"
-                           Margin="0,14,0,0" Foreground="{DynamicResource MutedBrush}"
+                           Margin="0,16,0,0" Foreground="{DynamicResource MutedBrush}"
                            Visibility="{Binding HasPayments, Converter={StaticResource InverseBoolToVisibility}}" />
             </Grid>
         </Border>
@@ -123,7 +123,7 @@
                         <TextBlock Text="كل مرحلة بنسبتها والمحصَّل منها" Style="{StaticResource Caption}"
                                    Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="12,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Stages.Count, StringFormat=مراحل: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -183,7 +183,7 @@
                                             </Grid>
                                         </StackPanel>
                                         <Button Grid.Column="5" Content="تحصيل" Style="{StaticResource SecondaryButton}"
-                                                VerticalAlignment="Center" Padding="14,0"
+                                                VerticalAlignment="Center" Padding="16,0"
                                                 Command="{Binding DataContext.CollectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
                                                 AutomationProperties.Name="{Binding Stage, StringFormat=تحصيل {0}}" />

@@ -274,11 +274,7 @@
                                 <TextBlock Text="كل رسالة خارجة ونتيجتها" Style="{StaticResource CardDescription}"
                                            Margin="{StaticResource GapLabel}" />
                             </StackPanel>
-                            <Border Grid.Column="1" Style="{StaticResource PillNeutral}">
-                                <TextBlock Text="{Binding Messages.Count, StringFormat=رسائل: {0}}"
-                                           Style="{StaticResource ChipText}" Foreground="{DynamicResource SecondaryInkBrush}"
-                                           FlowDirection="LeftToRight" />
-                            </Border>
+                            
                         </Grid>
                         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="18,0,18,10">
                             <TextBox Width="240" Height="{StaticResource ControlHeight}" Margin="{StaticResource GapInline}"

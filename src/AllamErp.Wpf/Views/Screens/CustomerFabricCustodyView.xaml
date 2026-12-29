@@ -71,7 +71,7 @@
                 <Border Style="{StaticResource IconBadge}" Margin="0,0,12,0">
                     <TextBlock Text="&#xE7BA;" Style="{StaticResource IconGlyph}" />
                 </Border>
-                <TextBlock Text="باين في المخزن، وبيتجرد لوحده، ومش في قيمة المخزن"
+                <TextBlock Text="باين في المخزن، وبيتجرد لوحده، ومش في قيمة المخزن" TextWrapping="Wrap"
                            Style="{StaticResource Body}" VerticalAlignment="Center" />
             </StackPanel>
         </Border>
@@ -129,16 +129,7 @@
                                        Hint="سجّل استلام قماش من العميل أو صرف للتشغيل أو تسليم من الفورم تحت، والحركة هتظهر هنا بالرصيد بعدها."
                                        Visibility="{Binding Statement.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
-                    <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
-                            CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="عدد الحركات" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Statement.Count}" Style="{StaticResource Meta}" Margin="8,0,0,0"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding StatementTotal}" Style="{StaticResource CardDescription}"
-                                       Margin="20,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
+                    <!-- فوتر كشف الحساب اتشال: كان بيكرر عدد الحركات وإجمالي الرصيد اللي فوق -->
                 </Grid>
             </Border>
 
@@ -187,11 +178,8 @@
                     <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
                             CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="عدد السندات" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Vouchers.Count}" Style="{StaticResource Meta}" Margin="8,0,0,0"
-                                       VerticalAlignment="Center" />
                             <TextBlock Text="{Binding VouchersTotal}" Style="{StaticResource CardDescription}"
-                                       Margin="20,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                       VerticalAlignment="Center" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -202,7 +190,7 @@
         <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
             <StackPanel>
                 <TextBlock Text="سند جديد" Style="{StaticResource CardTitle}" />
-                <TextBlock Text="استلام قماش من العميل، صرف للتشغيل، أو تسليم للعميل"
+                <TextBlock Text="استلام قماش من العميل، صرف للتشغيل، أو تسليم للعميل" TextWrapping="Wrap"
                            Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                 <UniformGrid Columns="3" Margin="0,16,0,0">
                     <StackPanel Margin="0,0,12,0">
@@ -276,7 +264,7 @@
                                  FlowDirection="LeftToRight" TextAlignment="Right"
                                  AutomationProperties.Name="أمتار القماش المسلَّم"
                                  Text="{Binding DeliverMetres, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                        <TextBlock Text="التسليم بيرجّع القماش للعميل وبيقلّل الرصيد — مش استهلاك."
+                        <TextBlock Text="التسليم بيرجّع القماش للعميل وبيقلّل الرصيد — مش استهلاك." TextWrapping="Wrap"
                                    Style="{StaticResource Hint}" Margin="0,8,0,0" />
                         <Button Content="تسليم" Style="{StaticResource SecondaryButton}"
                                 Command="{Binding DeliverCommand}" Margin="0,12,0,0"
@@ -311,9 +299,10 @@
                     </StackPanel>
                 </Grid>
 
-                <DataGrid ItemsSource="{Binding CountLines}" MaxHeight="{StaticResource TableMaxSm}" Margin="0,16,0,0"
+                <Grid Margin="0,16,0,0"
+                      Visibility="{Binding HasCountSession, Converter={StaticResource BoolToVis}}">
+                <DataGrid ItemsSource="{Binding CountLines}" MaxHeight="{StaticResource TableMaxSm}"
                           IsReadOnly="{Binding IsCountReadOnly}"
-                          Visibility="{Binding HasCountSession, Converter={StaticResource BoolToVis}}"
                           AutomationProperties.Name="ورقة جرد الأمانة">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.5*"
@@ -329,11 +318,11 @@
                                             IsReadOnly="True" ElementStyle="{StaticResource NumericCell}" />
                     </DataGrid.Columns>
                 </DataGrid>
-
-                <ui:EmptyState VerticalAlignment="Center" Margin="0,12,0,0"
+                <ui:EmptyState VerticalAlignment="Center"
                                Title="ورقة الجرد فاضية"
                                Hint="ابدأ جرد جديد من فوق — سطور الأمانة هتظهر هنا."
                                Visibility="{Binding CountLines.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
 
                 <TextBlock Text="{Binding CountVarianceLabel}" Style="{StaticResource CardDescription}"
                            Margin="0,12,0,0" TextWrapping="Wrap" />

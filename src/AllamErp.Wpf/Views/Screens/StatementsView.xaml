@@ -18,7 +18,7 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
                 <TextBlock Text="في تاريخ" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <TextBox Style="{StaticResource AppTextBox}" Width="130" Margin="0,0,8,0"
+                <TextBox Style="{StaticResource AppTextBox}" Width="180" Margin="0,0,8,0"
                          FlowDirection="LeftToRight" TextAlignment="Right"
                          Text="{Binding AsOfText, UpdateSourceTrigger=PropertyChanged}"
                          AutomationProperties.Name="تاريخ الميزانية" />
@@ -26,6 +26,17 @@
                         AutomationProperties.Name="عرض الميزانية" />
             </StackPanel>
         </Grid>
+
+        <!-- لافتة التحقق: بتظهر بس لو الأصول ≠ الخصوم + حقوق الملكية، أو فيه بند بإشارة غلط.
+             بتسمّي الفرق والحساب المسؤول بدل ما تعرض إجمالي غلط كأنه صح. -->
+        <Border Style="{StaticResource Card}" Background="{DynamicResource WarningSoftBrush}"
+                BorderBrush="{DynamicResource WarningBrush}"
+                Padding="{StaticResource CardBodyPadding}" Margin="{StaticResource StackGap}"
+                Visibility="{Binding HasIntegrityWarning, Converter={StaticResource BoolToVis}}"
+                AutomationProperties.Name="لافتة تحقق الميزانية">
+            <TextBlock Text="{Binding IntegrityBanner}" Style="{StaticResource Body}"
+                       Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" />
+        </Border>
 
         <ctl:ReportPrintHeader CompanyName="علام تكستايل" ReportTitle="الميزانية والتدفق النقدي والضريبة"
                                PeriodText="{Binding AsOfText}" Margin="0,0,0,16" />
@@ -46,16 +57,19 @@
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Text="الأصول" Style="{StaticResource SectionTitle}"
                                Margin="{StaticResource CardHeaderPadding}" />
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Assets}" Margin="8,0,8,12" MaxHeight="320"
-                              HeadersVisibility="None" VerticalScrollBarVisibility="Auto"
+                    <Border Grid.Row="1" MaxWidth="560" HorizontalAlignment="Right" Margin="8,0,8,12">
+                        <DataGrid ItemsSource="{Binding Assets}" MaxHeight="320"
+                              HeadersVisibility="None" RowHeaderWidth="0" GridLinesVisibility="Horizontal" VerticalScrollBarVisibility="Hidden"
                               AutomationProperties.Name="جدول الأصول">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Binding="{Binding Name}" Width="*" />
+                            <DataGridTextColumn Binding="{Binding Name}" Width="220" />
                             <DataGridTextColumn Binding="{Binding Amount}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
+                        </Border>
                 </Grid>
             </Border>
 
@@ -67,16 +81,19 @@
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Text="الخصوم" Style="{StaticResource SectionTitle}"
                                Margin="{StaticResource CardHeaderPadding}" />
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Liabilities}" Margin="8,0,8,12" MaxHeight="320"
-                              HeadersVisibility="None" VerticalScrollBarVisibility="Auto"
+                    <Border Grid.Row="1" MaxWidth="560" HorizontalAlignment="Right" Margin="8,0,8,12">
+                        <DataGrid ItemsSource="{Binding Liabilities}" MaxHeight="320"
+                              HeadersVisibility="None" RowHeaderWidth="0" GridLinesVisibility="Horizontal" VerticalScrollBarVisibility="Hidden"
                               AutomationProperties.Name="جدول الخصوم">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Binding="{Binding Name}" Width="*" />
+                            <DataGridTextColumn Binding="{Binding Name}" Width="220" />
                             <DataGridTextColumn Binding="{Binding Amount}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
+                        </Border>
                 </Grid>
             </Border>
 
@@ -88,16 +105,19 @@
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Text="حقوق الملكية" Style="{StaticResource SectionTitle}"
                                Margin="{StaticResource CardHeaderPadding}" />
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Equity}" Margin="8,0,8,12" MaxHeight="320"
-                              HeadersVisibility="None" VerticalScrollBarVisibility="Auto"
+                    <Border Grid.Row="1" MaxWidth="560" HorizontalAlignment="Right" Margin="8,0,8,12">
+                        <DataGrid ItemsSource="{Binding Equity}" MaxHeight="320"
+                              HeadersVisibility="None" RowHeaderWidth="0" GridLinesVisibility="Horizontal" VerticalScrollBarVisibility="Hidden"
                               AutomationProperties.Name="جدول حقوق الملكية">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Binding="{Binding Name}" Width="*" />
+                            <DataGridTextColumn Binding="{Binding Name}" Width="220" />
                             <DataGridTextColumn Binding="{Binding Amount}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
+                        </Border>
                 </Grid>
             </Border>
         </Grid>
@@ -110,7 +130,7 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" VerticalAlignment="Top">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -118,16 +138,19 @@
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Text="التدفق النقدي الشهري" Style="{StaticResource SectionTitle}"
                                Margin="{StaticResource CardHeaderPadding}" />
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding CashFlow}" Margin="8,0,8,12" MaxHeight="260"
-                              HeadersVisibility="None" VerticalScrollBarVisibility="Auto"
+                    <Border Grid.Row="1" MaxWidth="560" HorizontalAlignment="Right" Margin="8,0,8,12">
+                        <DataGrid ItemsSource="{Binding CashFlow}" MaxHeight="260"
+                              HeadersVisibility="None" RowHeaderWidth="0" GridLinesVisibility="Horizontal" VerticalScrollBarVisibility="Hidden"
                               AutomationProperties.Name="جدول التدفق النقدي الشهري">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Binding="{Binding Name}" Width="*" />
+                            <DataGridTextColumn Binding="{Binding Name}" Width="220" />
                             <DataGridTextColumn Binding="{Binding Amount}" Width="130"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
+                        </Border>
                 </Grid>
             </Border>
 
@@ -183,16 +206,19 @@
                         </Grid.RowDefinitions>
                         <TextBlock Grid.Row="0" Text="تكلفة مراكز التكلفة" Style="{StaticResource SectionTitle}"
                                    Margin="{StaticResource CardHeaderPadding}" />
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding CostCenters}" Margin="8,0,8,12" MaxHeight="200"
-                                  HeadersVisibility="None" VerticalScrollBarVisibility="Auto"
+                        <Border Grid.Row="1" MaxWidth="560" HorizontalAlignment="Right" Margin="8,0,8,12">
+                        <DataGrid ItemsSource="{Binding CostCenters}" MaxHeight="480"
+                                  HeadersVisibility="None" RowHeaderWidth="0" GridLinesVisibility="Horizontal" VerticalScrollBarVisibility="Hidden"
                                   AutomationProperties.Name="جدول تكلفة مراكز التكلفة">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Binding="{Binding Name}" Width="*" />
+                                <DataGridTextColumn Binding="{Binding Name}" Width="300" />
                                 <DataGridTextColumn Binding="{Binding Amount}" Width="120"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                <DataGridTextColumn Width="*" />
                             </DataGrid.Columns>
                         </DataGrid>
+                        </Border>
                     </Grid>
                 </Border>
             </StackPanel>

@@ -71,7 +71,7 @@
                     <StackPanel>
                         <TextBlock Text="مدخلات التكلفة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="كل رقم بتكتبه هنا بيدخل في حساب المتر"
-                                   Style="{StaticResource CardDescription}" Margin="0,4,0,14" />
+                                   Style="{StaticResource CardDescription}" Margin="0,4,0,16" />
 
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -84,7 +84,7 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,10,12">
+                            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,12">
                                 <TextBlock Text="عرض التصميم (سم)" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}"
                                          Text="{Binding DesignWidth, UpdateSourceTrigger=PropertyChanged}"
@@ -97,7 +97,7 @@
                                          AutomationProperties.Name="ارتفاع التصميم" ui:Input.NumericOnly="True" />
                             </StackPanel>
 
-                            <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,10,12">
+                            <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,12">
                                 <TextBlock Text="الكمية (قطعة)" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}"
                                          Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}"
@@ -110,7 +110,7 @@
                                          AutomationProperties.Name="تغطية الأبيض" />
                             </StackPanel>
 
-                            <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,10,12">
+                            <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,8,12">
                                 <TextBlock Text="نسبة الهالك ٪" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}"
                                          Text="{Binding WastePercent, UpdateSourceTrigger=PropertyChanged}"
@@ -131,15 +131,15 @@
                                   DisplayMemberPath="Label" AutomationProperties.Name="نوع الفيلم" />
 
                         <TextBlock Text="وضع الجودة" Style="{StaticResource FieldCap}" />
-                        <ComboBox Style="{StaticResource AppComboBox}" Margin="0,0,0,14"
+                        <ComboBox Style="{StaticResource AppComboBox}" Margin="0,0,0,16"
                                   ItemsSource="{Binding QualityOptions}" SelectedItem="{Binding SelectedQuality}"
                                   DisplayMemberPath="Label" AutomationProperties.Name="وضع الجودة" />
 
-                        <CheckBox Content="حبر أبيض" Margin="0,0,0,10" IsChecked="{Binding WhiteInkMode}"
+                        <CheckBox Content="حبر أبيض" Margin="0,0,0,8" IsChecked="{Binding WhiteInkMode}"
                                   AutomationProperties.Name="حبر أبيض" />
-                        <CheckBox Content="الماكنة ملكي (بدون تطبيع)" Margin="0,0,0,10" IsChecked="{Binding MachineOwned}"
+                        <CheckBox Content="الماكنة ملكي (بدون تطبيع)" Margin="0,0,0,8" IsChecked="{Binding MachineOwned}"
                                   AutomationProperties.Name="الماكنة ملكي" />
-                        <CheckBox Content="القماش/القطع بتاعتنا" Margin="0,0,0,14" IsChecked="{Binding BlanksAreOurs}"
+                        <CheckBox Content="القماش/القطع بتاعتنا" Margin="0,0,0,16" IsChecked="{Binding BlanksAreOurs}"
                                   AutomationProperties.Name="القماش بتاعنا" />
 
                         <TextBlock Text="سعر بيع للمتر (اختياري — يوريك الهامش الفعلي)"
@@ -161,7 +161,7 @@
                         <StackPanel>
                             <TextBlock Text="التكلفة بند بند" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="لكل متر ولكل قطعة — والمواد والعمالة والمصاريف والهالك"
-                                       Style="{StaticResource CardDescription}" Margin="0,4,0,14" />
+                                       Style="{StaticResource CardDescription}" Margin="0,4,0,16" />
 
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -190,7 +190,7 @@
                                 </StackPanel>
                             </Grid>
 
-                            <Border Margin="0,14,0,0" Padding="0,14,0,0"
+                            <Border Margin="0,16,0,0" Padding="0,16,0,0"
                                     BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderBrushSofter}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -218,11 +218,11 @@
                                 </Grid>
                             </Border>
 
-                            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                                 <TextBlock Text="شيتات" Style="{StaticResource Mini}" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding SheetsCount}" Style="{StaticResource MiniNum}"
                                            Margin="8,0,0,0" VerticalAlignment="Center" />
-                                <TextBlock Text="·" Style="{StaticResource Mini}" Margin="10,0" VerticalAlignment="Center" />
+                                <TextBlock Text="·" Style="{StaticResource Mini}" Margin="8,0" VerticalAlignment="Center" />
                                 <TextBlock Text="كفاءة التعشيش ٪" Style="{StaticResource Mini}" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding Efficiency}" Style="{StaticResource MiniNum}"
                                            Margin="8,0,0,0" VerticalAlignment="Center" />
@@ -300,10 +300,6 @@
                                     <TextBlock Text="السعر = التكلفة ÷ (١ − الهامش) — لكل نسبة ربح من ١٠٪ لـ١٠٠٪"
                                                Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                                 </StackPanel>
-                                <Border Grid.Column="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Ladder.Count, StringFormat=نسب: {0}}"
-                                               Style="{StaticResource PillText}" />
-                                </Border>
                             </Grid>
 
                             <DataGrid Grid.Row="1" ItemsSource="{Binding Ladder}" AutoGenerateColumns="False" IsReadOnly="True"

@@ -23,6 +23,19 @@ public partial class LoginWindow : Window
         {
             await _viewModel.InitializeAsync();
             ApplyFirstRunState();
+
+            // المثبّت كتب كلمة سر المدير في firstrun.json — بنستخدمها ونعدّي شاشة التعيين،
+            // فالمستخدم بيشوف شاشة كود الاسترجاع بس في أول تشغيل.
+            var seededAdmin = AllamErp.Wpf.Services.FirstRunSeed.Load()?.AdminPassword;
+            if (_viewModel.IsFirstRun && !string.IsNullOrWhiteSpace(seededAdmin))
+            {
+                FirstRunPasswordInput.Password = seededAdmin;
+                FirstRunConfirmInput.Password = seededAdmin;
+                if (_viewModel.CompleteFirstRunCommand.CanExecute(null))
+                    _viewModel.CompleteFirstRunCommand.Execute(null);
+                return;
+            }
+
             if (_viewModel.IsFirstRun) FirstRunPasswordInput.Focus();
             else UserNameInput.Focus();
         };
@@ -35,6 +48,8 @@ public partial class LoginWindow : Window
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(LoginViewModel.IsFirstRun)) return;
+        // أول تشغيل خلص — ملف المثبّت مالوش لازمة بعد كده، وفيه كلمة سر مكتوبة.
+        if (!_viewModel.IsFirstRun) AllamErp.Wpf.Services.FirstRunSeed.Delete();
 
         ApplyFirstRunState();
         if (_viewModel.IsFirstRun)

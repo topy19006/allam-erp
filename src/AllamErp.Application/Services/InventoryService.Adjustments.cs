@@ -23,8 +23,13 @@ public sealed partial class InventoryService
     {
         if (!_currentUser.HasPermission(Modules.Stock, PermissionAction.Edit))
             return Result.Failure<StockAdjustment>(new Error("adjust.permission", "لا تملك صلاحية تسوية المخزون"));
-        if (qty == 0m)
-            return Result.Failure<StockAdjustment>(new Error("adjust.qty", "كمية التسوية لا تكون صفر"));
+        // التسوية بتتخزن بـ٣ خانات؛ كمية أصغر من كده كانت بتتحول لحركة بكمية صفر وتخبط على قيد القاعدة.
+        if (RoundingPolicy.Quantity(qty) == 0m)
+            return Result.Failure<StockAdjustment>(new Error("adjust.qty",
+                $"كمية التسوية {qty} أصغر من دقة القياس (٣ خانات عشرية) — لازم كمية تتحس"));
+
+        // الرصيد والحركة والقيمة كلهم على نفس الكمية المقرّبة.
+        qty = RoundingPolicy.Quantity(qty);
         if (!StockAdjustmentReason.IsValid(reasonCode))
             return Result.Failure<StockAdjustment>(new Error("adjust.reason", "سبب التسوية مطلوب من القائمة: تلف / سرقة / خطأ إدخال / فرق جرد / انتهاء صلاحية"));
 

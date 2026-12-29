@@ -317,6 +317,8 @@
                                 <TextBlock Text="تقرير الجودة" FontSize="{StaticResource FontLabel}" FontWeight="SemiBold" />
                                 <TextBlock Text="{Binding QualitySummary}" FontSize="{StaticResource FontLabel}" TextWrapping="Wrap"
                                            FlowDirection="LeftToRight" />
+                                <TextBlock Text="{Binding ChannelQualitySummary}" FontSize="{StaticResource FontLabel}" TextWrapping="Wrap"
+                                           Visibility="{Binding HasChannelQualitySummary, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
                         </Border>
 
@@ -488,6 +490,8 @@
                                 Value="{Binding TrapMm, UpdateSourceTrigger=PropertyChanged}"
                                 IsEnabled="{Binding TrapEnabled}" />
                         <TextBlock Text="{Binding TrapLabel}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}" />
+                        <CheckBox Content="تراب اتجاهي (الأفتح تحت الأغمق بس)" IsChecked="{Binding TrapUnderDark}"
+                                  IsEnabled="{Binding TrapEnabled}" Margin="0,2,0,0" />
                         <TextBlock Text="{Binding TrapSummary}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                    Visibility="{Binding HasTrapSummary, Converter={StaticResource BoolToVis}}" />
@@ -532,6 +536,25 @@
                         <TextBlock Text="{Binding FragmentSummary}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                    Visibility="{Binding HasFragmentSummary, Converter={StaticResource BoolToVis}}" />
+
+                        <CheckBox Content="سد الفتحات الصغيرة" IsChecked="{Binding FillSmallHoles}"
+                                  Margin="0,10,0,0" />
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="أقصى قطر فتحة (مم)" Style="{StaticResource CardDescription}"
+                                       VerticalAlignment="Center" TextWrapping="Wrap" />
+                            <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
+                                     IsEnabled="{Binding FillSmallHoles}"
+                                     Text="{Binding FillSmallHolesMm, UpdateSourceTrigger=PropertyChanged}" />
+                        </Grid>
+                        <TextBlock Text="{Binding HolesSummary}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
+                                   Visibility="{Binding HasHolesSummary, Converter={StaticResource BoolToVis}}" />
+                        <TextBlock Text="{Binding HolesWarning}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
+                                   Visibility="{Binding HasHolesWarning, Converter={StaticResource BoolToVis}}" />
 
                         <TextBlock Text="{Binding MeasureSummary}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}" Margin="0,6,0,0"
@@ -665,8 +688,16 @@
                             <StackPanel Width="120">
                                 <Border BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="1" Height="140"
                                         Background="{DynamicResource DarkBackgroundBrush}">
-                                    <Image Source="{Binding FilmPath}" Stretch="Uniform"
-                                           RenderOptions.BitmapScalingMode="LowQuality" />
+                                    <Grid>
+                                        <Image Source="{Binding PreviewPath}" Stretch="Uniform"
+                                               RenderOptions.BitmapScalingMode="LowQuality" />
+                                        <!-- تبديل قبل/بعد في نفس البلاطة: الشاشة ما بتتوسّعش -->
+                                        <ToggleButton Content="{Binding PreviewToggleLabel}" IsChecked="{Binding ShowingBefore}"
+                                                      HorizontalAlignment="Left" VerticalAlignment="Top" Margin="3"
+                                                      FontSize="9" Height="16" Padding="5,0" MinWidth="0"
+                                                      ToolTip="تبديل بين الشكل قبل التنضيف وبعده"
+                                                      Visibility="{Binding HasBefore, Converter={StaticResource BoolToVis}}" />
+                                    </Grid>
                                 </Border>
                                 <DockPanel Margin="0,4,0,0">
                                     <Button DockPanel.Dock="Left" Content="طباعة" FontSize="{StaticResource CaptionSize}" Height="20"
@@ -680,6 +711,10 @@
                                 </DockPanel>
                                 <TextBlock Text="{Binding Coverage}" Style="{StaticResource CardDescription}"
                                            FontSize="{StaticResource FontLabel}" TextWrapping="NoWrap" />
+                                <TextBlock Text="{Binding QualityLabel}" Style="{StaticResource CardDescription}"
+                                           FontSize="{StaticResource FontLabel}" TextWrapping="NoWrap"
+                                           Foreground="{DynamicResource InfoBrush}"
+                                           Visibility="{Binding HasQuality, Converter={StaticResource BoolToVis}}" />
                                 <TextBlock Text="{Binding InkHex}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}" />
                             </StackPanel>
                         </DataTemplate>

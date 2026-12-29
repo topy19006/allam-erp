@@ -178,10 +178,7 @@
                                 <TextBlock Text="اختار مستخدم عشان تصفّر سره أو توقف حسابه أو تفك القفل"
                                            Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                             </StackPanel>
-                            <Border Grid.Column="1" Style="{StaticResource PillInfo}">
-                                <TextBlock Text="{Binding Users.Count, StringFormat=مستخدمين: {0}}"
-                                           Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
-                            </Border>
+                            
                         </Grid>
                         <Grid Grid.Row="1">
                             <DataGrid ItemsSource="{Binding Users}" SelectedItem="{Binding Selected}" Margin="8,0,8,0"

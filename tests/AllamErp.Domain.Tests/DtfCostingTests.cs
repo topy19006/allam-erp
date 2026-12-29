@@ -30,11 +30,11 @@ public class DtfCostingTests
         var result = DtfCosting.Calculate(Input());
 
         result.Lines.Should().Contain(l => l.Category == DtfCostCategory.Film && l.Amount == 45m);
-        result.Lines.Should().Contain(l => l.Category == DtfCostCategory.InkCmyk && l.Amount == 1.76m);
-        result.Lines.Should().Contain(l => l.Category == DtfCostCategory.InkWhite && l.Amount == 2.50m);
+        result.Lines.Should().Contain(l => l.Category == DtfCostCategory.InkCmyk && l.Amount == 1.755m);
+        result.Lines.Should().Contain(l => l.Category == DtfCostCategory.InkWhite && l.Amount == 2.496m);
         result.Lines.Should().Contain(l => l.Category == DtfCostCategory.Powder && l.Amount == 1.89m);
         result.Lines.Should().Contain(l => l.Category == DtfCostCategory.Labour && l.Amount == 6.25m);
-        result.Lines.Should().Contain(l => l.Category == DtfCostCategory.Maintenance && l.Amount == 0.47m);
+        result.Lines.Should().Contain(l => l.Category == DtfCostCategory.Maintenance && l.Amount == 0.4688m);
         result.Lines.Should().Contain(l => l.Category == DtfCostCategory.Machine && l.Amount == 8.40m);
         result.Lines.Should().Contain(l => l.Category == DtfCostCategory.Rent && l.Amount == 0m);
     }
@@ -44,7 +44,7 @@ public class DtfCostingTests
     {
         var result = DtfCosting.Calculate(Input());
 
-        result.MaterialsCost.Should().Be(45m + 1.76m + 2.50m + 1.89m);
+        result.MaterialsCost.Should().Be(45m + 1.755m + 2.496m + 1.89m);
         result.TotalCost.Should().Be(result.MaterialsCost + result.LabourCost + result.ExpensesCost + result.WasteCost);
         result.Revenue.Should().Be(100m);
         result.Profit.Should().Be(100m - result.TotalCost);
@@ -61,7 +61,7 @@ public class DtfCostingTests
 
         withDefects.TotalCost.Should().BeGreaterThan(clean.TotalCost);
         withWaste.TotalCost.Should().BeGreaterThan(clean.TotalCost);
-        withWaste.WasteCost.Should().Be(5.12m);
+        withWaste.WasteCost.Should().Be(5.1141m);
     }
 
     /// <summary>
@@ -75,7 +75,7 @@ public class DtfCostingTests
 
         result.DefectRatePct.Should().Be(0m);
         result.DefectExtraCost.Should().Be(0m);
-        result.MaterialsCost.Should().Be(45m + 1.76m + 2.50m + 1.89m);
+        result.MaterialsCost.Should().Be(45m + 1.755m + 2.496m + 1.89m);
     }
 
     /// <summary>

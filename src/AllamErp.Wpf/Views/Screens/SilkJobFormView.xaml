@@ -215,7 +215,7 @@
             </StackPanel>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="أمر طباعة جديد" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
-                <Border Background="{DynamicResource Surface3Brush}" CornerRadius="{StaticResource PillRadius}" Padding="10,4" Margin="12,0,0,0"
+                <Border Background="{DynamicResource Surface3Brush}" CornerRadius="{StaticResource PillRadius}" Padding="12,4" Margin="12,0,0,0"
                         VerticalAlignment="Center">
                     <TextBlock Text="{Binding JobNumber}" FontSize="{StaticResource FontXs}" FontWeight="Bold"
                                FlowDirection="LeftToRight" Foreground="{DynamicResource SecondaryInkBrush}" />
@@ -232,14 +232,14 @@
         <Border Grid.Row="2" CornerRadius="{StaticResource InnerRadius}" Padding="8,4" Margin="0,0,0,8" BorderThickness="1"
                 BorderBrush="{DynamicResource SidebarActiveBorderBrush}" Background="{DynamicResource PrintPaperBrush}">
             <StackPanel Orientation="Horizontal">
-                <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
+                <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
                     <TextBlock Text="العميل" Style="{StaticResource RailLabel}" Foreground="{DynamicResource MutedBrush}"
                                VerticalAlignment="Center" Margin="0,0,4,0" />
                     <TextBlock Text="{Binding SelectedCustomer.Name}" FontSize="{StaticResource FontSmall}" FontWeight="Bold"
                                Foreground="{DynamicResource InkBrush}" VerticalAlignment="Center" />
                 </StackPanel>
-                <Border Width="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,0,14,0" />
-                <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
+                <Border Width="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,0,12,0" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
                     <TextBlock Text="الكمية" Style="{StaticResource RailLabel}" Foreground="{DynamicResource MutedBrush}"
                                VerticalAlignment="Center" Margin="0,0,4,0" />
                     <TextBlock Text="{Binding QtyRequired}" FontSize="{StaticResource FontSmall}" FontWeight="Bold"
@@ -248,8 +248,8 @@
                     <TextBlock Text="قطعة" Style="{StaticResource RailLabel}" Foreground="{DynamicResource MutedBrush}"
                                VerticalAlignment="Center" Margin="4,0,0,0" />
                 </StackPanel>
-                <Border Width="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,0,14,0" />
-                <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
+                <Border Width="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,0,12,0" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,12,0">
                     <TextBlock Text="نوع الطباعة" Style="{StaticResource RailLabel}" Foreground="{DynamicResource MutedBrush}"
                                VerticalAlignment="Center" Margin="0,0,4,0" />
                     <TextBlock Text="سلك سكرين" FontSize="{StaticResource FontSmall}" FontWeight="Bold"
@@ -283,7 +283,7 @@
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                 <TextBlock Text="&#xE8A5;" Style="{StaticResource FieldIcon}" Margin="0,0,4,0" />
                                 <TextBlock Text="بيانات الأمر" Style="{StaticResource CardHead}" />
-                                <TextBlock Text="الربط والكمية والحالة" Style="{StaticResource CardNote}" Margin="10,0,0,0" />
+                                <TextBlock Text="الربط والكمية والحالة" Style="{StaticResource CardNote}" Margin="8,0,0,0" />
                             </StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -417,7 +417,7 @@
                                 <TextBlock Text="&#xE9F9;" Style="{StaticResource FieldIcon}" Margin="0,0,4,0" />
                                 <TextBlock Text="المواصفات الفنية" Style="{StaticResource CardHead}" />
                                 <TextBlock Text="الألوان والشبلونات والحبر" Style="{StaticResource CardNote}"
-                                           Margin="10,0,0,0" />
+                                           Margin="8,0,0,0" />
                             </StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -603,7 +603,7 @@
                             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
                                 <TextBlock Text="&#xEB9F;" Style="{StaticResource FieldIcon}" Margin="0,0,4,0" />
                                 <TextBlock Text="التصميم والملاحظات" Style="{StaticResource CardHead}" />
-                                <TextBlock Text="صورة الرسمة + Pantone" Style="{StaticResource CardNote}" Margin="10,0,0,0" />
+                                <TextBlock Text="صورة الرسمة + Pantone" Style="{StaticResource CardNote}" Margin="8,0,0,0" />
                             </StackPanel>
                             <Grid Grid.Row="1">
                                 <Grid.ColumnDefinitions>
@@ -642,10 +642,10 @@
                                     </Grid.RowDefinitions>
                                     <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,4">
                                         <Button Content="اختيار صورة" Style="{StaticResource SecondaryButton}"
-                                                Padding="10,4" FontSize="{StaticResource FontXs}" Margin="0,0,4,0"
+                                                Padding="12,4" FontSize="{StaticResource FontXs}" Margin="0,0,4,0"
                                                 Command="{Binding PickImageCommand}"
  AutomationProperties.Name="اختيار صورة" />
-                                        <Button Content="حذف" Style="{StaticResource SecondaryButton}" Padding="10,4"
+                                        <Button Content="حذف" Style="{StaticResource SecondaryButton}" Padding="12,4"
                                                 FontSize="{StaticResource FontXs}"
                                                 Command="{Binding ClearImageCommand}"
                                                 Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}"
@@ -676,7 +676,7 @@
                 </Grid>
 
             <!-- ===== الرِيل الغامق ===== -->
-            <Border Grid.Column="0" CornerRadius="20,0,0,20" Padding="16,12" BorderThickness="1" Margin="0,0,10,0">
+            <Border Grid.Column="0" CornerRadius="20,0,0,20" Padding="16,12" BorderThickness="1" Margin="0,0,8,0">
                 <Border.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="0.4,1">
                         <GradientStop Color="{DynamicResource DarkCardStartColor}" Offset="0" />
@@ -912,7 +912,7 @@
                                 </ItemsControl.ItemContainerStyle>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Ellipse Width="7" Height="7" Fill="{DynamicResource HeroMutedBrush}" Margin="-3,0,0,0" />
+                                        <Ellipse Width="7" Height="7" Fill="{DynamicResource HeroMutedBrush}" Margin="-4,0,0,0" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -921,7 +921,7 @@
                                        Text="{Binding RulerPinLabel}" FontSize="{StaticResource FontMicro}" FontWeight="Bold"
                                        Foreground="{Binding RulerPinTone}" TextAlignment="Center" />
                             <Ellipse Canvas.Left="{Binding RulerPinX}" Canvas.Top="25" Width="10" Height="10"
-                                     Fill="{Binding RulerPinTone}" Margin="-5,0,0,0" />
+                                     Fill="{Binding RulerPinTone}" Margin="-4,0,0,0" />
                         </Canvas>
                         <TextBlock Text="{Binding PriceNote}" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource HeroMutedBrush}" />
                     </StackPanel>

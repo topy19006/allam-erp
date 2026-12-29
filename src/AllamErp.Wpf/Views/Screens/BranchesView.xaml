@@ -132,12 +132,7 @@
                             <TextBlock Text="اختار فرع عشان تربط بيه المخازن والخزائن" Style="{StaticResource CardDescription}"
                                        Margin="{StaticResource GapLabel}" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
-                                Background="{DynamicResource PrimarySoftBrush}">
-                            <TextBlock Text="{Binding Branches.Count, StringFormat=فروع: {0}}"
-                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
-                        </Border>
+                        
                     </Grid>
                                         <Grid Grid.Row="1">
 <DataGrid Grid.Row="1" ItemsSource="{Binding Branches}" SelectedItem="{Binding SelectedBranch}"

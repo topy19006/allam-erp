@@ -65,7 +65,7 @@
                                 <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" ElementStyle="{StaticResource NumericCell}" Width="100" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <ui:EmptyState VerticalAlignment="Center" Margin="14,30,14,0"
+                        <ui:EmptyState VerticalAlignment="Center" Margin="14,32,14,0"
                                        Title="مفيش تقييم لسه"
                                        Hint="اضغط «تقييم الشهر» فوق — التقييم بيتحسب من الحضور والإنتاج والجودة المسجلين."
                                        Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
@@ -80,7 +80,7 @@
                         <ItemsControl ItemsSource="{Binding Top}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Margin="0,2">
+                                    <Grid Margin="0,4">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="70" />
@@ -103,7 +103,7 @@
                         <ItemsControl ItemsSource="{Binding Bottom}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Margin="0,2">
+                                    <Grid Margin="0,4">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="70" />

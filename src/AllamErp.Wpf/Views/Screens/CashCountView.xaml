@@ -59,7 +59,7 @@
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول عمليات جرد الكاش">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1.2*" />
-                            <DataGridTextColumn Header="الخزينة" Binding="{Binding Box}" Width="1.6*" />
+                            <DataGridTextColumn Header="الخزينة" Binding="{Binding Box}" Width="1.6*"  ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="الدفتري" Binding="{Binding Book}" Width="1.1*"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />

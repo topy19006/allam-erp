@@ -117,7 +117,7 @@
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="مكافآت / جزاءات" Style="{StaticResource Caption}" />
-                    <TextBlock Style="{StaticResource Body}" FontWeight="Bold" Margin="0,7,0,0"
+                    <TextBlock Style="{StaticResource Body}" FontWeight="Bold" Margin="0,8,0,0"
                                Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
                                TextAlignment="Right" HorizontalAlignment="Stretch">
                         <Run Text="{Binding BonusesLabel, Mode=OneWay}" />

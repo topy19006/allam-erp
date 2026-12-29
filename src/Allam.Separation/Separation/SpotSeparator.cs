@@ -18,6 +18,15 @@ public static class SpotSeparator
     /// <summary>اختلاف صبغة مسموح جوه نفس الحبر (بالدرجات).</summary>
     private const double HueTolerance = 22;
 
+    /// <summary>أقصى فرق ΔE2000 بين لونين قبل ما يبقوا حبرين — غير كده يبقوا درجة واحدة.</summary>
+    private const double FamilyDeltaE = 6.0;
+
+    /// <summary>
+    /// مسافة اللون عن لون القماش اللي بيتحسب "قماش مش حبر". كانت ١٠ وده كان بيبلع الألوان
+    /// الفاتحة القريبة من الأبيض (سماوي فاتح على قميص أبيض كان بيختفي من الفصل خالص).
+    /// </summary>
+    private const double GarmentTolerance = 4.0;
+
     /// <summary>لون قريب من الحبر بالمسافة دي بيتحسب حبر سادة مش درجة.</summary>
     private const double InkSolidDistance = 16;
 
@@ -66,7 +75,12 @@ public static class SpotSeparator
             return Array.Empty<SeparationChannel>();
         }
 
-        var clusters = PickClusters(histogram, Math.Max(1, options.MaxColors));
+        // صفر = المحرك يختار (٨ زي الافتراضي)، مش حبر واحد — الصفر كان بيتحوّل لحبر واحد
+        // فالتصميم كله كان بيطلع شبلونة واحدة بلون غلط.
+        var maxColors = options.MaxColors > 0 ? options.MaxColors : 8;
+        if (options.MaxColors <= 0)
+            log.Add($"عدد الألوان: صفر = المحرك يختار — السقف {maxColors} حبر.");
+        var clusters = PickClusters(histogram, Math.Max(1, maxColors));
         // دمج على مستوى المجموعات كمان: مجموعتين متوسط لونهم قريب (ΔE أقل من الحد)
         // بيبقوا مجموعة واحدة قبل ما نختار الأحبار — ده اللي بيقلل عدد الألوان فعلاً
         // في التصميمات اللي فيها درجات كتير قريبة.
@@ -77,7 +91,7 @@ public static class SpotSeparator
 
         // طبقة الأسود: لو التصميم فيه رمادي/غامق ومفيش حبر رمادي بين الأحبار،
         // البكسلات دي بتقع على حبر ملوّن وتطبع صفر — يعني التصميم يطلع خطوط فاضية.
-        if (inks.Count > 0 && !inks.Any(i => i.Chroma < AchromaticChroma))
+        if (inks.Count > 0 && inks.Count < maxColors && !inks.Any(i => i.Chroma < AchromaticChroma))
         {
             long greyPixels = 0;
             foreach (var (key, count) in histogram)
@@ -88,10 +102,15 @@ public static class SpotSeparator
             }
 
             var greyShare = greyPixels * 100.0 / total;
-            if (greyShare >= 2)
+            if (greyShare >= 2 && inks.Count < maxColors)
             {
                 inks.Add(new Ink(Rgb.Black, "أسود", 0, 0, 0));
                 log.Add($"أسود: اتضاف حبر أسود لـ{greyShare:0.00}٪ بكسلات رمادية — من غيره كانت هتتوزّع على الألوان وتطبع صفر.");
+            }
+            else if (greyShare >= 2)
+            {
+                log.Add($"أسود: محتاج طبقة لـ{greyShare:0.00}٪ بكسلات رمادية، بس السقف {maxColors} حبر كامل — "
+                    + "الرمادي بيتطبع على أقرب حبر (زوّد عدد الألوان لو عايزه شبلونة).");
             }
         }
 
@@ -192,6 +211,16 @@ public static class SpotSeparator
 
         quality = Measure(image, options, inks, channels, masks, assigned, histogram.Count, inksBeforeMerge);
         log.Add(quality.Summary);
+
+        // سقف الألوان مش صامت: لو التصميم اتشوّه، الرقم بيتكتب للمستخدم قبل ما يطبع.
+        if (quality.ShareOverThreePercent > 5)
+        {
+            log.Add($"تحذير: {quality.ShareOverThreePercent:0.0}٪ من بكسلات التصميم طالعة بفرق ΔE أكبر من ٣ "
+                + $"(متوسط {quality.MeanDeltaE:0.00}، P95 {quality.P95DeltaE:0.00}) — "
+                + (channels.Count >= maxColors && options.MaxColors > 0
+                    ? $"سقف الألوان {maxColors} أقل من ألوان التصميم. زوّد عدد الألوان، أو اعرف إن الأفلام دي مش التصميم بالظبط."
+                    : "الألوان المختارة مش مكفية التصميم — راجع عدد الألوان قبل الطباعة."));
+        }
 
         log.Add($"{histogram.Count} لون في الملف ← {clusters.Count} مجموعة ← {channels.Count} شبلونة.");
         notes = log;
@@ -476,7 +505,7 @@ public static class SpotSeparator
     private static bool IsGarment(Rgb c, SeparationOptions options)
     {
         if (!options.GarmentKnown) return false;
-        return Rgb.Distance(c, options.GarmentColor) <= 10;
+        return Rgb.Distance(c, options.GarmentColor) <= GarmentTolerance;
     }
 
     private sealed record Ink(Rgb Color, string Name, double Hue, double Chroma, double Lightness);
@@ -561,12 +590,17 @@ public static class SpotSeparator
 
             var existing = families.FindIndex(f =>
             {
-                var (_, famHue, famChroma) = Describe(f);
+                var (famAvg, famHue, famChroma) = Describe(f);
                 if (famChroma < AchromaticChroma && chroma < AchromaticChroma) return true;
                 if (famChroma < AchromaticChroma || chroma < AchromaticChroma) return false;
                 var delta = Math.Abs(famHue - hue);
                 if (delta > 180) delta = 360 - delta;
-                return delta <= HueTolerance;
+                if (delta > HueTolerance) return false;
+                // نفس الصبغة مش كفاية: لونين سادّين مختلفين بنفس العائلة (أحمر وأحمر برتقالي)
+                // كانوا بيتدمجوا في شبلونة واحدة. بنضم بس الدرجة (تفتيح) أو لون فرقه ΔE صغير.
+                var (famL, _, _) = Rgb.ToLab(famAvg);
+                var isTint = chroma < famChroma * 0.85 && l > famL + 5;
+                return isTint || ColorDifference.DeltaE2000(famAvg, color) <= FamilyDeltaE;
             });
 
             if (existing < 0)

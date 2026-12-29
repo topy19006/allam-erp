@@ -8,7 +8,7 @@
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر -->
-        <Grid>
+        <Grid Margin="0,0,0,16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />

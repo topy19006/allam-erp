@@ -182,7 +182,10 @@ public static class SewingCosting
             : RoundingPolicy.Money(feesTotal > 0m ? feesTotal : input.SalePricePerPiece * qty);
 
         var profit = RoundingPolicy.Money(revenue - totalCost);
-        var margin = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
+        // أمر ليه تكلفة ومفيش إيراد = خسارة كاملة (‎-١٠٠٪)، مش «هامش ٠٪» — نفس قاعدة باقي الأقسام.
+        var margin = revenue > 0m
+            ? RoundingPolicy.Percent(profit / revenue * 100m)
+            : totalCost > 0m ? -100m : 0m;
         var unitCost = qty > 0 ? RoundingPolicy.Money(totalCost / qty) : 0m;
         var unitRevenue = qty > 0 ? RoundingPolicy.Money(revenue / qty) : 0m;
 

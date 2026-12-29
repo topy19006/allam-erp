@@ -14,7 +14,9 @@ public sealed class FilmRows
     private readonly int _height;
     private readonly int _offX;
     private readonly int _offY;
-    private readonly List<(int Cx, int Cy, int Half, int Stroke)> _marks = new();
+    // العلامات بترسم من مكتبة العلامات (٦ أشكال) مرة واحدة عند بناء الفيلم، والفيلم
+    // بيسأل القالب بتاع كل علامة — قبل كده الفيلم كان بيرسم شكل واحد ثابت وبيتجاهل MarkerId.
+    private readonly List<(int X, int Y, int Size, bool[] Bits)> _marks = new();
     private bool[]? _label;
     private int _labelX;
     private int _labelY;
@@ -24,6 +26,7 @@ public sealed class FilmRows
     public FilmRows(SeparationOptions options, Mask plate, SeparationChannel channel)
     {
         _options = options;
+        Mirrored = options.Film.MirrorForExposure;
         var dpi = options.Dpi;
         // ١:١ — الشبلونة اتبنت أصلاً بمقاس الطباعة، فالورقة هي اللي بتتغيّر مش التصميم.
         Layout = FilmLayout.Compute(options, plate.Width, plate.Height);
@@ -35,15 +38,19 @@ public sealed class FilmRows
 
         if (options.Registration.Enabled)
         {
-            var sizePx = (int)Math.Round(options.Registration.MarkSizeMm / 25.4 * dpi);
-            var offPx = (int)Math.Round(options.Registration.EdgeOffsetMm / 25.4 * dpi);
-            var stroke = Math.Max(1, (int)Math.Round(options.Registration.StrokeMm / 25.4 * dpi));
+            var markDpi = dpi > 0 ? dpi : 300;
+            var sizePx = Math.Max(4, (int)Math.Round(options.Registration.MarkSizeMm / 25.4 * markDpi));
+            var offPx = (int)Math.Round(options.Registration.EdgeOffsetMm / 25.4 * markDpi);
+            var stroke = Math.Max(1, (int)Math.Round(options.Registration.StrokeMm / 25.4 * markDpi));
             var half = sizePx / 2;
+            var pad = stroke + 2;
+            var box = sizePx + pad * 2;
             var xs = new[] { offPx + half, _width / 2, _width - offPx - half };
             var ys = new[] { offPx + half, _height - offPx - half };
+            var bits = MarkerBits(options.Registration.MarkerId, box, half, stroke);
             foreach (var cy in ys)
                 foreach (var cx in xs)
-                    _marks.Add((cx, cy, half, stroke));
+                    _marks.Add((cx - box / 2, cy - box / 2, box, bits));
         }
 
         if (options.Registration.ShowLayerName) BuildLabel(channel);
@@ -53,7 +60,8 @@ public sealed class FilmRows
     public Mask Plate { get; }
     public int Width => _width;
     public int Height => _height;
-    public bool Mirrored => _options.Film.MirrorForExposure;
+    /// <summary>حالة العكس بتتثبت وقت بناء الفيلم — مش بتتغيّر لو الإعدادات اتعدّلت بعده.</summary>
+    public bool Mirrored { get; }
 
     /// <summary>التسمية بتتقري في مكانها بعد القلب — مش بتتقلب مع التصميم.</summary>
     private bool IsLabel(int x, int y)
@@ -64,17 +72,28 @@ public sealed class FilmRows
         return lx >= 0 && ly >= 0 && lx < _labelWidth && ly < _labelHeight && _label[ly * _labelWidth + lx];
     }
 
+    /// <summary>قالب علامة التسجيل من المكتبة: بكسلات الحبر في مربع مقاسه box.</summary>
+    private static bool[] MarkerBits(string id, int box, int half, int stroke)
+    {
+        var buffer = new PixelBuffer(box, box, 300);
+        buffer.Fill(Rgb.White);
+        MarkerLibrary.Draw(id, buffer, box / 2, box / 2, half, stroke);
+        var bits = new bool[box * box];
+        for (var y = 0; y < box; y++)
+        for (var x = 0; x < box; x++)
+            bits[y * box + x] = buffer.GetRgb(x, y).Luminance < 0.5;
+        return bits;
+    }
+
     /// <summary>هل البكسل ده حبر في جسم الفيلم (شبلونة أو علامة)؟</summary>
     private bool IsInk(int x, int y)
     {
-        foreach (var (cx, cy, half, stroke) in _marks)
+        foreach (var (ox, oy, size, bits) in _marks)
         {
-            var dx = Math.Abs(x - cx);
-            var dy = Math.Abs(y - cy);
-            if (dy <= stroke / 2 && dx <= half) return true;
-            if (dx <= stroke / 2 && dy <= half) return true;
-            var d = Math.Sqrt(dx * dx + dy * dy);
-            if (Math.Abs(d - half) <= stroke / 2 + 0.5) return true;
+            var mx = x - ox;
+            var my = y - oy;
+            if (mx < 0 || my < 0 || mx >= size || my >= size) continue;
+            if (bits[my * size + mx]) return true;
         }
 
         var sx = x - _offX;

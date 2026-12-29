@@ -175,7 +175,7 @@
                         <TextBlock Text="{Binding CompanyName}" FontSize="{StaticResource FontSection}" FontWeight="Bold"
                                    Foreground="{DynamicResource WhiteBrush}" TextTrimming="CharacterEllipsis"
                                    TextWrapping="NoWrap" />
-                        <TextBlock Text="نظام إدارة الإنتاج" FontSize="{StaticResource FontMicro}" Margin="0,2,0,0"
+                        <TextBlock Text="نظام إدارة مصانع الملابس" FontSize="{StaticResource FontMicro}" Margin="0,2,0,0"
                                    Foreground="{DynamicResource SidebarIconBrush}" TextTrimming="CharacterEllipsis"
                                    TextWrapping="NoWrap" />
                     </StackPanel>
@@ -194,7 +194,7 @@
                     <TextBlock Margin="16,6,16,12" FontSize="{StaticResource FontNavGroup}"
                                Foreground="{DynamicResource SidebarIconBrush}" TextWrapping="Wrap"
                                Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}">
-                        <Run Text="ALLAM ERP" />
+                        <Run Text="TEXTILE ERP" />
                         <Run Text="·" />
                         <Run Text="{Binding LicenseStatus, Mode=OneWay}" />
                     </TextBlock>
@@ -529,11 +529,15 @@
                                            Foreground="{DynamicResource PrimaryBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
-                            <StackPanel Margin="8,0,0,0" VerticalAlignment="Center">
+                            <StackPanel Margin="8,0,0,0" VerticalAlignment="Center" MaxWidth="150">
                                 <TextBlock Text="{Binding UserName}" FontSize="{StaticResource FontBase}" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource InkBrush}" />
+                                           Foreground="{DynamicResource InkBrush}"
+                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding UserName}" />
                                 <TextBlock Text="{Binding RoleName}" Style="{StaticResource Caption}"
-                                           FontSize="{StaticResource FontXs}" />
+                                           FontSize="{StaticResource FontXs}"
+                                           TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding RoleName}" />
                             </StackPanel>
                             <Button Content="&#xE7E8;" Style="{StaticResource IconButton}" Width="{StaticResource IconBoxSize}"
                                     Height="{StaticResource IconBoxSize}" Margin="8,0,0,0"

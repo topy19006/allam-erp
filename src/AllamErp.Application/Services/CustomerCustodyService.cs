@@ -125,8 +125,10 @@ public sealed class CustomerCustodyService
             return Result.Failure<CustomerCustody>(new Error("custody.permission", "لا تملك صلاحية تسجيل أمانة"));
         if (string.IsNullOrWhiteSpace(request.FabricDesc))
             return Result.Failure<CustomerCustody>(new Error("custody.fabric", "وصف القماش مطلوب"));
-        if (request.Metres <= 0m)
-            return Result.Failure<CustomerCustody>(new Error("custody.metres", "عدد الأمتار لازم يكون أكبر من صفر"));
+        // الأمتار بتتخزن بـ٣ خانات عشرية؛ أقل من كده كان بيتحول لسجل أمانة بصفر متر وسند بقيمة صفر.
+        if (RoundingPolicy.Quantity(request.Metres) <= 0m)
+            return Result.Failure<CustomerCustody>(new Error("custody.metres",
+                $"عدد الأمتار {request.Metres} أصغر من دقة القياس (٣ خانات عشرية) — لازم أكبر من صفر"));
         if (request.RollCount < 0)
             return Result.Failure<CustomerCustody>(new Error("custody.rolls", "عدد الرولات لا يكون سالب"));
         if (request.RollWidthCm < 0m)
@@ -202,15 +204,16 @@ public sealed class CustomerCustodyService
     {
         if (!_currentUser.HasPermission(Modules.Stock, PermissionAction.Create))
             return Result.Failure<CustomerCustodyVoucher>(new Error("custody.permission", "لا تملك صلاحية صرف أمانة"));
-        if (request.Metres <= 0m)
-            return Result.Failure<CustomerCustodyVoucher>(new Error("custody.metres", "عدد الأمتار لازم يكون أكبر من صفر"));
+        if (RoundingPolicy.Quantity(request.Metres) <= 0m)
+            return Result.Failure<CustomerCustodyVoucher>(new Error("custody.metres",
+                $"عدد الأمتار {request.Metres} أصغر من دقة القياس (٣ خانات عشرية) — لازم أكبر من صفر"));
 
         var custody = await _db.CustomerCustodies
             .FirstOrDefaultAsync(c => c.Id == request.CustodyId && !c.IsDeleted, cancellationToken);
         if (custody is null)
             return Result.Failure<CustomerCustodyVoucher>(new Error("custody.missing", "سجل الأمانة غير موجود"));
 
-        if (request.Metres > custody.Balance)
+        if (RoundingPolicy.Quantity(request.Metres) > custody.Balance)
         {
             var shortfall = RoundingPolicy.Quantity(request.Metres - custody.Balance);
             return Result.Failure<CustomerCustodyVoucher>(new Error("custody.balance",
@@ -218,6 +221,7 @@ public sealed class CustomerCustodyService
                 $"(ناقص {shortfall:0.###} م)"));
         }
 
+        var issueMetres = RoundingPolicy.Quantity(request.Metres);
         var orderId = request.ProductionOrderId ?? custody.ProductionOrderId;
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
         var number = await _numbers.NextAsync(CustodyDocuments.Issue, request.Date.Year, cancellationToken);
@@ -229,7 +233,7 @@ public sealed class CustomerCustodyService
             CustodyId = custody.Id,
             Kind = CustodyVoucherKind.Issue,
             VoucherDate = request.Date,
-            Metres = RoundingPolicy.Quantity(request.Metres),
+            Metres = issueMetres,
             RollCount = 0,
             RollWidthCm = custody.RollWidthCm,
             FabricDesc = custody.FabricDesc,
@@ -259,8 +263,9 @@ public sealed class CustomerCustodyService
     {
         if (!_currentUser.HasPermission(Modules.Stock, PermissionAction.Create))
             return Result.Failure<CustomerCustodyVoucher>(new Error("custody.permission", "لا تملك صلاحية تسليم أمانة"));
-        if (metres <= 0m)
-            return Result.Failure<CustomerCustodyVoucher>(new Error("custody.metres", "عدد الأمتار لازم يكون أكبر من صفر"));
+        if (RoundingPolicy.Quantity(metres) <= 0m)
+            return Result.Failure<CustomerCustodyVoucher>(new Error("custody.metres",
+                $"عدد الأمتار {metres} أصغر من دقة القياس (٣ خانات عشرية) — لازم أكبر من صفر"));
 
         var custody = await _db.CustomerCustodies
             .FirstOrDefaultAsync(c => c.Id == custodyId && !c.IsDeleted, cancellationToken);
@@ -272,6 +277,7 @@ public sealed class CustomerCustodyService
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
         var number = await _numbers.NextAsync(CustodyDocuments.Delivery, date.Year, cancellationToken);
+        var deliveryMetres = RoundingPolicy.Quantity(metres);
 
         var voucher = new CustomerCustodyVoucher
         {
@@ -280,7 +286,7 @@ public sealed class CustomerCustodyService
             CustodyId = custody.Id,
             Kind = CustodyVoucherKind.Delivery,
             VoucherDate = date,
-            Metres = RoundingPolicy.Quantity(metres),
+            Metres = deliveryMetres,
             RollWidthCm = custody.RollWidthCm,
             FabricDesc = custody.FabricDesc,
             Notes = notes,
@@ -354,17 +360,23 @@ public sealed class CustomerCustodyService
         var customers = await _db.Customers.AsNoTracking().Where(c => customerIds.Contains(c.Id))
             .Select(c => new { c.Id, c.Name }).ToListAsync(cancellationToken);
 
+        // رصيد الأمر بيتجمع مرة واحدة لكل أمر. قبل كده كان بيتجمع جوه اللوب لكل سجل (تكرار تربيعي)،
+        // والسجل اللي على نفس الأمر كان بيطلع سطر تحذير مكرر بنفس الأرقام.
+        var balanceByOrder = records
+            .GroupBy(r => r.ProductionOrderId!.Value)
+            .ToDictionary(g => g.Key, g => g.Sum(r => r.Balance));
+
         var rows = new List<CustodyShortage>();
+        var seenOrders = new HashSet<int>();
         foreach (var record in records)
         {
             var orderId = record.ProductionOrderId!.Value;
+            if (!seenOrders.Add(orderId)) continue;
             var order = orders.FirstOrDefault(o => o.OrderId == orderId);
             if (order is null) continue;
             if (!required.TryGetValue(orderId, out var need) || need <= 0m) continue;
 
-            var balance = records.Where(r => r.CustomerId == record.CustomerId &&
-                                             r.ProductionOrderId == record.ProductionOrderId)
-                .Sum(r => r.Balance);
+            var balance = balanceByOrder.TryGetValue(orderId, out var orderBalance) ? orderBalance : 0m;
             if (balance >= need) continue;
 
             rows.Add(new CustodyShortage(record.CustomerId,
@@ -493,12 +505,18 @@ public sealed class CustomerCustodyService
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
+        // سطر في ورقة الجرد سجله مش موجود ممنوع يتخطى بصمت — الاعتماد بيوقف ويعرض السطور.
         var pending = new List<(CustomerCustodyCountLine Line, CustomerCustodyVoucher Voucher)>();
+        var missingLines = new List<int>();
         foreach (var line in session.Lines.Where(l => l.VarianceMetres != 0m))
         {
             var custody = await _db.CustomerCustodies
                 .FirstOrDefaultAsync(c => c.Id == line.CustodyId, cancellationToken);
-            if (custody is null) continue;
+            if (custody is null)
+            {
+                missingLines.Add(line.CustodyId);
+                continue;
+            }
 
             var kind = line.VarianceMetres > 0m ? CustodyVoucherKind.Surplus : CustodyVoucherKind.Deficit;
             var docType = line.VarianceMetres > 0m ? CustodyDocuments.Surplus : CustodyDocuments.Deficit;
@@ -523,6 +541,14 @@ public sealed class CustomerCustodyService
             _db.CustomerCustodyVouchers.Add(voucher);
             ApplyMovement(custody, voucher);
             pending.Add((line, voucher));
+        }
+
+        if (missingLines.Count > 0)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<CustomerCustodyCount>(new Error("custody.count.missingRecords",
+                $"الجرد فيه {missingLines.Count} سجل أمانة مش موجود (أرقام: {string.Join("، ", missingLines)}) — " +
+                "الاعتماد اتوقف، شيل السطور دي أو رجّع السجلات"));
         }
 
         // السندات بتتسجل مرة واحدة عشان تاخد أرقامها، وبعديها السطور بتتربط بيها في نفس الحفظ

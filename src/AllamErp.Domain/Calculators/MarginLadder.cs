@@ -102,8 +102,11 @@ public static class MarginLadderCalculator
             foreach (var extra in extraMarginsPct)
                 margins.Add(extra);
 
+        // الصفوف فوق أقصى نسبة آمنة مالهاش سعر حقيقي (السعر بيقرب من المالانهاية)،
+        // وكانت بتطلع مكررة بنسبة ٩٩٪ وسعرها محسوب على ٩٩٪ — فبنشيلها ونسيب صف ١٠٠٪ النظري بس.
         var rows = margins
             .Where(m => m > 0m)
+            .Where(m => m >= 100m || m <= safeMax)
             .Distinct()
             .OrderBy(m => m)
             .Select(m => Row(cost, qty, m, safeMax))

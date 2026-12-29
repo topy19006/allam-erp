@@ -185,7 +185,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="الخزينة" Binding="{Binding Box}" Width="130" />
+                            <DataGridTextColumn Header="الخزينة" Binding="{Binding Box}" Width="130"  ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="القيمة" Binding="{Binding Amount}" Width="120"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />

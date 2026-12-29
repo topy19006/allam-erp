@@ -85,10 +85,6 @@
                                 <TextBlock Text="المتر المتاح وسعر المتر لكل رول"
                                            Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                             </StackPanel>
-                            <Border Grid.Column="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Rolls.Count, StringFormat=رولات: {0}}"
-                                           Style="{StaticResource PillText}" />
-                            </Border>
                         </Grid>
                         <Grid Grid.Row="1" Margin="8,0,8,0">
                             <DataGrid ItemsSource="{Binding Rolls}" SelectedItem="{Binding SelectedRoll}" MaxHeight="360"
@@ -134,7 +130,7 @@
                     <StackPanel>
                         <TextBlock Text="بيانات الرول" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="اكتب بيانات الرول الجديد أو عدّل المختار"
-                                   Style="{StaticResource CardDescription}" Margin="0,4,0,14" />
+                                   Style="{StaticResource CardDescription}" Margin="0,4,0,16" />
 
                         <TextBlock Text="رقم الرول" Style="{StaticResource FieldCap}" />
                         <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,12"
@@ -146,7 +142,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                 <TextBlock Text="العرض (سم)" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
                                          AutomationProperties.Name="العرض بالسنتيمتر"
@@ -165,7 +161,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                 <TextBlock Text="الجرام (جم/م²)" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
                                          AutomationProperties.Name="الجرام لكل متر مربع"
@@ -181,7 +177,7 @@
 
                         <TextBlock Text="الحالة" Style="{StaticResource FieldCap}" />
                         <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Statuses}"
-                                  DisplayMemberPath="Label" SelectedValuePath="Key" Margin="0,0,0,14"
+                                  DisplayMemberPath="Label" SelectedValuePath="Key" Margin="0,0,0,16"
                                   SelectedValue="{Binding SelectedStatus}" AutomationProperties.Name="حالة الرول" />
 
                         <Button Content="حفظ الرول" Style="{StaticResource PrimaryButton}"
@@ -235,10 +231,6 @@
                                 <TextBlock Text="داخل وخارج ورصيد كل أمانة"
                                            Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                             </StackPanel>
-                            <Border Grid.Column="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Custody.Count, StringFormat=أمانات: {0}}"
-                                           Style="{StaticResource PillText}" />
-                            </Border>
                         </Grid>
                         <Grid Grid.Row="1" Margin="8,0,8,0">
                             <DataGrid ItemsSource="{Binding Custody}" MaxHeight="300" VerticalScrollBarVisibility="Auto"
@@ -283,7 +275,7 @@
                     <StackPanel>
                         <TextBlock Text="أمانة جديدة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="قماش العميل اللي بيتطبع ويتجرد لوحده"
-                                   Style="{StaticResource CardDescription}" Margin="0,4,0,14" />
+                                   Style="{StaticResource CardDescription}" Margin="0,4,0,16" />
 
                         <TextBlock Text="العميل" Style="{StaticResource FieldCap}" />
                         <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Customers}"
@@ -300,7 +292,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                 <TextBlock Text="عرض الرول (سم)" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
                                          AutomationProperties.Name="عرض رول الأمانة"
@@ -314,7 +306,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <Button Content="تسجيل الأمانة" Style="{StaticResource PrimaryButton}" Margin="0,14,0,0"
+                        <Button Content="تسجيل الأمانة" Style="{StaticResource PrimaryButton}" Margin="0,16,0,0"
                                 Command="{Binding AddCustodyCommand}" AutomationProperties.Name="تسجيل أمانة قماش" />
                     </StackPanel>
                 </Border>

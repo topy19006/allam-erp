@@ -37,6 +37,12 @@ public static class ProcessSeparator
     /// <summary>تقرير الشظايا آخر تشغيل.</summary>
     public static FragmentCleaner.FragmentReport? LastFragments { get; private set; }
 
+    /// <summary>تقرير سد الفتحات الصغيرة آخر تشغيل (لو المفتاح مفتوح).</summary>
+    public static Masks.HoleFillTotals? LastHoles { get; private set; }
+
+    /// <summary>تقييم جودة القنوات آخر تشغيل (لو ComputeChannelQuality مفتوح).</summary>
+    public static Quality.ChannelQualityReport? LastChannelQuality { get; private set; }
+
     public static IReadOnlyList<SeparationChannel> Separate(PixelBuffer image, SeparationOptions options,
         out IReadOnlyList<string> notes, out SeparationQuality? quality)
     {
@@ -44,6 +50,8 @@ public static class ProcessSeparator
         LastTrap = null;
         LastUnderbase = null;
         LastFragments = null;
+        LastHoles = null;
+        LastChannelQuality = null;
         var paper = PaperDetector.Detect(image);
         // الأرضية بتتشال بس لو لونها قريب من لون القماش المطلوب. تصميم ملاصق للحواف
         // (بوستر خلفيته غامقة) حدوده هي لون التصميم نفسه — شيلها معناه شيل نصف التصميم.
@@ -79,6 +87,11 @@ public static class ProcessSeparator
             }
             kept.Add(channel);
         }
+
+        // نسخة «قبل» للمعاينة: بتاخد الشكل قبل الترابينج والتنضيف وسد الفتحات والتخين.
+        if (options.KeepBeforePreview)
+            foreach (var channel in kept)
+                channel.BeforeCoverage = channel.Coverage.Clone();
 
         // الترابينج على الحواف المشتركة — بيتطبق على الأحبار المختارة قبل أي طبقة تانية.
         TrapReport? trapReport = null;
@@ -172,6 +185,56 @@ public static class ProcessSeparator
             log.Add(fragments.Summary);
         }
 
+        // سد الفتحات الصغيرة (اختياري، مقفول افتراضيًا): فراغ محبوس جوه الحبر بيطبع
+        // نقطة بيضا على الشبلونة. بيتسد بس اللي أصغر من الحد، وكل رقم مكتوب في اللوج.
+        if (options.Cleanup.FillSmallHolesMm > 0 && kept.Count > 0)
+        {
+            var holeDpi = image.Dpi > 0 ? image.Dpi : 300;
+            var threshold = options.Cleanup.FillSmallHolesMm;
+            var found = 0;
+            var filledHoles = 0;
+            long filledPixels = 0;
+            var largestFilled = 0.0;
+            var largestHole = 0.0;
+            foreach (var channel in kept)
+            {
+                var sealedMask = Masks.HoleFiller.Fill(channel.Coverage, threshold, holeDpi, out var report);
+                Array.Copy(sealedMask.Data, channel.Coverage.Data, channel.Coverage.Data.Length);
+                found += report.HolesFound;
+                filledHoles += report.HolesFilled;
+                filledPixels += report.PixelsFilled;
+                largestFilled = Math.Max(largestFilled, report.LargestFilledMm);
+                largestHole = Math.Max(largestHole, report.LargestHoleMm);
+            }
+
+            var totals = new Masks.HoleFillTotals(threshold, kept.Count, found, filledHoles, filledPixels,
+                largestFilled, largestHole, threshold > Masks.HoleFiller.LettersRiskMm);
+            LastHoles = totals;
+            log.Add(totals.Summary);
+            if (totals.LettersAtRisk)
+                log.Add($"تحذير: حد سد الفتحات {threshold:0.00} مم كبير — ممكن يقفل بطن الحروف زي O و ب. "
+                    + "لو الحروف باينة مقفولة، قلّل الحد أو اقفل المفتاح.");
+        }
+
+        // حد أدنى لعرض الخط (اختياري، مقفول افتراضيًا): خط أرفع من الشوك بيختفي على
+        // الشبلونة، والتخين بيضمن إنه يفتح. الأجزاء التخينة ما بتتغيّرش.
+        if (options.Cleanup.Enabled && options.Cleanup.MinStrokeMm > 0 && kept.Count > 0)
+        {
+            var strokeDpi = image.Dpi > 0 ? image.Dpi : 300;
+            long inkBefore = 0;
+            long inkAfter = 0;
+            foreach (var channel in kept)
+            {
+                inkBefore += channel.InkedPixels;
+                var thickened = Masks.Reconstruction.EnforceMinimumStroke(channel.Coverage,
+                    options.Cleanup.MinStrokeMm, strokeDpi);
+                Array.Copy(thickened.Data, channel.Coverage.Data, channel.Coverage.Data.Length);
+                inkAfter += channel.InkedPixels;
+            }
+            log.Add($"حد أدنى لعرض الخط {options.Cleanup.MinStrokeMm:0.00} مم: حبر {inkBefore:N0} ← {inkAfter:N0} بكسل "
+                + $"(+{(inkAfter - inkBefore) * 100.0 / Math.Max(1, inkBefore):0.0}٪).");
+        }
+
         // زوايا الهافتون: كل حبر بياخد زاوية من المجموعة (٢٢٫٥/٦٧٫٥ أو ٤٥/٧٥) عشان النقط ماتعملش مواريه.
         var angleIndex = 0;
         foreach (var channel in kept)
@@ -186,6 +249,13 @@ public static class ProcessSeparator
             var autoUnderbase = UnderbaseBuilder.Build(image, options, kept, out var underbaseReport);
             LastUnderbase = underbaseReport;
             var autoDpi = image.Dpi > 0 ? image.Dpi : 300;
+            if (autoUnderbase is not null && autoUnderbase.CountAtOrAbove(1) == 0)
+            {
+                // الشوك شال السيلويت كله (خطوط أرفع من ٢ مم): فيلم أرضية فاضي مش مخرج.
+                log.Add("أرضية بيضا: الشوك شال السيلويت كله (خطوط أرفع من الشوك) — مفيش فيلم أرضية.");
+                autoUnderbase = null;
+            }
+
             if (autoUnderbase is not null)
             {
                 kept.Insert(0, new SeparationChannel
@@ -226,7 +296,12 @@ public static class ProcessSeparator
             var dpi = image.Dpi > 0 ? image.Dpi : 300;
             var chokePx = Math.Max(1, (int)Math.Round(options.Underbase.ChokeMm / 25.4 * dpi));
             var choked = Erode(union, chokePx);
-
+            if (choked.CountAtOrAbove(1) == 0)
+            {
+                log.Add($"أرضية سادة: الشوك {options.Underbase.ChokeMm:0.00} مم شال السيلويت كله — مفيش فيلم أرضية.");
+            }
+            else
+            {
             kept.Add(new SeparationChannel
             {
                 Name = "أرضية سادة",
@@ -238,9 +313,43 @@ public static class ProcessSeparator
                 IsFlat = true,
             });
             log.Add($"أرضية سادة: {Share(choked):0.00}٪ بعد شوك {options.Underbase.ChokeMm:0.00} مم ({chokePx} بكسل على {dpi:0} DPI).");
+            }
+        }
+
+        // فيلم بقناع فاضي مش مخرج: بيتشال وبيتكتب في اللوج، مش بيتبعت للريك صفحة بيضا.
+        var emptied = kept.Where(c => c.InkedPixels == 0).ToList();
+        foreach (var channel in emptied)
+            log.Add($"{channel.Name}: القناع فاضي — مفيش فيلم.");
+        if (emptied.Count > 0) kept = kept.Except(emptied).ToList();
+
+        // ترتيب الطباعة: الأرضية الأول، بعدها الألوان من الأفتح للأغمق، والأسود آخر حبر.
+        // طبقات PSD: المصمم سمّى الأحبار ورتّبها بنفسه — مفيش إعادة ترتيب.
+        if (options.Process is SeparationProcess.SpotColor or SeparationProcess.VectorFlatArt
+            && kept.Count > 1 && options.Layers is not { Count: > 0 })
+        {
+            var underbases = kept.Where(c => c.Kind == ChannelKind.Underbase).ToList();
+            var inks = kept.Where(c => c.Kind != ChannelKind.Underbase)
+                .OrderByDescending(c => c.InkColor.Luminance)
+                .ThenBy(c => c.Name, StringComparer.Ordinal)
+                .ToList();
+            var blacks = inks.Where(c => c.InkColor.Luminance < 0.12).ToList();
+            inks = inks.Where(c => c.InkColor.Luminance >= 0.12).Concat(blacks).ToList();
+            kept = underbases.Concat(inks).ToList();
+            for (var i = 0; i < kept.Count; i++) kept[i].PressOrder = i;
+            log.Add("ترتيب الطباعة: " + string.Join(" ← ", kept.Select(c => $"{c.PressOrder + 1}. {c.Name}")));
         }
 
         log.Add($"الأفلام النهائية: {kept.Count} من {result.Count}.");
+
+        // تقييم القناة الواحدة: المرجع هو التصميم نفسه (أقرب حبر لكل بكسل).
+        if (options.ComputeChannelQuality && kept.Count > 0)
+        {
+            var report = Quality.ChannelQualityReport.Compute(kept, image, options);
+            LastChannelQuality = report;
+            log.Add(report.Summary);
+            foreach (var finding in report.Findings) log.Add(finding);
+        }
+
         notes = log;
         return kept;
     }
@@ -337,39 +446,11 @@ public static class ProcessSeparator
     private static bool IsGarment(Rgb c, SeparationOptions options)
         => options.GarmentKnown && Rgb.Distance(c, options.GarmentColor) <= GarmentDistance;
 
-    /// <summary>تقليص القناع للداخل بعدد بكسلات (الشوك) — مرتين: أفقي ورأسي.</summary>
-    internal static Mask Erode(Mask source, int radius)
-    {
-        var width = source.Width;
-        var height = source.Height;
-        var horizontal = new Mask(width, height);
-        for (var y = 0; y < height; y++)
-            for (var x = 0; x < width; x++)
-            {
-                var keep = true;
-                for (var d = -radius; d <= radius && keep; d++)
-                {
-                    var xx = x + d;
-                    if (xx < 0 || xx >= width || source[xx, y] == 0) keep = false;
-                }
-                horizontal[x, y] = keep ? (byte)255 : (byte)0;
-            }
-
-        var result = new Mask(width, height);
-        for (var y = 0; y < height; y++)
-            for (var x = 0; x < width; x++)
-            {
-                var keep = true;
-                for (var d = -radius; d <= radius && keep; d++)
-                {
-                    var yy = y + d;
-                    if (yy < 0 || yy >= height || horizontal[x, yy] == 0) keep = false;
-                }
-                result[x, y] = keep ? (byte)255 : (byte)0;
-            }
-
-        return result;
-    }
+    /// <summary>
+    /// تقليص القناع للداخل بعدد بكسلات (الشوك) — بعنصر بنية دايرة من Morphology،
+    /// فالحافة المستقيمة بتتشوك بنفس المقدار والقطر ما بيتشوكش ١٫٤١ ضعف.
+    /// </summary>
+    internal static Mask Erode(Mask source, int radius) => Morphology.Erode(source, radius);
 
     private static double Share(Mask mask)
         => mask.Width * mask.Height == 0 ? 0 : mask.CountAtOrAbove(1) * 100.0 / (mask.Width * mask.Height);
@@ -502,7 +583,7 @@ public static class ProcessSeparator
                 if (image.GetAlpha(x, y) < 8) continue;
                 var c = image.GetRgb(x, y);
                 if (IsGarment(c, options)) continue;
-                mask[x, y] = (byte)Math.Clamp(Math.Round((1 - c.Luminance) * 255), 0, 255);
+                mask[x, y] = (byte)Math.Clamp(Math.Round((1 - c.Gray) * 255), 0, 255);
             }
 
         ClipBelowMinDot(mask, (byte)Math.Max(1, Math.Round(options.Halftone.MinDotPercent * 255 / 100.0)));
@@ -517,9 +598,30 @@ public static class ProcessSeparator
         // البرنامج بيطلّع الموجب والسالب مع بعض — الفني مش بيختار.
         var negative = new Mask(w, h);
         for (var i = 0; i < mask.Data.Length; i++) negative.Data[i] = (byte)(255 - mask.Data[i]);
+        var negativeShare = Share(negative);
 
-        log.Add($"مونوتون: موجب {share:0.00}٪ وسالب {Share(negative):0.00}٪ — هافتون بزاوية {options.Halftone.SpotAngle:0}°.");
+        log.Add($"مونوتون: موجب {share:0.00}٪ وسالب {negativeShare:0.00}٪ — هافتون بزاوية {options.Halftone.SpotAngle:0}°.");
         notes = log;
+        if (negativeShare <= 0)
+        {
+            // تصميم غامق بالكامل: السالب فاضي — فيلم فاضي مش مخرج.
+            log.Add("مونوتون: السالب فاضي (التصميم غامق بالكامل) — الفيلم اتشال.");
+            notes = log;
+            return new[]
+            {
+                new SeparationChannel
+                {
+                    Name = "أسود موجب",
+                    InkColor = Rgb.Black,
+                    Coverage = mask,
+                    Kind = ChannelKind.Black,
+                    PressOrder = 1,
+                    AngleDegrees = options.Halftone.SpotAngle,
+                    IsFlat = false,
+                },
+            };
+        }
+
         return new[]
         {
             new SeparationChannel

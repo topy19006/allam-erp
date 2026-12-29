@@ -61,7 +61,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="شجرة المخازن" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="المخزن المركزي وفروعه، وكل مخزن بأصنافه وكميته وقيمته"
+                            <TextBlock Text="المخزن المركزي وفروعه، وكل مخزن بأصنافه وكميته وقيمته" TextWrapping="Wrap"
                                        Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
                         <Border Grid.Column="1" Style="{StaticResource PillBase}"
@@ -245,15 +245,7 @@
                                        Hint="ابدأ بإضافة مخزن مركزي من الفورم، وبعدها مخازن الأقسام."
                                        Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
-                    <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
-                            CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="عدد المخازن" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Rows.Count}" Style="{StaticResource Meta}"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="8,0,0,0"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Border>
+                    <!-- فوتر جدول المخازن اتشال: كان بيكرر عدد المخازن اللي في شارة رأس الكارت -->
                 </Grid>
             </Border>
         </StackPanel>
@@ -399,11 +391,8 @@
                     <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
                             CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="عدد سطور الأمانة" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding CustodyRows.Count}" Style="{StaticResource Meta}" Margin="8,0,0,0"
-                                       VerticalAlignment="Center" />
                             <TextBlock Text="{Binding CustodyTotalLine}" Style="{StaticResource CardDescription}"
-                                       Margin="20,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                                       VerticalAlignment="Center" TextWrapping="Wrap"
                                        AutomationProperties.Name="إجمالي أمانة العملاء" />
                         </StackPanel>
                     </Border>
@@ -492,7 +481,7 @@
                                  FlowDirection="LeftToRight" TextAlignment="Right"
                                  AutomationProperties.Name="أمتار القماش المصروف"
                                  Text="{Binding IssueMetres, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
-                        <TextBlock Text="الصرف بيتقفل لو الرصيد مش كافي، والرسالة بتقول ناقص كام."
+                        <TextBlock Text="الصرف بيتقفل لو الرصيد مش كافي، والرسالة بتقول ناقص كام." TextWrapping="Wrap"
                                    Style="{StaticResource Hint}" Margin="0,8,0,0" />
                     </StackPanel>
                 </Border>
@@ -617,12 +606,8 @@
                     <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
                             CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="عدد التحويلات" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding RecentTransfers.Count}" Style="{StaticResource Meta}"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="8,0,0,0"
-                                       VerticalAlignment="Center" />
                             <TextBlock Text="{Binding TransferSummary}" Style="{StaticResource CardDescription}"
-                                       Margin="20,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                       VerticalAlignment="Center" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
                 </Grid>

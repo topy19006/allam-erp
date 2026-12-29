@@ -127,4 +127,99 @@ public class InvoiceCalculatorTests
         at14.VatAmount.Should().Be(14m);
         at5.VatAmount.Should().Be(5m);
     }
+
+    [Fact]
+    public void Addition_vat_rate_must_be_between_zero_and_hundred()
+    {
+        var act = () => InvoiceCalculator.Calculate(
+            new[] { new InvoiceLineInput(1, 1m, 100m, 0m, 14m) },
+            DiscountKind.None, 0m, 100m, -14m, 14m);
+
+        // قبل كده نسبة إضافة سالبة كانت بتلغي ضريبة البنود وطبع فاتورة ضريبتها صفر.
+        act.Should().Throw<DomainException>().WithMessage("*الإضافة*");
+    }
+
+    [Fact]
+    public void Default_vat_rate_must_be_between_zero_and_hundred()
+    {
+        var lines = new[] { new InvoiceLineInput(1, 1m, 100m, 0m, null) };
+
+        var negative = () => InvoiceCalculator.Calculate(lines, DiscountKind.None, 0m, 0m, 14m, -14m);
+        var tooHigh = () => InvoiceCalculator.Calculate(lines, DiscountKind.None, 0m, 0m, 14m, 200m);
+
+        negative.Should().Throw<DomainException>();
+        tooHigh.Should().Throw<DomainException>();
+    }
+
+    [Fact]
+    public void Discount_percent_cannot_exceed_a_hundred()
+    {
+        var act = () => InvoiceCalculator.Calculate(
+            new[] { new InvoiceLineInput(1, 1m, 100m, 0m, 14m) },
+            DiscountKind.Percent, 150m, 0m, 14m, 14m);
+
+        act.Should().Throw<DomainException>().WithMessage("*الخصم*");
+    }
+
+    [Fact]
+    public void Qty_below_the_finest_unit_is_rejected_instead_of_printing_zero()
+    {
+        // ٠٫٠٠٠٤ كانت بتتطبع «٠٫٠٠٠» وجنبها مبلغ ٠٫٤٠ على الورق.
+        var act = () => InvoiceCalculator.Calculate(
+            new[] { new InvoiceLineInput(1, 0.0004m, 1000m, 0m, 14m) },
+            DiscountKind.None, 0m, 0m, 14m, 14m);
+
+        act.Should().Throw<DomainException>().WithMessage("*أصغر من أدق وحدة*");
+    }
+
+    [Fact]
+    public void Unit_price_rounds_to_four_decimals_so_the_paper_reconciles()
+    {
+        var result = InvoiceCalculator.Calculate(
+            new[] { new InvoiceLineInput(1, 1000m, 0.00004m, 0m, 14m) },
+            DiscountKind.None, 0m, 0m, 14m, 14m);
+
+        result.Lines[0].UnitPrice.Should().Be(0m);
+        result.Lines[0].Gross.Should().Be(0m);
+        result.Total.Should().Be(0m);
+    }
+
+    [Fact]
+    public void Vat_rate_is_rounded_to_two_decimals()
+    {
+        var result = InvoiceCalculator.Calculate(
+            new[] { new InvoiceLineInput(1, 1m, 100m, 0m, 14.123456m) },
+            DiscountKind.None, 0m, 0m, 14m, 14m);
+
+        result.Lines[0].VatRatePct.Should().Be(14.12m);
+        result.VatAmount.Should().Be(14.12m);
+    }
+
+    [Fact]
+    public void Discount_shares_on_a_thousand_lines_stay_exact_and_never_negative()
+    {
+        var lines = Enumerable.Range(0, 1000)
+            .Select(i => new InvoiceLineInput(i + 1, 1m, 0.01m + i % 3 * 0.01m, 0m, 14m))
+            .ToArray();
+
+        var result = InvoiceCalculator.Calculate(lines, DiscountKind.Percent, 50m, 0m, 14m, 14m);
+
+        // قبل كده السطر الأخير كان بياخد فرق التقريب كله: خصم سالب −٣٫٣٣ وسطر صافيه أكبر من قيمته.
+        result.Lines.Sum(l => l.InvoiceDiscountShare).Should().Be(result.InvoiceDiscountAmount);
+        result.Lines.Should().OnlyContain(l => l.InvoiceDiscountShare >= 0m);
+        result.Lines.Should().OnlyContain(l => l.Net <= l.NetBeforeInvoiceDiscount);
+        result.Lines.Sum(l => l.Total).Should().Be(result.Subtotal + result.Lines.Sum(l => l.Vat));
+        result.Subtotal.Should().Be(result.LineNetTotal - result.InvoiceDiscountAmount);
+    }
+
+    [Fact]
+    public void A_percent_discount_that_would_overflow_is_rejected_not_crashed()
+    {
+        var act = () => InvoiceCalculator.Calculate(
+            new[] { new InvoiceLineInput(1, 1_000_000m, 1_000_000m, 0m, 14m) },
+            DiscountKind.Percent, 7.9e28m, 0m, 14m, 14m);
+
+        // قبل كده الطريق ده كان بيرمي OverflowException بدل رسالة.
+        act.Should().Throw<DomainException>();
+    }
 }
