@@ -62,7 +62,8 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
     [ObservableProperty] private string messageTone = "neutral";
     [ObservableProperty] private string discountLimitLabel = "—";
     [ObservableProperty] private string creditLabel = "—";
-    [ObservableProperty] private string lastInvoice = "—";
+    // فاضي مش «—»: الشيب جنب عنوان الصفحة بيختفي وهو فاضي (كان بيرسم شرطة صغيرة)
+    [ObservableProperty] private string lastInvoice = string.Empty;
     [ObservableProperty] private string terms = string.Empty;
 
     // شريط الإجمالي الثابت تحت المحرر — بيتحدّث مع كل سطر

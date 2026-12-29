@@ -96,7 +96,7 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
                         <Grid Grid.Row="0" Margin="20,16,20,12">
                             <StackPanel>
@@ -121,7 +121,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-<ui:EmptyState Grid.Row="2" MinHeight="180" Margin="8,8,8,8"
+<ui:EmptyState Grid.Row="2" MinHeight="180" Margin="8,8,8,8" VerticalAlignment="Stretch"
                Title="اختار مجموعة من اليمين"
                Hint="اختار مجموعة مكررة تشوف أطرافها هنا وتختار الأساسي قبل الدمج."
                Visibility="{Binding Parties.Count, Converter={StaticResource EmptyCollection}}" />
