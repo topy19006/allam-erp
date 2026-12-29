@@ -177,21 +177,24 @@ public partial class DatabasePasswordWindow : Window
 
     private void ShowCodeStep()
     {
-        _mode = Mode.ShowCode;
-        TitleText.Text = "خطوة أخيرة — احفظ كود الاسترجاع";
-        HintText.Text = "الكود ده بيتعرض مرة واحدة بس. انسخه أو احفظه في ملف، وبعدها أكّد إنك حفظته.";
-        PasswordPanel.Visibility = Visibility.Collapsed;
-        ConfirmPanel.Visibility = Visibility.Collapsed;
-        SkipButton.Visibility = Visibility.Collapsed;
-        RecoveryButton.Visibility = Visibility.Collapsed;
-        RecoveryCodePanel.Visibility = Visibility.Visible;
-        RecoveryCodeText.Text = _pendingCode;
-        ConfirmSavedCheck.IsChecked = false;
-        PrimaryButton.Content = _isExistingDatabase ? "شفّر القاعدة" : "إنشاء القاعدة";
-        PrimaryButton.IsEnabled = false;
-        FooterHint.Visibility = Visibility.Visible;
-        SaveFeedback.Text = SaveHint;
-        ClearMessage();
+        if (_pendingPassphrase is null || _pendingCode is null) return;
+
+        // شاشة مستقلة مش خطوة جوه النافذة دي: الكود أول حاجة العميل يشوفها، وبيتعرض مرة واحدة.
+        var window = new RecoveryCodeWindow(_pendingCode) { Owner = this };
+        if (window.ShowDialog() != true)
+        {
+            // قفل الشاشة من غير تأكيد: نرجع لخطوة كلمة السر بدل ما نكمل من غير ما يحفظ الكود.
+            _mode = Mode.Create;
+            PasswordPanel.Visibility = Visibility.Visible;
+            ConfirmPanel.Visibility = Visibility.Visible;
+            PrimaryButton.Content = _isExistingDatabase ? "شفّر القاعدة" : "إنشاء القاعدة";
+            PrimaryButton.IsEnabled = true;
+            ClearMessage();
+            return;
+        }
+
+        ConfirmSavedCheck.IsChecked = true;
+        CommitWithRecoveryCode();
     }
 
     /// <summary>بعد التأكيد: بنعمل قاعدة البيانات/التشفير، وبعدها بنكتب ملف الاسترجاع بنفس الكود المعروض.</summary>

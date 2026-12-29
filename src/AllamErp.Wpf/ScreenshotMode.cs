@@ -31,6 +31,10 @@ public static class ScreenshotMode
         Capture(new ActivationWindow(new ActivationViewModel(license)), Path.Combine(folder, "activation.png"));
         Capture(new SupportWindow(new SupportViewModel(license, new StubScopes())), Path.Combine(folder, "support.png"));
 
+        // شاشة كود الاسترجاع — أول حاجة العميل يشوفها بعد التثبيت، وبتظهر في فيديو البيع.
+        Capture(new RecoveryCodeWindow("7K2M-9QXF-4BTR-8WLD", previewOnly: true),
+            Path.Combine(folder, "recovery-code.png"));
+
         return true;
     }
 
