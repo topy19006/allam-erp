@@ -20,6 +20,9 @@ public sealed class Mask
         set => Data[y * Width + x] = value;
     }
 
+    /// <summary>مفيش بكسل واحد فيه حبر.</summary>
+    public bool IsEmpty => CountNonZero() == 0;
+
     public long CountNonZero()
     {
         long n = 0;
