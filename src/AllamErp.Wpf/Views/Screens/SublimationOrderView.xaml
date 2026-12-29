@@ -441,6 +441,10 @@
                                     <DataGridTextColumn Header="الأساس" Binding="{Binding Basis}" Width="1.6*" />
                                 </DataGrid.Columns>
                             </DataGrid>
+                            <ui:EmptyState Grid.Row="1" VerticalAlignment="Top" Margin="20,16,20,24"
+                                           Title="مفيش بنود تكلفة لسه"
+                                           Hint="اكتب أسعار الورق والحبر والقماش والتشغيل في ورقة التكلفة — البنود بتتولد لوحدها."
+                                           Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
                         </Grid>
                     </Border>
 
@@ -474,6 +478,10 @@
                                     <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost, StringFormat={}{0:N2}}" Width="0.9*" EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 </DataGrid.Columns>
                             </DataGrid>
+                            <ui:EmptyState Grid.Row="1" VerticalAlignment="Top" Margin="20,16,20,24"
+                                           Title="مفيش مراحل متسجلة"
+                                           Hint="لما تنقل الأمر للمرحلة اللي بعدها، المرحلة بتتسجل هنا بداخل وخارج وهالك وتكلفة."
+                                           Visibility="{Binding Stages.Count, Converter={StaticResource EmptyCollection}}" />
                         </Grid>
                     </Border>
                 </StackPanel>
