@@ -51,7 +51,7 @@
 
                 <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="{StaticResource SmallRadius}"
                         Padding="{StaticResource ChipPadding}" Margin="{StaticResource GapRow}"
-                        HorizontalAlignment="Right"
+
                         Visibility="{Binding StatusMessage, Converter={StaticResource EmptyToCollapsed}}">
                     <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource ChipText}" TextWrapping="Wrap" />
                 </Border>
@@ -264,7 +264,7 @@
                                      AutomationProperties.Name="حدود أجر الاشتراك التأميني" />
                             <TextBlock Text="{Binding InsuranceLimitsHint}" Style="{StaticResource FieldHint}"
                                        Margin="{StaticResource GapTight}" />
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="{StaticResource GapTight}">
+                            <StackPanel Orientation="Horizontal" Margin="{StaticResource GapTight}">
                                 <Button Content="حفظ حدود أجر الاشتراك" Style="{StaticResource SecondaryButton}"
                                         Margin="{StaticResource GapInline}" Command="{Binding SaveInsuranceLimitsCommand}"
                                         AutomationProperties.Name="حفظ حدود أجر الاشتراك" />
@@ -311,7 +311,7 @@
                                 <TextBlock Text="مدة القفل بعد المحاولات (دقايق)" Style="{StaticResource FieldLabelTop}" />
                                 <TextBox Style="{StaticResource FieldBox}"
                                          Text="{Binding LockoutMinutes, UpdateSourceTrigger=PropertyChanged}" />
-                                <Button Content="حفظ السياسة" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Right"
+                                <Button Content="حفظ السياسة" Style="{StaticResource SecondaryButton}"
                                         Command="{Binding SavePolicyCommand}" AutomationProperties.Name="حفظ سياسة كلمة السر" />
                             </StackPanel>
                         </Border>
@@ -332,7 +332,7 @@
                                 <TextBox Style="{StaticResource FieldBox}" Text="{Binding BackupFolder, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Text="عدد النسخ المحفوظة" Style="{StaticResource FieldLabelTop}" />
                                 <TextBox Style="{StaticResource FieldBox}" Text="{Binding BackupKeep, UpdateSourceTrigger=PropertyChanged}" />
-                                <Button Content="حفظ الجدول" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Right"
+                                <Button Content="حفظ الجدول" Style="{StaticResource SecondaryButton}"
                                         Command="{Binding SaveBackupCommand}" AutomationProperties.Name="حفظ جدول النسخ" />
                                 <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="{StaticResource GapRow}" />
                                 <TextBlock Text="كلمة سر النسخ الاحتياطي" Style="{StaticResource FieldLabelTop}" />
@@ -352,7 +352,7 @@
                                 <TextBox Style="{StaticResource FieldBox}" Text="{Binding LabelPrinter, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Text="طابعة الإيصالات" Style="{StaticResource FieldLabelTop}" />
                                 <TextBox Style="{StaticResource FieldBox}" Text="{Binding ReceiptPrinter, UpdateSourceTrigger=PropertyChanged}" />
-                                <Button Content="حفظ الطابعات" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Right"
+                                <Button Content="حفظ الطابعات" Style="{StaticResource SecondaryButton}"
                                         Command="{Binding SavePrintersCommand}" AutomationProperties.Name="حفظ الطابعات" />
                             </StackPanel>
                         </Border>

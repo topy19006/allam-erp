@@ -85,7 +85,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding}" Style="{StaticResource CardDescription}" TextWrapping="Wrap"
-                                           Margin="0,2" FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                           Margin="0,2" FlowDirection="LeftToRight" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

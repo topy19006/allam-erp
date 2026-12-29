@@ -68,7 +68,7 @@
 
                 <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="{StaticResource SmallRadius}"
                         Padding="{StaticResource ChipPadding}" Margin="{StaticResource GapRow}"
-                        HorizontalAlignment="Right"
+
                         Visibility="{Binding StatusMessage, Converter={StaticResource EmptyToCollapsed}}">
                     <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource ChipText}" TextWrapping="Wrap" />
                 </Border>

@@ -115,7 +115,7 @@
                             <DataGridTemplateColumn Header="العملية" Width="160">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <Border VerticalAlignment="Center">
                                             <Border.Style>
                                                 <Style TargetType="Border" BasedOn="{StaticResource PillNeutral}">
                                                     <Style.Triggers>

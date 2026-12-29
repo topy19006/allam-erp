@@ -237,9 +237,15 @@
                             <TextBlock Text="API محلي للربط مع أجهزة أو برامج على نفس الجهاز"
                                        Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                             <TextBlock Text="المنفذ" Style="{StaticResource FieldLabelTop}" />
-                            <TextBox Style="{StaticResource FieldBox}" Width="110" HorizontalAlignment="Right"
-                                     Text="{Binding ApiPort}" FlowDirection="LeftToRight" FontFamily="{StaticResource NumFont}"
-                                     ui:Input.NumericOnly="True" AutomationProperties.Name="منفذ الواجهة المحلية" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0" Style="{StaticResource FieldBox}" Width="110"
+                                         Text="{Binding ApiPort}" FlowDirection="LeftToRight" FontFamily="{StaticResource NumFont}"
+                                         ui:Input.NumericOnly="True" AutomationProperties.Name="منفذ الواجهة المحلية" />
+                            </Grid>
                             <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="{StaticResource SmallRadius}"
                                     Padding="{StaticResource StripPadding}">
                                 <TextBlock Text="المفاتيح تحت بتفتح الواجهة — كل مفتاح بيتعرض مرة واحدة وقت التوليد، والمخزّن هاش بس."
@@ -399,7 +405,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <Button Content="شغّل التنبيهات المستحقة" Style="{StaticResource SecondaryButton}"
-                                HorizontalAlignment="Right" Margin="{StaticResource GapTight}"
+ Margin="{StaticResource GapTight}"
                                 Command="{Binding RunNotificationsCommand}"
                                 AutomationProperties.Name="تشغيل التنبيهات المستحقة" />
                     </StackPanel>

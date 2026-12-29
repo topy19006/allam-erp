@@ -72,7 +72,7 @@
                 <!-- حالة الحفظ: شيب كوبالت خفيف -->
                 <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="{StaticResource SmallRadius}"
                         Padding="{StaticResource ChipPadding}" Margin="{StaticResource GapRow}"
-                        HorizontalAlignment="Right"
+
                         Visibility="{Binding StatusMessage, Converter={StaticResource EmptyToCollapsed}}">
                     <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource ChipText}" TextWrapping="Wrap" />
                 </Border>
@@ -218,7 +218,7 @@
                                                 <!-- مبدّل مقسّم: سطح ثالث + العنصر النشط أبيض بظل (§1.4) -->
                                                 <Border Background="{DynamicResource Surface3Brush}"
                                                         CornerRadius="{StaticResource ControlRadius}"
-                                                        Padding="{StaticResource ChipPadding}" HorizontalAlignment="Right"
+                                                        Padding="{StaticResource ChipPadding}"
                                                         Margin="{StaticResource GapTight}">
                                                     <StackPanel Orientation="Horizontal">
                                                         <RadioButton Content="نهاري دافئ" GroupName="Theme" Style="{StaticResource TabRadio}"
@@ -443,7 +443,7 @@
                                     <TextBlock Text="الطابعات ومقاس الورق والهوامش لكل جهاز في شاشة «الطباعة والأجهزة»."
                                                Style="{StaticResource Hint}" Margin="{StaticResource GapTight}" />
                                     <Button Content="افتح الإعدادات المتقدمة" Style="{StaticResource SecondaryButton}"
-                                            HorizontalAlignment="Right" Margin="{StaticResource GapTight}"
+ Margin="{StaticResource GapTight}"
                                             Click="OnOpenAdvancedSettings"
                                             AutomationProperties.Name="افتح الإعدادات المتقدمة" />
                                 </StackPanel>

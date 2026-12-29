@@ -79,7 +79,7 @@
                                 </StackPanel>
                                 <TextBlock Grid.Column="1" Text="{Binding FilePath}" Style="{StaticResource CardDescription}"
                                            Margin="12,0,0,0" VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis" HorizontalAlignment="Right" />
+                                           TextTrimming="CharacterEllipsis" />
                             </Grid>
 
                             <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource SmallRadius}" Padding="{StaticResource ChipPadding}"
