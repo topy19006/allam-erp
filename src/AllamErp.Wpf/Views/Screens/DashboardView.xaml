@@ -122,7 +122,8 @@
                         <Button Content="فاتورة بيع جديدة" Style="{StaticResource PrimaryButton}"
                                 Command="{Binding NewSaleInvoiceCommand}" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" FlowDirection="RightToLeft" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="1" FlowDirection="RightToLeft" VerticalAlignment="Center"
+                                HorizontalAlignment="Right">
                         <TextBlock Text="{Binding GreetingTitle}" Style="{StaticResource PageTitle}" />
                         <TextBlock Text="{Binding GreetingSubtitle}" Style="{StaticResource CardDescription}"
                                    Margin="0,8,0,0" />
@@ -634,11 +635,14 @@
                                                Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                                 </StackPanel>
                             </Grid>
-                            <ItemsControl Grid.Row="1" ItemsSource="{Binding StageBars}" Margin="0,16,0,16"
-                                          Visibility="{Binding HasStageBars, Converter={StaticResource BoolToVis}}">
+                            <!-- الهامش على Border بـPadding مش على العنصر: في RTL هامش اليمين على
+                                 الـStackPanel كان بيتاكل والشريط بيوصل لحافة الكارت ويتقص. -->
+                            <Border Grid.Row="1" Padding="20,16,20,2"
+                                    Visibility="{Binding HasStageBars, Converter={StaticResource BoolToVis}}">
+                            <ItemsControl ItemsSource="{Binding StageBars}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <StackPanel Margin="20,0,20,14">
+                                        <StackPanel Margin="0,0,0,14">
                                             <Grid>
                                                 <TextBlock Text="{Binding Stage}" Style="{StaticResource TableCellStrong}" />
                                                 <TextBlock Text="{Binding Qty, StringFormat={}{0} قطعة}"
@@ -653,6 +657,7 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            </Border>
                             <ui:EmptyState Grid.Row="1" Title="مفيش مراحل مفتوحة"
                                            Hint="كل الأوامر خلصت — أول أمر جديد هيظهر هنا."
                                            Visibility="{Binding HasStageBars, Converter={StaticResource InverseBoolToVisibility}}" />

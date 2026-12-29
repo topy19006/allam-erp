@@ -343,7 +343,10 @@ public sealed class ReviewWarehouseRound2Tests : IDisposable
     [Fact]
     public async Task Movements_report_returns_every_movement_in_the_period_or_says_how_many_it_left_out()
     {
-        var now = DateTime.UtcNow;
+        // الطابع الزمني بيتحسب من بداية اليوم نفسه مش من الساعة الحالية: الفلتر بيوم واحد،
+        // ولما التست بيشتغل بعد نص الليل UTC كانت معظم الحركات بتقع في اليوم اللي قبله
+        // فبيرجع ٣٩ حركة بدل ٣٥٠ (فشل حقيقي في CI الساعة ١٢:٣٦ ص).
+        var now = DateTime.Today.AddSeconds(1);
         for (var i = 0; i < 350; i++)
         {
             Db.StockMovements.Add(new StockMovement
@@ -355,7 +358,7 @@ public sealed class ReviewWarehouseRound2Tests : IDisposable
                 UnitCost = 10m,
                 TotalCost = 10m,
                 ReferenceType = "Review",
-                CreatedAt = now.AddMinutes(-i)
+                CreatedAt = now.AddSeconds(i % 30)
             });
         }
 
