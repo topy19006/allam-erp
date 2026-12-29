@@ -73,33 +73,33 @@
     </Style>
 
     <Style x:Key="ColumnHeader" TargetType="TextBlock">
+        <Setter Property="FlowDirection" Value="RightToLeft" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource ColumnHeaderSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
-        <Setter Property="TextAlignment" Value="Right" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <Style x:Key="Body" TargetType="TextBlock">
+        <Setter Property="FlowDirection" Value="RightToLeft" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-        <Setter Property="TextAlignment" Value="Right" />
     </Style>
 
     <Style x:Key="Secondary" TargetType="TextBlock">
+        <Setter Property="FlowDirection" Value="RightToLeft" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
         <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
-        <Setter Property="TextAlignment" Value="Right" />
     </Style>
 
     <Style x:Key="Caption" TargetType="TextBlock">
+        <Setter Property="FlowDirection" Value="RightToLeft" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource CaptionSize}" />
         <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
-        <Setter Property="TextAlignment" Value="Right" />
         <Setter Property="LineHeight" Value="{StaticResource LineHeightCaption}" />
         <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
     </Style>
@@ -617,12 +617,12 @@
     </Style>
 
     <Style x:Key="NavGroupHeader" TargetType="TextBlock">
+        <Setter Property="FlowDirection" Value="RightToLeft" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource FontNavGroup}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource SidebarIconBrush}" />
         <Setter Property="Margin" Value="20,12,20,6" />
-        <Setter Property="TextAlignment" Value="Right" />
     </Style>
 
     <!-- بند الشاشة جوه القسم: صف ٢٨px، بادئة ٣٨px من اليمين، نقطة ٣px، والنشط نقطة mint -->
