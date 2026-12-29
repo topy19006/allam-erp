@@ -76,6 +76,20 @@ public sealed partial class SeparationTile : ObservableObject
 
     partial void OnMergedCountChanged(int value) => OnPropertyChanged(nameof(MergedBadge));
     public string Coverage => $"{Channel.InkPercent:0.00}٪";
+
+    /// <summary>درجة جودة الشبلونة (٠–١٠٠) من تقييم القناة — فاضية لو التقييم مش محسوب.</summary>
+    [ObservableProperty]
+    private int? _qualityScore;
+
+    public string QualityLabel => QualityScore is { } score ? $"جودة {score}" : string.Empty;
+
+    public bool HasQuality => QualityScore is not null;
+
+    partial void OnQualityScoreChanged(int? value)
+    {
+        OnPropertyChanged(nameof(QualityLabel));
+        OnPropertyChanged(nameof(HasQuality));
+    }
     public string KindLabel => Channel.IsFlat ? "سادة" : "هافتون";
 
     [ObservableProperty]
@@ -909,6 +923,15 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 
     partial void OnHolesSummaryChanged(string value) => OnPropertyChanged(nameof(HasHolesSummary));
 
+    /// <summary>ملخص تقييم القناة الواحدة — درجة لكل شبلونة وأضعف واحدة.</summary>
+    [ObservableProperty]
+    private string _channelQualitySummary = string.Empty;
+
+    public bool HasChannelQualitySummary => !string.IsNullOrWhiteSpace(ChannelQualitySummary);
+
+    partial void OnChannelQualitySummaryChanged(string value)
+        => OnPropertyChanged(nameof(HasChannelQualitySummary));
+
     partial void OnMinIslandPixelsChanged(int value)
     {
         var clamped = Math.Clamp(value, 1, 5000);
@@ -1328,6 +1351,8 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         _options.Cleanup.FillSmallHolesMm = FillSmallHoles ? Math.Clamp(FillSmallHolesMm, 0.05, 3) : 0;
         // معاينة قبل/بعد في البلاطة: نسخة القناع قبل التنضيف (بتتحسب في الشاشة بس).
         _options.KeepBeforePreview = true;
+        // تقييم القناة الواحدة بعد الفصل (مساحة مقابل التصميم + تشتّت + غبار).
+        _options.ComputeChannelQuality = true;
         _options.Halftone.AnglePreset = AnglePresetLabel.StartsWith("٤٥") ? "pair45" : "pair22";
         _options.Halftone.DotShape = DotShapeLabel == "بيضاوية" ? "oval" : "round";
         _options.Underbase.AutoFromTransparency = AutoUnderbase;
@@ -1421,6 +1446,13 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             TrapSummary = pipeline.Trap?.Summary ?? string.Empty;
             FragmentSummary = pipeline.Fragments?.Summary ?? string.Empty;
             HolesSummary = pipeline.Holes?.Summary ?? string.Empty;
+            ChannelQualitySummary = pipeline.ChannelQuality?.Summary ?? string.Empty;
+            if (pipeline.ChannelQuality is { } qualityReport)
+                foreach (var tile in Channels)
+                {
+                    var row = qualityReport.Channels.FirstOrDefault(c => c.Name == tile.Name);
+                    tile.QualityScore = row is null ? null : (int)Math.Round(row.Score);
+                }
             MeasureSummary = pipeline.Measure?.Summary ?? string.Empty;
             if (pipeline.Measure is not null && Channels.Count > 0)
             {

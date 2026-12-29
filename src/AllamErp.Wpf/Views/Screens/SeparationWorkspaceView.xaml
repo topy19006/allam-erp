@@ -317,6 +317,8 @@
                                 <TextBlock Text="تقرير الجودة" FontSize="{StaticResource FontLabel}" FontWeight="SemiBold" />
                                 <TextBlock Text="{Binding QualitySummary}" FontSize="{StaticResource FontLabel}" TextWrapping="Wrap"
                                            FlowDirection="LeftToRight" />
+                                <TextBlock Text="{Binding ChannelQualitySummary}" FontSize="{StaticResource FontLabel}" TextWrapping="Wrap"
+                                           Visibility="{Binding HasChannelQualitySummary, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
                         </Border>
 
@@ -709,6 +711,10 @@
                                 </DockPanel>
                                 <TextBlock Text="{Binding Coverage}" Style="{StaticResource CardDescription}"
                                            FontSize="{StaticResource FontLabel}" TextWrapping="NoWrap" />
+                                <TextBlock Text="{Binding QualityLabel}" Style="{StaticResource CardDescription}"
+                                           FontSize="{StaticResource FontLabel}" TextWrapping="NoWrap"
+                                           Foreground="{DynamicResource InfoBrush}"
+                                           Visibility="{Binding HasQuality, Converter={StaticResource BoolToVis}}" />
                                 <TextBlock Text="{Binding InkHex}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}" />
                             </StackPanel>
                         </DataTemplate>

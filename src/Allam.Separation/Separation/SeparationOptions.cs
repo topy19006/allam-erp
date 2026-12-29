@@ -37,6 +37,9 @@ public sealed class SeparationOptions
     /// <summary>يحتفظ بقناع «قبل التنضيف» لكل قناة عشان معاينة قبل/بعد في الشاشة.</summary>
     public bool KeepBeforePreview { get; set; }
 
+    /// <summary>يحسب تقييم جودة كل قناة (مساحة مقابل التصميم، تشتّت، غبار) بعد الفصل.</summary>
+    public bool ComputeChannelQuality { get; set; }
+
     public CleanupOptions Cleanup { get; } = new();
     public FilmOptions Film { get; } = new();
     public RegistrationOptions Registration { get; } = new();

@@ -32,6 +32,9 @@ public sealed class SeparationPipeline
     /// <summary>تقرير سد الفتحات الصغيرة لآخر تشغيل (لو المفتاح مفتوح).</summary>
     public Masks.HoleFillTotals? Holes { get; private set; }
 
+    /// <summary>تقييم جودة القنوات لآخر تشغيل (لو ComputeChannelQuality مفتوح).</summary>
+    public Quality.ChannelQualityReport? ChannelQuality { get; private set; }
+
     /// <summary>تقرير قياس الأفلام لآخر تصدير (±٠٫١ مم).</summary>
     public FilmMeasure.MeasureReport? Measure { get; private set; }
 
@@ -80,6 +83,7 @@ public sealed class SeparationPipeline
         Underbase = ProcessSeparator.LastUnderbase;
         Fragments = ProcessSeparator.LastFragments;
         Holes = ProcessSeparator.LastHoles;
+        ChannelQuality = ProcessSeparator.LastChannelQuality;
         var files = new List<FilmFile>();
         var measurements = new List<FilmMeasure.FilmMeasurement>();
 

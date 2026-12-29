@@ -40,6 +40,9 @@ public static class ProcessSeparator
     /// <summary>تقرير سد الفتحات الصغيرة آخر تشغيل (لو المفتاح مفتوح).</summary>
     public static Masks.HoleFillTotals? LastHoles { get; private set; }
 
+    /// <summary>تقييم جودة القنوات آخر تشغيل (لو ComputeChannelQuality مفتوح).</summary>
+    public static Quality.ChannelQualityReport? LastChannelQuality { get; private set; }
+
     public static IReadOnlyList<SeparationChannel> Separate(PixelBuffer image, SeparationOptions options,
         out IReadOnlyList<string> notes, out SeparationQuality? quality)
     {
@@ -48,6 +51,7 @@ public static class ProcessSeparator
         LastUnderbase = null;
         LastFragments = null;
         LastHoles = null;
+        LastChannelQuality = null;
         var paper = PaperDetector.Detect(image);
         // الأرضية بتتشال بس لو لونها قريب من لون القماش المطلوب. تصميم ملاصق للحواف
         // (بوستر خلفيته غامقة) حدوده هي لون التصميم نفسه — شيلها معناه شيل نصف التصميم.
@@ -336,6 +340,16 @@ public static class ProcessSeparator
         }
 
         log.Add($"الأفلام النهائية: {kept.Count} من {result.Count}.");
+
+        // تقييم القناة الواحدة: المرجع هو التصميم نفسه (أقرب حبر لكل بكسل).
+        if (options.ComputeChannelQuality && kept.Count > 0)
+        {
+            var report = Quality.ChannelQualityReport.Compute(kept, image, options);
+            LastChannelQuality = report;
+            log.Add(report.Summary);
+            foreach (var finding in report.Findings) log.Add(finding);
+        }
+
         notes = log;
         return kept;
     }

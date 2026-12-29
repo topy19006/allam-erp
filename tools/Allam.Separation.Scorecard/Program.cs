@@ -36,6 +36,7 @@ internal static class Program
             if (only is null or "holes") Holes();
             if (only is null or "previews") Previews();
             if (only is null or "trap") Trap();
+            if (only is null or "quality") Quality();
         }
         catch (Exception ex)
         {
@@ -487,6 +488,34 @@ internal static class Program
             var (_, iMax) = Bounds(ink.Coverage);
             var (_, uMax) = Bounds(ub.Coverage);
             M($"hard.choke025.dpi{(int)dpi}.insetMm", $"{(iMax - uMax) / dpi * 25.4:0.000}");
+        }
+    }
+
+    // ================= ١٦) تقييم القناة الواحدة =================
+    private static void Quality()
+    {
+        var cases = new (string Name, Func<PixelBuffer> Build)[]
+        {
+            ("flat3", () => Bands(new[] { "#C8102E", "#0033A0", "#F2C200" })),
+            ("flat6", () => Bands(new[] { "#C8102E", "#0033A0", "#F2C200", "#009639", "#111111", "#8DB9CA" })),
+            ("gradient", () => Gradient()),
+            ("thinlines", () => Lines(800, 400, 2, Rgb.FromHex("#B0202E"))),
+        };
+
+        foreach (var (name, build) in cases)
+        {
+            var o = Opt(8);
+            o.ComputeChannelQuality = true;
+            ProcessSeparator.Separate(build(), o, out _, out _);
+            var report = ProcessSeparator.LastChannelQuality;
+            M($"quality.{name}.overall", report is null ? "none" : $"{report.OverallScore:0.0}");
+            M($"quality.{name}.summary", report?.Summary ?? "none");
+            M($"quality.{name}.findings", report is null ? "none" : string.Join(" | ", report.Findings));
+            if (report is null) continue;
+            foreach (var c in report.Channels)
+                M($"quality.{name}.{c.Name}", $"score={c.Score:0} area={c.AreaPercent:0.0}% ref={c.ReferencePercent:0.0}% "
+                    + $"ratio={c.AreaRatio:0.00} comps={c.ComponentCount} largest={c.LargestComponentShare:0}% "
+                    + $"specks={c.SpeckCount}({c.SpeckSharePercent:0.0}%)");
         }
     }
 
