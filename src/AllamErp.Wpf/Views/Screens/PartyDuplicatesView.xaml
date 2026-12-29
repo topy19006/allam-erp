@@ -46,6 +46,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <Grid Grid.Row="0" Margin="20,16,20,12">
                         <StackPanel>
@@ -67,7 +68,11 @@
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,12"
+                    <ui:EmptyState Grid.Row="2" MinHeight="160" Padding="16" Margin="8,8,8,8"
+                                   Title="مفيش مكررين"
+                                   Hint="البحث مالوش نتائج — جرّب تعيد البحث أو تغيّر طريقة التطابق."
+                                   Visibility="{Binding Groups.Count, Converter={StaticResource EmptyCollection}}" />
+                    <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="20,12"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="عدد المجموعات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
@@ -91,6 +96,7 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <Grid Grid.Row="0" Margin="20,16,20,12">
                             <StackPanel>
@@ -100,7 +106,7 @@
                             </StackPanel>
                         </Grid>
                         <DataGrid Grid.Row="1" ItemsSource="{Binding Parties}" SelectedItem="{Binding SelectedPrimary}"
-                                  Margin="8,0,8,8" MaxHeight="360" VerticalScrollBarVisibility="Auto"
+                                  Margin="8,0,8,0" MaxHeight="360" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="أطراف المجموعة المكررة">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90" />
@@ -115,15 +121,10 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-<ui:EmptyState VerticalAlignment="Center" Margin="8,0,8,8"
+<ui:EmptyState Grid.Row="2" MinHeight="180" Margin="8,8,8,8"
                Title="اختار مجموعة من اليمين"
                Hint="اختار مجموعة مكررة تشوف أطرافها هنا وتختار الأساسي قبل الدمج."
                Visibility="{Binding Parties.Count, Converter={StaticResource EmptyCollection}}" />
-
-<ui:EmptyState VerticalAlignment="Center" Margin="8,0,8,8"
-               Title="مفيش مكررين"
-               Hint="البحث مالوش نتائج — جرّب تعيد البحث أو تغيّر طريقة التطابق."
-               Visibility="{Binding Groups.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
                 </Border>
 
