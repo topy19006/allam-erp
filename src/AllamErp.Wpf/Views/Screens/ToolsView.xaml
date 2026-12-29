@@ -106,7 +106,7 @@
                                 <TextBlock Text="أي مشكلة في البيانات بتظهر هنا بنوعها ومرجعها"
                                            Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                             </StackPanel>
-                            <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                            <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                                     Background="{DynamicResource NeutralSoftBrush}">
                                 <TextBlock Text="{Binding Issues.Count, StringFormat=ملاحظات: {0}}"
                                            FontSize="{StaticResource FontXs}" FontWeight="SemiBold"

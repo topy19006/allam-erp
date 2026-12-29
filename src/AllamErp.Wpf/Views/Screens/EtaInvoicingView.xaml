@@ -5,6 +5,15 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}"
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
+    <UserControl.Resources>
+        <Thickness x:Key="GapRow">0,0,0,12</Thickness>
+        <Thickness x:Key="GapTight">0,0,0,8</Thickness>
+        <Thickness x:Key="GapLabel">0,0,0,4</Thickness>
+        <Thickness x:Key="GapInline">0,0,12,0</Thickness>
+        <Thickness x:Key="StripPadding">14,10</Thickness>
+        <Thickness x:Key="ChipPadding">12,4</Thickness>
+    </UserControl.Resources>
+
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر -->
@@ -97,7 +106,7 @@
                         <TextBlock Text="اختار فاتورة من الجدول وبعدها ولّد ووقّع أو ارفع أو حدّث الحالة"
                                    Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Rows.Count, StringFormat=فواتير: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -135,7 +144,7 @@
                         <DataGridTemplateColumn Header="الحالة" Width="170">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Border CornerRadius="999" Padding="8,2" HorizontalAlignment="Right"
+                                    <Border CornerRadius="{StaticResource PillRadius}" Padding="8,2" HorizontalAlignment="Right"
                                             VerticalAlignment="Center">
                                         <Border.Style>
                                             <Style TargetType="Border" BasedOn="{StaticResource PillBase}">
@@ -199,7 +208,7 @@
                         <TextBlock Text="سجل المحاولات" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="{Binding SelectedTitle}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource NeutralSoftBrush}">
                         <TextBlock Text="{Binding Attempts.Count, StringFormat=محاولات: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -245,7 +254,7 @@
                 <TextBlock Text="بيانات المُصدر والاتصال والشهادة وأكواد الأصناف الافتراضية"
                            Style="{StaticResource Caption}" Margin="0,3,0,10" />
 
-                <TextBlock Text="بيانات المُصدر" Style="{StaticResource CardTitle}" Margin="0,0,0,6" />
+                <TextBlock Text="بيانات المُصدر" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
                 <WrapPanel>
                     <StackPanel Margin="0,0,10,8" Width="200">
                         <TextBlock Text="رقم التسجيل الضريبي (RIN)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
@@ -285,7 +294,7 @@
                 </WrapPanel>
 
                 <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,6,0,10" />
-                <TextBlock Text="الاتصال والبيئة" Style="{StaticResource CardTitle}" Margin="0,0,0,6" />
+                <TextBlock Text="الاتصال والبيئة" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
                 <CheckBox Content="مفعّل — البرنامج بيقدر يبعت فواتير للضريبة" IsChecked="{Binding Enabled}"
                           Margin="0,0,0,8" />
                 <WrapPanel>
@@ -305,7 +314,7 @@
                 </WrapPanel>
 
                 <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,6,0,10" />
-                <TextBlock Text="شهادة التوقيع (eSeal)" Style="{StaticResource CardTitle}" Margin="0,0,0,6" />
+                <TextBlock Text="شهادة التوقيع (eSeal)" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
                 <WrapPanel>
                     <StackPanel Margin="0,0,10,8" Width="320">
                         <TextBlock Text="مسار ملف PFX (لو الشهادة على الجهاز)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
@@ -323,7 +332,7 @@
                 <TextBlock Text="{Binding CertificateSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
 
                 <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,6,0,10" />
-                <TextBlock Text="أكواد الأصناف الافتراضية" Style="{StaticResource CardTitle}" Margin="0,0,0,6" />
+                <TextBlock Text="أكواد الأصناف الافتراضية" Style="{StaticResource CardTitle}" Margin="0,0,0,4" />
                 <WrapPanel>
                     <StackPanel Margin="0,0,10,8" Width="120">
                         <TextBlock Text="النوع" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
@@ -378,7 +387,7 @@
                                    Style="{StaticResource Caption}" Margin="0,3,0,0" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border CornerRadius="999" Padding="10,3" Margin="0,0,8,0"
+                        <Border CornerRadius="{StaticResource PillRadius}" Padding="10,4" Margin="0,0,8,0"
                                 Background="{DynamicResource NeutralSoftBrush}">
                             <TextBlock Text="{Binding ItemCodes.Count, StringFormat=أصناف: {0}}"
                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
