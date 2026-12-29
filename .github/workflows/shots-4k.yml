@@ -67,12 +67,15 @@ jobs:
             $section = $r[0].Trim()
             $screen  = $r[1].Trim()
             $label   = if ($r.Count -gt 2) { $r[2].Trim() } else { '' }
-            $arg     = if ($r.Count -gt 3) { $r[3].Trim() } else { '' }
+            # العمود الرابع (وأي عمود بعده) = وسائط إضافية للأداة مفصولة بـ|،
+            # زي --click|أمر قسم جديد أو --click-modal|إضافة مرحلة إنتاج.
+            $extra = @()
+            if ($r.Count -gt 3) { $extra = @($r[3..($r.Count - 1)] | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' }) }
             $file = '{0:000}-{1}.png' -f $i, $screen
             $out = Join-Path $dir $file
             $a = @('--screen', $screen, '--width', $w, '--height', $h, '--out', $out, '--datacontext-check')
             if ($screen -notin @('Login','Activation')) { $a += '--exact-render' }
-            if ($arg) { $a += @('--arg', $arg) }
+            if ($extra.Count -gt 0) { $a += $extra }
             & $snap @a 2>&1 | Tee-Object -FilePath shots4k.log -Append | Out-Null
             if (Test-Path $out) {
               Add-Type -AssemblyName System.Drawing
