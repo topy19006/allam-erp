@@ -333,13 +333,13 @@ public sealed partial class PartyProfileViewModel : ObservableObject
         Notes = profile.Notes ?? string.Empty;
         // نطاقات زي «١-٣٠» بتتقلب بصرياً في RTL لما تتحط في سطر واحد، فبنكتبها بالكلام
         // وبنعرض الأوعية اللي فيها رصيد بس بدل صف أصفار مش مقروء
-        var agingBuckets = new System.Collections.Generic.List<string>();
-        if (profile.Aging.Current != 0m) agingBuckets.Add($"حالي {profile.Aging.Current:N2}");
-        if (profile.Aging.Days1To30 != 0m) agingBuckets.Add($"حتى ٣٠ يوم {profile.Aging.Days1To30:N2}");
-        if (profile.Aging.Days31To60 != 0m) agingBuckets.Add($"حتى ٦٠ يوم {profile.Aging.Days31To60:N2}");
-        if (profile.Aging.Days61To90 != 0m) agingBuckets.Add($"حتى ٩٠ يوم {profile.Aging.Days61To90:N2}");
-        if (profile.Aging.Over90 != 0m) agingBuckets.Add($"فوق ٩٠ يوم {profile.Aging.Over90:N2}");
-        AgingLabel = agingBuckets.Count == 0 ? "مفيش أرصدة" : string.Join(" · ", agingBuckets);
+        // الأوعية الخمسة بتتعرض كلها زي كشف حساب العميل، بالتسميات بالكلام عشان مفيش قلب في RTL
+        AgingLabel = string.Join(" · ",
+            $"حالي {profile.Aging.Current:N2}",
+            $"حتى ٣٠ يوم {profile.Aging.Days1To30:N2}",
+            $"حتى ٦٠ يوم {profile.Aging.Days31To60:N2}",
+            $"حتى ٩٠ يوم {profile.Aging.Days61To90:N2}",
+            $"فوق ٩٠ يوم {profile.Aging.Over90:N2}");
         FollowUpSummary = profile.NextContact is null
             ? "مفيش ميعاد متابعة"
             : $"آخر تواصل {profile.LastContact:dd/MM/yyyy} · الميعاد الجاي {profile.NextContact:dd/MM/yyyy}";
