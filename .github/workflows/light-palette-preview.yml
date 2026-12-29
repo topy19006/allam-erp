@@ -3,7 +3,7 @@ name: light-palette-preview
 # معاينة بالِت الوضع الفاتح: لقطتين «قبل» و«بعد» في نفس الـrun ونفس الـrunner.
 #   «قبل» = التوكنز اللي على main
 #   «بعد» = التوكنز اللي على الفرع
-# اللقطات + سجل الرسم بترجع على الفرع في docs/preview/light-palette/ (مفيش artifacts).
+# اللقطات (١٩٢٠×١٠٨٠) + السجل بترجع على الفرع في docs/preview/light-palette/.
 on:
   push:
     branches:
@@ -30,9 +30,9 @@ jobs:
           New-Item -ItemType Directory -Force -Path .preview | Out-Null
           Copy-Item src/AllamErp.Wpf/Theme/Tokens.xaml .preview/Tokens.branch.xaml
           git fetch --depth=1 origin main
-          if ($LASTEXITCODE -ne 0) { throw "fetch main failed" }
+          if ($LASTEXITCODE -ne 0) { throw 'fetch main failed' }
           git checkout origin/main -- src/AllamErp.Wpf/Theme/Tokens.xaml
-          if ($LASTEXITCODE -ne 0) { throw "restore main tokens failed" }
+          if ($LASTEXITCODE -ne 0) { throw 'restore main tokens failed' }
           git reset -q HEAD -- src/AllamErp.Wpf/Theme/Tokens.xaml
           Select-String -Path src/AllamErp.Wpf/Theme/Tokens.xaml -Pattern 'AppBackgroundColor|PrimaryColor' | ForEach-Object { $_.Line.Trim() }
 
@@ -41,17 +41,33 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $dir = 'docs/preview/light-palette/before'
-          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $raw = "$dir/raw"
+          New-Item -ItemType Directory -Force -Path $raw | Out-Null
           $log = "$dir/capture.log"
-          "== publish ==" | Out-File -Encoding utf8 $log
+          '== publish ==' | Out-File -Encoding utf8 $log
           dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-before *>&1 | Tee-Object -FilePath $log -Append
           if ($LASTEXITCODE -ne 0) { throw "publish before failed: $LASTEXITCODE" }
           $snap = 'publish-before\AllamErp.UiSnapshot.exe'
-          if (-not (Test-Path $snap)) { throw "snapshot exe missing" }
-          & $snap --screen Dashboard --width 1920 --height 1080 --out "$dir/dashboard-light.png" --exact-render *>&1 | Tee-Object -FilePath $log -Append
+          & $snap --screen Dashboard --width 1920 --height 1080 --out "$raw/dashboard.png" --exact-render *>&1 | Tee-Object -FilePath $log -Append
           if ($LASTEXITCODE -ne 0) { throw "capture dashboard failed: $LASTEXITCODE" }
-          & $snap --screen PaperCenter --width 1920 --height 1080 --out "$dir/print-center-light.png" --exact-render *>&1 | Tee-Object -FilePath $log -Append
+          & $snap --screen PaperCenter --width 1920 --height 1080 --out "$raw/print-center.png" --exact-render *>&1 | Tee-Object -FilePath $log -Append
           if ($LASTEXITCODE -ne 0) { throw "capture paper center failed: $LASTEXITCODE" }
+          Add-Type -AssemblyName System.Drawing
+          foreach ($pair in @(@('dashboard', 'dashboard-light'), @('print-center', 'print-center-light'))) {
+            $src = "$raw/$($pair[0]).png"
+            $img = [System.Drawing.Bitmap]::FromFile((Resolve-Path $src))
+            $c = $img.GetPixel(24, 24)
+            "corner $($pair[0]): #$('{0:X2}{1:X2}{2:X2}' -f $c.R, $c.G, $c.B) size $($img.Width)x$($img.Height)" | Tee-Object -FilePath $log -Append
+            $out = New-Object System.Drawing.Bitmap 1920, 1080
+            $g = [System.Drawing.Graphics]::FromImage($out)
+            $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+            $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+            $g.DrawImage($img, 0, 0, 1920, 1080)
+            $g.Dispose(); $img.Dispose()
+            $out.Save((Join-Path (Get-Location) "$dir/$($pair[1]).png"), [System.Drawing.Imaging.ImageFormat]::Png)
+            $out.Dispose()
+          }
+          Remove-Item -Recurse -Force $raw
           if (Test-Path snapshot.log) { Copy-Item snapshot.log "$dir/snapshot.log" -Force }
           Get-ChildItem $dir | Select-Object Name, Length | Format-Table
 
@@ -59,20 +75,42 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          Copy-Item .preview/Tokens.branch.xaml src/AllamErp.Wpf/Theme/Tokens.xaml -Force
-          Select-String -Path src/AllamErp.Wpf/Theme/Tokens.xaml -Pattern 'AppBackgroundColor|PrimaryColor' | ForEach-Object { $_.Line.Trim() }
+          $tokens = 'src/AllamErp.Wpf/Theme/Tokens.xaml'
+          Copy-Item .preview/Tokens.branch.xaml $tokens -Force
+          # Copy-Item بيحافظ على تاريخ الملف القديم، فـMSBuild بيفتكره مالوش تغيير ومش بيعيد البناء.
+          (Get-Item $tokens).LastWriteTime = Get-Date
+          Remove-Item -Recurse -Force src/AllamErp.Wpf/obj -ErrorAction SilentlyContinue
+          Select-String -Path $tokens -Pattern 'AppBackgroundColor|PrimaryColor' | ForEach-Object { $_.Line.Trim() }
           $dir = 'docs/preview/light-palette/after'
-          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $raw = "$dir/raw"
+          New-Item -ItemType Directory -Force -Path $raw | Out-Null
           $log = "$dir/capture.log"
-          "== publish ==" | Out-File -Encoding utf8 $log
+          '== publish ==' | Out-File -Encoding utf8 $log
           dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-after *>&1 | Tee-Object -FilePath $log -Append
           if ($LASTEXITCODE -ne 0) { throw "publish after failed: $LASTEXITCODE" }
           $snap = 'publish-after\AllamErp.UiSnapshot.exe'
-          if (-not (Test-Path $snap)) { throw "snapshot exe missing" }
-          & $snap --screen Dashboard --width 1920 --height 1080 --out "$dir/dashboard-light.png" --exact-render *>&1 | Tee-Object -FilePath $log -Append
+          & $snap --screen Dashboard --width 1920 --height 1080 --out "$raw/dashboard.png" --exact-render *>&1 | Tee-Object -FilePath $log -Append
           if ($LASTEXITCODE -ne 0) { throw "capture dashboard failed: $LASTEXITCODE" }
-          & $snap --screen PaperCenter --width 1920 --height 1080 --out "$dir/print-center-light.png" --exact-render *>&1 | Tee-Object -FilePath $log -Append
+          & $snap --screen PaperCenter --width 1920 --height 1080 --out "$raw/print-center.png" --exact-render *>&1 | Tee-Object -FilePath $log -Append
           if ($LASTEXITCODE -ne 0) { throw "capture paper center failed: $LASTEXITCODE" }
+          Add-Type -AssemblyName System.Drawing
+          foreach ($pair in @(@('dashboard', 'dashboard-light'), @('print-center', 'print-center-light'))) {
+            $src = "$raw/$($pair[0]).png"
+            $img = [System.Drawing.Bitmap]::FromFile((Resolve-Path $src))
+            $c = $img.GetPixel(24, 24)
+            "corner $($pair[0]): #$('{0:X2}{1:X2}{2:X2}' -f $c.R, $c.G, $c.B) size $($img.Width)x$($img.Height)" | Tee-Object -FilePath $log -Append
+            # لازم الخلفية تبقى أغمق من #E0E0E0 وإلا يبقى البناء ماخدش التوكنز الجديدة
+            if ($c.R -gt 224) { throw "the new palette did not reach the build: corner is #$('{0:X2}{1:X2}{2:X2}' -f $c.R, $c.G, $c.B)" }
+            $out = New-Object System.Drawing.Bitmap 1920, 1080
+            $g = [System.Drawing.Graphics]::FromImage($out)
+            $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+            $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+            $g.DrawImage($img, 0, 0, 1920, 1080)
+            $g.Dispose(); $img.Dispose()
+            $out.Save((Join-Path (Get-Location) "$dir/$($pair[1]).png"), [System.Drawing.Imaging.ImageFormat]::Png)
+            $out.Dispose()
+          }
+          Remove-Item -Recurse -Force $raw
           if (Test-Path snapshot.log) { Copy-Item snapshot.log "$dir/snapshot.log" -Force }
           Get-ChildItem $dir | Select-Object Name, Length | Format-Table
 
@@ -87,4 +125,4 @@ jobs:
           git commit -m 'docs(preview): light palette before/after shots'
           if ($LASTEXITCODE -ne 0) { Write-Host 'nothing to commit'; exit 0 }
           git push origin HEAD:design/light-palette-v6
-          if ($LASTEXITCODE -ne 0) { throw "push failed" }
+          if ($LASTEXITCODE -ne 0) { throw 'push failed' }
