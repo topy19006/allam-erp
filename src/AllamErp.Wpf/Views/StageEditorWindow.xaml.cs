@@ -35,7 +35,7 @@ public partial class StageEditorWindow : Window
     /// </summary>
     public static bool? ShowEditor(StageEditorViewModel viewModel, int? stageId)
     {
-        var window = new StageEditorWindow(viewModel) { Owner = Application.Current?.MainWindow };
+        var window = new StageEditorWindow(viewModel) { Owner = System.Windows.Application.Current?.MainWindow };
         AllamErp.Wpf.Services.UiTask.Run(async () => await viewModel.LoadAsync(stageId), nameof(StageEditorWindow));
         return window.ShowDialog();
     }

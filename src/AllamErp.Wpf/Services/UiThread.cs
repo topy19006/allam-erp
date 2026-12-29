@@ -18,7 +18,7 @@ public static class UiThread
     public static Task RunAsync(Func<Task> work)
     {
         ArgumentNullException.ThrowIfNull(work);
-        var dispatcher = Application.Current?.Dispatcher;
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
         if (dispatcher is null) return work();
         if (dispatcher.CheckAccess()) return WithDispatcherContextAsync(work, dispatcher);
 
@@ -29,7 +29,7 @@ public static class UiThread
     public static Task<T> RunAsync<T>(Func<Task<T>> work)
     {
         ArgumentNullException.ThrowIfNull(work);
-        var dispatcher = Application.Current?.Dispatcher;
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
         if (dispatcher is null) return work();
         if (dispatcher.CheckAccess()) return WithDispatcherContextAsync(work, dispatcher);
 
