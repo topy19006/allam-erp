@@ -248,9 +248,9 @@
                                 </DataGrid.Columns>
                             </DataGrid>
 
-<ui:EmptyState VerticalAlignment="Center" Margin="8,0,8,8"
-               Title="مفيش بنود في الفاتورة"
-               Hint="أضف بند من فوق — السطر هيظهر هنا بالكمية والسعر والضريبة."
+                    <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="8,0,8,8"
+                                   Title="مفيش بنود في الفاتورة"
+                                   Hint="أضف بند من فوق — السطر هيظهر هنا بالكمية والسعر والضريبة."
                Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
 
                             <!-- فوتر ثابت -->

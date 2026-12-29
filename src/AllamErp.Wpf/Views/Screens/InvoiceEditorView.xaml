@@ -224,15 +224,6 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <Border Height="1" Background="{DynamicResource DividerBrush}" Margin="0,12,0,12" />
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{Binding DiscountLimitLabel}" Style="{StaticResource Hint}"
-                                   VerticalAlignment="Center" Margin="0,0,16,0" />
-                        <TextBlock Text="{Binding CreditLabel}" Style="{StaticResource Hint}"
-                                   VerticalAlignment="Center" Margin="0,0,16,0" />
-                        <TextBlock Text="{Binding Terms, StringFormat=شروط الدفع: {0}}" Style="{StaticResource Hint}"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
                 </StackPanel>
             </Border>
 
@@ -332,11 +323,6 @@
                                 <TextBlock Text="البيان والكمية والسعر والضريبة — وأمر الطباعة لو السطر تابع لأمر"
                                            Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                             </StackPanel>
-                            <Border Grid.Column="1" Style="{StaticResource PillNeutral}" Padding="12,4"
-                                    VerticalAlignment="Center">
-                                <TextBlock Text="{Binding LinesCountLabel}" Style="{StaticResource ChipText}"
-                                           Foreground="{DynamicResource SecondaryInkBrush}" />
-                            </Border>
                         </Grid>
 
                         <!-- رأس الجدول ٣٦ -->
