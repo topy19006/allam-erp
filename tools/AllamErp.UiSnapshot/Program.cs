@@ -764,6 +764,19 @@ public static class Program
         // عمرها ما بتكبر لـ١٩٢٠ واللقطات بتطلع ١٠٤٤×٧٥٧ والشاشات بتبان مضغوطة ومكسورة.
         // --exact-render بيرسم الشل offscreen بمقاسه المطلوب من غير ما يعتمد على الشاشة.
         var exactRender = args.Contains("--exact-render");
+
+        // لو النافذة عمرها ما وصلت المقاس المطلوب (سطح مكتب الـrunner بيقصّها عند ١١٠٠px)،
+        // بنرسم offscreen بالمقاس الصح بدل ما نطلع لقطة ناقصة. اللقطات العادية كانت
+        // بتطلع ١٩٢٠×١٠٦٩ والمطلوب ١٩٢٠×١٠٨٠ فالفوتر المثبّت كان بيتقص ١١px.
+        if (!exactRender && shellRoot is not null
+            && (Math.Abs(window.ActualWidth - width) > 1
+                || window.ActualHeight + 1 < height + ChromeHeight))
+        {
+            exactRender = true;
+            Log($"window stuck at {window.ActualWidth}x{window.ActualHeight} "
+                + $"(requested client {width}x{height}) — falling back to the offscreen exact render");
+        }
+
         if (exactRender) Log($"rendering the shell offscreen at the exact requested size {width}x{height}");
 
         var shell = (ShellViewModel)window.DataContext;
