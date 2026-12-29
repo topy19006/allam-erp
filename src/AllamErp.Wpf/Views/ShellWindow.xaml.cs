@@ -187,6 +187,17 @@ public partial class ShellWindow : Window
         login.Show();
         Close();
     }
+    /// <summary>قائمة «...» في الهيدر: بفتح الـContextMenu على الزر نفسه.</summary>
+    private void OnMoreActionsClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button button && button.ContextMenu is not null)
+        {
+            button.ContextMenu.PlacementTarget = button;
+            button.ContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            button.ContextMenu.IsOpen = true;
+        }
+    }
+
 }
 
 /// <summary>Animates a Grid column width (WPF has no built-in GridLength animation).</summary>
@@ -207,16 +218,6 @@ public sealed class GridLengthAnimation : AnimationTimeline
         var from = From.Value;
         var to = To.Value;
         return new GridLength(from + (to - from) * progress, GridUnitType.Pixel);
-    }
-    /// <summary>قائمة «...» في الهيدر: بفتح الـContextMenu على الزر نفسه.</summary>
-    private void OnMoreActionsClick(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button button && button.ContextMenu is not null)
-        {
-            button.ContextMenu.PlacementTarget = button;
-            button.ContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-            button.ContextMenu.IsOpen = true;
-        }
     }
 
 }
