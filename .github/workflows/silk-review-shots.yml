@@ -1,0 +1,46 @@
+name: silk-review-shots
+
+# لقطات مراجعة عميقة لشاشات السلك سكرين على 3840×2160 — artifact بس، مش بيكتب على أي فرع.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ ui/v6-silk-review ]
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture silk screens at 4K
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path silk-shots | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $jobs = @(
+            @("SilkScreens"), @("SilkJob"), @("SilkTicket"), @("SilkCalculator"),
+            @("SilkTech"), @("SilkMaterials"), @("SilkQuality"), @("SilkProfit"),
+            @("SilkReceipt"), @("SilkChangeLog"), @("SeparationWorkspace"),
+            @("SeparationRecovery"), @("SeparationPreferences"), @("DesignLibrary")
+          )
+          foreach ($j in $jobs) {
+            $k = $j[0]
+            & $snap --screen $k --width 3840 --height 2160 --exact-render --out "silk-shots/$k.png"
+            Write-Host "$k exit=$LASTEXITCODE"
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: silk-shots
+          path: silk-shots
+          if-no-files-found: error
