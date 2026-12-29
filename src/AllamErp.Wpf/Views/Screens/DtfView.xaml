@@ -489,7 +489,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <controls:EmptyState Grid.Row="1" Margin="20,16,20,24" VerticalAlignment="Center"
+                    <controls:EmptyState Grid.Row="1" Margin="20,16,20,24" VerticalAlignment="Top"
                                          Title="مفيش أوامر DTF في اللوحة"
                                          Hint="أوامر DTF بتتفتح من «أوامر DTF» أو من «أمر DTF — ورقة التكلفة»."
                                          Visibility="{Binding Orders, Converter={StaticResource EmptyCollection}}" />

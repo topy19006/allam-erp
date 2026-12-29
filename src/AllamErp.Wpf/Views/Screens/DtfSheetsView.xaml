@@ -77,7 +77,8 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- ٢) شيت جديد -->
-                <Border Grid.Column="0" Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="{StaticResource CardPadding}">
+                <Border Grid.Column="0" Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="{StaticResource CardPadding}"
+                        VerticalAlignment="Top">
                     <StackPanel>
                         <TextBlock Text="شيت جديد من أوامر معتمدة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="اختار الأوامر اللي هتتعشّن على رول واحد"
@@ -288,7 +289,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <controls:EmptyState Grid.Row="1" Margin="20,16,20,24" VerticalAlignment="Center"
+                    <controls:EmptyState Grid.Row="1" Margin="20,16,20,24" VerticalAlignment="Top"
                                          Title="مفيش شيتات تشغيل لسه"
                                          Hint="اختار أمر معتمد من فوق واضغط «اعمل الشيت»، وبعدها سجّل التشغيل من الكارت اللي جنبه."
                                          Visibility="{Binding Sheets, Converter={StaticResource EmptyCollection}}" />

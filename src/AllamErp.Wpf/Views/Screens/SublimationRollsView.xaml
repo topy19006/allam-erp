@@ -113,7 +113,7 @@
                                 </DataGrid.Columns>
                             </DataGrid>
 
-                            <ui:EmptyState Title="مفيش رولات في المخزن"
+                            <ui:EmptyState VerticalAlignment="Top" Title="مفيش رولات في المخزن"
                                            Hint="اضغط «رول جديد» وتكتب العرض والطول والحرارة وسعر المتر."
                                            Visibility="{Binding Rolls, Converter={StaticResource EmptyCollection}}" />
                         </Grid>
@@ -262,7 +262,7 @@
                                 </DataGrid.Columns>
                             </DataGrid>
 
-                            <ui:EmptyState Title="مفيش أمانات قماش على العملاء"
+                            <ui:EmptyState VerticalAlignment="Top" Title="مفيش أمانات قماش على العملاء"
                                            Hint="سجّل الأمانة من الفورم اللي جنبها: العميل ووصف القماش وعرض الرول."
                                            Visibility="{Binding Custody, Converter={StaticResource EmptyCollection}}" />
                         </Grid>
