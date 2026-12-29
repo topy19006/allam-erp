@@ -1,0 +1,72 @@
+name: light-palette-preview
+
+# معاينة بالِت الوضع الفاتح: لقطتين «قبل» و«بعد» في نفس الـrun ونفس الـrunner،
+# فالفروق اللي بتتشاف هي فروق الألوان بس مش فروق بيئة.
+#   «قبل» = التوكنز اللي على main
+#   «بعد» = التوكنز اللي على الفرع
+# اللقطات بتترجع على الفرع نفسه في docs/preview/light-palette/ عشان تبقى قابلة للمراجعة من غير artifacts.
+on:
+  push:
+    branches:
+      - design/light-palette-v6
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  preview:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Keep the branch tokens, restore main's
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force -Path .preview | Out-Null
+          Copy-Item src/AllamErp.Wpf/Theme/Tokens.xaml .preview/Tokens.branch.xaml
+          git fetch --depth=1 origin main
+          git checkout origin/main -- src/AllamErp.Wpf/Theme/Tokens.xaml
+          git reset -q HEAD -- src/AllamErp.Wpf/Theme/Tokens.xaml
+          Write-Host '--- tokens now in the tree (should be main = #EFEAE2) ---'
+          Select-String -Path src/AllamErp.Wpf/Theme/Tokens.xaml -Pattern 'AppBackgroundColor|PrimaryColor' | ForEach-Object { $_.Line.Trim() }
+
+      - name: BEFORE - old palette
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-before
+          New-Item -ItemType Directory -Force -Path docs/preview/light-palette/before | Out-Null
+          $snap = 'publish-before\AllamErp.UiSnapshot.exe'
+          & $snap --screen Dashboard   --width 1920 --height 1080 --out docs/preview/light-palette/before/dashboard-light.png    --exact-render
+          & $snap --screen PaperCenter --width 1920 --height 1080 --out docs/preview/light-palette/before/print-center-light.png --exact-render
+          Get-ChildItem docs/preview/light-palette/before | Select-Object Name, Length | Format-Table
+
+      - name: AFTER - new palette
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Copy-Item .preview/Tokens.branch.xaml src/AllamErp.Wpf/Theme/Tokens.xaml -Force
+          Write-Host '--- tokens now in the tree (should be branch = #D3C9B8) ---'
+          Select-String -Path src/AllamErp.Wpf/Theme/Tokens.xaml -Pattern 'AppBackgroundColor|PrimaryColor' | ForEach-Object { $_.Line.Trim() }
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-after
+          New-Item -ItemType Directory -Force -Path docs/preview/light-palette/after | Out-Null
+          $snap = 'publish-after\AllamErp.UiSnapshot.exe'
+          & $snap --screen Dashboard   --width 1920 --height 1080 --out docs/preview/light-palette/after/dashboard-light.png    --exact-render
+          & $snap --screen PaperCenter --width 1920 --height 1080 --out docs/preview/light-palette/after/print-center-light.png --exact-render
+          Get-ChildItem docs/preview/light-palette/after | Select-Object Name, Length | Format-Table
+
+      - name: Commit the shots to the branch
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f docs/preview/light-palette
+          git commit -m 'docs(preview): light palette before/after shots' 
+          git push origin HEAD:design/light-palette-v6
