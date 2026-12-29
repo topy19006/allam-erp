@@ -90,7 +90,7 @@
                         <TextBlock Text="{Binding TotalRemaining}" Style="{StaticResource KpiNumber}"
                                    Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="3" Style="{StaticResource PillInfo}" Padding="12,6" VerticalAlignment="Center">
+                    <Border Grid.Column="3" Style="{StaticResource PillInfo}" Padding="12,8" VerticalAlignment="Center">
                         <TextBlock Text="{Binding PaidPercentLabel}" Style="{StaticResource PillText}"
                                    FlowDirection="LeftToRight" />
                     </Border>
@@ -116,7 +116,7 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="مراحل الأوردر" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="كل مرحلة بنسبتها والمحصَّل منها" Style="{StaticResource Caption}"
-                                   Margin="0,3,0,0" />
+                                   Margin="0,4,0,0" />
                     </StackPanel>
                     <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
@@ -144,7 +144,7 @@
                                             <TextBlock Text="{Binding Stage}" Style="{StaticResource Body}"
                                                        FontWeight="Bold" Foreground="{DynamicResource InkBrush}" />
                                             <TextBlock Text="{Binding Percent}" Style="{StaticResource Caption}"
-                                                       Margin="0,3,0,0" FlowDirection="LeftToRight"
+                                                       Margin="0,4,0,0" FlowDirection="LeftToRight"
  />
                                         </StackPanel>
                                         <StackPanel Grid.Column="1">

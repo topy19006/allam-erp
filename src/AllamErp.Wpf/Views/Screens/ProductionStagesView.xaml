@@ -55,7 +55,7 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
                 <TextBlock Text="{Binding TodayLabel}" Style="{StaticResource Caption}" VerticalAlignment="Center"
-                           Margin="0,0,10,0" FlowDirection="LeftToRight" />
+                           Margin="0,0,8,0" FlowDirection="LeftToRight" />
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"
                         AutomationProperties.Name="تحديث جدول المراحل" />
             </StackPanel>
@@ -121,7 +121,7 @@
                 <ItemsControl ItemsSource="{Binding Orders}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}" Margin="0,0,0,10">
+                            <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}" Margin="0,0,0,8">
                                 <Grid>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
@@ -163,12 +163,12 @@
                                         </StackPanel>
 
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Border Style="{StaticResource PillDanger}" Margin="0,0,6,0"
+                                            <Border Style="{StaticResource PillDanger}" Margin="0,0,8,0"
                                                     Visibility="{Binding IsLate, Converter={StaticResource BoolToVis}}">
                                                 <TextBlock Text="{Binding LateLabel}" Style="{StaticResource PillText}"
                                                            Foreground="{DynamicResource DangerBrush}" />
                                             </Border>
-                                            <Border Style="{StaticResource PillWarning}" Margin="0,0,6,0"
+                                            <Border Style="{StaticResource PillWarning}" Margin="0,0,8,0"
                                                     Visibility="{Binding HasBottleneck, Converter={StaticResource BoolToVis}}">
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="عنق زجاجة:" Style="{StaticResource PillText}"
@@ -178,7 +178,7 @@
                                                 </StackPanel>
                                             </Border>
                                             <Border Style="{StaticResource PillBase}" Background="{DynamicResource SuccessSoftBrush}"
-                                                    Margin="0,0,10,0">
+                                                    Margin="0,0,8,0">
                                                 <TextBlock Style="{StaticResource PillText}"
                                                            Foreground="{DynamicResource SuccessBrush}">
                                                     <Run Text="إنجاز كلي" />
@@ -266,7 +266,7 @@
                                                                              BorderThickness="0" />
                                                                 <TextBlock Text="{Binding PercentLabel}" Style="{StaticResource Caption}"
                                                                            FlowDirection="LeftToRight"
-                                                                           Margin="0,2,0,0" />
+                                                                           Margin="0,4,0,0" />
                                                             </StackPanel>
 
                                                             <TextBlock Grid.Column="5" Text="{Binding DatesLabel}" Style="{StaticResource NumericCell}"
