@@ -53,10 +53,15 @@
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     </Style>
 
+    <!--
+        الرقم بيمد على عرض الكارت (Stretch) ويتصف يمين جوه نفسه: التسمية في اليمين والرقم
+        تحتها بنفس الحافة. قبل كده كان HorizontalAlignment=Right اللي في RTL بيتقري شمال،
+        فالرقم كان يلزق في أقصى الشمال والتسمية في أقصى اليمين ويبانوا عنصرين مش مرتبطين.
+    -->
     <Style x:Key="NumberInCard" TargetType="TextBlock" BasedOn="{StaticResource CardNumber}">
         <Setter Property="FlowDirection" Value="LeftToRight" />
         <Setter Property="TextAlignment" Value="Right" />
-        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
 
     <!-- الأرقام LTR جوه خلية RTL، وبأرقام ثابتة العرض عشان ما ترقصش وهي بتتحدث -->
