@@ -50,7 +50,7 @@
         <!-- فورم تسجيل الهالك -->
         <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
             <StackPanel>
-                <TextBlock Text="تسجيل هالك" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                <TextBlock Text="تسجيل هالك" Style="{StaticResource CardTitle}" Margin="0,0,0,8" />
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -61,37 +61,37 @@
                         <ColumnDefinition Width="180" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="الأمر" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Text="الأمر" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
                         <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Orders}"
                                   DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}"
                                   AutomationProperties.Name="الأمر" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                        <TextBlock Text="المرحلة" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                        <TextBlock Text="المرحلة" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
                         <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Stages}"
                                   DisplayMemberPath="Label" SelectedItem="{Binding SelectedStage}"
                                   AutomationProperties.Name="المرحلة" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
-                        <TextBlock Text="السبب" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                    <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                        <TextBlock Text="السبب" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
                         <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding ReasonOptions}"
                                   SelectedItem="{Binding SelectedReason}" AutomationProperties.Name="سبب الهالك" />
                     </StackPanel>
-                    <StackPanel Grid.Column="3" Margin="0,0,10,0">
-                        <TextBlock Text="الكمية" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                    <StackPanel Grid.Column="3" Margin="0,0,8,0">
+                        <TextBlock Text="الكمية" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
                                  Text="{Binding QtyText}" ui:Input.NumericOnly="True"
                                  AutomationProperties.Name="كمية الهالك" />
                     </StackPanel>
-                    <StackPanel Grid.Column="4" Margin="0,0,10,0">
-                        <TextBlock Text="التكلفة" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                    <StackPanel Grid.Column="4" Margin="0,0,8,0">
+                        <TextBlock Text="التكلفة" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
                                  Text="{Binding CostText}" ui:Input.NumericOnly="True"
                                  AutomationProperties.Name="تكلفة الهالك" />
                     </StackPanel>
-                    <StackPanel Grid.Column="5" Margin="0,0,10,0">
-                        <TextBlock Text="التاريخ" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                    <StackPanel Grid.Column="5" Margin="0,0,8,0">
+                        <TextBlock Text="التاريخ" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
                                  Text="{Binding WorkDateText}" AutomationProperties.Name="تاريخ الهالك" />
                     </StackPanel>
@@ -105,9 +105,9 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
                         <TextBlock Text="ملاحظة (اختيارية — إلزامية لو السبب «أخرى»)" Style="{StaticResource FieldLabel}"
-                                   Margin="0,0,0,6" />
+                                   Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NoteText, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="ملاحظة الهالك" />
                         <TextBlock Text="السبب والملاحظة بيتجمّعوا في تقرير الهالك"
@@ -132,7 +132,7 @@
                     <StackPanel>
                         <TextBlock Text="أسباب الهالك" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="آخر ٩٠ يوم — الكمية والتكلفة ونسبة كل سبب من الإجمالي"
-                                   Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                   Style="{StaticResource Caption}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Grid>
                 <DataGrid Grid.Row="1" ItemsSource="{Binding ReasonRows}" Margin="{StaticResource CardBodyMargin}" MaxHeight="380"
