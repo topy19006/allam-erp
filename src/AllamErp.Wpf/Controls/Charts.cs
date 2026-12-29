@@ -11,6 +11,16 @@ namespace AllamErp.Wpf.Controls;
 /// <summary>Small trend line drawn beside a KPI value.</summary>
 public sealed class Sparkline : FrameworkElement
 {
+    /// <summary>
+    /// الرسم جوه عنصر في شل RTL بيتعمله مرايا، فالنص والخطوط بتطلع معكوسة أو طالعة بره الحدود.
+    /// الاتجاه هنا LeftToRight عشان الرسم يتحسب زي ما هو، وClipToBounds يقص أي نقطة بره الكارت.
+    /// </summary>
+    public Sparkline()
+    {
+        FlowDirection = FlowDirection.LeftToRight;
+        ClipToBounds = true;
+    }
+
     public static readonly DependencyProperty PointsProperty = DependencyProperty.Register(
         nameof(Points), typeof(IReadOnlyList<double>), typeof(Sparkline),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -76,6 +86,16 @@ public sealed class Sparkline : FrameworkElement
 /// <summary>Smooth area chart with a highlighted point and a dark tooltip.</summary>
 public sealed class AreaChart : FrameworkElement
 {
+    /// <summary>
+    /// الشل RTL بيعمل مرايا لرسم العنصر، فأسماء الأيام تحت الشارت كانت بتطلع معكوسة
+    /// («لاثلاثلا» بدل «الثلاثاء»). الرسم هنا LeftToRight عشان الـFormattedText يترسم صح.
+    /// </summary>
+    public AreaChart()
+    {
+        FlowDirection = FlowDirection.LeftToRight;
+        ClipToBounds = true;
+    }
+
     public static readonly DependencyProperty PointsProperty = DependencyProperty.Register(
         nameof(Points), typeof(IReadOnlyList<double>), typeof(AreaChart),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));

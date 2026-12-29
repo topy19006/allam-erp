@@ -68,6 +68,11 @@ public sealed partial class PriceChangeViewModel : ObservableObject
     [ObservableProperty] private string newValueText = "0";
     [ObservableProperty] private string reason = string.Empty;
     [ObservableProperty] private string? message;
+
+    /// <summary>بانر الرسالة بيظهر بس لما يبقى فيه رسالة — الـXAML بيربط HasMessage.</summary>
+    public bool HasMessage => !string.IsNullOrWhiteSpace(Message);
+
+    partial void OnMessageChanged(string? value) => OnPropertyChanged(nameof(HasMessage));
     [ObservableProperty] private string selectedCountLabel = "مفيش أصناف مختارة";
 
     public string KindLabel => SaleKind ? "سعر البيع" : "التكلفة";

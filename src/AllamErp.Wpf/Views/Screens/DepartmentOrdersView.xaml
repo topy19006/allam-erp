@@ -5,7 +5,8 @@
              xmlns:views="clr-namespace:AllamErp.Wpf.Views.Screens"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}"
-             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
+             xmlns:vm="clr-namespace:AllamErp.Wpf.ViewModels">
     <UserControl.Resources>
         <!-- BindingProxy لازم: رأس عمود «الكمية» بياخد نصه من الـViewModel مش من الصف -->
         <ui:BindingProxy x:Key="Vm" Data="{Binding}" />
@@ -275,7 +276,17 @@
                 Margin="0,16,0,0"
                 DataContext="{Binding DepartmentForm}"
                 Visibility="{Binding IsOpen, Converter={StaticResource BoolToVis}}">
-            <views:SewingOrderFormView />
+            <!-- البانل بيعرض فورم القسم عن طريق نوع الـViewModel مش فورم الخياطة بالاسم.
+                 قسم السلك الـDataContext بتاعه SilkOrderFormViewModel، ولما الفورم يتحط بالاسم
+                 كل الـbindings بتاعته بتفشل (٣٦ خطأ) وهو مخفي أصلاً — الـDataTemplate بيرسم
+                 الفورم الصح وبس، فأي قسم تاني مابيتعملوش شجرة خالص. -->
+            <ContentControl Content="{Binding}">
+                <ContentControl.Resources>
+                    <DataTemplate DataType="{x:Type vm:SewingOrderFormViewModel}">
+                        <views:SewingOrderFormView />
+                    </DataTemplate>
+                </ContentControl.Resources>
+            </ContentControl>
         </Border>
 
         <!-- ٤) جدول أوامر القسم -->

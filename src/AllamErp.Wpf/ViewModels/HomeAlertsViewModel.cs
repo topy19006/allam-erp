@@ -93,6 +93,7 @@ public sealed partial class HomeAlertsViewModel : ObservableObject
     /// <summary>بند ٤٧: التنبيهات مجمّعة بالخطورة — متأخر، قريب، عادي.</summary>
     public ObservableCollection<AlertGroupItem> Groups { get; } = new();
 
+    [RelayCommand]
     public async Task LoadAsync()
     {
         IsLoading = true;
