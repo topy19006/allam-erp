@@ -26,6 +26,7 @@ public sealed class FilmRows
     public FilmRows(SeparationOptions options, Mask plate, SeparationChannel channel)
     {
         _options = options;
+        Mirrored = options.Film.MirrorForExposure;
         var dpi = options.Dpi;
         // ١:١ — الشبلونة اتبنت أصلاً بمقاس الطباعة، فالورقة هي اللي بتتغيّر مش التصميم.
         Layout = FilmLayout.Compute(options, plate.Width, plate.Height);
@@ -59,7 +60,8 @@ public sealed class FilmRows
     public Mask Plate { get; }
     public int Width => _width;
     public int Height => _height;
-    public bool Mirrored => _options.Film.MirrorForExposure;
+    /// <summary>حالة العكس بتتثبت وقت بناء الفيلم — مش بتتغيّر لو الإعدادات اتعدّلت بعده.</summary>
+    public bool Mirrored { get; }
 
     /// <summary>التسمية بتتقري في مكانها بعد القلب — مش بتتقلب مع التصميم.</summary>
     private bool IsLabel(int x, int y)
