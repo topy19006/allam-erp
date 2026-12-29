@@ -1,49 +1,49 @@
-07:27:40.580 start
-07:28:07.148 demo seed skipped: مدخلات ناقصة في حاسبة السلك سكرين: سعر كيلو الحبر · جرامات الحبر للقطعة · سعر الفيلم للون · سعر الإيمولشن للشبلونة · أجر الطباعة للقطعة · كهرباء وفرن للقطعة · تكلفة التنظيف والسولفت
-07:28:07.766 resolving shell window
-07:28:08.934 shell resolved
-07:28:10.575 window forced to 1920x1111 (client 1920x1080), actual 1044x788
-07:28:10.575 rendering the shell offscreen at the exact requested size 1920x1080
-07:28:10.576 shell initialized after 0 ms (completed=True)
-07:28:14.088 window 1044x788 view DashboardView
-07:28:15.429 captured 3840x2160 content 100%
-07:28:15.430 WARNING capture is 3840x2160, requested 1920x1080
-07:28:15.648 rendered Dashboard
-07:28:15.689 done 0
-07:28:15.694 process exit
-07:28:16.144 start
-07:28:19.907 resolving shell window
-07:28:20.393 shell resolved
-07:28:21.750 window forced to 1920x1111 (client 1920x1080), actual 1044x788
-07:28:21.750 rendering the shell offscreen at the exact requested size 1920x1080
-07:28:21.751 shell initialized after 0 ms (completed=True)
-07:28:25.309 window 1044x788 view PaperCenterView
-07:28:26.353 captured 3840x2160 content 100%
-07:28:26.353 WARNING capture is 3840x2160, requested 1920x1080
-07:28:26.571 rendered PaperCenter
-07:28:26.607 done 0
-07:28:26.613 process exit
-07:28:31.905 start
-07:28:36.077 resolving shell window
-07:28:36.581 shell resolved
-07:28:37.934 window forced to 1920x1111 (client 1920x1080), actual 1044x788
-07:28:37.934 rendering the shell offscreen at the exact requested size 1920x1080
-07:28:37.935 shell initialized after 0 ms (completed=True)
-07:28:41.439 window 1044x788 view DashboardView
-07:28:42.732 captured 3840x2160 content 100%
-07:28:42.733 WARNING capture is 3840x2160, requested 1920x1080
-07:28:42.948 rendered Dashboard
-07:28:42.984 done 0
-07:28:42.990 process exit
-07:28:43.406 start
-07:28:47.163 resolving shell window
-07:28:47.653 shell resolved
-07:28:49.024 window forced to 1920x1111 (client 1920x1080), actual 1044x788
-07:28:49.024 rendering the shell offscreen at the exact requested size 1920x1080
-07:28:49.024 shell initialized after 0 ms (completed=True)
-07:28:52.567 window 1044x788 view PaperCenterView
-07:28:53.617 captured 3840x2160 content 100%
-07:28:53.618 WARNING capture is 3840x2160, requested 1920x1080
-07:28:53.836 rendered PaperCenter
-07:28:53.875 done 0
-07:28:53.881 process exit
+07:34:30.831 start
+07:34:56.947 demo seed skipped: مدخلات ناقصة في حاسبة السلك سكرين: سعر كيلو الحبر · جرامات الحبر للقطعة · سعر الفيلم للون · سعر الإيمولشن للشبلونة · أجر الطباعة للقطعة · كهرباء وفرن للقطعة · تكلفة التنظيف والسولفت
+07:34:57.658 resolving shell window
+07:34:58.957 shell resolved
+07:35:00.843 window forced to 1920x1111 (client 1920x1080), actual 1044x788
+07:35:00.844 rendering the shell offscreen at the exact requested size 1920x1080
+07:35:00.844 shell initialized after 0 ms (completed=True)
+07:35:04.338 window 1044x788 view DashboardView
+07:35:05.690 captured 3840x2160 content 100%
+07:35:05.691 WARNING capture is 3840x2160, requested 1920x1080
+07:35:05.867 rendered Dashboard
+07:35:05.907 done 0
+07:35:05.911 process exit
+07:35:06.408 start
+07:35:10.101 resolving shell window
+07:35:10.571 shell resolved
+07:35:12.072 window forced to 1920x1111 (client 1920x1080), actual 1044x788
+07:35:12.072 rendering the shell offscreen at the exact requested size 1920x1080
+07:35:12.072 shell initialized after 0 ms (completed=True)
+07:35:15.700 window 1044x788 view PaperCenterView
+07:35:16.804 captured 3840x2160 content 100%
+07:35:16.805 WARNING capture is 3840x2160, requested 1920x1080
+07:35:16.990 rendered PaperCenter
+07:35:17.027 done 0
+07:35:17.033 process exit
+07:35:42.699 start
+07:35:46.365 resolving shell window
+07:35:46.841 shell resolved
+07:35:48.231 window forced to 1920x1111 (client 1920x1080), actual 1044x788
+07:35:48.232 rendering the shell offscreen at the exact requested size 1920x1080
+07:35:48.232 shell initialized after 0 ms (completed=True)
+07:35:51.731 window 1044x788 view DashboardView
+07:35:53.044 captured 3840x2160 content 100%
+07:35:53.045 WARNING capture is 3840x2160, requested 1920x1080
+07:35:53.225 rendered Dashboard
+07:35:53.267 done 0
+07:35:53.272 process exit
+07:35:53.706 start
+07:35:57.311 resolving shell window
+07:35:57.784 shell resolved
+07:35:59.154 window forced to 1920x1111 (client 1920x1080), actual 1044x788
+07:35:59.154 rendering the shell offscreen at the exact requested size 1920x1080
+07:35:59.159 shell initialized after 0 ms (completed=True)
+07:36:02.789 window 1044x788 view PaperCenterView
+07:36:03.877 captured 3840x2160 content 100%
+07:36:03.877 WARNING capture is 3840x2160, requested 1920x1080
+07:36:04.060 rendered PaperCenter
+07:36:04.096 done 0
+07:36:04.101 process exit
