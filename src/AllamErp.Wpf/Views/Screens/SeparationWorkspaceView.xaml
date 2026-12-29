@@ -488,6 +488,8 @@
                                 Value="{Binding TrapMm, UpdateSourceTrigger=PropertyChanged}"
                                 IsEnabled="{Binding TrapEnabled}" />
                         <TextBlock Text="{Binding TrapLabel}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}" />
+                        <CheckBox Content="تراب اتجاهي (الأفتح تحت الأغمق بس)" IsChecked="{Binding TrapUnderDark}"
+                                  IsEnabled="{Binding TrapEnabled}" Margin="0,2,0,0" />
                         <TextBlock Text="{Binding TrapSummary}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                    Visibility="{Binding HasTrapSummary, Converter={StaticResource BoolToVis}}" />

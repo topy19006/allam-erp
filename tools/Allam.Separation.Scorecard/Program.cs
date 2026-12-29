@@ -35,6 +35,7 @@ internal static class Program
             if (only is null or "legacy") Legacy();
             if (only is null or "holes") Holes();
             if (only is null or "previews") Previews();
+            if (only is null or "trap") Trap();
         }
         catch (Exception ex)
         {
@@ -486,6 +487,53 @@ internal static class Program
             var (_, iMax) = Bounds(ink.Coverage);
             var (_, uMax) = Bounds(ub.Coverage);
             M($"hard.choke025.dpi{(int)dpi}.insetMm", $"{(iMax - uMax) / dpi * 25.4:0.000}");
+        }
+    }
+
+    // ================= ١٥) التراب الاتجاهي =================
+    private static void Trap()
+    {
+        var img = Blank(400, 300, 300);
+        img.Fill(Rgb.White);
+        var light = Rgb.FromHex("#F2C200");
+        var dark = Rgb.FromHex("#111111");
+        for (var y = 40; y < 260; y++)
+        {
+            for (var x = 40; x < 200; x++) img.SetRgb(x, y, light);
+            for (var x = 200; x < 360; x++) img.SetRgb(x, y, dark);
+        }
+
+        foreach (var directional in new[] { false, true })
+        {
+            var o = Opt(4);
+            o.Trap.Enabled = true;
+            o.Trap.Mm = 0.3;
+            o.Trap.UnderDarkOnly = directional;
+            var ch = ProcessSeparator.Separate(img, o, out _, out var quality);
+            var tag = directional ? "directional" : "symmetric";
+            var report = ProcessSeparator.LastTrap;
+            M($"trap.{tag}.channels", string.Join(">", ch.Select(c => $"{c.Name}{c.InkColor.Hex}")));
+            M($"trap.{tag}.report", report?.Summary ?? "none");
+            if (report is null) continue;
+            M($"trap.{tag}.underDarkPixels", report.UnderDarkPixels);
+            M($"trap.{tag}.skippedDirection", report.SkippedDirection);
+            M($"trap.{tag}.haloBefore", report.HaloPixelsBefore);
+            M($"trap.{tag}.haloAfter", report.HaloPixelsAfter);
+            var darkChannel = ch.FirstOrDefault(c => c.InkColor.Luminance < 0.2);
+            var lightChannel = ch.FirstOrDefault(c => c.InkColor.Luminance > 0.2);
+            long darkIntoLight = 0;
+            long lightIntoDark = 0;
+            if (darkChannel is not null && lightChannel is not null)
+            {
+                for (var y = 40; y < 260; y++)
+                for (var x = 40; x < 200; x++)
+                    if (darkChannel.Coverage[x, y] >= 128) darkIntoLight++;
+                for (var y = 40; y < 260; y++)
+                for (var x = 200; x < 360; x++)
+                    if (lightChannel.Coverage[x, y] >= 128) lightIntoDark++;
+            }
+            M($"trap.{tag}.darkIntoLightPx", darkIntoLight);
+            M($"trap.{tag}.lightIntoDarkPx", lightIntoDark);
         }
     }
 
