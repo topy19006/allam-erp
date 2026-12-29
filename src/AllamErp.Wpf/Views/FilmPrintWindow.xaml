@@ -60,7 +60,7 @@
                         <ListBox x:Name="FilmList" SelectionMode="Multiple" BorderThickness="0" Background="Transparent">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
-                                    <CheckBox Content="{Binding Name}" IsChecked="{Binding Selected}" Margin="0,2" />
+                                    <CheckBox Content="{Binding Name}" IsChecked="{Binding Selected}" Margin="0,4" />
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>

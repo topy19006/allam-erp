@@ -24,7 +24,7 @@
             <StackPanel Grid.Column="0">
                 <TextBlock Text="مركز الطباعة" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="{Binding SelectedHint}" Style="{StaticResource CardDescription}"
-                           Margin="0,8,0,0" MaxWidth="640" TextWrapping="Wrap" />
+                           Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -142,7 +142,7 @@
 
                     <!-- أدوات التصفية: بحث للسجلات، وفترة للتقرير -->
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="20,12,20,12">
-                        <Grid Width="280" Height="{StaticResource ControlHeight}"
+                        <Grid Width="{StaticResource SearchBoxWidth}" Height="{StaticResource ControlHeight}"
                               Visibility="{Binding IsRecordType, Converter={StaticResource BoolToVis}}">
                             <TextBox Style="{StaticResource SearchBox}"
                                      Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"
@@ -186,7 +186,7 @@
                     </DataGrid>
 
                     <ui:EmptyState Grid.Row="2" Title="مفيش سجلات جاهزة للطباعة"
-                                   Hint="{Binding StatusMessage}" Icon="&#xE8A5;"
+                                   Hint="اختار نوع ورق تاني، أو غيّر كلمة البحث، أو ابدأ بإصدار أول مستند." Icon="&#xE8A5;"
                                    Visibility="{Binding HasRecords, Converter={StaticResource InverseBoolToVisibility}}" />
 
                     <Border Grid.Row="3" Background="{DynamicResource CardBrush}" Padding="20,8"
