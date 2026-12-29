@@ -89,7 +89,7 @@
                                         </TextBlock>
                                     </StackPanel>
                                 </Border>
-                                <TextBlock Text="←" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0" />
+                                <TextBlock Text="←" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="4,0" />
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
