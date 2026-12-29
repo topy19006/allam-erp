@@ -458,9 +458,10 @@ jobs:
           if (-not (Test-Path app-shots)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
           git config user.name 'Instinct'
           git config user.email 'agent@allam.local'
-          # الفرع اللي شغّل الـworkflow مش main، وcheckout@v4 بيعمل fetch للفرع ده بس،
-          # فـorigin/main مش موجود هنا — لازم نجيبه الأول قبل ما نعمل فرع اللقطات.
-          git fetch origin main --depth=1
+          # فرع اللقطات هو الأساس: بنبني على اللي فيه مش على main، وإلا بنمسح جولات
+          # تانية اتنشرت على نفس الفرع (زي shots/4k). لو الفرع لسه مش موجود نبدأ من main.
+          git fetch origin shots/ui --depth=1
+          if ($LASTEXITCODE -ne 0) { git fetch origin main --depth=1 }
           git checkout -B shots/ui FETCH_HEAD
           New-Item -ItemType Directory -Force -Path shots | Out-Null
           Copy-Item 'app-shots\*.png' shots
@@ -470,4 +471,4 @@ jobs:
           if (Test-Path snapshot.log) { Copy-Item snapshot.log 'shots\snapshot.log' }
           git add shots
           git commit -m 'shots: لقطات شاشات البرنامج' | Out-Null
-          git push -f origin shots/ui
+          git push origin shots/ui
