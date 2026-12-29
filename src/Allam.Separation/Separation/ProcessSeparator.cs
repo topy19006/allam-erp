@@ -172,6 +172,25 @@ public static class ProcessSeparator
             log.Add(fragments.Summary);
         }
 
+        // حد أدنى لعرض الخط (اختياري، مقفول افتراضيًا): خط أرفع من الشوك بيختفي على
+        // الشبلونة، والتخين بيضمن إنه يفتح. الأجزاء التخينة ما بتتغيّرش.
+        if (options.Cleanup.Enabled && options.Cleanup.MinStrokeMm > 0 && kept.Count > 0)
+        {
+            var strokeDpi = image.Dpi > 0 ? image.Dpi : 300;
+            long inkBefore = 0;
+            long inkAfter = 0;
+            foreach (var channel in kept)
+            {
+                inkBefore += channel.InkedPixels;
+                var thickened = Masks.Reconstruction.EnforceMinimumStroke(channel.Coverage,
+                    options.Cleanup.MinStrokeMm, strokeDpi);
+                Array.Copy(thickened.Data, channel.Coverage.Data, channel.Coverage.Data.Length);
+                inkAfter += channel.InkedPixels;
+            }
+            log.Add($"حد أدنى لعرض الخط {options.Cleanup.MinStrokeMm:0.00} مم: حبر {inkBefore:N0} ← {inkAfter:N0} بكسل "
+                + $"(+{(inkAfter - inkBefore) * 100.0 / Math.Max(1, inkBefore):0.0}٪).");
+        }
+
         // زوايا الهافتون: كل حبر بياخد زاوية من المجموعة (٢٢٫٥/٦٧٫٥ أو ٤٥/٧٥) عشان النقط ماتعملش مواريه.
         var angleIndex = 0;
         foreach (var channel in kept)
@@ -374,53 +393,10 @@ public static class ProcessSeparator
         => options.GarmentKnown && Rgb.Distance(c, options.GarmentColor) <= GarmentDistance;
 
     /// <summary>
-    /// تقليص القناع للداخل بمقدار نصف قطر بالمليمتر (الشوك) — بعنصر بنية دايرة، مش مربع.
-    /// المربع كان بياكل الركن ١٫٤١ ضعف الحافة، فالركن بيتشوك أكتر من اللازم والخطوط
-    /// المايلة بتختفي. المسافة هنا إقليدية (chamfer ١ و١٫٤١٤): خطوتين على المصفوفة، O(n).
+    /// تقليص القناع للداخل بعدد بكسلات (الشوك) — بعنصر بنية دايرة من Morphology،
+    /// فالحافة المستقيمة بتتشوك بنفس المقدار والقطر ما بيتشوكش ١٫٤١ ضعف.
     /// </summary>
-    internal static Mask Erode(Mask source, int radius)
-    {
-        if (radius <= 0) return source;
-        var width = source.Width;
-        var height = source.Height;
-        var n = width * height;
-        const double Far = 1e9;
-        const double Diagonal = 1.4142135623730951;
-        var distance = new double[n];
-        for (var i = 0; i < n; i++) distance[i] = source.Data[i] == 0 ? 0 : Far;
-
-        // تمريرة أمامية: فوق وشمال (والقطرين)
-        for (var y = 0; y < height; y++)
-        for (var x = 0; x < width; x++)
-        {
-            var i = y * width + x;
-            if (distance[i] == 0) continue;
-            var best = distance[i];
-            if (x > 0) best = Math.Min(best, distance[i - 1] + 1);
-            if (y > 0) best = Math.Min(best, distance[i - width] + 1);
-            if (x > 0 && y > 0) best = Math.Min(best, distance[i - width - 1] + Diagonal);
-            if (x < width - 1 && y > 0) best = Math.Min(best, distance[i - width + 1] + Diagonal);
-            distance[i] = best;
-        }
-
-        // تمريرة خلفية: تحت ويمين — بتكمّل المسافة من أقرب بكسل بره القناع
-        for (var y = height - 1; y >= 0; y--)
-        for (var x = width - 1; x >= 0; x--)
-        {
-            var i = y * width + x;
-            if (distance[i] == 0) continue;
-            var best = distance[i];
-            if (x < width - 1) best = Math.Min(best, distance[i + 1] + 1);
-            if (y < height - 1) best = Math.Min(best, distance[i + width] + 1);
-            if (x < width - 1 && y < height - 1) best = Math.Min(best, distance[i + width + 1] + Diagonal);
-            if (x > 0 && y < height - 1) best = Math.Min(best, distance[i + width - 1] + Diagonal);
-            distance[i] = best;
-        }
-
-        var result = new Mask(width, height);
-        for (var i = 0; i < n; i++) result.Data[i] = distance[i] >= radius ? (byte)255 : (byte)0;
-        return result;
-    }
+    internal static Mask Erode(Mask source, int radius) => Morphology.Erode(source, radius);
 
     private static double Share(Mask mask)
         => mask.Width * mask.Height == 0 ? 0 : mask.CountAtOrAbove(1) * 100.0 / (mask.Width * mask.Height);
