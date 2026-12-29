@@ -41,13 +41,13 @@
                                        VerticalAlignment="Center" IsHitTestVisible="False"
                                        Visibility="{Binding Search, Converter={StaticResource Placeholder}}" />
                         </Grid>
-                        <Button Grid.Column="2" Content="&#xE711;" Width="24" Height="24" Margin="4,0,4,0"
+                        <Button Grid.Column="2" Content="&#xE711;" Width="{StaticResource IconSquareSm}" Height="{StaticResource IconSquareSm}" Margin="4,0,4,0"
                                 Style="{StaticResource IconButton}" Command="{Binding ClearSearchCommand}"
                                 AutomationProperties.Name="مسح البحث"
                                 Visibility="{Binding HasSearch, Converter={StaticResource BoolToVis}}" />
                     </Grid>
                 </Border>
-                <ComboBox Width="170" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                <ComboBox Width="168" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
                           ItemsSource="{Binding Warehouses}" DisplayMemberPath="Label"
                           SelectedItem="{Binding SelectedWarehouse}" AutomationProperties.Name="المخزن" />
                 <Button Content="الجرد الفعلي" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -106,7 +106,7 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="128" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
@@ -160,7 +160,7 @@
                     </Border>
                 </Grid>
                 <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
-                    <DataGrid ItemsSource="{Binding Rows}" MaxHeight="430" VerticalScrollBarVisibility="Auto"
+                    <DataGrid ItemsSource="{Binding Rows}" MaxHeight="{StaticResource TableMaxLg}" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="جدول أرصدة الأصناف">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1.1*"
@@ -310,7 +310,7 @@
                 </Grid>
 
                 <Grid Grid.Row="2" Margin="{StaticResource CardBodyMargin}">
-                    <DataGrid ItemsSource="{Binding Movements}" MaxHeight="420" VerticalScrollBarVisibility="Auto"
+                    <DataGrid ItemsSource="{Binding Movements}" MaxHeight="{StaticResource TableMaxLg}" VerticalScrollBarVisibility="Auto"
                               Visibility="{Binding Movements.Count, Converter={StaticResource FilledCollection}}"
                               AutomationProperties.Name="جدول حركات المخزون في الفترة">
                         <DataGrid.Columns>
