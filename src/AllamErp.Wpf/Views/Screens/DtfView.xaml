@@ -168,10 +168,15 @@
                                 <TextBlock Text="أمر" Style="{StaticResource KpiUnit}" />
                             </StackPanel>
                         </StackPanel>
-                        <Border Grid.Row="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Bottom"
-                                HorizontalAlignment="Right" Margin="0,12,0,0">
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource PillNeutral}" VerticalAlignment="Bottom" Margin="0,12,0,0">
                             <TextBlock Text="شغالة على المراحل" Style="{StaticResource PillText}" />
-                        </Border>
+                            </Border>
+                        </Grid>
                     </Grid>
                 </Border>
 
@@ -190,10 +195,15 @@
                                 <TextBlock Text="أمر" Style="{StaticResource KpiUnit}" />
                             </StackPanel>
                         </StackPanel>
-                        <Border Grid.Row="1" Style="{StaticResource PillWarning}" VerticalAlignment="Bottom"
-                                HorizontalAlignment="Right" Margin="0,12,0,0">
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource PillWarning}" VerticalAlignment="Bottom" Margin="0,12,0,0">
                             <TextBlock Text="مستنية قرارك" Style="{StaticResource PillText}" />
-                        </Border>
+                            </Border>
+                        </Grid>
                     </Grid>
                 </Border>
 
@@ -211,10 +221,15 @@
                                 <TextBlock Text="أمر" Style="{StaticResource KpiUnit}" />
                             </StackPanel>
                         </StackPanel>
-                        <Border Grid.Row="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Bottom"
-                                HorizontalAlignment="Right" Margin="0,12,0,0">
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource PillNeutral}" VerticalAlignment="Bottom" Margin="0,12,0,0">
                             <TextBlock Text="على الطابعة" Style="{StaticResource PillText}" />
-                        </Border>
+                            </Border>
+                        </Grid>
                     </Grid>
                 </Border>
 
@@ -232,10 +247,15 @@
                                 <TextBlock Text="أمر" Style="{StaticResource KpiUnit}" />
                             </StackPanel>
                         </StackPanel>
-                        <Border Grid.Row="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Bottom"
-                                HorizontalAlignment="Right" Margin="0,12,0,0">
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource PillNeutral}" VerticalAlignment="Bottom" Margin="0,12,0,0">
                             <TextBlock Text="قبل الكبس" Style="{StaticResource PillText}" />
-                        </Border>
+                            </Border>
+                        </Grid>
                     </Grid>
                 </Border>
             </Grid>

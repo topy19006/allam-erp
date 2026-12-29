@@ -90,7 +90,7 @@
             </Border>
         </Grid>
 
-        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Left" Margin="{StaticResource StackGap}">
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="{StaticResource StackGap}">
             <Button x:Name="PrintButton" Content="طباعة" Style="{StaticResource PrimaryButton}"
                     Width="140" Click="OnPrint" Margin="{StaticResource CardGap}" />
             <Button x:Name="CancelButton" Content="إلغاء" Style="{StaticResource SecondaryButton}"
