@@ -54,7 +54,7 @@
                                 <DataGridTextColumn Header="الوحدة" Binding="{Binding Unit}" Width="90" />
                             </DataGrid.Columns>
                         </DataGrid>
-                            <ui:EmptyState VerticalAlignment="Center" Margin="14,30,14,0"
+                            <ui:EmptyState VerticalAlignment="Center" Margin="14,32,14,0"
                                            Title="مفيش قواعد محفوظة"
                                            Hint="اعمل قاعدة من الفورم على الشمال، وبعدها «تطبيق القواعد» بيحسب الجزاءات والمكافآت."
                                            Visibility="{Binding Rules.Count, Converter={StaticResource EmptyCollection}}" />
@@ -73,7 +73,7 @@
                                 <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="2*" MinWidth="140" />
                             </DataGrid.Columns>
                         </DataGrid>
-                            <ui:EmptyState VerticalAlignment="Center" Margin="14,30,14,0"
+                            <ui:EmptyState VerticalAlignment="Center" Margin="14,32,14,0"
                                            Title="مفيش جزاءات مستنية المراجعة"
                                            Hint="أي جزاء أو مكافأة بتتطبق تلقائيًا بتظهر هنا لحد ما تعتمدها أو ترفضها."
                                            Visibility="{Binding Pending.Count, Converter={StaticResource EmptyCollection}}" />

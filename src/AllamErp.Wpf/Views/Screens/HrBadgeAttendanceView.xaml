@@ -80,7 +80,7 @@
                             <TextBlock Text="كل حركة كارت بتتسجل بالوقت والمصدر" Style="{StaticResource Caption}"
                                        Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                        <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                                 Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding PresentLabel, StringFormat=حاضر: {0}}"
                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -115,11 +115,11 @@
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="حاضر" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding PresentLabel}" Margin="8,0,18,0" FontWeight="Bold"
+                            <TextBlock Text="{Binding PresentLabel}" Margin="8,0,20,0" FontWeight="Bold"
                                        Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight"
                                        VerticalAlignment="Center" />
                             <TextBlock Text="متأخر" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding LateLabel}" Margin="8,0,18,0" FontWeight="Bold"
+                            <TextBlock Text="{Binding LateLabel}" Margin="8,0,20,0" FontWeight="Bold"
                                        Foreground="{DynamicResource WarningBrush}" FlowDirection="LeftToRight"
                                        VerticalAlignment="Center" />
                             <TextBlock Text="إضافي" Style="{StaticResource Caption}" VerticalAlignment="Center" />

@@ -75,7 +75,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="{DynamicResource CardBrush}" CornerRadius="{StaticResource SmallRadius}" Padding="10,5" Margin="0,0,6,6">
+                                    <Border Background="{DynamicResource CardBrush}" CornerRadius="{StaticResource SmallRadius}" Padding="10,4" Margin="0,0,8,8">
                                         <TextBlock FontSize="{StaticResource FontXs}">
                                             <Run Text="{Binding Title, Mode=OneWay}" /><Run Text=": " /><Run Text="{Binding Count, Mode=OneWay}" />
                                         </TextBlock>

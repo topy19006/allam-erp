@@ -49,7 +49,7 @@
                                 <DataGridTextColumn Header="قيمته" Binding="{Binding NextAmount}" ElementStyle="{StaticResource NumericCell}" Width="100" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <ui:EmptyState VerticalAlignment="Center" Margin="18,30,18,0"
+                        <ui:EmptyState VerticalAlignment="Center" Margin="20,32,20,0"
                                        Title="مفيش سلف مفتوحة"
                                        Hint="أي سلفة لسه عليها أقساط هتظهر هنا — لو الجدول فاضي يبقى السلف اتسددت كلها أو مفيش سلف مسجلة."
                                        Visibility="{Binding Loans.Count, Converter={StaticResource EmptyCollection}}" />
@@ -68,7 +68,7 @@
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
                             </DataGrid.Columns>
                         </DataGrid>
-                            <ui:EmptyState VerticalAlignment="Center" Margin="14,30,14,0"
+                            <ui:EmptyState VerticalAlignment="Center" Margin="14,32,14,0"
                                            Title="مفيش أقساط للاختيار ده"
                                            Hint="اختار سلفة من تبويب «سلف مفتوحة» الأول — جدول الأقساط بيظهر هنا."
                                            Visibility="{Binding Installments.Count, Converter={StaticResource EmptyCollection}}" />

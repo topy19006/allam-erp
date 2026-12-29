@@ -72,7 +72,7 @@
                             <TextBlock Text="مستحق + مرحّل − مستخدم لكل موظف" Style="{StaticResource Caption}"
                                        Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                        <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                                 Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding Balances.Count, StringFormat=موظفين: {0}}"
                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -136,7 +136,7 @@
                             <TextBlock Text="اختار طلب من الجدول بعدين اعتمد أو ارفض من فوق"
                                        Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                        <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                                 Background="{DynamicResource WarningSoftBrush}">
                             <TextBlock Text="{Binding PendingCountLabel, StringFormat=معلّق: {0}}"
                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -173,7 +173,7 @@
                             <TextBlock Text="{Binding PendingCountLabel}" Margin="8,0,0,0" FontWeight="Bold"
                                        Foreground="{DynamicResource WarningBrush}" FlowDirection="LeftToRight"
                                        VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="18,0,0,0"
+                            <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="20,0,0,0"
                                        VerticalAlignment="Center" TextWrapping="Wrap"
                                        Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
                         </StackPanel>
