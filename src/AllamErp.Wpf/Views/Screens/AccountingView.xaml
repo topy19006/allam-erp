@@ -188,10 +188,14 @@
                             </Grid.RowDefinitions>
                             <Grid Grid.Row="0" Margin="20,0,20,8"
                                   Visibility="{Binding HasFilter, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Text="{Binding FilterSummary}" Style="{StaticResource Caption}"
-                                           VerticalAlignment="Center" HorizontalAlignment="Right" />
-                                <Button Content="امسح الفلتر" Style="{StaticResource GhostButton}"
-                                        HorizontalAlignment="Left" Command="{Binding ClearFilterCommand}"
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding FilterSummary}" Style="{StaticResource Caption}"
+                                           VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Content="امسح الفلتر" Style="{StaticResource GhostButton}"
+                                        Command="{Binding ClearFilterCommand}"
                                         AutomationProperties.Name="مسح فلتر ميزان المراجعة" />
                             </Grid>
                             <DataGrid Grid.Row="1" ItemsSource="{Binding TrialRows}" RowStyle="{StaticResource MotionRow}" MaxHeight="520"
@@ -208,7 +212,7 @@
                                         <DataTemplate>
                                             <TextBlock Text="{Binding BalanceLabel}" FontSize="{StaticResource FontXs}"
                                                        FontWeight="SemiBold" FlowDirection="LeftToRight"
-                                                       HorizontalAlignment="Right" Margin="6,0" />
+                                                       Margin="6,0" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
@@ -254,51 +258,77 @@
                     <Border Style="{StaticResource Card}" Padding="20,16" Margin="0,16,0,0" x:Name="IncomeCard">
                         <StackPanel>
                             <Grid Margin="0,0,0,10">
-                                <TextBlock Text="قائمة الدخل" Style="{StaticResource SectionTitle}" HorizontalAlignment="Right" />
-                                <Border HorizontalAlignment="Left" Style="{StaticResource PillNeutral}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="قائمة الدخل" Style="{StaticResource SectionTitle}" />
+                                <Border Grid.Column="1" Style="{StaticResource PillNeutral}">
                                     <TextBlock Text="{Binding MonthLabel}" Style="{StaticResource ChipText}" />
                                 </Border>
                             </Grid>
 
                             <Grid Margin="0,4">
-                                <TextBlock Text="إيرادات المبيعات" Style="{StaticResource Body}" HorizontalAlignment="Right" />
-                                <TextBlock Text="{Binding RevenueLabel}" Style="{StaticResource MoneyText}"
-                                           HorizontalAlignment="Left" />
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="إيرادات المبيعات" Style="{StaticResource Body}" />
+                                <TextBlock Grid.Column="1" Text="{Binding RevenueLabel}" Style="{StaticResource MoneyText}" />
                             </Grid>
                             <Grid Margin="0,4">
-                                <TextBlock Text="مردودات ومسموحات" Style="{StaticResource Body}" HorizontalAlignment="Right"
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="مردودات ومسموحات" Style="{StaticResource Body}" 
                                            Foreground="{DynamicResource DangerBrush}" />
-                                <TextBlock Text="{Binding DiscountsLabel}" Style="{StaticResource MoneyText}"
-                                           HorizontalAlignment="Left" Foreground="{DynamicResource DangerBrush}" />
+                                <TextBlock Grid.Column="1" Text="{Binding DiscountsLabel}" Style="{StaticResource MoneyText}"
+                                            Foreground="{DynamicResource DangerBrush}" />
                             </Grid>
                             <Grid Margin="0,4">
-                                <TextBlock Text="صافي الإيرادات" Style="{StaticResource Body}" FontWeight="SemiBold"
-                                           HorizontalAlignment="Right" />
-                                <TextBlock Text="{Binding NetRevenueLabel}" Style="{StaticResource MoneyText}"
-                                           FontWeight="SemiBold" HorizontalAlignment="Left" />
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="صافي الإيرادات" Style="{StaticResource Body}" FontWeight="SemiBold" />
+                                <TextBlock Grid.Column="1" Text="{Binding NetRevenueLabel}" Style="{StaticResource MoneyText}"
+                                           FontWeight="SemiBold" />
                             </Grid>
                             <Grid Margin="0,4">
-                                <TextBlock Text="تكلفة المبيعات" Style="{StaticResource Body}" HorizontalAlignment="Right" />
-                                <TextBlock Text="{Binding CostLabel}" Style="{StaticResource MoneyText}"
-                                           HorizontalAlignment="Left" />
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="تكلفة المبيعات" Style="{StaticResource Body}" />
+                                <TextBlock Grid.Column="1" Text="{Binding CostLabel}" Style="{StaticResource MoneyText}" />
                             </Grid>
                             <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,10" />
                             <Grid Margin="0,4">
-                                <TextBlock Text="مجمل الربح" Style="{StaticResource Body}" FontWeight="Bold"
-                                           HorizontalAlignment="Right" />
-                                <TextBlock Text="{Binding GrossLabel}" Style="{StaticResource MoneyText}" FontWeight="Bold"
-                                           HorizontalAlignment="Left" />
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="مجمل الربح" Style="{StaticResource Body}" FontWeight="Bold" />
+                                <TextBlock Grid.Column="1" Text="{Binding GrossLabel}" Style="{StaticResource MoneyText}" FontWeight="Bold" />
                             </Grid>
                             <Grid Margin="0,4">
-                                <TextBlock Text="مصروفات تشغيل" Style="{StaticResource Body}" HorizontalAlignment="Right" />
-                                <TextBlock Text="{Binding OpexLabel}" Style="{StaticResource MoneyText}"
-                                           HorizontalAlignment="Left" />
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="مصروفات تشغيل" Style="{StaticResource Body}" />
+                                <TextBlock Grid.Column="1" Text="{Binding OpexLabel}" Style="{StaticResource MoneyText}" />
                             </Grid>
                             <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="0,10" />
                             <Grid>
-                                <TextBlock Text="صافي الربح" Style="{StaticResource SectionTitle}" HorizontalAlignment="Right"
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="صافي الربح" Style="{StaticResource SectionTitle}"
                                            VerticalAlignment="Bottom" />
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
                                     <TextBlock Text="{Binding NetProfitLabel}" Style="{StaticResource MoneyText}"
                                                FontSize="{StaticResource FontXl}" FontWeight="Bold"
                                                Foreground="{DynamicResource PrimaryBrush}" />
@@ -331,42 +361,42 @@
                                     <StackPanel>
                                         <TextBlock Text="هامش مجمل" Style="{StaticResource KpiLabel}" />
                                         <TextBlock Text="{Binding GrossMarginLabel}" Style="{StaticResource Meta}"
-                                                   Margin="0,8,0,0" HorizontalAlignment="Right" />
+                                                   Margin="0,8,0,0" />
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource Surface2BrushCard}" Margin="8,0,0,8">
                                     <StackPanel>
                                         <TextBlock Text="هامش صافي" Style="{StaticResource KpiLabel}" />
                                         <TextBlock Text="{Binding NetMarginLabel}" Style="{StaticResource Meta}"
-                                                   Margin="0,8,0,0" HorizontalAlignment="Right" />
+                                                   Margin="0,8,0,0" />
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource Surface2BrushCard}" Margin="0,0,8,8">
                                     <StackPanel>
                                         <TextBlock Text="أيام التحصيل" Style="{StaticResource KpiLabel}" />
                                         <TextBlock Text="{Binding CollectionDaysLabel}" Style="{StaticResource Meta}"
-                                                   Margin="0,8,0,0" HorizontalAlignment="Right" />
+                                                   Margin="0,8,0,0" />
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Surface2BrushCard}" Margin="8,0,0,8">
                                     <StackPanel>
                                         <TextBlock Text="دوران المخزون" Style="{StaticResource KpiLabel}" />
                                         <TextBlock Text="{Binding InventoryTurnsLabel}" Style="{StaticResource Meta}"
-                                                   Margin="0,8,0,0" HorizontalAlignment="Right" />
+                                                   Margin="0,8,0,0" />
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource Surface2BrushCard}" Margin="0,0,8,0">
                                     <StackPanel>
                                         <TextBlock Text="النقدية المتاحة" Style="{StaticResource KpiLabel}" />
                                         <TextBlock Text="{Binding CashLabel}" Style="{StaticResource Meta}"
-                                                   Margin="0,8,0,0" HorizontalAlignment="Right" />
+                                                   Margin="0,8,0,0" />
                                     </StackPanel>
                                 </Border>
                                 <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource Surface2BrushCard}" Margin="8,0,0,0">
                                     <StackPanel>
                                         <TextBlock Text="الالتزامات" Style="{StaticResource KpiLabel}" />
                                         <TextBlock Text="{Binding LiabilitiesLabel}" Style="{StaticResource Meta}"
-                                                   Margin="0,8,0,0" HorizontalAlignment="Right" />
+                                                   Margin="0,8,0,0" />
                                     </StackPanel>
                                 </Border>
                             </Grid>
