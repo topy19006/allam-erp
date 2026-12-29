@@ -141,18 +141,21 @@ public static class SublimationCosting
             ? RoundingPolicy.Money(input.DepreciationCostPerMetre)
             : RoundingPolicy.Money(input.OutsourceCostPerMetre);
 
+        // الخامات بتتحسب على المتر المسلَّم، والمتر الهالك ليه سطر لوحده تحت.
+        // قبل كده كانت بتتحسب على المتر المستهلك (اللي فيه الهالك) والهالك بيتزود تاني،
+        // فكل أمر كان بيتحمّل الهالك مرتين — ٤٫٢٪ زيادة في التكلفة عند هالك ٥٪.
         var lines = new List<SublimationCostLineResult>
         {
             new(PaperKey, "ورق سبليميشن", CostBucket.Materials, paperPerMetre,
-                RoundingPolicy.Money(paperPerMetre * consumedMetres), "للمتر المستهلك"),
+                RoundingPolicy.Money(paperPerMetre * metres), "للمتر المسلَّم + الهالك تحت"),
             new(InkKey, "حبر", CostBucket.Materials, inkPerMetre,
-                RoundingPolicy.Money(inkPerMetre * consumedMetres), "للمتر المستهلك"),
+                RoundingPolicy.Money(inkPerMetre * metres), "للمتر المسلَّم + الهالك تحت"),
             new(ProtectiveKey, "ورق حماية", CostBucket.Materials, protectivePerMetre,
-                RoundingPolicy.Money(protectivePerMetre * consumedMetres), "للمتر المستهلك"),
+                RoundingPolicy.Money(protectivePerMetre * metres), "للمتر المسلَّم + الهالك تحت"),
             new(FabricKey, fabricIncluded ? "قماش (بتاعنا)" : "قماش العميل — مستبعد",
                 CostBucket.Materials, fabricPerMetre,
-                fabricIncluded ? RoundingPolicy.Money(fabricPerMetre * consumedMetres) : 0m,
-                fabricIncluded ? "للمتر المستهلك" : "مستبعد من التكلفة والفاتورة",
+                fabricIncluded ? RoundingPolicy.Money(fabricPerMetre * metres) : 0m,
+                fabricIncluded ? "للمتر المسلَّم + الهالك تحت" : "مستبعد من التكلفة والفاتورة",
                 IsExcluded: !fabricIncluded),
             new(LabourKey, "عمالة", CostBucket.Labour, RoundingPolicy.Money(input.LabourCostPerMetre),
                 RoundingPolicy.Money(input.LabourCostPerMetre * metres), "للمتر المسلَّم"),
@@ -186,10 +189,19 @@ public static class SublimationCosting
 
         var revenue = RoundingPolicy.Money(input.SalePricePerMetre * metres);
         var profit = RoundingPolicy.Money(revenue - total);
-        var margin = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
+        // أمر ليه تكلفة ومفيش إيراد = خسارة كاملة، زي السلك سكرين — مش «هامش ٠٪».
+        var margin = revenue > 0m
+            ? RoundingPolicy.Percent(profit / revenue * 100m)
+            : total > 0m ? -100m : 0m;
 
-        var fabricOwnedTotal = RoundingPolicy.Money(total + fabricPerMetre * consumedMetres);
-        var delta = RoundingPolicy.Money(fabricOwnedTotal - total);
+        // «التكلفة لو القماش كان بتاعنا» بتتضاف لما القماش بتاع العميل بس؛ لما القماش بتاعنا
+        // التكلفة أصلاً فيه، وكانت بتتحسب عليه تاني (ضعف تمن القماش في الرقم ده).
+        var fabricOwnedTotal = fabricIncluded
+            ? total
+            : RoundingPolicy.Money(total + fabricPerMetre * consumedMetres);
+        // الفرق = تمن القماش المستهلك. الشاشة بتقوله بالناقص لما القماش بتاعنا
+        // («كانت التكلفة نزلت كذا») وبالزيادة لما يكون بتاع العميل.
+        var delta = RoundingPolicy.Money(fabricPerMetre * consumedMetres);
 
         return new SublimationCostResult(
             lines, metres, consumedMetres, wasteMetres,

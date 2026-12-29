@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    مقياس محرك التكلفة: بيشغّل نفس السيناريوهات على كل محرك تكلفة، وبيطلع
+    النتايج JSON عشان تتحسب مقابل مرجع مستقل، وبيقيس السرعة على بيانات واقعية.
+    مش داخل الـsln عن قصد: أداة قياس، مش جزء من التطبيق.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Allam.CostBench</AssemblyName>
+    <RootNamespace>Allam.CostBench</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AllamErp.Domain\AllamErp.Domain.csproj" />
+    <ProjectReference Include="..\..\src\AllamErp.Shared\AllamErp.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

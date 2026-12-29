@@ -69,18 +69,25 @@ public static class OperationModeCosting
         var excludedGoods = countsCustomerGoods ? 0m : NonNegative(input.CustomerGoodsPerUnit);
         var materials = NonNegative(input.MaterialsPerUnit);
         var wastePercent = NonNegative(input.WastePercent);
-        var waste = RoundingPolicy.Money((customerGoods + materials) * wastePercent / 100m);
+        // الهالك والتكلفة بيتحسبوا على القيمة الكاملة، والتقريب مرة واحدة:
+        // تقريب تكلفة القطعة الأول ثم ضربها في الكمية بيضخّم فرق الربع قرش على الأمر الكبير.
+        var wasteExact = (customerGoods + materials) * wastePercent / 100m;
+        var waste = RoundingPolicy.Money(wasteExact);
         var machine = input.MachineOwned
             ? NonNegative(input.MachineDepreciationPerUnit)
             : NonNegative(input.MachineOutsourcePerUnit);
         var labour = NonNegative(input.LabourPerUnit);
         var expenses = NonNegative(input.DirectExpensesPerUnit);
 
-        var costPerUnit = RoundingPolicy.Money(customerGoods + materials + waste + machine + labour + expenses);
-        var totalCost = RoundingPolicy.Money(costPerUnit * qty);
+        var costPerUnitExact = customerGoods + materials + wasteExact + machine + labour + expenses;
+        var costPerUnit = RoundingPolicy.Money(costPerUnitExact);
+        var totalCost = RoundingPolicy.Money(costPerUnitExact * qty);
         var revenue = RoundingPolicy.Money(qty * NonNegative(input.PricePerUnit));
         var profit = RoundingPolicy.Money(revenue - totalCost);
-        var margin = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
+        // أمر ليه تكلفة ومفيش إيراد = خسارة كاملة، مش «هامش ٠٪».
+        var margin = revenue > 0m
+            ? RoundingPolicy.Percent(profit / revenue * 100m)
+            : totalCost > 0m ? -100m : 0m;
 
         return new OperationModeCostResult(
             mode,

@@ -126,7 +126,7 @@ public static class PrintingCostingService
         var marginPerPiece = RoundingPolicy.Money(input.SalePricePerPiece - costPerGoodPiece);
         var marginPct = input.SalePricePerPiece > 0m
             ? RoundingPolicy.Percent(marginPerPiece / input.SalePricePerPiece * 100m)
-            : 0m;
+            : totalCost > 0m ? -100m : 0m;
 
         return new PrintingCostResult(
             colors,
