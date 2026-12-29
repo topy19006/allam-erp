@@ -240,8 +240,13 @@
                                                             <TextBlock Text="{Binding CustomerName}"
                                                                        Style="{StaticResource Caption}" Margin="0,3,0,0"
                                                                        TextTrimming="CharacterEllipsis" />
-                                                            <ph:LateBadge Days="{Binding DaysLate}" HorizontalAlignment="Right"
-                                                                          Margin="0,6,0,0" />
+                                                            <Grid Margin="0,6,0,0">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <ph:LateBadge Grid.Column="0" Days="{Binding DaysLate}" />
+                                                            </Grid>
                                                             <Grid Margin="0,10,0,0">
                                                                 <Grid.ColumnDefinitions>
                                                                     <ColumnDefinition Width="*" />
@@ -250,9 +255,14 @@
                                                                 <Border Grid.Column="0" Height="6" CornerRadius="3"
                                                                         Background="{DynamicResource Surface3Brush}"
                                                                         VerticalAlignment="Center" Margin="0,0,8,0">
-                                                                    <Border Height="6" CornerRadius="3" Width="{Binding BarFill}"
-                                                                            Background="{DynamicResource PrimaryBrush}"
-                                                                            HorizontalAlignment="Right" />
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="Auto" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <Border Grid.Column="0" Height="6" CornerRadius="3" Width="{Binding BarFill}"
+                                                                                Background="{DynamicResource PrimaryBrush}" />
+                                                                    </Grid>
                                                                 </Border>
                                                                 <TextBlock Grid.Column="1" Text="{Binding ProgressText}"
                                                                            Style="{StaticResource Caption}"

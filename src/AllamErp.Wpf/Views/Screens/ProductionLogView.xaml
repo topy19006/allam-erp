@@ -163,11 +163,12 @@
                     <ColumnDefinition Width="12" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
+                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
                     <StackPanel>
                         <TextBlock Text="توزيع الإنتاج والأجور على المراحل" Style="{StaticResource CardTitle}"
-                                   Margin="0,0,0,8" />
+                                   Margin="{StaticResource CardHeaderMargin}" />
                         <DataGrid ItemsSource="{Binding StageAnalytics}" MaxHeight="320"
+                                  Margin="{StaticResource CardBodyMargin}"
                                   VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="توزيع الإنتاج على المراحل">
                             <DataGrid.Columns>
@@ -182,16 +183,18 @@
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <controls:EmptyState Title="مفيش إنتاج مسجَّل في الفترة"
+                        <controls:EmptyState Margin="{StaticResource CardBodyMargin}"
+                                             Title="مفيش إنتاج مسجَّل في الفترة"
                                              Hint="سجّل دفعة أو سطر إنتاج، والتوزيع على المراحل هيظهر هنا."
                                              Visibility="{Binding StageAnalytics.Count, Converter={StaticResource EmptyCollection}}" />
                     </StackPanel>
                 </Border>
-                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
+                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
                     <StackPanel>
                         <TextBlock Text="صدارة العمال والمستحقات" Style="{StaticResource CardTitle}"
-                                   Margin="0,0,0,8" />
+                                   Margin="{StaticResource CardHeaderMargin}" />
                         <DataGrid ItemsSource="{Binding WorkerAnalytics}" MaxHeight="320"
+                                  Margin="{StaticResource CardBodyMargin}"
                                   VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="صدارة العمال">
                             <DataGrid.Columns>
@@ -204,7 +207,8 @@
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <controls:EmptyState Title="مفيش عمال مسجَّلين في الفترة"
+                        <controls:EmptyState Margin="{StaticResource CardBodyMargin}"
+                                             Title="مفيش عمال مسجَّلين في الفترة"
                                              Hint="لما يتسجل إنتاج باسم العامل، صدارته ومستحقاته هتظهر هنا."
                                              Visibility="{Binding WorkerAnalytics.Count, Converter={StaticResource EmptyCollection}}" />
                     </StackPanel>
@@ -390,8 +394,13 @@
                             <DataGridTemplateColumn Header="الحالة" Width="90">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border CornerRadius="{StaticResource PillRadius}" Padding="8,4" HorizontalAlignment="Right"
-                                                VerticalAlignment="Center">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" CornerRadius="{StaticResource PillRadius}" Padding="8,4"
+                                                    VerticalAlignment="Center">
                                             <Border.Style>
                                                 <Style TargetType="Border" BasedOn="{StaticResource PillBase}">
                                                     <Style.Triggers>
@@ -406,7 +415,8 @@
                                             </Border.Style>
                                             <TextBlock Text="{Binding StatusLabel}" FontSize="{StaticResource FontMicro}"
                                                        FontWeight="SemiBold" Foreground="{DynamicResource Ink2Brush}" />
-                                        </Border>
+                                            </Border>
+                                        </Grid>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>

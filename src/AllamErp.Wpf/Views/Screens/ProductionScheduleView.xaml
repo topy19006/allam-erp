@@ -203,7 +203,13 @@
                                                FontSize="{StaticResource FontSmall}" TextAlignment="Right"
                                                HorizontalAlignment="Stretch"
                                                Foreground="{DynamicResource SecondaryInkBrush}" />
-                                    <ph:LateBadge Grid.Column="2" Days="{Binding Days}" HorizontalAlignment="Left" />
+                                    <Grid Grid.Column="2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <ph:LateBadge Grid.Column="0" Days="{Binding Days}" VerticalAlignment="Center" />
+                                    </Grid>
                                     <TextBlock Grid.Column="3" Text="{Binding Remaining}" Style="{StaticResource NumericCell}"
                                                FontSize="{StaticResource FontSmall}" TextAlignment="Right"
                                                HorizontalAlignment="Stretch" />
