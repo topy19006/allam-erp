@@ -139,7 +139,8 @@
                                        Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                         </Border>
                     </Grid>
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Branches}" SelectedItem="{Binding SelectedBranch}"
+                                        <Grid Grid.Row="1">
+<DataGrid Grid.Row="1" ItemsSource="{Binding Branches}" SelectedItem="{Binding SelectedBranch}"
                               AutoGenerateColumns="False" IsReadOnly="True" Margin="8,0,8,0" MaxHeight="260"
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول الفروع">
                         <DataGrid.Columns>
@@ -153,6 +154,11 @@
                             <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="90" />
                         </DataGrid.Columns>
                     </DataGrid>
+                        <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
+                                       Title="مفيش بيانات معروضة"
+                                       Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
+                                       Visibility="{Binding Branches.Count, Converter={StaticResource EmptyCollection}}" />
+                    </Grid>
                     <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="{StaticResource StripPadding}"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                         <StackPanel Orientation="Horizontal">
@@ -224,7 +230,8 @@
                             Command="{Binding RefreshReportCommand}" VerticalAlignment="Center"
                             AutomationProperties.Name="تحديث تقرير الفروع" />
                 </Grid>
-                <DataGrid Grid.Row="1" ItemsSource="{Binding Report}" AutoGenerateColumns="False" IsReadOnly="True"
+                                <Grid Grid.Row="1">
+<DataGrid Grid.Row="1" ItemsSource="{Binding Report}" AutoGenerateColumns="False" IsReadOnly="True"
                           Margin="8,0,8,0" MaxHeight="300" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="تقرير الفروع">
                     <DataGrid.Columns>
@@ -249,6 +256,11 @@
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>
                 </DataGrid>
+                    <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
+                                   Title="مفيش بيانات معروضة"
+                                   Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
+                                   Visibility="{Binding Report.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
                 <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="{StaticResource StripPadding}"
                         BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                     <StackPanel Orientation="Horizontal">

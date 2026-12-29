@@ -288,10 +288,16 @@
                             <Button Content="ابعت تجربة" Style="{StaticResource SecondaryButton}"
                                     Command="{Binding SendTestCommand}" AutomationProperties.Name="إرسال رسالة تجربة" />
                         </StackPanel>
-                        <DataGrid Grid.Row="2" ItemsSource="{Binding Messages}" AutoGenerateColumns="True"
+                                                <Grid Grid.Row="2">
+<DataGrid Grid.Row="2" ItemsSource="{Binding Messages}" AutoGenerateColumns="True"
                                   controls:NumericColumns.Enabled="True" IsReadOnly="True"
                                   Margin="8,0,8,0" MaxHeight="300" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="سجل الرسائل" />
+                            <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
+                                           Title="مفيش بيانات معروضة"
+                                           Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
+                                           Visibility="{Binding Messages.Count, Converter={StaticResource EmptyCollection}}" />
+                        </Grid>
                         <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="{StaticResource StripPadding}"
                                 BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,1,0,0"
                                 CornerRadius="{StaticResource CardFooterRadius}">
@@ -346,10 +352,16 @@
                                            FlowDirection="LeftToRight" />
                             </Border>
                         </StackPanel>
-                        <DataGrid Grid.Row="2" ItemsSource="{Binding Keys}" AutoGenerateColumns="True"
+                                                <Grid Grid.Row="2">
+<DataGrid Grid.Row="2" ItemsSource="{Binding Keys}" AutoGenerateColumns="True"
                                   controls:NumericColumns.Enabled="True" IsReadOnly="True"
                                   Margin="8,0,8,0" MaxHeight="240" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="مفاتيح API" />
+                            <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
+                                           Title="مفيش بيانات معروضة"
+                                           Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
+                                           Visibility="{Binding Keys.Count, Converter={StaticResource EmptyCollection}}" />
+                        </Grid>
                         <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="{StaticResource StripPadding}"
                                 BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,1,0,0"
                                 CornerRadius="{StaticResource CardFooterRadius}">
