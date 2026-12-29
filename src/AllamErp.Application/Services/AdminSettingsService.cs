@@ -155,7 +155,7 @@ public sealed class AdminSettingsService
             {
                 DocType = docType,
                 Title = title,
-                HeaderLine = "مطبعة علام - بلبيس - الشرقية",
+                HeaderLine = "علام تكستايل - بلبيس - الشرقية",
                 FooterLine = "شكرًا لتعاملكم معنا",
                 Signature1 = "المحاسب",
                 Signature2 = "المدير",

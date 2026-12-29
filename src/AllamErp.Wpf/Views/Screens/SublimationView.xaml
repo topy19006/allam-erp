@@ -80,20 +80,28 @@
 
             <!-- ٢) شريط الفترة -->
             <Border Style="{StaticResource Card}" Padding="16,12">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="الفترة" Style="{StaticResource Label}" VerticalAlignment="Center"
-                               Margin="0,0,10,0" />
-                    <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding FromDate}"
-                                Width="180" Margin="0,0,8,0" AutomationProperties.Name="من تاريخ" />
-                    <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding ToDate}"
-                                Width="180" Margin="0,0,12,0" AutomationProperties.Name="إلى تاريخ" />
-                    <Button Content="الشهر" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Command="{Binding ThisMonthCommand}" AutomationProperties.Name="أوامر الشهر" />
-                    <Button Content="كل الفترات" Style="{StaticResource SecondaryButton}" Margin="0,0,12,0"
-                            Command="{Binding AllPeriodsCommand}" AutomationProperties.Name="كل الفترات" />
-                    <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal">
+                        <TextBlock Text="الفترة" Style="{StaticResource Label}" VerticalAlignment="Center"
+                                   Margin="0,0,10,0" />
+                        <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding FromDate}"
+                                    Width="180" Margin="0,0,8,0" AutomationProperties.Name="من تاريخ" />
+                        <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding ToDate}"
+                                    Width="180" Margin="0,0,12,0" AutomationProperties.Name="إلى تاريخ" />
+                        <Button Content="الشهر" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                                Command="{Binding ThisMonthCommand}" AutomationProperties.Name="أوامر الشهر" />
+                        <Button Content="كل الفترات" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding AllPeriodsCommand}" AutomationProperties.Name="كل الفترات" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="تحديث" Style="{StaticResource SecondaryButton}"
+                            VerticalAlignment="Center"
                             Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث لوحة السبليميشن" />
-                </StackPanel>
+                </Grid>
             </Border>
 
             <TextBlock Text="{Binding Message}" Style="{StaticResource MsgText}" />

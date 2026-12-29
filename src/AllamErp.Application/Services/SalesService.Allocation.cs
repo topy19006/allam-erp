@@ -232,7 +232,7 @@ public sealed partial class SalesService
 
             var last = followUps.FirstOrDefault(f => f.PartyId == customer.CustomerId);
             var message =
-                $"الأستاذ/ة {customer.Name}، تحية طيبة من مطبعة علام.{Environment.NewLine}" +
+                $"الأستاذ/ة {customer.Name}، تحية طيبة من علام تكستايل.{Environment.NewLine}" +
                 $"عليه/ا مستحقات بقيمة {customer.Overdue:N2} ج.م، أقدمها متأخرة {customer.WorstOverdueDays} يوم.{Environment.NewLine}" +
                 $"برجاء التنسيق للسداد في أقرب وقت، ولو فيه استفسار على كشف الحساب احنا تحت أمرك.{Environment.NewLine}" +
                 "شاكرين تعاونكم.";

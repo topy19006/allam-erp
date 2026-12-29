@@ -115,18 +115,29 @@ public sealed partial class ProductionScheduleViewModel : ObservableObject
                 : _stages.FirstOrDefault(s => s.Name == SelectedStage)?.Id ?? 0;
 
             // ---- الشريط الزمني ----
+            // «الكل» بياخد مدى البيانات نفسها (مع يومين حولينها)، مش نافذة ثابتة حوالين
+            // النهارده: النافذة الثابتة كانت بتسيب تلت الكانفس فاضي والأشرطة متكدسة في طرف.
+            var dataDates = orders.SelectMany(o => new[] { o.OrderDate, o.DueDate }).ToList();
             var windowStart = SelectedPeriod switch
             {
                 "الأسبوع" => today,
                 "الشهر" => today.AddDays(-7),
-                _ => today.AddDays(-10)
+                _ => dataDates.Count > 0 ? dataDates.Min().AddDays(-2) : today.AddDays(-10)
             };
             var windowEnd = SelectedPeriod switch
             {
                 "الأسبوع" => today.AddDays(7),
                 "الشهر" => today.AddDays(30),
-                _ => today.AddDays(24)
+                _ => dataDates.Count > 0 ? dataDates.Max().AddDays(2) : today.AddDays(24)
             };
+            if (SelectedPeriod is not ("الأسبوع" or "الشهر"))
+            {
+                // النهارده لازم يفضل جوه المحور عشان خط النهارده، والمدى ما يقلش عن أسبوعين ولا يزيد عن ٦٠ يوم.
+                if (today < windowStart) windowStart = today.AddDays(-2);
+                if (today > windowEnd) windowEnd = today.AddDays(2);
+                if (windowEnd.DayNumber - windowStart.DayNumber < 14) windowEnd = windowStart.AddDays(14);
+                if (windowEnd.DayNumber - windowStart.DayNumber > 60) windowEnd = windowStart.AddDays(60);
+            }
 
             TimelineDays.Clear();
             for (var day = windowStart; day <= windowEnd; day = day.AddDays(1))

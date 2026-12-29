@@ -27,7 +27,7 @@
             </StackPanel>
         </Grid>
 
-        <ctl:ReportPrintHeader CompanyName="علام للطباعة" ReportTitle="الميزانية والتدفق النقدي والضريبة"
+        <ctl:ReportPrintHeader CompanyName="علام تكستايل" ReportTitle="الميزانية والتدفق النقدي والضريبة"
                                PeriodText="{Binding AsOfText}" Margin="0,0,0,16" />
 
         <!-- ٢) الميزانية: أصول / خصوم / حقوق ملكية -->

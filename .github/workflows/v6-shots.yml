@@ -36,7 +36,23 @@ jobs:
             @("SilkCalculator",  "v6-shots/v6-silk-calculator-light.png",@()),
             @("SilkCalculator",  "v6-shots/v6-silk-calculator-dark.png", @("--theme","dark")),
             @("Login",           "v6-shots/v6-login.png",                @()),
-            @("Activation",      "v6-shots/v6-activation.png",           @())
+            @("Activation",      "v6-shots/v6-activation.png",           @()),
+            @("ProductionSchedule","v6-shots/v6-prod-schedule.png",      @()),
+            @("StagePayments",   "v6-shots/v6-stage-payments.png",       @()),
+            @("ReportWaste",     "v6-shots/v6-report-waste.png",         @()),
+            @("ReportComparison","v6-shots/v6-report-comparison.png",    @()),
+            @("Stock",           "v6-shots/v6-stock.png",                @()),
+            @("PurchaseOrderEditor","v6-shots/v6-purchase-editor.png",   @()),
+            @("InvoiceEditor",   "v6-shots/v6-invoice-editor.png",       @()),
+            @("JournalEntry",    "v6-shots/v6-journal-entry.png",        @()),
+            @("PayrollRun",      "v6-shots/v6-payroll-run.png",          @()),
+            @("AdminSettings",   "v6-shots/v6-admin-settings.png",       @()),
+            @("SilkTicket",      "v6-shots/v6-silk-ticket.png",          @()),
+            @("Dtf",             "v6-shots/v6-dtf.png",                  @()),
+            @("SublimationOrder","v6-shots/v6-sublimation-order.png",    @()),
+            @("HomeAlerts",      "v6-shots/v6-home-alerts.png",          @()),
+            @("ProductionSchedule","v6-shots/v6-prod-schedule-dark.png", @("--theme","dark")),
+            @("Stock",           "v6-shots/v6-stock-dark.png",           @("--theme","dark"))
           )
           Add-Type -AssemblyName System.Drawing
           $missing = @()

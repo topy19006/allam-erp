@@ -139,7 +139,7 @@ public static class SewingPrints
 
             page.Footer().AlignCenter().Text(text =>
             {
-                text.Span("ورقة مصنعية من نظام علام ERP").FontSize(8).FontColor(Colors.Grey.Darken1);
+                text.Span("ورقة مصنعية من نظام علام تكستايل").FontSize(8).FontColor(Colors.Grey.Darken1);
             });
         });
     });

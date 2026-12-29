@@ -22,7 +22,7 @@
 
             <controls:ReportToolbar />
 
-            <controls:ReportPrintHeader CompanyName="علام للطباعة" ReportTitle="استهلاك الخامات" />
+            <controls:ReportPrintHeader CompanyName="علام تكستايل" ReportTitle="استهلاك الخامات" />
 
             <!-- ٢) الكروت: MotionCard، تتابع ٤٠ms -->
             <ItemsControl ItemsSource="{Binding Cards}">

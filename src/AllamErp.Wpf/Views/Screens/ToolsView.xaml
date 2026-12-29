@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:conv="clr-namespace:AllamErp.Wpf.Converters"
-             FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
+             FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
     <UserControl.Resources>
         <Thickness x:Key="GapRow">0,0,0,12</Thickness>
         <Thickness x:Key="GapTight">0,0,0,8</Thickness>
@@ -112,7 +113,8 @@
                                            Foreground="{DynamicResource SecondaryInkBrush}" FlowDirection="LeftToRight" />
                             </Border>
                         </Grid>
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding Issues}" Margin="8,0,8,0" MaxHeight="220"
+                                                <Grid Grid.Row="1">
+<DataGrid Grid.Row="1" ItemsSource="{Binding Issues}" Margin="8,0,8,0" MaxHeight="220"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول فحص السلامة">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="النوع" Binding="{Binding Severity}" Width="100" />
@@ -121,6 +123,11 @@
                                 <DataGridTextColumn Header="المرجع" Binding="{Binding Reference}" Width="160" />
                             </DataGrid.Columns>
                         </DataGrid>
+                            <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
+                                           Title="مفيش بيانات معروضة"
+                                           Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
+                                           Visibility="{Binding Issues.Count, Converter={StaticResource EmptyCollection}}" />
+                        </Grid>
                     </Grid>
                 </Border>
 
@@ -163,7 +170,8 @@
                             <TextBlock Text="تشخيص القاعدة والساعة" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="حالة القاعدة وساعة الجهاز مقابل ساعة النظام" Style="{StaticResource CardDescription}"
                                        Margin="0,3,0,10" />
-                            <DataGrid ItemsSource="{Binding Database}" Margin="{StaticResource GapTight}" MaxHeight="170"
+                                                        <Grid>
+<DataGrid ItemsSource="{Binding Database}" Margin="{StaticResource GapTight}" MaxHeight="170"
                                       VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول تشخيص القاعدة">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="الفحص" Binding="{Binding Name}" Width="150" />
@@ -171,7 +179,13 @@
                                     <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
                                 </DataGrid.Columns>
                             </DataGrid>
-                            <DataGrid ItemsSource="{Binding Clock}" MaxHeight="140"
+                                <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
+                                               Title="مفيش بيانات معروضة"
+                                               Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
+                                               Visibility="{Binding Database.Count, Converter={StaticResource EmptyCollection}}" />
+                            </Grid>
+                                                        <Grid>
+<DataGrid ItemsSource="{Binding Clock}" MaxHeight="140"
                                       VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول تشخيص الساعة">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="الفحص" Binding="{Binding Name}" Width="150" />
@@ -179,6 +193,11 @@
                                     <DataGridTextColumn Header="ملاحظة" Binding="{Binding Hint}" Width="200" />
                                 </DataGrid.Columns>
                             </DataGrid>
+                                <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
+                                               Title="مفيش بيانات معروضة"
+                                               Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
+                                               Visibility="{Binding Clock.Count, Converter={StaticResource EmptyCollection}}" />
+                            </Grid>
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -193,7 +212,8 @@
                             <TextBlock Text="صيانة المرفقات" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="حجم الملفات والمفقود منها لكل قسم" Style="{StaticResource CardDescription}"
                                        Margin="0,3,0,10" />
-                            <DataGrid ItemsSource="{Binding Attachments}" MaxHeight="170"
+                                                        <Grid>
+<DataGrid ItemsSource="{Binding Attachments}" MaxHeight="170"
                                       VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول صيانة المرفقات">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="القسم" Binding="{Binding Area}" Width="*" />
@@ -208,6 +228,11 @@
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 </DataGrid.Columns>
                             </DataGrid>
+                                <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
+                                               Title="مفيش بيانات معروضة"
+                                               Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
+                                               Visibility="{Binding Attachments.Count, Converter={StaticResource EmptyCollection}}" />
+                            </Grid>
                             <TextBlock Text="أرشفة الأقدم من (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}"
                                        Margin="{StaticResource GapRow}" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8"
@@ -287,7 +312,8 @@
                                     Padding="12,0" Command="{Binding ExportErrorsCommand}"
                                     AutomationProperties.Name="تصدير سجل الأخطاء" />
                         </Grid>
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding Errors}" Margin="8,0,8,10" MaxHeight="200"
+                                                <Grid Grid.Row="1">
+<DataGrid Grid.Row="1" ItemsSource="{Binding Errors}" Margin="8,0,8,10" MaxHeight="200"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول سجل الأخطاء">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الوقت" Binding="{Binding When}" Width="150"
@@ -297,6 +323,11 @@
                                 <DataGridTextColumn Header="المستخدم" Binding="{Binding User}" Width="130" />
                             </DataGrid.Columns>
                         </DataGrid>
+                            <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
+                                           Title="مفيش بيانات معروضة"
+                                           Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
+                                           Visibility="{Binding Errors.Count, Converter={StaticResource EmptyCollection}}" />
+                        </Grid>
                     </Grid>
                 </Border>
 

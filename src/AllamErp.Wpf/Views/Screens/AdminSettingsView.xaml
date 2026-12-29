@@ -114,7 +114,8 @@
                                     Command="{Binding SaveRulesCommand}" VerticalAlignment="Center"
                                     AutomationProperties.Name="حفظ الترقيم" />
                         </Grid>
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding Rules}" Margin="8,0,8,0" MaxHeight="240"
+                                                <Grid Grid.Row="1">
+<DataGrid Grid.Row="1" ItemsSource="{Binding Rules}" Margin="8,0,8,0" MaxHeight="240"
                                   VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="قواعد ترقيم المستندات">
                             <DataGrid.Columns>
@@ -135,6 +136,11 @@
                                 <DataGridCheckBoxColumn Header="مفعّل" Binding="{Binding IsActive}" Width="70" />
                             </DataGrid.Columns>
                         </DataGrid>
+                            <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
+                                           Title="مفيش بيانات معروضة"
+                                           Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
+                                           Visibility="{Binding Rules.Count, Converter={StaticResource EmptyCollection}}" />
+                        </Grid>
                         <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="{StaticResource StripPadding}"
                                 BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,1,0,0"
                                 CornerRadius="{StaticResource CardFooterRadius}">

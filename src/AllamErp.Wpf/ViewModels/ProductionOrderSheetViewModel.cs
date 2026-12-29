@@ -52,7 +52,7 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject
     private bool _loading;
 
     /// <summary>اسم الشركة من الإعدادات — بيتقرأ مرة واحدة عند التحميل بدل حجز ثريد الواجهة.</summary>
-    private string _companyName = "مطبعة علام";
+    private string _companyName = "علام تكستايل";
 
     public ProductionOrderSheetViewModel(IAppDbContext db, ProductionService production, SettingsService settings,
         IClock clock)
@@ -309,7 +309,7 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject
             Title = "ورقة تشغيل",
             Code = OrderNumber,
             Subtitle = "أمر تشغيل ومراحل وكميات",
-            FooterNote = "الورقة دي بتتطبع من نظام علام ERP — أي تعديل بعد الطباعة يتسجل في سجل التغييرات.",
+            FooterNote = "الورقة دي بتتطبع من نظام علام تكستايل — أي تعديل بعد الطباعة يتسجل في سجل التغييرات.",
             PageLabel = "صفحة ١ من ١"
         };
         model.Meta.Add(("العميل", CustomerName));

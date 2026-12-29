@@ -34,7 +34,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- ٢) فاتورة جديدة -->
-            <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="18,14">
+            <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="16,14">
                 <StackPanel>
                     <TextBlock Text="فاتورة جديدة" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                     <Grid>
@@ -43,8 +43,8 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="140" />
-                            <ColumnDefinition Width="170" />
-                            <ColumnDefinition Width="170" />
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="180" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
                             <TextBlock Text="المورد" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
@@ -139,7 +139,7 @@
                         <TextBlock Text="مطابقة ثلاثية: أمر الشراء × المستلم × الفاتورة"
                                    Style="{StaticResource CardTitle}" />
                         <TextBlock Text="الفرق في الكمية أو السعر بيبان بلون تحذيري" Style="{StaticResource Caption}"
-                                   Margin="0,3,0,0" />
+                                   Margin="0,4,0,0" />
                     </StackPanel>
                     <TextBlock Grid.Column="1" Text="{Binding MatchHint}" Style="{StaticResource Caption}"
                                VerticalAlignment="Center" />
@@ -229,9 +229,9 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="فواتير الموردين" Style="{StaticResource CardTitle}" />
-                        <TextBlock Text="القيمة والمتبقي والحالة لكل فاتورة" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                        <TextBlock Text="القيمة والمتبقي والحالة لكل فاتورة" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Bills.Count, StringFormat=فواتير: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"

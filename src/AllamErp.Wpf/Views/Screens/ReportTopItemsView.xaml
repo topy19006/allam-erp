@@ -14,7 +14,7 @@
             </StackPanel>
 
             <controls:ReportToolbar />
-            <controls:ReportPrintHeader CompanyName="علام للطباعة" ReportTitle="الأصناف الأكثر ربحًا" />
+            <controls:ReportPrintHeader CompanyName="علام تكستايل" ReportTitle="الأصناف الأكثر ربحًا" />
 
             <!-- ٢) الكروت -->
             <ItemsControl ItemsSource="{Binding Cards}">

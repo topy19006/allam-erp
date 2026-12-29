@@ -72,7 +72,7 @@
                             </Border>
                         </Grid>
                         <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
-                            <DataGrid ItemsSource="{Binding Aging}" MaxHeight="420" VerticalScrollBarVisibility="Auto"
+                            <DataGrid ItemsSource="{Binding Aging}" MaxHeight="{StaticResource TableMaxLg}" VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="جدول أعمار المخزون">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1*"
@@ -124,7 +124,7 @@
                             </Border>
                         </Grid>
                         <StackPanel Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
-                            <DataGrid ItemsSource="{Binding Cover}" MaxHeight="300" VerticalScrollBarVisibility="Auto"
+                            <DataGrid ItemsSource="{Binding Cover}" MaxHeight="{StaticResource TableMaxSm}" VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="جدول تغطية الأصناف">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1*"
@@ -167,6 +167,10 @@
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 </DataGrid.Columns>
                             </DataGrid>
+                            <ui:EmptyState VerticalAlignment="Center" Margin="0,12,0,0"
+                                           Title="مفيش راكد في الفترة دي"
+                                           Hint="كل المخازن ليها حركة في الفترة المختارة."
+                                           Visibility="{Binding DeadValue.Count, Converter={StaticResource EmptyCollection}}" />
                         </StackPanel>
                     </Grid>
                 </Border>

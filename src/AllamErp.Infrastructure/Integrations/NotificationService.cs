@@ -84,7 +84,7 @@ public sealed class NotificationService
         var details = new List<string>();
         var settings = await LoadSettingsAsync(cancellationToken);
         var company = await _settings.GetAsync(AllamErp.Shared.SettingKeys.CompanyName, cancellationToken)
-                      ?? "مطبعة علام";
+                      ?? "علام تكستايل";
 
         foreach (var setting in settings)
         {

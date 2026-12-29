@@ -23,7 +23,7 @@ public static class PaperSheet
 
     public sealed class Model
     {
-        public string Company { get; set; } = "مطبعة علام";
+        public string Company { get; set; } = "علام تكستايل";
         public string Title { get; set; } = string.Empty;
         public string Code { get; set; } = string.Empty;
         public string Subtitle { get; set; } = string.Empty;

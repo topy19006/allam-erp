@@ -22,7 +22,7 @@ public sealed class DocumentShareService
         IReadOnlyList<ExportSection> sections, bool landscape = false, string? filePath = null)
     {
         var header = new ExportHeader(
-            await _settings.GetAsync(AllamErp.Shared.SettingKeys.CompanyName) ?? "مطبعة علام",
+            await _settings.GetAsync(AllamErp.Shared.SettingKeys.CompanyName) ?? "علام تكستايل",
             await _settings.GetAsync(AllamErp.Shared.SettingKeys.CompanyAddress) ?? string.Empty,
             await _settings.GetAsync(AllamErp.Shared.SettingKeys.CompanyTaxNo),
             await _settings.GetAsync(AllamErp.Shared.SettingKeys.CompanyPhone));

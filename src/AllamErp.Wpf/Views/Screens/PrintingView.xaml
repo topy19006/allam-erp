@@ -83,7 +83,7 @@
                            Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <Button Content="كروت" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
+                <Button Content="كروت" Style="{StaticResource SecondaryButton}" Margin="0,0,4,0"
                         Command="{Binding ShowAsCardsCommand}"
                         AutomationProperties.Name="عرض أوامر الطباعة ككروت" />
                 <Button Content="جدول" Style="{StaticResource SecondaryButton}" Margin="0,0,10,0"
@@ -158,7 +158,7 @@
                                     </DockPanel>
 
                                     <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}"
-                                               Margin="0,8,0,2" TextTrimming="CharacterEllipsis" />
+                                               Margin="0,8,0,4" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding Customer}" Style="{StaticResource CardMeta}" />
                                     <TextBlock Text="{Binding ColorsLabel}" Style="{StaticResource CardMeta}"
                                                Margin="0,4,0,0" />

@@ -41,7 +41,7 @@ public sealed class PrintService
     private async Task<CompanyHeader> HeaderAsync(CancellationToken cancellationToken)
     {
         return new CompanyHeader(
-            await _settings.GetAsync(SettingKeys.CompanyName, cancellationToken) ?? "مطبعة علام",
+            await _settings.GetAsync(SettingKeys.CompanyName, cancellationToken) ?? "علام تكستايل",
             await _settings.GetAsync(SettingKeys.CompanyAddress, cancellationToken) ?? string.Empty,
             await _settings.GetAsync(SettingKeys.CompanyTaxNo, cancellationToken),
             await _settings.GetAsync(SettingKeys.CompanyPhone, cancellationToken));

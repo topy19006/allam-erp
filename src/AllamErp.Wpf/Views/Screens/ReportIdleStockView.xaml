@@ -15,7 +15,7 @@
             </StackPanel>
 
             <controls:ReportToolbar />
-            <controls:ReportPrintHeader CompanyName="علام للطباعة" ReportTitle="المخزون الراكد" />
+            <controls:ReportPrintHeader CompanyName="علام تكستايل" ReportTitle="المخزون الراكد" />
 
             <!-- ٢) الكروت -->
             <UniformGrid Columns="3">
@@ -75,18 +75,18 @@
                                 </Border>
                             </Grid>
                             <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
-                                <DataGrid ItemsSource="{Binding Idle60}" MaxHeight="300" VerticalScrollBarVisibility="Auto"
+                                <DataGrid ItemsSource="{Binding Idle60}" MaxHeight="{StaticResource TableMaxSm}" VerticalScrollBarVisibility="Auto"
                                           AutomationProperties.Name="جدول الأصناف الراكدة ٦٠ يوم">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="0.9*"
                                                             ElementStyle="{StaticResource MoneyText}" />
                                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*"
                                                             ElementStyle="{StaticResource TableCellStrong}" />
-                                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="0.8*" MinWidth="70"
+                                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="0.8*" MinWidth="72"
                                                             ElementStyle="{StaticResource NumericCell}" />
-                                        <DataGridTextColumn Header="تكلفة الوحدة" Binding="{Binding UnitCost}" Width="1*" MinWidth="85"
+                                        <DataGridTextColumn Header="تكلفة الوحدة" Binding="{Binding UnitCost}" Width="1*" MinWidth="84"
                                                             ElementStyle="{StaticResource NumericCell}" />
-                                        <DataGridTextColumn Header="قيمة راكدة" Binding="{Binding Value}" Width="1.1*" MinWidth="95"
+                                        <DataGridTextColumn Header="قيمة راكدة" Binding="{Binding Value}" Width="1.1*" MinWidth="96"
                                                             ElementStyle="{StaticResource NumericCell}" />
                                         <DataGridTextColumn Header="آخر حركة" Binding="{Binding LastMovement}" Width="1*"
                                                             ElementStyle="{StaticResource MoneyText}" />
@@ -139,20 +139,20 @@
                                 </Border>
                             </Grid>
                             <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
-                                <DataGrid ItemsSource="{Binding Idle90}" MaxHeight="240" VerticalScrollBarVisibility="Auto"
+                                <DataGrid ItemsSource="{Binding Idle90}" MaxHeight="{StaticResource TableMaxXs}" VerticalScrollBarVisibility="Auto"
                                           AutomationProperties.Name="جدول الأصناف الراكدة ٩٠ يوم">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="0.9*"
                                                             ElementStyle="{StaticResource MoneyText}" />
                                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*"
                                                             ElementStyle="{StaticResource TableCellStrong}" />
-                                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="0.8*" MinWidth="70"
+                                        <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="0.8*" MinWidth="72"
                                                             ElementStyle="{StaticResource NumericCell}" />
-                                        <DataGridTextColumn Header="تكلفة الوحدة" Binding="{Binding UnitCost}" Width="1*" MinWidth="85"
+                                        <DataGridTextColumn Header="تكلفة الوحدة" Binding="{Binding UnitCost}" Width="1*" MinWidth="84"
                                                             ElementStyle="{StaticResource NumericCell}" />
-                                        <DataGridTextColumn Header="قيمة راكدة" Binding="{Binding Value}" Width="1.1*" MinWidth="95"
+                                        <DataGridTextColumn Header="قيمة راكدة" Binding="{Binding Value}" Width="1.1*" MinWidth="96"
                                                             ElementStyle="{StaticResource NumericCell}" />
-                                        <DataGridTextColumn Header="أيام" Binding="{Binding DaysIdle}" Width="0.7*" MinWidth="65"
+                                        <DataGridTextColumn Header="أيام" Binding="{Binding DaysIdle}" Width="0.7*" MinWidth="64"
                                                             ElementStyle="{StaticResource NumericCell}" />
                                     </DataGrid.Columns>
                                 </DataGrid>
@@ -204,7 +204,7 @@
                             </Border>
                         </Grid>
                         <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
-                            <DataGrid ItemsSource="{Binding Fast}" MaxHeight="560" VerticalScrollBarVisibility="Auto"
+                            <DataGrid ItemsSource="{Binding Fast}" MaxHeight="{StaticResource TableMaxXl}" VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="جدول أسرع الأصناف حركة">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="0.9*"
@@ -219,6 +219,10 @@
                                                         ElementStyle="{StaticResource NumericCell}" />
                                 </DataGrid.Columns>
                             </DataGrid>
+                            <ui:EmptyState VerticalAlignment="Center"
+                                           Title="مفيش أصناف سريعة الحركة"
+                                           Hint="مفيش منصرف على المخزن المختار في آخر ٣٠ يوم."
+                                           Visibility="{Binding Fast.Count, Converter={StaticResource EmptyCollection}}" />
                         </Grid>
                         <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
                                 CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">

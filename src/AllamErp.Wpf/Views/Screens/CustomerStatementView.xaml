@@ -9,7 +9,7 @@
         <StackPanel Margin="{StaticResource StackGap}">
 
             <!-- بند ١٤٨: ترويسة طباعة موحّدة -->
-            <controls:ReportPrintHeader CompanyName="علام للطباعة" ReportTitle="كشف حساب عميل" Margin="0,0,0,12" />
+            <controls:ReportPrintHeader CompanyName="علام تكستايل" ReportTitle="كشف حساب عميل" Margin="0,0,0,12" />
 
             <!-- الهيدر: العنوان يمين، الفلاتر والتصدير شمال، سطر واحد -->
             <Grid Margin="0,0,0,12">

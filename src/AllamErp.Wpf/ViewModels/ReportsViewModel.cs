@@ -296,7 +296,7 @@ public sealed partial class ReportsViewModel : ObservableObject
 
     private async Task<ExportHeader> BuildHeaderAsync()
     {
-        var name = "مطبعة علام";
+        var name = "علام تكستايل";
         var address = "بلبيس - الشرقية";
         string? tax = null;
         string? phone = null;

@@ -96,7 +96,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="2*" />
-                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="112" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
@@ -129,7 +129,7 @@
                 </Grid>
                 <TextBlock Text="{Binding AvailableHint}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
 
-                <DataGrid ItemsSource="{Binding Lines}" MaxHeight="220" Margin="0,16,0,0"
+                <DataGrid ItemsSource="{Binding Lines}" MaxHeight="{StaticResource TableMaxXs}" Margin="0,16,0,0"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="أصناف التحويل">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1.1*"
@@ -139,7 +139,7 @@
                         <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="1*"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTemplateColumn Header="حذف" Width="110">
+                        <DataGridTemplateColumn Header="حذف" Width="112">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Button Content="حذف" Style="{StaticResource GhostButton}"
@@ -152,6 +152,10 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
+                <ui:EmptyState VerticalAlignment="Center" Margin="0,12,0,0"
+                               Title="مفيش أصناف في التحويل"
+                               Hint="اختار الصنف والكمية من فوق واضغط «أضف الصنف»."
+                               Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
 
                 <Grid Margin="0,16,0,0">
                     <Grid.ColumnDefinitions>
@@ -184,7 +188,7 @@
                     <TextBlock Text="{Binding Summary}" Style="{StaticResource Body}" TextWrapping="Wrap" />
                 </Border>
 
-                <DataGrid ItemsSource="{Binding Lines}" MaxHeight="260" Margin="0,16,0,0"
+                <DataGrid ItemsSource="{Binding Lines}" MaxHeight="{StaticResource TableMaxSm}" Margin="0,16,0,0"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="مراجعة أصناف التحويل">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1.1*"
@@ -196,6 +200,10 @@
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>
                 </DataGrid>
+                <ui:EmptyState VerticalAlignment="Center" Margin="0,12,0,0"
+                               Title="مفيش أصناف للمراجعة"
+                               Hint="ارجع للخطوة ١ وضيف صنف واحد على الأقل."
+                               Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
 
                 <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                     <Button Content="رجوع للتعديل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -238,7 +246,7 @@
                     </Grid>
 
                     <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
-                        <DataGrid ItemsSource="{Binding Transfers}" MaxHeight="340" VerticalScrollBarVisibility="Auto"
+                        <DataGrid ItemsSource="{Binding Transfers}" MaxHeight="{StaticResource TableMaxMd}" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="جدول التحويلات بين المخازن">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="رقم التحويل" Binding="{Binding Number}" Width="1.4*"

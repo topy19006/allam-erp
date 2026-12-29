@@ -8,7 +8,7 @@
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- ترويسة طباعة موحّدة -->
-        <controls:ReportPrintHeader CompanyName="علام للطباعة" ReportTitle="تقارير المشتريات" />
+        <controls:ReportPrintHeader CompanyName="علام تكستايل" ReportTitle="تقارير المشتريات" />
 
         <!-- ١) الهيدر: العنوان يمين، الفلاتر شمال -->
         <Grid Margin="0,0,0,12">
@@ -39,7 +39,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <Grid Grid.Column="0">
-                            <TextBox BorderThickness="0" Background="Transparent" Height="32"
+                            <TextBox BorderThickness="0" Background="Transparent" Height="{StaticResource SearchBoxHeight}"
                                      VerticalContentAlignment="Center" FontFamily="{StaticResource AppFont}"
                                      FontSize="{StaticResource FontBase}" AutomationProperties.Name="بحث بالصنف"
                                      Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=300}" />
@@ -103,9 +103,9 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="تفاصيل التقرير" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="الأعمدة بتتغيّر حسب التقرير المختار" Style="{StaticResource Caption}"
-                                   Margin="0,3,0,0" />
+                                   Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Rows.Count, StringFormat=سطور: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"

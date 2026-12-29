@@ -106,33 +106,33 @@
                     <ColumnDefinition Width="180" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                <StackPanel Grid.Column="0" Margin="0,0,8,0">
                     <TextBlock Text="المرحلة" Style="{StaticResource FieldLabel}" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
                               ItemsSource="{Binding StageFilters}" DisplayMemberPath="Label"
                               SelectedItem="{Binding SelectedStageFilter}"
                               AutomationProperties.Name="فلتر المرحلة" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                <StackPanel Grid.Column="1" Margin="0,0,8,0">
                     <TextBlock Text="العامل" Style="{StaticResource FieldLabel}" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
                               ItemsSource="{Binding EmployeeFilters}" DisplayMemberPath="Label"
                               SelectedItem="{Binding SelectedEmployeeFilter}"
                               AutomationProperties.Name="فلتر العامل" />
                 </StackPanel>
-                <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                <StackPanel Grid.Column="2" Margin="0,0,8,0">
                     <TextBlock Text="الحالة" Style="{StaticResource FieldLabel}" />
                     <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
                               ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatusFilter}"
                               AutomationProperties.Name="فلتر الحالة" />
                 </StackPanel>
-                <StackPanel Grid.Column="3" Margin="0,0,10,0">
+                <StackPanel Grid.Column="3" Margin="0,0,8,0">
                     <TextBlock Text="من تاريخ" Style="{StaticResource FieldLabel}" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
                              Text="{Binding FromFilterText}" FlowDirection="LeftToRight"
                              ph:GridKeyboard.SelectAllOnFocus="True" AutomationProperties.Name="من تاريخ" />
                 </StackPanel>
-                <StackPanel Grid.Column="4" Margin="0,0,10,0">
+                <StackPanel Grid.Column="4" Margin="0,0,8,0">
                     <TextBlock Text="إلى تاريخ" Style="{StaticResource FieldLabel}" />
                     <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
                              Text="{Binding ToFilterText}" FlowDirection="LeftToRight"
@@ -210,7 +210,7 @@
         <Border Grid.Row="4" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}"
                 Visibility="{Binding IsBatchTab, Converter={StaticResource BoolToVis}}">
             <StackPanel>
-                <Grid Margin="0,0,0,10">
+                <Grid Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -224,7 +224,7 @@
                                   AutomationProperties.Name="أمر دفعة الإنتاج" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <Button Content="+ سطر" Style="{StaticResource SecondaryButton}" Margin="0,0,6,0"
+                        <Button Content="+ سطر" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                                 Command="{Binding AddBatchRowCommand}" AutomationProperties.Name="إضافة سطر للدفعة" />
                         <Button Content="تسجيل الدفعة" Style="{StaticResource PrimaryButton}"
                                 Command="{Binding SubmitBatchCommand}" AutomationProperties.Name="تسجيل دفعة الإنتاج" />
@@ -286,7 +286,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="تسجيل إنتاج" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                <TextBlock Grid.Row="0" Text="تسجيل إنتاج" Style="{StaticResource CardTitle}" Margin="0,0,0,8" />
                 <Grid Grid.Row="1" Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -337,7 +337,7 @@
                             VerticalAlignment="Bottom" Command="{Binding SaveEntryCommand}"
                             AutomationProperties.Name="تسجيل الإنتاج" />
                 </Grid>
-                <TextBlock Grid.Row="1" Text="{Binding Message}" Style="{StaticResource Caption}" Margin="0,0,0,10"
+                <TextBlock Grid.Row="1" Text="{Binding Message}" Style="{StaticResource Caption}" Margin="0,0,0,8"
                            Foreground="{DynamicResource PrimaryBrush}"
                            Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" TextWrapping="Wrap" />
 

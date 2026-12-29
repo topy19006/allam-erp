@@ -16,7 +16,7 @@ public sealed partial class SilkReceiptViewModel : ObservableObject
 
     public SilkReceiptViewModel(SilkScreenService silk) => _silk = silk;
 
-    public string FactoryName => "مصنع علام";
+    public string FactoryName => "علام تكستايل";
     public string FactoryLine => "ورشة طباعة السلك سكرين — ٤٨ شارع الجيش، طنطا";
 
     [ObservableProperty] private string jobNumber = "—";

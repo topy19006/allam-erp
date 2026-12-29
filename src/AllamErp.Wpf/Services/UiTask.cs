@@ -66,6 +66,6 @@ public static class UiTask
             return;
         }
 
-        MessageBox.Show(friendly.Display, "علام للطباعة", MessageBoxButton.OK, MessageBoxImage.Warning);
+        MessageBox.Show(friendly.Display, "علام تكستايل", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 }

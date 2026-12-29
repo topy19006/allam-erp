@@ -22,7 +22,7 @@
 
                 <controls:ReportToolbar Margin="0,0,0,16" />
 
-                <controls:ReportPrintHeader Margin="0,0,0,16" CompanyName="علام للطباعة"
+                <controls:ReportPrintHeader Margin="0,0,0,16" CompanyName="علام تكستايل"
                                             ReportTitle="تقارير المحاسبة" />
 
                 <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,16">

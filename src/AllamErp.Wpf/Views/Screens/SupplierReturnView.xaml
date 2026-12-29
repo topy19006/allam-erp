@@ -33,7 +33,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- ٢) مرتجع جديد -->
-            <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="18,14">
+            <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="16,14">
                 <StackPanel>
                     <TextBlock Text="مرتجع جديد" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                     <Grid>
@@ -100,9 +100,7 @@
                         <TextBlock Grid.Column="1" Text="{Binding AvailableLabel}" Style="{StaticResource Caption}"
                                    VerticalAlignment="Bottom" TextWrapping="Wrap" />
                     </Grid>
-                    <TextBlock Text="{Binding AvailableLabel}" Style="{StaticResource Caption}" Margin="0,8,0,0" Visibility="Collapsed"
-                               TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="0,6,0,0"
+                    <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="0,4,0,0"
                                TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
@@ -149,9 +147,9 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="المرتجعات المسجلة" Style="{StaticResource CardTitle}" />
-                        <TextBlock Text="كل مرتجع بتاريخه وسببه" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                        <TextBlock Text="كل مرتجع بتاريخه وسببه" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Rows.Count, StringFormat=مرتجعات: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"

@@ -25,7 +25,7 @@ public sealed partial class SilkTicketViewModel : ObservableObject
         _share = new DocumentShareService(settings);
     }
 
-    public string FactoryName => "مصنع علام";
+    public string FactoryName => "علام تكستايل";
     public string FactoryLine => "ورشة طباعة السلك سكرين — Silk Screen Workshop";
 
     [ObservableProperty] private string jobNumber = "—";

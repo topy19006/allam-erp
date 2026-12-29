@@ -1030,7 +1030,7 @@ public sealed partial class SalesService
             .Select(l => new InvoiceLineRow(l.LineNo, l.Description ?? "—", l.Qty, l.UnitPrice, l.Total, l.VatRatePct))
             .ToListAsync(cancellationToken);
 
-        var companyName = await _settings.GetAsync(SettingKeys.CompanyName, cancellationToken) ?? "مطبعة علام";
+        var companyName = await _settings.GetAsync(SettingKeys.CompanyName, cancellationToken) ?? "علام تكستايل";
         var taxNumber = await _settings.GetAsync(SettingKeys.CompanyTaxNo, cancellationToken);
         var phone = await _settings.GetAsync(SettingKeys.CompanyPhone, cancellationToken);
 

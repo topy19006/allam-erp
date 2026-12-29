@@ -126,6 +126,10 @@
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="110" />
                             </DataGrid.Columns>
                         </DataGrid>
+                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,16,20,16"
+                                       Title="مفيش عقود للموظف ده"
+                                       Hint="ضيف عقد جديد من الفورم — بداية ونهاية ومدة الإشعار."
+                                       Visibility="{Binding EmployeeContracts.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
                 </Border>
             </Grid>
@@ -135,7 +139,7 @@
                     <StackPanel>
                         <TextBlock Text="تجديد العقد" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="العقد القديم بيتقفل «متجدد» والجديد بياخد تاريخ بداية جديد — والسجل بيفضل كامل."
-                                   Style="{StaticResource Caption}" Margin="0,3,0,12" TextWrapping="Wrap" />
+                                   Style="{StaticResource Caption}" Margin="0,4,0,12" TextWrapping="Wrap" />
 
                         <TextBlock Text="بداية جديدة" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10"

@@ -8,7 +8,7 @@
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر -->
-        <Grid>
+        <Grid Margin="0,0,0,16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -163,6 +163,10 @@
                                                 Binding="{Binding Expiry, UpdateSourceTrigger=PropertyChanged}" />
                         </DataGrid.Columns>
                     </DataGrid>
+
+                    <ui:EmptyState MinHeight="160" Title="مفيش سطور في أمر الشراء ده"
+                                   Hint="اختار أمر شراء فيه كميات مستنية — السطور هتظهر هنا وتقدر تعدّل المستلم والمرفوض."
+                                   Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
 
                 <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"

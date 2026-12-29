@@ -19,7 +19,7 @@
             <!-- ٢) شريط التقرير: الفترة + الطباعة والتصدير (مكوّن مشترك) -->
             <controls:ReportToolbar Margin="0,0,0,12" />
 
-            <controls:ReportPrintHeader Margin="0,0,0,12" CompanyName="علام للطباعة"
+            <controls:ReportPrintHeader Margin="0,0,0,12" CompanyName="علام تكستايل"
                                         ReportTitle="الالتزام بالتسليم" />
 
             <!-- ٣) كروت الأرقام: ٤ في الصف، واللون بيعبّر عن الحالة -->

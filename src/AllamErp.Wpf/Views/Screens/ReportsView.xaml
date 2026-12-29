@@ -9,7 +9,7 @@
             <StackPanel>
 
                 <!-- بند ١٤٨: ترويسة طباعة موحّدة فوق مركز التقارير -->
-                <controls:ReportPrintHeader Margin="{StaticResource StackGap}" CompanyName="علام للطباعة"
+                <controls:ReportPrintHeader Margin="{StaticResource StackGap}" CompanyName="علام تكستايل"
                                             ReportTitle="مركز التقارير" />
                 <Grid Margin="{StaticResource StackGap}">
                     <Grid.ColumnDefinitions>

@@ -466,7 +466,7 @@
                                                    VerticalAlignment="Center" />
                                     </Border>
                                     <StackPanel Grid.Column="1" Margin="{StaticResource GapInline}">
-                                        <TextBlock Text="ALLAM Textile ERP" Style="{StaticResource CardTitle}" />
+                                        <TextBlock Text="TEXTILE ERP" Style="{StaticResource CardTitle}" />
                                         <TextBlock Text="إصدار 5.0 · ترخيص تجاري" Style="{StaticResource CardDescription}" />
                                         <TextBlock Text="{Binding LicenseLine}" Style="{StaticResource Body}"
                                                    Margin="{StaticResource GapTight}" />

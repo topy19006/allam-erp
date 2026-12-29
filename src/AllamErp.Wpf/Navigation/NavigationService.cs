@@ -413,7 +413,22 @@ public sealed class NavigationService
     private static FrameworkElement Wrap(FrameworkElement view)
     {
         // كل شاشة بتسكرول نفسها: الشل مبقاش فيه ScrollViewer، فمفيش سكرول متداخل مع الجداول.
-        if (view is System.Windows.Controls.ScrollViewer) return view;
+        if (view is System.Windows.Controls.ScrollViewer ownScroll)
+        {
+            // شاشة بتيجي ومعاها ScrollViewer بتاعها (زي InvoiceEditor): كانت بتخرج من هنا
+            // من غير MinHeight، فصفوف `*` جواها بتتقاس على المحتوى والشاشة بتسيب فراغ تحت.
+            if (ownScroll.Content is FrameworkElement inner)
+            {
+                inner.SetBinding(FrameworkElement.MinHeightProperty, new System.Windows.Data.Binding
+                {
+                    Path = new PropertyPath(nameof(System.Windows.Controls.ScrollViewer.ViewportHeight)),
+                    Source = ownScroll,
+                    Mode = System.Windows.Data.BindingMode.OneWay
+                });
+            }
+
+            return view;
+        }
 
         var scroll = new System.Windows.Controls.ScrollViewer
         {
