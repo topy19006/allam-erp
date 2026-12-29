@@ -139,7 +139,7 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="{Binding ItemSku}" Style="{StaticResource TableCellStrong}"
-                                   VerticalAlignment="Bottom" Margin="0,0,16,10" />
+                                   VerticalAlignment="Bottom" Margin="0,0,16,12" />
                         <StackPanel Grid.Column="1" Margin="0,0,8,0">
                             <TextBlock Text="عدد الملصقات" Style="{StaticResource Label}" />
                             <TextBox Height="{StaticResource ButtonHeight}" Margin="0,4,0,0"
@@ -228,7 +228,7 @@
                                             </Ellipse>
                                         </Grid>
 
-                                        <StackPanel Grid.Column="1" Width="150" Margin="6,10,10,10"
+                                        <StackPanel Grid.Column="1" Width="150" Margin="8,12,12,12"
                                                     AutomationProperties.Name="{Binding AutomationName}">
                                             <TextBlock Text="{Binding DeltaLabel}">
                                                 <TextBlock.Style>
@@ -247,14 +247,14 @@
                                                     </Style>
                                                 </TextBlock.Style>
                                             </TextBlock>
-                                            <TextBlock Style="{StaticResource CardDescription}" Margin="0,2,0,0"
+                                            <TextBlock Style="{StaticResource CardDescription}" Margin="0,4,0,0"
                                                        FlowDirection="LeftToRight" TextAlignment="Right">
                                                 <Run Text="رصيد " />
                                                 <Run Text="{Binding Balance, Mode=OneWay}" />
                                             </TextBlock>
                                         </StackPanel>
 
-                                        <Border Grid.Column="2" Margin="0,6,0,6" Padding="12,8"
+                                        <Border Grid.Column="2" Margin="0,8,0,8" Padding="12,8"
                                                 CornerRadius="{StaticResource InnerRadius}"
                                                 Background="{DynamicResource Surface2Brush}">
                                             <Grid>
@@ -264,7 +264,7 @@
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel Grid.Column="0">
                                                     <TextBlock Text="{Binding Type}" Style="{StaticResource TableCellStrong}" />
-                                                    <TextBlock Style="{StaticResource CardDescription}" Margin="0,2,0,0">
+                                                    <TextBlock Style="{StaticResource CardDescription}" Margin="0,4,0,0">
                                                         <Run Text="{Binding Reference, Mode=OneWay}" />
                                                         <Run Text=" · تكلفة " />
                                                         <Run Text="{Binding UnitCost, Mode=OneWay}" />

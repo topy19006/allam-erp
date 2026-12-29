@@ -219,6 +219,10 @@
                                                         ElementStyle="{StaticResource NumericCell}" />
                                 </DataGrid.Columns>
                             </DataGrid>
+                            <ui:EmptyState VerticalAlignment="Center"
+                                           Title="مفيش أصناف سريعة الحركة"
+                                           Hint="مفيش منصرف على المخزن المختار في آخر ٣٠ يوم."
+                                           Visibility="{Binding Fast.Count, Converter={StaticResource EmptyCollection}}" />
                         </Grid>
                         <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
                                 CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
