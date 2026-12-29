@@ -31,7 +31,7 @@
              بتسمّي الفرق والحساب المسؤول بدل ما تعرض إجمالي غلط كأنه صح. -->
         <Border Style="{StaticResource Card}" Background="{DynamicResource WarningSoftBrush}"
                 BorderBrush="{DynamicResource WarningBrush}"
-                Padding="{StaticResource Space12}" Margin="0,0,0,16"
+                Padding="{StaticResource CardBodyPadding}" Margin="{StaticResource StackGap}"
                 Visibility="{Binding HasIntegrityWarning, Converter={StaticResource BoolToVis}}"
                 AutomationProperties.Name="لافتة تحقق الميزانية">
             <TextBlock Text="{Binding IntegrityBanner}" Style="{StaticResource Body}"
