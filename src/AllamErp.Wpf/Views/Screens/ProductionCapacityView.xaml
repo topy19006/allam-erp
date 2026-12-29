@@ -109,7 +109,7 @@
                         <DataGridTemplateColumn Header="إجراء" Width="100">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Button Content="طبّق" Style="{StaticResource GhostButton}" Height="28" Padding="10,0"
+                                    <Button Content="طبّق" Style="{StaticResource GhostButton}" Height="28" Padding="12,0"
                                             FontSize="{StaticResource FontMicro}"
                                             Command="{Binding DataContext.ApplySuggestedCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                             CommandParameter="{Binding}" AutomationProperties.Name="تطبيق التاريخ المقترح" />
@@ -146,7 +146,7 @@
                             <TextBlock Text="دقايق معيارية مقابل فعلية لكل مرحلة" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Grid>
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="18,0,18,10">
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="20,0,20,12">
                         <ComboBox Style="{StaticResource AppComboBox}" Width="220" Margin="0,0,8,0"
                                   ItemsSource="{Binding Orders}" DisplayMemberPath="Label"
                                   SelectedItem="{Binding SelectedOrder}" AutomationProperties.Name="الأمر" />
@@ -176,6 +176,10 @@
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
                     </DataGrid>
+                <ui:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
+                               Title="مفيش كفاءة مسجَّلة"
+                               Hint="اختار الأمر والمرحلة وابدأ المؤقت — الدقايق المعيارية والفعلية هتتجمّع هنا."
+                               Visibility="{Binding Efficiency.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
             </Border>
 
@@ -194,7 +198,7 @@
                                        Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Grid>
-                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="18,0,18,10">
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="20,0,20,12">
                         <ComboBox Style="{StaticResource AppComboBox}" Width="200" Margin="0,0,8,0"
                                   ItemsSource="{Binding MachineStatuses}" SelectedItem="{Binding MachineStatus}"
                                   AutomationProperties.Name="حالة الماكينة" />
@@ -213,6 +217,10 @@
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
                     </DataGrid>
+                <ui:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
+                               Title="مفيش ماكينات متسجلة"
+                               Hint="ضيف ماكينات القسم من إعدادات الماكينات، وبعدها حالتها وطاقتها اليومية هتظهر هنا."
+                               Visibility="{Binding Machines.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
             </Border>
         </Grid>

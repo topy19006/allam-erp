@@ -263,7 +263,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
-                    <TextBlock Grid.Row="2" Text="التسليمات" Style="{StaticResource CardTitle}" Margin="0,10,0,6" />
+                    <TextBlock Grid.Row="2" Text="التسليمات" Style="{StaticResource CardTitle}" Margin="0,12,0,8" />
                     <ItemsControl Grid.Row="3" ItemsSource="{Binding Deliveries}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -307,7 +307,7 @@
         <!-- معاينة A4 قبل الطباعة -->
         <Grid Grid.RowSpan="5" Background="{DynamicResource OverlayBrush}"
               Visibility="{Binding IsPreviewOpen, Converter={StaticResource BoolToVis}}">
-            <Border Style="{StaticResource Card}" Margin="24" Padding="14">
+            <Border Style="{StaticResource Card}" Margin="24" Padding="16">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -330,7 +330,7 @@
                             <Slider Width="150" Minimum="5" Maximum="25" TickFrequency="1" IsSnapToTickEnabled="True"
                                     Value="{Binding PreviewMargin}" VerticalAlignment="Center"
                                     AutomationProperties.Name="هوامش الورقة" />
-                            <Button Content="طباعة" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0"
+                            <Button Content="طباعة" Style="{StaticResource PrimaryButton}" Margin="12,0,0,0"
                                     Command="{Binding PrintPreviewCommand}"
                                     AutomationProperties.Name="طباعة الورقة" />
                             <Button Content="حفظ PDF" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"

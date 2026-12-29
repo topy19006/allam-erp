@@ -168,7 +168,7 @@
                                         <!-- الأشرطة بعرض ثابت والتسمية جنبها: بعمود Auto على الطرف
                                              التاني كانت التسمية بتلزق في حرف الكارت بعيد عن الأشرطة. -->
                                         <StackPanel Grid.Row="1" Grid.ColumnSpan="5" Orientation="Horizontal"
-                                                    Margin="0,7,0,0">
+                                                    Margin="0,8,0,0">
                                             <StackPanel Width="120">
                                                 <ph:RatioBar Ratio="{Binding PlannedRatio}" Tone="neutral" BarHeight="6" />
                                                 <ph:RatioBar Ratio="{Binding ActualRatio}" BarHeight="6" Margin="0,4,0,0">
@@ -185,7 +185,7 @@
                                                 </ph:RatioBar>
                                             </StackPanel>
                                             <TextBlock Text="مقدر / فعلي" Style="{StaticResource Caption}"
-                                                       VerticalAlignment="Center" Margin="10,0,0,0" />
+                                                       VerticalAlignment="Center" Margin="12,0,0,0" />
                                         </StackPanel>
                                     </Grid>
                                 </Border>
