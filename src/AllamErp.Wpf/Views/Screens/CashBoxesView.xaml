@@ -89,16 +89,16 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="حركة الخزينة المختارة" Style="{StaticResource SectionTitle}" />
-                                <TextBlock Text="اختار خزينة من الكروت فوق" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                <TextBlock Text="اختار خزينة من الكروت فوق" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                             </StackPanel>
-                            <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                            <Border Grid.Column="1" CornerRadius="999" Padding="10,4" VerticalAlignment="Center"
                                     Background="{DynamicResource PrimarySoftBrush}">
                                 <TextBlock Text="{Binding Movements.Count, StringFormat=حركات: {0}}"
                                            FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -133,7 +133,7 @@
 
                 <StackPanel Grid.Column="2">
                     <!-- ٤) تحويل بين الخزائن -->
-                    <Border Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,0,12">
+                    <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="0,0,0,12">
                         <StackPanel>
                             <TextBlock Text="تحويل بين الخزائن" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                             <TextBlock Text="من" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
@@ -166,7 +166,7 @@
                     </Border>
 
                     <!-- ٥) خزينة جديدة -->
-                    <Border Style="{StaticResource MotionCard}" Padding="18,14">
+                    <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
                         <StackPanel>
                             <TextBlock Text="خزينة جديدة" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                             <TextBlock Text="الكود" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
