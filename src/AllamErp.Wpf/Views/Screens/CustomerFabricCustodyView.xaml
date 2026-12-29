@@ -330,6 +330,11 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
+                <ui:EmptyState VerticalAlignment="Center" Margin="0,12,0,0"
+                               Title="ورقة الجرد فاضية"
+                               Hint="ابدأ جرد جديد من فوق — سطور الأمانة هتظهر هنا."
+                               Visibility="{Binding CountLines.Count, Converter={StaticResource EmptyCollection}}" />
+
                 <TextBlock Text="{Binding CountVarianceLabel}" Style="{StaticResource CardDescription}"
                            Margin="0,12,0,0" TextWrapping="Wrap" />
             </StackPanel>

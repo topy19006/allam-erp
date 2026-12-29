@@ -206,6 +206,10 @@
                                                 Width="1*" ElementStyle="{StaticResource TableCell}" />
                         </DataGrid.Columns>
                     </DataGrid>
+                    <ui:EmptyState VerticalAlignment="Center"
+                                   Title="مفيش أرصدة في الفترة المختارة"
+                                   Hint="غيّر الفترة أو المخزن من فوق — الجدول بيعرض أرصدة الأصناف في الفترة دي."
+                                   Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
                 <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
                         CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
