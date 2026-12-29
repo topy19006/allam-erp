@@ -53,7 +53,7 @@
                 <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                     <StackPanel>
                         <TextBlock Text="تحميل المراحل" Style="{StaticResource CardTitle}" />
-                        <TextBlock Text="أسبوع قدام — المخطط مقابل طاقة المرحلة" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                        <TextBlock Text="أسبوع قدام — المخطط مقابل طاقة المرحلة" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Grid>
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Load}" Margin="{StaticResource CardBodyMargin}" MaxHeight="300"
@@ -90,7 +90,7 @@
                     <StackPanel>
                         <TextBlock Text="أوامر متأخرة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="بتاريخ مقترح حسب الطاقة — «طبّق» بيحط التاريخ المقترح على الأمر"
-                                   Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                   Style="{StaticResource Caption}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Grid>
                 <DataGrid Grid.Row="1" ItemsSource="{Binding LateOrders}" Margin="{StaticResource CardBodyMargin}" MaxHeight="280"
@@ -143,7 +143,7 @@
                     <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <StackPanel>
                             <TextBlock Text="مؤقت المرحلة والكفاءة" Style="{StaticResource CardTitle}" />
-                            <TextBlock Text="دقايق معيارية مقابل فعلية لكل مرحلة" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                            <TextBlock Text="دقايق معيارية مقابل فعلية لكل مرحلة" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="18,0,18,10">
@@ -191,7 +191,7 @@
                         <StackPanel>
                             <TextBlock Text="الماكينات وحالتها" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="الحالة بتتحفظ على الماكينة، والطاقة اليومية بتدخل في حساب الجدولة"
-                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                       Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="18,0,18,10">

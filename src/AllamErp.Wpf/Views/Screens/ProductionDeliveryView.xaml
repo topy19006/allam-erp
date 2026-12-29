@@ -57,7 +57,7 @@
                     <TextBlock Text="{Binding ReadyCountLabel}" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                     <TextBlock Text="{Binding ReadyPiecesLabel, StringFormat={}{0} قطعة}"
-                               Style="{StaticResource KpiLabel}" Margin="0,3,0,0" />
+                               Style="{StaticResource KpiLabel}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -65,7 +65,7 @@
         <!-- فورم التسليم -->
         <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
             <StackPanel>
-                <TextBlock Text="تسجيل إذن تسليم" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                <TextBlock Text="تسجيل إذن تسليم" Style="{StaticResource CardTitle}" Margin="0,0,0,8" />
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -74,25 +74,25 @@
                         <ColumnDefinition Width="180" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="الأمر" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                        <TextBlock Text="الأمر" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
                         <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Orders}"
                                   DisplayMemberPath="Label" SelectedItem="{Binding SelectedOrder}"
                                   AutomationProperties.Name="الأمر" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                        <TextBlock Text="الكمية" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                        <TextBlock Text="الكمية" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
                                  Text="{Binding QtyText}" ui:Input.NumericOnly="True"
                                  AutomationProperties.Name="الكمية المسلَّمة" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2" Margin="0,0,10,0">
-                        <TextBlock Text="المستلم" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                    <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                        <TextBlock Text="المستلم" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding ReceivedBy}"
                                  AutomationProperties.Name="المستلم" />
                     </StackPanel>
-                    <StackPanel Grid.Column="3" Margin="0,0,10,0">
-                        <TextBlock Text="التاريخ" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                    <StackPanel Grid.Column="3" Margin="0,0,8,0">
+                        <TextBlock Text="التاريخ" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
                                  Text="{Binding DateText}" AutomationProperties.Name="تاريخ التسليم" />
                     </StackPanel>
@@ -116,7 +116,7 @@
                     <StackPanel>
                         <TextBlock Text="أذون التسليم المسجّلة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="الكمية والمستلم والتاريخ — بتتطبع بالإذن" Style="{StaticResource Caption}"
-                                   Margin="0,3,0,0" />
+                                   Margin="0,4,0,0" />
                     </StackPanel>
                 </Grid>
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="{StaticResource CardBodyMargin}" MaxHeight="360"

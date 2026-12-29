@@ -195,7 +195,7 @@
                         <ColumnDefinition Width="230" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" BorderBrush="{DynamicResource PrintInkLineBrush}" BorderThickness="1" CornerRadius="6" Padding="12,10">
+                    <Border Grid.Column="0" BorderBrush="{DynamicResource PrintInkLineBrush}" BorderThickness="1" CornerRadius="{StaticResource SmallRadius}" Padding="12,10">
                         <StackPanel>
                             <TextBlock Text="بيانات الأمر والمواصفات" Style="{StaticResource SectionHead}" />
                             <Grid>
@@ -258,7 +258,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Column="2" BorderBrush="{DynamicResource PrintInkLineBrush}" BorderThickness="1" CornerRadius="6"
+                    <Border Grid.Column="2" BorderBrush="{DynamicResource PrintInkLineBrush}" BorderThickness="1" CornerRadius="{StaticResource SmallRadius}"
                             Background="{DynamicResource PrintInkSoftBrush}" Padding="10">
                         <StackPanel>
                             <TextBlock Text="معاينة الرسمة (Strike Preview)" Style="{StaticResource SectionHead}" />
@@ -298,7 +298,7 @@
                 </Grid>
 
                 <!-- الملاحظات -->
-                <Border Grid.Row="4" BorderBrush="{DynamicResource PrintInkLineBrush}" BorderThickness="1" CornerRadius="6" Padding="12,9"
+                <Border Grid.Row="4" BorderBrush="{DynamicResource PrintInkLineBrush}" BorderThickness="1" CornerRadius="{StaticResource SmallRadius}" Padding="12,9"
                         Margin="0,14,0,0" Background="{DynamicResource PrintPaperBrush}">
                     <StackPanel>
                         <TextBlock Text="ملاحظات فنية / Pantone" Style="{StaticResource SectionHead}" />
