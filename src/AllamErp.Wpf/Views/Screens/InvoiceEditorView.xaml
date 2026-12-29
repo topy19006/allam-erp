@@ -384,9 +384,11 @@
                         <Border Grid.Row="1" Height="{StaticResource TableHeaderHeight}"
                                 Background="{DynamicResource HeaderRowBrush}" Margin="12,0,12,0"
                                 CornerRadius="{StaticResource SmallRadius}">
-                            <!-- 17px على الشمال = عرض سكرول بار قائمة السطور، وإلا الرووس
-                                 بتقعد ١٧px عن صف الإدخال وتبان مش متحاذية. -->
-                            <Grid Margin="29,0,12,0">
+                            <!-- ١٠px على آخر عمود = عرض سكرول بار v6 (ScrollBar.Width=10)،
+                                 والعمود ده بيقعد على الشمال الفعلي في RTL. السكرول بار
+                                 بقى Visible تحت فالمسافة محجوزة دايمًا والرووس على نفس
+                                 حدود صف الإدخال. -->
+                            <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="80" />
@@ -394,6 +396,7 @@
                                     <ColumnDefinition Width="80" />
                                     <ColumnDefinition Width="160" />
                                     <ColumnDefinition Width="56" />
+                                    <ColumnDefinition Width="10" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="البيان" Style="{StaticResource ColumnHeader}" />
                                 <TextBlock Grid.Column="1" Text="الكمية" Style="{StaticResource ColumnHeader}" />
@@ -405,13 +408,13 @@
                         </Border>
 
                         <!-- الصفوف ٤٤ -->
-                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Visible"
                                       HorizontalScrollBarVisibility="Disabled" MaxHeight="360" Margin="12,0,12,0">
                             <ItemsControl ItemsSource="{Binding Lines}" AutomationProperties.Name="سطور الفاتورة">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1">
-                                            <Grid MinHeight="{StaticResource RowHeight}" Margin="12,4">
+                                            <Grid MinHeight="{StaticResource RowHeight}" Margin="0,4">
                                                 <Grid.RowDefinitions>
                                                     <RowDefinition Height="Auto" />
                                                     <RowDefinition Height="Auto" />
