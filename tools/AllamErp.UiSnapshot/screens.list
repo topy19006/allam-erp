@@ -157,3 +157,5 @@ License|Activation|شاشة التفعيل
 License|RegistrationMarkers|علامات التسجيل
 Separation|SeparationPreferences|تفضيلات الفصل
 Separation|SeparationRecovery|استرداد بعد قفل
+Sewing|SewingOrders|أمر خياطة جديد (بعد ضغط + أمر جديد)|--click|أمر قسم جديد
+Sewing|PieceRates|محرر المرحلة (نافذة بعد ضغط مرحلة جديدة)|--click-modal|إضافة مرحلة إنتاج
