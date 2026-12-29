@@ -732,6 +732,10 @@
         <Style.Resources>
             <Style TargetType="TextBlock">
                 <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                <!-- الخلية بتمدد النص على ارتفاعها، والنص بيفضل فوق، فالخلية النصية والخلية الرقمية
+                     (NumericCell بـVerticalAlignment=Center) كانوا بيقعدوا على بازلاينين مختلفين
+                     في نفس الصف. التوسيط هنا بيوحّدهم لكل الجداول مرة واحدة. -->
+                <Setter Property="VerticalAlignment" Value="Center" />
             </Style>
         </Style.Resources>
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
