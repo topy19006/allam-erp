@@ -298,6 +298,8 @@
     <CornerRadius x:Key="InnerRadius">12</CornerRadius>
     <CornerRadius x:Key="ControlRadius">11</CornerRadius>
     <CornerRadius x:Key="SmallRadius">9</CornerRadius>
+    <CornerRadius x:Key="TinyRadius">4</CornerRadius>
+    <CornerRadius x:Key="MicroRadius">2</CornerRadius>
     <CornerRadius x:Key="MarkRadius">10</CornerRadius>
     <CornerRadius x:Key="PillRadius">999</CornerRadius>
 
