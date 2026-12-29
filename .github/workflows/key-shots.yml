@@ -1,0 +1,63 @@
+name: key-shots
+
+# جولة لقطات مختصرة: ١٠ شاشات مسمّاة بس، بمقاس ١٩٢٠×١٠٨٠ الحقيقي (offscreen).
+# الجولة الكاملة (١٥٩ شاشة) بتاخد وقت طويل وبتعلّق، فدي للمراجعة السريعة.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish the snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture the named screens at 1920x1080
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path key-shots | Out-Null
+          New-Item -ItemType File -Force -Path key-shots/capture.log | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $jobs = @(
+            @("Dashboard",          "key-shots/key-dashboard-light.png",          @()),
+            @("Dashboard",          "key-shots/key-dashboard-dark.png",           @("--theme","dark")),
+            @("PaperCenter",        "key-shots/key-print-center-light.png",       @()),
+            @("PaperCenter",        "key-shots/key-print-center-dark.png",        @("--theme","dark")),
+            @("SilkCalculator",     "key-shots/key-silk-calculator-light.png",    @()),
+            @("SilkCalculator",     "key-shots/key-silk-calculator-dark.png",     @("--theme","dark")),
+            @("ProductionSchedule", "key-shots/key-production-schedule-light.png",@()),
+            @("ProductionSchedule", "key-shots/key-production-schedule-dark.png", @("--theme","dark")),
+            @("ReportWaste",        "key-shots/key-report-waste-light.png",       @()),
+            @("ReportWaste",        "key-shots/key-report-waste-dark.png",        @("--theme","dark"))
+          )
+          Add-Type -AssemblyName System.Drawing
+          $missing = @()
+          foreach ($j in $jobs) {
+            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--exact-render") + $j[2]
+            & $snap @a 2>&1 | Tee-Object -FilePath key-shots/capture.log -Append | Out-Host
+            if (-not (Test-Path $j[1])) { Write-Host "MISSING $($j[1])"; $missing += $j[1] }
+            else {
+              $img = [System.Drawing.Image]::FromFile((Resolve-Path $j[1]))
+              Write-Host "captured $($j[1]) $($img.Width)x$($img.Height) $((Get-Item $j[1]).Length) bytes"
+              $img.Dispose()
+            }
+          }
+          "missing=$($missing.Count) of $($jobs.Count)" | Tee-Object -FilePath key-shots/summary.txt
+          $missing | ForEach-Object { $_ } | Tee-Object -FilePath key-shots/summary.txt -Append
+
+      - name: Upload the shots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: key-shots
+          path: key-shots
+          if-no-files-found: error
