@@ -275,12 +275,18 @@
                                                                        TextAlignment="Right" HorizontalAlignment="Stretch"
                                                                        VerticalAlignment="Center" />
 
-                                                            <Button Grid.Column="6" Content="تسجيل إنتاج" Style="{StaticResource GhostButton}"
-                                                                    HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                            <Grid Grid.Column="6">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <Button Grid.Column="1" Content="تسجيل إنتاج" Style="{StaticResource GhostButton}"
+                                                                    VerticalAlignment="Center"
                                                                     Command="{Binding DataContext.LogStageCommand,
                                                                               RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                     CommandParameter="{Binding}"
                                                                     AutomationProperties.Name="تسجيل إنتاج للمرحلة" />
+                                                            </Grid>
                                                         </Grid>
                                                     </Border>
                                                 </DataTemplate>
