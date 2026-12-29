@@ -1324,31 +1324,49 @@ public static class Program
         var clickName = ValueOf(args, "--click") ?? ValueOf(args, "--click-modal");
         if (!string.IsNullOrWhiteSpace(clickName))
         {
+            var modalDone = false;
             if (args.Contains("--click-modal"))
             {
+                // النافذة بتتفتح جوه ShowDialog (nested dispatcher loop)، فبنستناها من
+                // callback على الـidle — بس بنلمّها كام مرة قبل ما نستسلم، لأنها ساعات
+                // بتظهر بعد أول لفة. ولما نلقطها بنرجع من الأمر كله عشان اللقطة العادية
+                // بعد كده ما تطمسش لقطة النافذة.
                 window.Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    var dialog = System.Windows.Application.Current.Windows.OfType<Window>()
-                        .LastOrDefault(w => !ReferenceEquals(w, window));
+                    Window? dialog = null;
+                    for (var i = 0; i < 40 && dialog is null; i++)
+                    {
+                        dialog = System.Windows.Application.Current.Windows.OfType<Window>()
+                            .LastOrDefault(w => !ReferenceEquals(w, window) && w.IsVisible);
+                        if (dialog is null) Pump(100);
+                    }
+
                     if (dialog is null)
                     {
                         Log("modal did not open");
+                        modalDone = true;
                         return;
                     }
 
-                    Pump(500);
+                    Pump(400);
                     var modalShot = ScreenCapture.Capture(dialog, 0, out var modalPercent);
                     ScreenCapture.Save(modalShot, outFile);
                     Log($"modal {dialog.Title} captured ({modalPercent}% content)");
                     dialog.Close();
+                    modalDone = true;
                 }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             }
 
-            if (!ClickButton(shell.CurrentView as DependencyObject, clickName))
+            // بندوّر في الشاشة الحالية الأول، وبعدين في النافذة كلها — فيه أزرار
+            // (زي «أمر قسم جديد» في الهيدر و«إضافة مرحلة إنتاج» جوه صف الجدول) مش
+            // جوه شجرة الـview الحالي.
+            if (!ClickButton(shell.CurrentView as DependencyObject, clickName)
+                && !ClickButton(window, clickName))
                 throw new InvalidOperationException($"زر «{clickName}» مش موجود على شاشة {screen}");
 
-            Pump(700);
+            Pump(900);
             Log($"clicked {clickName}");
+            if (modalDone) return 0;
         }
         if (args.Contains("--focus-search")) FocusSearch(window);
         Pump(300);
@@ -1741,12 +1759,44 @@ public static class Program
         return false;
     }
 
-    private static bool MatchesButton(FrameworkElement element, string name) =>
-        string.Equals(System.Windows.Automation.AutomationProperties.GetName(element), name, StringComparison.Ordinal)
-        || string.Equals(System.Windows.Automation.AutomationProperties.GetAutomationId(element), name, StringComparison.Ordinal)
-        || (element is System.Windows.Controls.ContentControl content
-            && content.Content is string text
-            && string.Equals(text, name, StringComparison.Ordinal));
+    private static bool MatchesButton(FrameworkElement element, string name)
+    {
+        var wanted = NormalizeLabel(name);
+        if (wanted.Length == 0) return false;
+
+        if (NormalizeLabel(System.Windows.Automation.AutomationProperties.GetName(element)) == wanted) return true;
+        if (NormalizeLabel(System.Windows.Automation.AutomationProperties.GetAutomationId(element)) == wanted) return true;
+        if (element.ToolTip is string tip && NormalizeLabel(tip) == wanted) return true;
+
+        if (element is System.Windows.Controls.ContentControl content)
+        {
+            if (content.Content is string text && NormalizeLabel(text) == wanted) return true;
+            // الزر اللي جواه أيقونة + نص: الـContent بيبقى StackPanel مش string.
+            if (content.Content is DependencyObject visual && NormalizeLabel(TextOf(visual)) == wanted) return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>مسافات ونصف-مسافة و«ال» الزايدة بتفرق في المقارنة، فبنوحّدها.</summary>
+    private static string NormalizeLabel(string? value) =>
+        string.IsNullOrWhiteSpace(value)
+            ? string.Empty
+            : new string(value.Where(c => !char.IsWhiteSpace(c) && c != '\u200f' && c != '\u200e').ToArray());
+
+    /// <summary>كل النصوص اللي جوه عنصر (TextBlock) متجمّعة — للزراير المركّبة.</summary>
+    private static string TextOf(DependencyObject root)
+    {
+        var text = new System.Text.StringBuilder();
+        void Walk(DependencyObject node)
+        {
+            if (node is TextBlock block) text.Append(block.Text);
+            var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(node);
+            for (var i = 0; i < count; i++) Walk(System.Windows.Media.VisualTreeHelper.GetChild(node, i));
+        }
+        Walk(root);
+        return text.ToString();
+    }
 
     private static void SelectFirstRow(DependencyObject? root)
     {
