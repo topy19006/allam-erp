@@ -41,7 +41,8 @@ public sealed partial class InventoryQueryService
                 WarehouseId = balance.WarehouseId,
                 Unit = item.BaseUnit ?? "قطعة",
                 balance.Qty,
-                item.AvgCost,
+                ItemAvgCost = item.AvgCost,
+                WarehouseAvgCost = balance.AvgCost,
                 item.MinQty,
                 balance.UpdatedAt
             };
@@ -59,8 +60,13 @@ public sealed partial class InventoryQueryService
 
         var rows = await query.OrderBy(x => x.Sku).ToListAsync(cancellationToken);
 
-        var mapped = rows.Select(x => new InventoryRow(x.ItemId, x.Sku, x.Name, x.Warehouse, x.Unit,
-            x.Qty, x.AvgCost, RoundingPolicy.Money(x.Qty * x.AvgCost), x.MinQty, StatusOf(x.Qty, x.MinQty))).ToList();
+        var mapped = rows.Select(x =>
+        {
+            // صف قديم من غير متوسط مخزن بيرجع لمتوسط الصنف — نفس قيمة ما قبل التغيير.
+            var rowCost = x.WarehouseAvgCost ?? x.ItemAvgCost;
+            return new InventoryRow(x.ItemId, x.Sku, x.Name, x.Warehouse, x.Unit,
+                x.Qty, rowCost, RoundingPolicy.Money(x.Qty * rowCost), x.MinQty, StatusOf(x.Qty, x.MinQty));
+        }).ToList();
 
         if (!string.IsNullOrWhiteSpace(filter.Status))
         {

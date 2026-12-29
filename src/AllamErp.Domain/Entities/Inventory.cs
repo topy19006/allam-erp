@@ -49,6 +49,13 @@ public class StockBalance
     public int ItemId { get; set; }
     public int WarehouseId { get; set; }
     public decimal Qty { get; set; }
+
+    /// <summary>
+    /// متوسط تكلفة المخزن ده تحديدًا (متوسط مرجح بيتحدّث مع كل استلام/رصيد افتتاحي/استلام تحويل).
+    /// null = صف قديم قبل ما العمود يتضاف — القارئ بيرجع لمتوسط الصنف، فالبيانات القديمة بتتقيّم
+    /// بنفس القيمة اللي كانت بتطلع قبل التغيير بالظبط.
+    /// </summary>
+    public decimal? AvgCost { get; set; }
     public DateTime UpdatedAt { get; set; }
     public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 }

@@ -127,8 +127,9 @@ public sealed class BranchService
             ? 0m
             : await _db.StockBalances.AsNoTracking()
                 .Where(b => warehouseIds.Contains(b.WarehouseId))
-                .Join(_db.Items.AsNoTracking(), b => b.ItemId, i => i.Id, (b, i) => new { b.Qty, i.AvgCost })
-                .SumAsync(x => x.Qty * x.AvgCost, cancellationToken);
+                .Join(_db.Items.AsNoTracking(), b => b.ItemId, i => i.Id,
+                    (b, i) => new { b.Qty, ItemAvgCost = i.AvgCost, WarehouseAvgCost = b.AvgCost })
+                .SumAsync(x => x.Qty * (x.WarehouseAvgCost ?? x.ItemAvgCost), cancellationToken);
 
         var cash = await cashBoxes.SumAsync(c => (decimal?)c.Balance, cancellationToken) ?? 0m;
 

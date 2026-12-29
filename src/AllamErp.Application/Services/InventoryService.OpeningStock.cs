@@ -89,12 +89,15 @@ public sealed partial class InventoryService
                 {
                     _db.StockBalances.Add(new StockBalance
                     {
-                        ItemId = line.ItemId, WarehouseId = line.WarehouseId, Qty = qty, UpdatedAt = _clock.UtcNow
+                        ItemId = line.ItemId, WarehouseId = line.WarehouseId, Qty = qty, AvgCost = cost,
+                        UpdatedAt = _clock.UtcNow
                     });
                 }
                 else
                 {
                     balance.Qty = qty;
+                    // الرصيد الافتتاحي على مخزن فاضي = تكلفة المخزن هي تكلفة السطر.
+                    balance.AvgCost = cost;
                     balance.UpdatedAt = _clock.UtcNow;
                 }
 

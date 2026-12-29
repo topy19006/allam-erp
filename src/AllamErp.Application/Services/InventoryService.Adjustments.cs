@@ -27,6 +27,9 @@ public sealed partial class InventoryService
         if (RoundingPolicy.Quantity(qty) == 0m)
             return Result.Failure<StockAdjustment>(new Error("adjust.qty",
                 $"كمية التسوية {qty} أصغر من دقة القياس (٣ خانات عشرية) — لازم كمية تتحس"));
+
+        // الرصيد والحركة والقيمة كلهم على نفس الكمية المقرّبة.
+        qty = RoundingPolicy.Quantity(qty);
         if (!StockAdjustmentReason.IsValid(reasonCode))
             return Result.Failure<StockAdjustment>(new Error("adjust.reason", "سبب التسوية مطلوب من القائمة: تلف / سرقة / خطأ إدخال / فرق جرد / انتهاء صلاحية"));
 
