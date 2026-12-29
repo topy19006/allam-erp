@@ -83,6 +83,19 @@ public sealed partial class InventoryService
         }
 
         var goodsValue = request.Lines.Sum(l => RoundingPolicy.Money(l.AcceptedQty * l.UnitPrice));
+
+        // المتوسط المرجح على مستوى الصنف (Item.AvgCost) مش على مستوى المخزن، فالكمية القديمة في
+        // معادلة المتوسط لازم تكون رصيد الصنف في كل المخازن. قبل كده كانت بتاخد رصيد المخزن اللي
+        // بنستلم فيه بس، فصنف عنده ٩٠٠ في مخزن و١٠٠ في مخزن تاني كان متوسطه يطلع غلط بعد أي استلام.
+        var receiptItemIds = request.Lines.Select(l => l.ItemId).Distinct().ToList();
+        var itemOnHand = receiptItemIds.Count == 0
+            ? new Dictionary<int, decimal>()
+            : (await _db.StockBalances.AsNoTracking()
+                    .Where(b => receiptItemIds.Contains(b.ItemId))
+                    .GroupBy(b => b.ItemId)
+                    .Select(g => new { ItemId = g.Key, Qty = g.Sum(x => x.Qty) })
+                    .ToListAsync(cancellationToken))
+                .ToDictionary(x => x.ItemId, x => x.Qty);
         if (request.LandedCostTotal < 0m)
             return Result.Failure<GoodsReceipt>(new Error("stock.landed", "التكلفة الإضافية لا تكون سالبة"));
 
@@ -123,7 +136,7 @@ public sealed partial class InventoryService
                 LotNo = request.LotNo
             });
 
-            if (line.AcceptedQty <= 0m) continue;
+            if (RoundingPolicy.Quantity(line.AcceptedQty) <= 0m) continue;
 
             var landedUnitCost = RoundingPolicy.Money(line.UnitPrice + (line.AcceptedQty > 0m ? share / line.AcceptedQty : 0m));
             var item = await _db.Items.FirstOrDefaultAsync(x => x.Id == line.ItemId, cancellationToken);
@@ -141,7 +154,12 @@ public sealed partial class InventoryService
                 _db.StockBalances.Add(balance);
             }
 
-            var newAverage = WacCalculator.NewAverage(balance.Qty, item.AvgCost, line.AcceptedQty, landedUnitCost);
+            // الرصيد السالب مابيدخلش في المعادلة بوزنه السالب — بيتعامل كأنه صفر،
+            // وإلا متوسط الصنف كان ينزل لحد صفر أو يطلع رقم مش حقيقي.
+            var onHandBefore = itemOnHand.TryGetValue(item.Id, out var onHand) ? onHand : 0m;
+            var newAverage = WacCalculator.NewAverage(Math.Max(0m, onHandBefore), item.AvgCost, line.AcceptedQty,
+                landedUnitCost);
+            itemOnHand[item.Id] = onHandBefore + RoundingPolicy.Quantity(line.AcceptedQty);
             var movementCost = RoundingPolicy.Money(line.AcceptedQty * landedUnitCost);
 
             balance.Qty = RoundingPolicy.Quantity(balance.Qty + line.AcceptedQty);
@@ -266,7 +284,11 @@ public sealed partial class InventoryService
         var requestedSoFar = new Dictionary<int, decimal>();
         foreach (var (itemId, qty) in lines)
         {
-            if (qty <= 0m) return Result.Failure<MaterialIssue>(new Error("issue.qty", "الكمية يجب أن تكون أكبر من صفر"));
+            // الكمية بتتخزن بـ٣ خانات عشرية؛ كمية أصغر من دقة القياس كانت بتتحول لحركة بكمية صفر
+            // وتخبط على قيد قاعدة البيانات (CHECK) برسالة إنجليزي بدل ما تترفض برسالة مفهومة.
+            if (RoundingPolicy.Quantity(qty) <= 0m)
+                return Result.Failure<MaterialIssue>(new Error("issue.qty",
+                    $"الكمية {qty} أصغر من دقة القياس (٣ خانات عشرية) — اكتب كمية أكبر من صفر"));
 
             if (!itemsById.TryGetValue(itemId, out var item))
                 return Result.Failure<MaterialIssue>(new Error("issue.item", "الصنف غير موجود"));
@@ -657,11 +679,13 @@ public sealed partial class InventoryService
 
     public async Task<decimal> StockValueAsync(CancellationToken cancellationToken = default)
     {
-        var rows = await (
+        // الجمع في قاعدة البيانات بدل تحميل كل صفوف الأرصدة في الذاكرة وجمعها — نفس النتيجة
+        // (الجمع خطي فترتيبه مايفرقش) وبسرعة ثابتة مهما كبر عدد الأصناف.
+        var total = await (
             from balance in _db.StockBalances
             join item in _db.Items on balance.ItemId equals item.Id
-            select new { balance.Qty, item.AvgCost }).ToListAsync(cancellationToken);
+            select (decimal?)(balance.Qty * item.AvgCost)).SumAsync(cancellationToken);
 
-        return RoundingPolicy.Money(rows.Sum(r => r.Qty * r.AvgCost));
+        return RoundingPolicy.Money(total ?? 0m);
     }
 }
