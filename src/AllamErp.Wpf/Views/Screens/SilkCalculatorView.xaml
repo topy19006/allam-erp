@@ -152,8 +152,10 @@
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0" Margin="{StaticResource CardGap}">
-                <StackPanel>
-                    <Grid Margin="{StaticResource CardHeaderPadding}">
+                <!-- DockPanel مش StackPanel: الـStackPanel بيدي الـScrollViewer ارتفاع لا نهائي،
+                     فالكارت بيطلب ارتفاع محتواه كله ويزق شريط النتيجة تحت الشاشة. -->
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="{StaticResource CardHeaderPadding}">
                         <StackPanel>
                             <TextBlock Text="المدخلات" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="أي تعديل بيحسب تاني في نفس اللحظة" Style="{StaticResource CardDescription}"
@@ -211,7 +213,7 @@
                                      Text="{Binding SellingPricePerPiece, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         </StackPanel>
                     </ScrollViewer>
-                </StackPanel>
+                </DockPanel>
             </Border>
 
             <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="0">
