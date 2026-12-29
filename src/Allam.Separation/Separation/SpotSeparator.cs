@@ -21,6 +21,12 @@ public static class SpotSeparator
     /// <summary>أقصى فرق ΔE2000 بين لونين قبل ما يبقوا حبرين — غير كده يبقوا درجة واحدة.</summary>
     private const double FamilyDeltaE = 6.0;
 
+    /// <summary>
+    /// مسافة اللون عن لون القماش اللي بيتحسب "قماش مش حبر". كانت ١٠ وده كان بيبلع الألوان
+    /// الفاتحة القريبة من الأبيض (سماوي فاتح على قميص أبيض كان بيختفي من الفصل خالص).
+    /// </summary>
+    private const double GarmentTolerance = 4.0;
+
     /// <summary>لون قريب من الحبر بالمسافة دي بيتحسب حبر سادة مش درجة.</summary>
     private const double InkSolidDistance = 16;
 
@@ -205,6 +211,16 @@ public static class SpotSeparator
 
         quality = Measure(image, options, inks, channels, masks, assigned, histogram.Count, inksBeforeMerge);
         log.Add(quality.Summary);
+
+        // سقف الألوان مش صامت: لو التصميم اتشوّه، الرقم بيتكتب للمستخدم قبل ما يطبع.
+        if (quality.ShareOverThreePercent > 5)
+        {
+            log.Add($"تحذير: {quality.ShareOverThreePercent:0.0}٪ من بكسلات التصميم طالعة بفرق ΔE أكبر من ٣ "
+                + $"(متوسط {quality.MeanDeltaE:0.00}، P95 {quality.P95DeltaE:0.00}) — "
+                + (channels.Count >= maxColors && options.MaxColors > 0
+                    ? $"سقف الألوان {maxColors} أقل من ألوان التصميم. زوّد عدد الألوان، أو اعرف إن الأفلام دي مش التصميم بالظبط."
+                    : "الألوان المختارة مش مكفية التصميم — راجع عدد الألوان قبل الطباعة."));
+        }
 
         log.Add($"{histogram.Count} لون في الملف ← {clusters.Count} مجموعة ← {channels.Count} شبلونة.");
         notes = log;
@@ -489,7 +505,7 @@ public static class SpotSeparator
     private static bool IsGarment(Rgb c, SeparationOptions options)
     {
         if (!options.GarmentKnown) return false;
-        return Rgb.Distance(c, options.GarmentColor) <= 10;
+        return Rgb.Distance(c, options.GarmentColor) <= GarmentTolerance;
     }
 
     private sealed record Ink(Rgb Color, string Name, double Hue, double Chroma, double Lightness);

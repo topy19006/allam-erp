@@ -30,6 +30,8 @@ internal static class Program
             if (only is null or "hard") Hard();
             if (only is null or "speed") Speed();
             if (only is null or "silenced") Silenced();
+            if (only is null or "pairs") Pairs();
+            if (only is null or "diagonal") Diagonal();
         }
         catch (Exception ex)
         {
@@ -481,6 +483,73 @@ internal static class Program
             var (_, iMax) = Bounds(ink.Coverage);
             var (_, uMax) = Bounds(ub.Coverage);
             M($"hard.choke025.dpi{(int)dpi}.insetMm", $"{(iMax - uMax) / dpi * 25.4:0.000}");
+        }
+    }
+
+    // ================= ١١) الشوك على القطر (٤٥°) =================
+    private static void Diagonal()
+    {
+        foreach (var dpi in new[] { 300.0, 600.0 })
+        foreach (var chokeMm in new[] { 0.3, 1.0 })
+        {
+            var scale = dpi / 300.0;
+            var size = (int)Math.Round(800 * scale);
+            var half = 25 * scale;
+            var img = Blank(size, size, dpi, 0);
+            var c = size / 2.0;
+            for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+            {
+                var d = Math.Abs(((x - c) + (y - c)) / Math.Sqrt(2));
+                if (d <= half) img.SetRgb(x, y, Rgb.FromHex("#B0202E"));
+            }
+
+            var o = Opt(4, dpi, 240, "#1B1B2F");
+            o.Underbase.Solid = true;
+            o.Underbase.ChokeMm = chokeMm;
+            var ch = ProcessSeparator.Separate(img, o, out _, out _);
+            var ink = ch.FirstOrDefault(x => x.Kind != ChannelKind.Underbase);
+            var ub = ch.FirstOrDefault(x => x.Kind == ChannelKind.Underbase);
+            var tag = $"dpi{(int)dpi}.choke{chokeMm:0.0#}";
+            if (ink is null || ub is null) { M($"diagonal.{tag}", "none"); continue; }
+            var before = Thickness(ink.Coverage, size);
+            var after = Thickness(ub.Coverage, size);
+            M($"diagonal.{tag}.inkThicknessMm", $"{before / dpi * 25.4:0.00}");
+            M($"diagonal.{tag}.underbaseThicknessMm", $"{after / dpi * 25.4:0.00}");
+            M($"diagonal.{tag}.insetMm", $"{(before - after) / 2 / dpi * 25.4:0.000}");
+            M($"diagonal.{tag}.wantedMm", $"{chokeMm:0.000}");
+        }
+    }
+
+    /// <summary>سماكة شريط ٤٥° مقيسة على العمودي على اتجاهه (بالبكسل).</summary>
+    private static double Thickness(Mask mask, int size)
+    {
+        var c = size / 2.0;
+        var count = 0;
+        for (var t = -size; t <= size; t++)
+        {
+            var x = (int)Math.Round(c + t / Math.Sqrt(2));
+            var y = (int)Math.Round(c + t / Math.Sqrt(2));
+            if (x < 0 || y < 0 || x >= mask.Width || y >= mask.Height) continue;
+            if (mask[x, y] >= 128) count++;
+        }
+        return count;
+    }
+
+    // ================= ١٠) مين اتدمج في مين =================
+    private static void Pairs()
+    {
+        foreach (var (name, colors, max) in new (string, string[], int)[]
+                 {
+                     ("flat6", new[] { "#C8102E", "#0033A0", "#F2C200", "#009639", "#111111", "#8DB9CA" }, 8),
+                     ("many8", new[] { "#C8102E", "#0033A0", "#F2C200", "#009639", "#111111", "#8DB9CA", "#DA291C", "#5B2C6F" }, 8),
+                     ("cap2", new[] { "#C8102E", "#0033A0", "#F2C200", "#009639", "#111111" }, 2),
+                 })
+        {
+            var ch = ProcessSeparator.Separate(Bands(colors), Opt(max), out var notes, out var q);
+            M($"pairs.{name}.channels", $"{ch.Count}: {string.Join(",", ch.Select(c => c.Name + c.InkColor.Hex))}");
+            M($"pairs.{name}.notes", string.Join(" || ", notes.Where(n => n.Contains("عائلة") || n.Contains("دمج") || n.Contains("مساحته"))));
+            M($"pairs.{name}.warnings", string.Join(" || ", notes.Where(n => n.Contains("تحذير"))));
         }
     }
 
