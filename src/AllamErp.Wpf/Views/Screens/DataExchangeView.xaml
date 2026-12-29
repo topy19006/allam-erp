@@ -5,6 +5,15 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}"
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
+    <UserControl.Resources>
+        <Thickness x:Key="GapRow">0,0,0,12</Thickness>
+        <Thickness x:Key="GapTight">0,0,0,8</Thickness>
+        <Thickness x:Key="GapLabel">0,0,0,4</Thickness>
+        <Thickness x:Key="GapInline">0,0,12,0</Thickness>
+        <Thickness x:Key="StripPadding">14,10</Thickness>
+        <Thickness x:Key="ChipPadding">12,4</Thickness>
+    </UserControl.Resources>
+
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر -->
@@ -71,7 +80,7 @@
                         <TextBlock Text="الأعمدة: التاريخ، البيان، المرجع، مدين، دائن — أو التاريخ والبيان والمبلغ."
                                    Style="{StaticResource Caption}" Margin="0,3,0,0" TextWrapping="Wrap" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding StatementRows.Count, StringFormat=صفوف: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -162,7 +171,7 @@
                                    Margin="0,3,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border CornerRadius="999" Padding="10,3" Margin="0,0,8,0"
+                        <Border CornerRadius="{StaticResource PillRadius}" Padding="10,4" Margin="0,0,8,0"
                                 Background="{DynamicResource NeutralSoftBrush}">
                             <TextBlock Text="{Binding Channels.Count, StringFormat=قنوات: {0}}"
                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -256,7 +265,7 @@
                         <TextBlock Text="الأعمدة: الطلب، التاريخ، العميل، الهاتف، SKU، الكمية، السعر."
                                    Style="{StaticResource Caption}" Margin="0,3,0,0" TextWrapping="Wrap" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource NeutralSoftBrush}">
                         <TextBlock Text="{Binding StoreIssues.Count, StringFormat=طلبات: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
