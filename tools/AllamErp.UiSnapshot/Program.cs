@@ -1,3 +1,4 @@
+using System.Linq;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -1316,6 +1317,39 @@ public static class Program
 
         // تحديد صف وفوكس على البحث عشان لقطة تبديل الوضع الليلي توري إن الحالة سليمة بعد التبديل.
         if (args.Contains("--select-row")) SelectFirstRow(shell.CurrentView as DependencyObject);
+        // --click <اسم>: بيضغط زر على الشاشة الحالية قبل اللقطة، بالاسم اللي في
+        // AutomationProperties.Name أو AutomationId أو نص الزر.
+        // --click-modal: نفس الضغطة بس الزرار بيفتح نافذة (ShowDialog) — بنستنى النافذة
+        // على الـdispatcher ونلقطها هي نفسها ونقفلها، وإلا الضغطة تعلّق الأداة.
+        var clickName = ValueOf(args, "--click") ?? ValueOf(args, "--click-modal");
+        if (!string.IsNullOrWhiteSpace(clickName))
+        {
+            if (args.Contains("--click-modal"))
+            {
+                window.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    var dialog = System.Windows.Application.Current.Windows.OfType<Window>()
+                        .LastOrDefault(w => !ReferenceEquals(w, window));
+                    if (dialog is null)
+                    {
+                        Log("modal did not open");
+                        return;
+                    }
+
+                    Pump(500);
+                    var modalShot = ScreenCapture.Capture(dialog, 0, out var modalPercent);
+                    ScreenCapture.Save(modalShot, outFile);
+                    Log($"modal {dialog.Title} captured ({modalPercent}% content)");
+                    dialog.Close();
+                }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            }
+
+            if (!ClickButton(shell.CurrentView as DependencyObject, clickName))
+                throw new InvalidOperationException($"زر «{clickName}» مش موجود على شاشة {screen}");
+
+            Pump(700);
+            Log($"clicked {clickName}");
+        }
         if (args.Contains("--focus-search")) FocusSearch(window);
         Pump(300);
 
@@ -1685,6 +1719,34 @@ public static class Program
 
         return null;
     }
+
+    /// <summary>بيضغط زر بالاسم الظاهر (AutomationProperties.Name / AutomationId / نص الزر).</summary>
+    private static bool ClickButton(DependencyObject? root, string name)
+    {
+        if (root is null) return false;
+
+        if (root is System.Windows.Controls.Primitives.ButtonBase button && MatchesButton(button, name))
+        {
+            if (button.Command is not null && button.Command.CanExecute(button.CommandParameter))
+                button.Command.Execute(button.CommandParameter);
+            else
+                button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            return true;
+        }
+
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+            if (ClickButton(System.Windows.Media.VisualTreeHelper.GetChild(root, i), name)) return true;
+
+        return false;
+    }
+
+    private static bool MatchesButton(FrameworkElement element, string name) =>
+        string.Equals(System.Windows.Automation.AutomationProperties.GetName(element), name, StringComparison.Ordinal)
+        || string.Equals(System.Windows.Automation.AutomationProperties.GetAutomationId(element), name, StringComparison.Ordinal)
+        || (element is System.Windows.Controls.ContentControl content
+            && content.Content is string text
+            && string.Equals(text, name, StringComparison.Ordinal));
 
     private static void SelectFirstRow(DependencyObject? root)
     {
