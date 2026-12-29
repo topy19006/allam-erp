@@ -532,7 +532,7 @@
                             <Border Height="2" Background="{DynamicResource BorderBrushSofter}" Margin="0,12" />
 
                             <TextBlock Text="الإجمالي" Style="{StaticResource KpiLabel}" />
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,4,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                 <TextBlock Text="{Binding NetTotalLabel}" Style="{StaticResource InvoiceTotal}" />
                                 <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="6,0,0,6"
                                            VerticalAlignment="Bottom" />

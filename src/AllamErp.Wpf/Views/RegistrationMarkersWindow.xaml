@@ -81,7 +81,7 @@
         <!-- الأزرار -->
         <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,12" Margin="0,14,0,0"
                 CornerRadius="{StaticResource InnerRadius}">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal">
                 <Button Content="إلغاء" Style="{StaticResource SecondaryButton}" Width="100"
                         Margin="0,0,8,0" Click="OnCancel" AutomationProperties.Name="إلغاء" />
                 <Button Content="موافق" Style="{StaticResource PrimaryButton}" Width="120" Click="OnOk"

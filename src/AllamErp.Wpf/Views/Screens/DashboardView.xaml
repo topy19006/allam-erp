@@ -646,7 +646,7 @@
                                             <Grid>
                                                 <TextBlock Text="{Binding Stage}" Style="{StaticResource TableCellStrong}" />
                                                 <TextBlock Text="{Binding Qty, StringFormat={}{0} قطعة}"
-                                                           Style="{StaticResource MoneyText}" HorizontalAlignment="Left" />
+                                                           Style="{StaticResource MoneyText}" />
                                             </Grid>
                                             <ProgressBar Style="{StaticResource GoalBar}" Height="4" Minimum="0"
                                                          Maximum="100" Value="{Binding Percent, Mode=OneWay}"
