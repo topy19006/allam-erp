@@ -636,8 +636,9 @@
                 <!-- مراحل الإنتاج بأشرطة تقدم + أحدث الفواتير -->
                 <Grid Grid.Row="2" Margin="0,16,0,0">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="10*" />
-                        <ColumnDefinition Width="14*" />
+                        <ColumnDefinition Width="8*" />
+                        <ColumnDefinition Width="11*" />
+                        <ColumnDefinition Width="11*" />
                     </Grid.ColumnDefinitions>
 
                     <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="0,0,16,0">
@@ -750,48 +751,47 @@
                             </DataGrid>
                         </Grid>
                     </Border>
+                    <Border Grid.Column="2" Style="{StaticResource MotionCard}" Padding="0"
+                            Margin="16,0,0,0"
+                            Visibility="{Binding CardRows[overdue].IsVisible, Converter={StaticResource BoolToVis}}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0" Margin="18,14,18,8">
+                                <StackPanel>
+                                    <TextBlock Text="أكبر ٥ متأخرات" Style="{StaticResource CardTitle}" />
+                                    <TextBlock Text="اضغط على العميل يفتح كشف حسابه" Style="{StaticResource CardDescription}"
+                                               Margin="0,3,0,0" />
+                                </StackPanel>
+                            </Grid>
+                            <DataGrid Grid.Row="1" ItemsSource="{Binding Overdue}" AutoGenerateColumns="False" IsReadOnly="True"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
+                                      Background="Transparent" BorderThickness="0" Margin="8,0,8,10" MinHeight="160" VerticalScrollBarVisibility="Disabled">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
+                                    <DataGridTextColumn Header="المستحق" Binding="{Binding Due}" Width="110" />
+                                    <DataGridTextColumn Header="أيام التأخير" Binding="{Binding DaysLate}" Width="90" />
+                                    <DataGridTextColumn Header="أقدم فاتورة" Binding="{Binding OldestInvoice}" Width="120" />
+                                    <DataGridTemplateColumn Header="كشف الحساب" Width="100">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="فتح" Style="{StaticResource GhostButton}" Padding="8,2"
+                                                        FontSize="{StaticResource FontXs}"
+                                                        Command="{Binding DataContext.OpenOverdueCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
                 </Grid>
 
-                <!-- كروت التحليل التفصيلي: متأخرات، خزنة، هدف، عمليات، خامات -->
+                <!-- كروت التحليل التفصيلي: خزنة، هدف، عمليات، خامات (المتأخرات نزلت الصف السفلي) -->
                 <StackPanel Grid.Row="3" Margin="0,16,0,0">
-                <Border Style="{StaticResource MotionCard}" Padding="0"
-                        Margin="{StaticResource StackGap}"
-                        Visibility="{Binding CardRows[overdue].IsVisible, Converter={StaticResource BoolToVis}}">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="18,14,18,8">
-                            <StackPanel>
-                                <TextBlock Text="أكبر ٥ متأخرات" Style="{StaticResource CardTitle}" />
-                                <TextBlock Text="اضغط على العميل يفتح كشف حسابه" Style="{StaticResource CardDescription}"
-                                           Margin="0,3,0,0" />
-                            </StackPanel>
-                        </Grid>
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding Overdue}" AutoGenerateColumns="False" IsReadOnly="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
-                                  Background="Transparent" BorderThickness="0" Margin="8,0,8,10" MinHeight="160" VerticalScrollBarVisibility="Disabled">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
-                                <DataGridTextColumn Header="المستحق" Binding="{Binding Due}" Width="140" />
-                                <DataGridTextColumn Header="أيام التأخير" Binding="{Binding DaysLate}" Width="120" />
-                                <DataGridTextColumn Header="أقدم فاتورة" Binding="{Binding OldestInvoice}" Width="150" />
-                                <DataGridTemplateColumn Header="كشف الحساب" Width="140">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Button Content="فتح" Style="{StaticResource GhostButton}" Padding="8,2"
-                                                    FontSize="{StaticResource FontXs}"
-                                                    Command="{Binding DataContext.OpenOverdueCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}" />
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </Grid>
-                </Border>
-
                 <!-- الخزنة -->
                 <Border Style="{StaticResource MotionCard}" Padding="16"
                         Margin="{StaticResource StackGap}"
