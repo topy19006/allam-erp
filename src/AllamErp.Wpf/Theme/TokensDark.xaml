@@ -202,6 +202,9 @@
     <SolidColorBrush x:Key="DangerRingBrush" Color="{StaticResource DangerRingColor}" />
     <SolidColorBrush x:Key="TableSelectedBrush" Color="{StaticResource TableSelectedColor}" />
     <SolidColorBrush x:Key="OverlayBrush" Color="{StaticResource OverlayColor}" />
+    <!-- نص فوق الأكسنت: أبيض على الأخضر الغامق في الفاتح، وحبر غامق على المِنْت في الغامق. -->
+    <Color x:Key="OnPrimaryColor">#0E0D0A</Color>
+    <SolidColorBrush x:Key="OnPrimaryBrush" Color="{StaticResource OnPrimaryColor}" />
     <SolidColorBrush x:Key="WhiteBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="TransparentBrush" Color="Transparent" />
 

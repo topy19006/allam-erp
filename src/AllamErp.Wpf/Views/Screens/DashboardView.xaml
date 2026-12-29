@@ -404,7 +404,8 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
+                    <!-- الصف الأخير بيمد لآخر الشاشة — قبل كده كان Auto فكان بيسيب فراغ كبير تحت. -->
+                    <RowDefinition Height="*" MinHeight="180" />
                 </Grid.RowDefinitions>
 
                 <!-- صف ١+٢: ٣ مؤشرات + كارت المبيعات الغامق + كارت الحركة -->

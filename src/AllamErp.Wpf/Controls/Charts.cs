@@ -240,7 +240,7 @@ public sealed class AreaChart : FrameworkElement
 
         // مساحة على اليمين لأرقام المحور — قبل كده كانت الأرقام بتترسم فوق آخر نقطة وبتتقص.
         const double padLeft = 12;
-        const double padRight = 56;
+        const double padRight = 66;
         const double padTop = 18;
         const double padBottom = 26;
         var plotWidth = ActualWidth - padLeft - padRight;
@@ -306,7 +306,7 @@ public sealed class AreaChart : FrameworkElement
             dc.DrawLine(pen, new Point(padLeft, y), new Point(padLeft + plotWidth, y));
 
             var label = Text(((int)Math.Round(value)).ToString("N0"), 9.5, MutedBrush, FontWeights.Normal);
-            dc.DrawText(label, new Point(padLeft + plotWidth + 6, y - label.Height / 2));
+            dc.DrawText(label, new Point(padLeft + plotWidth + 10, y - label.Height / 2));
         }
 
         var dotFill = LineBrush;

@@ -149,7 +149,8 @@
 
         <!-- ===== القائمة الجانبية (يمين، ٢٤٨px، تدرّج كحلي) ===== -->
         <Border x:Name="Sidebar" Grid.Column="0" Width="{Binding SidebarWidthValue}"
-                Background="{DynamicResource SidebarGradientBrush}" BorderThickness="0">
+                Background="{DynamicResource SidebarGradientBrush}" BorderThickness="0"
+                Padding="0,0,0,8">
             <DockPanel>
 
                 <!-- العلامة + اسم النظام + زر الطي -->
@@ -487,24 +488,22 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- أيقونة مصروف سريع كانت مثلث تحذير — نفس أيقونة «في مشكلة» و«سلامة البيانات»،
-                             فمحمد مش بيفرّق بينهم. بقت أيقونة المال (E8C7) زي مجموعة المبيعات. -->
-                        <Button Content="&#xE8C7;" Style="{StaticResource IconButton}" Width="{StaticResource IconBoxSize}"
-                                Height="{StaticResource IconBoxSize}" Margin="0,0,6,0"
-                                Command="{Binding QuickExpenseCommand}" ToolTip="مصروف سريع (Ctrl+E)"
-                                AutomationProperties.Name="مصروف سريع" />
-                        <Button Content="&#xE897;" Style="{StaticResource IconButton}" Width="{StaticResource IconBoxSize}"
-                                Height="{StaticResource IconBoxSize}" Margin="0,0,6,0"
-                                Command="{Binding OpenHelpCommand}" ToolTip="مساعدة الشاشة الحالية"
-                                AutomationProperties.Name="مساعدة" />
-                        <Button Content="&#xE9D9;" Style="{StaticResource IconButton}" Width="{StaticResource IconBoxSize}"
-                                Height="{StaticResource IconBoxSize}" Margin="0,0,6,0"
-                                Command="{Binding OpenSystemStatusCommand}" ToolTip="حالة النظام والترخيص والنسخ"
-                                AutomationProperties.Name="حالة النظام" />
-                        <Button Content="&#xE7BA;&#xE814;" Style="{StaticResource IconButton}" Width="{StaticResource IconBoxSize}"
-                                Height="{StaticResource IconBoxSize}" Margin="0,0,10,0"
-                                Command="{Binding ReportProblemCommand}" ToolTip="في مشكلة — ابعت ملف للدعم"
-                                AutomationProperties.Name="في مشكلة" />
+                        <!-- v6: خمسة عناصر ظاهرة بس. الأفعال الأربعة التانية اتلمّت في «...»
+                             — مفيش وظيفة اتشالت، كلها بنفس الأوامر. -->
+                        <Button x:Name="MoreActionsButton" Content="&#xE712;"
+                                Style="{StaticResource IconButton}"
+                                Width="{StaticResource IconBoxSize}" Height="{StaticResource IconBoxSize}"
+                                Margin="0,0,10,0" Click="OnMoreActionsClick"
+                                ToolTip="أفعال تانية" AutomationProperties.Name="أفعال تانية">
+                            <Button.ContextMenu>
+                                <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                    <MenuItem Header="مصروف سريع (Ctrl+E)" Command="{Binding QuickExpenseCommand}" />
+                                    <MenuItem Header="مساعدة الشاشة الحالية" Command="{Binding OpenHelpCommand}" />
+                                    <MenuItem Header="حالة النظام والترخيص والنسخ" Command="{Binding OpenSystemStatusCommand}" />
+                                    <MenuItem Header="في مشكلة — ابعت ملف للدعم" Command="{Binding ReportProblemCommand}" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
                         <Button Content="+ جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0"
                                 Command="{Binding AddNewCommand}" ToolTip="جديد في الشاشة الحالية (Ctrl+N)" />
                         <Grid Margin="0,0,6,0">
