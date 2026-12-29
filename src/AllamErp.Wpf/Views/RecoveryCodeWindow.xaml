@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="كود الاسترجاع — علام تكستايل"
         Width="760" Height="560" WindowStartupLocation="CenterScreen"
-        ResizeMode="NoResize" Background="{DynamicResource PageBackgroundBrush}"
+        ResizeMode="NoResize" Background="#F6F7F9"
         FontFamily="{StaticResource AppFont}"
         AutomationProperties.AutomationId="RecoveryCodeWindow">
     <Grid Margin="40,32,40,32">
@@ -46,6 +46,7 @@
                     AutomationProperties.AutomationId="RecoverySave" />
             <Button x:Name="EnterButton" Content="حفظت الكود — دخول" Style="{StaticResource PrimaryButton}"
                     Height="42" Padding="30,0" IsEnabled="False" Click="OnEnter"
+                    Background="{DynamicResource InkBrush}" Foreground="{DynamicResource WhiteBrush}"
                     AutomationProperties.AutomationId="RecoveryEnter" />
         </StackPanel>
     </Grid>
