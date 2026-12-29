@@ -599,7 +599,7 @@
                             </DataGrid.Columns>
                         </DataGrid>
 
-                        <controls:EmptyState Grid.Row="1" Margin="20,16,20,24" VerticalAlignment="Center"
+                        <controls:EmptyState Grid.Row="1" Margin="20,16,20,24" VerticalAlignment="Top"
                                              Title="مفيش أوامر سبليميشن خلصت في الفترة دي"
                                              Hint="غيّر الفترة من فوق، أو اضغط «كل الفترات»."
                                              Visibility="{Binding Recent, Converter={StaticResource EmptyCollection}}" />
