@@ -18,7 +18,7 @@
                 <TextBlock Text="تسجيل يدوي ليوم كامل — والتأخير والانصراف المبكر بيتحسبوا من الوردية" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <TextBox Style="{StaticResource AppTextBox}" Width="140" Margin="0,0,8,0"
+                <TextBox Style="{StaticResource AppTextBox}" Width="180" Margin="0,0,8,0"
                          Text="{Binding WorkDateText}" FlowDirection="LeftToRight"
                          ph:GridKeyboard.SelectAllOnFocus="True" AutomationProperties.Name="تاريخ الحضور" />
                 <Button Content="عرض اليوم" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -38,7 +38,7 @@
                     <TextBlock Text="حاضر" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding PresentCountLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
-                    <TextBlock Text="مع المهمات الخارجية" Style="{StaticResource KpiLabel}" Margin="0,2,0,0" />
+                    <TextBlock Text="مع المهمات الخارجية" Style="{StaticResource KpiLabel}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
@@ -46,7 +46,7 @@
                     <TextBlock Text="غايب" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding AbsentCountLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
-                    <TextBlock Text="بيتخصم في المسير" Style="{StaticResource KpiLabel}" Margin="0,2,0,0" />
+                    <TextBlock Text="بيتخصم في المسير" Style="{StaticResource KpiLabel}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
@@ -54,7 +54,7 @@
                     <TextBlock Text="متأخر" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding LateCountLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
-                    <TextBlock Text="بعد سماح الوردية" Style="{StaticResource KpiLabel}" Margin="0,2,0,0" />
+                    <TextBlock Text="بعد سماح الوردية" Style="{StaticResource KpiLabel}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="20,16">
@@ -62,7 +62,7 @@
                     <TextBlock Text="انصراف مبكر" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding EarlyCountLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
-                    <TextBlock Text="قبل نهاية الوردية" Style="{StaticResource KpiLabel}" Margin="0,2,0,0" />
+                    <TextBlock Text="قبل نهاية الوردية" Style="{StaticResource KpiLabel}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -164,7 +164,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBox Style="{StaticResource AppTextBox}" Height="30" FontSize="{StaticResource FontSmall}"
-                                             FlowDirection="LeftToRight" Margin="0,2"
+                                             FlowDirection="LeftToRight" Margin="0,4"
                                              Text="{Binding CheckIn, UpdateSourceTrigger=PropertyChanged}"
                                              ph:GridKeyboard.SelectAllOnFocus="True"
                                              AutomationProperties.Name="وقت الحضور" />
@@ -175,7 +175,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBox Style="{StaticResource AppTextBox}" Height="30" FontSize="{StaticResource FontSmall}"
-                                             FlowDirection="LeftToRight" Margin="0,2"
+                                             FlowDirection="LeftToRight" Margin="0,4"
                                              Text="{Binding CheckOut, UpdateSourceTrigger=PropertyChanged}"
                                              ph:GridKeyboard.SelectAllOnFocus="True"
                                              AutomationProperties.Name="وقت الانصراف" />
@@ -198,7 +198,7 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <ComboBox Style="{StaticResource AppComboBox}" Height="30" FontSize="{StaticResource FontSmall}"
-                                              Margin="0,2" ItemsSource="{Binding StatusOptions}"
+                                              Margin="0,4" ItemsSource="{Binding StatusOptions}"
                                               DisplayMemberPath="Label" SelectedValuePath="Key"
                                               SelectedValue="{Binding Status, Mode=TwoWay}"
                                               AutomationProperties.Name="حالة اليوم" />
@@ -236,7 +236,7 @@
                     </Grid>
                 </Border>
 
-                <Grid Grid.Row="3" Margin="18,12,18,12">
+                <Grid Grid.Row="3" Margin="20,12,20,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -331,7 +331,7 @@
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
                                        Text="مفيش أي تسجيل بيتحفظ قبل «حفظ المقبول». اليوم اللي فيه تسجيل بالفعل مش بيتغيّر." />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                        <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                                 Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding PreviewRows.Count, StringFormat=سطور: {0}}"
                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -357,7 +357,7 @@
                             <DataGridTemplateColumn Header="الحالة" Width="1.2*">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border CornerRadius="{StaticResource PillRadius}" Padding="9,2" HorizontalAlignment="Center"
+                                        <Border CornerRadius="{StaticResource PillRadius}" Padding="10,4" HorizontalAlignment="Center"
                                                 VerticalAlignment="Center" Background="{DynamicResource NeutralSoftBrush}">
                                             <TextBlock x:Name="StateText" Text="{Binding StateLabel}" FontSize="{StaticResource FontXs}"
                                                        Foreground="{DynamicResource SecondaryInkBrush}" />
@@ -424,7 +424,7 @@
                             <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0"
                                        Text="بداية ونهاية الوردية والسماح وخصم الدقيقة — التأخير والانصراف المبكر بيتحسبوا منها." />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                        <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                                 Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding Shifts.Count, StringFormat=ورديات: {0}}"
                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"

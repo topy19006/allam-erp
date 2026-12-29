@@ -58,7 +58,7 @@
                                 <TextBlock Text="اختار عقد من هنا بعدين اكتب التجديد على الشمال"
                                            Style="{StaticResource Caption}" Margin="0,4,0,0" />
                             </StackPanel>
-                            <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                            <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                                     Background="{DynamicResource WarningSoftBrush}">
                                 <TextBlock Text="{Binding ExpiringCountLabel, StringFormat=محتاجة متابعة: {0}}"
                                            FontSize="{StaticResource FontXs}" FontWeight="SemiBold"

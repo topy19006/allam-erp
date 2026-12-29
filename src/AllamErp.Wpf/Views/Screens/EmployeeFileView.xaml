@@ -42,7 +42,7 @@
                         <Run Text="القسم: " />
                         <Run Text="{Binding DepartmentLabel, Mode=OneWay}" />
                     </TextBlock>
-                    <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0">
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0">
                         <Run Text="الوظيفة: " />
                         <Run Text="{Binding JobTitleLabel, Mode=OneWay}" />
                     </TextBlock>
@@ -115,7 +115,7 @@
                         <TextBlock Text="كل حدث في مسار الموظف: تعيين، ترقية، جزاء، إجازة" Style="{StaticResource Caption}"
                                    Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding History.Count, StringFormat=أحداث: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -181,7 +181,7 @@
                         <TextBlock Text="حضور الموظف" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="الحضور والانصراف والخصم لكل يوم" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Attendance.Count, StringFormat=أيام: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -231,7 +231,7 @@
                         <TextBlock Text="الأساسي والقطعة والخصومات والصافي لكل شهر" Style="{StaticResource Caption}"
                                    Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding PayrollLines.Count, StringFormat=شهور: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -280,7 +280,7 @@
                         <TextBlock Text="سلف الموظف" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="المبلغ والقسط والمتبقي لكل سلفة" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Loans.Count, StringFormat=سلف: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -322,7 +322,7 @@
                         <TextBlock Text="العقد وصورة البطاقة والشهادات — ملف لكل مستند" Style="{StaticResource Caption}"
                                    Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Documents.Count, StringFormat=مستندات: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -369,7 +369,7 @@
                 <ItemsControl ItemsSource="{Binding Documents}" Margin="10,0,10,10">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Padding="10,6" BorderBrush="{DynamicResource BorderBrushSofter}"
+                            <Border Padding="10,8" BorderBrush="{DynamicResource BorderBrushSofter}"
                                     BorderThickness="0,0,0,1">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -395,7 +395,7 @@
                                     <TextBlock Grid.Column="4" Text="{Binding Reference}" Style="{StaticResource Caption}"
                                                TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                     <Button Grid.Column="5" Content="تحميل" Style="{StaticResource GhostButton}"
-                                            Height="26" Padding="10,2" VerticalAlignment="Center"
+                                            Height="26" Padding="10,4" VerticalAlignment="Center"
                                             Visibility="{Binding HasFile, Converter={StaticResource BoolToVis}}"
                                             Command="{Binding DataContext.OpenDocumentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"

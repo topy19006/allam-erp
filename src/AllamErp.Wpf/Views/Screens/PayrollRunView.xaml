@@ -31,7 +31,7 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}"
                                    FontSize="{StaticResource FontMicro}" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource Ink2Brush}" Margin="0,0,5,0" />
+                                   Foreground="{DynamicResource Ink2Brush}" Margin="0,0,4,0" />
                         <TextBlock Text="{Binding StatusLabel}" Style="{StaticResource PillText}"
                                    Foreground="{DynamicResource Ink2Brush}" />
                     </StackPanel>
@@ -140,7 +140,7 @@
                              Text="{Binding EmployeeInsurancePctText, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="نسبة تأمينات العامل" />
                     <TextBlock Text="تأمينات المنشأة ٪" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"
-                               Margin="14,0,6,0" />
+                               Margin="14,0,8,0" />
                     <!-- العرض ١١٠: «18.75» كانت بتتقص لـ«3.75» في خانة ٨٠ -->
                     <TextBox Width="110" Style="{StaticResource AppTextBox}"
                              Text="{Binding EmployerInsurancePctText, UpdateSourceTrigger=PropertyChanged}"
@@ -184,7 +184,7 @@
                     <TextBlock Text="{Binding TotalNet}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                     <TextBlock Text="{Binding TotalTax, StringFormat=ضريبة {0}}" Style="{StaticResource KpiLabel}"
-                               Margin="0,2,0,0" />
+                               Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -315,7 +315,7 @@
                         <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
                                    Text="الصافي = الأساسي + الإنتاج + الإضافي + البدلات + المكافآت − (خصم الغياب + الجزاءات + السلف + الضريبة + تأمينات العامل). أيام الحضور والغياب من سجل الحضور." />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding EmployeesLabel}" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
@@ -390,12 +390,12 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button Content="معاينة" Style="{StaticResource GhostButton}" Padding="8,3"
+                                        <Button Content="معاينة" Style="{StaticResource GhostButton}" Padding="8,4"
                                                 Margin="0,0,8,0"
                                                 Command="{Binding DataContext.PreviewPayslipCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
                                                 AutomationProperties.Name="{Binding Employee, StringFormat=معاينة كشف راتب {0}}" />
-                                        <Button Content="طباعة" Style="{StaticResource GhostButton}" Padding="8,3"
+                                        <Button Content="طباعة" Style="{StaticResource GhostButton}" Padding="8,4"
                                                 Command="{Binding DataContext.PrintPayslipCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
                                                 AutomationProperties.Name="{Binding Employee, StringFormat=طباعة كشف راتب {0}}" />
