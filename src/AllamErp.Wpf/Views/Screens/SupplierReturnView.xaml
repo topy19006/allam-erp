@@ -163,7 +163,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="رقم المرتجع" Binding="{Binding Number}" Width="150" />
                         <DataGridTextColumn Header="المورد" Binding="{Binding Supplier}" Width="*" />
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
                         <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="100"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />

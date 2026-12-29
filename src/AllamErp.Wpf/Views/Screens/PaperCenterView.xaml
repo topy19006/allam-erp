@@ -146,14 +146,14 @@
                                     Visibility="{Binding IsReportType, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="من تاريخ" Style="{StaticResource FieldLabel}" Margin="0,0,8,0" />
                             <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding FromDate}"
-                                        Width="150" AutomationProperties.Name="من تاريخ" />
+                                        Width="180" AutomationProperties.Name="من تاريخ" />
                         </StackPanel>
 
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
                                     Visibility="{Binding IsReportType, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="إلى تاريخ" Style="{StaticResource FieldLabel}" Margin="0,0,8,0" />
                             <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding ToDate}"
-                                        Width="150" AutomationProperties.Name="إلى تاريخ" />
+                                        Width="180" AutomationProperties.Name="إلى تاريخ" />
                         </StackPanel>
                     </StackPanel>
 

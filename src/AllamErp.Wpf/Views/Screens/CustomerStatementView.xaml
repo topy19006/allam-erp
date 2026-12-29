@@ -25,9 +25,9 @@
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <ComboBox ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}" Width="200"
                               Style="{StaticResource AppComboBox}" Margin="0,0,8,0" AutomationProperties.Name="العميل" />
-                    <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding FromDate}" Width="130"
+                    <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding FromDate}" Width="180"
                                 Margin="0,0,8,0" AutomationProperties.Name="من تاريخ" />
-                    <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding ToDate}" Width="130"
+                    <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding ToDate}" Width="180"
                                 Margin="0,0,10,0" AutomationProperties.Name="إلى تاريخ" />
                     <Button Content="PDF" Style="{StaticResource SecondaryButton}" Command="{Binding ExportPdfCommand}"
                             Margin="0,0,6,0" AutomationProperties.Name="تصدير PDF" />

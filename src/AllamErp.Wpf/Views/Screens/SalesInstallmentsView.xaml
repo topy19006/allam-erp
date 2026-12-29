@@ -89,7 +89,7 @@
                                         <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="120" />
+                                        <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="180" />
                                         <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="120"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -112,12 +112,12 @@
                                           VerticalScrollBarVisibility="Auto"
                                           AutomationProperties.Name="جدول الأقساط المتأخرة">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="الفاتورة" Binding="{Binding Invoice}" Width="120" />
+                                        <DataGridTextColumn Header="الفاتورة" Binding="{Binding Invoice}" Width="180" />
                                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.4*" MinWidth="120" />
                                         <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="110" />
+                                        <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="180" />
                                         <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="110"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -143,7 +143,7 @@
                                         <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" Width="70"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="120" />
+                                        <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="180" />
                                         <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="120"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />

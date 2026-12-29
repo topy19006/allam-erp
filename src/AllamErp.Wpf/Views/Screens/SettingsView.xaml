@@ -399,7 +399,7 @@
                                                   MaxHeight="300" VerticalScrollBarVisibility="Auto"
                                                   AutomationProperties.Name="جدول النسخ الاحتياطية">
                                             <DataGrid.Columns>
-                                                <DataGridTextColumn Header="التاريخ" Binding="{Binding When}" Width="150"
+                                                <DataGridTextColumn Header="التاريخ" Binding="{Binding When}" Width="180"
                                                                     ElementStyle="{StaticResource MoneyText}" />
                                                 <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="110"
                                                                     ElementStyle="{StaticResource TableCell}" />

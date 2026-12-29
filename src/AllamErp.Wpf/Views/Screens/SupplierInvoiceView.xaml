@@ -243,9 +243,9 @@
                           Visibility="{Binding Bills.Count, Converter={StaticResource FilledCollection}}"
                           AutomationProperties.Name="جدول فواتير الموردين">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="رقم الفاتورة" Binding="{Binding Number}" Width="150" />
+                        <DataGridTextColumn Header="رقم الفاتورة" Binding="{Binding Number}" Width="180" />
                         <DataGridTextColumn Header="المورد" Binding="{Binding Supplier}" Width="*" />
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
                         <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="120"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />

@@ -122,11 +122,11 @@
                           Margin="8,0,8,0" MaxHeight="400" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="جدول الفواتير الإلكترونية">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="120"
+                        <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="180"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="100" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
                         <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="120"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />

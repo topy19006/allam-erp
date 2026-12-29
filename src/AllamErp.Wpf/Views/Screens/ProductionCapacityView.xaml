@@ -98,7 +98,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الأمر" Binding="{Binding Number}" Width="120" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
-                        <DataGridTextColumn Header="التسليم" Binding="{Binding Due}" Width="110" />
+                        <DataGridTextColumn Header="التسليم" Binding="{Binding Due}" Width="180" />
                         <DataGridTextColumn Header="تأخير" Binding="{Binding DaysLate}" Width="80"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />

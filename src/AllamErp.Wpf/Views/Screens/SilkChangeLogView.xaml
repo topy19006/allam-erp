@@ -133,7 +133,7 @@
                           AutoGenerateColumns="False" CanUserAddRows="False" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="الموافقات المسجلة">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding At}" Width="130" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding At}" Width="180" />
                         <DataGridTextColumn Header="النوع" Binding="{Binding KindLabel}" Width="160" />
                         <DataGridTextColumn Header="المستند" Binding="{Binding Entity}" Width="170" />
                         <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="100"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
