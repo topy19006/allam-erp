@@ -165,12 +165,11 @@
                                         </TextBlock>
 
                                         <!-- شريط النسبة: المقدر رمادي والفعلي أخضر/أحمر -->
-                                        <Grid Grid.Row="1" Grid.ColumnSpan="5" Margin="0,7,0,0">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel Grid.Column="0">
+                                        <!-- الأشرطة بعرض ثابت والتسمية جنبها: بعمود Auto على الطرف
+                                             التاني كانت التسمية بتلزق في حرف الكارت بعيد عن الأشرطة. -->
+                                        <StackPanel Grid.Row="1" Grid.ColumnSpan="5" Orientation="Horizontal"
+                                                    Margin="0,7,0,0">
+                                            <StackPanel Width="120">
                                                 <ph:RatioBar Ratio="{Binding PlannedRatio}" Tone="neutral" BarHeight="6" />
                                                 <ph:RatioBar Ratio="{Binding ActualRatio}" BarHeight="6" Margin="0,4,0,0">
                                                     <ph:RatioBar.Style>
@@ -185,9 +184,9 @@
                                                     </ph:RatioBar.Style>
                                                 </ph:RatioBar>
                                             </StackPanel>
-                                            <TextBlock Grid.Column="1" Text="مقدر / فعلي" Style="{StaticResource Caption}"
+                                            <TextBlock Text="مقدر / فعلي" Style="{StaticResource Caption}"
                                                        VerticalAlignment="Center" Margin="10,0,0,0" />
-                                        </Grid>
+                                        </StackPanel>
                                     </Grid>
                                 </Border>
                             </DataTemplate>

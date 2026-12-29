@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Media;
 
@@ -54,6 +55,24 @@ public sealed class DonutChart : FrameworkElement
         get => (double)GetValue(RingThicknessProperty);
         set => SetValue(RingThicknessProperty, value);
     }
+
+    /// <summary>
+    /// الـViewModel بيعمل Clear() + Add() على نفس الكولكشن، فالقيمة مابتتغيّرش والرسم مابيتحدّثش
+    /// (الكارت كان بيفضل فاضي). الاشتراك في CollectionChanged بيخلي الرسم يتبع المحتوى.
+    /// </summary>
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.Property == ItemsSourceProperty)
+        {
+            if (e.OldValue is INotifyCollectionChanged oldItems) oldItems.CollectionChanged -= OnItemsChanged;
+            if (e.NewValue is INotifyCollectionChanged newItems) newItems.CollectionChanged += OnItemsChanged;
+        }
+
+        InvalidateVisual();
+    }
+
+    private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => InvalidateVisual();
 
     protected override void OnRender(DrawingContext dc)
     {

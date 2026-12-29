@@ -56,9 +56,18 @@ public sealed class RatioBar : Border
     private void Refresh()
     {
         var ratio = double.IsNaN(Ratio) ? 0 : Math.Clamp(Ratio, 0, 1);
-        Height = BarHeight;
-        _track.Height = BarHeight;
-        _fill.Height = BarHeight;
+
+        // الارتفاع على ثلاث طبقات: العنصر نفسه، والمسار، والتعبئة. أي أب بيقيّد الارتفاع
+        // كان بيخلّي الشريط خط رفيع ١–٢px، فـMinHeight بيمنع النزول تحت BarHeight.
+        var height = Math.Max(2, BarHeight);
+        Height = height;
+        MinHeight = height;
+        _grid.Height = height;
+        _grid.MinHeight = height;
+        _track.Height = height;
+        _track.MinHeight = height;
+        _fill.Height = height;
+        _fill.MinHeight = height;
         _fillColumn.Width = new GridLength(ratio, GridUnitType.Star);
         _restColumn.Width = new GridLength(1 - ratio, GridUnitType.Star);
         _fill.Visibility = ratio <= 0.001 ? Visibility.Collapsed : Visibility.Visible;
