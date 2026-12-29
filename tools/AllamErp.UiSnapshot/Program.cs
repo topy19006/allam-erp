@@ -1328,7 +1328,7 @@ public static class Program
             {
                 window.Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    var dialog = Application.Current.Windows.OfType<Window>()
+                    var dialog = System.Windows.Application.Current.Windows.OfType<Window>()
                         .LastOrDefault(w => !ReferenceEquals(w, window));
                     if (dialog is null)
                     {
