@@ -53,8 +53,7 @@
                               SelectedItem="{Binding SelectedOrder}"
                               AutomationProperties.Name="اختيار أوردر الخياطة" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Orientation="Horizontal"
-                            HorizontalAlignment="Left">
+                <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Orientation="Horizontal">
                     <TextBlock Text="العميل: " Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding CustomerName}" Style="{StaticResource Body}" FontWeight="Bold"
                                Foreground="{DynamicResource InkBrush}" />
@@ -166,12 +165,17 @@
  />
                                         </StackPanel>
                                         <StackPanel Grid.Column="4" VerticalAlignment="Center">
-                                            <Border Style="{StaticResource PillBase}" Background="{DynamicResource SuccessSoftBrush}"
-                                                    HorizontalAlignment="Right"
-                                                    Visibility="{Binding IsComplete, Converter={StaticResource BoolToVis}}">
-                                                <TextBlock Text="محصّلة ✓" Style="{StaticResource PillText}"
-                                                           Foreground="{DynamicResource SuccessBrush}" />
-                                            </Border>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Style="{StaticResource PillBase}" Background="{DynamicResource SuccessSoftBrush}"
+                                                        Visibility="{Binding IsComplete, Converter={StaticResource BoolToVis}}">
+                                                    <TextBlock Text="محصّلة ✓" Style="{StaticResource PillText}"
+                                                               Foreground="{DynamicResource SuccessBrush}" />
+                                                </Border>
+                                            </Grid>
                                         </StackPanel>
                                         <Button Grid.Column="5" Content="تحصيل" Style="{StaticResource SecondaryButton}"
                                                 VerticalAlignment="Center" Padding="14,0"

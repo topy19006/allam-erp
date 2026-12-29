@@ -64,7 +64,7 @@
                             <TextBlock Text="المخزن المركزي وفروعه، وكل مخزن بأصنافه وكميته وقيمته"
                                        Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                        <Border Grid.Column="1" Style="{StaticResource PillBase}"
                                 VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding TreeRows.Count, StringFormat=مخازن: {0}}"
                                        Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
@@ -216,7 +216,7 @@
                             <TextBlock Text="كل قسم بمخزنه وأصنافه وآخر حركة عليه"
                                        Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                        <Border Grid.Column="1" Style="{StaticResource PillBase}"
                                 VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding Rows.Count, StringFormat=عدد: {0}}"
                                        Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
@@ -326,7 +326,7 @@
                             <TextBlock Text="كل عميل وقماشه والرصيد الباقي عنده"
                                        Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                        <Border Grid.Column="1" Style="{StaticResource PillBase}"
                                 VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding CustodyRows.Count, StringFormat=عدد: {0}}"
                                        Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
@@ -589,7 +589,7 @@
                             <TextBlock Text="كل سند من قسم لقسم بقيمته" Style="{StaticResource CardDescription}"
                                        Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                        <Border Grid.Column="1" Style="{StaticResource PillBase}"
                                 VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding RecentTransfers.Count, StringFormat=عدد: {0}}"
                                        Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />

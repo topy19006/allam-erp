@@ -417,7 +417,7 @@
                                             <TextBlock Text="{Binding DayLabel}" Style="{StaticResource Caption}"
                                                        Foreground="{DynamicResource Ink2Brush}" />
                                             <TextBlock Text="{Binding CountLabel}" FontSize="{StaticResource FontXs}"
-                                                       FontWeight="SemiBold" HorizontalAlignment="Left"
+                                                       FontWeight="SemiBold"
                                                        VerticalAlignment="Top"
                                                        Foreground="{DynamicResource PrimaryBrush}"
                                                        FlowDirection="LeftToRight" />

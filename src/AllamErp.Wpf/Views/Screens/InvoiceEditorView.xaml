@@ -532,7 +532,7 @@
                             <Border Height="2" Background="{DynamicResource BorderBrushSofter}" Margin="0,12" />
 
                             <TextBlock Text="الإجمالي" Style="{StaticResource KpiLabel}" />
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,4,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                 <TextBlock Text="{Binding NetTotalLabel}" Style="{StaticResource InvoiceTotal}" />
                                 <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="6,0,0,6"
                                            VerticalAlignment="Bottom" />
@@ -633,8 +633,12 @@
                     <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
                         <StackPanel>
                             <Grid Margin="0,0,0,10">
-                                <TextBlock Text="حساب العميل" Style="{StaticResource CardTitle}" />
-                                <Border Style="{StaticResource PillInfo}" Padding="10,3" HorizontalAlignment="Left">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="حساب العميل" Style="{StaticResource CardTitle}" />
+                                <Border Grid.Column="1" Style="{StaticResource PillInfo}" Padding="10,3" VerticalAlignment="Center">
                                     <TextBlock Text="حد الائتمان" Style="{StaticResource ChipText}"
                                                Foreground="{DynamicResource InfoBrush}" />
                                 </Border>

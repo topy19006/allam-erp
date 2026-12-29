@@ -88,7 +88,7 @@
                     <StackPanel>
                         <TextBlock Text="{Binding SessionWarning}" Style="{StaticResource Hint}" TextWrapping="Wrap" />
                         <Button Content="اقفل الجلسة التانية" Style="{StaticResource GhostButton}" Height="{StaticResource ButtonHeightSmall}" Margin="0,8,0,0"
-                                HorizontalAlignment="Right" Command="{Binding EndOtherSessionsCommand}" />
+ Command="{Binding EndOtherSessionsCommand}" />
                     </StackPanel>
                 </Border>
 

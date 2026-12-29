@@ -65,7 +65,7 @@
                                 <TextBlock Text="الرصيد والقيمة وعدد الأيام من آخر حركة"
                                            Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                             </StackPanel>
-                            <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                            <Border Grid.Column="1" Style="{StaticResource PillBase}"
                                     VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                                 <TextBlock Text="{Binding Aging.Count, StringFormat=أصناف: {0}}"
                                            Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
@@ -116,7 +116,7 @@
                                 <TextBlock Text="المتاح مقابل الاستهلاك اليومي، وقيمة الراكد لكل مخزن"
                                            Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                             </StackPanel>
-                            <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                            <Border Grid.Column="1" Style="{StaticResource PillBase}"
                                     VerticalAlignment="Center" Background="{DynamicResource WarningSoftBrush}">
                                 <TextBlock Text="{Binding Cover.Count, StringFormat=أصناف: {0}}"
                                            Style="{StaticResource ChipText}" FlowDirection="LeftToRight"

@@ -38,7 +38,7 @@
             <TextBlock Text="{Binding Message}" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource CardDescription}"
                        Margin="0,12,0,0" TextWrapping="Wrap" />
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,18,0,0">
+            <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
                 <Button Content="حفظ" Style="{StaticResource PrimaryButton}" MinWidth="160"
                         Command="{Binding SaveCommand}" IsDefault="True" />
                 <Button Content="إلغاء" Style="{StaticResource SecondaryButton}" MinWidth="120"

@@ -102,10 +102,15 @@
                             <TextBlock Text="أمر" Style="{StaticResource KpiUnit}" />
                         </StackPanel>
                     </StackPanel>
-                    <Border Grid.Row="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Bottom"
-                            HorizontalAlignment="Right" Margin="0,12,0,0">
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Style="{StaticResource PillNeutral}" VerticalAlignment="Bottom" Margin="0,12,0,0">
                         <TextBlock Text="{Binding PeriodLabel}" Style="{StaticResource PillText}" />
-                    </Border>
+                        </Border>
+                    </Grid>
                 </Grid>
             </Border>
 
@@ -123,10 +128,15 @@
                             <TextBlock Text="ج.م" Style="{StaticResource KpiUnit}" />
                         </StackPanel>
                     </StackPanel>
-                    <Border Grid.Row="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Bottom"
-                            HorizontalAlignment="Right" Margin="0,12,0,0">
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Style="{StaticResource PillNeutral}" VerticalAlignment="Bottom" Margin="0,12,0,0">
                         <TextBlock Text="من الأوامر المعروضة" Style="{StaticResource PillText}" />
-                    </Border>
+                        </Border>
+                    </Grid>
                 </Grid>
             </Border>
 
@@ -145,10 +155,15 @@
                             <TextBlock Text="ج.م" Style="{StaticResource KpiUnit}" />
                         </StackPanel>
                     </StackPanel>
-                    <Border Grid.Row="1" Style="{StaticResource PillSuccess}" VerticalAlignment="Bottom"
-                            HorizontalAlignment="Right" Margin="0,12,0,0">
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Style="{StaticResource PillSuccess}" VerticalAlignment="Bottom" Margin="0,12,0,0">
                         <TextBlock Text="بعد التكلفة الفعلية" Style="{StaticResource PillText}" />
-                    </Border>
+                        </Border>
+                    </Grid>
                 </Grid>
             </Border>
         </Grid>

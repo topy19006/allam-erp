@@ -79,7 +79,7 @@
                 </StackPanel>
 
                 <TextBlock Grid.Column="4" Text="{Binding Message}" Style="{StaticResource CardDescription}" TextWrapping="Wrap"
-                           HorizontalAlignment="Left" VerticalAlignment="Center"
+ VerticalAlignment="Center"
                            Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
             </Grid>
         </Border>
@@ -230,7 +230,7 @@
                             <TextBlock Text="كل تحويل بخطوطه وحالته — الاعتماد هو اللي بيحرّك الرصيد"
                                        Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                        <Border Grid.Column="1" Style="{StaticResource PillBase}"
                                 VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding Transfers.Count, StringFormat=تحويلات: {0}}"
                                        Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />

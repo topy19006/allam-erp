@@ -182,7 +182,7 @@
                     <Button Grid.Column="2" x:Name="SidebarToggle" Content="{Binding SidebarToggleGlyph}"
                             Style="{StaticResource SidebarIconButton}"
                             Command="{Binding ToggleSidebarCommand}"
-                            HorizontalAlignment="Left" VerticalAlignment="Center"
+ VerticalAlignment="Center"
                             ToolTip="{Binding SidebarToggleTip}"
                             AutomationProperties.AutomationId="SidebarToggle"
                             AutomationProperties.Name="{Binding SidebarToggleTip}" />
@@ -293,7 +293,7 @@
                                                    Foreground="{DynamicResource SidebarIconBrush}" />
                                         <TextBlock x:Name="SectionTitle" Grid.Column="1" Text="{Binding Title}" Margin="10,0,0,0"
                                                    FontSize="{StaticResource FontNavItem}" FontWeight="Normal"
-                                                   VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                   VerticalAlignment="Center"
                                                    TextTrimming="CharacterEllipsis"
                                                    Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibility}}"
                                                    Foreground="{DynamicResource SidebarTextBrush}" />

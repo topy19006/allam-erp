@@ -52,7 +52,7 @@
                     <Button Content="كروت" Style="{StaticResource SecondaryButton}" Margin="0,0,14,0"
                             Command="{Binding ShowCardsCommand}" AutomationProperties.Name="عرض كروت" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal">
                     <Button Content="+ أمر طباعة جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
                             Command="{Binding OpenJobFormCommand}" AutomationProperties.Name="أمر طباعة جديد" />
                     <Button Content="كارت تشغيل A4" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -470,7 +470,7 @@
                                    TextWrapping="Wrap" />
                     </Border>
 
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,16,0,0">
+                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                         <Button Content="تأكيد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
                                 Command="{Binding ConfirmDialogCommand}" />
                         <Button Content="إلغاء" Style="{StaticResource SecondaryButton}"

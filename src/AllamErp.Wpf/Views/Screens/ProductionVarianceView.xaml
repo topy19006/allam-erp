@@ -128,11 +128,11 @@
                                         </StackPanel>
                                         <TextBlock Grid.Column="1" Text="{Binding Estimated}" Style="{StaticResource NumericCell}"
                                                    Foreground="{DynamicResource SecondaryInkBrush}"
-                                                   HorizontalAlignment="Right" />
+ />
                                         <TextBlock Grid.Column="2" Text="{Binding Actual}" Style="{StaticResource NumericCell}"
-                                                   HorizontalAlignment="Right" />
+ />
                                         <TextBlock Grid.Column="3" Text="{Binding Variance}"
-                                                   FontWeight="Bold" HorizontalAlignment="Right">
+                                                   FontWeight="Bold">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
                                                     <Setter Property="Foreground" Value="{DynamicResource Ink4Brush}" />
@@ -148,7 +148,7 @@
                                             </TextBlock.Style>
                                         </TextBlock>
                                         <TextBlock Grid.Column="4" Text="{Binding VariancePercent}"
-                                                   HorizontalAlignment="Right">
+>
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
                                                     <Setter Property="Foreground" Value="{DynamicResource Ink4Brush}" />

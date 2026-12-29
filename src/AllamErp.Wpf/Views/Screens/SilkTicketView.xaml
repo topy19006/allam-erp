@@ -109,14 +109,20 @@
                         <TextBlock Text="{Binding FactoryName}" FontSize="{StaticResource FontH2}" FontWeight="Bold" Foreground="{DynamicResource PrintInkBrush}" />
                         <TextBlock Text="{Binding FactoryLine}" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource PrintInkMutedBrush}" Margin="0,3,0,0" />
                         <!-- أسود على أبيض بس: مفيش تعبئة لون ولا مساحة غامقة على الورق المطبوع -->
-                        <Border Background="Transparent" BorderBrush="{DynamicResource PrintInkBrush}" BorderThickness="1" CornerRadius="0"
-                                Padding="7,2" HorizontalAlignment="Right" Margin="0,8,0,0">
-                            <TextBlock Text="كارت تشغيل ورشة — Workshop Traveler" FontSize="{StaticResource FontMicro}"
-                                       Foreground="{DynamicResource PrintInkBrush}" FontWeight="Bold" />
-                        </Border>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="Transparent" BorderBrush="{DynamicResource PrintInkBrush}" BorderThickness="1" CornerRadius="0"
+                                    Padding="7,2" Margin="0,8,0,0">
+                                <TextBlock Text="كارت تشغيل ورشة — Workshop Traveler" FontSize="{StaticResource FontMicro}"
+                                           Foreground="{DynamicResource PrintInkBrush}" FontWeight="Bold" />
+                            </Border>
+                        </Grid>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" HorizontalAlignment="Left">
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                    <StackPanel Grid.Column="1">
+                        <StackPanel Orientation="Horizontal">
                             <StackPanel Margin="0,0,10,0">
                                 <TextBlock Text="TICKET" Style="{StaticResource MetaLabel}" />
                                 <TextBlock Text="{Binding JobNumber}" FontSize="{StaticResource FontLabel}" FontWeight="Bold"
@@ -128,7 +134,7 @@
                                            Foreground="{DynamicResource PrintInkBrush}" FlowDirection="LeftToRight" />
                             </StackPanel>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,8,0,0" Height="26">
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0" Height="26">
                             <Rectangle Width="2" Height="26" Fill="{DynamicResource PrintInkBrush}" Margin="0,0,2,0" />
                             <Rectangle Width="1" Height="26" Fill="{DynamicResource PrintInkBrush}" Margin="0,0,3,0" />
                             <Rectangle Width="3" Height="26" Fill="{DynamicResource PrintInkBrush}" Margin="0,0,2,0" />
@@ -282,7 +288,7 @@
                                 </StackPanel>
                             </Grid>
                             <Border Height="1" Background="{DynamicResource PrintInkLineBrush}" Margin="0,8,0,8" />
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                            <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="إجمالي المستحق: " FontSize="{StaticResource CaptionSize}" Foreground="{DynamicResource PrintInkMutedBrush}" />
                                 <TextBlock Text="{Binding TotalDue}" FontSize="{StaticResource FontMd}" FontWeight="Bold"
                                            Foreground="{DynamicResource PrintInkAccentBrush}" FlowDirection="LeftToRight" />

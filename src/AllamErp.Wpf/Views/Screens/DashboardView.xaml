@@ -185,7 +185,7 @@
                                             <TextBlock Text="{Binding Detail}" Style="{StaticResource CardDescription}"
                                                        TextWrapping="Wrap" Margin="0,8,0,10" />
                                             <Button Content="افتح الشاشة" Style="{StaticResource SecondaryButton}"
-                                                    HorizontalAlignment="Right"
+
                                                     Command="{Binding DataContext.OpenQuickStartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}"
                                                     AutomationProperties.Name="{Binding Title, StringFormat=افتح شاشة {0}}" />
@@ -444,8 +444,7 @@
                                             <TextBlock Text="{Binding Unit}" Style="{StaticResource KpiLabel}"
                                                        Margin="6,0,0,6" VerticalAlignment="Bottom" />
                                         </StackPanel>
-                                        <Border Grid.Row="2" Style="{StaticResource PillNeutral}" Margin="20,10,20,0"
-                                                HorizontalAlignment="Right">
+                                        <Border Grid.Row="2" Style="{StaticResource PillNeutral}" Margin="20,10,20,0">
                                             <TextBlock Text="{Binding Helper}" Style="{StaticResource KpiHelper}" />
                                         </Border>
                                         <charts:Sparkline Grid.Row="3" Points="{Binding Spark}"
@@ -473,10 +472,14 @@
                             </Grid.RowDefinitions>
 
                             <Grid Grid.Row="0">
-                                <TextBlock Text="مبيعات الفترة" Style="{StaticResource Label}"
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="مبيعات الفترة" Style="{StaticResource Label}"
                                            Foreground="{DynamicResource HeroMutedBrush}" VerticalAlignment="Center" />
-                                <Border HorizontalAlignment="Left" Style="{StaticResource PillBase}"
-                                        Background="{DynamicResource HeroGridBrush}">
+                                <Border Grid.Column="1" Style="{StaticResource PillBase}"
+                                        Background="{DynamicResource HeroGridBrush}" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding HeroCompareChip}" Style="{StaticResource ChipText}"
                                                Foreground="{DynamicResource HeroTextBrush}" FlowDirection="LeftToRight" />
                                 </Border>
@@ -511,10 +514,14 @@
 
                             <StackPanel Grid.Row="3" Margin="0,20,0,0">
                                 <Grid>
-                                    <TextBlock Text="هدف الشهر" Style="{StaticResource Hint}"
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="هدف الشهر" Style="{StaticResource Hint}"
                                                Foreground="{DynamicResource HeroMutedBrush}" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding HeroTargetPct}" Style="{StaticResource Label}"
-                                               Foreground="{DynamicResource HeroTextBrush}" HorizontalAlignment="Left"
+                                    <TextBlock Grid.Column="1" Text="{Binding HeroTargetPct}" Style="{StaticResource Label}"
+                                               Foreground="{DynamicResource HeroTextBrush}"
                                                FlowDirection="LeftToRight" />
                                 </Grid>
                                 <ProgressBar Style="{StaticResource GoalBar}" Height="4" Minimum="0" Maximum="100"
@@ -644,9 +651,13 @@
                                     <DataTemplate>
                                         <StackPanel Margin="0,0,0,14">
                                             <Grid>
-                                                <TextBlock Text="{Binding Stage}" Style="{StaticResource TableCellStrong}" />
-                                                <TextBlock Text="{Binding Qty, StringFormat={}{0} قطعة}"
-                                                           Style="{StaticResource MoneyText}" HorizontalAlignment="Left" />
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" Text="{Binding Stage}" Style="{StaticResource TableCellStrong}" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Qty, StringFormat={}{0} قطعة}"
+                                                           Style="{StaticResource MoneyText}" />
                                             </Grid>
                                             <ProgressBar Style="{StaticResource GoalBar}" Height="4" Minimum="0"
                                                          Maximum="100" Value="{Binding Percent, Mode=OneWay}"

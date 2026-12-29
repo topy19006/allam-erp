@@ -44,7 +44,7 @@
                                VerticalAlignment="Center" FlowDirection="LeftToRight"
                                Visibility="{Binding HasReceipt, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal">
                     <Button Content="رجوع" Style="{StaticResource SecondaryButton}"
                             Command="{Binding BackCommand}" AutomationProperties.Name="رجوع" />
                 </StackPanel>
@@ -81,7 +81,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="أمر الطباعة: " Style="{StaticResource CellLabel}" />
                         <TextBlock Grid.Column="1" Text="{Binding JobNumber}" Style="{StaticResource CellValue}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                   FlowDirection="LeftToRight" />
                     </Grid>
                     <Grid Style="{StaticResource ThermalLine}">
                         <Grid.ColumnDefinitions>
@@ -90,7 +90,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="التاريخ: " Style="{StaticResource CellLabel}" />
                         <TextBlock Grid.Column="1" Text="{Binding DateText}" Style="{StaticResource CellValue}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                   FlowDirection="LeftToRight" />
                     </Grid>
                     <Grid Style="{StaticResource ThermalLine}">
                         <Grid.ColumnDefinitions>
@@ -115,7 +115,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="الكمية: " Style="{StaticResource CellLabel}" />
                         <TextBlock Grid.Column="1" Text="{Binding QtyText}" Style="{StaticResource CellValue}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                   FlowDirection="LeftToRight" />
                     </Grid>
 
                     <Border Style="{StaticResource ThermalRule}" />

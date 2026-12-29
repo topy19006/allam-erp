@@ -84,7 +84,7 @@
                             <TextBlock Text="الرصيد والقيمة الدفترية لكل صنف في كل مخزن"
                                        Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                        <Border Grid.Column="1" Style="{StaticResource PillBase}"
                                 VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding PageCount}" Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                         </Border>

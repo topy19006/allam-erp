@@ -39,7 +39,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,12">
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
                     <Button Content="مورد جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
                             Command="{Binding NewSupplierCommand}" AutomationProperties.Name="إضافة مورد جديد" />
                     <Button Content="ملف الطرف" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -208,7 +208,7 @@
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock x:Name="Bal" Text="{Binding Balance}" FontWeight="SemiBold"
-                                                   HorizontalAlignment="Left" />
+ />
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding BalanceSign}" Value="debit">
                                                 <Setter TargetName="Bal" Property="Foreground" Value="{DynamicResource DangerBrush}" />

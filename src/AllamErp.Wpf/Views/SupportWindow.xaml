@@ -46,7 +46,7 @@
 
             <TextBlock Text="{Binding FileNote}" Style="{StaticResource CardDescription}" Margin="0,12,0,0" TextWrapping="Wrap" />
 
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
                 <Button Content="كلّم الدعم على واتساب" Width="230"
                         Style="{StaticResource PrimaryButton}" Command="{Binding ContactSupportCommand}" />
                 <Button Content="احفظ ملف الدعم" Width="180" Margin="10,0,0,0"

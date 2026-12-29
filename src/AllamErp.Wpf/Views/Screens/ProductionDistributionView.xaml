@@ -180,10 +180,10 @@
                                                        TextTrimming="CharacterEllipsis" />
                                             <TextBlock Grid.Column="2" Text="{Binding Qty}" Style="{StaticResource NumericCell}"
                                                        FontWeight="Bold" Foreground="{DynamicResource PrimaryBrush}"
-                                                       HorizontalAlignment="Right" />
+ />
                                             <TextBlock Grid.Column="3" Text="{Binding Remaining}" Style="{StaticResource NumericCell}"
                                                        Foreground="{DynamicResource SecondaryInkBrush}"
-                                                       HorizontalAlignment="Right" />
+ />
                                             <TextBlock Grid.Column="4" Text="{Binding LoadLabel}" Style="{StaticResource Caption}"
                                                        TextAlignment="Right" />
                                         </Grid>

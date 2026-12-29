@@ -75,7 +75,7 @@
                                 <Grid Margin="0,0,0,8">
                                     <TextBlock Text="{Binding Name}" Style="{StaticResource SectionTitle}" />
                                     <TextBlock Text="{Binding CountLabel}" Style="{StaticResource Caption}"
-                                               HorizontalAlignment="Left" VerticalAlignment="Center" />
+ VerticalAlignment="Center" />
                                 </Grid>
                                 <ItemsControl ItemsSource="{Binding Items}">
                                     <ItemsControl.ItemsPanel>
@@ -240,7 +240,7 @@
                                TextWrapping="Wrap" />
                     <TextBlock Text="الحذف بيوقف الجدولة بس — التقارير اللي اتولدت قبل كده بتفضل في مكانها."
                                Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,14" />
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal">
                         <Button Content="إلغاء" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                                 Command="{Binding CancelDeleteCommand}" AutomationProperties.Name="إلغاء الحذف" />
                         <Button Content="حذف" Style="{StaticResource DangerButton}"

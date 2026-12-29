@@ -195,7 +195,7 @@
 
                     <!-- بيانات الملف تحت الكانفس -->
                     <TextBlock Text="{Binding FileInfoLine}" FontSize="{StaticResource FontLabel}" Foreground="{DynamicResource HeroMutedBrush}"
-                               VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="8,0,0,6" />
+                               VerticalAlignment="Bottom" Margin="8,0,0,6" />
 
                     <!-- صفر أفلام: السبب بالأرقام بدل كانفس فاضي -->
                     <Border Background="{DynamicResource DangerSoftBrush}" BorderBrush="{DynamicResource DangerBrush}" BorderThickness="1"
@@ -512,7 +512,7 @@
                                    TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
                                    Visibility="{Binding HasUnderbaseWarning, Converter={StaticResource BoolToVis}}" />
                         <Button Content="{Binding SuggestedShrinkLabel}" Height="24" Padding="8,0"
-                                HorizontalAlignment="Right" Margin="0,4,0,0"
+ Margin="0,4,0,0"
                                 Style="{StaticResource SecondaryButton}"
                                 Command="{Binding ApplySuggestedShrinkCommand}"
                                 Visibility="{Binding HasUnderbaseWarning, Converter={StaticResource BoolToVis}}" />

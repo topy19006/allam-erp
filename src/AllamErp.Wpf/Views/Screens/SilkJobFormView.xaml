@@ -719,7 +719,7 @@
                         </Border>
                     </StackPanel>
                     <TextBlock Grid.Row="1" Text="{Binding JobNumber}" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource MutedBrush}"
-                               FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="0,0,0,8" />
+                               FlowDirection="LeftToRight" Margin="0,0,0,8" />
 
                     <!-- بانر التحذير -->
                     <Border Grid.Row="2" Background="{DynamicResource DangerRingBrush}" CornerRadius="10" Padding="8,6" Margin="0,0,0,9"

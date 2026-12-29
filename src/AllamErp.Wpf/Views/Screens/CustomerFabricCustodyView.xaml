@@ -100,7 +100,7 @@
                             <TextBlock Text="كل حركة أمانة والرصيد بعدها" Style="{StaticResource CardDescription}"
                                        Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                        <Border Grid.Column="1" Style="{StaticResource PillBase}"
                                 VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding Statement.Count, StringFormat=عدد: {0}}"
                                        Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
@@ -159,7 +159,7 @@
                             <TextBlock Text="استلام وصرف وتسليم — كل سند بسطوره" Style="{StaticResource CardDescription}"
                                        Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                        <Border Grid.Column="1" Style="{StaticResource PillBase}"
                                 VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding Vouchers.Count, StringFormat=عدد: {0}}"
                                        Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
@@ -240,7 +240,7 @@
                             </StackPanel>
                         </Grid>
                         <Button Content="تسجيل استلام" Style="{StaticResource PrimaryButton}"
-                                Command="{Binding ReceiveCommand}" HorizontalAlignment="Right" Margin="0,12,0,0"
+                                Command="{Binding ReceiveCommand}" Margin="0,12,0,0"
                                 AutomationProperties.Name="تسجيل استلام قماش" />
                     </StackPanel>
 
@@ -262,7 +262,7 @@
                                   SelectedItem="{Binding SelectedOrder}"
                                   AutomationProperties.Name="أمر الصرف" />
                         <Button Content="صرف" Style="{StaticResource SecondaryButton}"
-                                Command="{Binding IssueCommand}" HorizontalAlignment="Right" Margin="0,12,0,0"
+                                Command="{Binding IssueCommand}" Margin="0,12,0,0"
                                 AutomationProperties.Name="صرف قماش أمانة" />
                     </StackPanel>
 
@@ -279,7 +279,7 @@
                         <TextBlock Text="التسليم بيرجّع القماش للعميل وبيقلّل الرصيد — مش استهلاك."
                                    Style="{StaticResource Hint}" Margin="0,8,0,0" />
                         <Button Content="تسليم" Style="{StaticResource SecondaryButton}"
-                                Command="{Binding DeliverCommand}" HorizontalAlignment="Right" Margin="0,12,0,0"
+                                Command="{Binding DeliverCommand}" Margin="0,12,0,0"
                                 AutomationProperties.Name="تسليم قماش للعميل" />
                     </StackPanel>
                 </UniformGrid>
