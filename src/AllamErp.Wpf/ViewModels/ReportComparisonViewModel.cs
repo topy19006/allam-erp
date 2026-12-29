@@ -32,6 +32,9 @@ public sealed class ComparisonRowItem
     public string Tone { get; }
 }
 
+/// <summary>مستوى المقارنة: مفتاح الخدمة + اللافتة العربي المعروضة.</summary>
+public sealed record ComparisonLevel(string Key, string Label);
+
 /// <summary>مقارنة الفترات: فترتين على نفس البنود بالفرق والنسبة، على مستوى قسم أو عميل أو صنف.</summary>
 public sealed partial class ReportComparisonViewModel : ReportPageViewModel
 {
@@ -76,7 +79,13 @@ public sealed partial class ReportComparisonViewModel : ReportPageViewModel
     [ObservableProperty] private string middleLabel = string.Empty;
     [ObservableProperty] private string middleTone = "#0B4A38";
 
-    public IReadOnlyList<string> Levels { get; } = new[] { "department", "customer", "item" };
+    // المفاتيح اللي الخدمة بتفهمها، واللافتات العربي اللي المستخدم بيشوفها
+    public IReadOnlyList<ComparisonLevel> Levels { get; } = new[]
+    {
+        new ComparisonLevel("department", "قسم"),
+        new ComparisonLevel("customer", "عميل"),
+        new ComparisonLevel("item", "صنف")
+    };
 
     public override async Task LoadAsync()
     {

@@ -61,7 +61,8 @@
 
                     <TextBlock Grid.Column="6" Text="المستوى" Style="{StaticResource FieldLabel}"
                                VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <ComboBox Grid.Column="8" ItemsSource="{Binding Levels}" SelectedItem="{Binding Level}" Width="130"
+                    <ComboBox Grid.Column="8" ItemsSource="{Binding Levels}" SelectedValue="{Binding Level}"
+                              SelectedValuePath="Key" DisplayMemberPath="Label" Width="130"
                               Style="{StaticResource AppComboBox}" AutomationProperties.Name="مستوى المقارنة" />
                 </Grid>
             </Border>
@@ -99,9 +100,6 @@
                             <Ellipse Width="8" Height="8" Fill="{DynamicResource SecondaryInkBrush}" VerticalAlignment="Center" />
                             <TextBlock Text="الفترة الأولى" Style="{StaticResource Caption}" Margin="8,0,0,0" />
                         </StackPanel>
-                        <TextBlock Grid.Column="1" Text="{Binding MiddleLabel}" FontWeight="SemiBold"
-                                   Foreground="{Binding MiddleTone}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   AutomationProperties.Name="فرق الفترتين" />
                         <TextBlock Grid.Column="2" Text="مقارنة بالبنود" Style="{StaticResource Caption}" />
                     </Grid>
                     <controls:LineChart Height="{StaticResource ChartHeight}" Margin="0,10,0,0"
