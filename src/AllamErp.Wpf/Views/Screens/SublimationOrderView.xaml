@@ -382,8 +382,10 @@
                                         <TextBlock Text="{Binding Revenue}" Style="{StaticResource MiniNum}" Margin="0,8,0,0" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="3">
-                                        <TextBlock Text="الربح / الهامش" Style="{StaticResource Mini}" />
+                                        <TextBlock Text="الربح والهامش" Style="{StaticResource Mini}" />
                                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                            <TextBlock Text="الربح" Style="{StaticResource Mini}" VerticalAlignment="Center"
+                                                       Margin="0,0,4,0" />
                                             <TextBlock Text="{Binding Profit}">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock" BasedOn="{StaticResource MiniNum}">
@@ -396,10 +398,11 @@
                                                     </Style>
                                                 </TextBlock.Style>
                                             </TextBlock>
-                                            <TextBlock Text="%" Style="{StaticResource Mini}" VerticalAlignment="Bottom"
-                                                       Margin="4,0,0,2" />
-                                            <TextBlock Text="{Binding Margin}" Style="{StaticResource MiniNum}"
-                                                       Margin="4,0,0,0" />
+                                            <TextBlock Text="·" Style="{StaticResource Mini}" VerticalAlignment="Center"
+                                                       Margin="8,0" />
+                                            <TextBlock Text="الهامش" Style="{StaticResource Mini}" VerticalAlignment="Center"
+                                                       Margin="0,0,4,0" />
+                                            <TextBlock Text="{Binding Margin}" Style="{StaticResource MiniNum}" />
                                         </StackPanel>
                                     </StackPanel>
                                 </Grid>
