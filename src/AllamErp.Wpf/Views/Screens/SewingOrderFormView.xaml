@@ -28,12 +28,12 @@
         </Style>
         <!-- عنوان قسم جوه الفورم -->
         <Style x:Key="FormSection" TargetType="TextBlock" BasedOn="{StaticResource CardTitle}">
-            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="Margin" Value="0,0,0,8" />
         </Style>
         <Style x:Key="FormDivider" TargetType="Border">
             <Setter Property="Height" Value="1" />
             <Setter Property="Background" Value="{DynamicResource BorderBrushSoft}" />
-            <Setter Property="Margin" Value="0,12,0,14" />
+            <Setter Property="Margin" Value="0,12,0,16" />
         </Style>
     </UserControl.Resources>
 
@@ -41,9 +41,9 @@
         <StackPanel>
             <TextBlock Text="{Binding FormTitle}" Style="{StaticResource FormSection}" />
             <TextBlock Text="الأمر بيتعمل هنا جوه القسم، وكل الأرقام مدخلات منك."
-                       Style="{StaticResource CardDescription}" TextWrapping="Wrap" Margin="0,0,0,14" />
+                       Style="{StaticResource CardDescription}" TextWrapping="Wrap" Margin="0,0,0,16" />
 
-            <TextBlock Text="بيانات الأمر" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+            <TextBlock Text="بيانات الأمر" Style="{StaticResource CardTitle}" Margin="0,0,0,8" />
             <TextBlock Text="القسم" Style="{StaticResource MiniLabel}" />
             <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource ControlRadius}"
                     Height="{StaticResource ButtonHeightSmall}" Padding="{StaticResource FieldPadding}"
@@ -146,7 +146,7 @@
 
             <Border Style="{StaticResource FormDivider}" />
             <TextBlock Text="المراحل — مصنعية القطعة وأجر القطعة ووقتها" Style="{StaticResource CardTitle}"
-                       Margin="0,0,0,10" />
+                       Margin="0,0,0,8" />
             <ItemsControl ItemsSource="{Binding StageRows}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
@@ -155,7 +155,7 @@
                             <StackPanel>
                                 <CheckBox Content="{Binding StageName}" IsChecked="{Binding IsIncluded}"
                                           FontWeight="SemiBold" FontSize="{StaticResource FontSmall}" />
-                                <UniformGrid Columns="4" Margin="0,6,0,0">
+                                <UniformGrid Columns="4" Margin="0,8,0,0">
                                     <StackPanel Margin="0,0,4,0">
                                         <TextBlock Text="كمية" Style="{StaticResource MiniLabel}" />
                                         <TextBox Style="{StaticResource MiniBox}" Height="{StaticResource ButtonHeightSmall}"
@@ -187,7 +187,7 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
                 <StackPanel>
                     <TextBlock Text="الإجماليات" Style="{StaticResource CardTitle}" Margin="0,0,0,12" />
                     <Grid Style="{StaticResource TotalRow}">
@@ -198,7 +198,7 @@
                         <TextBlock Text="التكلفة" Style="{StaticResource TotalLabel}" />
                         <TextBlock Text="{Binding FormCost}" Style="{StaticResource TotalValue}" />
                     </Grid>
-                    <Grid Margin="0,0,0,10">
+                    <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -273,7 +273,7 @@
                     </Grid>
 
                     <Button Content="استخدم السعر ده على الأمر" Style="{StaticResource SecondaryButton}"
- Command="{Binding ApplyMarginCommand}" Margin="0,0,0,10"
+ Command="{Binding ApplyMarginCommand}" Margin="0,0,0,8"
                             AutomationProperties.Name="استخدم سعر الحاسبة على الأمر" />
 
                     <Grid Margin="0,0,0,4">

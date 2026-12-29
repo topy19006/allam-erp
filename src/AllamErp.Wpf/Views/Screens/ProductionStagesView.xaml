@@ -25,7 +25,7 @@
         </Style>
         <Style x:Key="StageStatusPill" TargetType="Border" BasedOn="{StaticResource PillNeutral}">
             <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="Margin" Value="8,0,0,0" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsComplete}" Value="True">
                     <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}" />
@@ -141,9 +141,9 @@
                                                            FlowDirection="LeftToRight" VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding Customer}" FontSize="{StaticResource FontMd}" FontWeight="SemiBold"
                                                            Foreground="{DynamicResource InkBrush}"
-                                                           Margin="10,0,0,0" VerticalAlignment="Center" />
+                                                           Margin="12,0,0,0" VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding ProductLabel}" Style="{StaticResource Caption}"
-                                                           Margin="10,0,0,0" VerticalAlignment="Center"
+                                                           Margin="12,0,0,0" VerticalAlignment="Center"
                                                            TextTrimming="CharacterEllipsis" MaxWidth="240" />
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
@@ -201,7 +201,7 @@
                                         </Grid.RowDefinitions>
 
                                         <Border Background="{DynamicResource HeaderRowBrush}" CornerRadius="{StaticResource SmallRadius}"
-                                                Height="{StaticResource TableHeaderHeight}" Padding="6,0" Margin="0,0,0,4">
+                                                Height="{StaticResource TableHeaderHeight}" Padding="8,0" Margin="0,0,0,4">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="170" />

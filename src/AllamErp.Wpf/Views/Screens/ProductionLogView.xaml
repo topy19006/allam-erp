@@ -8,14 +8,14 @@
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
         <Style x:Key="Chip" TargetType="RadioButton">
-            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Margin" Value="0,0,8,0" />
             <Setter Property="FontSize" Value="{StaticResource FontBase}" />
             <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
                         <Border x:Name="Chip" CornerRadius="{StaticResource SmallRadius}" Background="Transparent"
-                                BorderThickness="0" Padding="14,0" Height="{StaticResource ButtonHeightSmall}">
+                                BorderThickness="0" Padding="16,0" Height="{StaticResource ButtonHeightSmall}">
                             <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -56,7 +56,7 @@
                            Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource SmallRadius}" Padding="10,5" Margin="0,0,8,0"
+                <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource SmallRadius}" Padding="12,4" Margin="0,0,8,0"
                         VerticalAlignment="Center">
                     <TextBlock Text="{Binding MonthLabel}" FontSize="{StaticResource FontSmall}"
                                Foreground="{DynamicResource SecondaryInkBrush}" FlowDirection="LeftToRight" />
@@ -182,6 +182,9 @@
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
+                        <controls:EmptyState Title="مفيش إنتاج مسجَّل في الفترة"
+                                             Hint="سجّل دفعة أو سطر إنتاج، والتوزيع على المراحل هيظهر هنا."
+                                             Visibility="{Binding StageAnalytics.Count, Converter={StaticResource EmptyCollection}}" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
@@ -201,6 +204,9 @@
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
+                        <controls:EmptyState Title="مفيش عمال مسجَّلين في الفترة"
+                                             Hint="لما يتسجل إنتاج باسم العامل، صدارته ومستحقاته هتظهر هنا."
+                                             Visibility="{Binding WorkerAnalytics.Count, Converter={StaticResource EmptyCollection}}" />
                     </StackPanel>
                 </Border>
             </Grid>
@@ -236,7 +242,7 @@
                         <DataGridTemplateColumn Header="العامل" Width="1.3*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <ComboBox Style="{StaticResource AppComboBox}" Margin="0,2"
+                                    <ComboBox Style="{StaticResource AppComboBox}" Margin="0,4"
                                               ItemsSource="{Binding DataContext.Employees, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                               DisplayMemberPath="Label" SelectedValuePath="Id"
                                               SelectedValue="{Binding EmployeeId, UpdateSourceTrigger=PropertyChanged}" />
@@ -246,7 +252,7 @@
                         <DataGridTemplateColumn Header="المرحلة" Width="*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <ComboBox Style="{StaticResource AppComboBox}" Margin="0,2"
+                                    <ComboBox Style="{StaticResource AppComboBox}" Margin="0,4"
                                               ItemsSource="{Binding DataContext.Stages, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                               DisplayMemberPath="Label" SelectedValuePath="Id"
                                               SelectedValue="{Binding StageId, UpdateSourceTrigger=PropertyChanged}" />
@@ -262,7 +268,7 @@
                         <DataGridTemplateColumn Header="" Width="80">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Button Content="حذف" Style="{StaticResource SecondaryButton}" Padding="8,2"
+                                    <Button Content="حذف" Style="{StaticResource SecondaryButton}" Padding="8,4"
                                             Command="{Binding DataContext.RemoveBatchRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}"
                                             AutomationProperties.Name="حذف سطر من الدفعة" />
@@ -271,6 +277,9 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
+                <controls:EmptyState Title="الدفعة فاضية"
+                                     Hint="اضغط «+ سطر» واختار العامل والمرحلة، وبعدها سجّل الدفعة."
+                                     Visibility="{Binding BatchRows.Count, Converter={StaticResource EmptyCollection}}" />
                 <TextBlock Text="{Binding BatchResult}" Style="{StaticResource Caption}" Margin="0,8,0,0"
                            TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                            Visibility="{Binding HasBatchResult, Converter={StaticResource BoolToVis}}" />
@@ -381,7 +390,7 @@
                             <DataGridTemplateColumn Header="الحالة" Width="90">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border CornerRadius="{StaticResource PillRadius}" Padding="8,2" HorizontalAlignment="Right"
+                                        <Border CornerRadius="{StaticResource PillRadius}" Padding="8,4" HorizontalAlignment="Right"
                                                 VerticalAlignment="Center">
                                             <Border.Style>
                                                 <Style TargetType="Border" BasedOn="{StaticResource PillBase}">

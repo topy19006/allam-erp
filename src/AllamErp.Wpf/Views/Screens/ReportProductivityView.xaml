@@ -123,7 +123,7 @@
                                            Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight"
                                            VerticalAlignment="Center" />
                                 <TextBlock Text="قطعة في اليوم" Style="{StaticResource Caption}" VerticalAlignment="Center"
-                                           Margin="6,0,0,0" />
+                                           Margin="8,0,0,0" />
                             </StackPanel>
                         </Border>
                     </Grid>

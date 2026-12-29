@@ -8,14 +8,14 @@
              ph:FitViewport.Enabled="True">
     <UserControl.Resources>
         <Style x:Key="Chip" TargetType="RadioButton">
-            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Margin" Value="0,0,8,0" />
             <Setter Property="FontSize" Value="{StaticResource FontBase}" />
             <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
                         <Border x:Name="Chip" CornerRadius="{StaticResource SmallRadius}" Background="Transparent"
-                                BorderThickness="0" Padding="14,0" Height="{StaticResource ButtonHeightSmall}">
+                                BorderThickness="0" Padding="16,0" Height="{StaticResource ButtonHeightSmall}">
                             <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -180,11 +180,11 @@
                     <TextBlock Grid.Column="2" Text="التأخير" Style="{StaticResource ColumnHeader}" TextAlignment="Right" />
                     <TextBlock Grid.Column="3" Text="المتبقي" Style="{StaticResource ColumnHeader}" TextAlignment="Right" />
                 </Grid>
-                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="18,0,18,14">
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="20,0,20,16">
                     <ItemsControl ItemsSource="{Binding LateOrders}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Grid Margin="0,0,0,7">
+                                <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="90" />
@@ -241,11 +241,11 @@
                     <TextBlock Grid.Column="2" Text="المتبقي" Style="{StaticResource ColumnHeader}" TextAlignment="Right" />
                     <TextBlock Grid.Column="3" Text="مطلوب يوميًا" Style="{StaticResource ColumnHeader}" TextAlignment="Right" />
                 </Grid>
-                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="18,0,18,14">
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="20,0,20,16">
                     <ItemsControl ItemsSource="{Binding WeekPlan}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Grid Margin="0,0,0,7">
+                                <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="90" />
