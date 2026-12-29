@@ -147,7 +147,9 @@ jobs:
             @("AdminSettings",   "app-shots/dark-05-settings.png"),
             @("OwnerDashboard",  "app-shots/dark-06-owner-dashboard.png"),
             @("SupplierInvoice", "app-shots/dark-07-supplier-invoice.png"),
-            @("PurchaseMatch",   "app-shots/dark-08-purchase-match.png")
+            @("PurchaseMatch",   "app-shots/dark-08-purchase-match.png"),
+            @("Invoice",         "app-shots/dark-09-invoice.png"),
+            @("Collections",     "app-shots/dark-10-collections.png")
           )
           foreach ($d in $dark) {
             & $snap --screen $d[0] --theme dark --width 1920 --height 1080 --out $d[1] --datacontext-check --fail-on-error 2>&1 | Tee-Object -FilePath app-shots/dark-capture.log -Append | Out-Host
