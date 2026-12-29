@@ -80,18 +80,18 @@
                                     <DataTemplate>
                                         <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10"
                                                 Padding="12,8" Margin="0,0,0,8">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="28" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="0" Text="{Binding Mark}" Style="{StaticResource CardTitle}" />
-                                                <StackPanel Grid.Column="1">
-                                                    <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" />
-                                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}"
-                                                               TextWrapping="Wrap" />
+                                            <!-- بند ٨: العلامة والاسم في سطر واحد جنب بعض — قبل كده كانوا في
+                                                 عمودين والاتنين بيتفرقوا على عرض الكارت كله. -->
+                                            <StackPanel FlowDirection="RightToLeft">
+                                                <StackPanel Orientation="Horizontal" FlowDirection="RightToLeft">
+                                                    <TextBlock Text="{Binding Mark}" Style="{StaticResource CardTitle}"
+                                                               Margin="0,0,8,0" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}"
+                                                               VerticalAlignment="Center" />
                                                 </StackPanel>
-                                            </Grid>
+                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}"
+                                                           TextWrapping="Wrap" Margin="0,2,0,0" />
+                                            </StackPanel>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
