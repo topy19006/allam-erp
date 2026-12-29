@@ -326,6 +326,31 @@
                             <DataGridTextColumn Header="مفضل" Binding="{Binding PreferredLabel}" Width="70" />
                         </DataGrid.Columns>
                     </DataGrid>
+
+<ui:EmptyState VerticalAlignment="Center" Margin="8,0,8,8"
+               Title="مفيش أصناف موردة"
+               Hint="اربط صنف بالطرف بسعر التوريد — هيظهر هنا."
+               Visibility="{Binding SuppliedItems.Count, Converter={StaticResource EmptyCollection}}" />
+
+<ui:EmptyState VerticalAlignment="Center" Margin="8,0,8,8"
+               Title="مفيش مستندات"
+               Hint="ارفع مستند للطرف (عقد أو بطاقة) — هيظهر هنا."
+               Visibility="{Binding Documents.Count, Converter={StaticResource EmptyCollection}}" />
+
+<ui:EmptyState VerticalAlignment="Center" Margin="8,0,8,8"
+               Title="مفيش متابعات"
+               Hint="سجّل متابعة بتاريخ ومسؤول — هتظهر هنا بالحالة."
+               Visibility="{Binding FollowUps.Count, Converter={StaticResource EmptyCollection}}" />
+
+<ui:EmptyState VerticalAlignment="Center" Margin="8,0,8,8"
+               Title="مفيش جهات اتصال"
+               Hint="أضف اسم ورقم للطرف — هيظهروا هنا."
+               Visibility="{Binding Contacts.Count, Converter={StaticResource EmptyCollection}}" />
+
+<ui:EmptyState VerticalAlignment="Center" Margin="8,0,8,8"
+               Title="مفيش حركات"
+               Hint="مفيش فواتير أو مدفوعات على الطرف ده في الفترة المختارة."
+               Visibility="{Binding LastMovements.Count, Converter={StaticResource EmptyCollection}}" />
                 </DockPanel>
             </Border>
         </Grid>

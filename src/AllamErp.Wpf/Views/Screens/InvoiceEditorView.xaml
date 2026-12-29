@@ -613,6 +613,11 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
 
+<ui:EmptyState VerticalAlignment="Center" Margin="8,0,8,8"
+               Title="مفيش سطور في الفاتورة"
+               Hint="اختار صنف من فوق وحدد الكمية — السطر هيتحسب في الإجمالي فورًا."
+               Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
+
                                     <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,8" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
