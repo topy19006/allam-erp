@@ -1,0 +1,141 @@
+name: shots-4k
+
+# جولة لقطات واحدة لكل الشاشات بمقاس 4K (٣٨٤٠×٢١٦٠) — الوكلاء بيشوفوا شاشاتهم منها،
+# فمفيش جولة لكل وكيل. الكتالوج هو tools/AllamErp.UiSnapshot/screens.list نفسه،
+# فأي شاشة جديدة بتدخل الجولة تلقائي. بيتشغّل يدوي بس.
+on:
+  workflow_dispatch:
+    inputs:
+      width:
+        description: عرض اللقطة بالبكسل
+        default: '3840'
+      height:
+        description: ارتفاع اللقطة بالبكسل
+        default: '2160'
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture every screen at 4K
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $w = '${{ inputs.width }}'
+          $h = '${{ inputs.height }}'
+          $dir = 'shots4k'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          New-Item -ItemType File -Force -Path shots4k.log | Out-Null
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          $rows = Get-Content tools/AllamErp.UiSnapshot/screens.list |
+            Where-Object { $_.Trim() -ne '' -and -not $_.TrimStart().StartsWith('#') } |
+            ForEach-Object { ,@($_.Split('|')) }
+          Write-Host "catalog rows: $($rows.Count)"
+          $i = 0
+          $ok = 0
+          $missing = @()
+          foreach ($r in $rows) {
+            $i++
+            $section = $r[0].Trim()
+            $screen  = $r[1].Trim()
+            $label   = if ($r.Count -gt 2) { $r[2].Trim() } else { '' }
+            $arg     = if ($r.Count -gt 3) { $r[3].Trim() } else { '' }
+            $file = '{0:000}-{1}.png' -f $i, $screen
+            $out = Join-Path $dir $file
+            $a = @('--screen', $screen, '--width', $w, '--height', $h, '--out', $out, '--datacontext-check')
+            if ($screen -notin @('Login','Activation')) { $a += '--exact-render' }
+            if ($arg) { $a += @('--arg', $arg) }
+            & $snap @a 2>&1 | Tee-Object -FilePath shots4k.log -Append | Out-Null
+            if (Test-Path $out) {
+              Add-Type -AssemblyName System.Drawing
+              $img = [System.Drawing.Image]::FromFile((Resolve-Path $out))
+              Write-Host ("{0}/{1} {2} {3}x{4}" -f $i, $rows.Count, $file, $img.Width, $img.Height)
+              $img.Dispose()
+              $ok++
+            } else {
+              Write-Host ("MISSING {0} ({1}/{2})" -f $screen, $i, $rows.Count)
+              $missing += "$section|$screen|$label"
+            }
+          }
+          # الفهرس اللي بيتقرأ منه اللي بيطلب لقطة: رقم | قسم | شاشة | وصف | مسار
+          $idx = @('# فهرس لقطات 4K', '', '| # | القسم | الشاشة | الوصف | المسار |', '|---|---|---|---|---|')
+          $i = 0
+          foreach ($r in $rows) {
+            $i++
+            $section = $r[0].Trim(); $screen = $r[1].Trim()
+            $label = if ($r.Count -gt 2) { $r[2].Trim() } else { '' }
+            $file = '{0:000}-{1}.png' -f $i, $screen
+            if (Test-Path (Join-Path $dir $file)) { $idx += "| $i | $section | $screen | $label | shots/4k/$file |" }
+          }
+          $idx += ''
+          $idx += "**اتلقطت: $ok من $($rows.Count)** — المقاس $($w)x$($h)"
+          if ($missing.Count -gt 0) {
+            $idx += ''
+            $idx += '## شاشات مطلعتش'
+            $missing | ForEach-Object { $idx += "- $_" }
+          }
+          $idx | Set-Content -Encoding utf8 shots4k/README.md
+          "captured=$ok total=$($rows.Count) missing=$($missing.Count)" | Set-Content -Encoding utf8 shots4k/summary.txt
+          if ($ok -eq 0) { throw 'مفيش ولا لقطة اتلقطت' }
+
+      # الهيدر على تلات عروض: ١٢٨٠ هو أضيق عرض مدعوم، و١٤٤٠ و١٩٢٠ القياسيين.
+      - name: Header at three widths
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force -Path shots4k/header | Out-Null
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          $sets = @(
+            @('1280','800'),
+            @('1440','900'),
+            @('1920','1080')
+          )
+          foreach ($s in $sets) {
+            $out = "shots4k/header/header-$($s[0]).png"
+            & $snap --screen Dashboard --width $s[0] --height $s[1] --out $out --exact-render 2>&1 |
+              Tee-Object -FilePath shots4k.log -Append | Out-Null
+            if (-not (Test-Path $out)) { Write-Host "MISSING header $($s[0])" }
+          }
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-4k
+          path: shots4k
+          if-no-files-found: error
+
+      # النشر على فرع shots/ui جوه مجلد shots/4k — بيتقرأ من raw.githubusercontent.com
+      # من غير تسجيل دخول، والجولات القديمة على الفرع بتفضل زي ما هي.
+      - name: Publish on shots/ui
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path shots4k)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          git fetch origin shots/ui --depth=1
+          git checkout -B shots/ui FETCH_HEAD
+          New-Item -ItemType Directory -Force -Path shots/4k | Out-Null
+          Copy-Item 'shots4k\*.png' 'shots/4k' -Force
+          Copy-Item 'shots4k\README.md' 'shots/4k/README.md' -Force
+          Copy-Item 'shots4k\summary.txt' 'shots/4k/summary.txt' -Force
+          if (Test-Path 'shots4k\header') {
+            New-Item -ItemType Directory -Force -Path shots/4k/header | Out-Null
+            Copy-Item 'shots4k\header\*.png' 'shots/4k/header' -Force
+          }
+          Copy-Item shots4k.log 'shots/4k/shots4k.log' -Force
+          git add shots/4k
+          git commit -m 'shots: جولة 4K لكل الشاشات' | Out-Null
+          git push origin shots/ui
