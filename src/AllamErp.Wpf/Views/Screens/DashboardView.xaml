@@ -712,7 +712,7 @@
                                 </Border>
                             </Grid>
                             <DataGrid Grid.Row="1" ItemsSource="{Binding Orders}" RowStyle="{StaticResource MotionRow}"
-                                      Margin="8,12,8,8" MaxHeight="200" VerticalScrollBarVisibility="Auto">
+                                      Margin="8,12,8,8" MaxHeight="164" VerticalScrollBarVisibility="Auto">
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Header="الفاتورة" Width="120">
                                         <DataGridTemplateColumn.CellTemplate>
@@ -762,7 +762,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="18,14,18,8">
+                        <Grid Grid.Row="0" Margin="18,10,18,6">
                             <StackPanel>
                                 <TextBlock Text="أكبر ٥ متأخرات" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="اضغط على العميل يفتح كشف حسابه" Style="{StaticResource CardDescription}"
@@ -770,8 +770,8 @@
                             </StackPanel>
                         </Grid>
                         <DataGrid Grid.Row="1" ItemsSource="{Binding Overdue}" AutoGenerateColumns="False" IsReadOnly="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
-                                  Background="Transparent" BorderThickness="0" Margin="8,0,8,10" MinHeight="160" VerticalScrollBarVisibility="Disabled">
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="30"
+                                  Background="Transparent" BorderThickness="0" Margin="8,0,8,8" MinHeight="150" VerticalScrollBarVisibility="Disabled">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
                                 <DataGridTextColumn Header="المستحق" Binding="{Binding Due}" Width="140" />
