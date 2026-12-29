@@ -726,9 +726,13 @@ public static class Program
         // سطح المكتب بتاع الـrunner أصغر من المقاس المطلوب، وويندوز بيقص النافذة.
         // بنفرض المقاس بـSetWindowPos عشان اللقطة تبقى بالمقاس الحقيقي مش مصغّرة.
         var handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
-        SetWindowPos(handle, IntPtr.Zero, 0, 0, width, height, 0x0004 | 0x0010);
+        // المقاس المطلوب هو مقاس **المحتوى** (زي ما المستخدم شايفه)، والنافذة بتحمل شريط عنوان
+        // فوقه. من غير التعويض ده كانت اللقطة بتطلع أقل من المطلوب بـChromeHeight (١٠٤٩ بدل ١٠٨٠)
+        // والباقي بيتقص من تحت. بنزوّد ارتفاع النافذة بقدر الشريط عشان المحتوى يبقى بالمقاس بالظبط.
+        SetWindowPos(handle, IntPtr.Zero, 0, 0, width, height + ChromeHeight, 0x0004 | 0x0010);
         Pump(500);
-        Log($"window forced to {width}x{height}, actual {window.ActualWidth}x{window.ActualHeight}");
+        Log($"window forced to {width}x{height + ChromeHeight} (client {width}x{height}), "
+            + $"actual {window.ActualWidth}x{window.ActualHeight}");
 
         // سطح المكتب على الـrunner أصغر من المقاسات الكبيرة، فبنرندر الشل نفسه بالحجم المطلوب
         // بدل ما نصغّره — الليّوت بيتحسب بالمقاس الحقيقي زي ما المستخدم شايفه.
