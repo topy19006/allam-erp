@@ -26,19 +26,21 @@
     </Style>
 
     <Style x:Key="SectionTitle" TargetType="TextBlock">
+        <!-- زي PageTitle: TextAlignment=Right بيتعكس في RTL فالعنوان كان بيقف شمال -->
+        <Setter Property="FlowDirection" Value="RightToLeft" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource FontSection}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-        <Setter Property="TextAlignment" Value="Right" />
     </Style>
 
     <Style x:Key="CardTitle" TargetType="TextBlock">
+        <!-- زي PageTitle: TextAlignment=Right بيتعكس في RTL فالعنوان كان بيقف شمال -->
+        <Setter Property="FlowDirection" Value="RightToLeft" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource CardTitleSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
-        <Setter Property="TextAlignment" Value="Right" />
         <Setter Property="LineHeight" Value="{StaticResource LineHeightCardTitle}" />
         <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
     </Style>
