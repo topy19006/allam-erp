@@ -225,10 +225,10 @@
                                                                            Foreground="{DynamicResource InkBrush}"
                                                                            FlowDirection="LeftToRight" />
                                                             </Grid>
-                                                            <TextBlock Text="{Binding ProductName}" HorizontalAlignment="Right"
+                                                            <TextBlock Text="{Binding ProductName}"
                                                                        Style="{StaticResource Body}" FontWeight="SemiBold"
                                                                        Margin="0,8,0,0" TextTrimming="CharacterEllipsis" />
-                                                            <TextBlock Text="{Binding CustomerName}" HorizontalAlignment="Right"
+                                                            <TextBlock Text="{Binding CustomerName}"
                                                                        Style="{StaticResource Caption}" Margin="0,3,0,0"
                                                                        TextTrimming="CharacterEllipsis" />
                                                             <ph:LateBadge Days="{Binding DaysLate}" HorizontalAlignment="Right"

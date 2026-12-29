@@ -27,14 +27,14 @@
                     <StackPanel>
                         <TextBlock Text="تنبيهات معلّقة" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding OpenCount}" Style="{StaticResource CardNumber}" FlowDirection="LeftToRight"
-                                   HorizontalAlignment="Right" Foreground="{DynamicResource DangerBrush}" />
+ Foreground="{DynamicResource DangerBrush}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="اتعملت" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding DoneCount}" Style="{StaticResource CardNumber}" FlowDirection="LeftToRight"
-                                   HorizontalAlignment="Right" Foreground="{DynamicResource PrimaryBrush}" />
+ Foreground="{DynamicResource PrimaryBrush}" />
                     </StackPanel>
                 </Border>
             </UniformGrid>

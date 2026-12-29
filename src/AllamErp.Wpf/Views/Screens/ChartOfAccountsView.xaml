@@ -129,7 +129,7 @@
                                 <StackPanel>
                                     <TextBlock Text="الرصيد المتراكم" Style="{StaticResource Caption}" />
                                     <TextBlock Text="{Binding BalanceLabel}" Style="{StaticResource Meta}"
-                                               FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                               FlowDirection="LeftToRight" />
                                     <TextBlock Text="{Binding MovementLabel}" Style="{StaticResource Caption}" />
                                 </StackPanel>
                             </Border>

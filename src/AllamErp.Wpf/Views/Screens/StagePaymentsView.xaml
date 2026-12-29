@@ -146,24 +146,24 @@
                                                        FontWeight="Bold" Foreground="{DynamicResource InkBrush}" />
                                             <TextBlock Text="{Binding Percent}" Style="{StaticResource Caption}"
                                                        Margin="0,3,0,0" FlowDirection="LeftToRight"
-                                                       HorizontalAlignment="Right" />
+ />
                                         </StackPanel>
                                         <StackPanel Grid.Column="1">
                                             <TextBlock Text="المستحق" Style="{StaticResource Caption}" />
                                             <TextBlock Text="{Binding Amount}" Style="{StaticResource NumericCell}"
-                                                       FontWeight="Bold" HorizontalAlignment="Right" />
+                                                       FontWeight="Bold" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="المحصَّل" Style="{StaticResource Caption}" />
                                             <TextBlock Text="{Binding Received}" Style="{StaticResource NumericCell}"
                                                        FontWeight="Bold" Foreground="{DynamicResource SuccessBrush}"
-                                                       HorizontalAlignment="Right" />
+ />
                                         </StackPanel>
                                         <StackPanel Grid.Column="3">
                                             <TextBlock Text="المتبقي" Style="{StaticResource Caption}" />
                                             <TextBlock Text="{Binding Remaining}" Style="{StaticResource NumericCell}"
                                                        FontWeight="Bold" Foreground="{DynamicResource DangerBrush}"
-                                                       HorizontalAlignment="Right" />
+ />
                                         </StackPanel>
                                         <StackPanel Grid.Column="4" VerticalAlignment="Center">
                                             <Border Style="{StaticResource PillBase}" Background="{DynamicResource SuccessSoftBrush}"

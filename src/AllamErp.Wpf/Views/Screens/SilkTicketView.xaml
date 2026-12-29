@@ -75,7 +75,7 @@
                             Command="{Binding BackCommand}" AutomationProperties.Name="رجوع" />
                 </StackPanel>
                 <TextBlock Text="{Binding ShareMessage}" Style="{StaticResource Hint}"
-                           HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" MaxWidth="360" Margin="0,8,0,0" />
+ TextTrimming="CharacterEllipsis" MaxWidth="360" Margin="0,8,0,0" />
             </StackPanel>
         </Grid>
 
@@ -118,12 +118,12 @@
                     <StackPanel Grid.Column="1" HorizontalAlignment="Left">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                             <StackPanel Margin="0,0,10,0">
-                                <TextBlock Text="TICKET" Style="{StaticResource MetaLabel}" HorizontalAlignment="Left" />
+                                <TextBlock Text="TICKET" Style="{StaticResource MetaLabel}" />
                                 <TextBlock Text="{Binding JobNumber}" FontSize="{StaticResource FontLabel}" FontWeight="Bold"
                                            Foreground="{DynamicResource PrintInkBrush}" FlowDirection="LeftToRight" />
                             </StackPanel>
                             <StackPanel>
-                                <TextBlock Text="ORDER REF" Style="{StaticResource MetaLabel}" HorizontalAlignment="Left" />
+                                <TextBlock Text="ORDER REF" Style="{StaticResource MetaLabel}" />
                                 <TextBlock Text="{Binding OrderRef}" FontSize="{StaticResource FontLabel}" FontWeight="Bold"
                                            Foreground="{DynamicResource PrintInkBrush}" FlowDirection="LeftToRight" />
                             </StackPanel>
@@ -158,7 +158,7 @@
                     <StackPanel Grid.Column="0" Margin="0,0,18,0">
                         <TextBlock Text="تاريخ الإنشاء" Style="{StaticResource MetaLabel}" />
                         <TextBlock Text="{Binding CreatedText}" Style="{StaticResource MetaValue}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" FontSize="{StaticResource FontXs}" />
+                                   FlowDirection="LeftToRight" FontSize="{StaticResource FontXs}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,18,0">
                         <TextBlock Text="حالة التشغيل" Style="{StaticResource MetaLabel}" />
@@ -167,17 +167,17 @@
                     <StackPanel Grid.Column="2" Margin="0,0,18,0">
                         <TextBlock Text="الكمية المطلوبة" Style="{StaticResource MetaLabel}" />
                         <TextBlock Text="{Binding QtyRequiredText}" Style="{StaticResource MetaValue}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                   FlowDirection="LeftToRight" />
                     </StackPanel>
                     <StackPanel Grid.Column="3" Margin="0,0,18,0">
                         <TextBlock Text="المطبوع" Style="{StaticResource MetaLabel}" />
                         <TextBlock Text="{Binding QtyPrintedText}" Style="{StaticResource MetaValue}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                   FlowDirection="LeftToRight" />
                     </StackPanel>
                     <StackPanel Grid.Column="4">
                         <TextBlock Text="الهالك" Style="{StaticResource MetaLabel}" />
                         <TextBlock Text="{Binding DefectText}" Style="{StaticResource MetaValue}"
-                                   FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                   FlowDirection="LeftToRight" />
                     </StackPanel>
                 </Grid>
 
@@ -230,12 +230,12 @@
                                 <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,0,0,10">
                                     <TextBlock Text="كثافة الحرير" Style="{StaticResource SpecLabel}" />
                                     <TextBlock Text="{Binding MeshLabel}" Style="{StaticResource SpecValue}"
-                                               FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                               FlowDirection="LeftToRight" />
                                 </StackPanel>
                                 <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,8,0">
                                     <TextBlock Text="حرارة الفرن" Style="{StaticResource SpecLabel}" />
                                     <TextBlock Text="{Binding DryerLabel}" Style="{StaticResource SpecValue}"
-                                               FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                               FlowDirection="LeftToRight" />
                                 </StackPanel>
                                 <StackPanel Grid.Row="3" Grid.Column="1">
                                     <TextBlock Text="التجهيز" Style="{StaticResource SpecLabel}" />
@@ -273,12 +273,12 @@
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="تكلفة القطعة" Style="{StaticResource SpecLabel}" />
                                     <TextBlock Text="{Binding CostPerPiece}" Style="{StaticResource SpecValue}"
-                                               FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                               FlowDirection="LeftToRight" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1">
                                     <TextBlock Text="سعر البيع" Style="{StaticResource SpecLabel}" />
                                     <TextBlock Text="{Binding SalePrice}" Style="{StaticResource SpecValue}"
-                                               FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                               FlowDirection="LeftToRight" />
                                 </StackPanel>
                             </Grid>
                             <Border Height="1" Background="{DynamicResource PrintInkLineBrush}" Margin="0,8,0,8" />

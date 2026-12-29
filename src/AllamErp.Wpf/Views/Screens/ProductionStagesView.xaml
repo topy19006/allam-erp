@@ -265,7 +265,7 @@
                                                                              Background="{DynamicResource Surface3Brush}"
                                                                              BorderThickness="0" />
                                                                 <TextBlock Text="{Binding PercentLabel}" Style="{StaticResource Caption}"
-                                                                           FlowDirection="LeftToRight" HorizontalAlignment="Left"
+                                                                           FlowDirection="LeftToRight"
                                                                            Margin="0,2,0,0" />
                                                             </StackPanel>
 
