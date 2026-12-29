@@ -382,6 +382,10 @@
                             <DataGridTextColumn Header="ملاحظة" Binding="{Binding Problem}" Width="2*" />
                         </DataGrid.Columns>
                     </DataGrid>
+                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,16,20,16"
+                               Title="مفيش بصمات في الملف المرفوع"
+                               Hint="ارفع ملف البصمات أو الصق الكروت — السطور هتظهر هنا قبل الحفظ."
+                               Visibility="{Binding PreviewRows.Count, Converter={StaticResource EmptyCollection}}" />
                     <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,10"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                         <StackPanel Orientation="Horizontal">
@@ -441,6 +445,10 @@
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
                     </DataGrid>
+                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,16,20,16"
+                               Title="مفيش ورديات متعرّفة"
+                               Hint="ضيف وردية من الفورم فوق (من / إلى / سماح) عشان الحضور يتقاس عليها."
+                               Visibility="{Binding Shifts.Count, Converter={StaticResource EmptyCollection}}" />
                     <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,10"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                         <StackPanel Orientation="Horizontal">
