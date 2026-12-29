@@ -222,7 +222,8 @@ public sealed partial class ShellViewModel : ObservableObject
 
     partial void OnIsCompactChanged(bool value)
     {
-        SidebarWidthValue = value ? 78 : 248;
+        // العرض من التوكنز مش رقم مكتوب بالإيد: SidebarRailWidth (76) و SidebarWidth (272).
+        SidebarWidthValue = value ? ThemeDouble("SidebarRailWidth", 76) : ThemeDouble("SidebarWidth", 272);
         OnPropertyChanged(nameof(ShowTodaySummary));
     }
 
@@ -241,6 +242,9 @@ public sealed partial class ShellViewModel : ObservableObject
         OnPropertyChanged(nameof(SidebarToggleGlyph));
         OnPropertyChanged(nameof(SidebarToggleTip));
     }
+
+    private static double ThemeDouble(string key, double fallback)
+        => System.Windows.Application.Current?.TryFindResource(key) is double d ? d : fallback;
 
     public string SidebarToggleGlyph => SidebarCollapsed ? "\uE76C" : "\uE76B";
     public string SidebarToggleTip => SidebarCollapsed ? "توسيع القائمة" : "تصغير القائمة";

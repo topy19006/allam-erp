@@ -11,18 +11,18 @@
     -->
 
     <!-- ===== ١. أسطح وخلفيات ===== -->
-    <Color x:Key="AppBackgroundColor">#0D1117</Color>
-    <Color x:Key="AppBackgroundMidColor">#0A0E14</Color>
-    <Color x:Key="AppBackgroundEndColor">#0C1218</Color>
-    <Color x:Key="ShellBackgroundColor">#11161E</Color>
-    <Color x:Key="ShellBackgroundEndColor">#0B0F15</Color>
-    <Color x:Key="SurfaceColor">#171D26</Color>
-    <Color x:Key="Surface2Color">#1B232E</Color>
-    <Color x:Key="Surface3Color">#141A22</Color>
-    <Color x:Key="HeaderRowColor">#1C232D</Color>
-    <Color x:Key="RowHoverColor">#1E2833</Color>
-    <Color x:Key="RowAlternateColor">#151B23</Color>
-    <Color x:Key="NeutralSoftColor">#1B232E</Color>
+    <Color x:Key="AppBackgroundColor">#0E0D0A</Color>
+    <Color x:Key="AppBackgroundMidColor">#12110D</Color>
+    <Color x:Key="AppBackgroundEndColor">#14120C</Color>
+    <Color x:Key="ShellBackgroundColor">#14120C</Color>
+    <Color x:Key="ShellBackgroundEndColor">#12100B</Color>
+    <Color x:Key="SurfaceColor">#17150F</Color>
+    <Color x:Key="Surface2Color">#1E1B14</Color>
+    <Color x:Key="Surface3Color">#262218</Color>
+    <Color x:Key="HeaderRowColor">#1C1913</Color>
+    <Color x:Key="RowHoverColor">#201D16</Color>
+    <Color x:Key="RowAlternateColor">#1A1712</Color>
+    <Color x:Key="NeutralSoftColor">#262218</Color>
     <Color x:Key="PrintPaperColor">#FFFFFF</Color>
     <!-- أحبار الورق المطبوع: نفس القيمة في الفاتح والغامق — الورقة اللي بتطلع من الطابعة مالهاش وضع غامق. -->
     <Color x:Key="PrintInkColor">#1F1B16</Color>
@@ -32,22 +32,22 @@
     <Color x:Key="PrintInkSoftColor">#FAF6EE</Color>
 
     <!-- ===== ٢. حدود ===== -->
-    <Color x:Key="BorderSubtleColor">#2A323C</Color>
-    <Color x:Key="BorderSofterColor">#363F4B</Color>
-    <Color x:Key="BorderStrongColor">#44505F</Color>
+    <Color x:Key="BorderSubtleColor">#2C281E</Color>
+    <Color x:Key="BorderSofterColor">#221F17</Color>
+    <Color x:Key="BorderStrongColor">#3A3527</Color>
 
     <!-- ===== ٣. نصوص ===== -->
-    <Color x:Key="InkColor">#EAF0F8</Color>
-    <Color x:Key="Ink2Color">#C2CEDD</Color>
-    <Color x:Key="MutedColor">#8B98A8</Color>
-    <Color x:Key="Ink4Color">#6A7686</Color>
+    <Color x:Key="InkColor">#F6F2E8</Color>
+    <Color x:Key="Ink2Color">#E4DECD</Color>
+    <Color x:Key="MutedColor">#ABA392</Color>
+    <Color x:Key="Ink4Color">#8D8574</Color>
 
-    <!-- ===== ٤. الأكسنت (كوبالت) ===== -->
-    <Color x:Key="PrimaryColor">#7C9BFF</Color>
-    <Color x:Key="PrimaryHoverColor">#3F62F5</Color>
-    <Color x:Key="PrimaryLightColor">#9DB4FF</Color>
-    <Color x:Key="PrimarySoftColor">#20293C</Color>
-    <Color x:Key="PrimarySoft2Color">#1B2433</Color>
+    <!-- ===== ٤. الأكسنت (أخضر v6) ===== -->
+    <Color x:Key="PrimaryColor">#3FC79A</Color>
+    <Color x:Key="PrimaryHoverColor">#57D6AB</Color>
+    <Color x:Key="PrimaryLightColor">#8FE8C9</Color>
+    <Color x:Key="PrimarySoftColor">#12291F</Color>
+    <Color x:Key="PrimarySoft2Color">#16291F</Color>
 
     <!-- ===== ٥. ألوان دلالية (نص + خلفية شفافة) ===== -->
     <Color x:Key="InfoColor">#3ED598</Color>
@@ -61,51 +61,51 @@
     <Color x:Key="DangerSoftColor">#2E1D1C</Color>
 
     <!-- ===== ٦. الشارت ===== -->
-    <Color x:Key="ChartLineColor">#7C9BFF</Color>
+    <Color x:Key="ChartLineColor">#3FC79A</Color>
     <Color x:Key="ChartLine2Color">#3ED598</Color>
-    <Color x:Key="ChartGridColor">#1F2731</Color>
+    <Color x:Key="ChartGridColor">#2C281E</Color>
 
-    <!-- ===== ٧. الشريط الجانبي (كحلي غامق) ===== -->
-    <Color x:Key="SidebarColor">#080B10</Color>
-    <Color x:Key="SidebarStartColor">#080B10</Color>
-    <Color x:Key="SidebarEndColor">#05070B</Color>
-    <Color x:Key="SidebarTextColor">#93A2B4</Color>
-    <Color x:Key="SidebarIconColor">#93A2B4</Color>
-    <Color x:Key="SidebarActiveColor">#1B2438</Color>
-    <Color x:Key="SidebarActiveBorderColor">#1A7C9BFF</Color>
-    <Color x:Key="SidebarBadgeColor">#20262F</Color>
-    <Color x:Key="SidebarHoverColor">#12FFFFFF</Color>
+    <!-- ===== ٧. الشريط الجانبي (فحمي دافي — v6) ===== -->
+    <Color x:Key="SidebarColor">#0B0A07</Color>
+    <Color x:Key="SidebarStartColor">#131109</Color>
+    <Color x:Key="SidebarEndColor">#080704</Color>
+    <Color x:Key="SidebarTextColor">#B4AC99</Color>
+    <Color x:Key="SidebarIconColor">#A39B88</Color>
+    <Color x:Key="SidebarActiveColor">#262218</Color>
+    <Color x:Key="SidebarActiveBorderColor">#33FBF9F4</Color>
+    <Color x:Key="SidebarBadgeColor">#2E2A1D</Color>
+    <Color x:Key="SidebarHoverColor">#14FBF9F4</Color>
 
     <!-- ===== ٨. الكارت الداكن (البطل) ===== -->
-    <Color x:Key="DarkCardColor">#152034</Color>
-    <Color x:Key="DarkCardStartColor">#1F2E45</Color>
-    <Color x:Key="DarkCardMidColor">#152034</Color>
-    <Color x:Key="DarkCardEndColor">#0E1725</Color>
-    <Color x:Key="DarkCardGlowColor">#557C9BFF</Color>
-    <Color x:Key="DarkBackgroundColor">#0D1117</Color>
-    <Color x:Key="HeroTextColor">#F3F7FC</Color>
-    <Color x:Key="HeroMutedColor">#9FB0C4</Color>
-    <Color x:Key="HeroGridColor">#243040</Color>
+    <Color x:Key="DarkCardColor">#131109</Color>
+    <Color x:Key="DarkCardStartColor">#1B1810</Color>
+    <Color x:Key="DarkCardMidColor">#131109</Color>
+    <Color x:Key="DarkCardEndColor">#0A0905</Color>
+    <Color x:Key="DarkCardGlowColor">#553FC79A</Color>
+    <Color x:Key="DarkBackgroundColor">#080704</Color>
+    <Color x:Key="HeroTextColor">#F6F2E8</Color>
+    <Color x:Key="HeroMutedColor">#ABA392</Color>
+    <Color x:Key="HeroGridColor">#262218</Color>
 
     <!-- ===== ٩. حالات التفاعل ===== -->
-    <Color x:Key="FocusRingColor">#2E7C9BFF</Color>
-    <Color x:Key="FocusBorderColor">#7C9BFF</Color>
+    <Color x:Key="FocusRingColor">#263FC79A</Color>
+    <Color x:Key="FocusBorderColor">#3FC79A</Color>
     <Color x:Key="DangerRingColor">#24FF7A70</Color>
-    <Color x:Key="TableSelectedColor">#1D2739</Color>
+    <Color x:Key="TableSelectedColor">#1B2A22</Color>
     <Color x:Key="OverlayColor">#99000000</Color>
 
     <!-- ===== ١٠. لون مميز لكل قسم من الأقسام ===== -->
-    <Color x:Key="SectionAccent0">#7C9BFF</Color>
-    <Color x:Key="SectionAccent1">#8FA8FF</Color>
-    <Color x:Key="SectionAccent2">#5A7CFF</Color>
-    <Color x:Key="SectionAccent3">#3ED598</Color>
-    <Color x:Key="SectionAccent4">#2ED3BC</Color>
-    <Color x:Key="SectionAccent5">#9E8BFF</Color>
-    <Color x:Key="SectionAccent6">#F5B94A</Color>
-    <Color x:Key="SectionAccent7">#FF7A70</Color>
-    <Color x:Key="SectionAccent8">#6FA8FF</Color>
-    <Color x:Key="SectionAccent9">#A88BFF</Color>
-    <Color x:Key="SectionAccent10">#C2CEDD</Color>
+    <Color x:Key="SectionAccent0">#3FC79A</Color>
+    <Color x:Key="SectionAccent1">#57D6AB</Color>
+    <Color x:Key="SectionAccent2">#2E9E7C</Color>
+    <Color x:Key="SectionAccent3">#3FBF93</Color>
+    <Color x:Key="SectionAccent4">#4FC9B4</Color>
+    <Color x:Key="SectionAccent5">#9C86E0</Color>
+    <Color x:Key="SectionAccent6">#D89A3E</Color>
+    <Color x:Key="SectionAccent7">#E4736B</Color>
+    <Color x:Key="SectionAccent8">#6E9CBB</Color>
+    <Color x:Key="SectionAccent9">#A88BC4</Color>
+    <Color x:Key="SectionAccent10">#0B0A07</Color>
 
     <!-- ===== الفرش ===== -->
     <!-- خلفية النافذة: تدرّج 150° دافي → بارد، فالمحتوى الأبيض بيقعد على سطح مش لون فلات -->
@@ -295,8 +295,9 @@
 
     <!-- ===== ١٥. مقاسات ثابتة (DESIGN-V3 §7) ===== -->
     <sys:Double x:Key="ChromeHeight">36</sys:Double>
-    <sys:Double x:Key="HeaderHeight">64</sys:Double>
-    <sys:Double x:Key="SidebarWidth">248</sys:Double>
+    <sys:Double x:Key="HeaderHeight">56</sys:Double>
+    <sys:Double x:Key="SidebarWidth">272</sys:Double>
+    <sys:Double x:Key="SidebarRailWidth">76</sys:Double>
     <sys:Double x:Key="NavItemHeight">40</sys:Double>
     <sys:Double x:Key="NavRailWidth">3</sys:Double>
     <sys:Double x:Key="NavRailHeight">18</sys:Double>

@@ -1,21 +1,21 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- ورقة الحركة v2 «عمق من غير دوران» — نفس أرقام MotionEngine بالمللي ثانية.
+    <!-- ورقة الحركة v6 — تحويم/ضغط 90، أساسي 140، فتح قائمة 220، انتقال شاشة 260. نفس أرقام MotionEngine بالمللي ثانية.
          ممنوع رقم مكتوب بالنص في أي XAML تاني: كل المدد بتقرأ من هنا. -->
     <CubicEase x:Key="EaseOut" EasingMode="EaseOut" />
     <CubicEase x:Key="EaseInOut" EasingMode="EaseInOut" />
 
-    <Duration x:Key="DurFast">0:0:0.12</Duration>
-    <Duration x:Key="DurBase">0:0:0.18</Duration>
+    <Duration x:Key="DurFast">0:0:0.09</Duration>
+    <Duration x:Key="DurBase">0:0:0.14</Duration>
     <Duration x:Key="DurSlow">0:0:0.22</Duration>
     <!-- انتقال الشاشة: ٣٢٠ إجمالي = خروج ١٤٠ + دخول ٢٤٠ بتداخل ٨٠ -->
-    <Duration x:Key="DurNav">0:0:0.32</Duration>
-    <Duration x:Key="DurNavExit">0:0:0.14</Duration>
-    <Duration x:Key="DurNavEnter">0:0:0.24</Duration>
-    <Duration x:Key="DurNavOverlap">0:0:0.08</Duration>
-    <Duration x:Key="DurExpand">0:0:0.18</Duration>
-    <Duration x:Key="DurCard">0:0:0.30</Duration>
+    <Duration x:Key="DurNav">0:0:0.26</Duration>
+    <Duration x:Key="DurNavExit">0:0:0.09</Duration>
+    <Duration x:Key="DurNavEnter">0:0:0.17</Duration>
+    <Duration x:Key="DurNavOverlap">0:0:0.04</Duration>
+    <Duration x:Key="DurExpand">0:0:0.22</Duration>
+    <Duration x:Key="DurCard">0:0:0.26</Duration>
     <Duration x:Key="DurDelete">0:0:0.15</Duration>
     <Duration x:Key="DurCounter">0:0:0.4</Duration>
     <Duration x:Key="DurPulse">0:0:3</Duration>
