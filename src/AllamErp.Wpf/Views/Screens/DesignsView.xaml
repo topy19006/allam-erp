@@ -50,7 +50,7 @@
                         </ListBox.ItemsPanel>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border Width="210" Margin="4" Padding="10" CornerRadius="{StaticResource InnerRadius}"
+                                <Border Width="210" Margin="4" Padding="12" CornerRadius="{StaticResource InnerRadius}"
                                         Background="{DynamicResource CardBrush}"
                                         BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1">
                                     <StackPanel>
@@ -94,13 +94,13 @@
                     <TextBlock Text="{Binding SelectedTitle}" Style="{StaticResource SectionTitle}" TextWrapping="Wrap" />
 
                     <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource BoolToVis}}">
-                        <Border Height="150" CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource NeutralSoftBrush}" Margin="0,10,0,0">
+                        <Border Height="150" CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource NeutralSoftBrush}" Margin="0,8,0,0">
                             <TextBlock Text="&#xE7B8;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontDisplay}"
                                        Foreground="{DynamicResource PrimaryBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
 
-                        <Grid Margin="0,10,0,0">
+                        <Grid Margin="0,8,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
@@ -111,20 +111,20 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="المقاس" Style="{StaticResource Caption}" Margin="0,0,10,4" />
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="المقاس" Style="{StaticResource Caption}" Margin="0,0,8,4" />
                             <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SelectedDesign.SizeLabel}" FontWeight="SemiBold" />
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="الألوان" Style="{StaticResource Caption}" Margin="0,0,10,4" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="الألوان" Style="{StaticResource Caption}" Margin="0,0,8,4" />
                             <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SelectedDesign.ColorsLabel}" FontWeight="SemiBold" />
-                            <TextBlock Grid.Row="2" Grid.Column="0" Text="مكان السقوط" Style="{StaticResource Caption}" Margin="0,0,10,4" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="مكان السقوط" Style="{StaticResource Caption}" Margin="0,0,8,4" />
                             <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding SelectedDesign.PlacementLabel}" FontWeight="SemiBold" />
-                            <TextBlock Grid.Row="3" Grid.Column="0" Text="النسخة" Style="{StaticResource Caption}" Margin="0,0,10,4" />
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="النسخة" Style="{StaticResource Caption}" Margin="0,0,8,4" />
                             <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SelectedDesign.VersionLabel}" FontWeight="SemiBold" />
                         </Grid>
 
                         <TextBlock Text="{Binding SelectedDesign.ApprovalLabel}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         <TextBlock Text="{Binding SelectedDesign.FileName}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
 
-                        <TextBlock Text="استُخدمت في" Style="{StaticResource SectionTitle}" FontSize="{StaticResource FontNavItem}" Margin="0,14,0,4" />
+                        <TextBlock Text="استُخدمت في" Style="{StaticResource SectionTitle}" FontSize="{StaticResource FontNavItem}" Margin="0,12,0,4" />
                         <ItemsControl ItemsSource="{Binding Usages}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
