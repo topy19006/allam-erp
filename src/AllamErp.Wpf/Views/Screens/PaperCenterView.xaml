@@ -66,10 +66,19 @@
                                             <Grid Background="Transparent">
                                                 <Border x:Name="Fill" CornerRadius="{StaticResource ControlRadius}"
                                                         Background="Transparent" />
-                                                <Border x:Name="Bar" Width="{StaticResource NavRailWidth}" Height="{StaticResource NavRailHeight}" CornerRadius="{StaticResource PillRadius}"
-                                                        HorizontalAlignment="Right" Margin="0,0,8,0"
-                                                        Background="Transparent" />
-                                                <ContentPresenter Margin="12,8,20,8" VerticalAlignment="Center" />
+                                                <!-- الشريط في العمود الأول: في RTL العمود ٠ هو الحرف اليمين،
+                                                     فالشريط بيلتصق بالحرف زي السايدبار بدل ما يتقلب على الشمال. -->
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border x:Name="Bar" Grid.Column="0"
+                                                            Width="{StaticResource NavRailWidth}" Height="{StaticResource NavRailHeight}"
+                                                            CornerRadius="{StaticResource PillRadius}" VerticalAlignment="Center"
+                                                            Margin="8,0,8,0" Background="Transparent" />
+                                                    <ContentPresenter Grid.Column="1" Margin="0,8,12,8" VerticalAlignment="Center" />
+                                                </Grid>
                                             </Grid>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
