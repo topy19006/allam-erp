@@ -117,10 +117,13 @@
         </Style>
     </UserControl.Resources>
 
+    <!-- سكرول على مستوى الشاشة: حاوية المحتوى في الشل بتادي ارتفاع غير محدود، فأي شاشة
+         أطول من الشباك لازم تسكرول نفسها وإلا شريط النتيجة بيتزق تحت الحافة ومش بيتشاف. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
@@ -145,7 +148,7 @@
         </Grid>
 
         <!-- ٢) المدخلات وتفصيل التكلفة — كل واحد بسكرول بتاعه -->
-        <Grid Grid.Row="1" MinHeight="420">
+        <Grid Grid.Row="1" Height="420">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="372" />
                 <ColumnDefinition Width="*" />
@@ -390,4 +393,5 @@
             </Grid>
         </Border>
     </Grid>
+    </ScrollViewer>
 </UserControl>
