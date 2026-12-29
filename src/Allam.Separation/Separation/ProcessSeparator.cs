@@ -186,6 +186,13 @@ public static class ProcessSeparator
             var autoUnderbase = UnderbaseBuilder.Build(image, options, kept, out var underbaseReport);
             LastUnderbase = underbaseReport;
             var autoDpi = image.Dpi > 0 ? image.Dpi : 300;
+            if (autoUnderbase is not null && autoUnderbase.CountAtOrAbove(1) == 0)
+            {
+                // الشوك شال السيلويت كله (خطوط أرفع من ٢ مم): فيلم أرضية فاضي مش مخرج.
+                log.Add("أرضية بيضا: الشوك شال السيلويت كله (خطوط أرفع من الشوك) — مفيش فيلم أرضية.");
+                autoUnderbase = null;
+            }
+
             if (autoUnderbase is not null)
             {
                 kept.Insert(0, new SeparationChannel
@@ -226,7 +233,12 @@ public static class ProcessSeparator
             var dpi = image.Dpi > 0 ? image.Dpi : 300;
             var chokePx = Math.Max(1, (int)Math.Round(options.Underbase.ChokeMm / 25.4 * dpi));
             var choked = Erode(union, chokePx);
-
+            if (choked.CountAtOrAbove(1) == 0)
+            {
+                log.Add($"أرضية سادة: الشوك {options.Underbase.ChokeMm:0.00} مم شال السيلويت كله — مفيش فيلم أرضية.");
+            }
+            else
+            {
             kept.Add(new SeparationChannel
             {
                 Name = "أرضية سادة",
@@ -238,6 +250,30 @@ public static class ProcessSeparator
                 IsFlat = true,
             });
             log.Add($"أرضية سادة: {Share(choked):0.00}٪ بعد شوك {options.Underbase.ChokeMm:0.00} مم ({chokePx} بكسل على {dpi:0} DPI).");
+            }
+        }
+
+        // فيلم بقناع فاضي مش مخرج: بيتشال وبيتكتب في اللوج، مش بيتبعت للريك صفحة بيضا.
+        var emptied = kept.Where(c => c.InkedPixels == 0).ToList();
+        foreach (var channel in emptied)
+            log.Add($"{channel.Name}: القناع فاضي — مفيش فيلم.");
+        if (emptied.Count > 0) kept = kept.Except(emptied).ToList();
+
+        // ترتيب الطباعة: الأرضية الأول، بعدها الألوان من الأفتح للأغمق، والأسود آخر حبر.
+        // طبقات PSD: المصمم سمّى الأحبار ورتّبها بنفسه — مفيش إعادة ترتيب.
+        if (options.Process is SeparationProcess.SpotColor or SeparationProcess.VectorFlatArt
+            && kept.Count > 1 && options.Layers is not { Count: > 0 })
+        {
+            var underbases = kept.Where(c => c.Kind == ChannelKind.Underbase).ToList();
+            var inks = kept.Where(c => c.Kind != ChannelKind.Underbase)
+                .OrderByDescending(c => c.InkColor.Luminance)
+                .ThenBy(c => c.Name, StringComparer.Ordinal)
+                .ToList();
+            var blacks = inks.Where(c => c.InkColor.Luminance < 0.12).ToList();
+            inks = inks.Where(c => c.InkColor.Luminance >= 0.12).Concat(blacks).ToList();
+            kept = underbases.Concat(inks).ToList();
+            for (var i = 0; i < kept.Count; i++) kept[i].PressOrder = i;
+            log.Add("ترتيب الطباعة: " + string.Join(" ← ", kept.Select(c => $"{c.PressOrder + 1}. {c.Name}")));
         }
 
         log.Add($"الأفلام النهائية: {kept.Count} من {result.Count}.");
@@ -337,37 +373,52 @@ public static class ProcessSeparator
     private static bool IsGarment(Rgb c, SeparationOptions options)
         => options.GarmentKnown && Rgb.Distance(c, options.GarmentColor) <= GarmentDistance;
 
-    /// <summary>تقليص القناع للداخل بعدد بكسلات (الشوك) — مرتين: أفقي ورأسي.</summary>
+    /// <summary>
+    /// تقليص القناع للداخل بمقدار نصف قطر بالمليمتر (الشوك) — بعنصر بنية دايرة، مش مربع.
+    /// المربع كان بياكل الركن ١٫٤١ ضعف الحافة، فالركن بيتشوك أكتر من اللازم والخطوط
+    /// المايلة بتختفي. المسافة هنا إقليدية (chamfer ١ و١٫٤١٤): خطوتين على المصفوفة، O(n).
+    /// </summary>
     internal static Mask Erode(Mask source, int radius)
     {
+        if (radius <= 0) return source;
         var width = source.Width;
         var height = source.Height;
-        var horizontal = new Mask(width, height);
+        var n = width * height;
+        const double Far = 1e9;
+        const double Diagonal = 1.4142135623730951;
+        var distance = new double[n];
+        for (var i = 0; i < n; i++) distance[i] = source.Data[i] == 0 ? 0 : Far;
+
+        // تمريرة أمامية: فوق وشمال (والقطرين)
         for (var y = 0; y < height; y++)
-            for (var x = 0; x < width; x++)
-            {
-                var keep = true;
-                for (var d = -radius; d <= radius && keep; d++)
-                {
-                    var xx = x + d;
-                    if (xx < 0 || xx >= width || source[xx, y] == 0) keep = false;
-                }
-                horizontal[x, y] = keep ? (byte)255 : (byte)0;
-            }
+        for (var x = 0; x < width; x++)
+        {
+            var i = y * width + x;
+            if (distance[i] == 0) continue;
+            var best = distance[i];
+            if (x > 0) best = Math.Min(best, distance[i - 1] + 1);
+            if (y > 0) best = Math.Min(best, distance[i - width] + 1);
+            if (x > 0 && y > 0) best = Math.Min(best, distance[i - width - 1] + Diagonal);
+            if (x < width - 1 && y > 0) best = Math.Min(best, distance[i - width + 1] + Diagonal);
+            distance[i] = best;
+        }
+
+        // تمريرة خلفية: تحت ويمين — بتكمّل المسافة من أقرب بكسل بره القناع
+        for (var y = height - 1; y >= 0; y--)
+        for (var x = width - 1; x >= 0; x--)
+        {
+            var i = y * width + x;
+            if (distance[i] == 0) continue;
+            var best = distance[i];
+            if (x < width - 1) best = Math.Min(best, distance[i + 1] + 1);
+            if (y < height - 1) best = Math.Min(best, distance[i + width] + 1);
+            if (x < width - 1 && y < height - 1) best = Math.Min(best, distance[i + width + 1] + Diagonal);
+            if (x > 0 && y < height - 1) best = Math.Min(best, distance[i + width - 1] + Diagonal);
+            distance[i] = best;
+        }
 
         var result = new Mask(width, height);
-        for (var y = 0; y < height; y++)
-            for (var x = 0; x < width; x++)
-            {
-                var keep = true;
-                for (var d = -radius; d <= radius && keep; d++)
-                {
-                    var yy = y + d;
-                    if (yy < 0 || yy >= height || horizontal[x, yy] == 0) keep = false;
-                }
-                result[x, y] = keep ? (byte)255 : (byte)0;
-            }
-
+        for (var i = 0; i < n; i++) result.Data[i] = distance[i] >= radius ? (byte)255 : (byte)0;
         return result;
     }
 

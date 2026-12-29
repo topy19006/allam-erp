@@ -39,7 +39,8 @@ public sealed record FilmLayout(
 
     public static FilmLayout Compute(SeparationOptions options, int plateWidthPx, int plateHeightPx)
     {
-        var dpi = options.Dpi <= 0 ? 600 : options.Dpi;
+        // نفس احتياطي Mask.PrintPixels بالظبط — دقة غير صالحة = ٣٠٠، وإلا الأبعاد تختلف بين الاتنين.
+        var dpi = options.Dpi > 0 ? options.Dpi : 300;
         var marginMm = Math.Max(0, options.Film.MarginMm);
         var plateWmm = plateWidthPx / dpi * 25.4;
         var plateHmm = plateHeightPx / dpi * 25.4;
