@@ -1,6 +1,5 @@
 using System.Windows;
 using AllamErp.Wpf.ViewModels;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace AllamErp.Wpf.Views;
 
@@ -30,10 +29,13 @@ public partial class StageEditorWindow : Window
         Close();
     }
 
-    public static bool? ShowEditor(Window? owner, int? stageId)
+    /// <summary>
+    /// الـViewModel بييجي من بره (نطاق خاص بالمحرر — <see cref="AllamErp.Wpf.Services.IStageEditorDialog"/>)،
+    /// فالمحرر مابيعتمدش على App.Services اللي مش موجود في أي مضيف غير التطبيق نفسه.
+    /// </summary>
+    public static bool? ShowEditor(StageEditorViewModel viewModel, int? stageId)
     {
-        var viewModel = App.Services.GetRequiredService<StageEditorViewModel>();
-        var window = new StageEditorWindow(viewModel) { Owner = owner };
+        var window = new StageEditorWindow(viewModel) { Owner = System.Windows.Application.Current?.MainWindow };
         AllamErp.Wpf.Services.UiTask.Run(async () => await viewModel.LoadAsync(stageId), nameof(StageEditorWindow));
         return window.ShowDialog();
     }

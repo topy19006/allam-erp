@@ -68,11 +68,13 @@ public sealed partial class PieceRatesViewModel : ObservableObject
 {
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
+    private readonly AllamErp.Wpf.Services.IStageEditorDialog _stageEditor;
 
-    public PieceRatesViewModel(IAppDbContext db, IClock clock)
+    public PieceRatesViewModel(IAppDbContext db, IClock clock, AllamErp.Wpf.Services.IStageEditorDialog stageEditor)
     {
         _db = db;
         _clock = clock;
+        _stageEditor = stageEditor;
     }
 
     public ObservableCollection<RateEmployeeOption> Employees { get; } = new();
@@ -112,8 +114,7 @@ public sealed partial class PieceRatesViewModel : ObservableObject
     [RelayCommand]
     private async Task NewStageAsync()
     {
-        var saved = AllamErp.Wpf.Views.StageEditorWindow.ShowEditor(
-            System.Windows.Application.Current?.MainWindow, null);
+        var saved = _stageEditor.Show(null);
         if (saved == true) await LoadAsync();
     }
 
@@ -122,8 +123,7 @@ public sealed partial class PieceRatesViewModel : ObservableObject
     private async Task EditStageAsync()
     {
         if (SelectedStage is null) return;
-        var saved = AllamErp.Wpf.Views.StageEditorWindow.ShowEditor(
-            System.Windows.Application.Current?.MainWindow, SelectedStage.Id);
+        var saved = _stageEditor.Show(SelectedStage.Id);
         if (saved == true) await LoadAsync();
     }
 
