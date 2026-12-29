@@ -71,7 +71,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="110" />
                         <ColumnDefinition Width="160" />
-                        <ColumnDefinition Width="140" />
+                        <ColumnDefinition Width="180" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
