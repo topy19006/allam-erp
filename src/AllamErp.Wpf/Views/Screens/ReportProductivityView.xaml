@@ -2,6 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <Grid controls:ScrollKeeper.Track="True">
@@ -66,13 +67,13 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="قطعة في اليوم لكل مرحلة" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="قطعة في اليوم لكل مرحلة" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="مقارنة بالفترة السابقة على نفس عدد الأيام"
                                            Style="{StaticResource Caption}" Margin="0,3,0,0" />
                             </StackPanel>
@@ -83,7 +84,7 @@
                                            Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                             </Border>
                         </Grid>
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding Stages}" Margin="8,0,8,0" MaxHeight="360"
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding Stages}" Margin="{StaticResource CardBodyMargin}" MaxHeight="360"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول إنتاجية المراحل">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
@@ -110,6 +111,10 @@
                                 </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
+                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
+                                       Title="مفيش إنتاج مسجّل على المراحل"
+                                       Hint="سجّل الإنتاج اليومي أو من أمر التشغيل — إنتاجية كل مرحلة هتظهر هنا."
+                                       Visibility="{Binding Stages.Count, Converter={StaticResource EmptyCollection}}" />
                         <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
                                 BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                             <StackPanel Orientation="Horizontal">
@@ -132,13 +137,13 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="قطعة في اليوم لكل عامل" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="قطعة في اليوم لكل عامل" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="النسبة = نصيب العامل من إنتاج الفترة"
                                            Style="{StaticResource Caption}" Margin="0,3,0,0" />
                             </StackPanel>
@@ -149,7 +154,7 @@
                                            Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                             </Border>
                         </Grid>
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding Workers}" Margin="8,0,8,0" MaxHeight="360"
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding Workers}" Margin="{StaticResource CardBodyMargin}" MaxHeight="360"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول إنتاجية العمال">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="العامل" Binding="{Binding Worker}" Width="1.6*" MinWidth="110" />
@@ -181,6 +186,10 @@
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
                         </DataGrid>
+                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
+                                       Title="مفيش عمال بإنتاج في الفترة"
+                                       Hint="لما يتسجل إنتاج باسم عامل، نصيبه من الشغل هيظهر هنا."
+                                       Visibility="{Binding Workers.Count, Converter={StaticResource EmptyCollection}}" />
                         <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
                                 BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                             <StackPanel Orientation="Horizontal">

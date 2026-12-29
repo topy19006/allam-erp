@@ -67,13 +67,13 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="التكرار لكل عميل" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="التكرار لكل عميل" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="المعدل = المرتجع ÷ المفوتر — العميل اللي بيكرر المشكلة بيبان من أول سطر"
                                        Style="{StaticResource Caption}" Margin="0,3,0,0" />
                         </StackPanel>
@@ -84,7 +84,7 @@
                                        Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                         </Border>
                     </Grid>
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Customers}" Margin="8,0,8,8" MaxHeight="200"
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Customers}" Margin="{StaticResource CardBodyMargin}" MaxHeight="200"
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول تكرار المشاكل لكل عميل">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.8*" MinWidth="130" />
@@ -108,7 +108,7 @@
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
                     </DataGrid>
-                              <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="14,0,14,10"
+                              <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
                                              Title="مفيش مشاكل جودة في الفترة دي"
                                              Hint="أي مشكلة أو مرتجع بيتسجل هنا — وسّع الفترة أو غيّر العميل لو متوقع أرقام."
                                              Visibility="{Binding Customers.Count, Converter={StaticResource EmptyCollection}}" />
@@ -123,13 +123,13 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="كل مشكلة ومرتجع" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="كل مشكلة ومرتجع" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="من أمر التشغيل لحد العميل — السبب مكتوب على السطر"
                                        Style="{StaticResource Caption}" Margin="0,3,0,0" />
                         </StackPanel>
@@ -140,7 +140,7 @@
                                        Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                         </Border>
                     </Grid>
-                    <DataGrid Grid.Row="1" ItemsSource="{Binding Issues}" Margin="8,0,8,0" MaxHeight="360"
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Issues}" Margin="{StaticResource CardBodyMargin}" MaxHeight="360"
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول المشاكل والمرتجعات">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1*" />
@@ -156,7 +156,7 @@
                             <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="2*" MinWidth="140" />
                         </DataGrid.Columns>
                     </DataGrid>
-                              <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="14,0,14,10"
+                              <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
                                              Title="مفيش مشاكل أو مرتجعات مسجّلة"
                                              Hint="لما تتسجل مشكلة على أمر شغل، هتلاقيها هنا بالسبب والتكلفة."
                                              Visibility="{Binding Issues.Count, Converter={StaticResource EmptyCollection}}" />

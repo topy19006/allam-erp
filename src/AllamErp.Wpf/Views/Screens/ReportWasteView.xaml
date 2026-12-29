@@ -61,7 +61,7 @@
 
                 <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
                     <StackPanel>
-                        <TextBlock Text="الهالك حسب السبب" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="الهالك حسب السبب" Style="{StaticResource CardTitle}" />
                         <Grid Margin="0,10,0,0" Height="200">
                             <controls:DonutChart ItemsSource="{Binding ReasonSlices}"
                                                  BaseBrush="{DynamicResource Surface2Brush}"
@@ -105,7 +105,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="اتجاه الهالك شهريًا" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Grid.Column="0" Text="اتجاه الهالك شهريًا" Style="{StaticResource CardTitle}" />
                             <TextBlock Grid.Column="1" Text="{Binding TrendNote}" Style="{StaticResource Caption}"
                                        VerticalAlignment="Center" />
                         </Grid>
@@ -144,9 +144,9 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <TextBlock Grid.Row="0" Text="الهالك لكل مرحلة" Style="{StaticResource SectionTitle}"
-                                   Margin="18,14,18,10" />
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding Stages}" Margin="8,0,8,8" MaxHeight="360"
+                        <TextBlock Grid.Row="0" Text="الهالك لكل مرحلة" Style="{StaticResource CardTitle}"
+                                   Margin="{StaticResource CardHeaderMargin}" />
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding Stages}" Margin="{StaticResource CardBodyMargin}" MaxHeight="360"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول الهالك لكل مرحلة">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
@@ -158,7 +158,7 @@
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                                  <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="14,0,14,10"
+                                  <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
                                                  Title="مفيش هالك مسجّل في الفترة دي"
                                                  Hint="سجّل الهالك من شاشة الإنتاج وهو هيظهر هنا بمرحلته وقيمته."
                                                  Visibility="{Binding Stages.Count, Converter={StaticResource EmptyCollection}}" />
@@ -173,12 +173,12 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="18,14,18,10">
+                        <Grid Grid.Row="0" Margin="{StaticResource CardHeaderMargin}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="أسباب الخسارة مرتبة" Style="{StaticResource SectionTitle}"
+                            <TextBlock Grid.Column="0" Text="أسباب الخسارة مرتبة" Style="{StaticResource CardTitle}"
                                        VerticalAlignment="Center" />
                             <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
                                     Background="{DynamicResource PrimarySoftBrush}">
@@ -187,7 +187,7 @@
                                            Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                             </Border>
                         </Grid>
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding Reasons}" Margin="8,0,8,0" MaxHeight="360"
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding Reasons}" Margin="{StaticResource CardBodyMargin}" MaxHeight="360"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول أسباب الهالك">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" />
@@ -203,7 +203,7 @@
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                                  <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="14,0,14,10"
+                                  <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
                                                  Title="مفيش أسباب هالك مسجّلة"
                                                  Hint="لما يبقى فيه هالك، الأسباب ونسبها هتظهر هنا."
                                                  Visibility="{Binding Reasons.Count, Converter={StaticResource EmptyCollection}}" />
