@@ -129,7 +129,7 @@
                                                             </Style>
                                                         </TextBlock.Style>
                                                     </TextBlock>
-                                                    <Border Style="{StaticResource PillNeutral}" Margin="8,0,0,0" Padding="8,2">
+                                                    <Border Style="{StaticResource PillNeutral}" Margin="8,0,0,0" Padding="8,4">
                                                         <TextBlock Text="{Binding KindLabel}" Style="{StaticResource ChipText}"
                                                                    Foreground="{DynamicResource SecondaryInkBrush}" />
                                                     </Border>
@@ -223,7 +223,7 @@
                         </Border>
                     </Grid>
                     <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
-                        <DataGrid ItemsSource="{Binding Rows}" MaxHeight="430" VerticalScrollBarVisibility="Auto"
+                        <DataGrid ItemsSource="{Binding Rows}" MaxHeight="{StaticResource TableMaxLg}" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="مخازن القسم">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="1*"
@@ -334,7 +334,7 @@
                     </Grid>
                     <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                         <DataGrid ItemsSource="{Binding CustodyRows}" SelectedItem="{Binding SelectedCustody}"
-                                  MaxHeight="360" VerticalScrollBarVisibility="Auto"
+                                  MaxHeight="{StaticResource TableMaxMd}" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="جدول أمانة العملاء">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.8*"
@@ -596,7 +596,7 @@
                         </Border>
                     </Grid>
                     <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
-                        <DataGrid ItemsSource="{Binding RecentTransfers}" MaxHeight="280" VerticalScrollBarVisibility="Auto"
+                        <DataGrid ItemsSource="{Binding RecentTransfers}" MaxHeight="{StaticResource TableMaxSm}" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="التحويلات الداخلية">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="السند" Binding="{Binding Number}" Width="1.4*"

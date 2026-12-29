@@ -96,7 +96,7 @@
                     Margin="{StaticResource CardGap}" Width="220">
                 <StackPanel>
                     <TextBlock Text="صورة الصنف" Style="{StaticResource CardTitle}" />
-                    <Border x:Name="ImageDropZone" Width="96" Height="96" Margin="0,12,0,0"
+                    <Border x:Name="ImageDropZone" Width="{StaticResource ThumbMd}" Height="{StaticResource ThumbMd}" Margin="0,12,0,0"
                             CornerRadius="{StaticResource SmallRadius}"
                             Background="{DynamicResource Surface2Brush}"
                             BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1"
@@ -195,7 +195,7 @@
                 </Grid>
 
                 <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
-                    <ScrollViewer MaxHeight="440" VerticalScrollBarVisibility="Auto"
+                    <ScrollViewer MaxHeight="{StaticResource TableMaxLg}" VerticalScrollBarVisibility="Auto"
                                   HorizontalScrollBarVisibility="Disabled">
                         <ItemsControl ItemsSource="{Binding Movements}"
                                       AutomationProperties.Name="تايم لاين حركة الصنف">
@@ -203,7 +203,7 @@
                                 <DataTemplate>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="26" />
+                                            <ColumnDefinition Width="28" />
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
@@ -211,7 +211,7 @@
                                         <Grid Grid.Column="0">
                                             <Rectangle Width="2" Fill="{DynamicResource BorderBrushSoft}"
                                                        HorizontalAlignment="Center" VerticalAlignment="Stretch" />
-                                            <Ellipse Width="10" Height="10" VerticalAlignment="Top" Margin="0,16,0,0">
+                                            <Ellipse Width="12" Height="12" VerticalAlignment="Top" Margin="0,16,0,0">
                                                 <Ellipse.Style>
                                                     <Style TargetType="Ellipse">
                                                         <Setter Property="Fill" Value="{DynamicResource Ink4Brush}" />
@@ -228,7 +228,7 @@
                                             </Ellipse>
                                         </Grid>
 
-                                        <StackPanel Grid.Column="1" Width="150" Margin="8,12,12,12"
+                                        <StackPanel Grid.Column="1" Width="152" Margin="8,12,12,12"
                                                     AutomationProperties.Name="{Binding AutomationName}">
                                             <TextBlock Text="{Binding DeltaLabel}">
                                                 <TextBlock.Style>

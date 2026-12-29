@@ -71,7 +71,7 @@
                                        VerticalAlignment="Center" IsHitTestVisible="False"
                                        Visibility="{Binding Search, Converter={StaticResource Placeholder}}" />
                         </Grid>
-                        <Button Grid.Column="2" Content="&#xE711;" Width="24" Height="24" Margin="4,0,4,0"
+                        <Button Grid.Column="2" Content="&#xE711;" Width="{StaticResource IconSquareSm}" Height="{StaticResource IconSquareSm}" Margin="4,0,4,0"
                                 Style="{StaticResource IconButton}" Command="{Binding ClearSearchCommand}"
                                 AutomationProperties.Name="مسح البحث"
                                 Visibility="{Binding HasSearch, Converter={StaticResource BoolToVis}}" />
