@@ -39,7 +39,9 @@ jobs:
         shell: pwsh
         run: |
           # سطح المكتب في الـrunner ١٠٢٤×٧٦٨ وبيكبّر النافذة، فبنكبّر الشاشة الأول
-          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop; Write-Host 'display 1920x1080' }
+          # ١٢٠٠ مش ١٠٨٠: النافذة بتحمل شريط عنوان فوق المحتوى، فمحتاجين مساحة زيادة
+          # عشان المحتوى يبقى ١٩٢٠×١٠٨٠ كامل من غير ما ويندوز يقص من تحت.
+          try { Set-DisplayResolution -Width 1920 -Height 1200 -Force -ErrorAction Stop; Write-Host 'display 1920x1200' }
           catch { Write-Host "resolution not changed: $($_.Exception.Message)" }
           New-Item -ItemType Directory -Force -Path app-shots | Out-Null
           $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
@@ -143,7 +145,9 @@ jobs:
             @("Stock",           "app-shots/dark-03-stock.png"),
             @("PaperCenter",     "app-shots/dark-04-print-center.png"),
             @("AdminSettings",   "app-shots/dark-05-settings.png"),
-            @("OwnerDashboard",  "app-shots/dark-06-owner-dashboard.png")
+            @("OwnerDashboard",  "app-shots/dark-06-owner-dashboard.png"),
+            @("SupplierInvoice", "app-shots/dark-07-supplier-invoice.png"),
+            @("PurchaseMatch",   "app-shots/dark-08-purchase-match.png")
           )
           foreach ($d in $dark) {
             & $snap --screen $d[0] --theme dark --width 1920 --height 1080 --out $d[1] --datacontext-check --fail-on-error 2>&1 | Tee-Object -FilePath app-shots/dark-capture.log -Append | Out-Host
