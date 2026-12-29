@@ -32,7 +32,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="130" />
                     <ColumnDefinition Width="120" />
-                    <ColumnDefinition Width="120" />
+                    <ColumnDefinition Width="140" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>

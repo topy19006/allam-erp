@@ -18,7 +18,7 @@
                 <TextBlock Text="تسجيل يدوي ليوم كامل — والتأخير والانصراف المبكر بيتحسبوا من الوردية" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <TextBox Style="{StaticResource AppTextBox}" Width="118" Margin="0,0,8,0"
+                <TextBox Style="{StaticResource AppTextBox}" Width="140" Margin="0,0,8,0"
                          Text="{Binding WorkDateText}" FlowDirection="LeftToRight"
                          ph:GridKeyboard.SelectAllOnFocus="True" AutomationProperties.Name="تاريخ الحضور" />
                 <Button Content="عرض اليوم" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
