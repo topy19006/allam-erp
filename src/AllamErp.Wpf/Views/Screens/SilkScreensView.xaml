@@ -61,43 +61,43 @@
 
                 <WrapPanel Margin="{StaticResource CardBodyPadding}">
                     <StackPanel Margin="0,0,16,12">
-                        <TextBlock Text="رقم الشبلونة" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBlock Text="رقم الشبلونة" Style="{StaticResource Label}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Width="140"
                                  Text="{Binding ScreenNo, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="رقم الشبلونة" />
                     </StackPanel>
                     <StackPanel Margin="0,0,16,12">
-                        <TextBlock Text="المقاس" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBlock Text="المقاس" Style="{StaticResource Label}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Width="120"
                                  Text="{Binding SizeLabel, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="المقاس" />
                     </StackPanel>
                     <StackPanel Margin="0,0,16,12">
-                        <TextBlock Text="عدد الألوان" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBlock Text="عدد الألوان" Style="{StaticResource Label}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Width="90"
                                  Text="{Binding ColorsCount, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="عدد الألوان" ui:Input.NumericOnly="True" />
                     </StackPanel>
                     <StackPanel Margin="0,0,16,12">
-                        <TextBlock Text="عدد الشبكة" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBlock Text="عدد الشبكة" Style="{StaticResource Label}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Width="90"
                                  Text="{Binding MeshCount, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="عدد الشبكة" ui:Input.NumericOnly="True" />
                     </StackPanel>
                     <StackPanel Margin="0,0,16,12">
-                        <TextBlock Text="حد الاستخدام" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBlock Text="حد الاستخدام" Style="{StaticResource Label}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Width="90"
                                  Text="{Binding MaxUses, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="حد الاستخدام" />
                     </StackPanel>
                     <StackPanel Margin="0,0,16,12">
-                        <TextBlock Text="تكلفة الشبلونة" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBlock Text="تكلفة الشبلونة" Style="{StaticResource Label}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Width="100"
                                  Text="{Binding ScreenCost, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="تكلفة الشبلونة" ui:Input.NumericOnly="True" />
                     </StackPanel>
                     <StackPanel Margin="0,0,16,12">
-                        <TextBlock Text="أمر الطباعة" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                        <TextBlock Text="أمر الطباعة" Style="{StaticResource Label}" Margin="0,0,0,4" />
                         <ComboBox Style="{StaticResource AppComboBox}" Width="240"
                                   ItemsSource="{Binding Jobs}" DisplayMemberPath="Label"
                                   SelectedItem="{Binding SelectedJob}" AutomationProperties.Name="أمر الطباعة" />

@@ -65,7 +65,7 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="صرف وإرجاع خامات الطباعة" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="التكلفة الفعلية للأمر" Style="{StaticResource Caption}" Margin="14,0,6,0"
+                <TextBlock Text="التكلفة الفعلية للأمر" Style="{StaticResource Caption}" Margin="14,0,4,0"
                            VerticalAlignment="Center" />
                 <TextBlock Text="{Binding JobCostLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontSection}"
                            VerticalAlignment="Center" Foreground="{DynamicResource PrimaryBrush}" />
@@ -186,7 +186,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Grid.Row="0" Margin="18,14,18,10">
+                <Grid Grid.Row="0" Margin="16,14,16,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -194,9 +194,9 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="سجل الصرف والإرجاع" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="كل سند على أمر الطباعة، بالقيد المحاسبي بتاعه" Style="{StaticResource Caption}"
-                                   Margin="0,3,0,0" />
+                                   Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding FilteredCountLabel}" FontSize="{StaticResource FontXs}"
                                    FontWeight="SemiBold" Foreground="{DynamicResource PrimaryBrush}"
@@ -236,7 +236,7 @@
                                    Visibility="{Binding Rows, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
 
-                <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
+                <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="16,10"
                         BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="عدد السندات" Style="{StaticResource Caption}" VerticalAlignment="Center" />
