@@ -540,6 +540,29 @@ public static class Program
             return 0;
         }
 
+        // صفحة الدخول نافذة مستقلة كمان — بنلقطها عشان مراجعة v6.
+        if (string.Equals(screen, "Login", StringComparison.OrdinalIgnoreCase))
+        {
+            var loginWindow = host.Services.GetRequiredService<LoginWindow>();
+            loginWindow.WindowStartupLocation = WindowStartupLocation.Manual;
+            loginWindow.Left = 0;
+            loginWindow.Top = 0;
+            loginWindow.Show();
+            loginWindow.Activate();
+            Pump(2500);
+            var loginShot = ScreenCapture.Capture(loginWindow, 0, out var loginPercent);
+            if (loginPercent < 5)
+            {
+                throw new InvalidOperationException($"blank login render: {loginPercent}%");
+            }
+
+            ScreenCapture.Save(loginShot, outFile);
+            Log($"rendered Login {loginShot.PixelWidth}x{loginShot.PixelHeight}");
+            loginWindow.Close();
+            app.Shutdown(0);
+            return 0;
+        }
+
         // شاشة التفعيل نافذة مستقلة مش جوه الشل.
         if (string.Equals(screen, "Activation", StringComparison.OrdinalIgnoreCase))
         {

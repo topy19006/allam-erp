@@ -1,0 +1,63 @@
+name: v6-shots
+
+# لقطات مراجعة v6: الشل فاتح وغامق + صفحة الدخول + صفحة التفعيل.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ ui/v6 ]
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish the snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture v6 screens
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path v6-shots | Out-Null
+          New-Item -ItemType File -Force -Path v6-shots/capture.log | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $jobs = @(
+            @("Dashboard",       "v6-shots/v6-dashboard-light.png",      @()),
+            @("Dashboard",       "v6-shots/v6-dashboard-dark.png",       @("--theme","dark")),
+            @("PaperCenter",     "v6-shots/v6-print-center-light.png",   @()),
+            @("PaperCenter",     "v6-shots/v6-print-center-dark.png",    @("--theme","dark")),
+            @("SilkCalculator",  "v6-shots/v6-silk-calculator-light.png",@()),
+            @("SilkCalculator",  "v6-shots/v6-silk-calculator-dark.png", @("--theme","dark")),
+            @("Login",           "v6-shots/v6-login.png",                @()),
+            @("Activation",      "v6-shots/v6-activation.png",           @())
+          )
+          Add-Type -AssemblyName System.Drawing
+          $missing = @()
+          foreach ($j in $jobs) {
+            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1]) + $j[2]
+            if ($j[0] -notin @("Login","Activation")) { $a += "--exact-render" }
+            & $snap @a 2>&1 | Tee-Object -FilePath v6-shots/capture.log -Append | Out-Host
+            if (-not (Test-Path $j[1])) { Write-Host "MISSING $($j[1])"; $missing += $j[1] }
+            else {
+              $img = [System.Drawing.Image]::FromFile((Resolve-Path $j[1]))
+              Write-Host "captured $($j[1]) $($img.Width)x$($img.Height)"
+              $img.Dispose()
+            }
+          }
+          "missing=$($missing.Count) of $($jobs.Count)" | Tee-Object -FilePath v6-shots/summary.txt
+          $missing | ForEach-Object { $_ } | Tee-Object -FilePath v6-shots/summary.txt -Append
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v6-shots
+          path: v6-shots
+          if-no-files-found: error
