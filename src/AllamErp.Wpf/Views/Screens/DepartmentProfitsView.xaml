@@ -105,13 +105,13 @@
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                 <StackPanel Margin="0,0,10,0">
                     <TextBlock Text="من (يوم/شهر/سنة)" Style="{StaticResource CardDescription}" />
-                    <TextBox Width="118" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
+                    <TextBox Width="180" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                              FontFamily="{StaticResource AppFont}" Style="{StaticResource AppTextBox}"
                              Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <StackPanel Margin="0,0,10,0">
                     <TextBlock Text="إلى (يوم/شهر/سنة)" Style="{StaticResource CardDescription}" />
-                    <TextBox Width="118" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
+                    <TextBox Width="180" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                              FontFamily="{StaticResource AppFont}" Style="{StaticResource AppTextBox}"
                              Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>

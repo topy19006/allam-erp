@@ -124,7 +124,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="100" />
                             <DataGridTextColumn Header="الأصل" Binding="{Binding Name}" Width="*" />
-                            <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="110" />
+                            <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="110"  ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
