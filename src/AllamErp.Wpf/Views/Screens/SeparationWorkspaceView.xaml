@@ -533,6 +533,25 @@
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                    Visibility="{Binding HasFragmentSummary, Converter={StaticResource BoolToVis}}" />
 
+                        <CheckBox Content="سد الفتحات الصغيرة" IsChecked="{Binding FillSmallHoles}"
+                                  Margin="0,10,0,0" />
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="أقصى قطر فتحة (مم)" Style="{StaticResource CardDescription}"
+                                       VerticalAlignment="Center" TextWrapping="Wrap" />
+                            <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
+                                     IsEnabled="{Binding FillSmallHoles}"
+                                     Text="{Binding FillSmallHolesMm, UpdateSourceTrigger=PropertyChanged}" />
+                        </Grid>
+                        <TextBlock Text="{Binding HolesSummary}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
+                                   Visibility="{Binding HasHolesSummary, Converter={StaticResource BoolToVis}}" />
+                        <TextBlock Text="{Binding HolesWarning}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
+                                   Visibility="{Binding HasHolesWarning, Converter={StaticResource BoolToVis}}" />
+
                         <TextBlock Text="{Binding MeasureSummary}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}"
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}" Margin="0,6,0,0"
                                    Visibility="{Binding HasMeasureSummary, Converter={StaticResource BoolToVis}}" />
