@@ -157,3 +157,19 @@ License|Activation|شاشة التفعيل
 License|RegistrationMarkers|علامات التسجيل
 Separation|SeparationPreferences|تفضيلات الفصل
 Separation|SeparationRecovery|استرداد بعد قفل
+أساسي|Dashboard|الرئيسية
+أساسي|Sales|الرئيسية — المبيعات
+أساسي|Purchases|الرئيسية — المشتريات
+أساسي|Items|الرئيسية — الأصناف
+أساسي|Parties|الرئيسية — الأطراف
+أساسي|Employees|النظام — الموظفون
+أساسي|Settings|النظام — الإعدادات
+أساسي|Reports|النظام — التقارير
+أساسي|Accounting|النظام — المحاسبة
+أساسي|AccountingHub|مركز المحاسبة
+أساسي|ChartOfAccounts|دليل الحسابات
+أساسي|GeneralLedger|دفتر الأستاذ
+أساسي|DebtAging|أعمار الديون
+أساسي|VatReturn|إقرار الضريبة
+أساسي|Silk|قسم السلك
+أساسي|SilkOrder|أمر سلك
