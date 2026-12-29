@@ -240,7 +240,7 @@ public sealed class AreaChart : FrameworkElement
 
         // مساحة على اليمين لأرقام المحور — قبل كده كانت الأرقام بتترسم فوق آخر نقطة وبتتقص.
         const double padLeft = 12;
-        const double padRight = 42;
+        const double padRight = 56;
         const double padTop = 18;
         const double padBottom = 26;
         var plotWidth = ActualWidth - padLeft - padRight;
