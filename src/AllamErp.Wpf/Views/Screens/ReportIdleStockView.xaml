@@ -68,7 +68,7 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="أصناف مالهاش حركة ٦٠ يوم"
                                            Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
-                                <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                                <Border Grid.Column="1" Style="{StaticResource PillBase}"
                                         VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                                     <TextBlock Text="{Binding Idle60.Count, StringFormat=أصناف: {0}}"
                                                Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
@@ -132,7 +132,7 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="أصناف مالهاش حركة ٩٠ يوم"
                                            Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
-                                <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                                <Border Grid.Column="1" Style="{StaticResource PillBase}"
                                         VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                                     <TextBlock Text="{Binding Idle90.Count, StringFormat=أصناف: {0}}"
                                                Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
@@ -197,7 +197,7 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="أسرع الأصناف حركة (٣٠ يوم)"
                                        Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                            <Border Grid.Column="1" Style="{StaticResource PillBase}"
                                     VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                                 <TextBlock Text="{Binding Fast.Count, StringFormat=أصناف: {0}}"
                                            Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />

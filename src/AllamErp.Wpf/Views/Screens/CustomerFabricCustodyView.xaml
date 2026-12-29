@@ -100,7 +100,7 @@
                             <TextBlock Text="كل حركة أمانة والرصيد بعدها" Style="{StaticResource CardDescription}"
                                        Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                        <Border Grid.Column="1" Style="{StaticResource PillBase}"
                                 VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding Statement.Count, StringFormat=عدد: {0}}"
                                        Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
@@ -159,7 +159,7 @@
                             <TextBlock Text="استلام وصرف وتسليم — كل سند بسطوره" Style="{StaticResource CardDescription}"
                                        Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                        <Border Grid.Column="1" Style="{StaticResource PillBase}"
                                 VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding Vouchers.Count, StringFormat=عدد: {0}}"
                                        Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />

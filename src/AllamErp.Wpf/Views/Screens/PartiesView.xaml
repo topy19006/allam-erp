@@ -208,7 +208,7 @@
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock x:Name="Bal" Text="{Binding Balance}" FontWeight="SemiBold"
-                                                   HorizontalAlignment="Left" />
+ />
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding BalanceSign}" Value="debit">
                                                 <Setter TargetName="Bal" Property="Foreground" Value="{DynamicResource DangerBrush}" />

@@ -58,7 +58,7 @@
                         <TextBlock Text="كل مخزن بدوره وأبوه الحالي — اختار صف عشان تحدد أبوه تحت"
                                    Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                    <Border Grid.Column="1" Style="{StaticResource PillBase}"
                             VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Rows.Count, StringFormat=مخازن: {0}}" Style="{StaticResource ChipText}"
                                    FlowDirection="LeftToRight" />

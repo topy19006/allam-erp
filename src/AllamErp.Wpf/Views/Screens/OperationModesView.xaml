@@ -168,7 +168,7 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="بضاعة العميل" Style="{StaticResource LineLabel}" />
                                     <TextBlock Grid.Column="1" Text="{Binding CustomerGoods}" Style="{StaticResource CardDescription}"
-                                               HorizontalAlignment="Left" />
+ />
                                 </Grid>
                                 <Grid Margin="0,4,0,0">
                                     <Grid.ColumnDefinitions>

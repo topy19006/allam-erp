@@ -171,7 +171,7 @@
                         <TextBlock Text="آخر ٩٠ يوم — مين غيّر وإيه السبب" Style="{StaticResource CardDescription}"
                                    Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                    <Border Grid.Column="1" Style="{StaticResource PillBase}"
                             VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Log.Count, StringFormat=تغييرات: {0}}"
                                    Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />

@@ -297,7 +297,7 @@
                                     <TextBlock Grid.Column="1" Text="{Binding Amount}" Style="{StaticResource Body}"
                                                FlowDirection="LeftToRight" />
                                     <TextBlock Grid.Column="2" Text="{Binding ShareOfPool}" Style="{StaticResource CardDescription}"
-                                               FlowDirection="LeftToRight" HorizontalAlignment="Left" />
+                                               FlowDirection="LeftToRight" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -317,7 +317,7 @@
                                     <TextBlock Grid.Column="1" Text="{Binding Amount}" Style="{StaticResource Body}"
                                                FlowDirection="LeftToRight" />
                                     <TextBlock Grid.Column="2" Text="{Binding SharePct}" Style="{StaticResource CardDescription}"
-                                               FlowDirection="LeftToRight" HorizontalAlignment="Left" />
+                                               FlowDirection="LeftToRight" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -346,7 +346,7 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{Binding Title}" FontWeight="SemiBold" />
                                         <TextBlock Grid.Column="1" Text="{Binding AfterDistribution}"
-                                                   Style="{StaticResource ProfitText}" HorizontalAlignment="Left" />
+                                                   Style="{StaticResource ProfitText}" />
                                     </Grid>
                                     <Border Grid.Row="1" Style="{StaticResource BarFill}" Width="{Binding BarWidth}"
                                             Margin="0,4,0,0" />

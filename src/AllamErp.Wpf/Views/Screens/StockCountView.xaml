@@ -176,7 +176,7 @@
                         <TextBlock Text="رصيد النظام مقابل الكمية المعدودة — الفرق وقيمته بيتحسبوا وأنت بتكتب"
                                    Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                    <Border Grid.Column="1" Style="{StaticResource PillBase}"
                             VerticalAlignment="Center" Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Lines.Count, StringFormat=أصناف: {0}}"
                                    Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />

@@ -75,7 +75,7 @@
                                 <Grid Margin="0,0,0,8">
                                     <TextBlock Text="{Binding Name}" Style="{StaticResource SectionTitle}" />
                                     <TextBlock Text="{Binding CountLabel}" Style="{StaticResource Caption}"
-                                               HorizontalAlignment="Left" VerticalAlignment="Center" />
+ VerticalAlignment="Center" />
                                 </Grid>
                                 <ItemsControl ItemsSource="{Binding Items}">
                                     <ItemsControl.ItemsPanel>

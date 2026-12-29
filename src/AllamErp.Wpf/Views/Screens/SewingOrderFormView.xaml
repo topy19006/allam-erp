@@ -302,13 +302,13 @@
                                                Style="{StaticResource TableCell}" FontSize="{StaticResource FontSmall}" />
                                     <TextBlock Grid.Column="1" Text="{Binding PricePerPiece}"
                                                Style="{StaticResource TableCell}" FontSize="{StaticResource FontSmall}"
-                                               FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                               FlowDirection="LeftToRight" />
                                     <TextBlock Grid.Column="2" Text="{Binding OrderTotal}"
                                                Style="{StaticResource TableCell}" FontSize="{StaticResource FontSmall}"
-                                               FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                               FlowDirection="LeftToRight" />
                                     <TextBlock Grid.Column="3" Text="{Binding OrderProfit}"
                                                Style="{StaticResource TableCell}" FontSize="{StaticResource FontSmall}"
-                                               FlowDirection="LeftToRight" HorizontalAlignment="Right" />
+                                               FlowDirection="LeftToRight" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>

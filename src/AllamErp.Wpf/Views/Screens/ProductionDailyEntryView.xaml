@@ -265,7 +265,7 @@
                                  Foreground="{DynamicResource PrimaryBrush}" />
                         </TextBlock>
                         <TextBlock Grid.Column="3" Text="{Binding Message}" Style="{StaticResource Caption}"
-                                   HorizontalAlignment="Left" Foreground="{DynamicResource PrimaryBrush}"
+ Foreground="{DynamicResource PrimaryBrush}"
                                    TextWrapping="Wrap"
                                    Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" />
                     </Grid>

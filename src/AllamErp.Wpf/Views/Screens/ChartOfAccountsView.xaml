@@ -16,7 +16,7 @@
                     <ColumnDefinition Width="64" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="{Binding Code}" Style="{StaticResource Body}"
-                           FlowDirection="LeftToRight" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                           FlowDirection="LeftToRight" VerticalAlignment="Center" />
                 <TextBlock Grid.Column="1" Text="{Binding Name}" Style="{StaticResource Body}"
                            VerticalAlignment="Center" Margin="8,0,0,0" />
                 <TextBlock Grid.Column="2" Text="{Binding RollupBalance}" Style="{StaticResource NumericCell}"
@@ -78,7 +78,7 @@
                                 <TextBlock Grid.Column="1" Text="اسم الحساب" Style="{StaticResource ColumnHeader}"
                                            Margin="8,0,0,0" />
                                 <TextBlock Grid.Column="2" Text="الرصيد" Style="{StaticResource ColumnHeader}"
-                                           HorizontalAlignment="Right" />
+ />
                                 <TextBlock Grid.Column="3" Text="النوع" Style="{StaticResource ColumnHeader}"
                                            HorizontalAlignment="Center" />
                                 <TextBlock Grid.Column="4" Text="الحالة" Style="{StaticResource ColumnHeader}"
