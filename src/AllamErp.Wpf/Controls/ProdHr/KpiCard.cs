@@ -48,8 +48,10 @@ public sealed class KpiCard : Border
         _tint.Opacity = 0.08;
         _tint.IsHitTestVisible = false;
 
+        // الشريط بيقعد في أول عمود من تخطيط الكارت، فالعمود الأول هو بداية الخلية
+        // في اتجاه الصفحة — يمين في RTL وشمال في LTR — من غير HorizontalAlignment
+        // (Right/Left في WPF بتتقري في اتجاه الأب، فكان بيلزق على الشمال).
         _stripe.Width = 3;
-        _stripe.HorizontalAlignment = HorizontalAlignment.Right;
         _stripe.Margin = new Thickness(0, 10, 0, 10);
         _stripe.CornerRadius = new CornerRadius(2);
 
@@ -85,8 +87,13 @@ public sealed class KpiCard : Border
         text.Children.Add(_hint);
 
         var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumnSpan(_tint, 2);
         grid.Children.Add(_tint);
+        Grid.SetColumn(text, 1);
         grid.Children.Add(text);
+        Grid.SetColumn(_stripe, 0);
         grid.Children.Add(_stripe);
         Child = grid;
 

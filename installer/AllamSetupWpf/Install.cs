@@ -105,7 +105,7 @@ static class Installer
         }
     }
 
-    public static void Run(string target, bool desktop, bool startMenu, bool autoStart, Action<int, string> report)
+    public static void Run(string target, bool desktop, bool startMenu, bool autoStart, Action<int, string> report, string? adminPassword = null)
     {
         report(2, "بيتم إيقاف أي نسخة شغالة من البرنامج");
         foreach (var p in Process.GetProcessesByName("AllamErp"))
@@ -239,6 +239,35 @@ static class Installer
     }
 
     /// <summary>مجلد الديسكتوب الصح: ديسكتوب كل المستخدمين لو المثبّت شغال بصلاحية مدير.</summary>
+    /// <summary>
+    /// ملف أول تشغيل: كلمة سر قاعدة البيانات (المثبّت هو اللي بيولّدها) وكلمة سر المدير
+    /// اللي المستخدم كتبها في الويزارد. البرنامج بيقراه أول تشغيل ويمسحه.
+    /// المثبّت مش بيعمل القاعدة ولا بيفتح مفاتيح التشفير — بيسلّم كلمة السر للبرنامج بس.
+    /// </summary>
+    public static void WriteFirstRunSeed(string target, string? adminPassword)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(adminPassword)) return;
+
+            const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#!";
+            var buffer = new char[20];
+            for (var i = 0; i < buffer.Length; i++)
+                buffer[i] = alphabet[System.Security.Cryptography.RandomNumberGenerator.GetInt32(alphabet.Length)];
+            var databasePassphrase = new string(buffer);
+
+            var json = "{\"DatabasePassphrase\":\"" + databasePassphrase + "\",\"AdminPassword\":\"" +
+                       adminPassword.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"}";
+            System.IO.File.WriteAllText(System.IO.Path.Combine(target, "firstrun.json"), json);
+            LogLine("firstrun seed written");
+        }
+        catch (Exception ex)
+        {
+            LogError("firstrun", ex);
+            Warnings.Add("ملف أول تشغيل ماتكتبش — البرنامج هيسأل عن كلمة سر القاعدة وكلمة سر المدير أول مرة.");
+        }
+    }
+
     public static string DesktopDir
     {
         get

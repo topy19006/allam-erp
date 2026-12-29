@@ -319,6 +319,28 @@ sealed class LocationPage : InstallerPage
 sealed class DatabasePage : InstallerPage
 {
     readonly StackPanel root = new();
+
+    /// <summary>كلمة سر المدير — ظاهرة (مش نجوم) عشان المستخدم يقدر يكتبها في مكان آمن.</summary>
+    public readonly TextBox AdminPassBox = new()
+    {
+        Height = 34,
+        FontSize = 12.5,
+        VerticalContentAlignment = VerticalAlignment.Center,
+        FlowDirection = FlowDirection.LeftToRight,
+        FontFamily = new FontFamily("Consolas")
+    };
+
+    public string AdminPassword => AdminPassBox.Text.Trim();
+
+    public static string DefaultAdminPassword()
+    {
+        // من غير «;» لأنها بتتعارض مع نص اتصال قاعدة البيانات، ومن غير حروف متشابهة.
+        const string alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#!";
+        var buffer = new char[12];
+        for (var i = 0; i < buffer.Length; i++)
+            buffer[i] = alphabet[System.Security.Cryptography.RandomNumberGenerator.GetInt32(alphabet.Length)];
+        return new string(buffer);
+    }
     public DatabasePage()
     {
         Title = "كلمة سر قاعدة البيانات";
@@ -330,6 +352,45 @@ sealed class DatabasePage : InstallerPage
     public override void Enter(MainWindow shell)
     {
         if (root.Children.Count > 0) return;
+
+        // مكان القاعدة: بيتعرض للمعلومة، والبرنامج بيعملها أول تشغيل.
+        var dbPath = System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AllamERP", "allam-erp.db");
+        var pathCard = new StackPanel();
+        pathCard.Children.Add(T("مكان قاعدة البيانات", "H2"));
+        var pathText = T(dbPath, "Body");
+        pathText.FlowDirection = FlowDirection.LeftToRight;
+        pathText.FontFamily = new FontFamily("Consolas");
+        pathCard.Children.Add(pathText);
+        pathCard.Children.Add(T("بيتحدد تلقائي في مجلد بيانات المستخدم — مفيش داعي تغيّره.", "Muted"));
+
+        var passCard = new StackPanel();
+        passCard.Children.Add(T("كلمة سر المدير", "H2"));
+        passCard.Children.Add(T("دي كلمة سر الدخول للبرنامج كمدير. مكتوبة بلون واضح عشان تكتبها في مكان آمن.", "Body"));
+        AdminPassBox.Text = DefaultAdminPassword();
+        AdminPassBox.Margin = new Thickness(0, 8, 0, 8);
+        passCard.Children.Add(AdminPassBox);
+
+        var defaultBtn = new Button
+        {
+            Content = "استخدام الإعداد الافتراضي",
+            Style = (Style)Application.Current.Resources["SecondaryBtn"],
+            Height = 34,
+            Padding = new Thickness(16, 0, 16, 0),
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+        defaultBtn.Click += (_, _) =>
+        {
+            AdminPassBox.Text = DefaultAdminPassword();
+        };
+        passCard.Children.Add(defaultBtn);
+        passCard.Children.Add(T("تقدر تغيّرها وتكتب واحدة من عندك — ٨ حروف على الأقل.", "Muted"));
+
+        root.Children.Add(Card(pathCard, "SoftCard", new Thickness(16, 12, 16, 14)));
+        var passHost = Card(passCard, "Card", new Thickness(16, 12, 16, 14));
+        passHost.Margin = new Thickness(0, 12, 0, 0);
+        root.Children.Add(passHost);
+
         var top = new StackPanel();
         top.Children.Add(T("المثبّت مش بياخد كلمة السر", "H1"));
         top.Children.Add(T("أول ما تفتح البرنامج هتظهرلك شاشة تعمل فيها حاجتين: تحدد كلمة سر قاعدة البيانات، وتاخد كود الاسترجاع.", "Body"));

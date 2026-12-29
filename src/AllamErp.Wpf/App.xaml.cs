@@ -87,7 +87,15 @@ public partial class App : System.Windows.Application
             if (AllamErp.Infrastructure.ServiceCollectionExtensions.IsSqlite(connectionString))
             {
                 var databasePath = SqliteDatabasePath(connectionString);
-                var passwordWindow = new AllamErp.Wpf.Views.DatabasePasswordWindow(databasePath);
+
+                // المثبّت بيكتب firstrun.json فيه كلمة سر القاعدة اللي ولّدها. أول تشغيل على
+                // قاعدة لسه مش موجودة: بنستخدمها ونروح على شاشة كود الاسترجاع بس.
+                var firstRunSeed = AllamErp.Wpf.Services.FirstRunSeed.Load();
+                var seededPassphrase = firstRunSeed is not null && !File.Exists(databasePath)
+                    ? firstRunSeed.DatabasePassphrase
+                    : null;
+
+                var passwordWindow = new AllamErp.Wpf.Views.DatabasePasswordWindow(databasePath, seededPassphrase);
                 if (passwordWindow.ShowDialog() != true)
                 {
                     Shutdown(1);

@@ -14,11 +14,14 @@ public sealed record RulerMark(double X, string Label);
 /// <summary>بلاطة في شريط الأفلام: صورة الفيلم نفسها، ومعاها زر طباعة.</summary>
 public sealed partial class SeparationTile : ObservableObject
 {
-    public SeparationTile(SeparationChannel channel, string filmPath, string? maskPath = null)
+    public SeparationTile(SeparationChannel channel, string filmPath, string? maskPath = null,
+        string? beforePath = null, string? afterPath = null)
     {
         Channel = channel;
         FilmPath = filmPath;
         MaskPath = maskPath;
+        BeforePath = beforePath;
+        AfterPath = afterPath;
     }
 
     public SeparationChannel Channel { get; }
@@ -28,6 +31,30 @@ public sealed partial class SeparationTile : ObservableObject
     public string? MaskPath { get; }
 
     public string Name => Channel.Name;
+
+    /// <summary>معاينة «قبل»: قناع القناة قبل الترابينج والتنضيف وسد الفتحات والتخين.</summary>
+    public string? BeforePath { get; }
+
+    /// <summary>معاينة «بعد»: نفس القناة بعد كل خطوات التنضيف — بنفس مقاس «قبل».</summary>
+    public string? AfterPath { get; }
+
+    /// <summary>فيه اتنين صور يتنقل بينهم؟ (الأرضية بتتولد بعد التنضيف فمالهاش «قبل»).</summary>
+    public bool HasBefore => BeforePath is not null && AfterPath is not null;
+
+    [ObservableProperty]
+    private bool _showingBefore;
+
+    /// <summary>الصورة اللي بتتعرض دلوقتي — نفس البلاطة، مفيش توسيع للشاشة.</summary>
+    public string? PreviewPath => ShowingBefore && BeforePath is not null ? BeforePath : AfterPath ?? FilmPath;
+
+    /// <summary>نص الزرار بيقول إيه اللي هيشوفه لو داس.</summary>
+    public string PreviewToggleLabel => ShowingBefore ? "بعد" : "قبل";
+
+    partial void OnShowingBeforeChanged(bool value)
+    {
+        OnPropertyChanged(nameof(PreviewPath));
+        OnPropertyChanged(nameof(PreviewToggleLabel));
+    }
 
     /// <summary>عدد الدرجات المدموجة في البلاطة (شارة +N زي البرنامج).</summary>
     [ObservableProperty]
@@ -49,6 +76,20 @@ public sealed partial class SeparationTile : ObservableObject
 
     partial void OnMergedCountChanged(int value) => OnPropertyChanged(nameof(MergedBadge));
     public string Coverage => $"{Channel.InkPercent:0.00}٪";
+
+    /// <summary>درجة جودة الشبلونة (٠–١٠٠) من تقييم القناة — فاضية لو التقييم مش محسوب.</summary>
+    [ObservableProperty]
+    private int? _qualityScore;
+
+    public string QualityLabel => QualityScore is { } score ? $"جودة {score}" : string.Empty;
+
+    public bool HasQuality => QualityScore is not null;
+
+    partial void OnQualityScoreChanged(int? value)
+    {
+        OnPropertyChanged(nameof(QualityLabel));
+        OnPropertyChanged(nameof(HasQuality));
+    }
     public string KindLabel => Channel.IsFlat ? "سادة" : "هافتون";
 
     [ObservableProperty]
@@ -734,6 +775,12 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 
     partial void OnTrapEnabledChanged(bool value) => MarkDirty();
 
+    /// <summary>تراب اتجاهي: الأفتح يمتد تحت الأغمق بس — مش الاتنين في بعض.</summary>
+    [ObservableProperty]
+    private bool _trapUnderDark;
+
+    partial void OnTrapUnderDarkChanged(bool value) => MarkDirty();
+
     [ObservableProperty]
     private string _trapSummary = string.Empty;
 
@@ -831,6 +878,59 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     partial void OnFragmentSummaryChanged(string value) => OnPropertyChanged(nameof(HasFragmentSummary));
 
     partial void OnCleanupEnabledChanged(bool value) => MarkDirty();
+
+    // ---- سد الفتحات الصغيرة (مقفول افتراضيًا، والحد ٠٫٢ مم لو اتفتح) ----
+
+    /// <summary>المفتاح: بيسد الفراغات المحبوسة جوه الحبر اللي أصغر من الحد.</summary>
+    [ObservableProperty]
+    private bool _fillSmallHoles;
+
+    /// <summary>أقصى قطر فتحة تتسد بالمليمتر — ٠٫٢ هو الافتراضي المتفق عليه.</summary>
+    [ObservableProperty]
+    private double _fillSmallHolesMm = 0.2;
+
+    [ObservableProperty]
+    private string _holesSummary = string.Empty;
+
+    public bool HasHolesSummary => !string.IsNullOrWhiteSpace(HolesSummary);
+
+    /// <summary>تحذير ظاهر للمستخدم: الحد الكبير ممكن يقفل بطن الحروف.</summary>
+    public string HolesWarning => FillSmallHolesMm > 0.5
+        ? "الحد كبير — ممكن يقفل بطن الحروف زي O و ب. راجع الحروف قبل الطباعة."
+        : string.Empty;
+
+    public bool HasHolesWarning => FillSmallHoles && FillSmallHolesMm > 0.5;
+
+    partial void OnFillSmallHolesChanged(bool value)
+    {
+        OnPropertyChanged(nameof(HasHolesWarning));
+        MarkDirty();
+    }
+
+    partial void OnFillSmallHolesMmChanged(double value)
+    {
+        var clamped = Math.Clamp(value, 0.05, 3);
+        if (Math.Abs(clamped - value) > 0.0001)
+        {
+            FillSmallHolesMm = clamped;
+            return;
+        }
+
+        OnPropertyChanged(nameof(HolesWarning));
+        OnPropertyChanged(nameof(HasHolesWarning));
+        MarkDirty();
+    }
+
+    partial void OnHolesSummaryChanged(string value) => OnPropertyChanged(nameof(HasHolesSummary));
+
+    /// <summary>ملخص تقييم القناة الواحدة — درجة لكل شبلونة وأضعف واحدة.</summary>
+    [ObservableProperty]
+    private string _channelQualitySummary = string.Empty;
+
+    public bool HasChannelQualitySummary => !string.IsNullOrWhiteSpace(ChannelQualitySummary);
+
+    partial void OnChannelQualitySummaryChanged(string value)
+        => OnPropertyChanged(nameof(HasChannelQualitySummary));
 
     partial void OnMinIslandPixelsChanged(int value)
     {
@@ -1237,6 +1337,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         Settings.ApplyTo(_options);
         _options.Trap.Enabled = TrapEnabled;
         _options.Trap.Mm = Math.Clamp(TrapMm, 0.1, 0.5);
+        _options.Trap.UnderDarkOnly = TrapUnderDark;
         _options.Spot.IncludeGray = IncludeGray;
         _options.Spot.BlackLayer = BlackLayer;
         _options.Spot.BlackThreshold = BlackThreshold;
@@ -1247,6 +1348,11 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         _options.GarmentKnown = true;
         _options.Cleanup.Enabled = CleanupEnabled;
         _options.Cleanup.MinIslandPixels = MinIslandPixels;
+        _options.Cleanup.FillSmallHolesMm = FillSmallHoles ? Math.Clamp(FillSmallHolesMm, 0.05, 3) : 0;
+        // معاينة قبل/بعد في البلاطة: نسخة القناع قبل التنضيف (بتتحسب في الشاشة بس).
+        _options.KeepBeforePreview = true;
+        // تقييم القناة الواحدة بعد الفصل (مساحة مقابل التصميم + تشتّت + غبار).
+        _options.ComputeChannelQuality = true;
         _options.Halftone.AnglePreset = AnglePresetLabel.StartsWith("٤٥") ? "pair45" : "pair22";
         _options.Halftone.DotShape = DotShapeLabel == "بيضاوية" ? "oval" : "round";
         _options.Underbase.AutoFromTransparency = AutoUnderbase;
@@ -1272,9 +1378,10 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         IReadOnlyList<SeparationPipeline.FilmFile> files;
         IReadOnlyList<string> notes;
         List<Allam.Separation.Output.FilmLayout> blocked;
+        Dictionary<string, (string? Before, string? After)> previews;
         try
         {
-            (files, notes, blocked) = await Task.Run(() =>
+            (files, notes, blocked, previews) = await Task.Run(() =>
             {
                 token.ThrowIfCancellationRequested();
                 var f = pipeline.RunToFiles(image, _options,
@@ -1282,7 +1389,19 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
                     SeparationPipeline.FilmOutputFormat.Png,
                     ch => Path.Combine(outDir, $"{ch.Name}-حبر.png"));
                 token.ThrowIfCancellationRequested();
-                return (f, n, pipeline.BlockedLayouts.ToList());
+                // معاينة قبل/بعد بنفس المقاس: صورة القناة قبل التنضيف وصورتها بعده.
+                var preview = new Dictionary<string, (string? Before, string? After)>();
+                foreach (var file in f)
+                {
+                    var after = WritePreview(file.Channel.Coverage,
+                        Path.Combine(outDir, $"{file.Channel.Name}-معاينة-بعد.png"));
+                    var before = file.Channel.BeforeCoverage is null
+                        ? null
+                        : WritePreview(file.Channel.BeforeCoverage,
+                            Path.Combine(outDir, $"{file.Channel.Name}-معاينة-قبل.png"));
+                    preview[file.Channel.Name] = (before, after);
+                }
+                return (f, n, pipeline.BlockedLayouts.ToList(), preview);
             }, token);
         }
         catch (OperationCanceledException)
@@ -1297,15 +1416,18 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             return;
         }
 
-        var result = (Files: files, Notes: notes, Blocked: blocked);
+        var result = (Files: files, Notes: notes, Blocked: blocked, Previews: previews);
         OnUi(() => ProgressText = "٣/٣ تجهيز البلاطات واللوحة");
 
         OnUi(() =>
         {
             foreach (var note in result.Notes) Notes.Add(note);
             foreach (var file in result.Files)
+            {
+                result.Previews.TryGetValue(file.Channel.Name, out var preview);
                 Channels.Add(new SeparationTile(file.Channel, file.Path,
-                    Path.Combine(outDir, $"{file.Channel.Name}-حبر.png")));
+                    Path.Combine(outDir, $"{file.Channel.Name}-حبر.png"), preview.Before, preview.After));
+            }
             SelectedTile = Channels.FirstOrDefault();
             // تاب «سبوت» = الألوان المكتشفة في التصميم، وكل واحد معاه تغطيته.
             DetectedSwatches.Clear();
@@ -1323,6 +1445,14 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             OnPropertyChanged(nameof(TileSize));
             TrapSummary = pipeline.Trap?.Summary ?? string.Empty;
             FragmentSummary = pipeline.Fragments?.Summary ?? string.Empty;
+            HolesSummary = pipeline.Holes?.Summary ?? string.Empty;
+            ChannelQualitySummary = pipeline.ChannelQuality?.Summary ?? string.Empty;
+            if (pipeline.ChannelQuality is { } qualityReport)
+                foreach (var tile in Channels)
+                {
+                    var row = qualityReport.Channels.FirstOrDefault(c => c.Name == tile.Name);
+                    tile.QualityScore = row is null ? null : (int)Math.Round(row.Score);
+                }
             MeasureSummary = pipeline.Measure?.Summary ?? string.Empty;
             if (pipeline.Measure is not null && Channels.Count > 0)
             {
@@ -1626,6 +1756,51 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         catch (Exception)
         {
             return null;
+        }
+    }
+
+    /// <summary>
+    /// معاينة صغيرة (عرض ١٢٠ بكسل) لقناع: أبيض = مفيش حبر، أسود = حبر.
+    /// «قبل» و«بعد» بيتكتبوا بنفس المقاس عشان العين تقارن، ومش بيتحجّم معهم الشاشة.
+    /// </summary>
+    private static string? WritePreview(Allam.Separation.Core.Mask mask, string path, int targetWidth = 120)
+    {
+        try
+        {
+            // تصغير بمتوسط التغطية (مش أقرب بكسل): الخط الرفيع والفتحة الصغيرة بيبانوا
+            // كدرجة رمادية بدل ما يختفوا، والمعاينة تفضل بنفس مساحة البلاطة.
+            var scale = Math.Min(1.0, targetWidth / (double)mask.Width);
+            var width = Math.Max(1, (int)Math.Round(mask.Width * scale));
+            var height = Math.Max(1, (int)Math.Round(mask.Height * scale));
+            var rows = new List<byte[]>(height);
+            for (var y = 0; y < height; y++)
+            {
+                var row = new byte[width];
+                var y0 = y * mask.Height / height;
+                var y1 = Math.Max(y0 + 1, (y + 1) * mask.Height / height);
+                for (var x = 0; x < width; x++)
+                {
+                    var x0 = x * mask.Width / width;
+                    var x1 = Math.Max(x0 + 1, (x + 1) * mask.Width / width);
+                    long ink = 0;
+                    long total = 0;
+                    for (var sy = y0; sy < y1; sy++)
+                    for (var sx = x0; sx < x1; sx++)
+                    {
+                        total++;
+                        if (mask[sx, sy] != 0) ink++;
+                    }
+                    row[x] = (byte)Math.Clamp(255 - ink * 255 / Math.Max(1, total), 0, 255);
+                }
+                rows.Add(row);
+            }
+
+            Allam.Separation.Output.PngGrayWriter.Write(path, width, height, 96, rows);
+            return path;
+        }
+        catch
+        {
+            return null;   // المعاينة راحة مش أساس — الفيلم نفسه اتكتب خلاص.
         }
     }
 

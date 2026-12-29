@@ -32,6 +32,11 @@ internal static class Program
             if (only is null or "silenced") Silenced();
             if (only is null or "pairs") Pairs();
             if (only is null or "diagonal") Diagonal();
+            if (only is null or "legacy") Legacy();
+            if (only is null or "holes") Holes();
+            if (only is null or "previews") Previews();
+            if (only is null or "trap") Trap();
+            if (only is null or "quality") Quality();
         }
         catch (Exception ex)
         {
@@ -484,6 +489,287 @@ internal static class Program
             var (_, uMax) = Bounds(ub.Coverage);
             M($"hard.choke025.dpi{(int)dpi}.insetMm", $"{(iMax - uMax) / dpi * 25.4:0.000}");
         }
+    }
+
+    // ================= ١٦) تقييم القناة الواحدة =================
+    private static void Quality()
+    {
+        var cases = new (string Name, Func<PixelBuffer> Build)[]
+        {
+            ("flat3", () => Bands(new[] { "#C8102E", "#0033A0", "#F2C200" })),
+            ("flat6", () => Bands(new[] { "#C8102E", "#0033A0", "#F2C200", "#009639", "#111111", "#8DB9CA" })),
+            ("gradient", () => Gradient()),
+            ("thinlines", () => Lines(800, 400, 2, Rgb.FromHex("#B0202E"))),
+        };
+
+        foreach (var (name, build) in cases)
+        {
+            var o = Opt(8);
+            o.ComputeChannelQuality = true;
+            ProcessSeparator.Separate(build(), o, out _, out _);
+            var report = ProcessSeparator.LastChannelQuality;
+            M($"quality.{name}.overall", report is null ? "none" : $"{report.OverallScore:0.0}");
+            M($"quality.{name}.summary", report?.Summary ?? "none");
+            M($"quality.{name}.findings", report is null ? "none" : string.Join(" | ", report.Findings));
+            if (report is null) continue;
+            foreach (var c in report.Channels)
+                M($"quality.{name}.{c.Name}", $"score={c.Score:0} area={c.AreaPercent:0.0}% ref={c.ReferencePercent:0.0}% "
+                    + $"ratio={c.AreaRatio:0.00} comps={c.ComponentCount} largest={c.LargestComponentShare:0}% "
+                    + $"specks={c.SpeckCount}({c.SpeckSharePercent:0.0}%)");
+        }
+    }
+
+    // ================= ١٥) التراب الاتجاهي =================
+    private static void Trap()
+    {
+        var img = Blank(400, 300, 300);
+        img.Fill(Rgb.White);
+        var light = Rgb.FromHex("#F2C200");
+        var dark = Rgb.FromHex("#111111");
+        for (var y = 40; y < 260; y++)
+        {
+            for (var x = 40; x < 200; x++) img.SetRgb(x, y, light);
+            for (var x = 200; x < 360; x++) img.SetRgb(x, y, dark);
+        }
+
+        foreach (var directional in new[] { false, true })
+        {
+            var o = Opt(4);
+            o.Trap.Enabled = true;
+            o.Trap.Mm = 0.3;
+            o.Trap.UnderDarkOnly = directional;
+            var ch = ProcessSeparator.Separate(img, o, out _, out var quality);
+            var tag = directional ? "directional" : "symmetric";
+            var report = ProcessSeparator.LastTrap;
+            M($"trap.{tag}.channels", string.Join(">", ch.Select(c => $"{c.Name}{c.InkColor.Hex}")));
+            M($"trap.{tag}.report", report?.Summary ?? "none");
+            if (report is null) continue;
+            M($"trap.{tag}.underDarkPixels", report.UnderDarkPixels);
+            M($"trap.{tag}.skippedDirection", report.SkippedDirection);
+            M($"trap.{tag}.haloBefore", report.HaloPixelsBefore);
+            M($"trap.{tag}.haloAfter", report.HaloPixelsAfter);
+            var darkChannel = ch.FirstOrDefault(c => c.InkColor.Luminance < 0.2);
+            var lightChannel = ch.FirstOrDefault(c => c.InkColor.Luminance > 0.2);
+            long darkIntoLight = 0;
+            long lightIntoDark = 0;
+            if (darkChannel is not null && lightChannel is not null)
+            {
+                for (var y = 40; y < 260; y++)
+                for (var x = 40; x < 200; x++)
+                    if (darkChannel.Coverage[x, y] >= 128) darkIntoLight++;
+                for (var y = 40; y < 260; y++)
+                for (var x = 200; x < 360; x++)
+                    if (lightChannel.Coverage[x, y] >= 128) lightIntoDark++;
+            }
+            M($"trap.{tag}.darkIntoLightPx", darkIntoLight);
+            M($"trap.{tag}.lightIntoDarkPx", lightIntoDark);
+        }
+    }
+
+    // ================= ١٤) صور قبل/بعد للمعاينة =================
+    private static void Previews()
+    {
+        var img = Blank(700, 500, 300);
+        img.Fill(Rgb.White);
+        var red = Rgb.FromHex("#B0202E");
+        for (var y = 60; y < 440; y++)
+        for (var x = 40; x < 400; x++)
+            img.SetRgb(x, y, red);
+        for (var i = 0; i < 24; i++) img.SetRgb(80 + i * 12, 200, Rgb.White);
+        for (var i = 0; i < 6; i++)
+        for (var x = 60; x < 380; x++)
+            img.SetRgb(x, 300 + i * 18, red);
+
+        var o = Opt(4);
+        o.KeepBeforePreview = true;
+        o.Cleanup.FillSmallHolesMm = 0.2;
+        var channels = ProcessSeparator.Separate(img, o, out _, out _);
+        foreach (var channel in channels)
+        {
+            var tag = channel.Name;
+            var before = channel.BeforeCoverage;
+            var after = channel.Coverage;
+            M($"previews.{tag}.hasBefore", before is not null ? "yes" : "no");
+            if (before is null) continue;
+            long changed = 0;
+            for (var i = 0; i < after.Data.Length; i++) if (before.Data[i] != after.Data[i]) changed++;
+            M($"previews.{tag}.changedPixels", changed);
+            M($"previews.{tag}.beforePng", WritePreview(before, $"/tmp/prev-{tag}-before.png"));
+            M($"previews.{tag}.afterPng", WritePreview(after, $"/tmp/prev-{tag}-after.png"));
+        }
+    }
+
+    private static string? WritePreview(Mask mask, string path, int targetWidth = 240)
+    {
+        // تصغير بمتوسط التغطية: الخط الرفيع والفتحة الصغيرة بيبانوا كدرجة رمادية.
+        var scale = Math.Min(1.0, targetWidth / (double)mask.Width);
+        var width = Math.Max(1, (int)Math.Round(mask.Width * scale));
+        var height = Math.Max(1, (int)Math.Round(mask.Height * scale));
+        var rows = new List<byte[]>(height);
+        for (var y = 0; y < height; y++)
+        {
+            var row = new byte[width];
+            var y0 = y * mask.Height / height;
+            var y1 = Math.Max(y0 + 1, (y + 1) * mask.Height / height);
+            for (var x = 0; x < width; x++)
+            {
+                var x0 = x * mask.Width / width;
+                var x1 = Math.Max(x0 + 1, (x + 1) * mask.Width / width);
+                long ink = 0;
+                long total = 0;
+                for (var sy = y0; sy < y1; sy++)
+                for (var sx = x0; sx < x1; sx++)
+                {
+                    total++;
+                    if (mask[sx, sy] != 0) ink++;
+                }
+                row[x] = (byte)Math.Clamp(255 - ink * 255 / Math.Max(1, total), 0, 255);
+            }
+            rows.Add(row);
+        }
+        Allam.Separation.Output.PngGrayWriter.Write(path, width, height, 96, rows);
+        return path;
+    }
+
+    // ================= ١٣) سد الفتحات الصغيرة من أول المحرك لآخره =================
+    private static void Holes()
+    {
+        var img = Blank(700, 500, 300);
+        img.Fill(Rgb.White);
+        var red = Rgb.FromHex("#B0202E");
+        for (var y = 60; y < 440; y++)
+        for (var x = 40; x < 400; x++)
+            img.SetRgb(x, y, red);
+        for (var i = 0; i < 20; i++) img.SetRgb(80 + i * 12, 200, Rgb.White);
+        for (var y = 120; y < 340; y++)
+        for (var x = 460; x < 680; x++)
+        {
+            var ring = x < 480 || x >= 660 || y < 140 || y >= 320;
+            if (ring) img.SetRgb(x, y, red);
+        }
+
+        foreach (var threshold in new[] { 0.0, 0.2, 1.0 })
+        {
+            var o = Opt(4);
+            o.Cleanup.FillSmallHolesMm = threshold;
+            var ch = ProcessSeparator.Separate(img, o, out var notes, out _);
+            var ink = ch.FirstOrDefault();
+            var tag = $"mm{threshold:0.0#}";
+            if (ink is null) { M($"holes.{tag}.ink", "none"); continue; }
+            M($"holes.{tag}.enclosedPixels", CountHoles(ink.Coverage));
+            M($"holes.{tag}.letterCounter", ink.Coverage[570, 230] == 0 ? "open" : "filled");
+            M($"holes.{tag}.report", ProcessSeparator.LastHoles?.Summary ?? "none");
+            M($"holes.{tag}.warning", notes.Any(n => n.Contains("بطن الحروف")) ? "yes" : "no");
+        }
+    }
+
+    // ================= ١٢) المنقول من PR #31: إعادة بناء، حد أدنى للخط، بيزيه =================
+    private static void Legacy()
+    {
+        var mask = new Mask(400, 400);
+        for (var y = 0; y < 400; y++)
+        for (var x = 0; x < 400; x++)
+            if ((x - 200) * (x - 200) + (y - 200) * (y - 200) <= 150 * 150) mask[x, y] = 255;
+        var random = new Random(7);
+        for (var i = 0; i < 40; i++)
+        {
+            var hx = 120 + random.Next(160);
+            var hy = 120 + random.Next(160);
+            mask[hx, hy] = 0;
+            if (i % 2 == 0) mask[hx + 1, hy] = 0;
+        }
+        for (var y = 190; y < 200; y++)
+        for (var x = 190; x < 200; x++)
+            mask[x, y] = 0;
+
+        var holesBefore = CountHoles(mask);
+        var filled = Allam.Separation.Masks.Reconstruction.FillHoles(mask);
+        M("legacy.holes.pixelsBefore", holesBefore);
+        M("legacy.holes.pixelsAfter", CountHoles(filled));
+        M("legacy.holes.outsideUnchanged", filled[5, 5] == mask[5, 5] && filled[399, 399] == mask[399, 399] ? "yes" : "no");
+        M("legacy.holes.inkDeltaPct", $"{(filled.CountNonZero() - mask.CountNonZero()) * 100.0 / Math.Max(1, mask.CountNonZero()):0.000}");
+
+        foreach (var minMm in new[] { 0.2, 0.3 })
+        {
+            var line = new Mask(200, 60);
+            for (var x = 20; x < 180; x++) line[x, 30] = 255;
+            var thick = Allam.Separation.Masks.Reconstruction.EnforceMinimumStroke(line, minMm, 300);
+            var width = 0;
+            for (var y = 0; y < 60; y++) if (thick[100, y] != 0) width++;
+            M($"legacy.stroke.min{minMm:0.0}.lineWidthMm", $"{width / 300.0 * 25.4:0.000}");
+
+            var block = new Mask(200, 60);
+            for (var y = 15; y < 45; y++)
+            for (var x = 20; x < 180; x++) block[x, y] = 255;
+            var blockAfter = Allam.Separation.Masks.Reconstruction.EnforceMinimumStroke(block, minMm, 300);
+            M($"legacy.stroke.min{minMm:0.0}.blockDeltaPct",
+                $"{(blockAfter.CountNonZero() - block.CountNonZero()) * 100.0 / block.CountNonZero():0.000}");
+        }
+
+        var points = new List<Allam.Separation.Trace.VectorPoint>();
+        for (var i = 0; i < 72; i++)
+        {
+            var a = i * 2 * Math.PI / 72;
+            points.Add(new Allam.Separation.Trace.VectorPoint(50 + 20 * Math.Cos(a), 50 + 20 * Math.Sin(a)));
+        }
+        var segments = Allam.Separation.Trace.BezierFitter.Fit(points, 0.05);
+        var flattened = Allam.Separation.Trace.BezierFitter.FitToPolyline(points, 0.05, 0.5);
+        var worst = 0.0;
+        foreach (var p in flattened)
+            worst = Math.Max(worst, Math.Abs(Math.Sqrt((p.X - 50) * (p.X - 50) + (p.Y - 50) * (p.Y - 50)) - 20));
+        M("legacy.bezier.inputPoints", points.Count);
+        M("legacy.bezier.segments", segments.Count);
+        M("legacy.bezier.flattenedPoints", flattened.Count);
+        M("legacy.bezier.maxDeviationMm", $"{worst:0.000}");
+
+        // (د) نفس البند من أول المحرك لآخره: خط ١ بكسل في تصميم، بمفتاح حد أدنى للخط
+        var design = Blank(600, 400, 300, 0);
+        for (var i = 0; i < 10; i++)
+        for (var x = 100; x < 500; x++)
+        for (var t = 0; t < 2; t++)
+            design.SetRgb(x, 20 + i * 36 + t, Rgb.FromHex("#B0202E"));
+        foreach (var minStroke in new[] { 0.0, 0.2, 0.3 })
+        {
+            var o = Opt(4);
+            o.Cleanup.MinStrokeMm = minStroke;
+            var ch = ProcessSeparator.Separate(design, o, out _, out _);
+            var ink = ch.FirstOrDefault();
+            if (ink is null) { M($"legacy.pipeline.min{minStroke:0.0}.ink", "none"); continue; }
+            var width = 0;
+            for (var y = 10; y < 32; y++) if (ink.Coverage[300, y] >= 128) width++;
+            M($"legacy.pipeline.min{minStroke:0.0}.lineWidthMm", $"{width / 300.0 * 25.4:0.000}");
+        }
+    }
+
+    /// <summary>عدد بكسلات الفراغ المحبوسة جوه الحبر (الفتحات).</summary>
+    private static long CountHoles(Mask mask)
+    {
+        var w = mask.Width;
+        var h = mask.Height;
+        var reached = new bool[w * h];
+        var stack = new Stack<int>();
+        void Seed(int x, int y)
+        {
+            var i = y * w + x;
+            if (reached[i] || mask.Data[i] != 0) return;
+            reached[i] = true;
+            stack.Push(i);
+        }
+        for (var x = 0; x < w; x++) { Seed(x, 0); Seed(x, h - 1); }
+        for (var y = 0; y < h; y++) { Seed(0, y); Seed(w - 1, y); }
+        while (stack.Count > 0)
+        {
+            var i = stack.Pop();
+            var x = i % w;
+            var y = i / w;
+            if (x > 0) Seed(x - 1, y);
+            if (x < w - 1) Seed(x + 1, y);
+            if (y > 0) Seed(x, y - 1);
+            if (y < h - 1) Seed(x, y + 1);
+        }
+        long holes = 0;
+        for (var i = 0; i < w * h; i++) if (mask.Data[i] == 0 && !reached[i]) holes++;
+        return holes;
     }
 
     // ================= ١١) الشوك على القطر (٤٥°) =================

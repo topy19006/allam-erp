@@ -4,11 +4,13 @@ namespace Allam.Separation.Separation;
 
 /// <summary>نتيجة الترابينج: كام بكسل اتغطى زيادة، وكام حافة مشتركة اتلقّت، وبأي مقاس.</summary>
 public sealed record TrapReport(double Mm, int RadiusPx, long SharedEdgePixels, long TrappedPixels, long HaloPixelsBefore,
-    long HaloPixelsAfter)
+    long HaloPixelsAfter, long UnderDarkPixels = 0, long SkippedDirection = 0)
 {
     public string Summary =>
-        $"ترابينج {Mm:0.0#} مم ({RadiusPx} بكسل): حواف مشتركة {SharedEdgePixels:N0} · بكسل اتغطى {TrappedPixels:N0} · " +
-        $"فجوات قبل {HaloPixelsBefore:N0} ← بعد {HaloPixelsAfter:N0}";
+        $"ترابينج {Mm:0.0#} مم ({RadiusPx} بكسل): حواف مشتركة {SharedEdgePixels:N0} · بكسل اتغطى {TrappedPixels:N0} · "
+        + $"فجوات قبل {HaloPixelsBefore:N0} ← بعد {HaloPixelsAfter:N0}"
+        + (UnderDarkPixels > 0 ? $" · تحت الأغمق {UnderDarkPixels:N0} بكسل" : string.Empty)
+        + (SkippedDirection > 0 ? $" · محاولات اتجاه مرفوضة {SkippedDirection:N0}" : string.Empty);
 }
 
 /// <summary>
@@ -59,6 +61,12 @@ public static class Trapper
 
         long trapped = 0;
         long sharedEdges = 0;
+        long underDark = 0;
+        long skippedDirection = 0;
+        var directional = options.Trap.UnderDarkOnly;
+        var gap = Math.Max(0, options.Trap.UnderDarkLuminanceGap);
+        var luminance = channels.Select(c => c.InkColor.Luminance).ToArray();
+        var isUnderbase = channels.Select(c => c.Kind == ChannelKind.Underbase).ToArray();
         for (var y = 0; y < height; y++)
         for (var x = 0; x < width; x++)
         {
@@ -100,10 +108,23 @@ public static class Trapper
                     var otherOwner = owner[target];
                     if (otherOwner < 0 || otherOwner == mine) continue;
                     if (expanded[mine][nx, ny] > 0) continue;
+                    // تراب اتجاهي: الأفتح بس هو اللي يمتد تحت الأغمق. الأرضية دايمًا تحته.
+                    if (directional && !isUnderbase[mine] && !isUnderbase[otherOwner])
+                    {
+                        var mineL = luminance[mine];
+                        var otherL = luminance[otherOwner];
+                        // الأغمق ما بيمدش تحت الأفتح — الأفتح هو اللي بيروح تحته.
+                        if (Math.Abs(mineL - otherL) >= gap && mineL < otherL)
+                        {
+                            skippedDirection++;
+                            continue;
+                        }
+                    }
                     // التغطية على الحافة الشريكة بتتحط كاملة: التراب بيمنع الفجوة،
                     // والقيمة الكاملة هي اللي بتضمن تراكب فعلي على المكبس.
                     expanded[mine][nx, ny] = 255;
                     trapped++;
+                    if (luminance[mine] > luminance[otherOwner] || isUnderbase[mine]) underDark++;
                 }
             }
         }
@@ -137,7 +158,8 @@ public static class Trapper
         }
 
         var haloAfter = CountHalo(ownerAfter, image, options);
-        return (result, new TrapReport(ClampMm(mm), radius, sharedEdges, trapped, haloBefore, haloAfter));
+        return (result, new TrapReport(ClampMm(mm), radius, sharedEdges, trapped, haloBefore, haloAfter,
+            underDark, skippedDirection));
     }
 
     /// <summary>
