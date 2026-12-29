@@ -238,78 +238,85 @@ public sealed class AreaChart : FrameworkElement
         var values = Points;
         if (values is null || values.Count < 2 || ActualWidth <= 20 || ActualHeight <= 40) return;
 
-        const double padX = 12;
-        const double padTop = 42;
-        const double padBottom = 28;
-        var plotWidth = ActualWidth - padX * 2;
+        // مساحة على اليمين لأرقام المحور — قبل كده كانت الأرقام بتترسم فوق آخر نقطة وبتتقص.
+        const double padLeft = 12;
+        const double padRight = 42;
+        const double padTop = 18;
+        const double padBottom = 26;
+        var plotWidth = ActualWidth - padLeft - padRight;
         var plotHeight = ActualHeight - padTop - padBottom;
-        if (plotHeight <= 0) return;
+        if (plotWidth <= 0 || plotHeight <= 0) return;
 
         var max = values.Max();
         if (max <= 0) max = 1;
-        var peak = values.Max() * 1.18;
+        var peak = max * 1.18;
+        var baseline = padTop + plotHeight;
 
         var pts = new Point[values.Count];
         for (var i = 0; i < values.Count; i++)
         {
-            var x = padX + plotWidth * i / (values.Count - 1);
-            var y = padTop + plotHeight - plotHeight * values[i] / peak;
+            var x = padLeft + plotWidth * i / (values.Count - 1);
+            var y = baseline - plotHeight * values[i] / peak;
             pts[i] = new Point(x, y);
         }
 
         var line = BuildSmooth(pts, false);
-        var area = BuildSmooth(pts, true);
+        var area = BuildSmooth(pts, true, baseline);
+
+        // التدرّج والألوان من الـLineBrush نفسه، مش ألوان مكتوبة بالإيد.
+        var accent = LineBrush is SolidColorBrush sb ? sb.Color : Color.FromRgb(0x0E, 0x6B, 0x4E);
         var fill = new LinearGradientBrush(
-            Color.FromArgb(0x38, 0x14, 0x65, 0x4A),
-            Color.FromArgb(0x00, 0x14, 0x65, 0x4A), 90);
+            Color.FromArgb(0x33, accent.R, accent.G, accent.B),
+            Color.FromArgb(0x00, accent.R, accent.G, accent.B), 90);
         dc.DrawGeometry(fill, null, area);
         dc.DrawGeometry(null, new Pen(LineBrush, 2.2) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, line);
 
-        // Axis labels
+        // أسماء الأيام تحت المحور، وسطّية على كل نقطة
         var labels = Labels;
         if (labels is not null)
         {
             for (var i = 0; i < labels.Count && i < pts.Length; i++)
             {
                 var text = Text(labels[i], 10, MutedBrush, FontWeights.Normal);
-                dc.DrawText(text, new Point(pts[i].X - text.Width / 2, ActualHeight - padBottom + 8));
+                var x = Math.Clamp(pts[i].X - text.Width / 2, 0, Math.Max(0, ActualWidth - text.Width));
+                dc.DrawText(text, new Point(x, ActualHeight - padBottom + 6));
             }
         }
 
-        DrawAxis(dc, values, padTop, plotHeight, padX, plotWidth);
-
+        DrawAxis(dc, values, padTop, plotHeight, padLeft, plotWidth, peak, baseline);
     }
 
-    /// <summary>Right-hand value axis with grid lines, plus a dot on every point.</summary>
+    /// <summary>محور القيم على اليمين + خطوط الشبكة + نقطة على كل قيمة.</summary>
     private void DrawAxis(DrawingContext dc, IReadOnlyList<double> values, double padTop, double plotHeight,
-        double padX, double plotWidth)
+        double padLeft, double plotWidth, double peak, double baseline)
     {
-        var peak = values.Max() * 1.18;
         if (peak <= 0) return;
 
-        const int steps = 4;
-        var pen = new Pen(new SolidColorBrush(Color.FromArgb(0x40, 0x6B, 0x61, 0x54)), 1)
+        var gridColor = MutedBrush is SolidColorBrush mb ? mb.Color : Color.FromRgb(0x7A, 0x72, 0x61);
+        var pen = new Pen(new SolidColorBrush(Color.FromArgb(0x33, gridColor.R, gridColor.G, gridColor.B)), 1)
         {
             DashStyle = new DashStyle(new double[] { 3, 4 }, 0)
         };
 
+        const int steps = 4;
         for (var i = 0; i <= steps; i++)
         {
             var value = peak * i / steps;
-            var y = padTop + plotHeight - plotHeight * i / steps;
-            dc.DrawLine(pen, new Point(padX, y), new Point(padX + plotWidth, y));
+            var y = baseline - plotHeight * i / steps;
+            dc.DrawLine(pen, new Point(padLeft, y), new Point(padLeft + plotWidth, y));
 
             var label = Text(((int)Math.Round(value)).ToString("N0"), 9.5, MutedBrush, FontWeights.Normal);
-            dc.DrawText(label, new Point(ActualWidth - label.Width - 2, y - label.Height - 1));
+            dc.DrawText(label, new Point(padLeft + plotWidth + 6, y - label.Height / 2));
         }
 
-        var dotFill = new SolidColorBrush(Color.FromRgb(0xFF, 0xFC, 0xF6));
+        var dotFill = LineBrush;
         var dotPen = new Pen(LineBrush, 1.6);
         for (var i = 0; i < values.Count; i++)
         {
-            var x = padX + plotWidth * i / Math.Max(1, values.Count - 1);
-            var y = padTop + plotHeight - plotHeight * values[i] / peak;
-            dc.DrawEllipse(dotFill, dotPen, new Point(x, y), 3.4, 3.4);
+            var x = padLeft + plotWidth * i / Math.Max(1, values.Count - 1);
+            var y = baseline - plotHeight * values[i] / peak;
+            dc.DrawEllipse(Brushes.Transparent, dotPen, new Point(x, y), 3.4, 3.4);
+            dc.DrawEllipse(dotFill, null, new Point(x, y), 1.8, 1.8);
         }
     }
 
@@ -317,12 +324,13 @@ public sealed class AreaChart : FrameworkElement
         new(value, CultureInfo.GetCultureInfo("ar-EG"), FlowDirection.RightToLeft,
             new Typeface(ArabicFont, FontStyles.Normal, weight, FontStretches.Normal), size, brush, 1.0);
 
-    private static Geometry BuildSmooth(IReadOnlyList<Point> pts, bool closeToBottom)
+    private static Geometry BuildSmooth(IReadOnlyList<Point> pts, bool closeToBottom, double baseline = 0)
     {
         var figure = new PathFigure { IsClosed = closeToBottom, IsFilled = closeToBottom };
         if (closeToBottom)
         {
-            figure.StartPoint = new Point(pts[0].X, pts[^1].Y + 200);
+            // المساحة بتتقفل على خط الأساس بتاع المحور، مش على ٢٠٠ بكسل تحت آخر نقطة.
+            figure.StartPoint = new Point(pts[0].X, baseline);
             figure.Segments.Add(new LineSegment(pts[0], true));
         }
         else
@@ -344,7 +352,7 @@ public sealed class AreaChart : FrameworkElement
 
         if (closeToBottom)
         {
-            figure.Segments.Add(new LineSegment(new Point(pts[^1].X, pts[^1].Y + 200), true));
+            figure.Segments.Add(new LineSegment(new Point(pts[^1].X, baseline), true));
         }
 
         return new PathGeometry(new[] { figure });
