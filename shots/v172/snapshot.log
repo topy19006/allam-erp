@@ -1,0 +1,97 @@
+08:05:17.600 start
+08:05:47.082 demo seed skipped: مدخلات ناقصة في حاسبة السلك سكرين: سعر كيلو الحبر · جرامات الحبر للقطعة · سعر الفيلم للون · سعر الإيمولشن للشبلونة · أجر الطباعة للقطعة · كهرباء وفرن للقطعة · تكلفة التنظيف والسولفت
+08:05:47.741 resolving shell window
+08:05:48.964 shell resolved
+08:05:50.657 window forced to 1920x1111 (client 1920x1080), actual 1044x788
+08:05:50.657 rendering the shell offscreen at the exact requested size 1920x1080
+08:05:50.658 shell initialized after 0 ms (completed=True)
+08:05:54.147 window 1044x788 view DashboardView
+08:05:55.543 captured 3840x2160 content 100%
+08:05:55.544 WARNING capture is 3840x2160, requested 1920x1080
+08:05:55.763 rendered Dashboard
+08:05:55.807 done 0
+08:05:55.811 process exit
+08:05:56.724 start
+08:06:00.900 resolving shell window
+08:06:01.444 shell resolved
+08:06:02.848 window forced to 1920x1111 (client 1920x1080), actual 1044x788
+08:06:02.849 rendering the shell offscreen at the exact requested size 1920x1080
+08:06:02.849 shell initialized after 0 ms (completed=True)
+08:06:06.356 window 1044x788 view DashboardView
+08:06:07.796 captured 3840x2160 content 100%
+08:06:07.796 WARNING capture is 3840x2160, requested 1920x1080
+08:06:08.017 rendered Dashboard
+08:06:08.060 done 0
+08:06:08.067 process exit
+08:06:08.761 start
+08:06:12.804 resolving shell window
+08:06:13.353 shell resolved
+08:06:14.776 window forced to 1920x1111 (client 1920x1080), actual 1044x788
+08:06:14.776 rendering the shell offscreen at the exact requested size 1920x1080
+08:06:14.777 shell initialized after 0 ms (completed=True)
+08:06:18.331 window 1044x788 view PaperCenterView
+08:06:19.389 captured 3840x2160 content 100%
+08:06:19.389 WARNING capture is 3840x2160, requested 1920x1080
+08:06:19.616 rendered PaperCenter
+08:06:19.658 done 0
+08:06:19.665 process exit
+08:06:20.334 start
+08:06:24.484 resolving shell window
+08:06:25.031 shell resolved
+08:06:26.428 window forced to 1920x1111 (client 1920x1080), actual 1044x788
+08:06:26.429 rendering the shell offscreen at the exact requested size 1920x1080
+08:06:26.429 shell initialized after 0 ms (completed=True)
+08:06:29.978 window 1044x788 view PaperCenterView
+08:06:31.087 captured 3840x2160 content 100%
+08:06:31.088 WARNING capture is 3840x2160, requested 1920x1080
+08:06:31.312 rendered PaperCenter
+08:06:31.354 done 0
+08:06:31.361 process exit
+08:06:32.037 start
+08:06:36.116 resolving shell window
+08:06:36.674 shell resolved
+08:06:38.224 window forced to 1920x1111 (client 1920x1080), actual 1044x788
+08:06:38.224 rendering the shell offscreen at the exact requested size 1920x1080
+08:06:38.225 shell initialized after 0 ms (completed=True)
+08:06:41.858 window 1044x788 view StockView
+08:06:43.071 captured 3840x2160 content 100%
+08:06:43.071 WARNING capture is 3840x2160, requested 1920x1080
+08:06:43.287 rendered Stock
+08:06:43.324 done 0
+08:06:43.332 process exit
+08:06:44.003 start
+08:06:48.135 resolving shell window
+08:06:48.680 shell resolved
+08:06:50.280 window forced to 1920x1111 (client 1920x1080), actual 1044x788
+08:06:50.281 rendering the shell offscreen at the exact requested size 1920x1080
+08:06:50.281 shell initialized after 0 ms (completed=True)
+08:06:53.890 window 1044x788 view StockView
+08:06:55.209 captured 3840x2160 content 100%
+08:06:55.210 WARNING capture is 3840x2160, requested 1920x1080
+08:06:55.423 rendered Stock
+08:06:55.466 done 0
+08:06:55.473 process exit
+08:06:56.148 start
+08:07:00.238 resolving shell window
+08:07:00.775 shell resolved
+08:07:02.291 window forced to 1920x1111 (client 1920x1080), actual 1044x788
+08:07:02.291 rendering the shell offscreen at the exact requested size 1920x1080
+08:07:02.291 shell initialized after 0 ms (completed=True)
+08:07:05.872 window 1044x788 view ProductionScheduleView
+08:07:06.870 captured 3840x2160 content 100%
+08:07:06.870 WARNING capture is 3840x2160, requested 1920x1080
+08:07:07.080 rendered ProductionSchedule
+08:07:07.118 done 0
+08:07:07.123 process exit
+08:07:07.786 start
+08:07:11.916 resolving shell window
+08:07:12.466 shell resolved
+08:07:13.884 window forced to 1920x1111 (client 1920x1080), actual 1044x788
+08:07:13.885 rendering the shell offscreen at the exact requested size 1920x1080
+08:07:13.885 shell initialized after 0 ms (completed=True)
+08:07:17.491 window 1044x788 view SilkCalculatorView
+08:07:18.616 captured 3840x2160 content 100%
+08:07:18.616 WARNING capture is 3840x2160, requested 1920x1080
+08:07:18.821 rendered SilkCalculator
+08:07:18.861 done 0
+08:07:18.868 process exit
