@@ -10,22 +10,23 @@ public class CreditNoteMathTests
     [Fact]
     public void Refundable_subtracts_earlier_credit_notes()
     {
-        // فاتورة ١٠٠٠ مش مدفوعة، اترد منها ٦٠٠: المتبقي ٤٠٠ مش ١٠٠٠.
-        CreditNoteMath.Refundable(1000m, 0m, 600m).Should().Be(400m);
+        // فاتورة ١٠٠٠، اترد منها ٦٠٠: المتبقي ٤٠٠ مش ١٠٠٠.
+        CreditNoteMath.Refundable(1000m, 600m).Should().Be(400m);
     }
 
     [Fact]
-    public void Full_return_of_an_unpaid_invoice_is_allowed_and_then_closed()
+    public void A_paid_invoice_can_still_be_returned()
     {
-        CreditNoteMath.Refundable(1140m, 0m, 0m).Should().Be(1140m);
-        CreditNoteMath.Refundable(1140m, 0m, 1140m).Should().Be(0m);
+        // المدفوع مش حد للمرتجع: العميل بيدفع وبعدين بيرجّع بضاعة، والفرق يبقى رصيد دائن ليه.
+        CreditNoteMath.Refundable(1140m, 0m).Should().Be(1140m);
+        CreditNoteMath.Refundable(1140m, 1140m).Should().Be(0m);
     }
 
     [Fact]
     public void Refundable_never_goes_negative()
     {
-        CreditNoteMath.Refundable(1000m, 400m, 900m).Should().Be(0m);
-        CreditNoteMath.Refundable(1000m, 1000m, 0m).Should().Be(0m);
+        CreditNoteMath.Refundable(1000m, 900m).Should().Be(100m);
+        CreditNoteMath.Refundable(1000m, 1200m).Should().Be(0m);
     }
 
     [Fact]
