@@ -44,9 +44,9 @@ public sealed class DashboardService
         var stockRows = await (
             from balance in _db.StockBalances
             join item in _db.Items on balance.ItemId equals item.Id
-            select new { balance.Qty, item.AvgCost, item.MinQty, item.Name }).ToListAsync(cancellationToken);
+            select new { balance.Qty, ItemAvgCost = item.AvgCost, WarehouseAvgCost = balance.AvgCost, item.MinQty, item.Name }).ToListAsync(cancellationToken);
 
-        var stockValue = RoundingPolicy.Money(stockRows.Sum(r => r.Qty * r.AvgCost));
+        var stockValue = RoundingPolicy.Money(stockRows.Sum(r => r.Qty * (r.WarehouseAvgCost ?? r.ItemAvgCost)));
         var belowMinimum = stockRows.Count(r => r.MinQty > 0 && r.Qty < r.MinQty);
 
         var monthSales = await _db.Invoices

@@ -221,6 +221,7 @@ public sealed class CustomerCustodyService
                 $"(ناقص {shortfall:0.###} م)"));
         }
 
+        var issueMetres = RoundingPolicy.Quantity(request.Metres);
         var orderId = request.ProductionOrderId ?? custody.ProductionOrderId;
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
         var number = await _numbers.NextAsync(CustodyDocuments.Issue, request.Date.Year, cancellationToken);
@@ -232,7 +233,7 @@ public sealed class CustomerCustodyService
             CustodyId = custody.Id,
             Kind = CustodyVoucherKind.Issue,
             VoucherDate = request.Date,
-            Metres = RoundingPolicy.Quantity(request.Metres),
+            Metres = issueMetres,
             RollCount = 0,
             RollWidthCm = custody.RollWidthCm,
             FabricDesc = custody.FabricDesc,
@@ -276,6 +277,7 @@ public sealed class CustomerCustodyService
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
         var number = await _numbers.NextAsync(CustodyDocuments.Delivery, date.Year, cancellationToken);
+        var deliveryMetres = RoundingPolicy.Quantity(metres);
 
         var voucher = new CustomerCustodyVoucher
         {
@@ -284,7 +286,7 @@ public sealed class CustomerCustodyService
             CustodyId = custody.Id,
             Kind = CustodyVoucherKind.Delivery,
             VoucherDate = date,
-            Metres = RoundingPolicy.Quantity(metres),
+            Metres = deliveryMetres,
             RollWidthCm = custody.RollWidthCm,
             FabricDesc = custody.FabricDesc,
             Notes = notes,
@@ -503,12 +505,18 @@ public sealed class CustomerCustodyService
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
+        // سطر في ورقة الجرد سجله مش موجود ممنوع يتخطى بصمت — الاعتماد بيوقف ويعرض السطور.
         var pending = new List<(CustomerCustodyCountLine Line, CustomerCustodyVoucher Voucher)>();
+        var missingLines = new List<int>();
         foreach (var line in session.Lines.Where(l => l.VarianceMetres != 0m))
         {
             var custody = await _db.CustomerCustodies
                 .FirstOrDefaultAsync(c => c.Id == line.CustodyId, cancellationToken);
-            if (custody is null) continue;
+            if (custody is null)
+            {
+                missingLines.Add(line.CustodyId);
+                continue;
+            }
 
             var kind = line.VarianceMetres > 0m ? CustodyVoucherKind.Surplus : CustodyVoucherKind.Deficit;
             var docType = line.VarianceMetres > 0m ? CustodyDocuments.Surplus : CustodyDocuments.Deficit;
@@ -533,6 +541,14 @@ public sealed class CustomerCustodyService
             _db.CustomerCustodyVouchers.Add(voucher);
             ApplyMovement(custody, voucher);
             pending.Add((line, voucher));
+        }
+
+        if (missingLines.Count > 0)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<CustomerCustodyCount>(new Error("custody.count.missingRecords",
+                $"الجرد فيه {missingLines.Count} سجل أمانة مش موجود (أرقام: {string.Join("، ", missingLines)}) — " +
+                "الاعتماد اتوقف، شيل السطور دي أو رجّع السجلات"));
         }
 
         // السندات بتتسجل مرة واحدة عشان تاخد أرقامها، وبعديها السطور بتتربط بيها في نفس الحفظ
