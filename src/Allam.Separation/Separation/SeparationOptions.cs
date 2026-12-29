@@ -118,6 +118,12 @@ public sealed class SeparationOptions
 
         /// <summary>تنضيف البكسلات المعزولة اللي مالهاش جار على المحاور.</summary>
         public bool EdgeCleanup { get; set; } = true;
+
+        /// <summary>
+        /// حد أدنى لعرض الخط في الشبلونة بالمليمتر. صفر = مقفول (السلوك زي ما هو).
+        /// الخط الأرفع من كده بيتخن لحد ما يوصل له، والتخين ما بيلمسش الأجزاء التخينة.
+        /// </summary>
+        public double MinStrokeMm { get; set; }
     }
 
     /// <summary>خيارات طبقات السبوت (Gray / Black Layer) زي رافعة البرنامج.</summary>
