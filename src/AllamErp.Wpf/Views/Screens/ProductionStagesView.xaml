@@ -210,7 +210,7 @@
                                                 <ColumnDefinition Width="70" />
                                                 <ColumnDefinition Width="170" />
                                                 <ColumnDefinition Width="110" />
-                                                <ColumnDefinition Width="90" />
+                                                <ColumnDefinition Width="130" />
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Grid.Column="0" Text="المرحلة" Style="{StaticResource ColumnHeader}" />
                                             <TextBlock Grid.Column="1" Text="منجز" Style="{StaticResource ColumnHeader}" TextAlignment="Right" />
@@ -234,7 +234,7 @@
                                                                 <ColumnDefinition Width="70" />
                                                                 <ColumnDefinition Width="170" />
                                                                 <ColumnDefinition Width="110" />
-                                                                <ColumnDefinition Width="90" />
+                                                                <ColumnDefinition Width="130" />
                                                             </Grid.ColumnDefinitions>
 
                                                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
