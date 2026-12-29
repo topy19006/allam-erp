@@ -615,9 +615,14 @@
 
                                     <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,8" />
                                     <Grid>
-                                        <TextBlock Text="الإجمالي النهائي" Style="{StaticResource Caption}"
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="الإجمالي النهائي" Style="{StaticResource Caption}"
                                                    VerticalAlignment="Bottom" />
-                                        <TextBlock Text="{Binding PreviewTotal}" Style="{StaticResource PreviewPaperTotal}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding PreviewTotal}"
+                                                   Style="{StaticResource PreviewPaperTotal}" />
                                     </Grid>
                                 </StackPanel>
                             </Border>

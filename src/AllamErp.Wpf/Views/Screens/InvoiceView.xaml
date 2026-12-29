@@ -376,9 +376,13 @@
                             <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,12" />
 
                             <Grid>
-                                <TextBlock Text="الإجمالي المستحق" Style="{StaticResource CardTitle}"
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="الإجمالي المستحق" Style="{StaticResource CardTitle}"
                                            VerticalAlignment="Bottom" />
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
                                     <TextBlock Text="{Binding Total}" Style="{StaticResource InvoiceTotal}" />
                                     <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,4"
                                                VerticalAlignment="Bottom" />
