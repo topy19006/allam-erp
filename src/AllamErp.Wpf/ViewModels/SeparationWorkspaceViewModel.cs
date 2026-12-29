@@ -832,6 +832,50 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 
     partial void OnCleanupEnabledChanged(bool value) => MarkDirty();
 
+    // ---- سد الفتحات الصغيرة (مقفول افتراضيًا، والحد ٠٫٢ مم لو اتفتح) ----
+
+    /// <summary>المفتاح: بيسد الفراغات المحبوسة جوه الحبر اللي أصغر من الحد.</summary>
+    [ObservableProperty]
+    private bool _fillSmallHoles;
+
+    /// <summary>أقصى قطر فتحة تتسد بالمليمتر — ٠٫٢ هو الافتراضي المتفق عليه.</summary>
+    [ObservableProperty]
+    private double _fillSmallHolesMm = 0.2;
+
+    [ObservableProperty]
+    private string _holesSummary = string.Empty;
+
+    public bool HasHolesSummary => !string.IsNullOrWhiteSpace(HolesSummary);
+
+    /// <summary>تحذير ظاهر للمستخدم: الحد الكبير ممكن يقفل بطن الحروف.</summary>
+    public string HolesWarning => FillSmallHolesMm > 0.5
+        ? "الحد كبير — ممكن يقفل بطن الحروف زي O و ب. راجع الحروف قبل الطباعة."
+        : string.Empty;
+
+    public bool HasHolesWarning => FillSmallHoles && FillSmallHolesMm > 0.5;
+
+    partial void OnFillSmallHolesChanged(bool value)
+    {
+        OnPropertyChanged(nameof(HasHolesWarning));
+        MarkDirty();
+    }
+
+    partial void OnFillSmallHolesMmChanged(double value)
+    {
+        var clamped = Math.Clamp(value, 0.05, 3);
+        if (Math.Abs(clamped - value) > 0.0001)
+        {
+            FillSmallHolesMm = clamped;
+            return;
+        }
+
+        OnPropertyChanged(nameof(HolesWarning));
+        OnPropertyChanged(nameof(HasHolesWarning));
+        MarkDirty();
+    }
+
+    partial void OnHolesSummaryChanged(string value) => OnPropertyChanged(nameof(HasHolesSummary));
+
     partial void OnMinIslandPixelsChanged(int value)
     {
         var clamped = Math.Clamp(value, 1, 5000);
@@ -1247,6 +1291,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         _options.GarmentKnown = true;
         _options.Cleanup.Enabled = CleanupEnabled;
         _options.Cleanup.MinIslandPixels = MinIslandPixels;
+        _options.Cleanup.FillSmallHolesMm = FillSmallHoles ? Math.Clamp(FillSmallHolesMm, 0.05, 3) : 0;
         _options.Halftone.AnglePreset = AnglePresetLabel.StartsWith("٤٥") ? "pair45" : "pair22";
         _options.Halftone.DotShape = DotShapeLabel == "بيضاوية" ? "oval" : "round";
         _options.Underbase.AutoFromTransparency = AutoUnderbase;
@@ -1323,6 +1368,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             OnPropertyChanged(nameof(TileSize));
             TrapSummary = pipeline.Trap?.Summary ?? string.Empty;
             FragmentSummary = pipeline.Fragments?.Summary ?? string.Empty;
+            HolesSummary = pipeline.Holes?.Summary ?? string.Empty;
             MeasureSummary = pipeline.Measure?.Summary ?? string.Empty;
             if (pipeline.Measure is not null && Channels.Count > 0)
             {

@@ -37,6 +37,9 @@ public static class ProcessSeparator
     /// <summary>تقرير الشظايا آخر تشغيل.</summary>
     public static FragmentCleaner.FragmentReport? LastFragments { get; private set; }
 
+    /// <summary>تقرير سد الفتحات الصغيرة آخر تشغيل (لو المفتاح مفتوح).</summary>
+    public static Masks.HoleFillTotals? LastHoles { get; private set; }
+
     public static IReadOnlyList<SeparationChannel> Separate(PixelBuffer image, SeparationOptions options,
         out IReadOnlyList<string> notes, out SeparationQuality? quality)
     {
@@ -44,6 +47,7 @@ public static class ProcessSeparator
         LastTrap = null;
         LastUnderbase = null;
         LastFragments = null;
+        LastHoles = null;
         var paper = PaperDetector.Detect(image);
         // الأرضية بتتشال بس لو لونها قريب من لون القماش المطلوب. تصميم ملاصق للحواف
         // (بوستر خلفيته غامقة) حدوده هي لون التصميم نفسه — شيلها معناه شيل نصف التصميم.
@@ -170,6 +174,37 @@ public static class ProcessSeparator
             var fragments = FragmentCleaner.CleanAll(kept, options.Cleanup);
             LastFragments = fragments;
             log.Add(fragments.Summary);
+        }
+
+        // سد الفتحات الصغيرة (اختياري، مقفول افتراضيًا): فراغ محبوس جوه الحبر بيطبع
+        // نقطة بيضا على الشبلونة. بيتسد بس اللي أصغر من الحد، وكل رقم مكتوب في اللوج.
+        if (options.Cleanup.FillSmallHolesMm > 0 && kept.Count > 0)
+        {
+            var holeDpi = image.Dpi > 0 ? image.Dpi : 300;
+            var threshold = options.Cleanup.FillSmallHolesMm;
+            var found = 0;
+            var filledHoles = 0;
+            long filledPixels = 0;
+            var largestFilled = 0.0;
+            var largestHole = 0.0;
+            foreach (var channel in kept)
+            {
+                var sealedMask = Masks.HoleFiller.Fill(channel.Coverage, threshold, holeDpi, out var report);
+                Array.Copy(sealedMask.Data, channel.Coverage.Data, channel.Coverage.Data.Length);
+                found += report.HolesFound;
+                filledHoles += report.HolesFilled;
+                filledPixels += report.PixelsFilled;
+                largestFilled = Math.Max(largestFilled, report.LargestFilledMm);
+                largestHole = Math.Max(largestHole, report.LargestHoleMm);
+            }
+
+            var totals = new Masks.HoleFillTotals(threshold, kept.Count, found, filledHoles, filledPixels,
+                largestFilled, largestHole, threshold > Masks.HoleFiller.LettersRiskMm);
+            LastHoles = totals;
+            log.Add(totals.Summary);
+            if (totals.LettersAtRisk)
+                log.Add($"تحذير: حد سد الفتحات {threshold:0.00} مم كبير — ممكن يقفل بطن الحروف زي O و ب. "
+                    + "لو الحروف باينة مقفولة، قلّل الحد أو اقفل المفتاح.");
         }
 
         // حد أدنى لعرض الخط (اختياري، مقفول افتراضيًا): خط أرفع من الشوك بيختفي على
