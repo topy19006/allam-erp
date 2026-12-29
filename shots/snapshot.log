@@ -1,0 +1,3088 @@
+18:25:06.833 start
+18:25:31.381 demo seed skipped: مدخلات ناقصة في حاسبة السلك سكرين: سعر كيلو الحبر · جرامات الحبر للقطعة · سعر الفيلم للون · سعر الإيمولشن للشبلونة · أجر الطباعة للقطعة · كهرباء وفرن للقطعة · تكلفة التنظيف والسولفت
+18:25:31.470 resolving shell window
+18:25:31.860 shell resolved
+18:25:33.579 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:25:33.579 shell initialized after 0 ms (completed=True)
+18:25:37.076 DATACONTEXT Dashboard view=DashboardView dc=DashboardViewModel binding-errors=0
+18:25:37.077 window 1920x1100 view DashboardView
+18:25:37.468 captured 1920x1069 content 96%
+18:25:37.468 WARNING capture is 1920x1069, requested 1920x1080
+18:25:37.522 rendered Dashboard
+18:25:37.570 done 0
+18:25:37.575 process exit
+18:25:38.041 start
+18:25:41.607 resolving shell window
+18:25:42.083 shell resolved
+18:25:43.457 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:25:43.457 shell initialized after 0 ms (completed=True)
+18:25:46.957 DATACONTEXT Dashboard view=DashboardView dc=DashboardViewModel binding-errors=0
+18:25:46.958 window 1920x1100 view DashboardView
+18:25:47.346 captured 1920x1069 content 96%
+18:25:47.346 WARNING capture is 1920x1069, requested 1920x1080
+18:25:47.447 rendered Dashboard
+18:25:47.496 done 0
+18:25:47.503 process exit
+18:25:47.941 start
+18:25:51.442 resolving shell window
+18:25:51.916 shell resolved
+18:25:53.283 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:25:53.283 shell initialized after 0 ms (completed=True)
+18:25:56.800 DATACONTEXT Dashboard view=DashboardView dc=DashboardViewModel binding-errors=0
+18:25:56.801 window 1920x1100 view DashboardView
+18:25:57.178 captured 1920x1069 content 96%
+18:25:57.179 WARNING capture is 1920x1069, requested 1920x1080
+18:25:57.241 rendered Dashboard
+18:25:57.283 done 0
+18:25:57.288 process exit
+18:25:57.722 start
+18:26:01.221 resolving shell window
+18:26:01.696 shell resolved
+18:26:03.104 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:26:03.104 shell initialized after 0 ms (completed=True)
+18:26:06.739 DATACONTEXT Printing view=PrintingView dc=PrintingViewModel binding-errors=0
+18:26:06.740 window 1920x1100 view PrintingView
+18:26:07.115 captured 1920x1069 content 97%
+18:26:07.115 WARNING capture is 1920x1069, requested 1920x1080
+18:26:07.175 rendered Printing
+18:26:07.211 done 0
+18:26:07.217 process exit
+18:26:07.641 start
+18:26:11.177 resolving shell window
+18:26:11.657 shell resolved
+18:26:13.030 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:26:13.030 shell initialized after 0 ms (completed=True)
+18:26:16.673 DATACONTEXT Production view=ProductionView dc=ProductionViewModel binding-errors=0
+18:26:16.673 window 1920x1100 view ProductionView
+18:26:17.062 captured 1920x1069 content 97%
+18:26:17.062 WARNING capture is 1920x1069, requested 1920x1080
+18:26:17.122 rendered Production
+18:26:17.163 done 0
+18:26:17.171 process exit
+18:26:17.606 start
+18:26:21.122 resolving shell window
+18:26:21.586 shell resolved
+18:26:22.982 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:26:22.982 shell initialized after 0 ms (completed=True)
+18:26:26.715 DATACONTEXT Invoice view=InvoiceView dc=InvoiceViewModel binding-errors=0
+18:26:26.716 window 1920x1100 view InvoiceView
+18:26:27.114 captured 1920x1069 content 97%
+18:26:27.114 WARNING capture is 1920x1069, requested 1920x1080
+18:26:27.182 rendered Invoice
+18:26:27.222 done 0
+18:26:27.230 process exit
+18:26:27.662 start
+18:26:31.166 resolving shell window
+18:26:31.702 shell resolved
+18:26:33.688 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:26:33.688 shell initialized after 0 ms (completed=True)
+18:26:37.383 DATACONTEXT Attendance view=AttendanceView dc=AttendanceViewModel binding-errors=0
+18:26:37.384 window 1920x1100 view AttendanceView
+18:26:37.770 captured 1920x1069 content 97%
+18:26:37.770 WARNING capture is 1920x1069, requested 1920x1080
+18:26:37.838 rendered Attendance
+18:26:37.878 done 0
+18:26:37.886 process exit
+18:26:38.323 start
+18:26:41.811 resolving shell window
+18:26:42.303 shell resolved
+18:26:43.707 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:26:43.708 shell initialized after 0 ms (completed=True)
+18:26:47.376 DATACONTEXT Leaves view=LeavesView dc=LeavesViewModel binding-errors=0
+18:26:47.376 window 1920x1100 view LeavesView
+18:26:47.760 captured 1920x1069 content 97%
+18:26:47.761 WARNING capture is 1920x1069, requested 1920x1080
+18:26:47.818 rendered Leaves
+18:26:47.859 done 0
+18:26:47.864 process exit
+18:26:48.304 start
+18:26:51.812 resolving shell window
+18:26:52.295 shell resolved
+18:26:53.685 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:26:53.685 shell initialized after 0 ms (completed=True)
+18:26:57.352 DATACONTEXT AccountingReports view=AccountingReportsView dc=AccountingReportsViewModel binding-errors=1
+18:26:57.352 BINDING-ERROR AccountingReports: BindingExpression path error: 'Subtitle' property not found on 'object' ''AccountingReportsViewModel' (HashCode=14360026)'. BindingExpression:Path=Subtitle; DataItem='AccountingReportsViewModel' (HashCode=14360026); target element is 'TextBlock' (Name=''); target property is 'Text' (type 'String')
+18:26:57.353 window 1920x1100 view AccountingReportsView
+18:26:57.736 captured 1920x1069 content 97%
+18:26:57.736 WARNING capture is 1920x1069, requested 1920x1080
+18:26:57.793 rendered AccountingReports
+18:26:57.833 done 0
+18:26:57.838 process exit
+18:26:58.275 start
+18:27:01.759 resolving shell window
+18:27:02.237 shell resolved
+18:27:03.643 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:27:03.644 shell initialized after 0 ms (completed=True)
+18:27:07.314 DATACONTEXT EtaInvoicing view=EtaInvoicingView dc=EtaInvoicingViewModel binding-errors=0
+18:27:07.315 window 1920x1100 view EtaInvoicingView
+18:27:07.698 captured 1920x1069 content 97%
+18:27:07.699 WARNING capture is 1920x1069, requested 1920x1080
+18:27:07.754 rendered EtaInvoicing
+18:27:07.796 done 0
+18:27:07.802 process exit
+18:27:08.244 start
+18:27:11.759 resolving shell window
+18:27:12.242 shell resolved
+18:27:13.642 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:27:13.642 shell initialized after 0 ms (completed=True)
+18:27:17.377 DATACONTEXT DtfOrders view=DepartmentOrdersView dc=DepartmentOrdersViewModel binding-errors=0
+18:27:17.378 window 1920x1100 view DepartmentOrdersView
+18:27:17.762 captured 1920x1069 content 97%
+18:27:17.762 WARNING capture is 1920x1069, requested 1920x1080
+18:27:17.819 rendered DtfOrders
+18:27:17.860 done 0
+18:27:17.866 process exit
+18:27:18.299 start
+18:27:21.801 resolving shell window
+18:27:22.272 shell resolved
+18:27:23.652 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:27:23.653 shell initialized after 0 ms (completed=True)
+18:27:27.310 DATACONTEXT Dtf view=DtfView dc=DtfViewModel binding-errors=0
+18:27:27.311 window 1920x1100 view DtfView
+18:27:27.704 captured 1920x1069 content 97%
+18:27:27.704 WARNING capture is 1920x1069, requested 1920x1080
+18:27:27.777 rendered Dtf
+18:27:27.820 done 0
+18:27:27.825 process exit
+18:27:28.264 start
+18:27:31.766 resolving shell window
+18:27:32.243 shell resolved
+18:27:33.640 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:27:33.641 shell initialized after 0 ms (completed=True)
+18:27:37.408 DATACONTEXT SubOrders view=DepartmentOrdersView dc=DepartmentOrdersViewModel binding-errors=0
+18:27:37.408 window 1920x1100 view DepartmentOrdersView
+18:27:37.810 captured 1920x1069 content 97%
+18:27:37.810 WARNING capture is 1920x1069, requested 1920x1080
+18:27:37.883 rendered SubOrders
+18:27:37.948 done 0
+18:27:37.955 process exit
+18:27:38.439 start
+18:27:42.198 resolving shell window
+18:27:42.684 shell resolved
+18:27:44.081 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:27:44.081 shell initialized after 0 ms (completed=True)
+18:27:47.801 DATACONTEXT SublimationBoard view=SublimationView dc=SublimationViewModel binding-errors=0
+18:27:47.802 window 1920x1100 view SublimationView
+18:27:48.201 captured 1920x1069 content 97%
+18:27:48.201 WARNING capture is 1920x1069, requested 1920x1080
+18:27:48.270 rendered SublimationBoard
+18:27:48.307 done 0
+18:27:48.315 process exit
+18:27:48.753 start
+18:27:52.255 resolving shell window
+18:27:52.730 shell resolved
+18:27:54.147 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:27:54.148 shell initialized after 0 ms (completed=True)
+18:27:57.802 DATACONTEXT SublimationRolls view=SublimationRollsView dc=SublimationRollsViewModel binding-errors=0
+18:27:57.803 window 1920x1100 view SublimationRollsView
+18:27:58.204 captured 1920x1069 content 97%
+18:27:58.204 WARNING capture is 1920x1069, requested 1920x1080
+18:27:58.264 rendered SublimationRolls
+18:27:58.307 done 0
+18:27:58.313 process exit
+18:27:58.761 start
+18:28:02.302 resolving shell window
+18:28:02.788 shell resolved
+18:28:04.179 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:28:04.180 shell initialized after 0 ms (completed=True)
+18:28:07.918 DATACONTEXT SewingOrders view=DepartmentOrdersView dc=DepartmentOrdersViewModel binding-errors=0
+18:28:07.919 window 1920x1100 view DepartmentOrdersView
+18:28:08.317 captured 1920x1069 content 97%
+18:28:08.318 WARNING capture is 1920x1069, requested 1920x1080
+18:28:08.388 rendered SewingOrders
+18:28:08.428 done 0
+18:28:08.433 process exit
+18:28:08.876 start
+18:28:12.546 resolving shell window
+18:28:13.026 shell resolved
+18:28:14.417 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:28:14.417 shell initialized after 0 ms (completed=True)
+18:28:18.152 DATACONTEXT SilkOrders view=DepartmentOrdersView dc=DepartmentOrdersViewModel binding-errors=0
+18:28:18.153 window 1920x1100 view DepartmentOrdersView
+18:28:18.550 captured 1920x1069 content 97%
+18:28:18.551 WARNING capture is 1920x1069, requested 1920x1080
+18:28:18.608 rendered SilkOrders
+18:28:18.649 done 0
+18:28:18.654 process exit
+18:28:19.101 start
+18:28:22.853 resolving shell window
+18:28:23.348 shell resolved
+18:28:24.752 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:28:24.752 shell initialized after 0 ms (completed=True)
+18:28:28.442 DATACONTEXT DepartmentProfits view=DepartmentProfitsView dc=DepartmentProfitsViewModel binding-errors=0
+18:28:28.443 window 1920x1100 view DepartmentProfitsView
+18:28:28.828 captured 1920x1069 content 97%
+18:28:28.828 WARNING capture is 1920x1069, requested 1920x1080
+18:28:28.901 rendered DepartmentProfits
+18:28:28.944 done 0
+18:28:28.949 process exit
+18:28:29.386 start
+18:28:32.893 resolving shell window
+18:28:33.369 shell resolved
+18:28:34.759 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:28:34.759 shell initialized after 0 ms (completed=True)
+18:28:38.387 DATACONTEXT OperationModes view=OperationModesView dc=OperationModesViewModel binding-errors=0
+18:28:38.388 window 1920x1100 view OperationModesView
+18:28:38.791 captured 1920x1069 content 97%
+18:28:38.792 WARNING capture is 1920x1069, requested 1920x1080
+18:28:38.852 rendered OperationModes
+18:28:38.894 done 0
+18:28:38.900 process exit
+18:28:39.333 start
+18:28:42.851 resolving shell window
+18:28:43.334 shell resolved
+18:28:44.734 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:28:44.734 shell initialized after 0 ms (completed=True)
+18:28:48.458 DATACONTEXT Warehouses view=WarehousesView dc=WarehousesViewModel binding-errors=0
+18:28:48.459 window 1920x1100 view WarehousesView
+18:28:48.843 captured 1920x1069 content 97%
+18:28:48.843 WARNING capture is 1920x1069, requested 1920x1080
+18:28:48.901 rendered Warehouses
+18:28:48.943 done 0
+18:28:48.949 process exit
+18:28:49.380 start
+18:28:52.855 resolving shell window
+18:28:53.329 shell resolved
+18:28:54.738 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:28:54.739 shell initialized after 0 ms (completed=True)
+18:28:58.470 DATACONTEXT CustomerFabricCustody view=CustomerFabricCustodyView dc=CustomerFabricCustodyViewModel binding-errors=0
+18:28:58.471 window 1920x1100 view CustomerFabricCustodyView
+18:28:58.885 captured 1920x1069 content 97%
+18:28:58.885 WARNING capture is 1920x1069, requested 1920x1080
+18:28:58.946 rendered CustomerFabricCustody
+18:28:58.989 done 0
+18:28:58.995 process exit
+18:28:59.427 start
+18:29:02.913 resolving shell window
+18:29:03.387 shell resolved
+18:29:04.761 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:29:04.762 shell initialized after 0 ms (completed=True)
+18:29:08.361 DATACONTEXT WarehouseTreeSetup view=WarehouseTreeSetupView dc=WarehouseTreeSetupViewModel binding-errors=0
+18:29:08.362 window 1920x1100 view WarehouseTreeSetupView
+18:29:08.748 captured 1920x1069 content 97%
+18:29:08.749 WARNING capture is 1920x1069, requested 1920x1080
+18:29:08.814 rendered WarehouseTreeSetup
+18:29:08.852 done 0
+18:29:08.859 process exit
+18:29:09.291 start
+18:29:12.773 resolving shell window
+18:29:13.250 shell resolved
+18:29:14.635 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:29:14.636 shell initialized after 0 ms (completed=True)
+18:29:18.322 DATACONTEXT DtfSheets view=DtfSheetsView dc=DtfSheetsViewModel binding-errors=0
+18:29:18.323 window 1920x1100 view DtfSheetsView
+18:29:18.693 captured 1920x1069 content 97%
+18:29:18.693 WARNING capture is 1920x1069, requested 1920x1080
+18:29:18.761 rendered DtfSheets
+18:29:18.803 done 0
+18:29:18.808 process exit
+18:29:19.244 start
+18:29:22.700 resolving shell window
+18:29:23.162 shell resolved
+18:29:24.529 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:29:24.530 shell initialized after 0 ms (completed=True)
+18:29:28.196 DATACONTEXT SilkOrder view=SilkOrderFormView dc=SilkOrderFormViewModel binding-errors=0
+18:29:28.197 window 1920x1100 view SilkOrderFormView
+18:29:28.584 captured 1920x1069 content 97%
+18:29:28.584 WARNING capture is 1920x1069, requested 1920x1080
+18:29:28.652 rendered SilkOrder
+18:29:28.692 done 0
+18:29:28.697 process exit
+18:29:29.131 start
+18:29:32.779 resolving shell window
+18:29:33.319 shell resolved
+18:29:34.803 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:29:34.804 shell initialized after 0 ms (completed=True)
+18:29:38.470 DATACONTEXT SilkTicket view=SilkTicketView dc=SilkTicketViewModel binding-errors=0
+18:29:38.471 window 1920x1100 view SilkTicketView
+18:29:38.859 captured 1920x1069 content 97%
+18:29:38.859 WARNING capture is 1920x1069, requested 1920x1080
+18:29:38.915 rendered SilkTicket
+18:29:38.961 done 0
+18:29:38.968 process exit
+18:29:39.395 start
+18:29:42.915 resolving shell window
+18:29:43.395 shell resolved
+18:29:44.785 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:29:44.786 shell initialized after 0 ms (completed=True)
+18:29:48.576 DATACONTEXT SublimationCalculator view=SublimationCalculatorView dc=SublimationCalculatorViewModel binding-errors=0
+18:29:48.576 window 1920x1100 view SublimationCalculatorView
+18:29:48.962 captured 1920x1069 content 97%
+18:29:48.963 WARNING capture is 1920x1069, requested 1920x1080
+18:29:49.024 rendered SublimationCalculator
+18:29:49.061 done 0
+18:29:49.067 process exit
+18:29:49.512 start
+18:29:53.069 resolving shell window
+18:29:53.564 shell resolved
+18:29:54.971 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:29:54.971 shell initialized after 0 ms (completed=True)
+18:29:58.715 DATACONTEXT SilkCalculator view=SilkCalculatorView dc=SilkCalculatorViewModel binding-errors=0
+18:29:58.716 window 1920x1100 view SilkCalculatorView
+18:29:59.115 captured 1920x1069 content 97%
+18:29:59.116 WARNING capture is 1920x1069, requested 1920x1080
+18:29:59.173 rendered SilkCalculator
+18:29:59.208 done 0
+18:29:59.214 process exit
+18:29:59.651 start
+18:30:03.211 resolving shell window
+18:30:03.713 shell resolved
+18:30:05.135 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:30:05.135 shell initialized after 0 ms (completed=True)
+18:30:08.893 DATACONTEXT PayrollRun view=PayrollRunView dc=PayrollRunViewModel binding-errors=0
+18:30:08.894 window 1920x1100 view PayrollRunView
+18:30:09.297 captured 1920x1069 content 97%
+18:30:09.297 WARNING capture is 1920x1069, requested 1920x1080
+18:30:09.358 rendered PayrollRun
+18:30:09.398 done 0
+18:30:09.403 process exit
+18:30:09.838 start
+18:30:13.372 resolving shell window
+18:30:13.856 shell resolved
+18:30:15.265 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:30:15.265 shell initialized after 0 ms (completed=True)
+18:30:19.012 DATACONTEXT Payroll view=PayrollView dc=PayrollViewModel binding-errors=0
+18:30:19.012 window 1920x1100 view PayrollView
+18:30:19.413 captured 1920x1069 content 97%
+18:30:19.413 WARNING capture is 1920x1069, requested 1920x1080
+18:30:19.480 rendered Payroll
+18:30:19.518 done 0
+18:30:19.524 process exit
+18:30:19.960 start
+18:30:23.499 resolving shell window
+18:30:23.977 shell resolved
+18:30:25.356 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:30:25.356 shell initialized after 0 ms (completed=True)
+18:30:29.011 DATACONTEXT ReportDepartments view=ReportDepartmentsView dc=ReportDepartmentsViewModel binding-errors=0
+18:30:29.012 window 1920x1100 view ReportDepartmentsView
+18:30:29.411 captured 1920x1069 content 97%
+18:30:29.411 WARNING capture is 1920x1069, requested 1920x1080
+18:30:29.468 rendered ReportDepartments
+18:30:29.504 done 0
+18:30:29.512 process exit
+18:30:29.945 start
+18:30:33.502 resolving shell window
+18:30:33.983 shell resolved
+18:30:35.378 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:30:35.378 shell initialized after 0 ms (completed=True)
+18:30:39.028 DATACONTEXT SupplierInvoice view=SupplierInvoiceView dc=SupplierInvoiceViewModel binding-errors=0
+18:30:39.029 window 1920x1100 view SupplierInvoiceView
+18:30:39.432 captured 1920x1069 content 97%
+18:30:39.433 WARNING capture is 1920x1069, requested 1920x1080
+18:30:39.511 rendered SupplierInvoice
+18:30:39.557 done 0
+18:30:39.563 process exit
+18:30:40.039 start
+18:30:43.610 resolving shell window
+18:30:44.094 shell resolved
+18:30:45.485 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:30:45.486 shell initialized after 0 ms (completed=True)
+18:30:49.104 DATACONTEXT CreditNotes view=CreditNotesView dc=CreditNotesViewModel binding-errors=0
+18:30:49.105 window 1920x1100 view CreditNotesView
+18:30:49.489 captured 1920x1069 content 97%
+18:30:49.490 WARNING capture is 1920x1069, requested 1920x1080
+18:30:49.547 rendered CreditNotes
+18:30:49.587 done 0
+18:30:49.592 process exit
+18:30:50.024 start
+18:30:53.526 resolving shell window
+18:30:54.014 shell resolved
+18:30:55.400 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:30:55.401 shell initialized after 0 ms (completed=True)
+18:30:59.093 DATACONTEXT Silk view=SilkScreenView dc=SilkScreenViewModel binding-errors=0
+18:30:59.093 window 1920x1100 view SilkScreenView
+18:30:59.495 captured 1920x1069 content 97%
+18:30:59.495 WARNING capture is 1920x1069, requested 1920x1080
+18:30:59.571 rendered Silk
+18:30:59.616 done 0
+18:30:59.624 process exit
+18:31:00.070 start
+18:31:03.724 resolving shell window
+18:31:04.203 shell resolved
+18:31:05.584 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:31:05.585 shell initialized after 0 ms (completed=True)
+18:31:09.242 DATACONTEXT Stock view=StockView dc=StockViewModel binding-errors=0
+18:31:09.243 window 1920x1100 view StockView
+18:31:09.627 captured 1920x1069 content 97%
+18:31:09.627 WARNING capture is 1920x1069, requested 1920x1080
+18:31:09.687 rendered Stock
+18:31:09.726 done 0
+18:31:09.731 process exit
+18:31:10.166 start
+18:31:13.741 resolving shell window
+18:31:14.228 shell resolved
+18:31:15.615 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:31:15.615 shell initialized after 0 ms (completed=True)
+18:31:19.275 DATACONTEXT PriceChange view=PriceChangeView dc=PriceChangeViewModel binding-errors=0
+18:31:19.275 window 1920x1100 view PriceChangeView
+18:31:19.677 captured 1920x1069 content 97%
+18:31:19.678 WARNING capture is 1920x1069, requested 1920x1080
+18:31:19.745 rendered PriceChange
+18:31:19.787 done 0
+18:31:19.792 process exit
+18:31:20.237 start
+18:31:23.809 resolving shell window
+18:31:24.304 shell resolved
+18:31:25.686 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:31:25.686 shell initialized after 0 ms (completed=True)
+18:31:29.354 DATACONTEXT ItemCard view=ItemCardView dc=ItemCardViewModel binding-errors=0
+18:31:29.355 window 1920x1100 view ItemCardView
+18:31:29.755 captured 1920x1069 content 97%
+18:31:29.755 WARNING capture is 1920x1069, requested 1920x1080
+18:31:29.813 rendered ItemCard
+18:31:29.850 done 0
+18:31:29.857 process exit
+18:31:30.298 start
+18:31:33.828 resolving shell window
+18:31:34.304 shell resolved
+18:31:35.818 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:31:35.819 shell initialized after 0 ms (completed=True)
+18:31:39.598 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:31:39.599 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:31:39.616 separation print width 240 mm
+18:31:39.617 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+18:31:45.183 separation films=2 in 5000 ms: أحمر, أسود
+18:31:45.190 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:31:45.190 window 1920x1100 view SeparationWorkspaceView
+18:31:45.599 captured 1920x1069 content 97%
+18:31:45.599 WARNING capture is 1920x1069, requested 1920x1080
+18:31:45.655 rendered SeparationWorkspace
+18:31:45.695 done 0
+18:31:45.701 process exit
+18:31:46.196 start
+18:31:49.760 resolving shell window
+18:31:50.254 shell resolved
+18:31:51.649 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:31:51.650 shell initialized after 0 ms (completed=True)
+18:31:55.409 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:31:55.409 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:31:55.412 separation print width 240 mm
+18:31:55.412 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+18:32:01.313 separation films=3 in 5250 ms: أرجواني (M), أصفر (Y), أسود (K)
+18:32:01.325 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:32:01.325 window 1920x1100 view SeparationWorkspaceView
+18:32:01.715 captured 1920x1069 content 96%
+18:32:01.716 WARNING capture is 1920x1069, requested 1920x1080
+18:32:01.773 rendered SeparationWorkspace
+18:32:01.819 done 0
+18:32:01.825 process exit
+18:32:02.310 start
+18:32:06.361 resolving shell window
+18:32:06.914 shell resolved
+18:32:08.387 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:32:08.388 shell initialized after 0 ms (completed=True)
+18:32:12.147 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:32:12.148 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:32:12.150 separation print width 240 mm
+18:32:12.150 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+18:32:16.922 separation films=2 in 4250 ms: أسود موجب, أسود سالب
+18:32:16.926 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:32:16.927 window 1920x1100 view SeparationWorkspaceView
+18:32:17.322 captured 1920x1069 content 97%
+18:32:17.322 WARNING capture is 1920x1069, requested 1920x1080
+18:32:17.381 rendered SeparationWorkspace
+18:32:17.422 done 0
+18:32:17.428 process exit
+18:32:17.887 start
+18:32:21.392 resolving shell window
+18:32:21.879 shell resolved
+18:32:23.277 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:32:23.277 shell initialized after 0 ms (completed=True)
+18:32:27.019 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:32:27.020 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:32:27.022 separation print width 240 mm
+18:32:27.022 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+18:32:32.633 separation films=2 in 5000 ms: أحمر, أسود
+18:32:32.637 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:32:32.638 window 1920x1100 view SeparationWorkspaceView
+18:32:33.019 captured 1920x1069 content 97%
+18:32:33.019 WARNING capture is 1920x1069, requested 1920x1080
+18:32:33.075 rendered SeparationWorkspace
+18:32:33.113 done 0
+18:32:33.119 process exit
+18:32:33.584 start
+18:32:37.084 resolving shell window
+18:32:37.559 shell resolved
+18:32:38.953 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:32:38.953 shell initialized after 0 ms (completed=True)
+18:32:42.700 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:32:42.700 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:32:42.711 separation print width 240 mm
+18:32:42.711 separation demo design tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg
+18:32:48.715 separation films=4 in 5500 ms: رمادي فاتح, أحمر, رمادي, أسود
+18:32:48.725 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:32:48.725 window 1920x1100 view SeparationWorkspaceView
+18:32:49.128 captured 1920x1069 content 96%
+18:32:49.128 WARNING capture is 1920x1069, requested 1920x1080
+18:32:49.193 rendered SeparationWorkspace
+18:32:49.236 done 0
+18:32:49.242 process exit
+18:32:49.727 start
+18:32:53.406 resolving shell window
+18:32:53.893 shell resolved
+18:32:55.307 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:32:55.308 shell initialized after 0 ms (completed=True)
+18:32:59.091 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:32:59.092 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:32:59.094 separation print width 240 mm
+18:32:59.094 separation demo design tools/AllamErp.UiSnapshot/designs/built-in-the-dark.jpg
+18:33:03.632 separation films=2 in 4000 ms: أسود موجب, أسود سالب
+18:33:03.636 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:33:03.637 window 1920x1100 view SeparationWorkspaceView
+18:33:04.033 captured 1920x1069 content 97%
+18:33:04.033 WARNING capture is 1920x1069, requested 1920x1080
+18:33:04.092 rendered SeparationWorkspace
+18:33:04.132 done 0
+18:33:04.137 process exit
+18:33:04.595 start
+18:33:10.171 rendered SeparationPreferences 720x640
+18:33:10.206 done 0
+18:33:10.212 process exit
+18:33:10.631 start
+18:33:14.363 resolving shell window
+18:33:14.837 shell resolved
+18:33:16.232 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:33:16.232 shell initialized after 0 ms (completed=True)
+18:33:20.003 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:33:20.004 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:33:20.016 separation print width 240 mm
+18:33:20.016 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+18:33:25.262 separation films=2 in 4750 ms: أحمر, أسود
+18:33:26.912 rendered FilmPrint 880x640 (94%)
+18:33:26.931 done 0
+18:33:26.937 process exit
+18:33:27.420 start
+18:33:32.521 rendered RegistrationMarkers 740x540 (94%)
+18:33:32.551 done 0
+18:33:32.556 process exit
+18:33:32.976 start
+18:33:36.457 resolving shell window
+18:33:36.929 shell resolved
+18:33:38.352 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:33:38.352 shell initialized after 0 ms (completed=True)
+18:33:42.156 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:33:42.156 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:33:42.163 separation print width 400 mm
+18:33:42.164 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+18:33:45.510 separation films=0 in 2750 ms: 
+18:33:45.511 SEPARATION_EMPTY no films produced
+18:33:45.511 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:33:45.511 window 1920x1100 view SeparationWorkspaceView
+18:33:45.905 captured 1920x1069 content 97%
+18:33:45.905 WARNING capture is 1920x1069, requested 1920x1080
+18:33:45.956 rendered SeparationWorkspace
+18:33:45.993 done 0
+18:33:45.999 process exit
+18:33:46.458 start
+18:33:49.963 resolving shell window
+18:33:50.442 shell resolved
+18:33:51.824 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:33:51.824 shell initialized after 0 ms (completed=True)
+18:33:55.609 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:33:55.610 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:33:55.634 separation print width 240 mm
+18:33:55.634 separation demo design tools/AllamErp.UiSnapshot/designs/demo-flat.svg
+18:33:56.140 separation films=0 in 0 ms: 
+18:33:56.141 SEPARATION_EMPTY no films produced
+18:33:56.141 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:33:56.141 window 1920x1100 view SeparationWorkspaceView
+18:33:56.538 captured 1920x1069 content 97%
+18:33:56.538 WARNING capture is 1920x1069, requested 1920x1080
+18:33:56.597 rendered SeparationWorkspace
+18:33:56.634 done 0
+18:33:56.640 process exit
+18:33:57.088 start
+18:34:00.731 resolving shell window
+18:34:01.211 shell resolved
+18:34:02.636 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:34:02.636 shell initialized after 0 ms (completed=True)
+18:34:06.456 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:34:06.457 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:34:06.465 separation print width 240 mm
+18:34:06.465 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+18:34:11.812 separation films=2 in 4750 ms: أحمر, أسود
+18:34:11.818 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:34:11.818 window 1920x1100 view SeparationWorkspaceView
+18:34:12.128 opening menu 'ملف'
+18:34:12.129 recent files seeded: 3
+18:34:14.125 rendered open menu 'ملف' 1920x1080
+18:34:14.335 done 0
+18:34:14.340 process exit
+18:34:14.834 start
+18:34:18.781 resolving shell window
+18:34:19.266 shell resolved
+18:34:20.637 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:34:20.638 shell initialized after 0 ms (completed=True)
+18:34:24.411 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:34:24.411 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:34:24.412 separation print width 240 mm
+18:34:24.412 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+18:34:29.752 separation films=2 in 4750 ms: أحمر, أسود
+18:34:29.760 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:34:29.760 window 1920x1100 view SeparationWorkspaceView
+18:34:30.085 opening menu 'ملف'
+18:34:30.085 recent files seeded: 3
+18:34:32.592 submenu 'ملفات أخيرة' opened (3 items)
+18:34:33.293 rendered open menu 'ملف' 1920x1080
+18:34:33.506 done 0
+18:34:33.511 process exit
+18:34:33.998 start
+18:34:37.478 resolving shell window
+18:34:37.953 shell resolved
+18:34:39.352 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:34:39.352 shell initialized after 0 ms (completed=True)
+18:34:43.000 DATACONTEXT SeparationRecovery view=SeparationRecoveryView dc=SeparationRecoveryViewModel binding-errors=0
+18:34:43.014 recovery snapshots seeded: 10 in C:\Users\runneradmin\AppData\Roaming\AllamErp\separation-recovery
+18:34:43.014 window 1920x1100 view SeparationRecoveryView
+18:34:43.418 captured 1920x1069 content 97%
+18:34:43.419 WARNING capture is 1920x1069, requested 1920x1080
+18:34:43.486 rendered SeparationRecovery
+18:34:43.522 done 0
+18:34:43.529 process exit
+18:34:43.971 start
+18:34:47.470 resolving shell window
+18:34:47.942 shell resolved
+18:34:49.344 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:34:49.345 shell initialized after 0 ms (completed=True)
+18:34:53.091 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:34:53.092 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:34:53.092 separation print width 240 mm
+18:34:53.092 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+18:34:58.357 separation films=2 in 4750 ms: أحمر, أسود
+18:34:58.362 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:34:58.362 window 1920x1100 view SeparationWorkspaceView
+18:35:01.291 rendered About 620x560 state=تحديث إجباري
+18:35:01.311 done 0
+18:35:01.316 process exit
+18:35:01.827 start
+18:35:05.543 resolving shell window
+18:35:06.011 shell resolved
+18:35:07.383 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:35:07.383 shell initialized after 0 ms (completed=True)
+18:35:11.158 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:35:11.159 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:35:11.159 separation print width 240 mm
+18:35:11.159 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+18:35:16.303 separation films=2 in 4500 ms: أحمر, أسود
+18:35:16.310 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:35:16.311 window 1920x1100 view SeparationWorkspaceView
+18:35:19.253 rendered About 620x560 state=النسخة محدّثة
+18:35:19.273 done 0
+18:35:19.278 process exit
+18:35:19.781 start
+18:35:23.673 resolving shell window
+18:35:24.230 shell resolved
+18:35:25.647 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:35:25.647 shell initialized after 0 ms (completed=True)
+18:35:29.399 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:35:29.400 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:35:29.401 trapping enabled at 0.2 mm for the capture
+18:35:29.402 separation print width 240 mm
+18:35:29.402 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+18:35:34.521 separation films=2 in 4500 ms: أحمر, أسود
+18:35:35.346 rail scrolled to TrapEnabled
+18:35:35.346 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary=ترابينج 0.2 مم (2 بكسل): حواف مشتركة 98,043 · بكسل اتغطى 33,093 · فجوات قبل 0 ← بعد 0 | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:35:35.347 window 1920x1100 view SeparationWorkspaceView
+18:35:35.745 captured 1920x1069 content 97%
+18:35:35.745 WARNING capture is 1920x1069, requested 1920x1080
+18:35:35.801 rendered SeparationWorkspace
+18:35:35.840 done 0
+18:35:35.848 process exit
+18:35:36.315 start
+18:35:39.796 resolving shell window
+18:35:40.270 shell resolved
+18:35:41.656 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:35:41.657 shell initialized after 0 ms (completed=True)
+18:35:45.443 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:35:45.443 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:35:45.447 auto underbase enabled (1 mm shrink, floor 0%) on garment أسود #000000
+18:35:45.447 separation print width 240 mm
+18:35:45.447 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+18:35:51.541 separation films=3 in 5500 ms: أرضية بيضا, أحمر, أسود
+18:35:52.364 rail scrolled to UnderbaseWarning
+18:35:52.364 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=أرضية بيضا: 120,841 بكسل — شوك فعلي 12 من 12 بكسل
+18:35:52.365 window 1920x1100 view SeparationWorkspaceView
+18:35:52.748 captured 1920x1069 content 97%
+18:35:52.749 WARNING capture is 1920x1069, requested 1920x1080
+18:35:52.804 rendered SeparationWorkspace
+18:35:52.846 done 0
+18:35:52.852 process exit
+18:35:53.323 start
+18:35:56.825 resolving shell window
+18:35:57.303 shell resolved
+18:35:58.706 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:35:58.706 shell initialized after 0 ms (completed=True)
+18:36:02.466 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:36:02.466 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:36:02.475 halftone preset for the capture: زوايا ٤٥/٧٥° · نقطة بيضاوية · 65 LPI
+18:36:02.475 separation print width 240 mm
+18:36:02.475 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+18:36:08.082 separation films=2 in 5000 ms: أحمر, أسود
+18:36:08.906 rail scrolled to AnglePresetLabel
+18:36:08.907 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:36:08.907 window 1920x1100 view SeparationWorkspaceView
+18:36:09.294 captured 1920x1069 content 97%
+18:36:09.294 WARNING capture is 1920x1069, requested 1920x1080
+18:36:09.349 rendered SeparationWorkspace
+18:36:09.386 done 0
+18:36:09.394 process exit
+18:36:09.873 start
+18:36:13.421 resolving shell window
+18:36:13.899 shell resolved
+18:36:15.291 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:36:15.291 shell initialized after 0 ms (completed=True)
+18:36:19.057 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:36:19.057 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:36:19.060 auto underbase at the suggested 0.5 mm on garment أسود #000000
+18:36:19.061 separation print width 240 mm
+18:36:19.061 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+18:36:25.126 separation films=3 in 5500 ms: أرضية بيضا, أحمر, أسود
+18:36:25.948 rail scrolled to UnderbaseSummary
+18:36:25.949 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 0.5 مم = 6 بكسل على 300 DPI | underbaseSummary=أرضية بيضا: 208,233 بكسل — شوك فعلي 6 من 6 بكسل
+18:36:25.949 window 1920x1100 view SeparationWorkspaceView
+18:36:26.346 captured 1920x1069 content 97%
+18:36:26.346 WARNING capture is 1920x1069, requested 1920x1080
+18:36:26.415 rendered SeparationWorkspace
+18:36:26.456 done 0
+18:36:26.463 process exit
+18:36:26.941 start
+18:36:30.744 resolving shell window
+18:36:31.214 shell resolved
+18:36:32.616 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:36:32.617 shell initialized after 0 ms (completed=True)
+18:36:36.409 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:36:36.409 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:36:36.410 separation print width 240 mm
+18:36:36.410 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+18:36:41.432 separation films=2 in 4500 ms: أحمر, أسود
+18:36:42.267 rail scrolled to FragmentSummary
+18:36:42.267 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:36:42.268 window 1920x1100 view SeparationWorkspaceView
+18:36:42.664 captured 1920x1069 content 97%
+18:36:42.664 WARNING capture is 1920x1069, requested 1920x1080
+18:36:42.720 rendered SeparationWorkspace
+18:36:42.757 done 0
+18:36:42.765 process exit
+18:36:43.226 start
+18:36:46.707 resolving shell window
+18:36:47.184 shell resolved
+18:36:48.542 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:36:48.543 shell initialized after 0 ms (completed=True)
+18:36:52.261 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:36:52.261 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:36:52.306 PSD demo written: C:\Users\runneradmin\AppData\Local\Temp\allam-layers-demo.psd
+18:36:52.317 separation print width 240 mm
+18:36:52.317 separation demo design C:\Users\runneradmin\AppData\Local\Temp\allam-layers-demo.psd
+18:36:56.322 separation films=3 in 3500 ms: أحمر, أزرق, أبيض
+18:36:56.323 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:36:56.323 window 1920x1100 view SeparationWorkspaceView
+18:36:56.722 captured 1920x1069 content 97%
+18:36:56.722 WARNING capture is 1920x1069, requested 1920x1080
+18:36:56.774 rendered SeparationWorkspace
+18:36:56.813 done 0
+18:36:56.819 process exit
+18:36:57.278 start
+18:37:00.749 resolving shell window
+18:37:01.219 shell resolved
+18:37:02.644 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:37:02.645 shell initialized after 0 ms (completed=True)
+18:37:06.406 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:37:06.407 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:37:06.410 PDF demo written: C:\Users\runneradmin\AppData\Local\Temp\allam-layers-demo.pdf
+18:37:06.421 separation print width 240 mm
+18:37:06.421 separation demo design C:\Users\runneradmin\AppData\Local\Temp\allam-layers-demo.pdf
+18:37:06.929 separation films=0 in 0 ms: 
+18:37:06.930 SEPARATION_EMPTY no films produced
+18:37:06.930 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:37:06.930 window 1920x1100 view SeparationWorkspaceView
+18:37:07.329 captured 1920x1069 content 97%
+18:37:07.329 WARNING capture is 1920x1069, requested 1920x1080
+18:37:07.389 rendered SeparationWorkspace
+18:37:07.424 done 0
+18:37:07.429 process exit
+18:37:07.881 start
+18:37:11.424 resolving shell window
+18:37:11.933 shell resolved
+18:37:13.455 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:37:13.456 shell initialized after 0 ms (completed=True)
+18:37:17.227 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:37:17.228 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:37:17.241 separation print width 240 mm
+18:37:17.241 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+18:37:22.576 separation films=2 in 4750 ms: أحمر, أسود
+18:37:23.389 rail scrolled to PantoneSummary
+18:37:23.389 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:37:23.389 window 1920x1100 view SeparationWorkspaceView
+18:37:23.745 captured 1920x1069 content 97%
+18:37:23.746 WARNING capture is 1920x1069, requested 1920x1080
+18:37:23.803 rendered SeparationWorkspace
+18:37:23.842 done 0
+18:37:23.848 process exit
+18:37:24.311 start
+18:37:27.808 resolving shell window
+18:37:28.284 shell resolved
+18:37:29.653 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:37:29.654 shell initialized after 0 ms (completed=True)
+18:37:33.404 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:37:33.404 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:37:33.405 separation print width 240 mm
+18:37:33.405 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+18:37:38.760 separation films=2 in 4750 ms: أحمر, أسود
+18:37:39.570 rail scrolled to MeasureSummary
+18:37:39.571 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:37:39.571 window 1920x1100 view SeparationWorkspaceView
+18:37:39.970 captured 1920x1069 content 97%
+18:37:39.971 WARNING capture is 1920x1069, requested 1920x1080
+18:37:40.025 rendered SeparationWorkspace
+18:37:40.061 done 0
+18:37:40.067 process exit
+18:37:40.530 start
+18:37:44.032 resolving shell window
+18:37:44.505 shell resolved
+18:37:45.868 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:37:45.868 shell initialized after 0 ms (completed=True)
+18:37:49.386 window 1920x1100 view DashboardView
+18:37:51.967 rendered CommandPalette 620x470
+18:37:52.869 done 0
+18:37:52.877 process exit
+18:37:53.963 start
+18:37:57.505 resolving shell window
+18:37:57.976 shell resolved
+18:37:59.370 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:37:59.370 rendering the shell offscreen at the exact requested size 1920x1080
+18:37:59.370 shell initialized after 0 ms (completed=True)
+18:38:02.873 window 1920x1100 view DashboardView
+18:38:04.481 captured 3840x2160 content 100%
+18:38:04.481 WARNING capture is 3840x2160, requested 1920x1080
+18:38:04.655 rendered Dashboard
+18:38:04.691 done 0
+18:38:04.696 process exit
+18:38:05.309 start
+18:38:08.812 resolving shell window
+18:38:09.293 shell resolved
+18:38:10.679 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:38:10.679 rendering the shell offscreen at the exact requested size 1920x1080
+18:38:10.679 shell initialized after 0 ms (completed=True)
+18:38:14.352 window 1920x1100 view InvoiceEditorView
+18:38:15.484 captured 3840x2160 content 100%
+18:38:15.485 WARNING capture is 3840x2160, requested 1920x1080
+18:38:15.649 rendered InvoiceEditor
+18:38:15.684 done 0
+18:38:15.692 process exit
+18:38:16.151 start
+18:38:19.891 resolving shell window
+18:38:20.422 shell resolved
+18:38:21.851 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:38:21.852 rendering the shell offscreen at the exact requested size 1920x1080
+18:38:21.852 shell initialized after 0 ms (completed=True)
+18:38:25.477 window 1920x1100 view InvoiceView
+18:38:26.626 captured 3840x2160 content 100%
+18:38:26.626 WARNING capture is 3840x2160, requested 1920x1080
+18:38:26.794 rendered Invoice
+18:38:26.831 done 0
+18:38:26.836 process exit
+18:38:27.303 start
+18:38:30.813 resolving shell window
+18:38:31.293 shell resolved
+18:38:32.689 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:38:32.690 rendering the shell offscreen at the exact requested size 1920x1080
+18:38:32.690 shell initialized after 0 ms (completed=True)
+18:38:36.332 window 1920x1100 view PaperCenterView
+18:38:37.475 captured 3840x2160 content 100%
+18:38:37.476 WARNING capture is 3840x2160, requested 1920x1080
+18:38:37.671 rendered PaperCenter
+18:38:37.706 done 0
+18:38:37.712 process exit
+18:38:38.197 start
+18:38:42.050 resolving shell window
+18:38:42.530 shell resolved
+18:38:43.929 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:38:43.930 rendering the shell offscreen at the exact requested size 1920x1080
+18:38:43.930 shell initialized after 0 ms (completed=True)
+18:38:47.644 window 1920x1100 view StockView
+18:38:48.805 captured 3840x2160 content 100%
+18:38:48.806 WARNING capture is 3840x2160, requested 1920x1080
+18:38:48.977 rendered Stock
+18:38:49.009 done 0
+18:38:49.018 process exit
+18:38:49.488 start
+18:38:52.975 resolving shell window
+18:38:53.458 shell resolved
+18:38:54.839 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:38:54.839 rendering the shell offscreen at the exact requested size 1920x1080
+18:38:54.840 shell initialized after 0 ms (completed=True)
+18:38:58.508 window 1920x1100 view ReportStockAgingView
+18:38:59.845 captured 3840x2160 content 100%
+18:38:59.846 WARNING capture is 3840x2160, requested 1920x1080
+18:39:00.024 rendered ReportStockAging
+18:39:00.059 done 0
+18:39:00.068 process exit
+18:39:00.549 start
+18:39:04.053 resolving shell window
+18:39:04.523 shell resolved
+18:39:05.906 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:39:05.906 rendering the shell offscreen at the exact requested size 1920x1080
+18:39:05.907 shell initialized after 0 ms (completed=True)
+18:39:09.580 window 1920x1100 view ProductionScheduleView
+18:39:10.571 captured 3840x2160 content 100%
+18:39:10.572 WARNING capture is 3840x2160, requested 1920x1080
+18:39:10.730 rendered ProductionSchedule
+18:39:10.766 done 0
+18:39:10.771 process exit
+18:39:11.230 start
+18:39:14.732 resolving shell window
+18:39:15.217 shell resolved
+18:39:16.618 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:39:16.619 rendering the shell offscreen at the exact requested size 1920x1080
+18:39:16.619 shell initialized after 0 ms (completed=True)
+18:39:20.288 window 1920x1100 view CollectionsView
+18:39:21.377 captured 3840x2160 content 100%
+18:39:21.377 WARNING capture is 3840x2160, requested 1920x1080
+18:39:21.540 rendered Collections
+18:39:21.575 done 0
+18:39:21.581 process exit
+18:39:22.042 start
+18:39:25.787 resolving shell window
+18:39:26.308 shell resolved
+18:39:27.985 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:39:27.985 rendering the shell offscreen at the exact requested size 1920x1080
+18:39:27.986 shell initialized after 0 ms (completed=True)
+18:39:31.478 window 1920x1100 view DashboardView
+18:39:33.389 captured 3840x2160 content 100%
+18:39:33.389 WARNING capture is 3840x2160, requested 1920x1080
+18:39:33.566 rendered Dashboard
+18:39:33.608 done 0
+18:39:33.613 process exit
+18:39:34.084 start
+18:39:37.575 resolving shell window
+18:39:38.047 shell resolved
+18:39:39.703 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:39:39.704 rendering the shell offscreen at the exact requested size 1920x1080
+18:39:39.704 shell initialized after 0 ms (completed=True)
+18:39:43.328 window 1920x1100 view InvoiceView
+18:39:44.640 captured 3840x2160 content 100%
+18:39:44.640 WARNING capture is 3840x2160, requested 1920x1080
+18:39:44.813 rendered Invoice
+18:39:44.856 done 0
+18:39:44.863 process exit
+18:39:45.343 start
+18:39:49.063 resolving shell window
+18:39:49.540 shell resolved
+18:39:51.184 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:39:51.184 rendering the shell offscreen at the exact requested size 1920x1080
+18:39:51.185 shell initialized after 0 ms (completed=True)
+18:39:54.842 window 1920x1100 view PaperCenterView
+18:39:55.949 captured 3840x2160 content 100%
+18:39:55.950 WARNING capture is 3840x2160, requested 1920x1080
+18:39:56.127 rendered PaperCenter
+18:39:56.163 done 0
+18:39:56.168 process exit
+18:39:56.638 start
+18:40:00.187 resolving shell window
+18:40:00.663 shell resolved
+18:40:02.316 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:40:02.317 rendering the shell offscreen at the exact requested size 1920x1080
+18:40:02.317 shell initialized after 0 ms (completed=True)
+18:40:05.966 window 1920x1100 view CollectionsView
+18:40:07.183 captured 3840x2160 content 100%
+18:40:07.183 WARNING capture is 3840x2160, requested 1920x1080
+18:40:07.348 rendered Collections
+18:40:07.383 done 0
+18:40:07.389 process exit
+18:40:08.271 start
+18:40:11.841 resolving shell window
+18:40:12.333 shell resolved
+18:40:13.998 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:40:13.999 shell initialized after 0 ms (completed=True)
+18:40:17.495 DATACONTEXT Dashboard view=DashboardView dc=DashboardViewModel binding-errors=0
+18:40:17.495 window 1920x1100 view DashboardView
+18:40:17.897 captured 1920x1069 content 97%
+18:40:17.898 WARNING capture is 1920x1069, requested 1920x1080
+18:40:18.054 rendered Dashboard
+18:40:18.154 done 0
+18:40:18.160 process exit
+18:40:18.614 start
+18:40:22.102 resolving shell window
+18:40:22.574 shell resolved
+18:40:24.200 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:40:24.201 shell initialized after 0 ms (completed=True)
+18:40:27.889 DATACONTEXT InvoiceEditor view=InvoiceEditorView dc=InvoiceEditorViewModel binding-errors=0
+18:40:27.890 window 1920x1100 view InvoiceEditorView
+18:40:28.291 captured 1920x1069 content 97%
+18:40:28.292 WARNING capture is 1920x1069, requested 1920x1080
+18:40:28.358 rendered InvoiceEditor
+18:40:28.396 done 0
+18:40:28.402 process exit
+18:40:28.841 start
+18:40:32.716 resolving shell window
+18:40:33.229 shell resolved
+18:40:34.900 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:40:34.901 shell initialized after 0 ms (completed=True)
+18:40:38.541 DATACONTEXT Stock view=StockView dc=StockViewModel binding-errors=0
+18:40:38.542 window 1920x1100 view StockView
+18:40:38.905 captured 1920x1069 content 97%
+18:40:38.905 WARNING capture is 1920x1069, requested 1920x1080
+18:40:38.972 rendered Stock
+18:40:39.013 done 0
+18:40:39.019 process exit
+18:40:39.474 start
+18:40:43.037 resolving shell window
+18:40:43.536 shell resolved
+18:40:45.200 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:40:45.200 shell initialized after 0 ms (completed=True)
+18:40:48.902 DATACONTEXT PaperCenter view=PaperCenterView dc=PaperCenterViewModel binding-errors=0
+18:40:48.902 window 1920x1100 view PaperCenterView
+18:40:49.306 captured 1920x1069 content 97%
+18:40:49.306 WARNING capture is 1920x1069, requested 1920x1080
+18:40:49.387 rendered PaperCenter
+18:40:49.434 done 0
+18:40:49.440 process exit
+18:40:49.882 start
+18:40:53.748 resolving shell window
+18:40:54.226 shell resolved
+18:40:55.844 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:40:55.845 shell initialized after 0 ms (completed=True)
+18:40:59.481 DATACONTEXT AdminSettings view=AdminSettingsView dc=AdminSettingsViewModel binding-errors=1
+18:40:59.482 BINDING-ERROR AdminSettings: BindingExpression path error: 'SaveBackupCommand' property not found on 'object' ''AdminSettingsViewModel' (HashCode=14128036)'. BindingExpression:Path=SaveBackupCommand; DataItem='AdminSettingsViewModel' (HashCode=14128036); target element is 'Button' (Name=''); target property is 'Command' (type 'ICommand')
+18:40:59.483 window 1920x1100 view AdminSettingsView
+18:40:59.875 captured 1920x1069 content 97%
+18:40:59.875 WARNING capture is 1920x1069, requested 1920x1080
+18:40:59.992 rendered AdminSettings
+18:41:00.052 done 0
+18:41:00.059 process exit
+18:41:00.501 start
+18:41:04.056 resolving shell window
+18:41:04.538 shell resolved
+18:41:06.182 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:41:06.183 shell initialized after 0 ms (completed=True)
+18:41:09.881 DATACONTEXT OwnerDashboard view=OwnerDashboardView dc=OwnerDashboardViewModel binding-errors=0
+18:41:09.882 window 1920x1100 view OwnerDashboardView
+18:41:10.267 captured 1920x1069 content 97%
+18:41:10.267 WARNING capture is 1920x1069, requested 1920x1080
+18:41:10.334 rendered OwnerDashboard
+18:41:10.373 done 0
+18:41:10.381 process exit
+18:41:10.826 start
+18:41:14.374 resolving shell window
+18:41:14.854 shell resolved
+18:41:16.482 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:41:16.483 shell initialized after 0 ms (completed=True)
+18:41:20.158 DATACONTEXT SupplierInvoice view=SupplierInvoiceView dc=SupplierInvoiceViewModel binding-errors=0
+18:41:20.159 window 1920x1100 view SupplierInvoiceView
+18:41:20.540 captured 1920x1069 content 97%
+18:41:20.540 WARNING capture is 1920x1069, requested 1920x1080
+18:41:20.610 rendered SupplierInvoice
+18:41:20.650 done 0
+18:41:20.656 process exit
+18:41:21.101 start
+18:41:24.595 resolving shell window
+18:41:25.078 shell resolved
+18:41:26.722 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:41:26.722 shell initialized after 0 ms (completed=True)
+18:41:30.324 DATACONTEXT PurchaseMatch view=PurchaseMatchView dc=PurchaseMatchViewModel binding-errors=0
+18:41:30.325 window 1920x1100 view PurchaseMatchView
+18:41:30.683 captured 1920x1069 content 97%
+18:41:30.683 WARNING capture is 1920x1069, requested 1920x1080
+18:41:30.742 rendered PurchaseMatch
+18:41:30.781 done 0
+18:41:30.787 process exit
+18:41:31.239 start
+18:41:34.792 resolving shell window
+18:41:35.329 shell resolved
+18:41:37.081 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:41:37.082 shell initialized after 0 ms (completed=True)
+18:41:40.792 DATACONTEXT Invoice view=InvoiceView dc=InvoiceViewModel binding-errors=0
+18:41:40.792 window 1920x1100 view InvoiceView
+18:41:41.178 captured 1920x1069 content 97%
+18:41:41.178 WARNING capture is 1920x1069, requested 1920x1080
+18:41:41.240 rendered Invoice
+18:41:41.279 done 0
+18:41:41.285 process exit
+18:41:41.724 start
+18:41:45.388 resolving shell window
+18:41:45.870 shell resolved
+18:41:47.502 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:41:47.503 shell initialized after 0 ms (completed=True)
+18:41:51.107 DATACONTEXT Collections view=CollectionsView dc=CollectionsViewModel binding-errors=0
+18:41:51.108 window 1920x1100 view CollectionsView
+18:41:51.497 captured 1920x1069 content 97%
+18:41:51.497 WARNING capture is 1920x1069, requested 1920x1080
+18:41:51.563 rendered Collections
+18:41:51.600 done 0
+18:41:51.607 process exit
+18:41:52.478 start
+18:41:56.334 resolving shell window
+18:41:56.886 shell resolved
+18:41:58.391 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:41:58.392 shell initialized after 0 ms (completed=True)
+18:42:02.023 DATACONTEXT HomeAlerts view=HomeAlertsView dc=HomeAlertsViewModel binding-errors=0
+18:42:02.023 window 1920x1100 view HomeAlertsView
+18:42:02.425 captured 1920x1069 content 97%
+18:42:02.425 WARNING capture is 1920x1069, requested 1920x1080
+18:42:02.545 rendered HomeAlerts
+18:42:02.616 done 0
+18:42:02.623 process exit
+18:42:03.064 start
+18:42:06.599 resolving shell window
+18:42:07.089 shell resolved
+18:42:08.486 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:42:08.487 shell initialized after 0 ms (completed=True)
+18:42:12.147 DATACONTEXT ItemCard view=ItemCardView dc=ItemCardViewModel binding-errors=0
+18:42:12.148 window 1920x1100 view ItemCardView
+18:42:12.530 captured 1920x1069 content 97%
+18:42:12.531 WARNING capture is 1920x1069, requested 1920x1080
+18:42:12.590 rendered ItemCard
+18:42:12.628 done 0
+18:42:12.634 process exit
+18:42:13.069 start
+18:42:16.639 resolving shell window
+18:42:17.124 shell resolved
+18:42:18.536 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:42:18.537 shell initialized after 0 ms (completed=True)
+18:42:22.185 DATACONTEXT PriceChange view=PriceChangeView dc=PriceChangeViewModel binding-errors=0
+18:42:22.185 window 1920x1100 view PriceChangeView
+18:42:22.572 captured 1920x1069 content 97%
+18:42:22.572 WARNING capture is 1920x1069, requested 1920x1080
+18:42:22.631 rendered PriceChange
+18:42:22.673 done 0
+18:42:22.678 process exit
+18:42:23.132 start
+18:42:26.616 resolving shell window
+18:42:27.093 shell resolved
+18:42:28.469 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:42:28.469 shell initialized after 0 ms (completed=True)
+18:42:32.216 DATACONTEXT Warehouses view=WarehousesView dc=WarehousesViewModel binding-errors=0
+18:42:32.216 window 1920x1100 view WarehousesView
+18:42:32.607 captured 1920x1069 content 97%
+18:42:32.607 WARNING capture is 1920x1069, requested 1920x1080
+18:42:32.663 rendered Warehouses
+18:42:32.707 done 0
+18:42:32.713 process exit
+18:42:33.151 start
+18:42:36.682 resolving shell window
+18:42:37.162 shell resolved
+18:42:38.554 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:42:38.554 shell initialized after 0 ms (completed=True)
+18:42:42.230 DATACONTEXT CustomerFabricCustody view=CustomerFabricCustodyView dc=CustomerFabricCustodyViewModel binding-errors=0
+18:42:42.231 window 1920x1100 view CustomerFabricCustodyView
+18:42:42.591 captured 1920x1069 content 97%
+18:42:42.591 WARNING capture is 1920x1069, requested 1920x1080
+18:42:42.650 rendered CustomerFabricCustody
+18:42:42.691 done 0
+18:42:42.697 process exit
+18:42:43.140 start
+18:42:46.838 resolving shell window
+18:42:47.328 shell resolved
+18:42:48.735 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:42:48.736 shell initialized after 0 ms (completed=True)
+18:42:52.423 DATACONTEXT WarehouseTreeSetup view=WarehouseTreeSetupView dc=WarehouseTreeSetupViewModel binding-errors=0
+18:42:52.424 window 1920x1100 view WarehouseTreeSetupView
+18:42:52.823 captured 1920x1069 content 97%
+18:42:52.824 WARNING capture is 1920x1069, requested 1920x1080
+18:42:52.891 rendered WarehouseTreeSetup
+18:42:52.928 done 0
+18:42:52.935 process exit
+18:42:53.384 start
+18:42:56.877 resolving shell window
+18:42:57.366 shell resolved
+18:42:58.743 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:42:58.743 shell initialized after 0 ms (completed=True)
+18:43:02.389 DATACONTEXT Stock view=StockView dc=StockViewModel binding-errors=0
+18:43:02.390 window 1920x1100 view StockView
+18:43:02.801 captured 1920x1069 content 97%
+18:43:02.801 WARNING capture is 1920x1069, requested 1920x1080
+18:43:02.882 rendered Stock
+18:43:02.926 done 0
+18:43:02.932 process exit
+18:43:03.371 start
+18:43:07.076 resolving shell window
+18:43:07.556 shell resolved
+18:43:08.974 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:43:08.975 shell initialized after 0 ms (completed=True)
+18:43:12.623 DATACONTEXT StockCount view=StockCountView dc=StockCountViewModel binding-errors=0
+18:43:12.624 window 1920x1100 view StockCountView
+18:43:13.026 captured 1920x1069 content 97%
+18:43:13.027 WARNING capture is 1920x1069, requested 1920x1080
+18:43:13.091 rendered StockCount
+18:43:13.134 done 0
+18:43:13.141 process exit
+18:43:13.589 start
+18:43:17.150 resolving shell window
+18:43:17.630 shell resolved
+18:43:19.049 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:43:19.050 shell initialized after 0 ms (completed=True)
+18:43:22.703 DATACONTEXT StockTransfer view=StockTransferView dc=StockTransferViewModel binding-errors=0
+18:43:22.704 window 1920x1100 view StockTransferView
+18:43:23.105 captured 1920x1069 content 97%
+18:43:23.105 WARNING capture is 1920x1069, requested 1920x1080
+18:43:23.164 rendered StockTransfer
+18:43:23.206 done 0
+18:43:23.212 process exit
+18:43:23.659 start
+18:43:27.216 resolving shell window
+18:43:27.699 shell resolved
+18:43:29.089 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:43:29.089 shell initialized after 0 ms (completed=True)
+18:43:32.774 DATACONTEXT WorkshopCustody view=WorkshopCustodyView dc=WorkshopCustodyViewModel binding-errors=0
+18:43:32.775 window 1920x1100 view WorkshopCustodyView
+18:43:33.158 captured 1920x1069 content 97%
+18:43:33.159 WARNING capture is 1920x1069, requested 1920x1080
+18:43:33.219 rendered WorkshopCustody
+18:43:33.257 done 0
+18:43:33.263 process exit
+18:43:33.717 start
+18:43:37.292 resolving shell window
+18:43:37.780 shell resolved
+18:43:39.164 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:43:39.165 shell initialized after 0 ms (completed=True)
+18:43:42.835 DATACONTEXT StockReports view=StockReportsView dc=StockReportsViewModel binding-errors=0
+18:43:42.836 window 1920x1100 view StockReportsView
+18:43:43.239 captured 1920x1069 content 97%
+18:43:43.240 WARNING capture is 1920x1069, requested 1920x1080
+18:43:43.297 rendered StockReports
+18:43:43.338 done 0
+18:43:43.344 process exit
+18:43:43.783 start
+18:43:47.485 resolving shell window
+18:43:48.013 shell resolved
+18:43:49.485 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:43:49.486 shell initialized after 0 ms (completed=True)
+18:43:53.134 DATACONTEXT ReportStockAging view=ReportStockAgingView dc=ReportStockAgingViewModel binding-errors=0
+18:43:53.135 window 1920x1100 view ReportStockAgingView
+18:43:53.514 captured 1920x1069 content 97%
+18:43:53.515 WARNING capture is 1920x1069, requested 1920x1080
+18:43:53.642 rendered ReportStockAging
+18:43:53.692 done 0
+18:43:53.699 process exit
+18:43:54.148 start
+18:43:57.641 resolving shell window
+18:43:58.117 shell resolved
+18:43:59.495 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:43:59.495 shell initialized after 0 ms (completed=True)
+18:44:03.193 DATACONTEXT SewingOrders view=DepartmentOrdersView dc=DepartmentOrdersViewModel binding-errors=0
+18:44:03.194 window 1920x1100 view DepartmentOrdersView
+18:44:03.564 captured 1920x1069 content 97%
+18:44:03.564 WARNING capture is 1920x1069, requested 1920x1080
+18:44:03.624 rendered SewingOrders
+18:44:03.662 done 0
+18:44:03.667 process exit
+18:44:04.108 start
+18:44:07.974 resolving shell window
+18:44:08.530 shell resolved
+18:44:09.992 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:44:09.992 shell initialized after 0 ms (completed=True)
+18:44:13.670 DATACONTEXT ProductionOrderSheet view=ProductionOrderSheetView dc=ProductionOrderSheetViewModel binding-errors=0
+18:44:13.671 window 1920x1100 view ProductionOrderSheetView
+18:44:14.054 captured 1920x1069 content 97%
+18:44:14.054 WARNING capture is 1920x1069, requested 1920x1080
+18:44:14.123 rendered ProductionOrderSheet
+18:44:14.165 done 0
+18:44:14.171 process exit
+18:44:14.629 start
+18:44:18.172 resolving shell window
+18:44:18.655 shell resolved
+18:44:20.075 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:44:20.075 shell initialized after 0 ms (completed=True)
+18:44:23.681 DATACONTEXT ProductionDailyEntry view=ProductionDailyEntryView dc=ProductionDailyEntryViewModel binding-errors=0
+18:44:23.682 window 1920x1100 view ProductionDailyEntryView
+18:44:24.085 captured 1920x1069 content 97%
+18:44:24.085 WARNING capture is 1920x1069, requested 1920x1080
+18:44:24.151 rendered ProductionDailyEntry
+18:44:24.193 done 0
+18:44:24.200 process exit
+18:44:24.640 start
+18:44:28.142 resolving shell window
+18:44:28.619 shell resolved
+18:44:30.006 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:44:30.007 shell initialized after 0 ms (completed=True)
+18:44:33.709 DATACONTEXT ProductionLog view=ProductionLogView dc=ProductionLogViewModel binding-errors=0
+18:44:33.710 window 1920x1100 view ProductionLogView
+18:44:34.097 captured 1920x1069 content 97%
+18:44:34.097 WARNING capture is 1920x1069, requested 1920x1080
+18:44:34.156 rendered ProductionLog
+18:44:34.198 done 0
+18:44:34.205 process exit
+18:44:34.642 start
+18:44:38.202 resolving shell window
+18:44:38.677 shell resolved
+18:44:40.070 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:44:40.071 shell initialized after 0 ms (completed=True)
+18:44:43.712 DATACONTEXT ProductionSchedule view=ProductionScheduleView dc=ProductionScheduleViewModel binding-errors=0
+18:44:43.712 window 1920x1100 view ProductionScheduleView
+18:44:44.075 captured 1920x1069 content 97%
+18:44:44.075 WARNING capture is 1920x1069, requested 1920x1080
+18:44:44.127 rendered ProductionSchedule
+18:44:44.166 done 0
+18:44:44.171 process exit
+18:44:44.605 start
+18:44:48.113 resolving shell window
+18:44:48.589 shell resolved
+18:44:50.009 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:44:50.010 shell initialized after 0 ms (completed=True)
+18:44:53.633 DATACONTEXT ProductionStages view=ProductionStagesView dc=ProductionStagesViewModel binding-errors=0
+18:44:53.634 window 1920x1100 view ProductionStagesView
+18:44:54.037 captured 1920x1069 content 97%
+18:44:54.038 WARNING capture is 1920x1069, requested 1920x1080
+18:44:54.110 rendered ProductionStages
+18:44:54.166 done 0
+18:44:54.174 process exit
+18:44:54.613 start
+18:44:58.273 resolving shell window
+18:44:58.745 shell resolved
+18:45:00.141 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:45:00.142 shell initialized after 0 ms (completed=True)
+18:45:03.812 DATACONTEXT ProductionCapacity view=ProductionCapacityView dc=ProductionCapacityViewModel binding-errors=0
+18:45:03.813 window 1920x1100 view ProductionCapacityView
+18:45:04.199 captured 1920x1069 content 97%
+18:45:04.199 WARNING capture is 1920x1069, requested 1920x1080
+18:45:04.271 rendered ProductionCapacity
+18:45:04.316 done 0
+18:45:04.322 process exit
+18:45:04.761 start
+18:45:08.313 resolving shell window
+18:45:08.792 shell resolved
+18:45:10.205 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:45:10.206 shell initialized after 0 ms (completed=True)
+18:45:13.839 DATACONTEXT ProductionDistribution view=ProductionDistributionView dc=ProductionDistributionViewModel binding-errors=0
+18:45:13.840 window 1920x1100 view ProductionDistributionView
+18:45:14.222 captured 1920x1069 content 97%
+18:45:14.222 WARNING capture is 1920x1069, requested 1920x1080
+18:45:14.281 rendered ProductionDistribution
+18:45:14.324 done 0
+18:45:14.329 process exit
+18:45:14.765 start
+18:45:18.490 resolving shell window
+18:45:18.975 shell resolved
+18:45:20.383 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:45:20.383 shell initialized after 0 ms (completed=True)
+18:45:24.025 DATACONTEXT ProductionDelivery view=ProductionDeliveryView dc=ProductionDeliveryViewModel binding-errors=0
+18:45:24.025 window 1920x1100 view ProductionDeliveryView
+18:45:24.423 captured 1920x1069 content 97%
+18:45:24.423 WARNING capture is 1920x1069, requested 1920x1080
+18:45:24.482 rendered ProductionDelivery
+18:45:24.519 done 0
+18:45:24.526 process exit
+18:45:24.962 start
+18:45:28.518 resolving shell window
+18:45:29.001 shell resolved
+18:45:30.408 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:45:30.408 shell initialized after 0 ms (completed=True)
+18:45:34.030 DATACONTEXT ProductionWaste view=ProductionWasteView dc=ProductionWasteViewModel binding-errors=0
+18:45:34.031 window 1920x1100 view ProductionWasteView
+18:45:34.435 captured 1920x1069 content 97%
+18:45:34.435 WARNING capture is 1920x1069, requested 1920x1080
+18:45:34.500 rendered ProductionWaste
+18:45:34.539 done 0
+18:45:34.547 process exit
+18:45:34.990 start
+18:45:38.510 resolving shell window
+18:45:38.999 shell resolved
+18:45:40.397 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:45:40.398 shell initialized after 0 ms (completed=True)
+18:45:44.017 DATACONTEXT ProductionVariance view=ProductionVarianceView dc=ProductionVarianceViewModel binding-errors=0
+18:45:44.018 window 1920x1100 view ProductionVarianceView
+18:45:44.393 captured 1920x1069 content 97%
+18:45:44.394 WARNING capture is 1920x1069, requested 1920x1080
+18:45:44.456 rendered ProductionVariance
+18:45:44.493 done 0
+18:45:44.501 process exit
+18:45:44.933 start
+18:45:48.513 resolving shell window
+18:45:49.018 shell resolved
+18:45:50.417 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:45:50.417 shell initialized after 0 ms (completed=True)
+18:45:54.040 DATACONTEXT ProductionReopen view=ProductionReopenView dc=ProductionReopenViewModel binding-errors=0
+18:45:54.041 window 1920x1100 view ProductionReopenView
+18:45:54.428 captured 1920x1069 content 97%
+18:45:54.428 WARNING capture is 1920x1069, requested 1920x1080
+18:45:54.489 rendered ProductionReopen
+18:45:54.527 done 0
+18:45:54.533 process exit
+18:45:54.969 start
+18:45:58.559 resolving shell window
+18:45:59.083 shell resolved
+18:46:00.587 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:46:00.587 shell initialized after 0 ms (completed=True)
+18:46:04.232 DATACONTEXT StagePayments view=StagePaymentsView dc=StagePaymentsViewModel binding-errors=0
+18:46:04.233 window 1920x1100 view StagePaymentsView
+18:46:04.631 captured 1920x1069 content 97%
+18:46:04.632 WARNING capture is 1920x1069, requested 1920x1080
+18:46:04.689 rendered StagePayments
+18:46:04.730 done 0
+18:46:04.736 process exit
+18:46:05.173 start
+18:46:08.720 resolving shell window
+18:46:09.211 shell resolved
+18:46:10.590 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:46:10.591 shell initialized after 0 ms (completed=True)
+18:46:14.227 DATACONTEXT Production view=ProductionView dc=ProductionViewModel binding-errors=0
+18:46:14.227 window 1920x1100 view ProductionView
+18:46:14.622 captured 1920x1069 content 97%
+18:46:14.623 WARNING capture is 1920x1069, requested 1920x1080
+18:46:14.690 rendered Production
+18:46:14.730 done 0
+18:46:14.737 process exit
+18:46:15.171 start
+18:46:18.975 resolving shell window
+18:46:19.537 shell resolved
+18:46:21.020 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:46:21.021 shell initialized after 0 ms (completed=True)
+18:46:24.640 DATACONTEXT Printing view=PrintingView dc=PrintingViewModel binding-errors=0
+18:46:24.641 window 1920x1100 view PrintingView
+18:46:25.027 captured 1920x1069 content 97%
+18:46:25.028 WARNING capture is 1920x1069, requested 1920x1080
+18:46:25.086 rendered Printing
+18:46:25.128 done 0
+18:46:25.133 process exit
+18:46:25.561 start
+18:46:29.100 resolving shell window
+18:46:29.585 shell resolved
+18:46:30.960 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:46:30.960 shell initialized after 0 ms (completed=True)
+18:46:34.692 DATACONTEXT SilkOrders view=DepartmentOrdersView dc=DepartmentOrdersViewModel binding-errors=0
+18:46:34.693 window 1920x1100 view DepartmentOrdersView
+18:46:35.083 captured 1920x1069 content 97%
+18:46:35.083 WARNING capture is 1920x1069, requested 1920x1080
+18:46:35.146 rendered SilkOrders
+18:46:35.184 done 0
+18:46:35.190 process exit
+18:46:35.623 start
+18:46:39.170 resolving shell window
+18:46:39.661 shell resolved
+18:46:41.068 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:46:41.068 shell initialized after 0 ms (completed=True)
+18:46:44.807 DATACONTEXT SilkJob view=SilkJobFormView dc=SilkJobFormViewModel binding-errors=1
+18:46:44.808 BINDING-ERROR SilkJob: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:46:44.808 window 1920x1100 view SilkJobFormView
+18:46:45.400 captured 1920x1069 content 93%
+18:46:45.400 WARNING capture is 1920x1069, requested 1920x1080
+18:46:45.463 rendered SilkJob
+18:46:45.504 done 0
+18:46:45.510 process exit
+18:46:45.950 start
+18:46:49.515 resolving shell window
+18:46:49.995 shell resolved
+18:46:51.398 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:46:51.398 shell initialized after 0 ms (completed=True)
+18:46:55.046 DATACONTEXT SilkTicket view=SilkTicketView dc=SilkTicketViewModel binding-errors=0
+18:46:55.047 window 1920x1100 view SilkTicketView
+18:46:55.431 captured 1920x1069 content 97%
+18:46:55.432 WARNING capture is 1920x1069, requested 1920x1080
+18:46:55.486 rendered SilkTicket
+18:46:55.524 done 0
+18:46:55.531 process exit
+18:46:55.971 start
+18:46:59.528 resolving shell window
+18:47:00.010 shell resolved
+18:47:01.436 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:47:01.436 shell initialized after 0 ms (completed=True)
+18:47:05.042 DATACONTEXT SilkReceipt view=SilkReceiptView dc=SilkReceiptViewModel binding-errors=0
+18:47:05.043 window 1920x1100 view SilkReceiptView
+18:47:05.449 captured 1920x1069 content 97%
+18:47:05.449 WARNING capture is 1920x1069, requested 1920x1080
+18:47:05.509 rendered SilkReceipt
+18:47:05.546 done 0
+18:47:05.552 process exit
+18:47:06.000 start
+18:47:09.693 resolving shell window
+18:47:10.182 shell resolved
+18:47:11.562 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:47:11.563 shell initialized after 0 ms (completed=True)
+18:47:15.229 DATACONTEXT SilkCalculator view=SilkCalculatorView dc=SilkCalculatorViewModel binding-errors=0
+18:47:15.230 window 1920x1100 view SilkCalculatorView
+18:47:15.630 captured 1920x1069 content 97%
+18:47:15.630 WARNING capture is 1920x1069, requested 1920x1080
+18:47:15.696 rendered SilkCalculator
+18:47:15.741 done 0
+18:47:15.746 process exit
+18:47:16.186 start
+18:47:19.777 resolving shell window
+18:47:20.266 shell resolved
+18:47:21.667 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:47:21.667 shell initialized after 0 ms (completed=True)
+18:47:25.341 DATACONTEXT SilkTech view=SilkTechView dc=SilkTechViewModel binding-errors=0
+18:47:25.341 window 1920x1100 view SilkTechView
+18:47:25.733 captured 1920x1069 content 97%
+18:47:25.733 WARNING capture is 1920x1069, requested 1920x1080
+18:47:25.807 rendered SilkTech
+18:47:25.852 done 0
+18:47:25.858 process exit
+18:47:26.297 start
+18:47:30.037 resolving shell window
+18:47:30.515 shell resolved
+18:47:31.949 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:47:31.950 shell initialized after 0 ms (completed=True)
+18:47:35.590 DATACONTEXT SilkMaterials view=SilkMaterialsView dc=SilkMaterialsViewModel binding-errors=0
+18:47:35.591 window 1920x1100 view SilkMaterialsView
+18:47:35.979 captured 1920x1069 content 97%
+18:47:35.980 WARNING capture is 1920x1069, requested 1920x1080
+18:47:36.045 rendered SilkMaterials
+18:47:36.085 done 0
+18:47:36.093 process exit
+18:47:36.524 start
+18:47:40.079 resolving shell window
+18:47:40.572 shell resolved
+18:47:41.972 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:47:41.972 shell initialized after 0 ms (completed=True)
+18:47:45.650 DATACONTEXT SilkQuality view=SilkQualityView dc=SilkQualityViewModel binding-errors=0
+18:47:45.651 window 1920x1100 view SilkQualityView
+18:47:46.050 captured 1920x1069 content 97%
+18:47:46.050 WARNING capture is 1920x1069, requested 1920x1080
+18:47:46.105 rendered SilkQuality
+18:47:46.142 done 0
+18:47:46.150 process exit
+18:47:46.585 start
+18:47:50.140 resolving shell window
+18:47:50.622 shell resolved
+18:47:52.017 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:47:52.018 shell initialized after 0 ms (completed=True)
+18:47:55.653 DATACONTEXT SilkProfit view=SilkProfitView dc=SilkProfitViewModel binding-errors=0
+18:47:55.653 window 1920x1100 view SilkProfitView
+18:47:56.056 captured 1920x1069 content 97%
+18:47:56.056 WARNING capture is 1920x1069, requested 1920x1080
+18:47:56.124 rendered SilkProfit
+18:47:56.166 done 0
+18:47:56.173 process exit
+18:47:56.616 start
+18:48:00.223 resolving shell window
+18:48:00.722 shell resolved
+18:48:02.163 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:48:02.163 shell initialized after 0 ms (completed=True)
+18:48:05.795 DATACONTEXT SilkScreens view=SilkScreensView dc=SilkScreensViewModel binding-errors=0
+18:48:05.795 window 1920x1100 view SilkScreensView
+18:48:06.198 captured 1920x1069 content 97%
+18:48:06.198 WARNING capture is 1920x1069, requested 1920x1080
+18:48:06.258 rendered SilkScreens
+18:48:06.300 done 0
+18:48:06.307 process exit
+18:48:06.742 start
+18:48:10.329 resolving shell window
+18:48:10.877 shell resolved
+18:48:12.414 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:48:12.414 shell initialized after 0 ms (completed=True)
+18:48:16.199 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=1
+18:48:16.200 BINDING-ERROR SeparationWorkspace: Cannot convert '<null>' from type '<null>' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from (null).
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:48:16.200 separation print width 240 mm
+18:48:16.201 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+18:48:21.524 separation films=2 in 4750 ms: أحمر, أسود
+18:48:21.530 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+18:48:21.531 window 1920x1100 view SeparationWorkspaceView
+18:48:21.913 captured 1920x1069 content 97%
+18:48:21.913 WARNING capture is 1920x1069, requested 1920x1080
+18:48:21.970 rendered SeparationWorkspace
+18:48:22.011 done 0
+18:48:22.018 process exit
+18:48:22.479 start
+18:48:26.079 resolving shell window
+18:48:26.565 shell resolved
+18:48:27.945 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:48:27.946 shell initialized after 0 ms (completed=True)
+18:48:31.569 DATACONTEXT SilkChangeLog view=SilkChangeLogView dc=SilkChangeLogViewModel binding-errors=0
+18:48:31.570 window 1920x1100 view SilkChangeLogView
+18:48:31.979 captured 1920x1069 content 97%
+18:48:31.980 WARNING capture is 1920x1069, requested 1920x1080
+18:48:32.059 rendered SilkChangeLog
+18:48:32.100 done 0
+18:48:32.105 process exit
+18:48:32.537 start
+18:48:36.264 resolving shell window
+18:48:36.750 shell resolved
+18:48:38.176 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:48:38.177 shell initialized after 0 ms (completed=True)
+18:48:41.859 DATACONTEXT DesignLibrary view=DesignsView dc=DesignsViewModel binding-errors=0
+18:48:41.860 window 1920x1100 view DesignsView
+18:48:42.247 captured 1920x1069 content 97%
+18:48:42.247 WARNING capture is 1920x1069, requested 1920x1080
+18:48:42.301 rendered DesignLibrary
+18:48:42.344 done 0
+18:48:42.350 process exit
+18:48:42.786 start
+18:48:46.368 resolving shell window
+18:48:46.855 shell resolved
+18:48:48.239 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:48:48.240 shell initialized after 0 ms (completed=True)
+18:48:51.948 DATACONTEXT DtfOrders view=DepartmentOrdersView dc=DepartmentOrdersViewModel binding-errors=0
+18:48:51.949 window 1920x1100 view DepartmentOrdersView
+18:48:52.337 captured 1920x1069 content 97%
+18:48:52.338 WARNING capture is 1920x1069, requested 1920x1080
+18:48:52.396 rendered DtfOrders
+18:48:52.437 done 0
+18:48:52.444 process exit
+18:48:52.895 start
+18:48:56.481 resolving shell window
+18:48:56.972 shell resolved
+18:48:58.380 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:48:58.380 shell initialized after 0 ms (completed=True)
+18:49:02.061 DATACONTEXT Dtf view=DtfView dc=DtfViewModel binding-errors=0
+18:49:02.061 window 1920x1100 view DtfView
+18:49:02.466 captured 1920x1069 content 97%
+18:49:02.467 WARNING capture is 1920x1069, requested 1920x1080
+18:49:02.532 rendered Dtf
+18:49:02.574 done 0
+18:49:02.580 process exit
+18:49:03.021 start
+18:49:06.606 resolving shell window
+18:49:07.100 shell resolved
+18:49:08.490 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:49:08.491 shell initialized after 0 ms (completed=True)
+18:49:12.159 DATACONTEXT DtfOrder view=DtfOrderView dc=DtfOrderViewModel binding-errors=0
+18:49:12.159 window 1920x1100 view DtfOrderView
+18:49:12.546 captured 1920x1069 content 97%
+18:49:12.546 WARNING capture is 1920x1069, requested 1920x1080
+18:49:12.612 rendered DtfOrder
+18:49:12.661 done 0
+18:49:12.666 process exit
+18:49:13.102 start
+18:49:16.848 resolving shell window
+18:49:17.391 shell resolved
+18:49:18.854 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:49:18.854 shell initialized after 0 ms (completed=True)
+18:49:22.504 DATACONTEXT DtfSheets view=DtfSheetsView dc=DtfSheetsViewModel binding-errors=0
+18:49:22.505 window 1920x1100 view DtfSheetsView
+18:49:22.908 captured 1920x1069 content 97%
+18:49:22.909 WARNING capture is 1920x1069, requested 1920x1080
+18:49:22.975 rendered DtfSheets
+18:49:23.017 done 0
+18:49:23.023 process exit
+18:49:23.460 start
+18:49:27.044 resolving shell window
+18:49:27.538 shell resolved
+18:49:28.926 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:49:28.927 shell initialized after 0 ms (completed=True)
+18:49:32.587 DATACONTEXT DtfCalculator view=DtfCalculatorView dc=DtfCalculatorViewModel binding-errors=0
+18:49:32.588 window 1920x1100 view DtfCalculatorView
+18:49:32.975 captured 1920x1069 content 97%
+18:49:32.975 WARNING capture is 1920x1069, requested 1920x1080
+18:49:33.036 rendered DtfCalculator
+18:49:33.076 done 0
+18:49:33.082 process exit
+18:49:33.533 start
+18:49:37.380 resolving shell window
+18:49:37.939 shell resolved
+18:49:39.421 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:49:39.422 shell initialized after 0 ms (completed=True)
+18:49:43.153 DATACONTEXT SubOrders view=DepartmentOrdersView dc=DepartmentOrdersViewModel binding-errors=0
+18:49:43.153 window 1920x1100 view DepartmentOrdersView
+18:49:43.553 captured 1920x1069 content 97%
+18:49:43.554 WARNING capture is 1920x1069, requested 1920x1080
+18:49:43.620 rendered SubOrders
+18:49:43.658 done 0
+18:49:43.666 process exit
+18:49:44.112 start
+18:49:47.670 resolving shell window
+18:49:48.160 shell resolved
+18:49:49.588 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:49:49.588 shell initialized after 0 ms (completed=True)
+18:49:53.302 DATACONTEXT SublimationBoard view=SublimationView dc=SublimationViewModel binding-errors=0
+18:49:53.303 window 1920x1100 view SublimationView
+18:49:53.696 captured 1920x1069 content 97%
+18:49:53.697 WARNING capture is 1920x1069, requested 1920x1080
+18:49:53.756 rendered SublimationBoard
+18:49:53.799 done 0
+18:49:53.805 process exit
+18:49:54.257 start
+18:49:57.774 resolving shell window
+18:49:58.266 shell resolved
+18:49:59.675 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:49:59.676 shell initialized after 0 ms (completed=True)
+18:50:03.394 DATACONTEXT SublimationOrder view=SublimationOrderView dc=SublimationOrderViewModel binding-errors=0
+18:50:03.394 window 1920x1100 view SublimationOrderView
+18:50:03.781 captured 1920x1069 content 97%
+18:50:03.781 WARNING capture is 1920x1069, requested 1920x1080
+18:50:03.852 rendered SublimationOrder
+18:50:03.893 done 0
+18:50:03.898 process exit
+18:50:04.339 start
+18:50:07.928 resolving shell window
+18:50:08.409 shell resolved
+18:50:09.816 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:50:09.817 shell initialized after 0 ms (completed=True)
+18:50:13.495 DATACONTEXT SublimationCalculator view=SublimationCalculatorView dc=SublimationCalculatorViewModel binding-errors=0
+18:50:13.495 window 1920x1100 view SublimationCalculatorView
+18:50:13.897 captured 1920x1069 content 97%
+18:50:13.898 WARNING capture is 1920x1069, requested 1920x1080
+18:50:13.966 rendered SublimationCalculator
+18:50:14.006 done 0
+18:50:14.011 process exit
+18:50:14.452 start
+18:50:18.018 resolving shell window
+18:50:18.515 shell resolved
+18:50:19.915 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:50:19.916 shell initialized after 0 ms (completed=True)
+18:50:23.589 DATACONTEXT SublimationRolls view=SublimationRollsView dc=SublimationRollsViewModel binding-errors=0
+18:50:23.590 window 1920x1100 view SublimationRollsView
+18:50:23.993 captured 1920x1069 content 97%
+18:50:23.993 WARNING capture is 1920x1069, requested 1920x1080
+18:50:24.054 rendered SublimationRolls
+18:50:24.099 done 0
+18:50:24.106 process exit
+18:50:24.538 start
+18:50:28.216 resolving shell window
+18:50:28.699 shell resolved
+18:50:30.127 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:50:30.127 shell initialized after 0 ms (completed=True)
+18:50:33.804 DATACONTEXT PaperCenter view=PaperCenterView dc=PaperCenterViewModel binding-errors=0
+18:50:33.805 window 1920x1100 view PaperCenterView
+18:50:34.206 captured 1920x1069 content 97%
+18:50:34.206 WARNING capture is 1920x1069, requested 1920x1080
+18:50:34.276 rendered PaperCenter
+18:50:34.320 done 0
+18:50:34.326 process exit
+18:50:34.771 start
+18:50:38.383 resolving shell window
+18:50:38.876 shell resolved
+18:50:40.292 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:50:40.293 shell initialized after 0 ms (completed=True)
+18:50:43.970 DATACONTEXT Invoice view=InvoiceView dc=InvoiceViewModel binding-errors=0
+18:50:43.971 window 1920x1100 view InvoiceView
+18:50:44.355 captured 1920x1069 content 97%
+18:50:44.356 WARNING capture is 1920x1069, requested 1920x1080
+18:50:44.418 rendered Invoice
+18:50:44.459 done 0
+18:50:44.466 process exit
+18:50:44.954 start
+18:50:48.657 resolving shell window
+18:50:49.149 shell resolved
+18:50:50.557 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:50:50.557 shell initialized after 0 ms (completed=True)
+18:50:54.251 DATACONTEXT InvoiceEditor view=InvoiceEditorView dc=InvoiceEditorViewModel binding-errors=0
+18:50:54.252 window 1920x1100 view InvoiceEditorView
+18:50:54.639 captured 1920x1069 content 97%
+18:50:54.639 WARNING capture is 1920x1069, requested 1920x1080
+18:50:54.698 rendered InvoiceEditor
+18:50:54.738 done 0
+18:50:54.743 process exit
+18:50:55.185 start
+18:50:58.801 resolving shell window
+18:50:59.299 shell resolved
+18:51:00.715 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:51:00.715 shell initialized after 0 ms (completed=True)
+18:51:04.370 DATACONTEXT Quotes view=QuotesView dc=QuotesViewModel binding-errors=0
+18:51:04.371 window 1920x1100 view QuotesView
+18:51:04.767 captured 1920x1069 content 97%
+18:51:04.767 WARNING capture is 1920x1069, requested 1920x1080
+18:51:04.824 rendered Quotes
+18:51:04.864 done 0
+18:51:04.870 process exit
+18:51:05.311 start
+18:51:08.923 resolving shell window
+18:51:09.423 shell resolved
+18:51:10.899 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:51:10.900 shell initialized after 0 ms (completed=True)
+18:51:14.546 DATACONTEXT CreditNotes view=CreditNotesView dc=CreditNotesViewModel binding-errors=0
+18:51:14.547 window 1920x1100 view CreditNotesView
+18:51:14.922 captured 1920x1069 content 97%
+18:51:14.922 WARNING capture is 1920x1069, requested 1920x1080
+18:51:14.980 rendered CreditNotes
+18:51:15.018 done 0
+18:51:15.025 process exit
+18:51:15.460 start
+18:51:19.031 resolving shell window
+18:51:19.524 shell resolved
+18:51:20.958 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:51:20.959 shell initialized after 0 ms (completed=True)
+18:51:24.618 DATACONTEXT Collections view=CollectionsView dc=CollectionsViewModel binding-errors=0
+18:51:24.619 window 1920x1100 view CollectionsView
+18:51:24.993 captured 1920x1069 content 97%
+18:51:24.993 WARNING capture is 1920x1069, requested 1920x1080
+18:51:25.056 rendered Collections
+18:51:25.099 done 0
+18:51:25.106 process exit
+18:51:25.556 start
+18:51:29.419 resolving shell window
+18:51:29.981 shell resolved
+18:51:31.463 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:51:31.464 shell initialized after 0 ms (completed=True)
+18:51:35.129 DATACONTEXT CustomerStatement view=CustomerStatementView dc=CustomerStatementViewModel binding-errors=0
+18:51:35.130 window 1920x1100 view CustomerStatementView
+18:51:35.534 captured 1920x1069 content 97%
+18:51:35.535 WARNING capture is 1920x1069, requested 1920x1080
+18:51:35.655 rendered CustomerStatement
+18:51:35.699 done 0
+18:51:35.704 process exit
+18:51:36.144 start
+18:51:39.745 resolving shell window
+18:51:40.248 shell resolved
+18:51:41.628 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:51:41.629 shell initialized after 0 ms (completed=True)
+18:51:45.311 DATACONTEXT PartyStatement view=PartyStatementView dc=PartyStatementViewModel binding-errors=0
+18:51:45.312 window 1920x1100 view PartyStatementView
+18:51:45.698 captured 1920x1069 content 97%
+18:51:45.699 WARNING capture is 1920x1069, requested 1920x1080
+18:51:45.767 rendered PartyStatement
+18:51:45.810 done 0
+18:51:45.817 process exit
+18:51:46.260 start
+18:51:50.260 resolving shell window
+18:51:50.835 shell resolved
+18:51:52.297 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:51:52.297 shell initialized after 0 ms (completed=True)
+18:51:55.929 DATACONTEXT PartyAging view=PartyAgingView dc=PartyAgingViewModel binding-errors=0
+18:51:55.930 window 1920x1100 view PartyAgingView
+18:51:56.330 captured 1920x1069 content 97%
+18:51:56.331 WARNING capture is 1920x1069, requested 1920x1080
+18:51:56.393 rendered PartyAging
+18:51:56.436 done 0
+18:51:56.443 process exit
+18:51:56.888 start
+18:52:00.484 resolving shell window
+18:52:00.981 shell resolved
+18:52:02.390 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:52:02.391 shell initialized after 0 ms (completed=True)
+18:52:06.023 DATACONTEXT SalesCredit view=SalesCreditView dc=SalesCreditViewModel binding-errors=0
+18:52:06.024 window 1920x1100 view SalesCreditView
+18:52:06.421 captured 1920x1069 content 97%
+18:52:06.421 WARNING capture is 1920x1069, requested 1920x1080
+18:52:06.487 rendered SalesCredit
+18:52:06.530 done 0
+18:52:06.535 process exit
+18:52:06.973 start
+18:52:10.565 resolving shell window
+18:52:11.059 shell resolved
+18:52:12.448 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:52:12.449 shell initialized after 0 ms (completed=True)
+18:52:16.119 DATACONTEXT SalesReps view=SalesRepsView dc=SalesRepsViewModel binding-errors=0
+18:52:16.119 window 1920x1100 view SalesRepsView
+18:52:16.516 captured 1920x1069 content 97%
+18:52:16.517 WARNING capture is 1920x1069, requested 1920x1080
+18:52:16.574 rendered SalesReps
+18:52:16.611 done 0
+18:52:16.617 process exit
+18:52:17.049 start
+18:52:20.635 resolving shell window
+18:52:21.140 shell resolved
+18:52:22.558 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:52:22.558 shell initialized after 0 ms (completed=True)
+18:52:26.195 DATACONTEXT SalesFieldCollections view=SalesFieldCollectionsView dc=SalesFieldCollectionsViewModel binding-errors=0
+18:52:26.195 window 1920x1100 view SalesFieldCollectionsView
+18:52:26.579 captured 1920x1069 content 97%
+18:52:26.579 WARNING capture is 1920x1069, requested 1920x1080
+18:52:26.644 rendered SalesFieldCollections
+18:52:26.683 done 0
+18:52:26.690 process exit
+18:52:27.134 start
+18:52:30.740 resolving shell window
+18:52:31.241 shell resolved
+18:52:32.694 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:52:32.695 shell initialized after 0 ms (completed=True)
+18:52:36.351 DATACONTEXT SalesInstallments view=SalesInstallmentsView dc=SalesInstallmentsViewModel binding-errors=0
+18:52:36.351 window 1920x1100 view SalesInstallmentsView
+18:52:36.755 captured 1920x1069 content 97%
+18:52:36.755 WARNING capture is 1920x1069, requested 1920x1080
+18:52:36.821 rendered SalesInstallments
+18:52:36.868 done 0
+18:52:36.875 process exit
+18:52:37.312 start
+18:52:40.859 resolving shell window
+18:52:41.360 shell resolved
+18:52:42.755 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:52:42.755 shell initialized after 0 ms (completed=True)
+18:52:46.404 DATACONTEXT SalesProfitLost view=SalesProfitLostView dc=SalesProfitLostViewModel binding-errors=0
+18:52:46.404 window 1920x1100 view SalesProfitLostView
+18:52:46.791 captured 1920x1069 content 97%
+18:52:46.792 WARNING capture is 1920x1069, requested 1920x1080
+18:52:46.857 rendered SalesProfitLost
+18:52:46.897 done 0
+18:52:46.906 process exit
+18:52:47.340 start
+18:52:50.925 resolving shell window
+18:52:51.414 shell resolved
+18:52:52.810 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:52:52.811 shell initialized after 0 ms (completed=True)
+18:52:56.430 DATACONTEXT SalesReturnsQuality view=SalesReturnsQualityView dc=SalesReturnsQualityViewModel binding-errors=0
+18:52:56.431 window 1920x1100 view SalesReturnsQualityView
+18:52:56.827 captured 1920x1069 content 97%
+18:52:56.828 WARNING capture is 1920x1069, requested 1920x1080
+18:52:56.886 rendered SalesReturnsQuality
+18:52:56.933 done 0
+18:52:56.941 process exit
+18:52:57.387 start
+18:53:00.977 resolving shell window
+18:53:01.474 shell resolved
+18:53:02.881 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:53:02.881 shell initialized after 0 ms (completed=True)
+18:53:06.562 DATACONTEXT SalesQuoteFollowUp view=SalesQuoteFollowUpView dc=SalesQuoteFollowUpViewModel binding-errors=0
+18:53:06.563 window 1920x1100 view SalesQuoteFollowUpView
+18:53:06.948 captured 1920x1069 content 97%
+18:53:06.948 WARNING capture is 1920x1069, requested 1920x1080
+18:53:07.015 rendered SalesQuoteFollowUp
+18:53:07.058 done 0
+18:53:07.067 process exit
+18:53:07.506 start
+18:53:11.100 resolving shell window
+18:53:11.587 shell resolved
+18:53:12.982 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:53:12.982 shell initialized after 0 ms (completed=True)
+18:53:16.610 DATACONTEXT SalesAnalysis view=SalesAnalysisView dc=SalesAnalysisViewModel binding-errors=0
+18:53:16.610 window 1920x1100 view SalesAnalysisView
+18:53:16.996 captured 1920x1069 content 97%
+18:53:16.997 WARNING capture is 1920x1069, requested 1920x1080
+18:53:17.063 rendered SalesAnalysis
+18:53:17.103 done 0
+18:53:17.110 process exit
+18:53:17.545 start
+18:53:21.117 resolving shell window
+18:53:21.600 shell resolved
+18:53:23.004 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:53:23.005 shell initialized after 0 ms (completed=True)
+18:53:26.645 DATACONTEXT TopCustomers view=TopCustomersView dc=TopCustomersViewModel binding-errors=0
+18:53:26.645 window 1920x1100 view TopCustomersView
+18:53:27.039 captured 1920x1069 content 97%
+18:53:27.039 WARNING capture is 1920x1069, requested 1920x1080
+18:53:27.096 rendered TopCustomers
+18:53:27.141 done 0
+18:53:27.147 process exit
+18:53:27.583 start
+18:53:31.145 resolving shell window
+18:53:31.637 shell resolved
+18:53:33.025 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:53:33.025 shell initialized after 0 ms (completed=True)
+18:53:36.689 DATACONTEXT PurchaseOrderEditor view=PurchaseOrderEditorView dc=PurchaseOrderEditorViewModel binding-errors=0
+18:53:36.690 window 1920x1100 view PurchaseOrderEditorView
+18:53:37.076 captured 1920x1069 content 97%
+18:53:37.076 WARNING capture is 1920x1069, requested 1920x1080
+18:53:37.138 rendered PurchaseOrderEditor
+18:53:37.180 done 0
+18:53:37.186 process exit
+18:53:37.637 start
+18:53:41.552 resolving shell window
+18:53:42.110 shell resolved
+18:53:43.603 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:53:43.604 shell initialized after 0 ms (completed=True)
+18:53:47.300 DATACONTEXT GoodsReceiptEntry view=GoodsReceiptEntryView dc=GoodsReceiptEntryViewModel binding-errors=0
+18:53:47.301 window 1920x1100 view GoodsReceiptEntryView
+18:53:47.695 captured 1920x1069 content 97%
+18:53:47.696 WARNING capture is 1920x1069, requested 1920x1080
+18:53:47.752 rendered GoodsReceiptEntry
+18:53:47.792 done 0
+18:53:47.799 process exit
+18:53:48.236 start
+18:53:51.812 resolving shell window
+18:53:52.302 shell resolved
+18:53:53.716 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:53:53.717 shell initialized after 0 ms (completed=True)
+18:53:57.377 DATACONTEXT SupplierInvoice view=SupplierInvoiceView dc=SupplierInvoiceViewModel binding-errors=0
+18:53:57.378 window 1920x1100 view SupplierInvoiceView
+18:53:57.763 captured 1920x1069 content 97%
+18:53:57.763 WARNING capture is 1920x1069, requested 1920x1080
+18:53:57.822 rendered SupplierInvoice
+18:53:57.861 done 0
+18:53:57.866 process exit
+18:53:58.340 start
+18:54:02.349 resolving shell window
+18:54:02.914 shell resolved
+18:54:04.386 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:54:04.387 shell initialized after 0 ms (completed=True)
+18:54:08.047 DATACONTEXT SupplierReturn view=SupplierReturnView dc=SupplierReturnViewModel binding-errors=0
+18:54:08.047 window 1920x1100 view SupplierReturnView
+18:54:08.449 captured 1920x1069 content 97%
+18:54:08.450 WARNING capture is 1920x1069, requested 1920x1080
+18:54:08.507 rendered SupplierReturn
+18:54:08.548 done 0
+18:54:08.555 process exit
+18:54:08.991 start
+18:54:12.565 resolving shell window
+18:54:13.054 shell resolved
+18:54:14.457 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:54:14.458 shell initialized after 0 ms (completed=True)
+18:54:18.113 DATACONTEXT PurchaseRequest view=PurchaseRequestView dc=PurchaseRequestViewModel binding-errors=0
+18:54:18.113 window 1920x1100 view PurchaseRequestView
+18:54:18.507 captured 1920x1069 content 97%
+18:54:18.508 WARNING capture is 1920x1069, requested 1920x1080
+18:54:18.576 rendered PurchaseRequest
+18:54:18.612 done 0
+18:54:18.620 process exit
+18:54:19.059 start
+18:54:23.086 resolving shell window
+18:54:23.598 shell resolved
+18:54:25.028 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:54:25.029 shell initialized after 0 ms (completed=True)
+18:54:28.695 DATACONTEXT PurchaseReports view=PurchaseReportsView dc=PurchaseReportsViewModel binding-errors=0
+18:54:28.696 window 1920x1100 view PurchaseReportsView
+18:54:29.085 captured 1920x1069 content 97%
+18:54:29.085 WARNING capture is 1920x1069, requested 1920x1080
+18:54:29.150 rendered PurchaseReports
+18:54:29.191 done 0
+18:54:29.198 process exit
+18:54:29.634 start
+18:54:33.227 resolving shell window
+18:54:33.721 shell resolved
+18:54:35.115 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:54:35.116 shell initialized after 0 ms (completed=True)
+18:54:38.754 DATACONTEXT PurchaseMatch view=PurchaseMatchView dc=PurchaseMatchViewModel binding-errors=0
+18:54:38.755 window 1920x1100 view PurchaseMatchView
+18:54:39.161 captured 1920x1069 content 97%
+18:54:39.162 WARNING capture is 1920x1069, requested 1920x1080
+18:54:39.220 rendered PurchaseMatch
+18:54:39.263 done 0
+18:54:39.269 process exit
+18:54:39.722 start
+18:54:43.295 resolving shell window
+18:54:43.820 shell resolved
+18:54:45.287 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:54:45.288 shell initialized after 0 ms (completed=True)
+18:54:48.924 DATACONTEXT PrintingMaterials view=PrintingMaterialsView dc=PrintingMaterialsViewModel binding-errors=0
+18:54:48.925 window 1920x1100 view PrintingMaterialsView
+18:54:49.325 captured 1920x1069 content 97%
+18:54:49.325 WARNING capture is 1920x1069, requested 1920x1080
+18:54:49.385 rendered PrintingMaterials
+18:54:49.425 done 0
+18:54:49.431 process exit
+18:54:49.871 start
+18:54:53.437 resolving shell window
+18:54:53.928 shell resolved
+18:54:55.319 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:54:55.320 shell initialized after 0 ms (completed=True)
+18:54:58.994 DATACONTEXT Vouchers view=VouchersView dc=VouchersViewModel binding-errors=0
+18:54:58.994 window 1920x1100 view VouchersView
+18:54:59.371 captured 1920x1069 content 97%
+18:54:59.371 WARNING capture is 1920x1069, requested 1920x1080
+18:54:59.472 rendered Vouchers
+18:54:59.513 done 0
+18:54:59.519 process exit
+18:54:59.955 start
+18:55:03.558 resolving shell window
+18:55:04.053 shell resolved
+18:55:05.561 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:55:05.562 shell initialized after 0 ms (completed=True)
+18:55:09.221 DATACONTEXT JournalEntry view=JournalEntryView dc=JournalEntryViewModel binding-errors=0
+18:55:09.222 window 1920x1100 view JournalEntryView
+18:55:09.621 captured 1920x1069 content 97%
+18:55:09.622 WARNING capture is 1920x1069, requested 1920x1080
+18:55:09.687 rendered JournalEntry
+18:55:09.724 done 0
+18:55:09.732 process exit
+18:55:10.172 start
+18:55:13.722 resolving shell window
+18:55:14.206 shell resolved
+18:55:15.580 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:55:15.581 shell initialized after 0 ms (completed=True)
+18:55:19.270 DATACONTEXT CashBoxes view=CashBoxesView dc=CashBoxesViewModel binding-errors=0
+18:55:19.271 window 1920x1100 view CashBoxesView
+18:55:19.668 captured 1920x1069 content 97%
+18:55:19.669 WARNING capture is 1920x1069, requested 1920x1080
+18:55:19.737 rendered CashBoxes
+18:55:19.778 done 0
+18:55:19.784 process exit
+18:55:20.224 start
+18:55:23.771 resolving shell window
+18:55:24.254 shell resolved
+18:55:25.650 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:55:25.650 shell initialized after 0 ms (completed=True)
+18:55:29.289 DATACONTEXT Cheques view=ChequesView dc=ChequesViewModel binding-errors=0
+18:55:29.290 window 1920x1100 view ChequesView
+18:55:29.680 captured 1920x1069 content 97%
+18:55:29.680 WARNING capture is 1920x1069, requested 1920x1080
+18:55:29.818 rendered Cheques
+18:55:29.863 done 0
+18:55:29.869 process exit
+18:55:30.309 start
+18:55:33.858 resolving shell window
+18:55:34.352 shell resolved
+18:55:35.752 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:55:35.752 shell initialized after 0 ms (completed=True)
+18:55:39.409 DATACONTEXT Expenses view=ExpensesView dc=ExpensesViewModel binding-errors=2
+18:55:39.410 BINDING-ERROR Expenses: Cannot convert '' from type 'String' to type 'System.Windows.Media.ImageSource' for 'en-US' culture with default conversions; consider using Converter property of Binding. NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from System.String.
+   at System.ComponentModel.TypeConverter.GetConvertFromException(Object value)
+   at System.ComponentModel.TypeConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at System.Windows.Media.ImageSourceConverter.ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, Object value)
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)'
+18:55:39.410 BINDING-ERROR Expenses: 'TargetDefaultValueConverter' converter failed to convert value '' (type 'String'); fallback value will be used, if available. BindingExpression:Path=AttachmentImage; DataItem='ExpensesViewModel' (HashCode=24287894); target element is 'Image' (Name=''); target property is 'Source' (type 'ImageSource') NotSupportedException:'System.NotSupportedException: ImageSourceConverter cannot convert from System.String.
+   at MS.Internal.Data.DefaultValueConverter.ConvertHelper(Object o, Type destinationType, DependencyObject targetElement, CultureInfo culture, Boolean isForward)
+   at MS.Internal.Data.TargetDefaultValueConverter.Convert(Object o, Type type, Object parameter, CultureInfo culture)
+   at System.Windows.Data.BindingExpression.ConvertHelper(IValueConverter converter, Object value, Type targetType, Object parameter, CultureInfo culture)'
+18:55:39.411 window 1920x1100 view ExpensesView
+18:55:39.816 captured 1920x1069 content 97%
+18:55:39.816 WARNING capture is 1920x1069, requested 1920x1080
+18:55:39.926 rendered Expenses
+18:55:39.985 done 0
+18:55:39.993 process exit
+18:55:40.431 start
+18:55:44.013 resolving shell window
+18:55:44.500 shell resolved
+18:55:45.919 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:55:45.919 shell initialized after 0 ms (completed=True)
+18:55:49.570 DATACONTEXT Assets view=AssetsView dc=AssetsViewModel binding-errors=0
+18:55:49.570 window 1920x1100 view AssetsView
+18:55:49.974 captured 1920x1069 content 97%
+18:55:49.974 WARNING capture is 1920x1069, requested 1920x1080
+18:55:50.090 rendered Assets
+18:55:50.153 done 0
+18:55:50.160 process exit
+18:55:50.601 start
+18:55:54.414 resolving shell window
+18:55:54.948 shell resolved
+18:55:56.349 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:55:56.350 shell initialized after 0 ms (completed=True)
+18:55:59.973 DATACONTEXT BankReconciliation view=BankReconciliationView dc=BankReconciliationViewModel binding-errors=0
+18:55:59.974 window 1920x1100 view BankReconciliationView
+18:56:00.377 captured 1920x1069 content 97%
+18:56:00.378 WARNING capture is 1920x1069, requested 1920x1080
+18:56:00.471 rendered BankReconciliation
+18:56:00.509 done 0
+18:56:00.515 process exit
+18:56:00.955 start
+18:56:04.581 resolving shell window
+18:56:05.083 shell resolved
+18:56:06.481 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:56:06.481 shell initialized after 0 ms (completed=True)
+18:56:10.100 DATACONTEXT Statements view=StatementsView dc=StatementsViewModel binding-errors=0
+18:56:10.100 window 1920x1100 view StatementsView
+18:56:10.516 captured 1920x1069 content 97%
+18:56:10.517 WARNING capture is 1920x1069, requested 1920x1080
+18:56:10.657 rendered Statements
+18:56:10.711 done 0
+18:56:10.718 process exit
+18:56:11.170 start
+18:56:15.124 resolving shell window
+18:56:15.625 shell resolved
+18:56:17.051 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:56:17.052 shell initialized after 0 ms (completed=True)
+18:56:20.694 DATACONTEXT FinancialReport view=FinancialReportView dc=FinancialReportViewModel binding-errors=0
+18:56:20.695 window 1920x1100 view FinancialReportView
+18:56:21.099 captured 1920x1069 content 97%
+18:56:21.099 WARNING capture is 1920x1069, requested 1920x1080
+18:56:21.166 rendered FinancialReport
+18:56:21.205 done 0
+18:56:21.211 process exit
+18:56:21.648 start
+18:56:25.222 resolving shell window
+18:56:25.720 shell resolved
+18:56:27.119 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:56:27.120 shell initialized after 0 ms (completed=True)
+18:56:30.789 DATACONTEXT CashCount view=CashCountView dc=CashCountViewModel binding-errors=0
+18:56:30.789 window 1920x1100 view CashCountView
+18:56:31.194 captured 1920x1069 content 97%
+18:56:31.194 WARNING capture is 1920x1069, requested 1920x1080
+18:56:31.252 rendered CashCount
+18:56:31.296 done 0
+18:56:31.303 process exit
+18:56:31.745 start
+18:56:35.298 resolving shell window
+18:56:35.785 shell resolved
+18:56:37.214 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:56:37.215 shell initialized after 0 ms (completed=True)
+18:56:40.892 DATACONTEXT ManualJournals view=ManualJournalsView dc=ManualJournalsViewModel binding-errors=0
+18:56:40.893 window 1920x1100 view ManualJournalsView
+18:56:41.278 captured 1920x1069 content 97%
+18:56:41.279 WARNING capture is 1920x1069, requested 1920x1080
+18:56:41.346 rendered ManualJournals
+18:56:41.391 done 0
+18:56:41.396 process exit
+18:56:41.841 start
+18:56:45.426 resolving shell window
+18:56:45.937 shell resolved
+18:56:47.358 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:56:47.359 shell initialized after 0 ms (completed=True)
+18:56:51.023 DATACONTEXT OpeningBalances view=OpeningBalancesView dc=OpeningBalancesViewModel binding-errors=0
+18:56:51.023 window 1920x1100 view OpeningBalancesView
+18:56:51.426 captured 1920x1069 content 97%
+18:56:51.426 WARNING capture is 1920x1069, requested 1920x1080
+18:56:51.489 rendered OpeningBalances
+18:56:51.532 done 0
+18:56:51.537 process exit
+18:56:51.968 start
+18:56:55.545 resolving shell window
+18:56:56.030 shell resolved
+18:56:57.511 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:56:57.511 shell initialized after 0 ms (completed=True)
+18:57:01.138 DATACONTEXT PeriodClose view=PeriodCloseView dc=PeriodCloseViewModel binding-errors=0
+18:57:01.139 window 1920x1100 view PeriodCloseView
+18:57:01.542 captured 1920x1069 content 97%
+18:57:01.543 WARNING capture is 1920x1069, requested 1920x1080
+18:57:01.600 rendered PeriodClose
+18:57:01.642 done 0
+18:57:01.649 process exit
+18:57:02.101 start
+18:57:05.665 resolving shell window
+18:57:06.165 shell resolved
+18:57:07.566 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:57:07.566 shell initialized after 0 ms (completed=True)
+18:57:11.302 DATACONTEXT AccountingStatements view=AccountingStatementsView dc=AccountingStatementsViewModel binding-errors=0
+18:57:11.302 window 1920x1100 view AccountingStatementsView
+18:57:11.717 captured 1920x1069 content 97%
+18:57:11.717 WARNING capture is 1920x1069, requested 1920x1080
+18:57:11.856 rendered AccountingStatements
+18:57:11.924 done 0
+18:57:11.931 process exit
+18:57:12.383 start
+18:57:15.953 resolving shell window
+18:57:16.533 shell resolved
+18:57:18.016 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:57:18.017 shell initialized after 0 ms (completed=True)
+18:57:21.718 DATACONTEXT AccountingReports view=AccountingReportsView dc=AccountingReportsViewModel binding-errors=1
+18:57:21.719 BINDING-ERROR AccountingReports: BindingExpression path error: 'Subtitle' property not found on 'object' ''AccountingReportsViewModel' (HashCode=14360026)'. BindingExpression:Path=Subtitle; DataItem='AccountingReportsViewModel' (HashCode=14360026); target element is 'TextBlock' (Name=''); target property is 'Text' (type 'String')
+18:57:21.719 window 1920x1100 view AccountingReportsView
+18:57:22.107 captured 1920x1069 content 97%
+18:57:22.108 WARNING capture is 1920x1069, requested 1920x1080
+18:57:22.171 rendered AccountingReports
+18:57:22.209 done 0
+18:57:22.215 process exit
+18:57:22.664 start
+18:57:26.226 resolving shell window
+18:57:26.718 shell resolved
+18:57:28.102 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:57:28.102 shell initialized after 0 ms (completed=True)
+18:57:31.821 DATACONTEXT PartyProfile view=PartyProfileView dc=PartyProfileViewModel binding-errors=0
+18:57:31.822 window 1920x1100 view PartyProfileView
+18:57:32.227 captured 1920x1069 content 97%
+18:57:32.227 WARNING capture is 1920x1069, requested 1920x1080
+18:57:32.292 rendered PartyProfile
+18:57:32.340 done 0
+18:57:32.346 process exit
+18:57:32.806 start
+18:57:36.405 resolving shell window
+18:57:36.913 shell resolved
+18:57:38.333 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:57:38.334 shell initialized after 0 ms (completed=True)
+18:57:42.019 DATACONTEXT PartyProfile view=PartyProfileView dc=PartyProfileViewModel binding-errors=0
+18:57:42.020 window 1920x1100 view PartyProfileView
+18:57:42.418 captured 1920x1069 content 97%
+18:57:42.419 WARNING capture is 1920x1069, requested 1920x1080
+18:57:42.488 rendered PartyProfile
+18:57:42.532 done 0
+18:57:42.539 process exit
+18:57:42.982 start
+18:57:46.588 resolving shell window
+18:57:47.079 shell resolved
+18:57:48.475 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:57:48.475 shell initialized after 0 ms (completed=True)
+18:57:52.099 DATACONTEXT PartyMerge view=PartyMergeView dc=PartyMergeViewModel binding-errors=0
+18:57:52.100 window 1920x1100 view PartyMergeView
+18:57:52.463 captured 1920x1069 content 97%
+18:57:52.463 WARNING capture is 1920x1069, requested 1920x1080
+18:57:52.518 rendered PartyMerge
+18:57:52.555 done 0
+18:57:52.561 process exit
+18:57:53.006 start
+18:57:56.539 resolving shell window
+18:57:57.035 shell resolved
+18:57:58.429 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:57:58.430 shell initialized after 0 ms (completed=True)
+18:58:02.078 DATACONTEXT PartyDuplicates view=PartyDuplicatesView dc=PartyDuplicatesViewModel binding-errors=0
+18:58:02.078 window 1920x1100 view PartyDuplicatesView
+18:58:02.468 captured 1920x1069 content 97%
+18:58:02.468 WARNING capture is 1920x1069, requested 1920x1080
+18:58:02.533 rendered PartyDuplicates
+18:58:02.577 done 0
+18:58:02.583 process exit
+18:58:03.015 start
+18:58:06.840 resolving shell window
+18:58:07.333 shell resolved
+18:58:08.755 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:58:08.756 shell initialized after 0 ms (completed=True)
+18:58:12.448 DATACONTEXT EmployeeEditor view=EmployeeEditorView dc=EmployeeEditorViewModel binding-errors=0
+18:58:12.448 window 1920x1100 view EmployeeEditorView
+18:58:12.851 captured 1920x1069 content 97%
+18:58:12.852 WARNING capture is 1920x1069, requested 1920x1080
+18:58:12.910 rendered EmployeeEditor
+18:58:12.953 done 0
+18:58:12.959 process exit
+18:58:13.397 start
+18:58:16.987 resolving shell window
+18:58:17.485 shell resolved
+18:58:18.914 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:58:18.915 shell initialized after 0 ms (completed=True)
+18:58:22.547 DATACONTEXT WorkerDues view=WorkerDuesView dc=WorkerDuesViewModel binding-errors=0
+18:58:22.547 window 1920x1100 view WorkerDuesView
+18:58:22.945 captured 1920x1069 content 97%
+18:58:22.946 WARNING capture is 1920x1069, requested 1920x1080
+18:58:23.016 rendered WorkerDues
+18:58:23.052 done 0
+18:58:23.061 process exit
+18:58:23.530 start
+18:58:27.479 resolving shell window
+18:58:27.988 shell resolved
+18:58:29.400 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:58:29.400 shell initialized after 0 ms (completed=True)
+18:58:33.137 DATACONTEXT Attendance view=AttendanceView dc=AttendanceViewModel binding-errors=0
+18:58:33.137 window 1920x1100 view AttendanceView
+18:58:33.523 captured 1920x1069 content 97%
+18:58:33.523 WARNING capture is 1920x1069, requested 1920x1080
+18:58:33.584 rendered Attendance
+18:58:33.626 done 0
+18:58:33.633 process exit
+18:58:34.070 start
+18:58:37.669 resolving shell window
+18:58:38.164 shell resolved
+18:58:39.553 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:58:39.554 shell initialized after 0 ms (completed=True)
+18:58:43.228 DATACONTEXT PayrollRun view=PayrollRunView dc=PayrollRunViewModel binding-errors=0
+18:58:43.228 window 1920x1100 view PayrollRunView
+18:58:43.632 captured 1920x1069 content 97%
+18:58:43.632 WARNING capture is 1920x1069, requested 1920x1080
+18:58:43.701 rendered PayrollRun
+18:58:43.744 done 0
+18:58:43.750 process exit
+18:58:44.191 start
+18:58:47.829 resolving shell window
+18:58:48.325 shell resolved
+18:58:49.763 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:58:49.764 shell initialized after 0 ms (completed=True)
+18:58:53.416 DATACONTEXT Payroll view=PayrollView dc=PayrollViewModel binding-errors=0
+18:58:53.416 window 1920x1100 view PayrollView
+18:58:53.805 captured 1920x1069 content 97%
+18:58:53.806 WARNING capture is 1920x1069, requested 1920x1080
+18:58:53.865 rendered Payroll
+18:58:53.907 done 0
+18:58:53.915 process exit
+18:58:54.349 start
+18:58:57.935 resolving shell window
+18:58:58.414 shell resolved
+18:58:59.800 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:58:59.800 shell initialized after 0 ms (completed=True)
+18:59:03.468 DATACONTEXT PieceRates view=PieceRatesView dc=PieceRatesViewModel binding-errors=0
+18:59:03.469 window 1920x1100 view PieceRatesView
+18:59:03.853 captured 1920x1069 content 97%
+18:59:03.854 WARNING capture is 1920x1069, requested 1920x1080
+18:59:03.912 rendered PieceRates
+18:59:03.954 done 0
+18:59:03.959 process exit
+18:59:04.392 start
+18:59:07.973 resolving shell window
+18:59:08.489 shell resolved
+18:59:09.961 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:59:09.961 shell initialized after 0 ms (completed=True)
+18:59:13.514 DATACONTEXT LabourCost view=LabourCostView dc=LabourCostViewModel binding-errors=0
+18:59:13.515 window 1920x1100 view LabourCostView
+18:59:13.887 captured 1920x1069 content 97%
+18:59:13.887 WARNING capture is 1920x1069, requested 1920x1080
+18:59:13.952 rendered LabourCost
+18:59:13.999 done 0
+18:59:14.005 process exit
+18:59:14.446 start
+18:59:18.042 resolving shell window
+18:59:18.528 shell resolved
+18:59:19.962 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:59:19.962 shell initialized after 0 ms (completed=True)
+18:59:23.606 DATACONTEXT Loans view=LoansView dc=LoansViewModel binding-errors=0
+18:59:23.606 window 1920x1100 view LoansView
+18:59:23.988 captured 1920x1069 content 97%
+18:59:23.989 WARNING capture is 1920x1069, requested 1920x1080
+18:59:24.046 rendered Loans
+18:59:24.089 done 0
+18:59:24.095 process exit
+18:59:24.530 start
+18:59:28.183 resolving shell window
+18:59:28.753 shell resolved
+18:59:30.229 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:59:30.229 shell initialized after 0 ms (completed=True)
+18:59:33.892 DATACONTEXT Leaves view=LeavesView dc=LeavesViewModel binding-errors=0
+18:59:33.893 window 1920x1100 view LeavesView
+18:59:34.296 captured 1920x1069 content 97%
+18:59:34.296 WARNING capture is 1920x1069, requested 1920x1080
+18:59:34.362 rendered Leaves
+18:59:34.404 done 0
+18:59:34.410 process exit
+18:59:34.848 start
+18:59:38.414 resolving shell window
+18:59:38.918 shell resolved
+18:59:40.336 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:59:40.336 shell initialized after 0 ms (completed=True)
+18:59:43.943 DATACONTEXT HrLeaves view=HrLeavesView dc=HrLeavesViewModel binding-errors=0
+18:59:43.944 window 1920x1100 view HrLeavesView
+18:59:44.346 captured 1920x1069 content 97%
+18:59:44.346 WARNING capture is 1920x1069, requested 1920x1080
+18:59:44.404 rendered HrLeaves
+18:59:44.449 done 0
+18:59:44.455 process exit
+18:59:44.900 start
+18:59:48.518 resolving shell window
+18:59:49.002 shell resolved
+18:59:50.397 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+18:59:50.397 shell initialized after 0 ms (completed=True)
+18:59:54.072 DATACONTEXT HrBadgeAttendance view=HrBadgeAttendanceView dc=HrBadgeAttendanceViewModel binding-errors=0
+18:59:54.072 window 1920x1100 view HrBadgeAttendanceView
+18:59:54.467 captured 1920x1069 content 97%
+18:59:54.467 WARNING capture is 1920x1069, requested 1920x1080
+18:59:54.535 rendered HrBadgeAttendance
+18:59:54.574 done 0
+18:59:54.580 process exit
+18:59:55.020 start
+18:59:58.561 resolving shell window
+18:59:59.049 shell resolved
+19:00:00.457 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:00:00.458 shell initialized after 0 ms (completed=True)
+19:00:04.092 DATACONTEXT HrContracts view=HrContractsView dc=HrContractsViewModel binding-errors=0
+19:00:04.093 window 1920x1100 view HrContractsView
+19:00:04.478 captured 1920x1069 content 97%
+19:00:04.479 WARNING capture is 1920x1069, requested 1920x1080
+19:00:04.535 rendered HrContracts
+19:00:04.577 done 0
+19:00:04.583 process exit
+19:00:05.012 start
+19:00:08.574 resolving shell window
+19:00:09.054 shell resolved
+19:00:10.442 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:00:10.442 shell initialized after 0 ms (completed=True)
+19:00:14.124 DATACONTEXT HrLoans view=HrLoansView dc=HrLoansViewModel binding-errors=0
+19:00:14.124 window 1920x1100 view HrLoansView
+19:00:14.510 captured 1920x1069 content 97%
+19:00:14.511 WARNING capture is 1920x1069, requested 1920x1080
+19:00:14.575 rendered HrLoans
+19:00:14.617 done 0
+19:00:14.624 process exit
+19:00:15.091 start
+19:00:18.865 resolving shell window
+19:00:19.351 shell resolved
+19:00:20.783 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:00:20.783 shell initialized after 0 ms (completed=True)
+19:00:24.453 DATACONTEXT HrAdjustmentRules view=HrAdjustmentRulesView dc=HrAdjustmentRulesViewModel binding-errors=0
+19:00:24.453 window 1920x1100 view HrAdjustmentRulesView
+19:00:24.825 captured 1920x1069 content 97%
+19:00:24.825 WARNING capture is 1920x1069, requested 1920x1080
+19:00:24.883 rendered HrAdjustmentRules
+19:00:24.923 done 0
+19:00:24.928 process exit
+19:00:25.365 start
+19:00:28.969 resolving shell window
+19:00:29.459 shell resolved
+19:00:30.842 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:00:30.843 shell initialized after 0 ms (completed=True)
+19:00:34.473 DATACONTEXT HrEvaluations view=HrEvaluationsView dc=HrEvaluationsViewModel binding-errors=0
+19:00:34.474 window 1920x1100 view HrEvaluationsView
+19:00:34.882 captured 1920x1069 content 97%
+19:00:34.883 WARNING capture is 1920x1069, requested 1920x1080
+19:00:34.957 rendered HrEvaluations
+19:00:34.998 done 0
+19:00:35.003 process exit
+19:00:35.432 start
+19:00:39.271 resolving shell window
+19:00:39.766 shell resolved
+19:00:41.187 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:00:41.188 shell initialized after 0 ms (completed=True)
+19:00:44.814 DATACONTEXT HrPayslips view=HrPayslipsView dc=HrPayslipsViewModel binding-errors=0
+19:00:44.815 window 1920x1100 view HrPayslipsView
+19:00:45.202 captured 1920x1069 content 97%
+19:00:45.203 WARNING capture is 1920x1069, requested 1920x1080
+19:00:45.261 rendered HrPayslips
+19:00:45.301 done 0
+19:00:45.307 process exit
+19:00:45.735 start
+19:00:49.435 resolving shell window
+19:00:49.945 shell resolved
+19:00:51.411 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:00:51.411 shell initialized after 0 ms (completed=True)
+19:00:55.026 DATACONTEXT HrTurnover view=HrTurnoverView dc=HrTurnoverViewModel binding-errors=0
+19:00:55.027 window 1920x1100 view HrTurnoverView
+19:00:55.411 captured 1920x1069 content 97%
+19:00:55.411 WARNING capture is 1920x1069, requested 1920x1080
+19:00:55.478 rendered HrTurnover
+19:00:55.515 done 0
+19:00:55.521 process exit
+19:00:55.952 start
+19:00:59.534 resolving shell window
+19:01:00.026 shell resolved
+19:01:01.452 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:01:01.453 shell initialized after 0 ms (completed=True)
+19:01:05.080 DATACONTEXT HrSettlementCalc view=HrSettlementCalcView dc=HrSettlementCalcViewModel binding-errors=0
+19:01:05.080 window 1920x1100 view HrSettlementCalcView
+19:01:05.481 captured 1920x1069 content 97%
+19:01:05.481 WARNING capture is 1920x1069, requested 1920x1080
+19:01:05.538 rendered HrSettlementCalc
+19:01:05.575 done 0
+19:01:05.581 process exit
+19:01:06.018 start
+19:01:09.621 resolving shell window
+19:01:10.113 shell resolved
+19:01:11.535 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:01:11.535 shell initialized after 0 ms (completed=True)
+19:01:15.147 DATACONTEXT HrTimeline view=HrTimelineView dc=HrTimelineViewModel binding-errors=0
+19:01:15.148 window 1920x1100 view HrTimelineView
+19:01:15.551 captured 1920x1069 content 97%
+19:01:15.552 WARNING capture is 1920x1069, requested 1920x1080
+19:01:15.609 rendered HrTimeline
+19:01:15.652 done 0
+19:01:15.659 process exit
+19:01:16.101 start
+19:01:19.713 resolving shell window
+19:01:20.263 shell resolved
+19:01:21.733 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:01:21.733 shell initialized after 0 ms (completed=True)
+19:01:25.369 DATACONTEXT HrDailyAlerts view=HrDailyAlertsView dc=HrDailyAlertsViewModel binding-errors=0
+19:01:25.370 window 1920x1100 view HrDailyAlertsView
+19:01:25.770 captured 1920x1069 content 97%
+19:01:25.771 WARNING capture is 1920x1069, requested 1920x1080
+19:01:25.833 rendered HrDailyAlerts
+19:01:25.873 done 0
+19:01:25.880 process exit
+19:01:26.322 start
+19:01:29.894 resolving shell window
+19:01:30.389 shell resolved
+19:01:31.803 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:01:31.804 shell initialized after 0 ms (completed=True)
+19:01:35.518 DATACONTEXT Adjustments view=AdjustmentsView dc=AdjustmentsViewModel binding-errors=0
+19:01:35.518 window 1920x1100 view AdjustmentsView
+19:01:35.930 captured 1920x1069 content 97%
+19:01:35.930 WARNING capture is 1920x1069, requested 1920x1080
+19:01:35.991 rendered Adjustments
+19:01:36.027 done 0
+19:01:36.033 process exit
+19:01:36.466 start
+19:01:40.269 resolving shell window
+19:01:40.836 shell resolved
+19:01:42.347 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:01:42.348 shell initialized after 0 ms (completed=True)
+19:01:46.009 DATACONTEXT EmployeeFile view=EmployeeFileView dc=EmployeeFileViewModel binding-errors=0
+19:01:46.010 window 1920x1100 view EmployeeFileView
+19:01:46.395 captured 1920x1069 content 97%
+19:01:46.395 WARNING capture is 1920x1069, requested 1920x1080
+19:01:46.454 rendered EmployeeFile
+19:01:46.500 done 0
+19:01:46.506 process exit
+19:01:46.947 start
+19:01:50.479 resolving shell window
+19:01:50.970 shell resolved
+19:01:52.382 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:01:52.383 shell initialized after 0 ms (completed=True)
+19:01:56.002 DATACONTEXT Settlement view=SettlementView dc=SettlementViewModel binding-errors=0
+19:01:56.003 window 1920x1100 view SettlementView
+19:01:56.403 captured 1920x1069 content 97%
+19:01:56.404 WARNING capture is 1920x1069, requested 1920x1080
+19:01:56.470 rendered Settlement
+19:01:56.508 done 0
+19:01:56.514 process exit
+19:01:56.945 start
+19:02:00.523 resolving shell window
+19:02:01.026 shell resolved
+19:02:02.434 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:02:02.435 shell initialized after 0 ms (completed=True)
+19:02:06.113 DATACONTEXT ReportProfitability view=ReportProfitabilityView dc=ReportProfitabilityViewModel binding-errors=0
+19:02:06.113 window 1920x1100 view ReportProfitabilityView
+19:02:06.114 screen error banner: حصل خطأ غير متوقع — جرّب العملية تاني، ولو اتكررت ابعت رقم مرجعي للدعم [REF-20261229-190204-7047]
+19:02:06.517 captured 1920x1069 content 97%
+19:02:06.517 WARNING capture is 1920x1069, requested 1920x1080
+19:02:06.655 rendered ReportProfitability
+19:02:06.736 done 0
+19:02:06.742 process exit
+19:02:07.190 start
+19:02:10.776 resolving shell window
+19:02:11.270 shell resolved
+19:02:12.687 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:02:12.687 shell initialized after 0 ms (completed=True)
+19:02:16.381 DATACONTEXT ReportProductivity view=ReportProductivityView dc=ReportProductivityViewModel binding-errors=0
+19:02:16.381 window 1920x1100 view ReportProductivityView
+19:02:16.787 captured 1920x1069 content 97%
+19:02:16.788 WARNING capture is 1920x1069, requested 1920x1080
+19:02:16.862 rendered ReportProductivity
+19:02:16.903 done 0
+19:02:16.910 process exit
+19:02:17.354 start
+19:02:20.929 resolving shell window
+19:02:21.413 shell resolved
+19:02:22.771 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:02:22.772 shell initialized after 0 ms (completed=True)
+19:02:26.487 DATACONTEXT ReportWaste view=ReportWasteView dc=ReportWasteViewModel binding-errors=0
+19:02:26.487 window 1920x1100 view ReportWasteView
+19:02:26.889 captured 1920x1069 content 97%
+19:02:26.890 WARNING capture is 1920x1069, requested 1920x1080
+19:02:26.995 rendered ReportWaste
+19:02:27.058 done 0
+19:02:27.065 process exit
+19:02:27.520 start
+19:02:31.142 resolving shell window
+19:02:31.627 shell resolved
+19:02:33.021 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:02:33.021 shell initialized after 0 ms (completed=True)
+19:02:36.690 DATACONTEXT ReportIdleStock view=ReportIdleStockView dc=ReportIdleStockViewModel binding-errors=0
+19:02:36.691 window 1920x1100 view ReportIdleStockView
+19:02:37.089 captured 1920x1069 content 97%
+19:02:37.089 WARNING capture is 1920x1069, requested 1920x1080
+19:02:37.231 rendered ReportIdleStock
+19:02:37.275 done 0
+19:02:37.281 process exit
+19:02:37.719 start
+19:02:41.269 resolving shell window
+19:02:41.755 shell resolved
+19:02:43.179 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:02:43.180 shell initialized after 0 ms (completed=True)
+19:02:46.846 DATACONTEXT ReportQuality view=ReportQualityView dc=ReportQualityViewModel binding-errors=0
+19:02:46.847 window 1920x1100 view ReportQualityView
+19:02:47.248 captured 1920x1069 content 97%
+19:02:47.248 WARNING capture is 1920x1069, requested 1920x1080
+19:02:47.361 rendered ReportQuality
+19:02:47.529 done 0
+19:02:47.537 process exit
+19:02:48.013 start
+19:02:51.654 resolving shell window
+19:02:52.140 shell resolved
+19:02:53.539 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:02:53.540 shell initialized after 0 ms (completed=True)
+19:02:57.226 DATACONTEXT ReportComparison view=ReportComparisonView dc=ReportComparisonViewModel binding-errors=0
+19:02:57.227 window 1920x1100 view ReportComparisonView
+19:02:57.620 captured 1920x1069 content 97%
+19:02:57.621 WARNING capture is 1920x1069, requested 1920x1080
+19:02:57.769 rendered ReportComparison
+19:02:57.812 done 0
+19:02:57.819 process exit
+19:02:58.258 start
+19:03:01.780 resolving shell window
+19:03:02.257 shell resolved
+19:03:03.659 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:03:03.660 shell initialized after 0 ms (completed=True)
+19:03:07.361 DATACONTEXT OwnerDashboard view=OwnerDashboardView dc=OwnerDashboardViewModel binding-errors=0
+19:03:07.362 window 1920x1100 view OwnerDashboardView
+19:03:07.751 captured 1920x1069 content 97%
+19:03:07.752 WARNING capture is 1920x1069, requested 1920x1080
+19:03:07.810 rendered OwnerDashboard
+19:03:07.849 done 0
+19:03:07.855 process exit
+19:03:08.288 start
+19:03:11.835 resolving shell window
+19:03:12.318 shell resolved
+19:03:13.674 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:03:13.674 shell initialized after 0 ms (completed=True)
+19:03:17.339 DATACONTEXT ReportDailyOps view=ReportDailyOpsView dc=ReportDailyOpsViewModel binding-errors=0
+19:03:17.340 window 1920x1100 view ReportDailyOpsView
+19:03:17.740 captured 1920x1069 content 97%
+19:03:17.741 WARNING capture is 1920x1069, requested 1920x1080
+19:03:17.800 rendered ReportDailyOps
+19:03:17.844 done 0
+19:03:17.850 process exit
+19:03:18.296 start
+19:03:21.799 resolving shell window
+19:03:22.278 shell resolved
+19:03:23.680 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:03:23.680 shell initialized after 0 ms (completed=True)
+19:03:27.349 DATACONTEXT ReportCashForecast view=ReportCashForecastView dc=ReportCashForecastViewModel binding-errors=0
+19:03:27.349 window 1920x1100 view ReportCashForecastView
+19:03:27.727 captured 1920x1069 content 97%
+19:03:27.727 WARNING capture is 1920x1069, requested 1920x1080
+19:03:27.784 rendered ReportCashForecast
+19:03:27.826 done 0
+19:03:27.832 process exit
+19:03:28.271 start
+19:03:31.803 resolving shell window
+19:03:32.343 shell resolved
+19:03:33.836 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:03:33.837 shell initialized after 0 ms (completed=True)
+19:03:37.583 DATACONTEXT ReportSupplierAging view=ReportSupplierAgingView dc=ReportSupplierAgingViewModel binding-errors=0
+19:03:37.584 window 1920x1100 view ReportSupplierAgingView
+19:03:37.986 captured 1920x1069 content 97%
+19:03:37.986 WARNING capture is 1920x1069, requested 1920x1080
+19:03:38.046 rendered ReportSupplierAging
+19:03:38.090 done 0
+19:03:38.098 process exit
+19:03:38.535 start
+19:03:42.054 resolving shell window
+19:03:42.529 shell resolved
+19:03:43.933 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:03:43.933 shell initialized after 0 ms (completed=True)
+19:03:47.643 DATACONTEXT ReportOrderActualCost view=ReportOrderActualCostView dc=ReportOrderActualCostViewModel binding-errors=0
+19:03:47.644 window 1920x1100 view ReportOrderActualCostView
+19:03:48.044 captured 1920x1069 content 97%
+19:03:48.044 WARNING capture is 1920x1069, requested 1920x1080
+19:03:48.116 rendered ReportOrderActualCost
+19:03:48.157 done 0
+19:03:48.163 process exit
+19:03:48.604 start
+19:03:52.414 resolving shell window
+19:03:52.978 shell resolved
+19:03:54.472 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:03:54.473 shell initialized after 0 ms (completed=True)
+19:03:58.147 DATACONTEXT ReportOnTimeDelivery view=ReportOnTimeDeliveryView dc=ReportOnTimeViewModel binding-errors=0
+19:03:58.148 window 1920x1100 view ReportOnTimeDeliveryView
+19:03:58.534 captured 1920x1069 content 97%
+19:03:58.534 WARNING capture is 1920x1069, requested 1920x1080
+19:03:58.594 rendered ReportOnTimeDelivery
+19:03:58.636 done 0
+19:03:58.641 process exit
+19:03:59.077 start
+19:04:02.608 resolving shell window
+19:04:03.083 shell resolved
+19:04:04.460 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:04:04.460 shell initialized after 0 ms (completed=True)
+19:04:08.098 DATACONTEXT ReportMaterialUse view=ReportMaterialUseView dc=ReportMaterialUseViewModel binding-errors=0
+19:04:08.098 window 1920x1100 view ReportMaterialUseView
+19:04:08.499 captured 1920x1069 content 97%
+19:04:08.500 WARNING capture is 1920x1069, requested 1920x1080
+19:04:08.562 rendered ReportMaterialUse
+19:04:08.604 done 0
+19:04:08.611 process exit
+19:04:09.061 start
+19:04:12.575 resolving shell window
+19:04:13.059 shell resolved
+19:04:14.447 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:04:14.448 shell initialized after 0 ms (completed=True)
+19:04:18.087 DATACONTEXT ReportPlanVsActual view=ReportPlanVsActualView dc=ReportPlanVsActualViewModel binding-errors=0
+19:04:18.088 window 1920x1100 view ReportPlanVsActualView
+19:04:18.482 captured 1920x1069 content 97%
+19:04:18.482 WARNING capture is 1920x1069, requested 1920x1080
+19:04:18.542 rendered ReportPlanVsActual
+19:04:18.589 done 0
+19:04:18.595 process exit
+19:04:19.029 start
+19:04:22.580 resolving shell window
+19:04:23.061 shell resolved
+19:04:24.456 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:04:24.457 shell initialized after 0 ms (completed=True)
+19:04:28.126 DATACONTEXT ReportDepartments view=ReportDepartmentsView dc=ReportDepartmentsViewModel binding-errors=0
+19:04:28.127 window 1920x1100 view ReportDepartmentsView
+19:04:28.512 captured 1920x1069 content 97%
+19:04:28.513 WARNING capture is 1920x1069, requested 1920x1080
+19:04:28.570 rendered ReportDepartments
+19:04:28.607 done 0
+19:04:28.613 process exit
+19:04:29.051 start
+19:04:32.570 resolving shell window
+19:04:33.050 shell resolved
+19:04:34.425 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:04:34.426 shell initialized after 0 ms (completed=True)
+19:04:38.083 DATACONTEXT DepartmentProfits view=DepartmentProfitsView dc=DepartmentProfitsViewModel binding-errors=0
+19:04:38.084 window 1920x1100 view DepartmentProfitsView
+19:04:38.471 captured 1920x1069 content 97%
+19:04:38.471 WARNING capture is 1920x1069, requested 1920x1080
+19:04:38.533 rendered DepartmentProfits
+19:04:38.576 done 0
+19:04:38.584 process exit
+19:04:39.025 start
+19:04:42.701 resolving shell window
+19:04:43.189 shell resolved
+19:04:44.586 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:04:44.586 shell initialized after 0 ms (completed=True)
+19:04:48.253 DATACONTEXT OperationModes view=OperationModesView dc=OperationModesViewModel binding-errors=0
+19:04:48.253 window 1920x1100 view OperationModesView
+19:04:48.655 captured 1920x1069 content 97%
+19:04:48.655 WARNING capture is 1920x1069, requested 1920x1080
+19:04:48.716 rendered OperationModes
+19:04:48.757 done 0
+19:04:48.763 process exit
+19:04:49.199 start
+19:04:52.733 resolving shell window
+19:04:53.214 shell resolved
+19:04:54.609 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:04:54.610 shell initialized after 0 ms (completed=True)
+19:04:58.272 DATACONTEXT MarginLadder view=MarginLadderView dc=MarginLadderViewModel binding-errors=0
+19:04:58.273 window 1920x1100 view MarginLadderView
+19:04:58.670 captured 1920x1069 content 97%
+19:04:58.670 WARNING capture is 1920x1069, requested 1920x1080
+19:04:58.738 rendered MarginLadder
+19:04:58.779 done 0
+19:04:58.786 process exit
+19:04:59.246 start
+19:05:02.964 resolving shell window
+19:05:03.451 shell resolved
+19:05:04.836 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:05:04.837 shell initialized after 0 ms (completed=True)
+19:05:08.516 DATACONTEXT ReportTopItems view=ReportTopItemsView dc=ReportTopItemsViewModel binding-errors=0
+19:05:08.516 window 1920x1100 view ReportTopItemsView
+19:05:08.921 captured 1920x1069 content 97%
+19:05:08.921 WARNING capture is 1920x1069, requested 1920x1080
+19:05:08.976 rendered ReportTopItems
+19:05:09.015 done 0
+19:05:09.020 process exit
+19:05:09.456 start
+19:05:12.996 resolving shell window
+19:05:13.486 shell resolved
+19:05:14.887 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:05:14.887 shell initialized after 0 ms (completed=True)
+19:05:18.538 DATACONTEXT ReportLostSales view=ReportLostSalesView dc=ReportLostSalesViewModel binding-errors=0
+19:05:18.539 window 1920x1100 view ReportLostSalesView
+19:05:18.914 captured 1920x1069 content 97%
+19:05:18.915 WARNING capture is 1920x1069, requested 1920x1080
+19:05:18.971 rendered ReportLostSales
+19:05:19.011 done 0
+19:05:19.017 process exit
+19:05:19.462 start
+19:05:22.971 resolving shell window
+19:05:23.445 shell resolved
+19:05:24.844 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:05:24.844 shell initialized after 0 ms (completed=True)
+19:05:28.519 DATACONTEXT ReportPurchaseUse view=ReportPurchaseUseView dc=ReportPurchaseConsumptionViewModel binding-errors=0
+19:05:28.520 window 1920x1100 view ReportPurchaseUseView
+19:05:28.920 captured 1920x1069 content 97%
+19:05:28.920 WARNING capture is 1920x1069, requested 1920x1080
+19:05:28.976 rendered ReportPurchaseUse
+19:05:29.020 done 0
+19:05:29.025 process exit
+19:05:29.456 start
+19:05:32.951 resolving shell window
+19:05:33.434 shell resolved
+19:05:34.816 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:05:34.816 shell initialized after 0 ms (completed=True)
+19:05:38.501 DATACONTEXT ReportYearOverYear view=ReportYearOverYearView dc=ReportYearOverYearViewModel binding-errors=0
+19:05:38.502 window 1920x1100 view ReportYearOverYearView
+19:05:38.904 captured 1920x1069 content 97%
+19:05:38.905 WARNING capture is 1920x1069, requested 1920x1080
+19:05:38.971 rendered ReportYearOverYear
+19:05:39.011 done 0
+19:05:39.016 process exit
+19:05:39.456 start
+19:05:42.991 resolving shell window
+19:05:43.540 shell resolved
+19:05:44.995 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:05:44.996 shell initialized after 0 ms (completed=True)
+19:05:48.603 DATACONTEXT ReportManagement view=ReportManagementView dc=ReportManagementViewModel binding-errors=0
+19:05:48.604 window 1920x1100 view ReportManagementView
+19:05:48.988 captured 1920x1069 content 97%
+19:05:48.989 WARNING capture is 1920x1069, requested 1920x1080
+19:05:49.044 rendered ReportManagement
+19:05:49.087 done 0
+19:05:49.093 process exit
+19:05:49.532 start
+19:05:53.097 resolving shell window
+19:05:53.583 shell resolved
+19:05:54.956 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:05:54.956 shell initialized after 0 ms (completed=True)
+19:05:58.608 DATACONTEXT ReportDeliveries view=ReportDeliveriesView dc=ReportDeliveriesViewModel binding-errors=0
+19:05:58.608 window 1920x1100 view ReportDeliveriesView
+19:05:58.993 captured 1920x1069 content 97%
+19:05:58.994 WARNING capture is 1920x1069, requested 1920x1080
+19:05:59.051 rendered ReportDeliveries
+19:05:59.090 done 0
+19:05:59.095 process exit
+19:05:59.528 start
+19:06:03.212 resolving shell window
+19:06:03.745 shell resolved
+19:06:05.220 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:06:05.221 shell initialized after 0 ms (completed=True)
+19:06:08.912 DATACONTEXT Integrations view=IntegrationsView dc=IntegrationsViewModel binding-errors=0
+19:06:08.913 window 1920x1100 view IntegrationsView
+19:06:09.292 captured 1920x1069 content 97%
+19:06:09.293 WARNING capture is 1920x1069, requested 1920x1080
+19:06:09.354 rendered Integrations
+19:06:09.396 done 0
+19:06:09.401 process exit
+19:06:09.841 start
+19:06:13.366 resolving shell window
+19:06:13.848 shell resolved
+19:06:15.265 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:06:15.265 shell initialized after 0 ms (completed=True)
+19:06:18.923 DATACONTEXT EtaInvoicing view=EtaInvoicingView dc=EtaInvoicingViewModel binding-errors=0
+19:06:18.923 window 1920x1100 view EtaInvoicingView
+19:06:19.323 captured 1920x1069 content 97%
+19:06:19.324 WARNING capture is 1920x1069, requested 1920x1080
+19:06:19.380 rendered EtaInvoicing
+19:06:19.424 done 0
+19:06:19.430 process exit
+19:06:19.873 start
+19:06:23.405 resolving shell window
+19:06:23.889 shell resolved
+19:06:25.294 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:06:25.295 shell initialized after 0 ms (completed=True)
+19:06:28.926 DATACONTEXT DataExchange view=DataExchangeView dc=DataExchangeViewModel binding-errors=0
+19:06:28.926 window 1920x1100 view DataExchangeView
+19:06:29.315 captured 1920x1069 content 97%
+19:06:29.315 WARNING capture is 1920x1069, requested 1920x1080
+19:06:29.380 rendered DataExchange
+19:06:29.419 done 0
+19:06:29.427 process exit
+19:06:29.871 start
+19:06:33.376 resolving shell window
+19:06:33.853 shell resolved
+19:06:35.222 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:06:35.223 shell initialized after 0 ms (completed=True)
+19:06:38.877 DATACONTEXT Users view=UsersView dc=UsersViewModel binding-errors=0
+19:06:38.878 window 1920x1100 view UsersView
+19:06:39.269 captured 1920x1069 content 97%
+19:06:39.270 WARNING capture is 1920x1069, requested 1920x1080
+19:06:39.392 rendered Users
+19:06:39.434 done 0
+19:06:39.440 process exit
+19:06:39.888 start
+19:06:43.437 resolving shell window
+19:06:43.922 shell resolved
+19:06:45.315 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:06:45.316 shell initialized after 0 ms (completed=True)
+19:06:48.924 DATACONTEXT Permissions view=PermissionsView dc=PermissionsViewModel binding-errors=0
+19:06:48.925 window 1920x1100 view PermissionsView
+19:06:49.318 captured 1920x1069 content 97%
+19:06:49.318 WARNING capture is 1920x1069, requested 1920x1080
+19:06:49.418 rendered Permissions
+19:06:49.496 done 0
+19:06:49.503 process exit
+19:06:49.950 start
+19:06:53.698 resolving shell window
+19:06:54.177 shell resolved
+19:06:55.580 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:06:55.581 shell initialized after 0 ms (completed=True)
+19:06:59.191 DATACONTEXT AuditLog view=AuditLogView dc=AuditLogViewModel binding-errors=0
+19:06:59.191 window 1920x1100 view AuditLogView
+19:06:59.588 captured 1920x1069 content 97%
+19:06:59.588 WARNING capture is 1920x1069, requested 1920x1080
+19:06:59.707 rendered AuditLog
+19:06:59.781 done 0
+19:06:59.788 process exit
+19:07:00.233 start
+19:07:03.769 resolving shell window
+19:07:04.252 shell resolved
+19:07:05.690 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:07:05.691 shell initialized after 0 ms (completed=True)
+19:07:09.331 DATACONTEXT Approvals view=ApprovalsView dc=ApprovalsViewModel binding-errors=0
+19:07:09.331 window 1920x1100 view ApprovalsView
+19:07:09.738 captured 1920x1069 content 97%
+19:07:09.739 WARNING capture is 1920x1069, requested 1920x1080
+19:07:09.841 rendered Approvals
+19:07:09.883 done 0
+19:07:09.889 process exit
+19:07:10.363 start
+19:07:14.200 resolving shell window
+19:07:14.687 shell resolved
+19:07:16.082 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:07:16.082 shell initialized after 0 ms (completed=True)
+19:07:19.781 DATACONTEXT AdminSettings view=AdminSettingsView dc=AdminSettingsViewModel binding-errors=1
+19:07:19.782 BINDING-ERROR AdminSettings: BindingExpression path error: 'SaveBackupCommand' property not found on 'object' ''AdminSettingsViewModel' (HashCode=31724514)'. BindingExpression:Path=SaveBackupCommand; DataItem='AdminSettingsViewModel' (HashCode=31724514); target element is 'Button' (Name=''); target property is 'Command' (type 'ICommand')
+19:07:19.782 window 1920x1100 view AdminSettingsView
+19:07:20.182 captured 1920x1069 content 97%
+19:07:20.182 WARNING capture is 1920x1069, requested 1920x1080
+19:07:20.296 rendered AdminSettings
+19:07:20.343 done 0
+19:07:20.349 process exit
+19:07:20.788 start
+19:07:24.325 resolving shell window
+19:07:24.805 shell resolved
+19:07:26.200 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:07:26.201 shell initialized after 0 ms (completed=True)
+19:07:29.851 DATACONTEXT Branches view=BranchesView dc=BranchesViewModel binding-errors=1
+19:07:29.852 BINDING-ERROR Branches: BindingExpression path error: 'LoadCommand' property not found on 'object' ''BranchesViewModel' (HashCode=35418675)'. BindingExpression:Path=LoadCommand; DataItem='BranchesViewModel' (HashCode=35418675); target element is 'Button' (Name=''); target property is 'Command' (type 'ICommand')
+19:07:29.852 window 1920x1100 view BranchesView
+19:07:30.251 captured 1920x1069 content 97%
+19:07:30.252 WARNING capture is 1920x1069, requested 1920x1080
+19:07:30.321 rendered Branches
+19:07:30.367 done 0
+19:07:30.374 process exit
+19:07:30.809 start
+19:07:34.453 resolving shell window
+19:07:34.932 shell resolved
+19:07:36.341 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:07:36.341 shell initialized after 0 ms (completed=True)
+19:07:40.001 DATACONTEXT DeviceSettings view=DeviceSettingsView dc=DeviceSettingsViewModel binding-errors=0
+19:07:40.002 window 1920x1100 view DeviceSettingsView
+19:07:40.407 captured 1920x1069 content 97%
+19:07:40.407 WARNING capture is 1920x1069, requested 1920x1080
+19:07:40.471 rendered DeviceSettings
+19:07:40.519 done 0
+19:07:40.527 process exit
+19:07:40.958 start
+19:07:44.556 resolving shell window
+19:07:45.045 shell resolved
+19:07:46.456 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:07:46.457 shell initialized after 0 ms (completed=True)
+19:07:50.039 DATACONTEXT FirstRunImport view=FirstRunImportView dc=FirstRunImportViewModel binding-errors=0
+19:07:50.039 window 1920x1100 view FirstRunImportView
+19:07:50.442 captured 1920x1069 content 97%
+19:07:50.442 WARNING capture is 1920x1069, requested 1920x1080
+19:07:50.499 rendered FirstRunImport
+19:07:50.540 done 0
+19:07:50.546 process exit
+19:07:50.973 start
+19:07:54.501 resolving shell window
+19:07:55.045 shell resolved
+19:07:56.510 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:07:56.510 shell initialized after 0 ms (completed=True)
+19:08:00.125 DATACONTEXT SystemStatus view=SystemStatusView dc=SystemStatusViewModel binding-errors=0
+19:08:00.126 window 1920x1100 view SystemStatusView
+19:08:00.529 captured 1920x1069 content 97%
+19:08:00.529 WARNING capture is 1920x1069, requested 1920x1080
+19:08:00.598 rendered SystemStatus
+19:08:00.639 done 0
+19:08:00.643 process exit
+19:08:01.086 start
+19:08:04.660 resolving shell window
+19:08:05.140 shell resolved
+19:08:06.547 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:08:06.548 shell initialized after 0 ms (completed=True)
+19:08:10.207 DATACONTEXT Tools view=ToolsView dc=ToolsViewModel binding-errors=0
+19:08:10.208 window 1920x1100 view ToolsView
+19:08:10.582 captured 1920x1069 content 97%
+19:08:10.583 WARNING capture is 1920x1069, requested 1920x1080
+19:08:10.699 rendered Tools
+19:08:10.781 done 0
+19:08:10.788 process exit
+19:08:11.230 start
+19:08:17.514 rendered Activation 1120x760
+19:08:17.553 done 0
+19:08:17.559 process exit
+19:08:18.004 start
+19:08:23.226 rendered RegistrationMarkers 740x540 (94%)
+19:08:23.257 done 0
+19:08:23.264 process exit
+19:08:23.684 start
+19:08:29.184 rendered SeparationPreferences 720x640
+19:08:29.215 done 0
+19:08:29.219 process exit
+19:08:29.641 start
+19:08:33.151 resolving shell window
+19:08:33.638 shell resolved
+19:08:35.053 window forced to 1920x1111 (client 1920x1080), actual 1920x1100
+19:08:35.054 shell initialized after 0 ms (completed=True)
+19:08:38.674 DATACONTEXT SeparationRecovery view=SeparationRecoveryView dc=SeparationRecoveryViewModel binding-errors=0
+19:08:38.689 recovery snapshots seeded: 10 in C:\Users\runneradmin\AppData\Roaming\AllamErp\separation-recovery
+19:08:38.689 window 1920x1100 view SeparationRecoveryView
+19:08:39.093 captured 1920x1069 content 97%
+19:08:39.093 WARNING capture is 1920x1069, requested 1920x1080
+19:08:39.153 rendered SeparationRecovery
+19:08:39.193 done 0
+19:08:39.199 process exit

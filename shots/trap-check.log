@@ -1,0 +1,12 @@
+TRAP-CHECK|silenced.jpg|mm=0.0|radiusPx=0|edges=0|trapped=0|haloBefore=0|haloAfter=0|ms=1380
+TRAP-CHECK|silenced.jpg|mm=0.1|radiusPx=1|edges=57811|trapped=20808|haloBefore=0|haloAfter=0|ms=935
+TRAP-CHECK|silenced.jpg|mm=0.2|radiusPx=2|edges=98043|trapped=33093|haloBefore=0|haloAfter=0|ms=906
+TRAP-CHECK|silenced.jpg|mm=0.5|radiusPx=6|edges=197432|trapped=54668|haloBefore=0|haloAfter=0|ms=1054
+TRAP-CHECK|built-in-the-dark.jpg|mm=0.0|radiusPx=0|edges=0|trapped=0|haloBefore=0|haloAfter=0|ms=577
+TRAP-CHECK|built-in-the-dark.jpg|mm=0.1|radiusPx=1|edges=132905|trapped=110657|haloBefore=22894|haloAfter=21985|ms=596
+TRAP-CHECK|built-in-the-dark.jpg|mm=0.2|radiusPx=2|edges=171631|trapped=202953|haloBefore=22894|haloAfter=15245|ms=668
+TRAP-CHECK|built-in-the-dark.jpg|mm=0.5|radiusPx=6|edges=258706|trapped=479237|haloBefore=22894|haloAfter=3229|ms=821
+TRAP-CHECK|synthetic|mm=0.0|radiusPx=0|edges=0|trapped=0|haloBefore=0|haloAfter=0|ms=1000
+TRAP-CHECK|synthetic|mm=0.1|radiusPx=1|edges=2400|trapped=2400|haloBefore=0|haloAfter=0|ms=981
+TRAP-CHECK|synthetic|mm=0.2|radiusPx=2|edges=4800|trapped=4800|haloBefore=0|haloAfter=0|ms=969
+TRAP-CHECK|synthetic|mm=0.5|radiusPx=6|edges=14400|trapped=14400|haloBefore=0|haloAfter=0|ms=1070
