@@ -58,7 +58,7 @@
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <TextBlock Text="مستخدمون" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding Users.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
+                            <TextBlock Text="{Binding Users.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="حساب مسجّل" Style="{StaticResource CardDescription}" />
                         </StackPanel>
@@ -66,7 +66,7 @@
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <TextBlock Text="أدوار" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding RoleCards.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
+                            <TextBlock Text="{Binding RoleCards.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="دور معرّف بصلاحياته" Style="{StaticResource CardDescription}" />
                         </StackPanel>
@@ -74,7 +74,7 @@
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <TextBlock Text="محاولات دخول (٧ أيام)" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding Attempts.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
+                            <TextBlock Text="{Binding Attempts.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="ناجحة وفاشلة" Style="{StaticResource CardDescription}" />
                         </StackPanel>
@@ -82,7 +82,7 @@
                     <Border Style="{StaticResource KpiCard}">
                         <StackPanel>
                             <TextBlock Text="أجهزة بمحاولات فاشلة" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding SuspiciousDevices.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
+                            <TextBlock Text="{Binding SuspiciousDevices.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                        Foreground="{DynamicResource DangerBrush}" Margin="{StaticResource GapTight}" />
                             <TextBlock Text="راجعها قبل فك القفل" Style="{StaticResource CardDescription}" />
                         </StackPanel>

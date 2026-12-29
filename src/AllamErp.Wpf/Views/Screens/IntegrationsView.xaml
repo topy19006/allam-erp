@@ -56,7 +56,7 @@
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <TextBlock Text="قنوات" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding Channels.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
+                            <TextBlock Text="{Binding Channels.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="واتساب · إيميل · SMS · API" Style="{StaticResource CardDescription}" />
                         </StackPanel>
@@ -64,7 +64,7 @@
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <TextBlock Text="مفاتيح API" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding Keys.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
+                            <TextBlock Text="{Binding Keys.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="مفتاح نشط على الواجهة" Style="{StaticResource CardDescription}" />
                         </StackPanel>
@@ -72,7 +72,7 @@
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <TextBlock Text="رسائل خارجة" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding Messages.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
+                            <TextBlock Text="{Binding Messages.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="في السجل بنتيجتها" Style="{StaticResource CardDescription}" />
                         </StackPanel>
@@ -80,7 +80,7 @@
                     <Border Style="{StaticResource KpiCard}">
                         <StackPanel>
                             <TextBlock Text="تنبيهات" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding Notifications.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
+                            <TextBlock Text="{Binding Notifications.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="لكل واحد قناة ومستلم" Style="{StaticResource CardDescription}" />
                         </StackPanel>

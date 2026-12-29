@@ -39,28 +39,28 @@
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="{StaticResource CardPadding}">
                 <StackPanel>
                     <TextBlock Text="عدد الفروع" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding Branches.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
+                    <TextBlock Text="{Binding Branches.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="{StaticResource GapTight}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="{StaticResource CardPadding}">
                 <StackPanel>
                     <TextBlock Text="مخازن" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding Warehouses.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
+                    <TextBlock Text="{Binding Warehouses.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="{StaticResource GapTight}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="{StaticResource CardPadding}">
                 <StackPanel>
                     <TextBlock Text="خزائن" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding CashBoxes.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
+                    <TextBlock Text="{Binding CashBoxes.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="{StaticResource GapTight}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
                 <StackPanel>
                     <TextBlock Text="أسطر التقرير" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding Report.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
+                    <TextBlock Text="{Binding Report.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="{StaticResource GapTight}" />
                 </StackPanel>
             </Border>
