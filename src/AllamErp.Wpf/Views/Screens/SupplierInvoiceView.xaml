@@ -43,8 +43,8 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="140" />
-                            <ColumnDefinition Width="140" />
-                            <ColumnDefinition Width="140" />
+                            <ColumnDefinition Width="170" />
+                            <ColumnDefinition Width="170" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
                             <TextBlock Text="المورد" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
