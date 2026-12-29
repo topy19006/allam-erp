@@ -62,8 +62,17 @@ public sealed class Mask
     /// <summary>أبعاد القناع لو اطبع بعرض معين على دقة معينة.</summary>
     public (int Width, int Height) PrintPixels(double printWidthMm, double dpi)
     {
-        var width = (int)Math.Round(printWidthMm / 25.4 * dpi);
-        var height = (int)Math.Round(width * Height / (double)Width);
-        return (Math.Max(1, width), Math.Max(1, height));
+        // دقة صفر أو سالبة = إعداد ناقص: بنرجع للـ٣٠٠ بدل شبلونة بعرض بكسل واحد.
+        if (!(dpi > 0) || double.IsNaN(dpi) || double.IsInfinity(dpi)) dpi = 300;
+        var width = printWidthMm / 25.4 * dpi;
+        if (double.IsNaN(width) || double.IsInfinity(width)) width = 1;
+        // سقف صريح: أكبر ورقة قياسية على ٧٢٠ دي بي آي ~١١٫٤ ألف بكسل. أي رقم أكبر
+        // كان بيفجّر الحجز (OverflowException) قبل ما الفيلم يتحسب أصلًا.
+        var capped = (int)Math.Clamp(Math.Round(width), 1, MaxPlatePixels);
+        var height = capped * Height / (double)Width;
+        return (capped, (int)Math.Clamp(Math.Round(height), 1, MaxPlatePixels));
     }
+
+    /// <summary>أقصى عرض أو ارتفاع للشبلونة بالبكسل — فوق كده الورقة بترفض الفيلم على أي حال.</summary>
+    public const int MaxPlatePixels = 20000;
 }
