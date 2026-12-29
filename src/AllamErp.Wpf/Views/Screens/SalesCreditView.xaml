@@ -15,11 +15,11 @@
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="الائتمان والتحصيل" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="حد الائتمان وأيام السماح ووقف المتأخر — والتذكيرات وكشوف الحساب"
-                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                           Style="{StaticResource Caption}" Margin="16,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <TextBlock Text="{Binding TodayLabel}" Style="{StaticResource Caption}" VerticalAlignment="Center"
-                           FlowDirection="LeftToRight" Margin="0,0,10,0" />
+                           FlowDirection="LeftToRight" Margin="0,0,12,0" />
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding LoadCommand}" AutomationProperties.Name="تحديث قائمة الائتمان" />
                 <Button Content="تذكيرات التحصيل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -31,32 +31,32 @@
 
         <!-- الكروت -->
         <UniformGrid Columns="4" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="إجمالي المتأخر" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding OverdueTotalLabel}" Style="{StaticResource KpiNumber}"
-                               Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
+                               Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="عملاء موقوفين" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding BlockedCountLabel}" Style="{StaticResource KpiNumber}"
-                               Margin="0,5,0,0" />
+                               Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="تذكيرات جاهزة" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding RemindersCountLabel}" Style="{StaticResource KpiNumber}"
-                               Margin="0,5,0,0" />
+                               Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+            <Border Style="{StaticResource MotionCard}" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="كشوف شهرية" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding StatementsCountLabel}" Style="{StaticResource KpiNumber}"
-                               Margin="0,5,0,0" />
+                               Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -77,7 +77,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Grid Grid.Row="0" Margin="18,14,18,4">
+                    <Grid Grid.Row="0" Margin="20,16,20,4">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -85,9 +85,9 @@
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="الائتمان والتحصيل" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="المتأخرات والتذكيرات وكشوف الحساب الشهرية" Style="{StaticResource Caption}"
-                                       Margin="0,3,0,0" />
+                                       Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                        <Border Grid.Column="1" CornerRadius="999" Padding="12,4" VerticalAlignment="Center"
                                 Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding Rows.Count, StringFormat=عملاء: {0}}"
                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -158,7 +158,7 @@
                                                    Hint="اضغط «تذكيرات التحصيل» فوق عشان تتولد من المتأخرات."
                                                    Visibility="{Binding Reminders.Count, Converter={StaticResource EmptyCollection}}" />
                                 </Grid>
-                                <Grid Grid.Row="1" Margin="0,10,0,0">
+                                <Grid Grid.Row="1" Margin="0,12,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
@@ -229,9 +229,9 @@
 
             <!-- العمود الجانبي -->
             <StackPanel Grid.Column="2">
-                <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
+                <Border Style="{StaticResource MotionCard}" Padding="16,12" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="وقف أو فك وقف العميل" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                        <TextBlock Text="وقف أو فك وقف العميل" Style="{StaticResource CardTitle}" Margin="0,0,0,12" />
                         <TextBlock Text="{Binding Selected.Name}" Style="{StaticResource Body}" FontWeight="SemiBold"
                                    Foreground="{DynamicResource InkBrush}" Margin="0,0,0,8" />
                         <TextBlock Text="سبب الوقف" Style="{StaticResource Label}" Margin="0,0,0,4" />
@@ -246,16 +246,16 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,12">
+                <Border Style="{StaticResource MotionCard}" Padding="16,12" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="كشف حساب" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
+                        <TextBlock Text="كشف حساب" Style="{StaticResource CardTitle}" Margin="0,0,0,12" />
                         <Button Content="تسجيل إرسال كشف الحساب" Style="{StaticResource SecondaryButton}"
                                 Command="{Binding MarkStatementSentCommand}"
                                 AutomationProperties.Name="تسجيل إرسال كشف الحساب للعميل المختار" />
                     </StackPanel>
                 </Border>
 
-                <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="10" Padding="14,10"
+                <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="10" Padding="16,12"
                         Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="{StaticResource FontSmall}"
                                Foreground="{DynamicResource PrimaryBrush}" />

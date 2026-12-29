@@ -17,7 +17,7 @@
                 <TextBlock Text="ربحية العملاء وفقد المبيعات" Style="{StaticResource PageTitle}"
                            VerticalAlignment="Center" />
                 <TextBlock Text="الربح بعد المرتجعات والتكلفة — والعروض اللي ضاعت وأسبابها"
-                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                           Style="{StaticResource Caption}" Margin="16,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <TextBox Style="{StaticResource AppTextBox}" Width="180" Height="{StaticResource ControlHeight}"
@@ -49,7 +49,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="20,20,20,14">
+                    <Grid Grid.Row="0" Margin="20,20,20,16">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -57,9 +57,9 @@
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="ربحية العملاء" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="المبيعات ناقص المرتجعات والتكلفة، والهامش لكل عميل"
-                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                       Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                        <Border Grid.Column="1" CornerRadius="999" Padding="12,4" VerticalAlignment="Center"
                                 Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding Customers.Count, StringFormat=عملاء: {0}}"
                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -113,18 +113,18 @@
             <!-- ٣) العمود الجانبي: كروت الفقد + أصناف ضاعت + أسباب الرفض -->
             <StackPanel Grid.Column="2">
                 <UniformGrid Columns="2" Margin="0,0,0,12">
-                    <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+                    <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                         <StackPanel>
                             <TextBlock Text="قيمة العروض المرفوضة" Style="{StaticResource KpiLabel}" />
                             <TextBlock Text="{Binding LostValueLabel}" Style="{StaticResource KpiNumber}"
-                                       Foreground="{DynamicResource DangerBrush}" Margin="0,5,0,0" />
+                                       Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource MotionCard}" Padding="14,12">
+                    <Border Style="{StaticResource MotionCard}" Padding="16,12">
                         <StackPanel>
                             <TextBlock Text="فواتير ملغاة" Style="{StaticResource KpiLabel}" />
                             <TextBlock Text="{Binding CancelledValueLabel}" Style="{StaticResource KpiNumber}"
-                                       Margin="0,5,0,0" />
+                                       Margin="0,4,0,0" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
@@ -136,13 +136,13 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid Grid.Row="0" Margin="20,20,20,14">
+                        <Grid Grid.Row="0" Margin="20,20,20,16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="أصناف مطلوبة في عروض ضاعت" Style="{StaticResource CardTitle}" />
-                            <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                            <Border Grid.Column="1" CornerRadius="999" Padding="12,4" VerticalAlignment="Center"
                                     Background="{DynamicResource WarningSoftBrush}">
                                 <TextBlock Text="{Binding LostItems.Count, StringFormat=أصناف: {0}}"
                                            FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -177,11 +177,11 @@
                     <StackPanel>
                         <TextBlock Text="أسباب الرفض" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="السبب كما سجّله العميل أو مندوب البيع" Style="{StaticResource Caption}"
-                                   Margin="0,3,0,8" />
+                                   Margin="0,4,0,8" />
                         <ItemsControl ItemsSource="{Binding Reasons}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding}" Style="{StaticResource Caption}" Margin="0,2"
+                                    <TextBlock Text="{Binding}" Style="{StaticResource Caption}" Margin="0,4"
                                                TextWrapping="Wrap" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

@@ -12,15 +12,15 @@
             <Grid Margin="{StaticResource StackGap}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="التقارير المجدولة" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
+                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="16,0,0,0"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </Grid>
 
             <!-- تسليم تقرير جديد -->
-            <Border Style="{StaticResource Card}" Padding="14,12" Margin="{StaticResource StackGap}">
+            <Border Style="{StaticResource Card}" Padding="16,12" Margin="{StaticResource StackGap}">
                 <StackPanel>
-                    <TextBlock Text="تسليم تقرير جديد" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" />
+                    <TextBlock Text="تسليم تقرير جديد" Style="{StaticResource SectionTitle}" Margin="0,0,0,12" />
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -31,31 +31,31 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
                             <TextBlock Text="التقرير" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
                                       ItemsSource="{Binding ReportKeys}" SelectedItem="{Binding NewReportKey}"
                                       AutomationProperties.Name="التقرير المسلَّم" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                        <StackPanel Grid.Column="1" Margin="0,0,12,0">
                             <TextBlock Text="التكرار" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
                                       ItemsSource="{Binding Frequencies}" SelectedItem="{Binding NewFrequency}"
                                       AutomationProperties.Name="تكرار التسليم" />
                         </StackPanel>
-                        <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                        <StackPanel Grid.Column="2" Margin="0,0,12,0">
                             <TextBlock Text="القناة" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
                                       ItemsSource="{Binding Channels}" SelectedItem="{Binding NewChannel}"
                                       AutomationProperties.Name="قناة التسليم" />
                         </StackPanel>
-                        <StackPanel Grid.Column="3" Margin="0,0,10,0">
+                        <StackPanel Grid.Column="3" Margin="0,0,12,0">
                             <TextBlock Text="الصيغة" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
                                       ItemsSource="{Binding Formats}" SelectedItem="{Binding NewFormat}"
                                       AutomationProperties.Name="صيغة الملف" />
                         </StackPanel>
-                        <StackPanel Grid.Column="4" Margin="0,0,10,0">
+                        <StackPanel Grid.Column="4" Margin="0,0,12,0">
                             <TextBlock Text="المستقبِل (إيميل / رقم واتساب / مسار فولدر)" Style="{StaticResource Caption}"
                                        Margin="0,0,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
@@ -69,7 +69,7 @@
                                 VerticalAlignment="Bottom" Command="{Binding RunDueCommand}"
                                 AutomationProperties.Name="تشغيل التسليمات المستحقة" />
                     </Grid>
-                    <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,10,0,0"
+                    <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="0,12,0,0"
                                TextWrapping="Wrap"
                                Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
@@ -84,11 +84,11 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,8,0">
+                        <Border Style="{StaticResource MotionCard}" Padding="16,12" Margin="0,0,8,0">
                             <StackPanel>
                                 <TextBlock Text="{Binding Title}" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding Value}" Style="{StaticResource Meta}" FontSize="{StaticResource FontH2}"
-                                           Margin="0,5,0,0" />
+                                           Margin="0,4,0,0" />
                                 <TextBlock Text="{Binding Note}" Style="{StaticResource Caption}" Margin="0,4,0,0"
                                            TextWrapping="Wrap" />
                             </StackPanel>
@@ -104,11 +104,11 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid Grid.Row="0" Margin="20,16,20,12">
                         <StackPanel>
                             <TextBlock Text="التسليمات المجدولة" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="اللي مستحق النهارده بيتعلّم، واللي اتسلّم بيتسجل بوقته"
-                                       Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                       Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Grid>
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,8"

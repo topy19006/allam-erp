@@ -14,7 +14,7 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="مبيعات حسب الصنف والعميل" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Totals}" Style="{StaticResource Caption}" Margin="14,0,0,0"
+                <TextBlock Text="{Binding Totals}" Style="{StaticResource Caption}" Margin="16,0,0,0"
                            VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -56,7 +56,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="20,20,20,14">
+                    <Grid Grid.Row="0" Margin="20,20,20,16">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -64,9 +64,9 @@
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="حسب الصنف" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="الكمية والإيراد والربح مقارنة بالفترة السابقة" Style="{StaticResource Caption}"
-                                       Margin="0,3,0,0" />
+                                       Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                        <Border Grid.Column="1" CornerRadius="999" Padding="12,4" VerticalAlignment="Center"
                                 Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding Items.Count, StringFormat=أصناف: {0}}"
                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -142,7 +142,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" Margin="20,20,20,14">
+                    <Grid Grid.Row="0" Margin="20,20,20,16">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -150,9 +150,9 @@
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="حسب العميل" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="الإيراد والمحصّل والمتبقي لكل عميل" Style="{StaticResource Caption}"
-                                       Margin="0,3,0,0" />
+                                       Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                        <Border Grid.Column="1" CornerRadius="999" Padding="12,4" VerticalAlignment="Center"
                                 Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding Customers.Count, StringFormat=عملاء: {0}}"
                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
