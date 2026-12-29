@@ -90,13 +90,18 @@
                         <TextBlock Text="{Binding TotalRemaining}" Style="{StaticResource KpiNumber}"
                                    Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="3" Style="{StaticResource PillInfo}" Padding="12,8" VerticalAlignment="Center">
+                    <Border Grid.Column="3" Style="{StaticResource PillInfo}" Padding="12,8" VerticalAlignment="Center"
+                            Visibility="{Binding HasPayments, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="{Binding PaidPercentLabel}" Style="{StaticResource PillText}"
                                    FlowDirection="LeftToRight" />
                     </Border>
                 </Grid>
                 <ph:RatioBar Grid.Row="1" Ratio="{Binding PaidRatio}" BarHeight="10" Tone="success"
-                             Margin="0,14,0,0" />
+                             Margin="0,14,0,0"
+                             Visibility="{Binding HasPayments, Converter={StaticResource BoolToVis}}" />
+                <TextBlock Grid.Row="1" Text="لسه مفيش تحصيل على الأمر ده" Style="{StaticResource Hint}"
+                           Margin="0,14,0,0" Foreground="{DynamicResource MutedBrush}"
+                           Visibility="{Binding HasPayments, Converter={StaticResource InverseBoolToVisibility}}" />
             </Grid>
         </Border>
 

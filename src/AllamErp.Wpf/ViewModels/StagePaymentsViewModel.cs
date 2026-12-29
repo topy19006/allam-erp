@@ -46,6 +46,8 @@ public sealed partial class StagePaymentsViewModel : ObservableObject
     [ObservableProperty] private string totalRemaining = "0.00";
     [ObservableProperty] private string customerName = "—";
     [ObservableProperty] private double paidRatio;
+    // مفيش تحصيل = نسبة صفر: بنعرض حالة فاضية بدل شريط فاضي وحباية «0%». 
+    [ObservableProperty] private bool hasPayments;
     [ObservableProperty] private string paidPercentLabel = "0٪";
     [ObservableProperty] private string dueLabel = "0.00";
     [ObservableProperty] private string? message;
@@ -124,6 +126,7 @@ public sealed partial class StagePaymentsViewModel : ObservableObject
         // ملخص واحد فوق الجدول: مستحق / مدفوع / باقي، وشريط تقدم واحد.
         var paidTotal = Math.Min(received, value);
         PaidRatio = value <= 0m ? 0d : (double)(paidTotal / value);
+        HasPayments = PaidRatio > 0d;
         PaidPercentLabel = value <= 0m ? ArFormat.Percent(0m, "0") : ArFormat.Percent(Math.Round(100m * paidTotal / value), "0");
         DueLabel = Money(value);
     }

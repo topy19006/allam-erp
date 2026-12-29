@@ -168,7 +168,7 @@ public sealed class GanttChart : Border
             var span = Math.Clamp(row.Span, 1, days.Count - start);
             var bar = new Border
             {
-                CornerRadius = new CornerRadius(999), Height = 16, Margin = new Thickness(2, 0, 2, 0),
+                CornerRadius = new CornerRadius(6), Height = 16, Margin = new Thickness(2, 0, 2, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 ToolTip = $"{row.Label} {row.SubLabel} — {row.StatusLabel}"
             };
@@ -186,12 +186,17 @@ public sealed class GanttChart : Border
             Grid.SetRow(bar, r + 1);
             _grid.Children.Add(bar);
 
+            // تأخير الصف بيتحط جوّه عمود الأسماء كبادج، مش على الكانفس: قبل كده كان
+            // في آخر عمود يوم بمحاذاة شمال فكان بيتقصّ ويطلع «منا» على طرف الشاشة.
             if (row.DaysLate > 0)
             {
-                var badge = new LateBadge { Days = row.DaysLate, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 6, 0) };
-                Grid.SetColumn(badge, days.Count);
-                Grid.SetRow(badge, r + 1);
-                _grid.Children.Add(badge);
+                var late = new TextBlock
+                {
+                    Text = $"{row.DaysLate} يوم", FontSize = 9.5, FontWeight = FontWeights.SemiBold,
+                    Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center
+                };
+                late.SetResourceReference(TextBlock.ForegroundProperty, "DangerBrush");
+                text.Children.Add(late);
             }
         }
 
