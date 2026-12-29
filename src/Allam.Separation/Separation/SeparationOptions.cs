@@ -34,6 +34,9 @@ public sealed class SeparationOptions
     /// <summary>طبقات PSD جاهزة (لو التصميم مفتوح كطبقات) — كل طبقة تبقى حبر باسمها.</summary>
     public IReadOnlyList<Import.PsdReader.PsdLayer>? Layers { get; set; }
 
+    /// <summary>يحتفظ بقناع «قبل التنضيف» لكل قناة عشان معاينة قبل/بعد في الشاشة.</summary>
+    public bool KeepBeforePreview { get; set; }
+
     public CleanupOptions Cleanup { get; } = new();
     public FilmOptions Film { get; } = new();
     public RegistrationOptions Registration { get; } = new();

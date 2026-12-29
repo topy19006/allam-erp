@@ -18,6 +18,12 @@ public sealed class SeparationChannel
     /// <summary>حبر سادة في التصميم (خط، شعار، نص) — بيتطبع بلا شبكة.</summary>
     public bool IsFlat { get; set; }
 
+    /// <summary>
+    /// القناع قبل التنضيف وسد الفتحات والتخين — للمعاينة «قبل/بعد» في الشاشة بس.
+    /// بيتحسب لو KeepBeforePreview مفتوح، وإلا بيفضل null (مفيش نسخة زيادة في الذاكرة).
+    /// </summary>
+    public Mask? BeforeCoverage { get; set; }
+
     public long InkedPixels => Coverage.CountNonZero();
 
     /// <summary>نسبة المساحة اللي فيها أي حبر — مش كمية الحبر.</summary>

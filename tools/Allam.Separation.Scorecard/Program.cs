@@ -34,6 +34,7 @@ internal static class Program
             if (only is null or "diagonal") Diagonal();
             if (only is null or "legacy") Legacy();
             if (only is null or "holes") Holes();
+            if (only is null or "previews") Previews();
         }
         catch (Exception ex)
         {
@@ -486,6 +487,71 @@ internal static class Program
             var (_, uMax) = Bounds(ub.Coverage);
             M($"hard.choke025.dpi{(int)dpi}.insetMm", $"{(iMax - uMax) / dpi * 25.4:0.000}");
         }
+    }
+
+    // ================= ١٤) صور قبل/بعد للمعاينة =================
+    private static void Previews()
+    {
+        var img = Blank(700, 500, 300);
+        img.Fill(Rgb.White);
+        var red = Rgb.FromHex("#B0202E");
+        for (var y = 60; y < 440; y++)
+        for (var x = 40; x < 400; x++)
+            img.SetRgb(x, y, red);
+        for (var i = 0; i < 24; i++) img.SetRgb(80 + i * 12, 200, Rgb.White);
+        for (var i = 0; i < 6; i++)
+        for (var x = 60; x < 380; x++)
+            img.SetRgb(x, 300 + i * 18, red);
+
+        var o = Opt(4);
+        o.KeepBeforePreview = true;
+        o.Cleanup.FillSmallHolesMm = 0.2;
+        var channels = ProcessSeparator.Separate(img, o, out _, out _);
+        foreach (var channel in channels)
+        {
+            var tag = channel.Name;
+            var before = channel.BeforeCoverage;
+            var after = channel.Coverage;
+            M($"previews.{tag}.hasBefore", before is not null ? "yes" : "no");
+            if (before is null) continue;
+            long changed = 0;
+            for (var i = 0; i < after.Data.Length; i++) if (before.Data[i] != after.Data[i]) changed++;
+            M($"previews.{tag}.changedPixels", changed);
+            M($"previews.{tag}.beforePng", WritePreview(before, $"/tmp/prev-{tag}-before.png"));
+            M($"previews.{tag}.afterPng", WritePreview(after, $"/tmp/prev-{tag}-after.png"));
+        }
+    }
+
+    private static string? WritePreview(Mask mask, string path, int targetWidth = 240)
+    {
+        // تصغير بمتوسط التغطية: الخط الرفيع والفتحة الصغيرة بيبانوا كدرجة رمادية.
+        var scale = Math.Min(1.0, targetWidth / (double)mask.Width);
+        var width = Math.Max(1, (int)Math.Round(mask.Width * scale));
+        var height = Math.Max(1, (int)Math.Round(mask.Height * scale));
+        var rows = new List<byte[]>(height);
+        for (var y = 0; y < height; y++)
+        {
+            var row = new byte[width];
+            var y0 = y * mask.Height / height;
+            var y1 = Math.Max(y0 + 1, (y + 1) * mask.Height / height);
+            for (var x = 0; x < width; x++)
+            {
+                var x0 = x * mask.Width / width;
+                var x1 = Math.Max(x0 + 1, (x + 1) * mask.Width / width);
+                long ink = 0;
+                long total = 0;
+                for (var sy = y0; sy < y1; sy++)
+                for (var sx = x0; sx < x1; sx++)
+                {
+                    total++;
+                    if (mask[sx, sy] != 0) ink++;
+                }
+                row[x] = (byte)Math.Clamp(255 - ink * 255 / Math.Max(1, total), 0, 255);
+            }
+            rows.Add(row);
+        }
+        Allam.Separation.Output.PngGrayWriter.Write(path, width, height, 96, rows);
+        return path;
     }
 
     // ================= ١٣) سد الفتحات الصغيرة من أول المحرك لآخره =================
