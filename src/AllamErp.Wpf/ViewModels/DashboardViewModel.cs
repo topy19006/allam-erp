@@ -447,10 +447,10 @@ public sealed partial class DashboardViewModel : ObservableObject
                 $"{k.ItemsBelowMinimum:N0} تحت الحد", "warning", "\uE7B8", null));
 
             // v3: ٣ مؤشرات فوق + كارت المبيعات الغامق
+            // v3: مبيعات الشهر + أوامر شاغلة (وكارت «قطع على المراحل» بيتضاف بعد تحميل خطة اليوم)
             HeaderKpis.Clear();
+            HeaderKpis.Add(Kpis[2]);
             HeaderKpis.Add(Kpis[0]);
-            HeaderKpis.Add(Kpis[1]);
-            HeaderKpis.Add(Kpis[3]);
 
             var displayName = string.IsNullOrWhiteSpace(_user.FullName) ? _user.UserName : _user.FullName;
             var firstName = displayName?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
@@ -872,6 +872,12 @@ public sealed partial class DashboardViewModel : ObservableObject
         }
 
         HasStageBars = StageBars.Count > 0;
+
+        // v3: الكارت الثالث — قطع على المراحل، بسباركلاين من سلسلة الإنتاج اليومية (داتا حقيقية)
+        var remainingPieces = TodayStages.Sum(s => s.QtyRemaining);
+        while (HeaderKpis.Count > 2) HeaderKpis.RemoveAt(HeaderKpis.Count - 1);
+        HeaderKpis.Add(new KpiCardItem("قطع على المراحل", remainingPieces.ToString("N0", CultureInfo.InvariantCulture),
+            "قطعة", $"{TodayStagesCount} مرحلة", "info", "\uE9D5", ProductionSeries.ToList()));
 
         TodayOrdersCount = TodayOrders.Count.ToString("N0", CultureInfo.InvariantCulture);
         TodayStagesCount = TodayStages.Count.ToString("N0", CultureInfo.InvariantCulture);
