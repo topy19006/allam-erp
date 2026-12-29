@@ -6,38 +6,39 @@
         ResizeMode="NoResize" Background="#F6F7F9"
         FontFamily="{StaticResource AppFont}"
         AutomationProperties.AutomationId="RecoveryCodeWindow">
-    <Grid Margin="40,32,40,32">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+    <!--
+        المحتوى كله مجموعة واحدة في نص الشاشة: عنوان، سطر تحذير، كارت الكود، الزراير.
+        قبل كده كانوا موزّعين على طول الشاشة بالفراغ فالشاشة كانت تبان ناقصة.
+    -->
+    <StackPanel Margin="40,32,40,32" VerticalAlignment="Center" HorizontalAlignment="Center">
+        <TextBlock Text="علام تكستايل · TEXTILE ERP — الخطوة ١ من ١، أول تشغيل"
+                   FontSize="12" Foreground="{DynamicResource SecondaryInkBrush}"
+                   HorizontalAlignment="Center" Margin="0,0,0,10" />
 
-        <TextBlock Grid.Row="0" Text="كود الاسترجاع"
+        <TextBlock Text="كود الاسترجاع" HorizontalAlignment="Center"
                    FontSize="30" FontWeight="Bold" Foreground="{DynamicResource InkBrush}" />
-        <TextBlock Grid.Row="1" Margin="0,10,0,0" TextWrapping="Wrap"
+        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center"
+                   MaxWidth="520"
                    Text="ده مفتاح استرجاع بياناتك. احفظه في مكان آمن — مش هنقدر نرجعه لك تاني."
                    FontSize="15" Foreground="{DynamicResource SecondaryInkBrush}" />
 
-        <Border Grid.Row="2" Margin="0,24,0,0" VerticalAlignment="Center"
+        <Border Margin="0,12,0,0" HorizontalAlignment="Center"
                 Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSoft}"
-                BorderThickness="1" CornerRadius="16" Padding="28,24">
+                BorderThickness="1" CornerRadius="16" Padding="28,20">
             <StackPanel>
-                <TextBlock Text="اكتبه أو صوره — الكود بيتعرض مرة واحدة بس"
+                <TextBlock Text="اكتبه أو صوره — الكود بيتعرض مرة واحدة بس" HorizontalAlignment="Center"
                            FontSize="12" Foreground="{DynamicResource SecondaryInkBrush}" />
-                <TextBlock x:Name="CodeText" Margin="0,14,0,0"
+                <TextBlock x:Name="CodeText" Margin="0,10,0,0" HorizontalAlignment="Center"
                            FontFamily="Consolas" FontSize="30" FontWeight="Bold"
                            FlowDirection="LeftToRight" TextAlignment="Center"
                            Foreground="{DynamicResource InkBrush}" AutomationProperties.AutomationId="RecoveryCodeText" />
             </StackPanel>
         </Border>
 
-        <TextBlock x:Name="FeedbackText" Grid.Row="3" Margin="0,16,0,0"
+        <TextBlock x:Name="FeedbackText" Margin="0,10,0,0" HorizontalAlignment="Center"
                    FontSize="13" Foreground="{DynamicResource PrimaryBrush}" Visibility="Collapsed" />
 
-        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,0">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
             <Button x:Name="CopyButton" Content="نسخ" Style="{StaticResource SecondaryButton}"
                     Height="42" Padding="26,0" Margin="0,0,10,0" Click="OnCopy"
                     AutomationProperties.AutomationId="RecoveryCopy" />
@@ -49,5 +50,5 @@
                     Background="{DynamicResource InkBrush}" Foreground="{DynamicResource WhiteBrush}"
                     AutomationProperties.AutomationId="RecoveryEnter" />
         </StackPanel>
-    </Grid>
+    </StackPanel>
 </Window>
