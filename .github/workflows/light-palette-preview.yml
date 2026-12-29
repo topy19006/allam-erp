@@ -1,10 +1,9 @@
 name: light-palette-preview
 
-# معاينة بالِت الوضع الفاتح: لقطتين «قبل» و«بعد» في نفس الـrun ونفس الـrunner،
-# فالفروق اللي بتتشاف هي فروق الألوان بس مش فروق بيئة.
+# معاينة بالِت الوضع الفاتح: لقطتين «قبل» و«بعد» في نفس الـrun ونفس الـrunner.
 #   «قبل» = التوكنز اللي على main
 #   «بعد» = التوكنز اللي على الفرع
-# اللقطات بتترجع على الفرع نفسه في docs/preview/light-palette/ عشان تبقى قابلة للمراجعة من غير artifacts.
+# اللقطات + سجل الرسم بترجع على الفرع في docs/preview/light-palette/ (مفيش artifacts).
 on:
   push:
     branches:
@@ -31,42 +30,61 @@ jobs:
           New-Item -ItemType Directory -Force -Path .preview | Out-Null
           Copy-Item src/AllamErp.Wpf/Theme/Tokens.xaml .preview/Tokens.branch.xaml
           git fetch --depth=1 origin main
+          if ($LASTEXITCODE -ne 0) { throw "fetch main failed" }
           git checkout origin/main -- src/AllamErp.Wpf/Theme/Tokens.xaml
+          if ($LASTEXITCODE -ne 0) { throw "restore main tokens failed" }
           git reset -q HEAD -- src/AllamErp.Wpf/Theme/Tokens.xaml
-          Write-Host '--- tokens now in the tree (should be main = #EFEAE2) ---'
           Select-String -Path src/AllamErp.Wpf/Theme/Tokens.xaml -Pattern 'AppBackgroundColor|PrimaryColor' | ForEach-Object { $_.Line.Trim() }
 
       - name: BEFORE - old palette
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-before
-          New-Item -ItemType Directory -Force -Path docs/preview/light-palette/before | Out-Null
+          $dir = 'docs/preview/light-palette/before'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $log = "$dir/capture.log"
+          "== publish ==" | Out-File -Encoding utf8 $log
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-before *>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw "publish before failed: $LASTEXITCODE" }
           $snap = 'publish-before\AllamErp.UiSnapshot.exe'
-          & $snap --screen Dashboard   --width 1920 --height 1080 --out docs/preview/light-palette/before/dashboard-light.png    --exact-render
-          & $snap --screen PaperCenter --width 1920 --height 1080 --out docs/preview/light-palette/before/print-center-light.png --exact-render
-          Get-ChildItem docs/preview/light-palette/before | Select-Object Name, Length | Format-Table
+          if (-not (Test-Path $snap)) { throw "snapshot exe missing" }
+          & $snap --screen Dashboard --width 1920 --height 1080 --out "$dir/dashboard-light.png" --exact-render *>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw "capture dashboard failed: $LASTEXITCODE" }
+          & $snap --screen PaperCenter --width 1920 --height 1080 --out "$dir/print-center-light.png" --exact-render *>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw "capture paper center failed: $LASTEXITCODE" }
+          if (Test-Path snapshot.log) { Copy-Item snapshot.log "$dir/snapshot.log" -Force }
+          Get-ChildItem $dir | Select-Object Name, Length | Format-Table
 
       - name: AFTER - new palette
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           Copy-Item .preview/Tokens.branch.xaml src/AllamErp.Wpf/Theme/Tokens.xaml -Force
-          Write-Host '--- tokens now in the tree (should be branch = #D3C9B8) ---'
           Select-String -Path src/AllamErp.Wpf/Theme/Tokens.xaml -Pattern 'AppBackgroundColor|PrimaryColor' | ForEach-Object { $_.Line.Trim() }
-          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-after
-          New-Item -ItemType Directory -Force -Path docs/preview/light-palette/after | Out-Null
+          $dir = 'docs/preview/light-palette/after'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $log = "$dir/capture.log"
+          "== publish ==" | Out-File -Encoding utf8 $log
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-after *>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw "publish after failed: $LASTEXITCODE" }
           $snap = 'publish-after\AllamErp.UiSnapshot.exe'
-          & $snap --screen Dashboard   --width 1920 --height 1080 --out docs/preview/light-palette/after/dashboard-light.png    --exact-render
-          & $snap --screen PaperCenter --width 1920 --height 1080 --out docs/preview/light-palette/after/print-center-light.png --exact-render
-          Get-ChildItem docs/preview/light-palette/after | Select-Object Name, Length | Format-Table
+          if (-not (Test-Path $snap)) { throw "snapshot exe missing" }
+          & $snap --screen Dashboard --width 1920 --height 1080 --out "$dir/dashboard-light.png" --exact-render *>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw "capture dashboard failed: $LASTEXITCODE" }
+          & $snap --screen PaperCenter --width 1920 --height 1080 --out "$dir/print-center-light.png" --exact-render *>&1 | Tee-Object -FilePath $log -Append
+          if ($LASTEXITCODE -ne 0) { throw "capture paper center failed: $LASTEXITCODE" }
+          if (Test-Path snapshot.log) { Copy-Item snapshot.log "$dir/snapshot.log" -Force }
+          Get-ChildItem $dir | Select-Object Name, Length | Format-Table
 
-      - name: Commit the shots to the branch
+      - name: Commit whatever was produced
+        if: always()
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -f docs/preview/light-palette
-          git commit -m 'docs(preview): light palette before/after shots' 
+          git status --short
+          git commit -m 'docs(preview): light palette before/after shots'
+          if ($LASTEXITCODE -ne 0) { Write-Host 'nothing to commit'; exit 0 }
           git push origin HEAD:design/light-palette-v6
+          if ($LASTEXITCODE -ne 0) { throw "push failed" }
