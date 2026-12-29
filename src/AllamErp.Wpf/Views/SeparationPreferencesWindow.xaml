@@ -20,7 +20,7 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="تفضيلات فصل التصميمات" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
-                <TextBlock Text="زوايا الشبكة والورق والعلامات" Style="{StaticResource Caption}" Margin="14,0,0,0"
+                <TextBlock Text="زوايا الشبكة والورق والعلامات" Style="{StaticResource Caption}" Margin="12,0,0,0"
                            VerticalAlignment="Center" />
             </StackPanel>
         </Grid>
@@ -34,11 +34,11 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- زوايا الشبكة -->
-                <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="16,14">
+                <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="16,16">
                     <StackPanel>
                         <TextBlock Text="زوايا الشبكة (CMYK)" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="زاوية كل لون بالدرجات — الافتراضي ٧٥ / ١٥ / ٠ / ٤٥."
-                                   Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap" />
+                                   Style="{StaticResource Caption}" Margin="0,4,0,8" TextWrapping="Wrap" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -71,7 +71,7 @@
                                  FlowDirection="LeftToRight" TextAlignment="Right" />
                         <TextBlock Text="من ٢٠ لـ١٠٠ — الافتراضي ٤٥" Style="{StaticResource FieldHint}" Margin="0,4,0,0" />
 
-                        <TextBlock Text="دقة الفيلم (DPI)" Style="{StaticResource FieldLabel}" Margin="0,10,0,0" />
+                        <TextBlock Text="دقة الفيلم (DPI)" Style="{StaticResource FieldLabel}" Margin="0,8,0,0" />
                         <TextBox x:Name="DpiBox" Style="{StaticResource AppTextBox}" Height="30" Margin="0,4,0,0"
                                  FlowDirection="LeftToRight" TextAlignment="Right" />
                         <TextBlock Text="الافتراضي ٧٢٠ زي المواصفة" Style="{StaticResource FieldHint}" Margin="0,4,0,0" />
@@ -79,10 +79,10 @@
                 </Border>
 
                 <!-- الورق والعلامات -->
-                <Border Grid.Column="2" Style="{StaticResource MotionCard}" Padding="16,14">
+                <Border Grid.Column="2" Style="{StaticResource MotionCard}" Padding="16,16">
                     <StackPanel>
                         <TextBlock Text="الورق" Style="{StaticResource CardTitle}" />
-                        <ComboBox x:Name="SizeCombo" Style="{StaticResource AppComboBox}" Height="30" Margin="0,4,0,10" />
+                        <ComboBox x:Name="SizeCombo" Style="{StaticResource AppComboBox}" Height="30" Margin="0,4,0,8" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
@@ -99,8 +99,8 @@
                             </StackPanel>
                         </Grid>
 
-                        <TextBlock Text="علامة التسجيل" Style="{StaticResource CardTitle}" Margin="0,14,0,0" />
-                        <ComboBox x:Name="MarkerCombo" Style="{StaticResource AppComboBox}" Height="30" Margin="0,4,0,10" />
+                        <TextBlock Text="علامة التسجيل" Style="{StaticResource CardTitle}" Margin="0,12,0,0" />
+                        <ComboBox x:Name="MarkerCombo" Style="{StaticResource AppComboBox}" Height="30" Margin="0,4,0,8" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" />
@@ -118,7 +118,7 @@
                         </Grid>
                         <TextBlock Text="الافتراضي ٦٫٣٥ مم" Style="{StaticResource FieldHint}" Margin="0,4,0,0" />
 
-                        <CheckBox x:Name="LayerNameCheck" Content="اسم الطبقة على الفيلم" Margin="0,14,0,0" />
+                        <CheckBox x:Name="LayerNameCheck" Content="اسم الطبقة على الفيلم" Margin="0,12,0,0" />
 
                         <TextBlock Text="الواجهة والخصوصية" Style="{StaticResource CardTitle}" Margin="0,16,0,0" />
                         <TextBlock Text="حجم الواجهة" Style="{StaticResource FieldLabel}" Margin="0,4,0,0" />
@@ -132,7 +132,7 @@
         </ScrollViewer>
 
         <Border Grid.Row="2" Style="{StaticResource Card}" Padding="0" Margin="0,12,0,0">
-            <StackPanel Orientation="Horizontal" Margin="16,10">
+            <StackPanel Orientation="Horizontal" Margin="16,8">
                 <Button x:Name="DefaultsButton" Content="إرجاع الافتراضي" Style="{StaticResource SecondaryButton}"
                         Width="150" Click="OnDefaults" AutomationProperties.Name="إرجاع الافتراضي" />
                 <Button x:Name="CancelButton" Content="إلغاء" Style="{StaticResource SecondaryButton}"
