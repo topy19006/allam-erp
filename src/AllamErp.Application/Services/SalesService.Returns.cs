@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
@@ -66,13 +67,21 @@ public sealed partial class SalesService
             return Result.Failure<ReturnWithQualityResult>(new Error("credit.amount",
                 "قيمة المرتجع يجب أن تكون أكبر من صفر"));
 
-        var remaining = RoundingPolicy.Money(invoice.Total - invoice.PaidAmount);
+        // المتبقي بيخصم اللي اترد قبل كده كمان: مرتجعين ورا بعض ما يعدّوش إجمالي الفاتورة.
+        var credited = RoundingPolicy.Money(
+            await _db.CreditNotes
+                .Where(c => c.InvoiceId == invoiceId && c.Status != "cancelled")
+                .SumAsync(c => (decimal?)c.Total, cancellationToken) ?? 0m);
+        var remaining = CreditNoteMath.Refundable(invoice.Total, invoice.PaidAmount, credited);
         if (amount > remaining)
             return Result.Failure<ReturnWithQualityResult>(new Error("credit.exceeds",
-                "قيمة المرتجع أكبر من المتبقي على الفاتورة"));
+                credited > 0m
+                    ? $"قيمة المرتجع أكبر من المتبقي على الفاتورة (اترّد قبل كده {credited:N2}، والمتبقي {remaining:N2})"
+                    : "قيمة المرتجع أكبر من المتبقي على الفاتورة"));
 
-        var vatShare = invoice.Total > 0m ? RoundingPolicy.Money(amount * invoice.VatAmount / invoice.Total) : 0m;
-        var netShare = RoundingPolicy.Money(amount - vatShare);
+        var share = CreditNoteMath.Split(amount, invoice.Total, invoice.VatAmount);
+        var vatShare = share.Vat;
+        var netShare = share.Net;
 
         var receivableId = await _posting.ResolveAccountIdAsync(AccountKeys.AccountsReceivable, cancellationToken);
         var revenueId = await _posting.ResolveAccountIdAsync(AccountKeys.SalesRevenue, cancellationToken);
@@ -259,7 +268,6 @@ public sealed partial class SalesService
         }
 
         note.StockReturned = restockCost + reworkCost > 0m;
-        invoice.Status = InvoiceStatus.Issued;
 
         var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == invoice.CustomerId, cancellationToken);
         if (customer is not null) customer.Balance = RoundingPolicy.Money(customer.Balance - amount);
