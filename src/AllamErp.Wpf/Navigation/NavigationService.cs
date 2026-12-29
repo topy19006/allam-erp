@@ -414,13 +414,27 @@ public sealed class NavigationService
     {
         // كل شاشة بتسكرول نفسها: الشل مبقاش فيه ScrollViewer، فمفيش سكرول متداخل مع الجداول.
         if (view is System.Windows.Controls.ScrollViewer) return view;
-        return new System.Windows.Controls.ScrollViewer
+
+        var scroll = new System.Windows.Controls.ScrollViewer
         {
             Content = view,
             VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
             HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Disabled,
             Padding = new Thickness(0)
         };
+
+        // السكرول بيدي المحتوى ارتفاع **غير محدود**، فصفوف `*` جوه الشاشة بتتقاس على محتواها
+        // بدل ارتفاع الشباك وبتتقص تحت الحافة (الحاسبة في شاشة السلك كانت بتختفي).
+        // ربط MinHeight بارتفاع الـviewport بيرجّع للشاشة ارتفاع محدود، ولو محتواها أطول
+        // من الشباك بتفضل بتسكرول عادي.
+        view.SetBinding(FrameworkElement.MinHeightProperty, new System.Windows.Data.Binding
+        {
+            Path = new PropertyPath(nameof(System.Windows.Controls.ScrollViewer.ViewportHeight)),
+            Source = scroll,
+            Mode = System.Windows.Data.BindingMode.OneWay
+        });
+
+        return scroll;
     }
 
 
