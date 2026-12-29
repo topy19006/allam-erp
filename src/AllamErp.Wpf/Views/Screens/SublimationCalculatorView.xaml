@@ -81,7 +81,7 @@
                     <StackPanel>
                         <TextBlock Text="المقاس والكمية" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="من المقاس والقطع بيتحسب الأمتار المطلوبة"
-                                   Style="{StaticResource CardDescription}" Margin="0,4,0,14" />
+                                   Style="{StaticResource CardDescription}" Margin="0,4,0,16" />
 
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -89,13 +89,13 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                 <TextBlock Text="عرض التصميم (سم)" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}"
                                          Text="{Binding DesignWidthCm, UpdateSourceTrigger=PropertyChanged}"
                                          ui:Input.NumericOnly="True" AutomationProperties.Name="عرض التصميم" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                            <StackPanel Grid.Column="1" Margin="0,0,8,0">
                                 <TextBlock Text="طول التصميم (سم)" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}"
                                          Text="{Binding DesignLengthCm, UpdateSourceTrigger=PropertyChanged}"
@@ -113,14 +113,14 @@
 
                         <TextBlock Text="الورق والحبر والقماش" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="كل سعر بتكتبه بيدخل في تكلفة المتر"
-                                   Style="{StaticResource CardDescription}" Margin="0,4,0,14" />
+                                   Style="{StaticResource CardDescription}" Margin="0,4,0,16" />
 
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                 <TextBlock Text="عرض القماش (سم)" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,12"
                                          Text="{Binding RollWidthCm, UpdateSourceTrigger=PropertyChanged}"
@@ -146,7 +146,7 @@
                                          Text="{Binding ProtectivePaperPricePerSqm, UpdateSourceTrigger=PropertyChanged}"
                                          ui:Input.NumericOnly="True" AutomationProperties.Name="سعر ورق الحماية" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                            <StackPanel Grid.Column="1" Margin="8,0,0,0">
                                 <TextBlock Text="سعر متر القماش" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,12"
                                          Text="{Binding FabricPricePerMetre, UpdateSourceTrigger=PropertyChanged}"
@@ -168,14 +168,14 @@
 
                         <TextBlock Text="التشغيل" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="كهرباء وعمالة وقص وصيانة وإيجار — كلها بالمتر"
-                                   Style="{StaticResource CardDescription}" Margin="0,4,0,14" />
+                                   Style="{StaticResource CardDescription}" Margin="0,4,0,16" />
 
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                 <TextBlock Text="كهرباء المتر" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,12"
                                          Text="{Binding ElectricityCostPerMetre, UpdateSourceTrigger=PropertyChanged}"
@@ -189,7 +189,7 @@
                                          Text="{Binding CuttingPrepCostPerMetre, UpdateSourceTrigger=PropertyChanged}"
                                          ui:Input.NumericOnly="True" AutomationProperties.Name="قص وتجهيز المتر" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                            <StackPanel Grid.Column="1" Margin="8,0,0,0">
                                 <TextBlock Text="صيانة المتر" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,12"
                                          Text="{Binding MaintenanceCostPerMetre, UpdateSourceTrigger=PropertyChanged}"
@@ -205,7 +205,7 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                    <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                         <TextBlock Text="إهلاك المتر" Style="{StaticResource FieldCap}" />
                                         <TextBox Style="{StaticResource AppTextBox}"
                                                  Text="{Binding DepreciationCostPerMetre, UpdateSourceTrigger=PropertyChanged}"
@@ -229,7 +229,7 @@
                         <StackPanel>
                             <TextBlock Text="التكلفة وسعر البيع المطلوب" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="التكلفة من مدخلاتك — والسعر من الهامش اللي انت واقف عليه"
-                                       Style="{StaticResource CardDescription}" Margin="0,4,0,14" />
+                                       Style="{StaticResource CardDescription}" Margin="0,4,0,16" />
 
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -267,7 +267,7 @@
                                 <StackPanel>
                                     <TextBlock Text="السعر المطلوب عند الهامش اللي انت واقف عليه"
                                                Style="{StaticResource KpiLabel}" />
-                                    <Grid Margin="0,10,0,0">
+                                    <Grid Margin="0,8,0,0">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="*" />
@@ -400,6 +400,10 @@
                                     <DataGridTextColumn Header="الأساس" Binding="{Binding Basis}" Width="1.6*" />
                                 </DataGrid.Columns>
                             </DataGrid>
+                            <ui:EmptyState Grid.Row="1" VerticalAlignment="Top" Margin="20,16,20,24"
+                                           Title="مفيش بنود تكلفة لسه"
+                                           Hint="اكتب تكلفة الورق والحبر والقماش والتشغيل من فوق — البنود بتتولد لوحدها."
+                                           Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
                         </Grid>
                     </Border>
                 </StackPanel>

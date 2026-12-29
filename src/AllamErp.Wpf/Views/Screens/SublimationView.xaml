@@ -88,7 +88,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Orientation="Horizontal">
                         <TextBlock Text="الفترة" Style="{StaticResource Label}" VerticalAlignment="Center"
-                                   Margin="0,0,10,0" />
+                                   Margin="0,0,8,0" />
                         <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding FromDate}"
                                     Width="180" Margin="0,0,8,0" AutomationProperties.Name="من تاريخ" />
                         <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding ToDate}"
@@ -242,7 +242,7 @@
                                        Foreground="{DynamicResource HeroTextBrush}" />
                             <TextBlock Text="ج.م" Style="{StaticResource KpiLabel}"
                                        Foreground="{DynamicResource HeroMutedBrush}" VerticalAlignment="Bottom"
-                                       Margin="8,0,0,6" />
+                                       Margin="8,0,0,8" />
                         </StackPanel>
                     </StackPanel>
 
@@ -531,7 +531,7 @@
                                        VerticalAlignment="Center" />
                         </Grid>
 
-                        <Grid Margin="0,14,0,0">
+                        <Grid Margin="0,16,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
@@ -551,12 +551,12 @@
                             </StackPanel>
                         </Grid>
 
-                        <Grid Margin="0,14,0,0">
+                        <Grid Margin="0,16,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                 <TextBlock Text="البروفايل" Style="{StaticResource Mini}" />
                                 <TextBlock Text="{Binding PressProfile}" Style="{StaticResource MiniNum}" Margin="0,4,0,0" />
                             </StackPanel>
@@ -566,12 +566,12 @@
                             </StackPanel>
                         </Grid>
 
-                        <Grid Margin="0,14,0,0">
+                        <Grid Margin="0,16,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                 <TextBlock Text="المتر الخارج (فاضي = طول القماش)" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}"
                                          Text="{Binding AdvanceMetres, UpdateSourceTrigger=PropertyChanged}"
@@ -606,10 +606,6 @@
                                 <TextBlock Text="آخر ٢٠ أمر في الفترة المختارة — بالتكلفة والسعر والربح"
                                            Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                             </StackPanel>
-                            <Border Grid.Column="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Recent.Count, StringFormat=أوامر: {0}}"
-                                           Style="{StaticResource PillText}" />
-                            </Border>
                         </Grid>
 
                         <DataGrid Grid.Row="1" ItemsSource="{Binding Recent}" AutoGenerateColumns="False" IsReadOnly="True"

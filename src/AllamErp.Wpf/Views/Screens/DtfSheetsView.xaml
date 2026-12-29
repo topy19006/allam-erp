@@ -111,7 +111,7 @@
                                                            VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="1" Text="{Binding QtyText}"
                                                            Style="{StaticResource MiniNum}" VerticalAlignment="Center"
-                                                           Margin="10,0,0,0" />
+                                                           Margin="8,0,0,0" />
                                             </Grid>
                                         </CheckBox>
                                     </Border>
@@ -125,13 +125,13 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                 <TextBlock Text="الطابعة" Style="{StaticResource FieldCap}" />
                                 <ComboBox Style="{StaticResource AppComboBox}"
                                           ItemsSource="{Binding Printers}" SelectedItem="{Binding SelectedPrinter}"
                                           DisplayMemberPath="Label" AutomationProperties.Name="طابعة الشيت" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Width="160" Margin="0,0,10,0">
+                            <StackPanel Grid.Column="1" Width="160" Margin="0,0,8,0">
                                 <TextBlock Text="وضع الجودة" Style="{StaticResource FieldCap}" />
                                 <ComboBox Style="{StaticResource AppComboBox}"
                                           ItemsSource="{Binding QualityOptions}" SelectedItem="{Binding SelectedQuality}"
@@ -164,7 +164,7 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,10,12">
+                            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,12">
                                 <TextBlock Text="التاريخ" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
                                          Text="{Binding WorkDate, UpdateSourceTrigger=PropertyChanged}"
@@ -177,7 +177,7 @@
                                          AutomationProperties.Name="أمتار مطبوعة" ui:Input.NumericOnly="True" />
                             </StackPanel>
 
-                            <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,10,12">
+                            <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,12">
                                 <TextBlock Text="أمتار تالفة" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
                                          Text="{Binding MetersSpoiled, UpdateSourceTrigger=PropertyChanged}"
@@ -190,7 +190,7 @@
                                          AutomationProperties.Name="حبر ألوان" />
                             </StackPanel>
 
-                            <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,10,12">
+                            <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,8,12">
                                 <TextBlock Text="حبر أبيض (مل)" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
                                          Text="{Binding WhiteMl, UpdateSourceTrigger=PropertyChanged}"
@@ -203,7 +203,7 @@
                                          AutomationProperties.Name="بودر مصروف" />
                             </StackPanel>
 
-                            <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,10,12">
+                            <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,8,12">
                                 <TextBlock Text="بودر مرتجع (جم)" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
                                          Text="{Binding PowderReturned, UpdateSourceTrigger=PropertyChanged}"
@@ -216,7 +216,7 @@
                                          AutomationProperties.Name="دقايق تحريض" />
                             </StackPanel>
 
-                            <StackPanel Grid.Row="4" Grid.Column="0" Margin="0,0,10,12">
+                            <StackPanel Grid.Row="4" Grid.Column="0" Margin="0,0,8,12">
                                 <TextBlock Text="مكبوس سليم" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
                                          Text="{Binding PressedGood, UpdateSourceTrigger=PropertyChanged}"
@@ -235,7 +235,7 @@
                                  Text="{Binding SpoilReason, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="سبب التلف" />
 
-                        <CheckBox Content="اصرف الخامات من مخزن القسم على الأوامر" Margin="0,0,0,14"
+                        <CheckBox Content="اصرف الخامات من مخزن القسم على الأوامر" Margin="0,0,0,16"
                                   IsChecked="{Binding IssueMaterials}"
                                   AutomationProperties.Name="صرف الخامات" />
 
@@ -264,10 +264,6 @@
                             <TextBlock Text="المخطط والمطبوع والتالف لكل شيت — والأوامر اللي عليه"
                                        Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Sheets.Count, StringFormat=شيتات: {0}}"
-                                       Style="{StaticResource PillText}" />
-                        </Border>
                     </Grid>
 
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Sheets}" SelectedItem="{Binding SelectedSheet}"
