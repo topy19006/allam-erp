@@ -66,6 +66,7 @@
                             <DataGridTextColumn Binding="{Binding Amount}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
                         </Border>
@@ -89,6 +90,7 @@
                             <DataGridTextColumn Binding="{Binding Amount}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
                         </Border>
@@ -112,6 +114,7 @@
                             <DataGridTextColumn Binding="{Binding Amount}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
                         </Border>
@@ -144,6 +147,7 @@
                             <DataGridTextColumn Binding="{Binding Amount}" Width="130"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
                         </Border>
@@ -207,10 +211,11 @@
                                   HeadersVisibility="None" VerticalScrollBarVisibility="Hidden"
                                   AutomationProperties.Name="جدول تكلفة مراكز التكلفة">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Binding="{Binding Name}" Width="220" />
+                                <DataGridTextColumn Binding="{Binding Name}" Width="300" />
                                 <DataGridTextColumn Binding="{Binding Amount}" Width="120"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                <DataGridTextColumn Width="*" />
                             </DataGrid.Columns>
                         </DataGrid>
                         </Border>
