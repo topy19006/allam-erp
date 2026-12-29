@@ -31,7 +31,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <Grid Grid.Column="0">
-                            <TextBox BorderThickness="0" Background="Transparent" Height="32"
+                            <TextBox BorderThickness="0" Background="Transparent" Height="{StaticResource SearchBoxHeight}"
                                      VerticalContentAlignment="Center" FontFamily="{StaticResource AppFont}"
                                      FontSize="{StaticResource FontBase}" AutomationProperties.Name="بحث في الخامات"
                                      Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=300}" />
@@ -94,9 +94,9 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="خامات الطباعة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="صنّف كل خامة، وشوف الرصيد والحد الأدنى والقيمة" Style="{StaticResource Caption}"
-                                   Margin="0,3,0,0" />
+                                   Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
+                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Rows.Count, StringFormat=خامات: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -138,7 +138,7 @@
                         <DataGridTemplateColumn Header="الحالة" Width="1.1*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Border CornerRadius="{StaticResource PillRadius}" Padding="8,2" HorizontalAlignment="Center"
+                                    <Border CornerRadius="{StaticResource PillRadius}" Padding="8,0" HorizontalAlignment="Center"
                                             VerticalAlignment="Center">
                                         <Border.Style>
                                             <Style TargetType="Border">
@@ -171,7 +171,7 @@
                         <DataGridTemplateColumn Header="اطلب" Width="90">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Button Content="اطلب" Style="{StaticResource GhostButton}" Height="26" Padding="10,0"
+                                    <Button Content="اطلب" Style="{StaticResource GhostButton}" Height="{StaticResource ButtonHeightSmall}" Padding="10,0"
                                             Command="{Binding DataContext.OrderCommand,
                                                 RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                             CommandParameter="{Binding}" AutomationProperties.Name="اطلب الصنف في أمر شراء" />
@@ -181,7 +181,7 @@
                         <DataGridTemplateColumn Header="التصنيف" Width="190">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <ComboBox Style="{StaticResource AppComboBox}" Height="28"
+                                    <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ButtonHeightSmall}"
                                               ItemsSource="{Binding DataContext.Kinds,
                                                   RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                               DisplayMemberPath="Label" SelectedItem="{Binding Kind, Mode=TwoWay}"

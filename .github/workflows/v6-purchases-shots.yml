@@ -1,0 +1,57 @@
+name: v6-purchases-shots
+
+# مؤقت: لقطات شاشات المشتريات (فاتح + غامق) لمراجعة وكيل المشتريات.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish the snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture purchases screens
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path purch-shots | Out-Null
+          New-Item -ItemType File -Force -Path purch-shots/capture.log | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $screens = @(
+            @("GoodsReceiptEntry","goods-receipt"),
+            @("PrintingMaterials","printing-materials"),
+            @("PurchaseMatch","purchase-match"),
+            @("PurchaseOrderEditor","purchase-order-editor"),
+            @("PurchaseReports","purchase-reports"),
+            @("PurchaseRequest","purchase-request"),
+            @("SupplierInvoice","supplier-invoice"),
+            @("SupplierReturn","supplier-return")
+          )
+          $missing = @()
+          foreach ($s in $screens) {
+            foreach ($theme in @("light","dark")) {
+              $out = "purch-shots/$($s[1])-$theme.png"
+              $a = @("--screen", $s[0], "--width", "1920", "--height", "1080", "--out", $out, "--exact-render")
+              if ($theme -eq "dark") { $a += @("--theme","dark") }
+              & $snap @a 2>&1 | Tee-Object -FilePath purch-shots/capture.log -Append | Out-Host
+              if (-not (Test-Path $out)) { Write-Host "MISSING $out"; $missing += $out }
+            }
+          }
+          "missing=$($missing.Count) of 16" | Tee-Object -FilePath purch-shots/summary.txt
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: purch-shots
+          path: purch-shots
+          if-no-files-found: error
