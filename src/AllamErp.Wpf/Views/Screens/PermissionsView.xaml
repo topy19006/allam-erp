@@ -34,7 +34,7 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="الأدوار والصلاحيات" Style="{StaticResource PageTitle}" />
                         <TextBlock Text="مصفوفة الشاشة × الصلاحية لكل دور"
-                                   Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
+                                   Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
                         <Button Content="حفظ الصلاحيات" Style="{StaticResource PrimaryButton}"
@@ -122,7 +122,7 @@
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="مصفوفة الصلاحيات" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="علّم على الشاشة والصلاحية — و«الكل» بيعلّم الصف كله"
-                                           Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
+                                           Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                             </StackPanel>
                             <Border Grid.Column="1" Style="{StaticResource PillInfo}">
                                 <TextBlock Text="{Binding VisibleCells.Count, StringFormat=شاشات: {0}}"

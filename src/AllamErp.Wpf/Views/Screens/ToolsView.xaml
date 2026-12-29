@@ -25,7 +25,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="أدوات" Style="{StaticResource PageTitle}" />
-                        <TextBlock Text="سلامة البيانات والنسخ والاستيراد والتشخيص" Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
+                        <TextBlock Text="سلامة البيانات والنسخ والاستيراد والتشخيص" Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
                         <Button Content="فحص سلامة البيانات" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
@@ -42,7 +42,8 @@
                     </StackPanel>
                 </Grid>
 
-                <Border Style="{StaticResource Card}" Padding="{StaticResource StripPadding}" Margin="{StaticResource StackGap}">
+                <Border Style="{StaticResource Card}" Padding="{StaticResource StripPadding}" Margin="{StaticResource StackGap}"
+                        Visibility="{Binding StatusMessage, Converter={StaticResource EmptyToCollapsed}}">
                     <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource CardDescription}" TextWrapping="Wrap" />
                 </Border>
 
@@ -102,7 +103,7 @@
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="فحص السلامة" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="أي مشكلة في البيانات بتظهر هنا بنوعها ومرجعها"
-                                           Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
+                                           Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                             </StackPanel>
                             <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
                                     Background="{DynamicResource NeutralSoftBrush}">

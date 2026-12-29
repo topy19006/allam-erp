@@ -25,7 +25,7 @@
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="اعتماد العمليات الحساسة" Style="{StaticResource PageTitle}" />
                     <TextBlock Text="طلب بيتعتمد أو بيترفض — والرفض لازم بسببه"
-                               Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
+                               Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <Button Content="تحديث" Style="{StaticResource SecondaryButton}"

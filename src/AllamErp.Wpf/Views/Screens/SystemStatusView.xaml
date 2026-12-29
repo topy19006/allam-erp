@@ -23,7 +23,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="حالة النظام" Style="{StaticResource PageTitle}" />
-                    <TextBlock Text="{Binding Headline}" Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
+                    <TextBlock Text="{Binding Headline}" Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Version, StringFormat='إصدار {0}'}" Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" FlowDirection="LeftToRight" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">

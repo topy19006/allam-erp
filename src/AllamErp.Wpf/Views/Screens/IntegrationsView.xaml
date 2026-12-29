@@ -43,7 +43,7 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="التكامل مع الأنظمة الخارجية" Style="{StaticResource PageTitle}" />
                         <TextBlock Text="كل قناة بتقول الناقص فيها — واللي مفيهاش مفتاح مقفولة بحالة واضحة"
-                                   Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
+                                   Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
                         <Button Content="احفظ الإعدادات" Style="{StaticResource PrimaryButton}"
@@ -56,7 +56,7 @@
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <TextBlock Text="قنوات" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding Channels.Count}" Style="{StaticResource KpiNumber}"
+                            <TextBlock Text="{Binding Channels.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="واتساب · إيميل · SMS · API" Style="{StaticResource CardDescription}" />
                         </StackPanel>
@@ -64,7 +64,7 @@
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <TextBlock Text="مفاتيح API" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding Keys.Count}" Style="{StaticResource KpiNumber}"
+                            <TextBlock Text="{Binding Keys.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="مفتاح نشط على الواجهة" Style="{StaticResource CardDescription}" />
                         </StackPanel>
@@ -72,7 +72,7 @@
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <TextBlock Text="رسائل خارجة" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding Messages.Count}" Style="{StaticResource KpiNumber}"
+                            <TextBlock Text="{Binding Messages.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="في السجل بنتيجتها" Style="{StaticResource CardDescription}" />
                         </StackPanel>
@@ -80,7 +80,7 @@
                     <Border Style="{StaticResource KpiCard}">
                         <StackPanel>
                             <TextBlock Text="تنبيهات" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding Notifications.Count}" Style="{StaticResource KpiNumber}"
+                            <TextBlock Text="{Binding Notifications.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="لكل واحد قناة ومستلم" Style="{StaticResource CardDescription}" />
                         </StackPanel>
@@ -103,7 +103,7 @@
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="حالة القنوات" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="واتساب أعمال · الإيميل · SMS · الواجهة المحلية"
-                                           Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
+                                           Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                             </StackPanel>
                             <Border Grid.Column="1" Style="{StaticResource PillInfo}">
                                 <TextBlock Text="{Binding Channels.Count, StringFormat=قنوات: {0}}"
@@ -235,7 +235,7 @@
                                           Margin="{StaticResource GapInline}" VerticalAlignment="Center" />
                             </StackPanel>
                             <TextBlock Text="API محلي للربط مع أجهزة أو برامج على نفس الجهاز"
-                                       Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
+                                       Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                             <TextBlock Text="المنفذ" Style="{StaticResource FieldLabelTop}" />
                             <TextBox Style="{StaticResource FieldBox}" Width="110" HorizontalAlignment="Right"
                                      Text="{Binding ApiPort}" FlowDirection="LeftToRight" FontFamily="{StaticResource NumFont}"
@@ -314,7 +314,7 @@
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="مفاتيح API" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="المفتاح بيتعرض مرة واحدة — اللي بيتخزن هو الهاش بس."
-                                           Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
+                                           Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                             </StackPanel>
                             <Border Grid.Column="1" Style="{StaticResource PillNeutral}">
                                 <TextBlock Text="{Binding Keys.Count, StringFormat=مفاتيح: {0}}"
@@ -360,7 +360,7 @@
                     <StackPanel>
                         <TextBlock Text="التنبيهات" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="لكل تنبيه قناة ومستلم — والتفعيل بمفتاحه"
-                                   Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" />
+                                   Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                         <ItemsControl ItemsSource="{Binding Notifications}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
