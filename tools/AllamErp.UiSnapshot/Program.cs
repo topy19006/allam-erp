@@ -1547,9 +1547,12 @@ public static class Program
                 contentPercent = 100;
 
                 // الرسم المباشر بيطلع معكوس لأن الشل RTL — بنقلبه تاني.
-                return shellRoot.FlowDirection == FlowDirection.RightToLeft
-                    ? new TransformedBitmap(bitmap, new ScaleTransform(-1, 1))
-                    : bitmap;
+                // الاتجاه بيتقري من النافذة مش من جذر المحتوى: الـRTL متحطوط على الـWindow،
+                // وجذر المحتوى بيورث LeftToRight، فكان الشرط بيفشل واللقطة بتطلع مرآة
+                // (الشريط الجانبي على الشمال وكل النص معكوس).
+                var mirrored = window.FlowDirection == FlowDirection.RightToLeft
+                               || shellRoot.FlowDirection == FlowDirection.RightToLeft;
+                return mirrored ? new TransformedBitmap(bitmap, new ScaleTransform(-1, 1)) : bitmap;
             }
 
             return ScreenCapture.Capture(window, chrome, out contentPercent);
