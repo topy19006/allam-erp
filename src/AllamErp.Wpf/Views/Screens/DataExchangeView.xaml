@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
-             FontFamily="{StaticResource AppFont}">
+             FontFamily="{StaticResource AppFont}"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر -->
@@ -89,9 +90,15 @@
                     <Button Content="استورد" Style="{StaticResource PrimaryButton}"
                             Command="{Binding ImportStatementCommand}" AutomationProperties.Name="استيراد الكشف" />
                 </StackPanel>
-                <DataGrid Grid.Row="2" ItemsSource="{Binding StatementRows}" AutoGenerateColumns="True" controls:NumericColumns.Enabled="True" IsReadOnly="True"
+                                <Grid Grid.Row="2">
+<DataGrid Grid.Row="2" ItemsSource="{Binding StatementRows}" AutoGenerateColumns="True" controls:NumericColumns.Enabled="True" IsReadOnly="True"
                           Margin="8,0,8,0" MaxHeight="320" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="صفوف كشف البنك" />
+                    <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
+                                   Title="مفيش بيانات معروضة"
+                                   Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
+                                   Visibility="{Binding StatementRows.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
                 <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="18,10"
                         BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                     <StackPanel Orientation="Horizontal">
@@ -165,7 +172,8 @@
                                 Style="{StaticResource SecondaryButton}" AutomationProperties.Name="حفظ نسب التحصيل" />
                     </StackPanel>
                 </Grid>
-                <DataGrid Grid.Row="1" ItemsSource="{Binding Channels}" Margin="8,0,8,0" AutoGenerateColumns="False"
+                                <Grid Grid.Row="1">
+<DataGrid Grid.Row="1" ItemsSource="{Binding Channels}" Margin="8,0,8,0" AutoGenerateColumns="False"
                           IsReadOnly="False" MaxHeight="320" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="قنوات التحصيل والعمولات">
                     <DataGrid.Columns>
@@ -189,6 +197,11 @@
                         <DataGridCheckBoxColumn Header="مفعّلة" Binding="{Binding IsActive}" Width="80" />
                     </DataGrid.Columns>
                 </DataGrid>
+                    <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
+                                   Title="مفيش بيانات معروضة"
+                                   Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
+                                   Visibility="{Binding Channels.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
                 <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
                         BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                     <StackPanel Orientation="Horizontal">
@@ -259,9 +272,15 @@
                     <Button Content="حوّل لعروض أسعار" Style="{StaticResource SecondaryButton}"
                             Command="{Binding ImportStoreCommand}" AutomationProperties.Name="تحويل الطلبات لعروض أسعار" />
                 </StackPanel>
-                <DataGrid Grid.Row="2" ItemsSource="{Binding StoreIssues}" AutoGenerateColumns="True" controls:NumericColumns.Enabled="True" IsReadOnly="True"
+                                <Grid Grid.Row="2">
+<DataGrid Grid.Row="2" ItemsSource="{Binding StoreIssues}" AutoGenerateColumns="True" controls:NumericColumns.Enabled="True" IsReadOnly="True"
                           Margin="8,0,8,0" MaxHeight="320" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="طلبات المتجر" />
+                    <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
+                                   Title="مفيش بيانات معروضة"
+                                   Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
+                                   Visibility="{Binding StoreIssues.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
                 <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="18,10"
                         BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                     <StackPanel Orientation="Horizontal">

@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
-             FontFamily="{StaticResource AppFont}">
+             FontFamily="{StaticResource AppFont}"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر -->
@@ -118,7 +119,8 @@
                     <Button Content="افتح مجلد المستندات" Command="{Binding OpenDocumentFolderCommand}"
                             Style="{StaticResource GhostButton}" Margin="8,0,0,0" AutomationProperties.Name="فتح مجلد المستندات" />
                 </StackPanel>
-                <DataGrid Grid.Row="2" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
+                                <Grid Grid.Row="2">
+<DataGrid Grid.Row="2" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
                           Margin="8,0,8,0" MaxHeight="400" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="جدول الفواتير الإلكترونية">
                     <DataGrid.Columns>
@@ -163,6 +165,11 @@
                         <DataGridTextColumn Header="ملاحظة" Binding="{Binding Note}" Width="220" />
                     </DataGrid.Columns>
                 </DataGrid>
+                    <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
+                                   Title="مفيش بيانات معروضة"
+                                   Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
+                                   Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
                 <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="18,10"
                         BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                     <StackPanel Orientation="Horizontal">
@@ -199,7 +206,8 @@
                                    Foreground="{DynamicResource SecondaryInkBrush}" FlowDirection="LeftToRight" />
                     </Border>
                 </Grid>
-                <DataGrid Grid.Row="1" ItemsSource="{Binding Attempts}" Margin="8,0,8,0" MaxHeight="280"
+                                <Grid Grid.Row="1">
+<DataGrid Grid.Row="1" ItemsSource="{Binding Attempts}" Margin="8,0,8,0" MaxHeight="280"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="سجل محاولات الإرسال">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الوقت" Binding="{Binding When}" Width="130"
@@ -213,6 +221,11 @@
                         <DataGridTextColumn Header="التفاصيل" Binding="{Binding Note}" Width="*" />
                     </DataGrid.Columns>
                 </DataGrid>
+                    <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
+                                   Title="مفيش بيانات معروضة"
+                                   Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
+                                   Visibility="{Binding Attempts.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
                 <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
                         BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                     <StackPanel Orientation="Horizontal">
@@ -375,7 +388,8 @@
                                 Style="{StaticResource SecondaryButton}" AutomationProperties.Name="حفظ أكواد الأصناف" />
                     </StackPanel>
                 </Grid>
-                <DataGrid Grid.Row="1" ItemsSource="{Binding ItemCodes}" Margin="8,0,8,0" MaxHeight="360"
+                                <Grid Grid.Row="1">
+<DataGrid Grid.Row="1" ItemsSource="{Binding ItemCodes}" Margin="8,0,8,0" MaxHeight="360"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="أكواد أصناف الضريبة">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" IsReadOnly="True" />
@@ -393,6 +407,11 @@
                         <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="100" IsReadOnly="True" />
                     </DataGrid.Columns>
                 </DataGrid>
+                    <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
+                                   Title="مفيش بيانات معروضة"
+                                   Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
+                                   Visibility="{Binding ItemCodes.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
                 <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="18,10"
                         BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                     <StackPanel Orientation="Horizontal">
