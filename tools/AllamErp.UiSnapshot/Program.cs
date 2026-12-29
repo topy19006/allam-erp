@@ -1526,7 +1526,26 @@ public static class Program
             return 0;
         }
 
-        const int chrome = ChromeHeight;
+        // شريط العنوان مش ٣١px على كل ويندوز/DPI — بنقيسه من فرق ارتفاع النافذة عن ارتفاع
+        // المحتوى بعد ما الليّوت يستقر، ونعيد ضبط ارتفاع النافذة على المقاس الصح.
+        // من غير القياس ده اللقطة كانت بتطلع ١٠٦٩ بدل ١٠٨٠ والفوتر بيتقص ١١px.
+        var chrome = ChromeHeight;
+        if (!exactRender && window.Content is FrameworkElement measuredRoot && measuredRoot.ActualHeight > 0)
+        {
+            var measured = (int)Math.Round(window.ActualHeight - measuredRoot.ActualHeight);
+            if (measured > 0 && measured <= 120)
+            {
+                chrome = measured;
+                if (Math.Abs(window.ActualHeight - (height + chrome)) > 1)
+                {
+                    var forceHandle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+                    SetWindowPos(forceHandle, IntPtr.Zero, 0, 0, width, height + chrome, 0x0004 | 0x0010);
+                    Pump(300);
+                }
+            }
+        }
+        Log($"title bar {chrome}px — window {window.ActualWidth}x{window.ActualHeight}, "
+            + $"content {height}px requested");
         Border? exactHost = null;
 
         BitmapSource Grab(out int contentPercent)
