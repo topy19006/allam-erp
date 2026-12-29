@@ -1,6 +1,6 @@
 # تغطية التصميم v3 — جرد الشاشات
 
-> جرد آلي على `main` عند الكوميت `7eb083d` (2026-12-28 22:30). **جرد فقط — مفيش أي شاشة اتعدّلت في الملف ده.**
+> جرد آلي على `main` عند الكوميت `5fac65bd` (2026-12-29 09:05). **جرد فقط — مفيش أي شاشة اتعدّلت في الملف ده.**
 > الدمج شغال على main، فالرقم بيتحرك؛ سطر الأوامر في آخر الملف يعيد التوليد في أي وقت.
 
 ## ١. طريقة القياس
@@ -24,7 +24,7 @@ grep -oE 'StaticResource (PageTitle|Display|InvoiceTotal|KpiNumber|KpiLabel|Meta
 
 **متحوّلة لـv3** = (١) بتستخدم ستايل نص من `Theme/Typography.xaml` معرّف في الثيم مش محليًا، **و**(٢) صفر لون hex في أي مكان، **و**(٣) صفر حجم خط رقمي في أي شكل.
 
-> **نتيجة مهمة:** مفيش ولا لون hex واحد في `Views` كلها على `7eb083d` — صفر. اللي فاضل هو **الخطوط**: 86 ملف لسه فيهم أحجام خطوط رقمية أو مش بيستخدموا ستايلات `Typography.xaml` خالص.
+> **نتيجة مهمة:** مفيش ولا لون hex واحد في `Views` كلها على `5fac65bd` — صفر. اللي فاضل هو **الخطوط**: 6 ملف لسه فيهم أحجام خطوط رقمية أو مش بيستخدموا ستايلات `Typography.xaml` خالص.
 
 ## ٢. الملخص
 
@@ -34,43 +34,43 @@ grep -oE 'StaticResource (PageTitle|Display|InvoiceTotal|KpiNumber|KpiLabel|Meta
 | شاشات (`Views/Screens/`) | 170 |
 | نوافذ/حوارات/مكوّنات | 21 |
 | مفاتيح شاشات مسجّلة | 171 مفتاح (155 في القائمة الجانبية + 16 شاشة فرعية/محاور) |
-| **متحوّلة لـv3** | **105** |
-| **لسه قديمة** | **86** |
+| **متحوّلة لـv3** | **185** |
+| **لسه قديمة** | **6** |
 | ملفات فيها ألوان hex | 0 |
-| ملفات فيها أحجام خطوط رقمية | 52 |
-| ملفات من غير أي ستايل من `Typography.xaml` | 79 |
+| ملفات فيها أحجام خطوط رقمية | 2 |
+| ملفات من غير أي ستايل من `Typography.xaml` | 6 |
 
-**تفصيل الـ86 الفاضلة:**
+**تفصيل الـ6 الفاضلة:**
 
 | الحالة | العدد |
 | --- | --- |
-| فيها أحجام خطوط رقمية **و**مفيش ستايلات v3 | 45 |
-| مفيش فيها أحجام رقمية ولا ستايلات v3 (نضيفة من الاتنين بس لسه على الستايلات القديمة) | 34 |
-| فيها ستايلات v3 بس لسه فيها أحجام رقمية | 7 |
+| فيها أحجام خطوط رقمية **و**مفيش ستايلات v3 | 2 |
+| مفيش فيها أحجام رقمية ولا ستايلات v3 (نضيفة من الاتنين بس لسه على الستايلات القديمة) | 4 |
+| فيها ستايلات v3 بس لسه فيها أحجام رقمية | 0 |
 
 ## ٣. بالموديول (مالك الشاشة)
 
 | المالك | الإجمالي | متحوّل | فاضل |
 | --- | --- | --- | --- |
-| التقارير | 29 | 9 | **20** |
-| السلك | 19 | 4 | **15** |
-| المبيعات | 18 | 5 | **13** |
-| الشِل | 10 | 0 | **10** |
-| HR | 24 | 15 | **9** |
-| الإعدادات | 13 | 5 | **8** |
-| الحسابات | 24 | 20 | **4** |
-| المخازن | 14 | 11 | **3** |
-| المستندات | 3 | 2 | **1** |
-| المشتريات | 10 | 9 | **1** |
+| السلك | 19 | 16 | **3** |
+| الشِل | 10 | 8 | **2** |
 | لوحة التحكم · الإعدادات | 1 | 0 | **1** |
-| الخياطة | 15 | 14 | **1** |
+| الإعدادات | 13 | 13 | **0** |
+| التقارير | 29 | 29 | **0** |
+| المستندات | 3 | 3 | **0** |
+| المخازن | 14 | 14 | **0** |
+| الحسابات | 24 | 24 | **0** |
+| HR | 24 | 24 | **0** |
+| المبيعات | 18 | 18 | **0** |
 | لوحة التحكم | 1 | 1 | **0** |
 | DTF · الخياطة · السلك | 1 | 1 | **0** |
 | DTF | 8 | 8 | **0** |
 | الحسابات · الإعدادات | 1 | 1 | **0** |
-| **الإجمالي** | **191** | **105** | **86** |
+| المشتريات | 10 | 10 | **0** |
+| الخياطة | 15 | 15 | **0** |
+| **الإجمالي** | **191** | **185** | **6** |
 
-## ٤. المتحوّلة لـv3 — 105 ملف
+## ٤. المتحوّلة لـv3 — 185 ملف
 
 مجموعة بالمالك، وكل شاشة جنبها عدد الأسطر وستايلاتها.
 
@@ -80,75 +80,115 @@ grep -oE 'StaticResource (PageTitle|Display|InvoiceTotal|KpiNumber|KpiLabel|Meta
 | --- | --- | --- | --- |
 | DtfCalculatorView | `Views/Screens/DtfCalculatorView.xaml` | 342 | `CardDescription`, `Hint`, `KpiLabel`, `KpiNumber` |
 | DtfOrderView | `Views/Screens/DtfOrderView.xaml` | 421 | `CardDescription`, `InvoiceTotal`, `KpiLabel`, `KpiNumber` |
-| DtfSheetsView | `Views/Screens/DtfSheetsView.xaml` | 309 | `CardDescription`, `Label`, `MoneyText`, `PageTitle` |
-| DtfView | `Views/Screens/DtfView.xaml` | 510 | `CardDescription`, `Display`, `KpiLabel`, `KpiNumber` |
-| SublimationCalculatorView | `Views/Screens/SublimationCalculatorView.xaml` | 397 | `CardDescription`, `Hint`, `KpiLabel`, `KpiNumber` |
-| SublimationOrderView | `Views/Screens/SublimationOrderView.xaml` | 472 | `CardDescription`, `KpiLabel`, `KpiNumber`, `Label` |
+| DtfSheetsView | `Views/Screens/DtfSheetsView.xaml` | 310 | `CardDescription`, `Label`, `MoneyText`, `PageTitle` |
+| DtfView | `Views/Screens/DtfView.xaml` | 530 | `CardDescription`, `Display`, `KpiLabel`, `KpiNumber` |
+| SublimationCalculatorView | `Views/Screens/SublimationCalculatorView.xaml` | 405 | `CardDescription`, `Hint`, `KpiLabel`, `KpiNumber` |
+| SublimationOrderView | `Views/Screens/SublimationOrderView.xaml` | 483 | `CardDescription`, `KpiLabel`, `KpiNumber`, `Label` |
 | SublimationRollsView | `Views/Screens/SublimationRollsView.xaml` | 324 | `CardDescription`, `Label`, `PageTitle` |
-| SublimationView | `Views/Screens/SublimationView.xaml` | 621 | `CardDescription`, `Display`, `KpiLabel`, `KpiNumber` |
+| SublimationView | `Views/Screens/SublimationView.xaml` | 641 | `CardDescription`, `Display`, `KpiLabel`, `KpiNumber` |
 
 ### DTF · الخياطة · السلك — 1
 
 | الشاشة | الملف | الأسطر | دليل التحويل |
 | --- | --- | --- | --- |
-| DepartmentOrdersView | `Views/Screens/DepartmentOrdersView.xaml` | 562 | `CardDescription`, `KpiLabel`, `KpiNumber`, `Label` |
+| DepartmentOrdersView | `Views/Screens/DepartmentOrdersView.xaml` | 588 | `CardDescription`, `KpiLabel`, `KpiNumber`, `Label` |
 
-### HR — 15
+### HR — 24
 
 | الشاشة | الملف | الأسطر | دليل التحويل |
 | --- | --- | --- | --- |
+| AdjustmentsView | `Views/Screens/AdjustmentsView.xaml` | 165 | `CardDescription`, `KpiNumber`, `PageTitle` |
+| AttendanceView | `Views/Screens/AttendanceView.xaml` | 513 | `CardDescription`, `KpiLabel`, `KpiNumber`, `PageTitle` |
 | EmployeeEditorView | `Views/Screens/EmployeeEditorView.xaml` | 157 | `CardDescription`, `PageTitle` |
+| EmployeeFileView | `Views/Screens/EmployeeFileView.xaml` | 415 | `CardDescription`, `PageTitle` |
+| EmployeesView | `Views/Screens/EmployeesView.xaml` | 239 | `CardDescription`, `PageTitle` |
 | HrAdjustmentRulesView | `Views/Screens/HrAdjustmentRulesView.xaml` | 128 | `CardDescription`, `PageTitle` |
 | HrBadgeAttendanceView | `Views/Screens/HrBadgeAttendanceView.xaml` | 200 | `CardDescription`, `KpiLabel`, `KpiNumber`, `PageTitle` |
 | HrContractsView | `Views/Screens/HrContractsView.xaml` | 171 | `CardDescription`, `PageTitle` |
 | HrDailyAlertsView | `Views/Screens/HrDailyAlertsView.xaml` | 260 | `CardDescription`, `KpiLabel`, `KpiNumber`, `PageTitle` |
+| HrEvaluationsView | `Views/Screens/HrEvaluationsView.xaml` | 131 | `CardDescription`, `PageTitle` |
 | HrLeavesView | `Views/Screens/HrLeavesView.xaml` | 185 | `CardDescription`, `KpiLabel`, `KpiNumber`, `PageTitle` |
 | HrLoansView | `Views/Screens/HrLoansView.xaml` | 113 | `CardDescription`, `PageTitle` |
 | HrPayslipsView | `Views/Screens/HrPayslipsView.xaml` | 132 | `CardDescription`, `KpiLabel`, `KpiNumber`, `PageTitle` |
 | HrSettlementCalcView | `Views/Screens/HrSettlementCalcView.xaml` | 117 | `CardDescription`, `KpiLabel`, `KpiNumber`, `PageTitle` |
+| HrTimelineView | `Views/Screens/HrTimelineView.xaml` | 89 | `CardDescription`, `KpiNumber`, `PageTitle` |
 | HrTurnoverView | `Views/Screens/HrTurnoverView.xaml` | 95 | `CardDescription`, `KpiLabel`, `KpiNumber`, `PageTitle` |
+| LabourCostView | `Views/Screens/LabourCostView.xaml` | 159 | `CardDescription`, `KpiNumber`, `PageTitle` |
+| LeavesView | `Views/Screens/LeavesView.xaml` | 451 | `CardDescription`, `PageTitle` |
 | LoansView | `Views/Screens/LoansView.xaml` | 244 | `CardDescription`, `KpiLabel`, `KpiNumber`, `PageTitle` |
 | PayrollRunView | `Views/Screens/PayrollRunView.xaml` | 451 | `CardDescription`, `KpiLabel`, `KpiNumber`, `PageTitle` |
 | PayrollView | `Views/Screens/PayrollView.xaml` | 357 | `CardDescription`, `KpiLabel`, `KpiNumber`, `PageTitle` |
 | PieceRatesView | `Views/Screens/PieceRatesView.xaml` | 175 | `CardDescription`, `PageTitle` |
+| SettlementView | `Views/Screens/SettlementView.xaml` | 177 | `CardDescription`, `InvoiceTotal`, `KpiNumber`, `PageTitle` |
 | WorkerDuesView | `Views/Screens/WorkerDuesView.xaml` | 194 | `CardDescription`, `KpiLabel`, `KpiNumber`, `PageTitle` |
 
-### الإعدادات — 5
+### الإعدادات — 13
 
 | الشاشة | الملف | الأسطر | دليل التحويل |
 | --- | --- | --- | --- |
+| ActivationWindow | `Views/ActivationWindow.xaml` | 125 | `CardDescription`, `Hint`, `Label`, `PageTitle` |
 | AdminSettingsView | `Views/Screens/AdminSettingsView.xaml` | 369 | `CardDescription`, `ChipText`, `Hint`, `KpiLabel` |
-| DeviceSettingsView | `Views/Screens/DeviceSettingsView.xaml` | 116 | `CardDescription`, `ChipText`, `PageTitle` |
+| ApprovalsView | `Views/Screens/ApprovalsView.xaml` | 157 | `CardDescription`, `PageTitle` |
+| AuditLogView | `Views/Screens/AuditLogView.xaml` | 184 | `CardDescription`, `PageTitle` |
+| BranchesView | `Views/Screens/BranchesView.xaml` | 264 | `CardDescription`, `KpiLabel`, `KpiNumber`, `PageTitle` |
+| DeviceSettingsView | `Views/Screens/DeviceSettingsView.xaml` | 117 | `CardDescription`, `ChipText`, `PageTitle` |
+| FirstRunImportView | `Views/Screens/FirstRunImportView.xaml` | 105 | `CardDescription`, `PageTitle` |
 | PermissionsView | `Views/Screens/PermissionsView.xaml` | 238 | `CardDescription`, `ChipText`, `Meta`, `PageTitle` |
+| PricingWindow | `Views/PricingWindow.xaml` | 91 | `CardDescription`, `KpiNumber`, `PageTitle` |
 | SettingsView | `Views/Screens/SettingsView.xaml` | 491 | `CardDescription`, `ChipText`, `Hint`, `KpiLabel` |
+| SystemStatusView | `Views/Screens/SystemStatusView.xaml` | 135 | `CardDescription`, `Meta`, `PageTitle` |
+| ToolsView | `Views/Screens/ToolsView.xaml` | 349 | `CardDescription`, `PageTitle` |
 | UsersView | `Views/Screens/UsersView.xaml` | 431 | `CardDescription`, `ChipText`, `Hint`, `KpiLabel` |
 
-### التقارير — 9
+### التقارير — 29
 
 | الشاشة | الملف | الأسطر | دليل التحويل |
 | --- | --- | --- | --- |
-| IntegrationsView | `Views/Screens/IntegrationsView.xaml` | 416 | `CardDescription`, `ChipText`, `Hint`, `KpiLabel` |
+| DataExchangeView | `Views/Screens/DataExchangeView.xaml` | 279 | `CardDescription`, `Meta`, `PageTitle` |
+| DepartmentProfitsView | `Views/Screens/DepartmentProfitsView.xaml` | 443 | `CardDescription`, `ChipText`, `PageTitle` |
+| EtaInvoicingView | `Views/Screens/EtaInvoicingView.xaml` | 410 | `CardDescription`, `Meta`, `PageTitle` |
+| IntegrationsView | `Views/Screens/IntegrationsView.xaml` | 422 | `CardDescription`, `ChipText`, `Hint`, `KpiLabel` |
+| MarginLadderPanel | `Views/Controls/MarginLadderPanel.xaml` | 139 | `CardDescription`, `Label` |
+| MarginLadderView | `Views/Screens/MarginLadderView.xaml` | 21 | `CardDescription`, `PageTitle` |
+| OperationModesView | `Views/Screens/OperationModesView.xaml` | 295 | `CardDescription`, `PageTitle` |
+| OwnerDashboardView | `Views/Screens/OwnerDashboardView.xaml` | 137 | `PageTitle` |
+| ReportCashForecastView | `Views/Screens/ReportCashForecastView.xaml` | 137 | `PageTitle` |
 | ReportComparisonView | `Views/Screens/ReportComparisonView.xaml` | 201 | `CardDescription`, `PageTitle` |
+| ReportDailyOpsView | `Views/Screens/ReportDailyOpsView.xaml` | 137 | `PageTitle` |
+| ReportDeliveriesView | `Views/Screens/ReportDeliveriesView.xaml` | 133 | `Meta`, `PageTitle` |
+| ReportDepartmentsView | `Views/Screens/ReportDepartmentsView.xaml` | 114 | `CardDescription`, `Meta`, `PageTitle` |
 | ReportIdleStockView | `Views/Screens/ReportIdleStockView.xaml` | 249 | `CardDescription`, `ChipText`, `KpiLabel`, `KpiNumber` |
+| ReportLostSalesView | `Views/Screens/ReportLostSalesView.xaml` | 100 | `Meta`, `PageTitle` |
+| ReportManagementView | `Views/Screens/ReportManagementView.xaml` | 101 | `Meta`, `PageTitle` |
+| ReportMaterialUseView | `Views/Screens/ReportMaterialUseView.xaml` | 114 | `CardDescription`, `Meta`, `PageTitle` |
+| ReportOnTimeDeliveryView | `Views/Screens/ReportOnTimeDeliveryView.xaml` | 137 | `PageTitle` |
+| ReportOrderActualCostView | `Views/Screens/ReportOrderActualCostView.xaml` | 137 | `PageTitle` |
+| ReportPlanVsActualView | `Views/Screens/ReportPlanVsActualView.xaml` | 114 | `CardDescription`, `Meta`, `PageTitle` |
 | ReportProductivityView | `Views/Screens/ReportProductivityView.xaml` | 206 | `CardDescription`, `PageTitle` |
 | ReportProfitabilityView | `Views/Screens/ReportProfitabilityView.xaml` | 283 | `CardDescription`, `PageTitle` |
+| ReportPurchaseUseView | `Views/Screens/ReportPurchaseUseView.xaml` | 100 | `Meta`, `PageTitle` |
 | ReportQualityView | `Views/Screens/ReportQualityView.xaml` | 212 | `CardDescription`, `PageTitle` |
+| ReportSupplierAgingView | `Views/Screens/ReportSupplierAgingView.xaml` | 137 | `PageTitle` |
 | ReportTopItemsView | `Views/Screens/ReportTopItemsView.xaml` | 101 | `CardDescription`, `Hint`, `KpiLabel`, `KpiNumber` |
 | ReportWasteView | `Views/Screens/ReportWasteView.xaml` | 237 | `CardDescription`, `PageTitle` |
+| ReportYearOverYearView | `Views/Screens/ReportYearOverYearView.xaml` | 100 | `Meta`, `PageTitle` |
 | ReportsView | `Views/Screens/ReportsView.xaml` | 258 | `CardDescription`, `PageTitle` |
 
-### الحسابات — 20
+### الحسابات — 24
 
 | الشاشة | الملف | الأسطر | دليل التحويل |
 | --- | --- | --- | --- |
+| AccountingHubView | `Views/Screens/AccountingHubView.xaml` | 231 | `Meta`, `PageTitle` |
 | AccountingReportsView | `Views/Screens/AccountingReportsView.xaml` | 269 | `CardDescription`, `Label`, `MoneyText`, `PageTitle` |
 | AccountingStatementsView | `Views/Screens/AccountingStatementsView.xaml` | 483 | `CardDescription`, `PageTitle` |
-| AccountingView | `Views/Screens/AccountingView.xaml` | 385 | `CardDescription`, `ChipText`, `KpiLabel`, `KpiNumber` |
+| AccountingView | `Views/Screens/AccountingView.xaml` | 415 | `CardDescription`, `ChipText`, `KpiLabel`, `KpiNumber` |
 | AssetsView | `Views/Screens/AssetsView.xaml` | 195 | `CardDescription`, `PageTitle` |
 | BankReconciliationView | `Views/Screens/BankReconciliationView.xaml` | 218 | `CardDescription`, `PageTitle` |
 | CashBoxesView | `Views/Screens/CashBoxesView.xaml` | 208 | `CardDescription`, `PageTitle` |
 | CashCountView | `Views/Screens/CashCountView.xaml` | 131 | `CardDescription`, `PageTitle` |
+| ChartOfAccountsView | `Views/Screens/ChartOfAccountsView.xaml` | 188 | `Meta`, `PageTitle` |
 | ChequesView | `Views/Screens/ChequesView.xaml` | 235 | `CardDescription`, `PageTitle` |
+| DebtAgingView | `Views/Screens/DebtAgingView.xaml` | 100 | `Meta`, `PageTitle` |
 | FinancialReportView | `Views/Screens/FinancialReportView.xaml` | 163 | `CardDescription`, `ChipText`, `KpiLabel`, `KpiNumber` |
 | GeneralLedgerView | `Views/Screens/GeneralLedgerView.xaml` | 137 | `CardDescription`, `ChipText`, `KpiLabel`, `KpiNumber` |
 | JournalEntryView | `Views/Screens/JournalEntryView.xaml` | 196 | `CardDescription`, `ChipText`, `Hint`, `Label` |
@@ -159,8 +199,9 @@ grep -oE 'StaticResource (PageTitle|Display|InvoiceTotal|KpiNumber|KpiLabel|Meta
 | PartyMergeView | `Views/Screens/PartyMergeView.xaml` | 108 | `CardDescription`, `PageTitle` |
 | PartyProfileView | `Views/Screens/PartyProfileView.xaml` | 333 | `KpiLabel`, `KpiNumber`, `PageTitle` |
 | PeriodCloseView | `Views/Screens/PeriodCloseView.xaml` | 117 | `CardDescription`, `PageTitle` |
-| StatementsView | `Views/Screens/StatementsView.xaml` | 198 | `CardDescription`, `Label`, `MoneyText`, `PageTitle` |
-| VouchersView | `Views/Screens/VouchersView.xaml` | 216 | `CardDescription`, `PageTitle` |
+| StatementsView | `Views/Screens/StatementsView.xaml` | 208 | `CardDescription`, `Label`, `MoneyText`, `PageTitle` |
+| VatReturnView | `Views/Screens/VatReturnView.xaml` | 111 | `Meta`, `PageTitle` |
+| VouchersView | `Views/Screens/VouchersView.xaml` | 228 | `CardDescription`, `PageTitle` |
 
 ### الحسابات · الإعدادات — 1
 
@@ -168,7 +209,7 @@ grep -oE 'StaticResource (PageTitle|Display|InvoiceTotal|KpiNumber|KpiLabel|Meta
 | --- | --- | --- | --- |
 | ExpensesView | `Views/Screens/ExpensesView.xaml` | 239 | `CardDescription`, `PageTitle` |
 
-### الخياطة — 14
+### الخياطة — 15
 
 | الشاشة | الملف | الأسطر | دليل التحويل |
 | --- | --- | --- | --- |
@@ -179,67 +220,111 @@ grep -oE 'StaticResource (PageTitle|Display|InvoiceTotal|KpiNumber|KpiLabel|Meta
 | ProductionLogView | `Views/Screens/ProductionLogView.xaml` | 412 | `CardDescription`, `PageTitle` |
 | ProductionOrderSheetView | `Views/Screens/ProductionOrderSheetView.xaml` | 353 | `CardDescription`, `KpiLabel`, `KpiNumber`, `PageTitle` |
 | ProductionReopenView | `Views/Screens/ProductionReopenView.xaml` | 136 | `CardDescription`, `PageTitle` |
-| ProductionScheduleView | `Views/Screens/ProductionScheduleView.xaml` | 283 | `CardDescription`, `PageTitle` |
+| ProductionScheduleView | `Views/Screens/ProductionScheduleView.xaml` | 282 | `CardDescription`, `PageTitle` |
 | ProductionStagesView | `Views/Screens/ProductionStagesView.xaml` | 298 | `CardDescription`, `PageTitle` |
-| ProductionVarianceView | `Views/Screens/ProductionVarianceView.xaml` | 205 | `CardDescription`, `KpiLabel`, `KpiNumber`, `PageTitle` |
-| ProductionView | `Views/Screens/ProductionView.xaml` | 269 | `CardDescription`, `PageTitle` |
+| ProductionVarianceView | `Views/Screens/ProductionVarianceView.xaml` | 204 | `CardDescription`, `KpiLabel`, `KpiNumber`, `PageTitle` |
+| ProductionView | `Views/Screens/ProductionView.xaml` | 278 | `CardDescription`, `PageTitle` |
 | ProductionWasteView | `Views/Screens/ProductionWasteView.xaml` | 160 | `CardDescription`, `KpiLabel`, `KpiNumber`, `PageTitle` |
 | SewingOrderFormView | `Views/Screens/SewingOrderFormView.xaml` | 333 | `CardDescription`, `KpiLabel`, `KpiNumber`, `MoneyText` |
-| StagePaymentsView | `Views/Screens/StagePaymentsView.xaml` | 195 | `CardDescription`, `KpiLabel`, `KpiNumber`, `PageTitle` |
+| StageEditorWindow | `Views/StageEditorWindow.xaml` | 49 | `CardDescription`, `Label`, `PageTitle` |
+| StagePaymentsView | `Views/Screens/StagePaymentsView.xaml` | 199 | `CardDescription`, `KpiLabel`, `KpiNumber`, `PageTitle` |
 
-### السلك — 4
+### السلك — 16
 
 | الشاشة | الملف | الأسطر | دليل التحويل |
 | --- | --- | --- | --- |
-| SilkCalculatorView | `Views/Screens/SilkCalculatorView.xaml` | 391 | `CardDescription`, `HeroValue`, `Hint`, `KpiLabel` |
+| AboutSeparationWindow | `Views/AboutSeparationWindow.xaml` | 118 | `PageTitle` |
+| DesignPreviewWindow | `Views/DesignPreviewWindow.xaml` | 47 | `CardDescription` |
+| SeparationPreferencesWindow | `Views/SeparationPreferencesWindow.xaml` | 145 | `PageTitle` |
+| SeparationRecoveryView | `Views/Screens/SeparationRecoveryView.xaml` | 118 | `PageTitle` |
+| SeparationWorkspaceView | `Views/Screens/SeparationWorkspaceView.xaml` | 737 | `CardDescription`, `PageTitle` |
+| SilkCalculatorView | `Views/Screens/SilkCalculatorView.xaml` | 397 | `CardDescription`, `HeroValue`, `Hint`, `KpiLabel` |
+| SilkChangeLogView | `Views/Screens/SilkChangeLogView.xaml` | 164 | `PageTitle` |
+| SilkJobFormView | `Views/Screens/SilkJobFormView.xaml` | 1013 | `CardDescription`, `PageTitle` |
+| SilkMaterialsView | `Views/Screens/SilkMaterialsView.xaml` | 251 | `PageTitle` |
 | SilkOrderFormView | `Views/Screens/SilkOrderFormView.xaml` | 611 | `CardDescription`, `Hint`, `InvoiceTotal`, `KpiLabel` |
+| SilkProfitView | `Views/Screens/SilkProfitView.xaml` | 241 | `PageTitle` |
+| SilkQualityView | `Views/Screens/SilkQualityView.xaml` | 290 | `PageTitle` |
+| SilkScreenView | `Views/Screens/SilkScreenView.xaml` | 483 | `CardDescription`, `PageTitle` |
 | SilkScreensView | `Views/Screens/SilkScreensView.xaml` | 210 | `CardDescription`, `KpiLabel`, `KpiNumber`, `Label` |
-| SilkTicketView | `Views/Screens/SilkTicketView.xaml` | 415 | `CardDescription`, `Hint`, `MoneyText`, `PageTitle` |
+| SilkTechView | `Views/Screens/SilkTechView.xaml` | 514 | `PageTitle` |
+| SilkTicketView | `Views/Screens/SilkTicketView.xaml` | 421 | `CardDescription`, `Hint`, `MoneyText`, `PageTitle` |
 
-### المبيعات — 5
+### الشِل — 8
+
+| الشاشة | الملف | الأسطر | دليل التحويل |
+| --- | --- | --- | --- |
+| ChangePasswordWindow | `Views/ChangePasswordWindow.xaml` | 28 | `CardDescription`, `Hint`, `Label` |
+| CommandPaletteWindow | `Views/CommandPaletteWindow.xaml` | 118 | `Hint` |
+| ConfirmDialog | `Views/ConfirmDialog.xaml` | 36 | `CardDescription` |
+| DatabasePasswordWindow | `Views/DatabasePasswordWindow.xaml` | 164 | `CardDescription`, `PageTitle` |
+| LockWindow | `Views/LockWindow.xaml` | 33 | `CardDescription`, `Hint`, `Label`, `PageTitle` |
+| LoginWindow | `Views/LoginWindow.xaml` | 113 | `CardDescription`, `Hint`, `Label` |
+| PasswordPromptWindow | `Views/PasswordPromptWindow.xaml` | 23 | `CardDescription`, `Label` |
+| SupportWindow | `Views/SupportWindow.xaml` | 61 | `CardDescription`, `Hint`, `Label`, `PageTitle` |
+
+### المبيعات — 18
 
 | الشاشة | الملف | الأسطر | دليل التحويل |
 | --- | --- | --- | --- |
 | CollectionsView | `Views/Screens/CollectionsView.xaml` | 246 | `KpiLabel`, `KpiNumber`, `PageTitle` |
-| CreditNotesView | `Views/Screens/CreditNotesView.xaml` | 175 | `PageTitle` |
-| InvoiceEditorView | `Views/Screens/InvoiceEditorView.xaml` | 641 | `CardDescription`, `ChipText`, `Hint`, `InvoiceTotal` |
-| InvoiceView | `Views/Screens/InvoiceView.xaml` | 468 | `InvoiceTotal`, `PageTitle` |
+| CreditNotesView | `Views/Screens/CreditNotesView.xaml` | 176 | `CardDescription`, `PageTitle` |
+| CustomerStatementView | `Views/Screens/CustomerStatementView.xaml` | 199 | `KpiLabel`, `KpiNumber`, `Meta`, `PageTitle` |
+| InvoiceEditorView | `Views/Screens/InvoiceEditorView.xaml` | 658 | `CardDescription`, `ChipText`, `Hint`, `InvoiceTotal` |
+| InvoiceView | `Views/Screens/InvoiceView.xaml` | 489 | `InvoiceTotal`, `PageTitle` |
+| PartyAgingView | `Views/Screens/PartyAgingView.xaml` | 294 | `KpiLabel`, `Label`, `Meta`, `PageTitle` |
+| PartyStatementView | `Views/Screens/PartyStatementView.xaml` | 225 | `KpiLabel`, `KpiNumber`, `Label`, `PageTitle` |
 | QuotesView | `Views/Screens/QuotesView.xaml` | 279 | `PageTitle` |
+| SalesAnalysisView | `Views/Screens/SalesAnalysisView.xaml` | 197 | `Label`, `PageTitle` |
+| SalesCreditView | `Views/Screens/SalesCreditView.xaml` | 266 | `KpiLabel`, `KpiNumber`, `Label`, `PageTitle` |
+| SalesFieldCollectionsView | `Views/Screens/SalesFieldCollectionsView.xaml` | 150 | `KpiLabel`, `KpiNumber`, `PageTitle` |
+| SalesInstallmentsView | `Views/Screens/SalesInstallmentsView.xaml` | 220 | `KpiLabel`, `KpiNumber`, `PageTitle` |
+| SalesProfitLostView | `Views/Screens/SalesProfitLostView.xaml` | 194 | `KpiLabel`, `KpiNumber`, `PageTitle` |
+| SalesQuoteFollowUpView | `Views/Screens/SalesQuoteFollowUpView.xaml` | 185 | `Label`, `PageTitle` |
+| SalesRepsView | `Views/Screens/SalesRepsView.xaml` | 216 | `KpiLabel`, `KpiNumber`, `PageTitle` |
+| SalesReturnsQualityView | `Views/Screens/SalesReturnsQualityView.xaml` | 164 | `KpiLabel`, `KpiNumber`, `Label`, `PageTitle` |
+| SalesView | `Views/Screens/SalesView.xaml` | 326 | `PageTitle` |
+| TopCustomersView | `Views/Screens/TopCustomersView.xaml` | 178 | `Label`, `PageTitle` |
 
-### المخازن — 11
+### المخازن — 14
 
 | الشاشة | الملف | الأسطر | دليل التحويل |
 | --- | --- | --- | --- |
 | CustomerFabricCustodyView | `Views/Screens/CustomerFabricCustodyView.xaml` | 353 | `CardDescription`, `ChipText`, `Hint`, `KpiLabel` |
 | ItemCardView | `Views/Screens/ItemCardView.xaml` | 300 | `CardDescription`, `ChipText`, `Hint`, `KpiLabel` |
+| ItemEditorWindow | `Views/ItemEditorWindow.xaml` | 130 | `CardDescription`, `Label`, `PageTitle` |
 | ItemsView | `Views/Screens/ItemsView.xaml` | 329 | `CardDescription`, `ChipText`, `Hint`, `KpiLabel` |
+| PriceChangeView | `Views/Screens/PriceChangeView.xaml` | 219 | `CardDescription`, `ChipText`, `Label`, `Meta` |
 | ReportStockAgingView | `Views/Screens/ReportStockAgingView.xaml` | 188 | `CardDescription`, `ChipText`, `KpiLabel`, `KpiNumber` |
 | StockCountView | `Views/Screens/StockCountView.xaml` | 251 | `CardDescription`, `ChipText`, `Hint`, `KpiLabel` |
 | StockReportsView | `Views/Screens/StockReportsView.xaml` | 191 | `CardDescription`, `ChipText`, `KpiLabel`, `KpiNumber` |
 | StockTransferView | `Views/Screens/StockTransferView.xaml` | 299 | `CardDescription`, `ChipText`, `Hint`, `KpiLabel` |
 | StockView | `Views/Screens/StockView.xaml` | 391 | `CardDescription`, `ChipText`, `Hint`, `KpiLabel` |
+| WarehouseEditorWindow | `Views/WarehouseEditorWindow.xaml` | 66 | `CardDescription`, `Label`, `PageTitle` |
 | WarehouseTreeSetupView | `Views/Screens/WarehouseTreeSetupView.xaml` | 128 | `CardDescription`, `ChipText`, `Hint`, `KpiLabel` |
 | WarehousesView | `Views/Screens/WarehousesView.xaml` | 632 | `CardDescription`, `ChipText`, `Hint`, `KpiLabel` |
 | WorkshopCustodyView | `Views/Screens/WorkshopCustodyView.xaml` | 303 | `CardDescription`, `ChipText`, `KpiLabel`, `KpiNumber` |
 
-### المستندات — 2
+### المستندات — 3
 
 | الشاشة | الملف | الأسطر | دليل التحويل |
 | --- | --- | --- | --- |
 | FilmPrintWindow | `Views/FilmPrintWindow.xaml` | 100 | `CardDescription`, `PageTitle` |
-| PaperCenterView | `Views/Screens/PaperCenterView.xaml` | 189 | `CardDescription`, `ChipText`, `Hint`, `PageTitle` |
+| PaperCenterView | `Views/Screens/PaperCenterView.xaml` | 192 | `CardDescription`, `ChipText`, `Hint`, `PageTitle` |
+| RegistrationMarkersWindow | `Views/RegistrationMarkersWindow.xaml` | 92 | `CardDescription`, `Label`, `PageTitle` |
 
-### المشتريات — 9
+### المشتريات — 10
 
 | الشاشة | الملف | الأسطر | دليل التحويل |
 | --- | --- | --- | --- |
 | GoodsReceiptEntryView | `Views/Screens/GoodsReceiptEntryView.xaml` | 194 | `CardDescription`, `ChipText`, `Label`, `Meta` |
 | PrintingMaterialsView | `Views/Screens/PrintingMaterialsView.xaml` | 201 | `KpiLabel`, `KpiNumber`, `PageTitle` |
-| PurchaseMatchView | `Views/Screens/PurchaseMatchView.xaml` | 152 | `KpiLabel`, `KpiNumber` |
+| PurchaseMatchView | `Views/Screens/PurchaseMatchView.xaml` | 157 | `KpiLabel`, `KpiNumber` |
 | PurchaseOrderEditorView | `Views/Screens/PurchaseOrderEditorView.xaml` | 259 | `PageTitle` |
 | PurchaseReportsView | `Views/Screens/PurchaseReportsView.xaml` | 175 | `KpiLabel`, `KpiNumber`, `PageTitle` |
 | PurchaseRequestView | `Views/Screens/PurchaseRequestView.xaml` | 278 | `PageTitle` |
 | PurchasesView | `Views/Screens/PurchasesView.xaml` | 325 | `KpiLabel`, `KpiNumber` |
+| SupplierEditorWindow | `Views/SupplierEditorWindow.xaml` | 94 | `CardDescription`, `Label`, `PageTitle` |
 | SupplierInvoiceView | `Views/Screens/SupplierInvoiceView.xaml` | 265 | `PageTitle` |
 | SupplierReturnView | `Views/Screens/SupplierReturnView.xaml` | 182 | `PageTitle` |
 
@@ -247,114 +332,25 @@ grep -oE 'StaticResource (PageTitle|Display|InvoiceTotal|KpiNumber|KpiLabel|Meta
 
 | الشاشة | الملف | الأسطر | دليل التحويل |
 | --- | --- | --- | --- |
-| DashboardView | `Views/Screens/DashboardView.xaml` | 1003 | `CardDescription`, `ChipText`, `HeroValue`, `Hint` |
+| DashboardView | `Views/Screens/DashboardView.xaml` | 1035 | `CardDescription`, `ChipText`, `HeroValue`, `Hint` |
 
-## ٥. لسه قديمة — 86 ملف
+## ٥. لسه قديمة — 6 ملف
 
 | الشاشة | الملف | الأسطر | النوع | المالك | المخالفات |
 | --- | --- | --- | --- | --- | --- |
-| **التقارير** | | | | | |
-| DataExchangeView | `Views/Screens/DataExchangeView.xaml` | 279 | شاشة | التقارير | 3 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Body, Caption, CardTitle, NumericCell, ScreenTitle, SectionTitle) |
-| DepartmentProfitsView | `Views/Screens/DepartmentProfitsView.xaml` | 443 | شاشة | التقارير | 1 حجم خط رقمي (1 في Setter) · مفيش ستايل Typography (بيستخدم: Body, Caption, PillText, ScreenTitle, SectionTitle) |
-| EtaInvoicingView | `Views/Screens/EtaInvoicingView.xaml` | 410 | شاشة | التقارير | 3 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Body, Caption, CardTitle, NumericCell, ScreenTitle, SectionTitle) |
-| MarginLadderPanel | `Views/Controls/MarginLadderPanel.xaml` | 139 | مكوّن | التقارير | 1 حجم خط رقمي (1 في Setter) · مفيش ستايل Typography (بيستخدم: Caption, SectionTitle) |
-| MarginLadderView | `Views/Screens/MarginLadderView.xaml` | 21 | شاشة | التقارير | مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle) |
-| OperationModesView | `Views/Screens/OperationModesView.xaml` | 295 | شاشة | التقارير | 1 حجم خط رقمي (1 في Setter) · مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| OwnerDashboardView | `Views/Screens/OwnerDashboardView.xaml` | 137 | شاشة | التقارير | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| ReportCashForecastView | `Views/Screens/ReportCashForecastView.xaml` | 137 | شاشة | التقارير | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| ReportDailyOpsView | `Views/Screens/ReportDailyOpsView.xaml` | 137 | شاشة | التقارير | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| ReportDeliveriesView | `Views/Screens/ReportDeliveriesView.xaml` | 133 | شاشة | التقارير | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, NumericCell, ScreenTitle, SectionTitle) |
-| ReportDepartmentsView | `Views/Screens/ReportDepartmentsView.xaml` | 114 | شاشة | التقارير | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| ReportLostSalesView | `Views/Screens/ReportLostSalesView.xaml` | 100 | شاشة | التقارير | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| ReportManagementView | `Views/Screens/ReportManagementView.xaml` | 101 | شاشة | التقارير | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| ReportMaterialUseView | `Views/Screens/ReportMaterialUseView.xaml` | 114 | شاشة | التقارير | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| ReportOnTimeDeliveryView | `Views/Screens/ReportOnTimeDeliveryView.xaml` | 137 | شاشة | التقارير | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| ReportOrderActualCostView | `Views/Screens/ReportOrderActualCostView.xaml` | 137 | شاشة | التقارير | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| ReportPlanVsActualView | `Views/Screens/ReportPlanVsActualView.xaml` | 114 | شاشة | التقارير | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| ReportPurchaseUseView | `Views/Screens/ReportPurchaseUseView.xaml` | 100 | شاشة | التقارير | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| ReportSupplierAgingView | `Views/Screens/ReportSupplierAgingView.xaml` | 137 | شاشة | التقارير | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| ReportYearOverYearView | `Views/Screens/ReportYearOverYearView.xaml` | 100 | شاشة | التقارير | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
 | **السلك** | | | | | |
-| AboutSeparationWindow | `Views/AboutSeparationWindow.xaml` | 118 | نافذة/حوار | السلك | مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| DesignPreviewWindow | `Views/DesignPreviewWindow.xaml` | 47 | نافذة/حوار | السلك | مفيش ستايل Typography (بيستخدم: Caption, SectionTitle) |
 | DesignsView | `Views/Screens/DesignsView.xaml` | 141 | شاشة | السلك | 7 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
 | PrintingView | `Views/Screens/PrintingView.xaml` | 250 | شاشة | السلك | مفيش ستايل Typography (بيستخدم: Caption, CardTitle, NumericCell, ScreenTitle) |
-| SeparationPreferencesWindow | `Views/SeparationPreferencesWindow.xaml` | 145 | نافذة/حوار | السلك | مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| SeparationRecoveryView | `Views/Screens/SeparationRecoveryView.xaml` | 118 | شاشة | السلك | مفيش ستايل Typography (بيستخدم: Body, Caption, CardTitle, PillText, ScreenTitle) |
-| SeparationWorkspaceView | `Views/Screens/SeparationWorkspaceView.xaml` | 737 | شاشة | السلك | مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| SilkChangeLogView | `Views/Screens/SilkChangeLogView.xaml` | 164 | شاشة | السلك | مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| SilkJobFormView | `Views/Screens/SilkJobFormView.xaml` | 1009 | شاشة | السلك | مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle) |
-| SilkMaterialsView | `Views/Screens/SilkMaterialsView.xaml` | 251 | شاشة | السلك | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, NumericCell, PillText, ScreenTitle, SectionTitle) |
-| SilkProfitView | `Views/Screens/SilkProfitView.xaml` | 242 | شاشة | السلك | 9 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, NumericCell, PillText, ScreenTitle, SectionTitle) |
-| SilkQualityView | `Views/Screens/SilkQualityView.xaml` | 290 | شاشة | السلك | مفيش ستايل Typography (بيستخدم: Caption, NumericCell, ScreenTitle, SectionTitle) |
-| SilkReceiptView | `Views/Screens/SilkReceiptView.xaml` | 180 | شاشة | السلك | مفيش ستايل Typography (بيستخدم: Caption, SectionTitle) |
-| SilkScreenView | `Views/Screens/SilkScreenView.xaml` | 483 | شاشة | السلك | مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| SilkTechView | `Views/Screens/SilkTechView.xaml` | 496 | شاشة | السلك | مفيش ستايل Typography (بيستخدم: Body, Caption, ColumnHeader, NumericCell, ScreenTitle, SectionTitle) |
-| **المبيعات** | | | | | |
-| CustomerStatementView | `Views/Screens/CustomerStatementView.xaml` | 199 | شاشة | المبيعات | 8 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Body, Caption, NumericCell, ScreenTitle, SectionTitle) |
-| PartyAgingView | `Views/Screens/PartyAgingView.xaml` | 294 | شاشة | المبيعات | 6 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, NumericCell, PillText, ScreenTitle, SectionTitle) |
-| PartyStatementView | `Views/Screens/PartyStatementView.xaml` | 225 | شاشة | المبيعات | 4 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Body, Caption, NumericCell, ScreenTitle, SectionTitle) |
-| SalesAnalysisView | `Views/Screens/SalesAnalysisView.xaml` | 192 | شاشة | المبيعات | مفيش ستايل Typography (بيستخدم: Caption, NumericCell, ScreenTitle, SectionTitle) |
-| SalesCreditView | `Views/Screens/SalesCreditView.xaml` | 266 | شاشة | المبيعات | 4 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Body, Caption, NumericCell, ScreenTitle, SectionTitle) |
-| SalesFieldCollectionsView | `Views/Screens/SalesFieldCollectionsView.xaml` | 150 | شاشة | المبيعات | 3 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, NumericCell, ScreenTitle, SectionTitle) |
-| SalesInstallmentsView | `Views/Screens/SalesInstallmentsView.xaml` | 220 | شاشة | المبيعات | 2 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, NumericCell, ScreenTitle, SectionTitle) |
-| SalesProfitLostView | `Views/Screens/SalesProfitLostView.xaml` | 189 | شاشة | المبيعات | 2 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, NumericCell, ScreenTitle, SectionTitle) |
-| SalesQuoteFollowUpView | `Views/Screens/SalesQuoteFollowUpView.xaml` | 180 | شاشة | المبيعات | مفيش ستايل Typography (بيستخدم: Caption, NumericCell, ScreenTitle, SectionTitle) |
-| SalesRepsView | `Views/Screens/SalesRepsView.xaml` | 216 | شاشة | المبيعات | 3 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, NumericCell, ScreenTitle, SectionTitle) |
-| SalesReturnsQualityView | `Views/Screens/SalesReturnsQualityView.xaml` | 160 | شاشة | المبيعات | 2 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, NumericCell, ScreenTitle, SectionTitle) |
-| SalesView | `Views/Screens/SalesView.xaml` | 322 | شاشة | المبيعات | مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| TopCustomersView | `Views/Screens/TopCustomersView.xaml` | 173 | شاشة | المبيعات | مفيش ستايل Typography (بيستخدم: Caption, NumericCell, ScreenTitle, SectionTitle) |
+| SilkReceiptView | `Views/Screens/SilkReceiptView.xaml` | 180 | شاشة | السلك | مفيش ستايل Typography (بيستخدم: Caption, CardTitle) |
 | **الشِل** | | | | | |
-| ChangePasswordWindow | `Views/ChangePasswordWindow.xaml` | 28 | نافذة/حوار | الشِل | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Body, ColumnHeader, ScreenTitle) |
-| CommandPaletteWindow | `Views/CommandPaletteWindow.xaml` | 116 | نافذة/حوار | الشِل | مفيش ستايل Typography (بيستخدم: Caption) |
-| ConfirmDialog | `Views/ConfirmDialog.xaml` | 30 | نافذة/حوار | الشِل | 1 حجم خط رقمي · مفيش ستايل Typography |
-| DatabasePasswordWindow | `Views/DatabasePasswordWindow.xaml` | 160 | نافذة/حوار | الشِل | 7 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Body, Caption, ColumnHeader, ScreenTitle) |
-| LockWindow | `Views/LockWindow.xaml` | 33 | نافذة/حوار | الشِل | مفيش ستايل Typography (بيستخدم: Body, ColumnHeader, ScreenTitle) |
-| LoginWindow | `Views/LoginWindow.xaml` | 113 | نافذة/حوار | الشِل | مفيش ستايل Typography (بيستخدم: Body, ColumnHeader, ScreenTitle) |
 | NotAllowedView | `Views/Screens/NotAllowedView.xaml` | 24 | شاشة | الشِل | 1 حجم خط رقمي · مفيش ستايل Typography |
-| PasswordPromptWindow | `Views/PasswordPromptWindow.xaml` | 22 | نافذة/حوار | الشِل | مفيش ستايل Typography (بيستخدم: Caption, SectionTitle) |
-| ShellWindow | `Views/ShellWindow.xaml` | 634 | نافذة/حوار | الشِل | مفيش ستايل Typography (بيستخدم: Caption) |
-| SupportWindow | `Views/SupportWindow.xaml` | 61 | نافذة/حوار | الشِل | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Body, Caption, ColumnHeader, ScreenTitle, SectionTitle) |
-| **HR** | | | | | |
-| AdjustmentsView | `Views/Screens/AdjustmentsView.xaml` | 165 | شاشة | HR | 3 حجم خط رقمي · فيه 2 ستايل Typography بس الخطوط لسه رقمية |
-| AttendanceView | `Views/Screens/AttendanceView.xaml` | 513 | شاشة | HR | 5 حجم خط رقمي · فيه 14 ستايل Typography بس الخطوط لسه رقمية |
-| EmployeeFileView | `Views/Screens/EmployeeFileView.xaml` | 415 | شاشة | HR | 1 حجم خط رقمي · فيه 2 ستايل Typography بس الخطوط لسه رقمية |
-| EmployeesView | `Views/Screens/EmployeesView.xaml` | 239 | شاشة | HR | 1 حجم خط رقمي · فيه 2 ستايل Typography بس الخطوط لسه رقمية |
-| HrEvaluationsView | `Views/Screens/HrEvaluationsView.xaml` | 131 | شاشة | HR | 4 حجم خط رقمي · فيه 2 ستايل Typography بس الخطوط لسه رقمية |
-| HrTimelineView | `Views/Screens/HrTimelineView.xaml` | 89 | شاشة | HR | 1 حجم خط رقمي · فيه 2 ستايل Typography بس الخطوط لسه رقمية |
-| LabourCostView | `Views/Screens/LabourCostView.xaml` | 160 | شاشة | HR | 4 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, NumericCell, ScreenTitle, SectionTitle) |
-| LeavesView | `Views/Screens/LeavesView.xaml` | 451 | شاشة | HR | 2 حجم خط رقمي · فيه 3 ستايل Typography بس الخطوط لسه رقمية |
-| SettlementView | `Views/Screens/SettlementView.xaml` | 179 | شاشة | HR | 10 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Body, Caption, NumericCell, ScreenTitle, SectionTitle) |
-| **الإعدادات** | | | | | |
-| ActivationWindow | `Views/ActivationWindow.xaml` | 125 | نافذة/حوار | الإعدادات | مفيش ستايل Typography (بيستخدم: Body, Caption, CardTitle, ScreenTitle, SectionTitle) |
-| ApprovalsView | `Views/Screens/ApprovalsView.xaml` | 148 | شاشة | الإعدادات | مفيش ستايل Typography (بيستخدم: Caption, CardTitle, PillText, ScreenTitle, SectionTitle) |
-| AuditLogView | `Views/Screens/AuditLogView.xaml` | 175 | شاشة | الإعدادات | مفيش ستايل Typography (بيستخدم: Caption, NumericCell, PillText, ScreenTitle, SectionTitle) |
-| BranchesView | `Views/Screens/BranchesView.xaml` | 255 | شاشة | الإعدادات | 6 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, CardTitle, NumericCell, ScreenTitle, SectionTitle) |
-| FirstRunImportView | `Views/Screens/FirstRunImportView.xaml` | 97 | شاشة | الإعدادات | مفيش ستايل Typography (بيستخدم: Caption, PillText, ScreenTitle, SectionTitle) |
-| PricingWindow | `Views/PricingWindow.xaml` | 91 | نافذة/حوار | الإعدادات | 5 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, CardNumber, CardTitle, ScreenTitle, SectionTitle) |
-| SystemStatusView | `Views/Screens/SystemStatusView.xaml` | 127 | شاشة | الإعدادات | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Caption, CardTitle, ScreenTitle, SectionTitle) |
-| ToolsView | `Views/Screens/ToolsView.xaml` | 342 | شاشة | الإعدادات | مفيش ستايل Typography (بيستخدم: Caption, CardTitle, NumericCell, ScreenTitle, SectionTitle) |
-| **الحسابات** | | | | | |
-| AccountingHubView | `Views/Screens/AccountingHubView.xaml` | 226 | شاشة | الحسابات | مفيش ستايل Typography (بيستخدم: Body, Caption, CardNumber, CardTitle, ScreenTitle, SectionTitle) |
-| ChartOfAccountsView | `Views/Screens/ChartOfAccountsView.xaml` | 188 | شاشة | الحسابات | مفيش ستايل Typography (بيستخدم: Body, Caption, CardNumber, ColumnHeader, NumericCell, ScreenTitle, SectionTitle) |
-| DebtAgingView | `Views/Screens/DebtAgingView.xaml` | 100 | شاشة | الحسابات | مفيش ستايل Typography (بيستخدم: Caption, CardNumber, ScreenTitle) |
-| VatReturnView | `Views/Screens/VatReturnView.xaml` | 111 | شاشة | الحسابات | مفيش ستايل Typography (بيستخدم: Body, Caption, CardNumber, ScreenTitle) |
-| **المخازن** | | | | | |
-| ItemEditorWindow | `Views/ItemEditorWindow.xaml` | 114 | نافذة/حوار | المخازن | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Body, ColumnHeader, ScreenTitle) |
-| PriceChangeView | `Views/Screens/PriceChangeView.xaml` | 220 | شاشة | المخازن | مفيش ستايل Typography (بيستخدم: Body, Caption, CardTitle, NumericCell, ScreenTitle, SectionTitle) |
-| WarehouseEditorWindow | `Views/WarehouseEditorWindow.xaml` | 57 | نافذة/حوار | المخازن | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Body, ColumnHeader, ScreenTitle) |
-| **المستندات** | | | | | |
-| RegistrationMarkersWindow | `Views/RegistrationMarkersWindow.xaml` | 92 | نافذة/حوار | المستندات | مفيش ستايل Typography (بيستخدم: Caption, ScreenTitle, SectionTitle) |
-| **المشتريات** | | | | | |
-| SupplierEditorWindow | `Views/SupplierEditorWindow.xaml` | 94 | نافذة/حوار | المشتريات | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Body, ColumnHeader, ScreenTitle) |
+| ShellWindow | `Views/ShellWindow.xaml` | 637 | نافذة/حوار | الشِل | مفيش ستايل Typography (بيستخدم: Caption) |
 | **لوحة التحكم · الإعدادات** | | | | | |
 | HomeAlertsView | `Views/Screens/HomeAlertsView.xaml` | 202 | شاشة | لوحة التحكم · الإعدادات | مفيش ستايل Typography (بيستخدم: Caption, CardNumber, ScreenTitle, SectionTitle) |
-| **الخياطة** | | | | | |
-| StageEditorWindow | `Views/StageEditorWindow.xaml` | 49 | نافذة/حوار | الخياطة | 1 حجم خط رقمي · مفيش ستايل Typography (بيستخدم: Body, ColumnHeader, ScreenTitle) |
 
 ## ٦. ملاحظات
 
-1. **الألوان خلصت:** صفر hex في `Views` كلها. اللي فاضل كله خطوط — 79 ملف من غير أي ستايل من `Typography.xaml`، و52 ملف فيه أحجام رقمية.
+1. **الألوان خلصت:** صفر hex في `Views` كلها. اللي فاضل كله خطوط — 6 ملف من غير أي ستايل من `Typography.xaml`، و2 ملف فيه أحجام رقمية.
 2. **`SewingOrderFormView`** هو الفورم اللي `DepartmentOrdersView` بتستضيفه لكل الأقسام (خياطة/سلك/DTF/سبليميشن)، ولسه من غير ستايلات v3 — يعني أربع شاشات في القائمة بتورّي فورم قديم جوه شاشة v3. مالكه: الخياطة.
 3. **شاشة واحدة بأربع مفاتيح:** `DepartmentOrdersView` = `SewingOrders` + `SilkOrders` + `DtfOrders` + `SubOrders`.
 4. **الشاشات الفرعية والمحاور** (`ItemsView`, `AccountingHubView`, `PurchasesView`, `SalesView` …) مش في القائمة الجانبية بس محسوبة هنا لأنها ملفات شاشات مسجّلة.
