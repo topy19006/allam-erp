@@ -1517,12 +1517,18 @@ public static class Program
                     var dataContext = shellRoot.DataContext;
                     // الاتجاه لازم يتحط صريح: الحاوية مفرّغة من النافذة، فمش بتورّث
                     // RightToLeft من الـWindow وبترسم LTR (شريط شمال + نص سليم).
+                    // الخلفية مش جزء من الـvisual tree: لما المحتوى بيتفصل عن النافذة،
+                    // الـWindow.Background مبيترسمش، فاللقطة بتطلع بشرايط سودا فوق وتحت
+                    // وعنوان الصفحة بيبقى أسود على أسود. بننقل نفس الخلفية على الحاوية.
+                    var background = window.Background
+                                     ?? Application.Current?.TryFindResource("BackgroundBrush") as Brush;
                     exactHost = new Border
                     {
                         Width = width,
                         Height = height,
                         DataContext = dataContext,
-                        FlowDirection = FlowDirection.RightToLeft
+                        FlowDirection = FlowDirection.RightToLeft,
+                        Background = background
                     };
                     // الحاوية بتفضل مفرّغة من النافذة: لو حطّيناها جوه النافذة، الـlayout بتاعها
                     // بيرجّع ترتيبها لمقاس عميل النافذة الحقيقي (١٠٤٤×٧٨٨) بعد الـPump،
