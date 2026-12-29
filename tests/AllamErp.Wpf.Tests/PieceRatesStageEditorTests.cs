@@ -1,5 +1,6 @@
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Entities;
+using AllamErp.Shared;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Wpf.Services;
 using AllamErp.Wpf.ViewModels;
