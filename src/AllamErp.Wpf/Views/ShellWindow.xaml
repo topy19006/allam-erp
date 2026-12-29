@@ -465,7 +465,7 @@
                     <!-- أفعال الهيدر -->
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <!-- بند ١٧٨ و١٨١: تنبيه صحة القاعدة أو قرب انتهاء الترخيص -->
-                        <Border CornerRadius="{StaticResource ControlRadius}" Padding="10,5" Margin="0,0,{StaticResource Space14},0"
+                        <Border CornerRadius="{StaticResource ControlRadius}" Padding="10,5" Margin="0,0,10,0"
                                 Background="{DynamicResource WarningSoftBrush}"
                                 Visibility="{Binding HasHealthLabel, Converter={StaticResource BoolToVis}}">
                             <TextBlock Text="{Binding HealthLabel}" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -474,7 +474,7 @@
                         </Border>
 
                         <!-- بند ٣٠: حالة الحفظ — بيتحفظ… ← اتحفظ ✓ -->
-                        <Border CornerRadius="{StaticResource ControlRadius}" Padding="10,5" Margin="0,0,{StaticResource Space14},0"
+                        <Border CornerRadius="{StaticResource ControlRadius}" Padding="10,5" Margin="0,0,10,0"
                                 Background="{DynamicResource PrimarySoftBrush}"
                                 Visibility="{Binding HasSaveState, Converter={StaticResource BoolToVis}}">
                             <StackPanel Orientation="Horizontal">
@@ -490,24 +490,24 @@
                         <!-- أيقونة مصروف سريع كانت مثلث تحذير — نفس أيقونة «في مشكلة» و«سلامة البيانات»،
                              فمحمد مش بيفرّق بينهم. بقت أيقونة المال (E8C7) زي مجموعة المبيعات. -->
                         <Button Content="&#xE8C7;" Style="{StaticResource IconButton}" Width="{StaticResource IconBoxSize}"
-                                Height="{StaticResource IconBoxSize}" Margin="0,0,{StaticResource Space10},0"
+                                Height="{StaticResource IconBoxSize}" Margin="0,0,6,0"
                                 Command="{Binding QuickExpenseCommand}" ToolTip="مصروف سريع (Ctrl+E)"
                                 AutomationProperties.Name="مصروف سريع" />
                         <Button Content="&#xE897;" Style="{StaticResource IconButton}" Width="{StaticResource IconBoxSize}"
-                                Height="{StaticResource IconBoxSize}" Margin="0,0,{StaticResource Space10},0"
+                                Height="{StaticResource IconBoxSize}" Margin="0,0,6,0"
                                 Command="{Binding OpenHelpCommand}" ToolTip="مساعدة الشاشة الحالية"
                                 AutomationProperties.Name="مساعدة" />
                         <Button Content="&#xE9D9;" Style="{StaticResource IconButton}" Width="{StaticResource IconBoxSize}"
-                                Height="{StaticResource IconBoxSize}" Margin="0,0,{StaticResource Space10},0"
+                                Height="{StaticResource IconBoxSize}" Margin="0,0,6,0"
                                 Command="{Binding OpenSystemStatusCommand}" ToolTip="حالة النظام والترخيص والنسخ"
                                 AutomationProperties.Name="حالة النظام" />
                         <Button Content="&#xE7BA;&#xE814;" Style="{StaticResource IconButton}" Width="{StaticResource IconBoxSize}"
-                                Height="{StaticResource IconBoxSize}" Margin="0,0,{StaticResource Space14},0"
+                                Height="{StaticResource IconBoxSize}" Margin="0,0,10,0"
                                 Command="{Binding ReportProblemCommand}" ToolTip="في مشكلة — ابعت ملف للدعم"
                                 AutomationProperties.Name="في مشكلة" />
-                        <Button Content="+ جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,{StaticResource Space14},0"
+                        <Button Content="+ جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,10,0"
                                 Command="{Binding AddNewCommand}" ToolTip="جديد في الشاشة الحالية (Ctrl+N)" />
-                        <Grid Margin="0,0,{StaticResource Space10},0">
+                        <Grid Margin="0,0,6,0">
                             <Button Content="&#xE7ED;" Style="{StaticResource IconButton}" Width="{StaticResource IconBoxSize}"
                                     Height="{StaticResource IconBoxSize}"
                                     Command="{Binding OpenAlertsCommand}"
@@ -517,11 +517,11 @@
                                     Visibility="{Binding HasAlerts, Converter={StaticResource BoolToVis}}" />
                         </Grid>
                         <Button Content="&#xE708;" Style="{StaticResource IconButton}" Width="{StaticResource IconBoxSize}"
-                                Height="{StaticResource IconBoxSize}" Margin="0,0,{StaticResource Space16},0"
+                                Height="{StaticResource IconBoxSize}" Margin="0,0,12,0"
                                 Command="{Binding ToggleThemeCommand}" ToolTip="الوضع الليلي (Alt+T)"
                                 AutomationProperties.Name="الوضع الليلي" />
                         <Border Width="1" Height="{StaticResource NavRailHeight}" Background="{DynamicResource BorderBrushSoft}"
-                                Margin="0,0,{StaticResource Space16},0" />
+                                Margin="0,0,12,0" />
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Border Width="{StaticResource IconBoxSize}" Height="{StaticResource IconBoxSize}"
                                     CornerRadius="{StaticResource ControlRadius}"
