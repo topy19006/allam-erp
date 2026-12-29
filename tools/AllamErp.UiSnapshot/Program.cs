@@ -773,6 +773,7 @@ public static class Program
                 || window.ActualHeight + 1 < height + ChromeHeight))
         {
             exactRender = true;
+            RenderScale = 1.0;
             Log($"window stuck at {window.ActualWidth}x{window.ActualHeight} "
                 + $"(requested client {width}x{height}) — falling back to the offscreen exact render");
         }
@@ -1693,7 +1694,10 @@ public static class Program
     [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
 
-    private const double RenderScale = 2.0;
+    // ٢.٠ للرسم الـoffscreen الافتراضي (لقطات v6 بتبقى ٣٨٤٠×٢١٦٠). بيتحول لـ١.٠ لما
+    // بنرسم offscreen كبديل للنافذة اللي مقدرتش توصل المقاس، عشان اللقطة تفضل
+    // ١٩٢٠×١٠٨٠ زي ما الـworkflows التانية متوقعة.
+    private static double RenderScale = 2.0;
 
     private const int ChromeHeight = 31;
 
