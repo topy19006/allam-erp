@@ -28,7 +28,7 @@
             </Grid>
 
             <!-- ٢) تسجيل شيك -->
-            <Border Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,0,12">
+            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="0,0,0,12">
                 <StackPanel>
                     <TextBlock Text="تسجيل شيك" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                     <Grid>
@@ -81,7 +81,7 @@
             </Border>
 
             <!-- ٣) تقويم استحقاقات الأسبوعين الجايين -->
-            <Border Style="{StaticResource MotionCard}" Padding="18,14" Margin="0,0,0,12">
+            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="0,0,0,12">
                 <StackPanel>
                     <TextBlock Text="استحقاقات الأسبوعين الجايين" Style="{StaticResource CardTitle}" Margin="0,0,0,10" />
                     <ItemsControl ItemsSource="{Binding DueCalendar}">
@@ -92,7 +92,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border x:Name="DayChip" Margin="0,0,4,0" CornerRadius="{StaticResource InnerRadius}" Padding="6,5"
+                                <Border x:Name="DayChip" Margin="0,0,4,0" CornerRadius="{StaticResource InnerRadius}" Padding="8,4"
                                         Background="{DynamicResource Surface2Brush}" BorderThickness="1"
                                         BorderBrush="{DynamicResource BorderBrushSofter}">
                                     <StackPanel>
@@ -100,7 +100,7 @@
                                                    Foreground="{DynamicResource SecondaryInkBrush}" HorizontalAlignment="Center" />
                                         <TextBlock Text="{Binding DayLabel}" FontSize="{StaticResource FontXs}"
                                                    HorizontalAlignment="Center" FlowDirection="LeftToRight" />
-                                        <Border CornerRadius="999" Padding="5,1" Margin="0,3,0,0"
+                                        <Border CornerRadius="999" Padding="4,1" Margin="0,4,0,0"
                                                 Background="{DynamicResource CardBrush}" HorizontalAlignment="Center">
                                             <TextBlock Text="{Binding Count}" FontSize="{StaticResource FontMicro}"
                                                        HorizontalAlignment="Center" FlowDirection="LeftToRight" />
@@ -130,7 +130,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Grid Grid.Row="0" Margin="18,14,18,10">
+                    <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -138,9 +138,9 @@
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="الشيكات المسجلة" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="التحصيل والارتجاع وسند التحصيل من نفس الصف" Style="{StaticResource Caption}"
-                                       Margin="0,3,0,0" />
+                                       Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
+                        <Border Grid.Column="1" CornerRadius="999" Padding="10,4" VerticalAlignment="Center"
                                 Background="{DynamicResource PrimarySoftBrush}">
                             <TextBlock Text="{Binding Rows.Count, StringFormat=شيكات: {0}}"
                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -161,7 +161,7 @@
                             <DataGridTemplateColumn Header="المهلة" Width="150">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border x:Name="DuePill" CornerRadius="999" Padding="9,2" HorizontalAlignment="Center"
+                                        <Border x:Name="DuePill" CornerRadius="999" Padding="8,2" HorizontalAlignment="Center"
                                                 VerticalAlignment="Center" Background="Transparent">
                                             <TextBlock x:Name="DueText" Text="{Binding Days}" FontSize="{StaticResource FontXs}"
                                                        Foreground="{DynamicResource SecondaryInkBrush}" />

@@ -194,7 +194,7 @@
                 </StackPanel>
 
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" RowStyle="{StaticResource TotalRow}"
-                          Margin="6,0,6,6" AutoGenerateColumns="False" IsReadOnly="True"
+                          Margin="8,0,8,8" AutoGenerateColumns="False" IsReadOnly="True"
                           HeadersVisibility="Column" CanUserAddRows="False" MaxHeight="300"
                           AutomationProperties.Name="أرباح الأقسام">
                     <DataGrid.Columns>
@@ -203,7 +203,7 @@
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-                                        <Border Style="{StaticResource PillBase}" Margin="6,0,0,0"
+                                        <Border Style="{StaticResource PillBase}" Margin="8,0,0,0"
                                                 Visibility="{Binding IsTotal, Converter={StaticResource InverseBoolToVisibility}}">
                                             <TextBlock Text="{Binding ModeLabel}" Style="{StaticResource ChipText}" />
                                         </Border>
@@ -256,6 +256,10 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
+                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
+                                       Title="مفيش أرباح أقسام في الفترة"
+                                       Hint="مفيش أوامر مسلّمة في الفترة دي — وسّع الفترة أو راجع أوامر التشغيل."
+                                       Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>
         </Border>
 
@@ -274,7 +278,7 @@
                     <StackPanel Orientation="Horizontal" Margin="0,2,0,8">
                         <TextBlock Text="الإجمالي الموزّع:" Style="{StaticResource CardDescription}" />
                         <TextBlock Text="{Binding SharedCostTotal}" Style="{StaticResource CardDescription}"
-                                   FlowDirection="LeftToRight" Margin="6,0,0,0" />
+                                   FlowDirection="LeftToRight" Margin="8,0,0,0" />
                     </StackPanel>
                     <UniformGrid Columns="2" Margin="0,0,0,10">
                         <RadioButton Content="نسبة من الإيراد" GroupName="Basis" Style="{StaticResource TabRadio}"
@@ -287,7 +291,7 @@
                     <ItemsControl ItemsSource="{Binding SharedCosts}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Grid Margin="0,0,0,6">
+                                <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
@@ -302,7 +306,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Separator Margin="0,6,0,8" />
+                    <Separator Margin="0,8,0,8" />
                     <TextBlock Text="نصيب كل قسم" Style="{StaticResource CardDescription}" Margin="0,0,0,4" />
                     <ItemsControl ItemsSource="{Binding BasisShares}">
                         <ItemsControl.ItemTemplate>
@@ -354,7 +358,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <Border Style="{StaticResource PillInfo}" Padding="10,6" Margin="0,4,0,0"
+                    <Border Style="{StaticResource PillInfo}" Padding="10,8" Margin="0,4,0,0"
                             Visibility="{Binding HasNote, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="{Binding Note}" Style="{StaticResource CardDescription}" TextWrapping="Wrap" />
                     </Border>
@@ -368,12 +372,12 @@
                     <TextBlock Text="إيراد للقسم اللي سلّم وتكلفة للقسم اللي استلم — مجموعها صفر، فالأرباح متتضاعفش."
                                Style="{StaticResource CardDescription}" TextWrapping="Wrap" Margin="0,2,0,8" />
 
-                    <Grid Margin="0,0,0,6">
+                    <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
                             <TextBlock Text="من (سلّم)" Style="{StaticResource CardDescription}" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
                                       ItemsSource="{Binding DepartmentOptions}" DisplayMemberPath="Title"
@@ -386,12 +390,12 @@
                                       SelectedItem="{Binding TransferTo}" />
                         </StackPanel>
                     </Grid>
-                    <Grid Margin="0,0,0,6">
+                    <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="110" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
                             <TextBlock Text="القيمة" Style="{StaticResource CardDescription}" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
                                      FlowDirection="LeftToRight" Text="{Binding TransferAmount, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
@@ -405,13 +409,13 @@
                     <Button Content="تسجيل التحويل" Style="{StaticResource PrimaryButton}"
                             Command="{Binding AddTransferCommand}" HorizontalAlignment="Stretch" />
                     <TextBlock Text="{Binding TransferError}" Style="{StaticResource CardDescription}"
-                               Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
                                Visibility="{Binding TransferError, Converter={StaticResource EmptyToCollapsed}}" />
 
                     <ItemsControl ItemsSource="{Binding Transfers}" Margin="0,10,0,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Grid Margin="0,0,0,6">
+                                <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
@@ -435,7 +439,7 @@
             </Border>
         </Grid>
 
-        <Border Grid.Row="5" Style="{StaticResource PillInfo}" Padding="10,6" Margin="0,12,0,0"
+        <Border Grid.Row="5" Style="{StaticResource PillInfo}" Padding="10,8" Margin="0,12,0,0"
                 Visibility="{Binding HasNote, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{Binding Note}" Style="{StaticResource CardDescription}" TextWrapping="Wrap" />
         </Border>
