@@ -1,1 +1,1 @@
-captured=1 total=1 missing=0
+captured=0 total=2 missing=2
