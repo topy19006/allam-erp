@@ -38,7 +38,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,0,0,10">
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
                         <Button Content="+ حساب جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
                                 Command="{Binding NewAccountCommand}" AutomationProperties.Name="إضافة حساب جديد" />
                         <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"

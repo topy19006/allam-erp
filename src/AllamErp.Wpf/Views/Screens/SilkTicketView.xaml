@@ -109,11 +109,17 @@
                         <TextBlock Text="{Binding FactoryName}" FontSize="{StaticResource FontH2}" FontWeight="Bold" Foreground="{DynamicResource PrintInkBrush}" />
                         <TextBlock Text="{Binding FactoryLine}" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource PrintInkMutedBrush}" Margin="0,3,0,0" />
                         <!-- أسود على أبيض بس: مفيش تعبئة لون ولا مساحة غامقة على الورق المطبوع -->
-                        <Border Background="Transparent" BorderBrush="{DynamicResource PrintInkBrush}" BorderThickness="1" CornerRadius="0"
-                                Padding="7,2" HorizontalAlignment="Right" Margin="0,8,0,0">
-                            <TextBlock Text="كارت تشغيل ورشة — Workshop Traveler" FontSize="{StaticResource FontMicro}"
-                                       Foreground="{DynamicResource PrintInkBrush}" FontWeight="Bold" />
-                        </Border>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="Transparent" BorderBrush="{DynamicResource PrintInkBrush}" BorderThickness="1" CornerRadius="0"
+                                    Padding="7,2" Margin="0,8,0,0">
+                                <TextBlock Text="كارت تشغيل ورشة — Workshop Traveler" FontSize="{StaticResource FontMicro}"
+                                           Foreground="{DynamicResource PrintInkBrush}" FontWeight="Bold" />
+                            </Border>
+                        </Grid>
                     </StackPanel>
                     <StackPanel Grid.Column="1">
                         <StackPanel Orientation="Horizontal">

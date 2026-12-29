@@ -94,7 +94,7 @@
             <Button Grid.Column="0" Content="رجوع" Style="{StaticResource SecondaryButton}"
                     Command="{Binding BackCommand}" VerticalAlignment="Center" />
 
-            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="14,0,0,0">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="14,0,0,0">
                 <TextBlock Text="أرباح الأقسام" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="كل قسم بقى مركز ربح قائم بذاته — الفرق بين الربح المباشر والربح بعد توزيع المشترك"
                            Style="{StaticResource CardDescription}" Margin="14,0,0,0" VerticalAlignment="Center" />
