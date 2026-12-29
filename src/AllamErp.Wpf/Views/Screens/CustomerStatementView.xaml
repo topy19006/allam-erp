@@ -169,18 +169,18 @@
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,20,0">
                                 <TextBlock Text="مدين " Style="{StaticResource Caption}" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding TotalDebit}" Style="{StaticResource Body}"
-                                           FontWeight="Bold" FlowDirection="LeftToRight" />
+                                           FontWeight="Bold" />
                             </StackPanel>
                             <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,20,0">
                                 <TextBlock Text="دائن " Style="{StaticResource Caption}" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding TotalCredit}" Style="{StaticResource Body}"
-                                           FontWeight="Bold" FlowDirection="LeftToRight" />
+                                           FontWeight="Bold" />
                             </StackPanel>
                             <StackPanel Grid.Column="3" Orientation="Horizontal">
                                 <TextBlock Text="{Binding BalanceLabel}" Style="{StaticResource Caption}"
                                            VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding Balance}" Style="{StaticResource Body}" FontWeight="Bold"
-                                           Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                                           Foreground="{DynamicResource PrimaryBrush}" />
                             </StackPanel>
                         </Grid>
                     </Border>
