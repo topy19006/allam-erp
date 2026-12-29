@@ -1515,7 +1515,15 @@ public static class Program
                 if (exactHost is null)
                 {
                     var dataContext = shellRoot.DataContext;
-                    exactHost = new Border { Width = width, Height = height, DataContext = dataContext };
+                    // الاتجاه لازم يتحط صريح: الحاوية مفرّغة من النافذة، فمش بتورّث
+                    // RightToLeft من الـWindow وبترسم LTR (شريط شمال + نص سليم).
+                    exactHost = new Border
+                    {
+                        Width = width,
+                        Height = height,
+                        DataContext = dataContext,
+                        FlowDirection = FlowDirection.RightToLeft
+                    };
                     // الحاوية بتفضل مفرّغة من النافذة: لو حطّيناها جوه النافذة، الـlayout بتاعها
                     // بيرجّع ترتيبها لمقاس عميل النافذة الحقيقي (١٠٤٤×٧٨٨) بعد الـPump،
                     // فالرسم بيطلع صغير في ركن الإطار وفاضل سواد حواليه.
@@ -1548,18 +1556,9 @@ public static class Program
                 bitmap.Render(visual);
                 contentPercent = 100;
 
-                // الرسم المباشر بيطلع معكوس لأن الشل RTL — بنقلبه تاني.
-                // الاتجاه بيتقري من النافذة مش من جذر المحتوى: الـRTL متحطوط على الـWindow،
-                // وجذر المحتوى بيورث LeftToRight، فكان الشرط بيفشل واللقطة بتطلع مرآة
-                // (الشريط الجانبي على الشمال وكل النص معكوس).
-                // القلب لازم يكون حوالين مركز الصورة. ScaleTransform(-1,1) من غير مركز
-                // بيقلب حوالين (0,0) فاللي كان على اليمين بيروح لبرة الإطار (سالب X)،
-                // والناتج بيطلع نصه سواد والمحتوى متقص.
-                // الرسم الـoffscreen بيطلع معكوس دايمًا مهما كان اتجاه النافذة، فبنقلبه
-                // من غير أي شرط. القلب حوالين مركز الصورة مش حوالين (0,0).
-                var cx = bitmap.PixelWidth / 2.0;
-                var cy = bitmap.PixelHeight / 2.0;
-                return new TransformedBitmap(bitmap, new ScaleTransform(-1, 1, cx, cy));
+                // مفيش قلب خالص. لما الحاوية بتاخد RightToLeft صريح، الرسم بيطلع
+                // بالاتجاه الصح من الأول؛ أي قلب بعد كده بيبقلب النص.
+                return bitmap;
             }
 
             return ScreenCapture.Capture(window, chrome, out contentPercent);
