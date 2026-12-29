@@ -197,7 +197,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,10,0">
                             <TextBlock Text="الاستحقاق" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                            <TextBox Width="110" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                            <TextBox Width="180" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
                                      TextAlignment="Left" FontFamily="{StaticResource NumFont}"
                                      AutomationProperties.Name="تاريخ الاستحقاق"
                                      Text="{Binding DueDate, UpdateSourceTrigger=PropertyChanged}" />

@@ -20,10 +20,10 @@
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <TextBox Style="{StaticResource AppTextBox}" Width="110" Height="{StaticResource ControlHeight}"
+                <TextBox Style="{StaticResource AppTextBox}" Width="180" Height="{StaticResource ControlHeight}"
                          Margin="0,0,8,0" Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}"
                          FlowDirection="LeftToRight" AutomationProperties.Name="من تاريخ" />
-                <TextBox Style="{StaticResource AppTextBox}" Width="110" Height="{StaticResource ControlHeight}"
+                <TextBox Style="{StaticResource AppTextBox}" Width="180" Height="{StaticResource ControlHeight}"
                          Margin="0,0,8,0" Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}"
                          FlowDirection="LeftToRight" AutomationProperties.Name="إلى تاريخ" />
                 <Button Content="عرض" Style="{StaticResource PrimaryButton}" Command="{Binding LoadCommand}"

@@ -21,7 +21,7 @@
                 <ComboBox Style="{StaticResource AppComboBox}" Width="150" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
                           ItemsSource="{Binding Reps}" DisplayMemberPath="Value" SelectedItem="{Binding SelectedRep}"
                           AutomationProperties.Name="المندوب" />
-                <TextBox Style="{StaticResource AppTextBox}" Width="120" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                <TextBox Style="{StaticResource AppTextBox}" Width="180" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
                          Text="{Binding WorkDate, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight"
                          AutomationProperties.Name="تاريخ التحصيل" />
                 <ComboBox Style="{StaticResource AppComboBox}" Width="150" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"

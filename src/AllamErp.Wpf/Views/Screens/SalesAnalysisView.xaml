@@ -29,11 +29,11 @@
         <Border Style="{StaticResource MotionCard}" Padding="20" Margin="0,0,0,12">
             <StackPanel Orientation="Horizontal">
                 <TextBlock Text="من" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <TextBox Style="{StaticResource AppTextBox}" Width="120" Height="{StaticResource ControlHeight}"
+                <TextBox Style="{StaticResource AppTextBox}" Width="180" Height="{StaticResource ControlHeight}"
                          FlowDirection="LeftToRight" Margin="0,0,12,0" AutomationProperties.Name="من تاريخ"
                          Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Text="إلى" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <TextBox Style="{StaticResource AppTextBox}" Width="120" Height="{StaticResource ControlHeight}"
+                <TextBox Style="{StaticResource AppTextBox}" Width="180" Height="{StaticResource ControlHeight}"
                          FlowDirection="LeftToRight" Margin="0,0,12,0" AutomationProperties.Name="إلى تاريخ"
                          Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                 <Button Content="تحديث" Style="{StaticResource PrimaryButton}" Command="{Binding RefreshCommand}"

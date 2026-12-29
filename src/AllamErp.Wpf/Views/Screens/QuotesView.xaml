@@ -117,10 +117,10 @@
                     <StackPanel Grid.Column="2" Margin="0,0,10,0">
                         <TextBlock Text="من / إلى (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
                         <StackPanel Orientation="Horizontal">
-                            <TextBox Width="110" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                            <TextBox Width="180" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
                                      TextAlignment="Left" AutomationProperties.Name="من تاريخ"
                                      Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBox Width="110" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                            <TextBox Width="180" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
                                      TextAlignment="Left" Margin="6,0,0,0" AutomationProperties.Name="إلى تاريخ"
                                      Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
