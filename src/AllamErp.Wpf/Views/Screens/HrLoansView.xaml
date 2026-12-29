@@ -62,7 +62,7 @@
                                   Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" ElementStyle="{StaticResource NumericCell}" Width="70" />
-                                <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="120" />
+                                <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="180" />
                                 <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="110" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="المسدّد" Binding="{Binding Paid}" ElementStyle="{StaticResource NumericCell}" Width="110" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />

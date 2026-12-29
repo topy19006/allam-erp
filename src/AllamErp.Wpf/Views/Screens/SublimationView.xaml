@@ -84,9 +84,9 @@
                     <TextBlock Text="الفترة" Style="{StaticResource Label}" VerticalAlignment="Center"
                                Margin="0,0,10,0" />
                     <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding FromDate}"
-                                Width="140" Margin="0,0,8,0" AutomationProperties.Name="من تاريخ" />
+                                Width="180" Margin="0,0,8,0" AutomationProperties.Name="من تاريخ" />
                     <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding ToDate}"
-                                Width="140" Margin="0,0,12,0" AutomationProperties.Name="إلى تاريخ" />
+                                Width="180" Margin="0,0,12,0" AutomationProperties.Name="إلى تاريخ" />
                     <Button Content="الشهر" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Command="{Binding ThisMonthCommand}" AutomationProperties.Name="أوامر الشهر" />
                     <Button Content="كل الفترات" Style="{StaticResource SecondaryButton}" Margin="0,0,12,0"

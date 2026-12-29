@@ -216,7 +216,7 @@
                                   AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="360">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="رقم القيد" Binding="{Binding Number}" Width="140" />
-                                <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="110" />
+                                <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
                                 <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*" />
                                 <DataGridTextColumn Header="النوع" Binding="{Binding Type}" Width="110" />
                                 <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="130"  EditingElementStyle="{StaticResource NumericCellEditor}"/>

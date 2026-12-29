@@ -43,19 +43,19 @@
                     <TextBlock Grid.Column="0" Text="{Binding FirstLabel}" Style="{StaticResource FieldLabel}"
                                VerticalAlignment="Center" Margin="0,0,8,0" />
                     <DatePicker Grid.Column="1" Style="{StaticResource AppDatePicker}"
-                                SelectedDate="{Binding FirstFromDate}" Width="130" Margin="0,0,6,0"
+                                SelectedDate="{Binding FirstFromDate}" Width="180" Margin="0,0,6,0"
                                 AutomationProperties.Name="الفترة الأولى من" />
                     <DatePicker Grid.Column="2" Style="{StaticResource AppDatePicker}"
-                                SelectedDate="{Binding FirstToDate}" Width="130" Margin="0,0,18,0"
+                                SelectedDate="{Binding FirstToDate}" Width="180" Margin="0,0,18,0"
                                 AutomationProperties.Name="الفترة الأولى إلى" />
 
                     <TextBlock Grid.Column="3" Text="{Binding SecondLabel}" Style="{StaticResource FieldLabel}"
                                VerticalAlignment="Center" Margin="0,0,8,0" />
                     <DatePicker Grid.Column="4" Style="{StaticResource AppDatePicker}"
-                                SelectedDate="{Binding SecondFromDate}" Width="130" Margin="0,0,6,0"
+                                SelectedDate="{Binding SecondFromDate}" Width="180" Margin="0,0,6,0"
                                 AutomationProperties.Name="الفترة التانية من" />
                     <DatePicker Grid.Column="5" Style="{StaticResource AppDatePicker}"
-                                SelectedDate="{Binding SecondToDate}" Width="130" Margin="0,0,18,0"
+                                SelectedDate="{Binding SecondToDate}" Width="180" Margin="0,0,18,0"
                                 AutomationProperties.Name="الفترة التانية إلى" />
 
                     <TextBlock Grid.Column="6" Text="المستوى" Style="{StaticResource FieldLabel}"

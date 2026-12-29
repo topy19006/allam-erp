@@ -219,7 +219,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="100" />
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="180" />
                             <DataGridTextColumn Header="السطور" Binding="{Binding LinesLabel}" Width="70" />
                             <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"

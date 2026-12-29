@@ -46,7 +46,7 @@
                         <TextBlock Text="تاريخ الترحيل" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                    Margin="0,0,8,0" />
                         <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding OpeningDate}"
-                                    Width="150" AutomationProperties.Name="تاريخ ترحيل الأرصدة الافتتاحية" />
+                                    Width="180" AutomationProperties.Name="تاريخ ترحيل الأرصدة الافتتاحية" />
                     </StackPanel>
                 </Grid>
 
