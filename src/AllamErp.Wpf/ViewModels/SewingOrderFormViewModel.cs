@@ -149,7 +149,15 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
     /// <summary>القسم متعبّي ومعطّل في الفورم — الأمر بيتعمل من جوه القسم.</summary>
     public string DepartmentLabel => DepartmentTitle;
 
-    public async Task OpenNewAsync()
+    /// <summary>
+    /// الفورم بيتفتح على ثريد الواجهة بسياق مربوط بالـDispatcher: الشاشة بتحط العملاء والمراحل
+    /// في ObservableCollections متربطة بـCollectionView، وأي تعديل عليها من ثريد تاني بيرمي
+    /// NotSupportedException. <see cref="AllamErp.Wpf.Services.UiThread"/> بتضمن إن كل await
+    /// جوه العملية يرجع على نفس الثريد مهما كان المضيف اللي نادى الأمر.
+    /// </summary>
+    public Task OpenNewAsync() => AllamErp.Wpf.Services.UiThread.RunAsync(OpenNewCoreAsync);
+
+    private async Task OpenNewCoreAsync()
     {
         _editingOrderId = null;
         FormTitle = "أمر خياطة جديد";
@@ -158,7 +166,10 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
         IsOpen = true;
     }
 
-    public async Task<bool> OpenExistingAsync(int orderId)
+    public Task<bool> OpenExistingAsync(int orderId) =>
+        AllamErp.Wpf.Services.UiThread.RunAsync(() => OpenExistingCoreAsync(orderId));
+
+    private async Task<bool> OpenExistingCoreAsync(int orderId)
     {
         var detail = await _sewing.GetAsync(orderId);
         if (detail is null) return false;
@@ -400,7 +411,9 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
     }
 
     /// <summary>حفظ الأمر: بيتعمل من جوه القسم، والحساب بيتخزّن معاه.</summary>
-    public async Task<Result<int>> SaveAsync()
+    public Task<Result<int>> SaveAsync() => AllamErp.Wpf.Services.UiThread.RunAsync(SaveCoreAsync);
+
+    private async Task<Result<int>> SaveCoreAsync()
     {
         if (IsSaving) return Result.Failure<int>(new Error("sewing.saving", "الحفظ شغّال"));
         HasMessage = false;

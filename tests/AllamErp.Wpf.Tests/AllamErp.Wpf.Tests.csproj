@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="FluentAssertions" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AllamErp.Wpf\AllamErp.Wpf.csproj" />
+    <ProjectReference Include="..\..\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj" />
+  </ItemGroup>
+  <!-- نفس محرك SQLCipher اللي البرنامج شغال بيه، عشان الاختبار يفتح نفس قاعدة البيانات. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlcipher" />
+    <PackageReference Update="Microsoft.Data.Sqlite" ExcludeAssets="all" />
+    <PackageReference Update="SQLitePCLRaw.bundle_e_sqlite3" ExcludeAssets="all" />
+    <PackageReference Update="SQLitePCLRaw.provider.e_sqlite3" ExcludeAssets="all" />
+    <PackageReference Update="SQLitePCLRaw.lib.e_sqlite3" ExcludeAssets="all" />
+  </ItemGroup>
+</Project>

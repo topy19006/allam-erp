@@ -33,6 +33,9 @@ public static class UiRegistration
 
         // كشوف الرواتب: بتتبني على الورق المعتمد وتتحفظ PDF في مجلد الطباعة.
         services.AddTransient<AllamErp.Wpf.Services.PayrollPrintService>();
+
+        // محرر المراحل: الشاشة بتطلبه بالعقد وبيتفتح في نطاقه، مش من App.Services.
+        services.AddTransient<AllamErp.Wpf.Services.IStageEditorDialog, AllamErp.Wpf.Services.StageEditorDialog>();
         services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService, AllamErp.Wpf.Services.IdleSessionService>();
 
         // نموذج أمر السلك سكرين: القسم متعبّي ومعطّل، والحساب من SilkOrderCosting.
