@@ -7,22 +7,27 @@
         DESIGN V3 — الوضع الفاتح.  المرجع: docs/DESIGN-V3.md
         كل رقم ولون هنا مقروء من base3.css بتاع الـmockups، مش تخمين.
         ممنوع كتابة لون أو مقاس في أي View أو Control — كله من الملف ده.
+
+        مراجعة الألوان (٢٩ ديسمبر ٢٠٢٦): الوضع الفاتح أغمق ٦ درجات.
+        الدرجة = وحدتين في L* (CIE Lab). الخلفية نزلت من 92.9 لـ81.3، والأسطح
+        والحدود والنصوص والأكسنت اتحرّكوا معاها بنفس الاتجاه عشان التباين
+        والهرمية يفضلوا صح. الجدول الكامل قبل/بعد في docs/DESIGN-V3-LIGHT-PALETTE.md
         ============================================================================
     -->
 
     <!-- ===== ١. أسطح وخلفيات ===== -->
-    <Color x:Key="AppBackgroundColor">#EFEAE2</Color>
-    <Color x:Key="AppBackgroundMidColor">#EBEBEE</Color>
-    <Color x:Key="AppBackgroundEndColor">#E5E9F0</Color>
-    <Color x:Key="ShellBackgroundColor">#F0EDE7</Color>
-    <Color x:Key="ShellBackgroundEndColor">#E9EDF3</Color>
-    <Color x:Key="SurfaceColor">#FFFFFF</Color>
-    <Color x:Key="Surface2Color">#F3F6F9</Color>
-    <Color x:Key="Surface3Color">#EEF1F6</Color>
-    <Color x:Key="HeaderRowColor">#F4F6F9</Color>
-    <Color x:Key="RowHoverColor">#F6F9FF</Color>
-    <Color x:Key="RowAlternateColor">#FBFCFE</Color>
-    <Color x:Key="NeutralSoftColor">#EEF1F6</Color>
+    <Color x:Key="AppBackgroundColor">#D3C9B8</Color>
+    <Color x:Key="AppBackgroundMidColor">#CFCEC9</Color>
+    <Color x:Key="AppBackgroundEndColor">#C8CDD4</Color>
+    <Color x:Key="ShellBackgroundColor">#D6CEC0</Color>
+    <Color x:Key="ShellBackgroundEndColor">#CBD0D6</Color>
+    <Color x:Key="SurfaceColor">#FFFDF8</Color>
+    <Color x:Key="Surface2Color">#F6F1E7</Color>
+    <Color x:Key="Surface3Color">#EDE7DA</Color>
+    <Color x:Key="HeaderRowColor">#F4EFE4</Color>
+    <Color x:Key="RowHoverColor">#FAF4E8</Color>
+    <Color x:Key="RowAlternateColor">#FDFAF3</Color>
+    <Color x:Key="NeutralSoftColor">#EDE7DA</Color>
     <Color x:Key="PrintPaperColor">#FFFFFF</Color>
     <!-- أحبار الورق المطبوع: نفس القيمة في الفاتح والغامق — الورقة اللي بتطلع من الطابعة مالهاش وضع غامق. -->
     <Color x:Key="PrintInkColor">#1F1B16</Color>
@@ -32,38 +37,38 @@
     <Color x:Key="PrintInkSoftColor">#FAF6EE</Color>
 
     <!-- ===== ٢. حدود ===== -->
-    <Color x:Key="BorderSubtleColor">#E3E6EB</Color>
-    <Color x:Key="BorderSofterColor">#DDE1E7</Color>
-    <Color x:Key="BorderStrongColor">#CBD2DC</Color>
+    <Color x:Key="BorderSubtleColor">#E1D9CA</Color>
+    <Color x:Key="BorderSofterColor">#D9D0BF</Color>
+    <Color x:Key="BorderStrongColor">#BFB4A0</Color>
 
     <!-- ===== ٣. نصوص ===== -->
-    <Color x:Key="InkColor">#0B1220</Color>
-    <Color x:Key="Ink2Color">#28323F</Color>
-    <Color x:Key="MutedColor">#6C7686</Color>
-    <Color x:Key="Ink4Color">#98A2B0</Color>
+    <Color x:Key="InkColor">#1B1712</Color>
+    <Color x:Key="Ink2Color">#332C23</Color>
+    <Color x:Key="MutedColor">#625A4C</Color>
+    <Color x:Key="Ink4Color">#8E8474</Color>
 
     <!-- ===== ٤. الأكسنت (كوبالت) ===== -->
-    <Color x:Key="PrimaryColor">#2F5BFF</Color>
-    <Color x:Key="PrimaryHoverColor">#1B3FD8</Color>
-    <Color x:Key="PrimaryLightColor">#4A76FF</Color>
-    <Color x:Key="PrimarySoftColor">#EBF0FF</Color>
-    <Color x:Key="PrimarySoft2Color">#F5F8FF</Color>
+    <Color x:Key="PrimaryColor">#2043CC</Color>
+    <Color x:Key="PrimaryHoverColor">#16309B</Color>
+    <Color x:Key="PrimaryLightColor">#3A5AEB</Color>
+    <Color x:Key="PrimarySoftColor">#E7ECFC</Color>
+    <Color x:Key="PrimarySoft2Color">#F2F5FE</Color>
 
     <!-- ===== ٥. ألوان دلالية (نص + خلفية شفافة) ===== -->
-    <Color x:Key="InfoColor">#0E9F6E</Color>
-    <Color x:Key="InfoSoftColor">#E8F5F0</Color>
-    <Color x:Key="MintColor">#0E9F6E</Color>
-    <Color x:Key="SuccessColor">#0E9F6E</Color>
-    <Color x:Key="SuccessSoftColor">#E8F5F0</Color>
-    <Color x:Key="WarningColor">#C07414</Color>
-    <Color x:Key="WarningSoftColor">#FAF1E3</Color>
-    <Color x:Key="DangerColor">#D9453D</Color>
-    <Color x:Key="DangerSoftColor">#FBECEB</Color>
+    <Color x:Key="InfoColor">#0A8A5E</Color>
+    <Color x:Key="InfoSoftColor">#E3F2EA</Color>
+    <Color x:Key="MintColor">#0A8A5E</Color>
+    <Color x:Key="SuccessColor">#0A8A5E</Color>
+    <Color x:Key="SuccessSoftColor">#E3F2EA</Color>
+    <Color x:Key="WarningColor">#A6600C</Color>
+    <Color x:Key="WarningSoftColor">#F7EDDC</Color>
+    <Color x:Key="DangerColor">#C43C33</Color>
+    <Color x:Key="DangerSoftColor">#F9E9E6</Color>
 
     <!-- ===== ٦. الشارت ===== -->
-    <Color x:Key="ChartLineColor">#2F5BFF</Color>
-    <Color x:Key="ChartLine2Color">#0E9F6E</Color>
-    <Color x:Key="ChartGridColor">#F1F4F8</Color>
+    <Color x:Key="ChartLineColor">#2043CC</Color>
+    <Color x:Key="ChartLine2Color">#0A8A5E</Color>
+    <Color x:Key="ChartGridColor">#EDE5D7</Color>
 
     <!-- ===== ٧. الشريط الجانبي (كحلي غامق) ===== -->
     <Color x:Key="SidebarColor">#0E141F</Color>
@@ -81,17 +86,17 @@
     <Color x:Key="DarkCardStartColor">#16283E</Color>
     <Color x:Key="DarkCardMidColor">#101E30</Color>
     <Color x:Key="DarkCardEndColor">#0A1524</Color>
-    <Color x:Key="DarkCardGlowColor">#552F5BFF</Color>
+    <Color x:Key="DarkCardGlowColor">#552043CC</Color>
     <Color x:Key="DarkBackgroundColor">#0B0F15</Color>
     <Color x:Key="HeroTextColor">#FFFFFF</Color>
     <Color x:Key="HeroMutedColor">#A9B6C7</Color>
     <Color x:Key="HeroGridColor">#1E2B3D</Color>
 
     <!-- ===== ٩. حالات التفاعل ===== -->
-    <Color x:Key="FocusRingColor">#262F5BFF</Color>
-    <Color x:Key="FocusBorderColor">#2F5BFF</Color>
-    <Color x:Key="DangerRingColor">#1CD9453D</Color>
-    <Color x:Key="TableSelectedColor">#F5F8FF</Color>
+    <Color x:Key="FocusRingColor">#262043CC</Color>
+    <Color x:Key="FocusBorderColor">#2043CC</Color>
+    <Color x:Key="DangerRingColor">#1CC43C33</Color>
+    <Color x:Key="TableSelectedColor">#EFF3FD</Color>
     <Color x:Key="OverlayColor">#66000000</Color>
 
     <!-- ===== ١٠. لون مميز لكل قسم من الأقسام ===== -->
