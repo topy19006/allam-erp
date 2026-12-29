@@ -84,6 +84,11 @@ public static class ProcessSeparator
             kept.Add(channel);
         }
 
+        // نسخة «قبل» للمعاينة: بتاخد الشكل قبل الترابينج والتنضيف وسد الفتحات والتخين.
+        if (options.KeepBeforePreview)
+            foreach (var channel in kept)
+                channel.BeforeCoverage = channel.Coverage.Clone();
+
         // الترابينج على الحواف المشتركة — بيتطبق على الأحبار المختارة قبل أي طبقة تانية.
         TrapReport? trapReport = null;
         if (options.Trap.Enabled && kept.Count > 1)
