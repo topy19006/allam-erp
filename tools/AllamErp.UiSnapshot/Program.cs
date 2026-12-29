@@ -1550,9 +1550,15 @@ public static class Program
                 // الاتجاه بيتقري من النافذة مش من جذر المحتوى: الـRTL متحطوط على الـWindow،
                 // وجذر المحتوى بيورث LeftToRight، فكان الشرط بيفشل واللقطة بتطلع مرآة
                 // (الشريط الجانبي على الشمال وكل النص معكوس).
+                // القلب لازم يكون حوالين مركز الصورة. ScaleTransform(-1,1) من غير مركز
+                // بيقلب حوالين (0,0) فاللي كان على اليمين بيروح لبرة الإطار (سالب X)،
+                // والناتج بيطلع نصه سواد والمحتوى متقص.
                 var mirrored = window.FlowDirection == FlowDirection.RightToLeft
                                || shellRoot.FlowDirection == FlowDirection.RightToLeft;
-                return mirrored ? new TransformedBitmap(bitmap, new ScaleTransform(-1, 1)) : bitmap;
+                if (!mirrored) return bitmap;
+                var cx = bitmap.PixelWidth / 2.0;
+                var cy = bitmap.PixelHeight / 2.0;
+                return new TransformedBitmap(bitmap, new ScaleTransform(-1, 1, cx, cy));
             }
 
             return ScreenCapture.Capture(window, chrome, out contentPercent);

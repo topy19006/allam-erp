@@ -54,41 +54,10 @@ jobs:
           "missing=$($missing.Count) of $($jobs.Count)" | Tee-Object -FilePath key-shots/summary.txt
           $missing | ForEach-Object { $_ } | Tee-Object -FilePath key-shots/summary.txt -Append
 
-      - name: Capture the same screens from the real window (correct orientation)
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path key-shots-win | Out-Null
-          New-Item -ItemType File -Force -Path key-shots-win/capture.log | Out-Null
-          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
-          $jobs = @(
-            @("Dashboard",          "key-shots-win/win-dashboard-light.png",          @()),
-            @("Dashboard",          "key-shots-win/win-dashboard-dark.png",           @("--theme","dark")),
-            @("PaperCenter",        "key-shots-win/win-print-center-light.png",       @()),
-            @("PaperCenter",        "key-shots-win/win-print-center-dark.png",        @("--theme","dark")),
-            @("SilkCalculator",     "key-shots-win/win-silk-calculator-light.png",    @()),
-            @("SilkCalculator",     "key-shots-win/win-silk-calculator-dark.png",     @("--theme","dark")),
-            @("ProductionSchedule", "key-shots-win/win-production-schedule-light.png",@()),
-            @("ProductionSchedule", "key-shots-win/win-production-schedule-dark.png", @("--theme","dark")),
-            @("ReportWaste",        "key-shots-win/win-report-waste-light.png",       @()),
-            @("ReportWaste",        "key-shots-win/win-report-waste-dark.png",        @("--theme","dark"))
-          )
-          Add-Type -AssemblyName System.Drawing
-          foreach ($j in $jobs) {
-            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1]) + $j[2]
-            & $snap @a 2>&1 | Tee-Object -FilePath key-shots-win/capture.log -Append | Out-Host
-            if (Test-Path $j[1]) {
-              $img = [System.Drawing.Image]::FromFile((Resolve-Path $j[1]))
-              Write-Host "window $($j[1]) $($img.Width)x$($img.Height)"
-              $img.Dispose()
-            } else { Write-Host "MISSING $($j[1])" }
-          }
-
       - name: Upload the shots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: key-shots
-          path: |
-            key-shots
-            key-shots-win
+          path: key-shots
           if-no-files-found: error
