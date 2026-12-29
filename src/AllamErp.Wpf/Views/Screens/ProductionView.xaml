@@ -113,7 +113,7 @@
             </Grid.ColumnDefinitions>
 
             <Border Grid.Column="0" Background="{DynamicResource Surface3Brush}" CornerRadius="{StaticResource SmallRadius}"
-                    Padding="4" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    Padding="4" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal">
                 <RadioButton Style="{StaticResource FilterChip}" Content="الكل" GroupName="Dept"
                              IsChecked="True" Command="{Binding FilterCommand}" CommandParameter="all"
@@ -171,13 +171,18 @@
                                         <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
                                     <Grid Grid.Row="0" Margin="4,4,4,10">
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal">
                                             <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,6,0"
                                                      Fill="{DynamicResource PrimaryBrush}" />
                                             <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" />
                                         </StackPanel>
-                                        <Border HorizontalAlignment="Left" Background="{DynamicResource Surface3Brush}"
-                                                CornerRadius="{StaticResource MarkRadius}" Padding="8,2" MinWidth="22">
+                                        <Border Grid.Column="1" Background="{DynamicResource Surface3Brush}"
+                                                CornerRadius="{StaticResource MarkRadius}" Padding="8,2" MinWidth="22"
+                                                VerticalAlignment="Center">
                                             <TextBlock Text="{Binding CountLabel}" Style="{StaticResource Caption}"
                                                        TextAlignment="Center" FlowDirection="LeftToRight" />
                                         </Border>
@@ -193,7 +198,11 @@
                                                             BorderThickness="1">
                                                         <StackPanel>
                                                             <Grid>
-                                                                <Border HorizontalAlignment="Left" CornerRadius="{StaticResource SmallRadius}" Padding="8,2"
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <Border Grid.Column="1" CornerRadius="{StaticResource SmallRadius}" Padding="8,2"
                                                                         Background="{DynamicResource PrimarySoftBrush}">
                                                                     <Border.Style>
                                                                         <Style TargetType="Border">
@@ -220,7 +229,7 @@
                                                                         </TextBlock.Style>
                                                                     </TextBlock>
                                                                 </Border>
-                                                                <TextBlock Text="{Binding OrderNumber}" HorizontalAlignment="Right"
+                                                                <TextBlock Grid.Column="0" Text="{Binding OrderNumber}"
                                                                            FontSize="{StaticResource FontBase}" FontWeight="Bold"
                                                                            Foreground="{DynamicResource InkBrush}"
                                                                            FlowDirection="LeftToRight" />
