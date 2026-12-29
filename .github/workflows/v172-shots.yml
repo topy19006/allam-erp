@@ -1,0 +1,86 @@
+name: v172-shots
+
+# جولة لقطات على main بعد دمج بالِت الوضع الفاتح الجديد (v1.7.2).
+# بتترجع على الفرع نفسه في shots/v172/ عشان تتراجع من غير artifacts.
+on:
+  push:
+    branches:
+      - shots/v172
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish the snapshot tool
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          if ($LASTEXITCODE -ne 0) { throw "publish failed: $LASTEXITCODE" }
+
+      - name: Capture the screens at 1920x1080
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = 'shots/v172'
+          $raw = "$dir/raw"
+          New-Item -ItemType Directory -Force -Path $raw | Out-Null
+          $log = "$dir/capture.log"
+          '== capture ==' | Out-File -Encoding utf8 $log
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          $jobs = @(
+            @('Dashboard',          'dashboard-light'),
+            @('Dashboard',          'dashboard-dark',           @('--theme','dark')),
+            @('PaperCenter',        'print-center-light'),
+            @('PaperCenter',        'print-center-dark',        @('--theme','dark')),
+            @('Stock',              'stock-light'),
+            @('Stock',              'stock-dark',               @('--theme','dark')),
+            @('ProductionSchedule', 'production-schedule-light'),
+            @('SilkCalculator',     'silk-calculator-light')
+          )
+          Add-Type -AssemblyName System.Drawing
+          foreach ($j in $jobs) {
+            $extra = @()
+            if ($j.Count -gt 2) { $extra = $j[2] }
+            $args = @('--screen', $j[0], '--width', '1920', '--height', '1080', '--out', "$raw/$($j[1]).png", '--exact-render') + $extra
+            & $snap @args *>&1 | Tee-Object -FilePath $log -Append
+            if ($LASTEXITCODE -ne 0) { throw "capture $($j[1]) failed: $LASTEXITCODE" }
+            if (-not (Test-Path "$raw/$($j[1]).png")) { throw "capture $($j[1]) produced no file" }
+            $img = [System.Drawing.Bitmap]::FromFile((Resolve-Path "$raw/$($j[1]).png"))
+            $c = $img.GetPixel(24, 24)
+            "corner $($j[1]): #$('{0:X2}{1:X2}{2:X2}' -f $c.R, $c.G, $c.B) size $($img.Width)x$($img.Height)" | Tee-Object -FilePath $log -Append
+            $out = New-Object System.Drawing.Bitmap 1920, 1080
+            $g = [System.Drawing.Graphics]::FromImage($out)
+            $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+            $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+            $g.DrawImage($img, 0, 0, 1920, 1080)
+            $g.Dispose(); $img.Dispose()
+            $out.Save((Join-Path (Get-Location) "$dir/$($j[1]).png"), [System.Drawing.Imaging.ImageFormat]::Png)
+            $out.Dispose()
+          }
+          Remove-Item -Recurse -Force $raw
+          if (Test-Path snapshot.log) { Copy-Item snapshot.log "$dir/snapshot.log" -Force }
+          Get-ChildItem $dir | Select-Object Name, Length | Format-Table
+
+      - name: Commit the shots to the branch
+        if: always()
+        shell: pwsh
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f shots/v172
+          git status --short
+          git commit -m 'docs(shots): v1.7.2 light palette round'
+          if ($LASTEXITCODE -ne 0) { Write-Host 'nothing to commit'; exit 0 }
+          git push origin HEAD:shots/v172
+          if ($LASTEXITCODE -ne 0) { throw 'push failed' }
