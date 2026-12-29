@@ -66,7 +66,8 @@ public sealed class KpiCard : Border
         _value.FontWeight = FontWeights.Bold;
         _value.FlowDirection = FlowDirection.LeftToRight;
         _value.TextAlignment = TextAlignment.Right;
-        _value.HorizontalAlignment = HorizontalAlignment.Right;
+        // في RTL الـRight بيتقلب شمال، فالرقم بياخد عرض الكارت كله والنص يتصف يمين
+        _value.HorizontalAlignment = HorizontalAlignment.Stretch;
         _value.Margin = new Thickness(0, 2, 0, 0);
         _value.SetResourceReference(TextBlock.ForegroundProperty, "InkBrush");
 
