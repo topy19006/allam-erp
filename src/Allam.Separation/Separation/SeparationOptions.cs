@@ -34,6 +34,12 @@ public sealed class SeparationOptions
     /// <summary>طبقات PSD جاهزة (لو التصميم مفتوح كطبقات) — كل طبقة تبقى حبر باسمها.</summary>
     public IReadOnlyList<Import.PsdReader.PsdLayer>? Layers { get; set; }
 
+    /// <summary>يحتفظ بقناع «قبل التنضيف» لكل قناة عشان معاينة قبل/بعد في الشاشة.</summary>
+    public bool KeepBeforePreview { get; set; }
+
+    /// <summary>يحسب تقييم جودة كل قناة (مساحة مقابل التصميم، تشتّت، غبار) بعد الفصل.</summary>
+    public bool ComputeChannelQuality { get; set; }
+
     public CleanupOptions Cleanup { get; } = new();
     public FilmOptions Film { get; } = new();
     public RegistrationOptions Registration { get; } = new();
@@ -118,6 +124,18 @@ public sealed class SeparationOptions
 
         /// <summary>تنضيف البكسلات المعزولة اللي مالهاش جار على المحاور.</summary>
         public bool EdgeCleanup { get; set; } = true;
+
+        /// <summary>
+        /// سد الفتحات الصغيرة: أقصى قطر فتحة (بالمليمتر) تتسد. صفر = مقفول (الافتراضي).
+        /// الفتحة اللي قطرها المكافئ أكبر من كده بتتساب — عشان بطن الحروف ما يتقفلش.
+        /// </summary>
+        public double FillSmallHolesMm { get; set; }
+
+        /// <summary>
+        /// حد أدنى لعرض الخط في الشبلونة بالمليمتر. صفر = مقفول (السلوك زي ما هو).
+        /// الخط الأرفع من كده بيتخن لحد ما يوصل له، والتخين ما بيلمسش الأجزاء التخينة.
+        /// </summary>
+        public double MinStrokeMm { get; set; }
     }
 
     /// <summary>خيارات طبقات السبوت (Gray / Black Layer) زي رافعة البرنامج.</summary>
@@ -145,6 +163,16 @@ public sealed class SeparationOptions
     {
         public bool Enabled { get; set; }
         public double Mm { get; set; } = 0.2;
+
+        /// <summary>
+        /// تراب اتجاهي: الحبر الأفتح بس هو اللي بيمتد تحت الحبر الأغمق (اللي بيتطبع بعده)،
+        /// مش الاتنين في بعض. الحبرين اللي إضاءتهم قريبة بيفضلوا متماثلين.
+        /// الأرضية البيضا دايمًا بتمتد تحت الكل.
+        /// </summary>
+        public bool UnderDarkOnly { get; set; }
+
+        /// <summary>أقل فرق إضاءة (٠–١) بين حبرين قبل ما واحد يتعامل كـ«تحت» والتاني «فوق».</summary>
+        public double UnderDarkLuminanceGap { get; set; } = 0.25;
     }
 
     /// <summary>خصائص CMYK: CMY Only وMax Ink.</summary>
