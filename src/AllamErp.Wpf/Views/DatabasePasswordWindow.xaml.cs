@@ -40,7 +40,7 @@ public partial class DatabasePasswordWindow : Window
     /// <summary>كود الاسترجاع لو اتعمل جديد في الشاشة دي — بيتعرض للمستخدم مرة واحدة.</summary>
     public string? NewRecoveryCode { get; private set; }
 
-    public DatabasePasswordWindow(string databasePath)
+    public DatabasePasswordWindow(string databasePath, string? presetPassphrase = null)
     {
         InitializeComponent();
         _databasePath = databasePath;
@@ -73,7 +73,18 @@ public partial class DatabasePasswordWindow : Window
             RecoveryButton.Visibility = Visibility.Collapsed;
         }
 
-        Loaded += (_, _) => PasswordInput.Focus();
+        // المثبّت بيجهّز كلمة سر القاعدة (المستخدم مش هيشوفها)، فالمستخدم بيشوف شاشة
+        // كود الاسترجاع بس — مرة واحدة، كبيرة، وبعدها البرنامج بيفتح.
+        if (!string.IsNullOrWhiteSpace(presetPassphrase) && _mode == Mode.Create)
+        {
+            _pendingPassphrase = presetPassphrase;
+            _pendingCode = DatabaseEncryption.NewRecoveryCode();
+            Loaded += (_, _) => ShowCodeStep();
+        }
+        else
+        {
+            Loaded += (_, _) => PasswordInput.Focus();
+        }
     }
 
     private void ShowMessage(string message)

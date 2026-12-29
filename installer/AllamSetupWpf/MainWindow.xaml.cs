@@ -109,13 +109,15 @@ public partial class MainWindow : Window
         var desktop = location.Desktop;
         var startMenu = location.StartMenu;
         var autoStart = location.AutoStart;
+        var adminPassword = database.AdminPassword;
         Go(5, false);
         Task.Run(() =>
         {
             try
             {
                 Installer.Run(target, desktop, startMenu, autoStart,
-                    (pct, msg) => Dispatcher.BeginInvoke(() => progress.Set(pct, msg)));
+                    (pct, msg) => Dispatcher.BeginInvoke(() => progress.Set(pct, msg)), adminPassword);
+                Installer.WriteFirstRunSeed(target, adminPassword);
                 installedTo = target;
                 Dispatcher.BeginInvoke(() =>
                 {
