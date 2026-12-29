@@ -3,6 +3,8 @@ name: v6-purchases-shots
 # مؤقت: لقطات شاشات المشتريات (فاتح + غامق) لمراجعة وكيل المشتريات.
 on:
   workflow_dispatch:
+  push:
+    branches: [ ui/v6-purchases ]
 
 permissions:
   contents: read
