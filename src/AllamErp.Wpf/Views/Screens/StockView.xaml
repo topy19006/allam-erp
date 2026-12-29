@@ -112,8 +112,15 @@
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
                         <TextBlock Text="الصنف" Style="{StaticResource Label}" />
                         <ComboBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
-                                  ItemsSource="{Binding Items}" DisplayMemberPath="Label"
-                                  SelectedItem="{Binding SelectedItem}" AutomationProperties.Name="الصنف المصروف" />
+                                  ItemsSource="{Binding Items}"
+                                  SelectedItem="{Binding SelectedItem}" AutomationProperties.Name="الصنف المصروف">
+                            <!-- TextTrimming على النص نفسه: القص على الكومبو كان بيزحزح العمود اللي جنبه. -->
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Label}" MaxWidth="300" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock Text="أمر الإنتاج" Style="{StaticResource Label}" />
