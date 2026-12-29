@@ -502,7 +502,7 @@ public static class ProcessSeparator
                 if (image.GetAlpha(x, y) < 8) continue;
                 var c = image.GetRgb(x, y);
                 if (IsGarment(c, options)) continue;
-                mask[x, y] = (byte)Math.Clamp(Math.Round((1 - c.Luminance) * 255), 0, 255);
+                mask[x, y] = (byte)Math.Clamp(Math.Round((1 - c.Gray) * 255), 0, 255);
             }
 
         ClipBelowMinDot(mask, (byte)Math.Max(1, Math.Round(options.Halftone.MinDotPercent * 255 / 100.0)));
@@ -517,9 +517,30 @@ public static class ProcessSeparator
         // البرنامج بيطلّع الموجب والسالب مع بعض — الفني مش بيختار.
         var negative = new Mask(w, h);
         for (var i = 0; i < mask.Data.Length; i++) negative.Data[i] = (byte)(255 - mask.Data[i]);
+        var negativeShare = Share(negative);
 
-        log.Add($"مونوتون: موجب {share:0.00}٪ وسالب {Share(negative):0.00}٪ — هافتون بزاوية {options.Halftone.SpotAngle:0}°.");
+        log.Add($"مونوتون: موجب {share:0.00}٪ وسالب {negativeShare:0.00}٪ — هافتون بزاوية {options.Halftone.SpotAngle:0}°.");
         notes = log;
+        if (negativeShare <= 0)
+        {
+            // تصميم غامق بالكامل: السالب فاضي — فيلم فاضي مش مخرج.
+            log.Add("مونوتون: السالب فاضي (التصميم غامق بالكامل) — الفيلم اتشال.");
+            notes = log;
+            return new[]
+            {
+                new SeparationChannel
+                {
+                    Name = "أسود موجب",
+                    InkColor = Rgb.Black,
+                    Coverage = mask,
+                    Kind = ChannelKind.Black,
+                    PressOrder = 1,
+                    AngleDegrees = options.Halftone.SpotAngle,
+                    IsFlat = false,
+                },
+            };
+        }
+
         return new[]
         {
             new SeparationChannel

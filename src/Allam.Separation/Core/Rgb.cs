@@ -6,8 +6,32 @@ public readonly record struct Rgb(byte R, byte G, byte B)
     public static readonly Rgb White = new(255, 255, 255);
     public static readonly Rgb Black = new(0, 0, 0);
 
-    /// <summary>إضاءة ٠–١ (٠ أسود، ١ أبيض).</summary>
+    /// <summary>إضاءة ٠–١ (٠ أسود، ١ أبيض) — معاملات Rec.709 على قيم sRGB كما هي.</summary>
     public double Luminance => (0.2126 * R + 0.7152 * G + 0.0722 * B) / 255.0;
+
+    /// <summary>
+    /// رمادي إدراكي ٠–١ للتحويل لفيلم حبر واحد: sRGB ← خطي ← Y ← L* ÷ ١٠٠.
+    /// الفرق مش تفصيلة: الأحمر الصافي بـLuminance بيتحول لـ٢١٪ رمادي، والصح ٥٣٪ —
+    /// يعني التصميم الملوّن كان بيتطبع أغمق بكتير من اللازم (متوسط الغلط ٢٩ مستوى، وأسوأ لون ٨١).
+    /// </summary>
+    public double Gray => Lstar / 100.0;
+
+    /// <summary>إضاءة L* (٠–١٠٠) — المرجع اللي بيقيس عليه التحويل لرمادي في الطباعة.</summary>
+    public double Lstar
+    {
+        get
+        {
+            var y = 0.2126 * ToLinear(R) + 0.7152 * ToLinear(G) + 0.0722 * ToLinear(B);
+            return y > 0.008856 ? 116 * Math.Cbrt(y) - 16 : 903.3 * y;
+        }
+    }
+
+    /// <summary>قناة sRGB ← قيمة خطية (إزالة جاما).</summary>
+    public static double ToLinear(byte v)
+    {
+        var s = v / 255.0;
+        return s <= 0.04045 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4);
+    }
 
     public string Hex => $"#{R:X2}{G:X2}{B:X2}";
 
