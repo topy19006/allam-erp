@@ -305,6 +305,7 @@
     <sys:Double x:Key="ChromeHeight">36</sys:Double>
     <sys:Double x:Key="HeaderHeight">56</sys:Double>
     <sys:Double x:Key="SidebarWidth">272</sys:Double>
+    <sys:Double x:Key="SidebarRailWidth">76</sys:Double>
     <sys:Double x:Key="NavItemHeight">40</sys:Double>
     <sys:Double x:Key="NavRailWidth">3</sys:Double>
     <sys:Double x:Key="NavRailHeight">18</sys:Double>
