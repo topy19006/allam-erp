@@ -60,7 +60,7 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
+                                <WrapPanel Grid.Column="0" Orientation="Horizontal">
                                     <Button Content="نزّل القالب" Style="{StaticResource GhostButton}" Height="32" Padding="12,0"
                                             Command="{Binding DataContext.DownloadTemplateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}" AutomationProperties.Name="تنزيل القالب" />
@@ -76,10 +76,10 @@
                                             Margin="8,0,0,0"
                                             Command="{Binding DataContext.CommitCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}" AutomationProperties.Name="ترحيل الملف" />
-                                </StackPanel>
+                                </WrapPanel>
                                 <TextBlock Grid.Column="1" Text="{Binding FilePath}" Style="{StaticResource CardDescription}"
                                            Margin="12,0,0,0" VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis" HorizontalAlignment="Right" />
+                                           TextTrimming="CharacterEllipsis" />
                             </Grid>
 
                             <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource SmallRadius}" Padding="{StaticResource ChipPadding}"
