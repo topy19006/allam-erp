@@ -144,6 +144,17 @@ public static class DtfCosting
         if (input.WastePercent < 0m) throw new DomainException("نسبة الهالك لا تكون سالبة.");
         if (input.WhiteCoveragePct < 0m || input.WhiteCoveragePct > 100m)
             throw new DomainException("تغطية الحبر الأبيض لازم تكون بين صفر و١٠٠٪.");
+        // سعر سالب أو تكلفة سالبة مش «خصم» — دي غلطة إدخال، والورقة كلها بتبقى غلط لو عدّت.
+        if (input.SellingPriceTotal < 0m)
+            throw new DomainException("سعر البيع مالهوش قيمة سالبة.");
+        if (input.FilmPricePerM < 0m || input.CmykPricePerMl < 0m || input.WhitePricePerMl < 0m
+            || input.PowderPricePerG < 0m || input.CmykMlPerM2 < 0m || input.WhiteMlPerM2 < 0m
+            || input.PowderGPerM2 < 0m || input.InkLossPct < 0m || input.PowderLossPct < 0m
+            || input.PrinterElectricityPerHour < 0m || input.PrinterMaintenancePerHour < 0m
+            || input.PrinterDepreciationPerHour < 0m || input.OutsourcePerHour < 0m
+            || input.RentPerHour < 0m || input.OvenCostPerHour < 0m || input.LaborRatePerHour < 0m
+            || input.BlankUnitCost < 0m)
+            throw new DomainException("مدخلات التكلفة مالهاش قيمة سالبة.");
 
         var grossFactor = 1m / (1m - input.DefectRatePct / 100m);
         var grossFilmLengthM = input.NetFilmLengthM * grossFactor;
@@ -188,10 +199,13 @@ public static class DtfCosting
             (input.MachineOwned ? input.PrinterDepreciationPerHour : input.OutsourcePerHour));
         var rentCost = Round(printHours * input.RentPerHour);
 
-        // ٧. العمالة: مناولة الشيتات + مناولة القطع.
-        var handlingMinutes = input.SheetsCount * input.HandlingMinPerSheet +
-                              input.TotalTransfers * input.HandlingMinPerPiece;
+        // ٧. العمالة: مناولة الشيتات (ثابتة على الأمر) + مناولة القطع (بتزيد مع عدد القطع).
+        var setupMinutes = input.SheetsCount * input.HandlingMinPerSheet;
+        var handlingMinutes = setupMinutes + input.TotalTransfers * input.HandlingMinPerPiece;
         var labourCost = Round(handlingMinutes / 60m * input.LaborRatePerHour);
+        // الجزء الثابت من العمالة بس هو اللي بيتغطى من فرق السعر في نقطة التعادل،
+        // مش العمالة كلها: مناولة القطع بتزيد مع كل قطعة.
+        var labourFixedCost = Round(setupMinutes / 60m * input.LaborRatePerHour);
 
         // ٨. الكبس (اختياري) والفرن: الفرن بيمشي مع زمن الطباعة، والكبس بعدد القطع.
         var ovenCost = Round(printHours * input.OvenCostPerHour);
@@ -208,6 +222,8 @@ public static class DtfCosting
         }
 
         // الكهرباء = الطابعة + الفرن (لو الفرن ليه سعر ساعة مسجل).
+        // المكبس ليه سطر لوحده تحت، فمش بنزوّده هنا تاني — كان بيتعرض في الورقة
+        // ومن غير ما يدخل الإجمالي، فبقى داخل في المصاريف بسطر واحد.
         electricityCost += ovenCost;
 
         var lines = new List<DtfCostLine>
@@ -234,14 +250,14 @@ public static class DtfCosting
                 input.IncludePressing
                     ? $"{handlingMinutes:0.#} د مناولة + {pressMinutes:0.#} د كبس × {input.LaborRatePerHour:0.##} ج.م/س"
                     : $"{handlingMinutes:0.#} دقيقة مناولة × {input.LaborRatePerHour:0.##} ج.م/ساعة",
-                labourCost, true),
+                labourCost, false),
             new(DtfCostCategory.Electricity, DtfCostCategory.Label(DtfCostCategory.Electricity),
                 $"{printHours:0.###} ساعة × {input.PrinterElectricityPerHour:0.##} ج.م/س", electricityCost, false),
             new(DtfCostCategory.Maintenance, DtfCostCategory.Label(DtfCostCategory.Maintenance),
-                $"{printHours:0.###} ساعة × {input.PrinterMaintenancePerHour:0.##} ج.م/س", maintenanceCost, true),
+                $"{printHours:0.###} ساعة × {input.PrinterMaintenancePerHour:0.##} ج.م/س", maintenanceCost, false),
             new(DtfCostCategory.Machine, input.MachineOwned ? "إهلاك الطابعة" : "تطبيع (تشغيل عند الغير)",
                 $"{printHours:0.###} ساعة × {(input.MachineOwned ? input.PrinterDepreciationPerHour : input.OutsourcePerHour):0.##} ج.م/س",
-                machineCost, true),
+                machineCost, false),
             new(DtfCostCategory.Rent, DtfCostCategory.Label(DtfCostCategory.Rent),
                 $"{printHours:0.###} ساعة × {input.RentPerHour:0.##} ج.م/س", rentCost, false)
         };
@@ -254,21 +270,27 @@ public static class DtfCosting
 
         var materials = filmCost + cmykCost + whiteCost + powderCost + blankCost;
         var labour = labourCost;
-        var expenses = electricityCost + maintenanceCost + machineCost + rentCost;
+        var expenses = electricityCost + pressCost + maintenanceCost + machineCost + rentCost;
         var waste = wasteCost;
         var totalCost = materials + labour + expenses + waste;
 
-        var fixedCost = lines.Where(l => l.IsFixed).Sum(l => l.Amount);
+        // الثابت الحقيقي = اللي مش بيتغير لما الكمية تتغير. في DTF كله بيتحرك مع مساحة الفيلم
+        // والقطع، إلا مناولة الشيتات — عشان كده نقطة التعادل كانت بتطلع ٣ قطع لأمر ٤٠ قطعة،
+        // و١٤٥٦٩ قطعة لأمر ١٠٠ ألف. دلوقتي الثابت هو مناولة الشيتات بس.
+        var fixedCost = labourFixedCost;
         var variableCost = totalCost - fixedCost;
 
         var costPerTransfer = Round(totalCost / input.TotalTransfers);
         var costPerMeter = grossFilmLengthM > 0m ? Round(totalCost / grossFilmLengthM) : 0m;
-        var totalCm2 = input.PrintedAreaM2 * 10000m;
+        var totalCm2 = grossPrintedAreaM2 * 10000m;
         var costPerCm2 = totalCm2 > 0m ? Round(totalCost / totalCm2, 6) : 0m;
 
         var revenue = Round(input.SellingPriceTotal);
         var profit = Round(revenue - totalCost);
-        var marginPct = revenue > 0m ? Round((revenue - totalCost) / revenue * 100m, 2) : 0m;
+        // أمر ليه تكلفة ومفيش إيراد = خسارة كاملة (‎-١٠٠٪) زي باقي الأقسام، مش «هامش ٠٪».
+        var marginPct = revenue > 0m
+            ? Round((revenue - totalCost) / revenue * 100m, 2)
+            : totalCost > 0m ? -100m : 0m;
 
         var pricePerTransfer = Round(revenue / input.TotalTransfers);
         var variablePerTransfer = Round(variableCost / input.TotalTransfers);
