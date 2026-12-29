@@ -61,7 +61,7 @@
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <TextBlock Text="قواعد الترقيم" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding Rules.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
+                            <TextBlock Text="{Binding Rules.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="مستند ليه قاعدة ترقيم" Style="{StaticResource CardDescription}" />
                         </StackPanel>
@@ -69,7 +69,7 @@
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <TextBlock Text="قوالب الطباعة" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding Templates.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
+                            <TextBlock Text="{Binding Templates.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="قالب جاهز للتعديل" Style="{StaticResource CardDescription}" />
                         </StackPanel>
@@ -77,7 +77,7 @@
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <TextBlock Text="النسخ المجدولة" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding BackupTime}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
+                            <TextBlock Text="{Binding BackupTime}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="وقت النسخة اليومية" Style="{StaticResource CardDescription}" />
                         </StackPanel>
@@ -85,7 +85,7 @@
                     <Border Style="{StaticResource KpiCard}">
                         <StackPanel>
                             <TextBlock Text="أقل طول لكلمة السر" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding PasswordMinLength}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
+                            <TextBlock Text="{Binding PasswordMinLength}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="حرف على الأقل" Style="{StaticResource CardDescription}" />
                         </StackPanel>

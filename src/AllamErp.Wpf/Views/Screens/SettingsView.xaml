@@ -92,7 +92,7 @@
                         <StackPanel>
                             <TextBlock Text="ضريبة القيمة المضافة" Style="{StaticResource KpiLabel}" />
                             <StackPanel Orientation="Horizontal" Margin="{StaticResource GapTight}">
-                                <TextBlock Text="{Binding VatRate}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right" />
+                                <TextBlock Text="{Binding VatRate}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right" />
                                 <TextBlock Text="٪" Style="{StaticResource KpiLabel}" VerticalAlignment="Bottom"
                                            Margin="{StaticResource GapLabel}" />
                             </StackPanel>
@@ -103,7 +103,7 @@
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <TextBlock Text="المستخدمون" Style="{StaticResource KpiLabel}" />
-                            <TextBlock Text="{Binding Users.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Right"
+                            <TextBlock Text="{Binding Users.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="حساب مسجّل على البرنامج" Style="{StaticResource CardDescription}" />
                         </StackPanel>
