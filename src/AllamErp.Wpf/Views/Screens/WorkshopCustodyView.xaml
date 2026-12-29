@@ -20,7 +20,7 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
                 <TextBlock Text="عهدة الخامات في الورشة" Style="{StaticResource PageTitle}" />
-                <TextBlock Text="الخامة اللي خرجت للورشة ومش مستهلكة محسوبة عهدة مفتوحة"
+                <TextBlock Text="الخامة اللي خرجت للورشة ومش مستهلكة محسوبة عهدة مفتوحة" TextWrapping="Wrap"
                            Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
@@ -78,14 +78,14 @@
                     Margin="{StaticResource CardGap}">
                 <StackPanel>
                     <TextBlock Text="عهدة جديدة" Style="{StaticResource CardTitle}" />
-                    <TextBlock Text="الخامة اللي بتخرج للورشة أو العامل، ومن أي مخزن"
+                    <TextBlock Text="الخامة اللي بتخرج للورشة أو العامل، ومن أي مخزن" TextWrapping="Wrap"
                                Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                     <Grid Margin="0,16,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="2*" />
-                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="112" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
@@ -129,7 +129,7 @@
             <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}" Width="340">
                 <StackPanel>
                     <TextBlock Text="ترجيع أو استهلاك من العهدة" Style="{StaticResource CardTitle}" />
-                    <TextBlock Text="اختار العهدة، اكتب الكمية، وبعدها ترجيع للمخزن أو استهلاك فعلي"
+                    <TextBlock Text="اختار العهدة، اكتب الكمية، وبعدها ترجيع للمخزن أو استهلاك فعلي" TextWrapping="Wrap"
                                Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                     <ComboBox Height="{StaticResource ControlHeight}" Margin="0,12,0,0"
                               ItemsSource="{Binding Custodies}" DisplayMemberPath="Number"
@@ -173,7 +173,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="العهد المفتوحة على الورش" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="اللي خرج للورشة ومش مستهلك لسه — والمدة بتتحسب من تاريخ الخروج"
+                            <TextBlock Text="اللي خرج للورشة ومش مستهلك لسه — والمدة بتتحسب من تاريخ الخروج" TextWrapping="Wrap"
                                        Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
                         <Border Grid.Column="1" Style="{StaticResource PillBase}"
@@ -203,7 +203,7 @@
                                 <DataGridTemplateColumn Header="المدة" Width="1.3*">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Border CornerRadius="{StaticResource PillRadius}" Padding="8,2"
+                                            <Border CornerRadius="{StaticResource PillRadius}" Padding="8,4"
                                                     HorizontalAlignment="Center" VerticalAlignment="Center"
                                                     AutomationProperties.Name="{Binding AutomationName}">
                                                 <Border.Style>
@@ -271,7 +271,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="خامات العهدة المختارة" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="الكمية اللي خرجت، اللي رجع، واللي استهلك — والمفتوح هو الفرق"
+                            <TextBlock Text="الكمية اللي خرجت، اللي رجع، واللي استهلك — والمفتوح هو الفرق" TextWrapping="Wrap"
                                        Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
                     </Grid>

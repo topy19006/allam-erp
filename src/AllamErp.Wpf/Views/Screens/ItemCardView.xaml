@@ -127,7 +127,7 @@
             <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
                 <StackPanel>
                     <TextBlock Text="ملصق الرف والباركود" Style="{StaticResource CardTitle}" />
-                    <TextBlock Text="اختار عدد الملصقات واطبع — أو اطبع باركود الصنف أو ملصقات الدفعات"
+                    <TextBlock Text="اختار عدد الملصقات واطبع — أو اطبع باركود الصنف أو ملصقات الدفعات" TextWrapping="Wrap"
                                Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                     <Grid Margin="0,16,0,0">
                         <Grid.ColumnDefinitions>
@@ -180,7 +180,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="حركة الصنف" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="داخل وخارج والرصيد بعد كل حركة — الأحدث فوق"
+                        <TextBlock Text="داخل وخارج والرصيد بعد كل حركة — الأحدث فوق" TextWrapping="Wrap"
                                    Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -285,15 +285,7 @@
                                    Hint="اختار صنف تاني من فوق، أو سجّل استلام أو صرف من شاشة المخزون."
                                    Visibility="{Binding Movements.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
-
-                <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
-                        CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="عدد الحركات" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding Movements.Count}" Style="{StaticResource Meta}" Margin="8,0,0,0"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
-                </Border>
+                <!-- فوتر جدول الحركات اتشال: كان بيكرر عدد الحركات اللي في شارة رأس الكارت -->
             </Grid>
         </Border>
     </Grid>

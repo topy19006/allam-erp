@@ -89,7 +89,7 @@
                 Visibility="{Binding IsStepOne, Converter={StaticResource BoolToVis}}">
             <StackPanel>
                 <TextBlock Text="الخطوة ١ — من مخزن لمخزن" Style="{StaticResource CardTitle}" />
-                <TextBlock Text="اختار المخازن والصنف والكمية، وضيف السطور واحد واحد"
+                <TextBlock Text="اختار المخازن والصنف والكمية، وضيف السطور واحد واحد" TextWrapping="Wrap"
                            Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                 <Grid Margin="0,16,0,0">
                     <Grid.ColumnDefinitions>
@@ -129,7 +129,8 @@
                 </Grid>
                 <TextBlock Text="{Binding AvailableHint}" Style="{StaticResource Hint}" Margin="0,8,0,0" />
 
-                <DataGrid ItemsSource="{Binding Lines}" MaxHeight="{StaticResource TableMaxXs}" Margin="0,16,0,0"
+                <Grid Margin="0,16,0,0">
+                <DataGrid ItemsSource="{Binding Lines}" MaxHeight="{StaticResource TableMaxXs}"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="أصناف التحويل">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1.1*"
@@ -152,10 +153,11 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
-                <ui:EmptyState VerticalAlignment="Center" Margin="0,12,0,0"
+                <ui:EmptyState VerticalAlignment="Center"
                                Title="مفيش أصناف في التحويل"
                                Hint="اختار الصنف والكمية من فوق واضغط «أضف الصنف»."
                                Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
 
                 <Grid Margin="0,16,0,0">
                     <Grid.ColumnDefinitions>
@@ -188,7 +190,8 @@
                     <TextBlock Text="{Binding Summary}" Style="{StaticResource Body}" TextWrapping="Wrap" />
                 </Border>
 
-                <DataGrid ItemsSource="{Binding Lines}" MaxHeight="{StaticResource TableMaxSm}" Margin="0,16,0,0"
+                <Grid Margin="0,16,0,0">
+                <DataGrid ItemsSource="{Binding Lines}" MaxHeight="{StaticResource TableMaxSm}"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="مراجعة أصناف التحويل">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1.1*"
@@ -200,10 +203,11 @@
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>
                 </DataGrid>
-                <ui:EmptyState VerticalAlignment="Center" Margin="0,12,0,0"
+                <ui:EmptyState VerticalAlignment="Center"
                                Title="مفيش أصناف للمراجعة"
                                Hint="ارجع للخطوة ١ وضيف صنف واحد على الأقل."
                                Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
+                </Grid>
 
                 <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                     <Button Content="رجوع للتعديل" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -235,7 +239,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="التحويلات بين المخازن" Style="{StaticResource SectionTitle}" />
-                            <TextBlock Text="كل تحويل بخطوطه وحالته — الاعتماد هو اللي بيحرّك الرصيد"
+                            <TextBlock Text="كل تحويل بخطوطه وحالته — الاعتماد هو اللي بيحرّك الرصيد" TextWrapping="Wrap"
                                        Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
                         <Border Grid.Column="1" Style="{StaticResource PillBase}"
