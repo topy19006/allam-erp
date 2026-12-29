@@ -98,18 +98,29 @@ public sealed class ScheduleRowItem
     public string ToggleLabel { get; }
 }
 
+/// <summary>تكرار الجدولة: مفتاح الخدمة + اللافتة العربي المعروضة.</summary>
+public sealed record ReportFrequency(string Key, string Label);
+
 /// <summary>سطر في «أحدث التقارير».</summary>
 public sealed class ReportRunItem
 {
     public ReportRunItem(ReportRunRow row)
     {
         Title = row.Title;
-        Format = row.Format;
+        Format = string.IsNullOrWhiteSpace(row.Format) ? "—" : row.Format.ToUpperInvariant();
         Period = row.PeriodLabel;
         Generated = row.GeneratedLabel;
-        Trigger = row.Trigger;
+        Trigger = TriggerLabel(row.Trigger);
         FilePath = row.FilePath ?? "—";
     }
+
+    private static string TriggerLabel(string? trigger) => (trigger ?? string.Empty).Trim().ToLowerInvariant() switch
+    {
+        "manual" => "يدوي",
+        "scheduled" or "auto" or "schedule" => "مجدول",
+        "" => "—",
+        _ => trigger!
+    };
 
     public string Title { get; }
     public string Format { get; }
@@ -163,7 +174,11 @@ public sealed partial class ReportsViewModel : ObservableObject
     public IReadOnlyList<string> ReportKeys { get; } =
         ReportCatalogService.Catalog.Select(c => c.Key).ToList();
 
-    public IReadOnlyList<string> Frequencies { get; } = new[] { "weekly", "monthly" };
+    public IReadOnlyList<ReportFrequency> Frequencies { get; } = new[]
+    {
+        new ReportFrequency("weekly", "كل أسبوع"),
+        new ReportFrequency("monthly", "كل شهر")
+    };
 
     /// <summary>بند ١٧٠: «تقريري المفضل» — كل مستخدم بيثبّت التقارير اللي بيفتحها كل يوم.</summary>
     public ObservableCollection<FavoriteNavRow> Favorites { get; } = new();

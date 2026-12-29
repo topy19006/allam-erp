@@ -73,6 +73,15 @@ public sealed partial class ReportComparisonViewModel : ReportPageViewModel
 
     public ObservableCollection<ComparisonRowItem> Rows { get; } = new();
 
+    /// <summary>بند واحد بس: الرسم مش هيقول حاجة، فالجدول يقف جنبه بدل ما ياخد الشاشة كلها.</summary>
+    public bool HasSingleRow => Rows.Count == 1;
+
+    /// <summary>ارتفاع الرسم من توكنز الثيم، وبينزل لو الصفحة فيها بند واحد.</summary>
+    public double ChartAreaHeight => ThemeLength(HasSingleRow ? "ThumbMd" : "ChartHeight");
+
+    private static double ThemeLength(string key) =>
+        System.Windows.Application.Current?.TryFindResource(key) is double value ? value : 0d;
+
     // بند ١٧٩: خطين على نفس الرسم — الفترة الحالية والتانية، والفرق في الوسط
     public ObservableCollection<double> FirstSeries { get; } = new();
     public ObservableCollection<double> SecondSeries { get; } = new();
@@ -100,6 +109,8 @@ public sealed partial class ReportComparisonViewModel : ReportPageViewModel
             _comparison = await _service.CompareAsync(firstFrom, firstTo, secondFrom, secondTo, Level);
             Rows.Clear();
             foreach (var row in _comparison.Rows) Rows.Add(new ComparisonRowItem(row));
+            OnPropertyChanged(nameof(HasSingleRow));
+            OnPropertyChanged(nameof(ChartAreaHeight));
 
             FirstLabel = $"الفترة الأولى {firstFrom:dd/MM/yyyy} — {firstTo:dd/MM/yyyy}";
             SecondLabel = $"الفترة التانية {secondFrom:dd/MM/yyyy} — {secondTo:dd/MM/yyyy}";

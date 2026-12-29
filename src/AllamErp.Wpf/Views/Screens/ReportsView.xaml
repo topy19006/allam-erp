@@ -161,7 +161,8 @@
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                             <ComboBox ItemsSource="{Binding ReportKeys}" SelectedItem="{Binding SelectedScheduleKey}"
                                       Width="200" Style="{StaticResource AppComboBox}" Margin="0,0,8,0" />
-                            <ComboBox ItemsSource="{Binding Frequencies}" SelectedItem="{Binding SelectedFrequency}"
+                            <ComboBox ItemsSource="{Binding Frequencies}" SelectedValue="{Binding SelectedFrequency}"
+                                      SelectedValuePath="Key" DisplayMemberPath="Label"
                                       Width="140" Style="{StaticResource AppComboBox}" Margin="0,0,8,0" />
                             <Button Content="أضف للجدولة" Style="{StaticResource PrimaryButton}"
                                     Command="{Binding AddScheduleCommand}" />
