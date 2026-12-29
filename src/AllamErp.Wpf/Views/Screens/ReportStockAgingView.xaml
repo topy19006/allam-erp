@@ -113,7 +113,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="تحت الحد الأدنى — يكفي كام يوم" Style="{StaticResource SectionTitle}" />
-                                <TextBlock Text="المتاح مقابل الاستهلاك اليومي، وقيمة الراكد لكل مخزن"
+                                <TextBlock Text="المتاح مقابل الاستهلاك اليومي، وقيمة الراكد لكل مخزن" TextWrapping="Wrap"
                                            Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                             </StackPanel>
                             <Border Grid.Column="1" Style="{StaticResource PillBase}"
@@ -153,7 +153,8 @@
                                            Visibility="{Binding Cover.Count, Converter={StaticResource EmptyCollection}}" />
 
                             <TextBlock Text="قيمة الراكد لكل مخزن" Style="{StaticResource CardTitle}" Margin="0,20,0,0" />
-                            <DataGrid ItemsSource="{Binding DeadValue}" MaxHeight="160" Margin="0,8,0,0"
+                            <Grid Margin="0,8,0,0">
+                            <DataGrid ItemsSource="{Binding DeadValue}" MaxHeight="160"
                                       VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="جدول قيمة الراكد لكل مخزن">
                                 <DataGrid.Columns>
@@ -167,10 +168,11 @@
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 </DataGrid.Columns>
                             </DataGrid>
-                            <ui:EmptyState VerticalAlignment="Center" Margin="0,12,0,0"
+                            <ui:EmptyState VerticalAlignment="Center"
                                            Title="مفيش راكد في الفترة دي"
                                            Hint="كل المخازن ليها حركة في الفترة المختارة."
                                            Visibility="{Binding DeadValue.Count, Converter={StaticResource EmptyCollection}}" />
+                            </Grid>
                         </StackPanel>
                     </Grid>
                 </Border>

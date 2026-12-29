@@ -100,7 +100,7 @@
         <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
             <StackPanel>
                 <TextBlock Text="صرف خامات لأمر إنتاج" Style="{StaticResource CardTitle}" />
-                <TextBlock Text="اختار الصنف وأمر الإنتاج والكمية، والرصيد بيتحرك بعد الصرف"
+                <TextBlock Text="اختار الصنف وأمر الإنتاج والكمية، والرصيد بيتحرك بعد الصرف" TextWrapping="Wrap"
                            Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                 <Grid Margin="0,16,0,0">
                     <Grid.ColumnDefinitions>
@@ -157,7 +157,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="أرصدة الأصناف" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="الرصيد بالمتوسط المرجح، وحد أدنى لكل صنف"
+                        <TextBlock Text="الرصيد بالمتوسط المرجح، وحد أدنى لكل صنف" TextWrapping="Wrap"
                                    Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                     </StackPanel>
                     <Border Grid.Column="1" Style="{StaticResource PillBase}"
@@ -218,34 +218,7 @@
                                    Hint="غيّر الفترة أو المخزن من فوق — الجدول بيعرض أرصدة الأصناف في الفترة دي."
                                    Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
-                <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
-                        CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,24,0">
-                            <TextBlock Text="عدد الأصناف" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding ItemCountLabel}" Style="{StaticResource Meta}" Margin="8,0,0,0"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,24,0">
-                            <TextBlock Text="قيمة المخزون" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding TotalValue}" Style="{StaticResource Meta}"
-                                       Foreground="{DynamicResource PrimaryBrush}" Margin="8,0,0,0"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="3" Orientation="Horizontal">
-                            <TextBlock Text="تحت الحد الأدنى" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding BelowMinimumLabel}" Style="{StaticResource Meta}"
-                                       Foreground="{DynamicResource DangerBrush}" Margin="8,0,0,0"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Grid>
-                </Border>
+                <!-- شريط الفوتر اتشال: كان بيكرر نفس الـ٣ أرقام اللي في كروت الـKPI فوق -->
             </Grid>
         </Border>
 
@@ -267,7 +240,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="حركات الفترة" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="داخل وخارج المخزن في الفترة المختارة — الفلتر بيفضل محفوظ وانت بتتنقل"
+                        <TextBlock Text="داخل وخارج المخزن في الفترة المختارة — الفلتر بيفضل محفوظ وانت بتتنقل" TextWrapping="Wrap"
                                    Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                     </StackPanel>
                     <TextBlock Grid.Column="1" Text="{Binding PeriodLabel}" Style="{StaticResource CardDescription}"
@@ -288,13 +261,13 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
                         <TextBlock Text="من" Style="{StaticResource Label}" />
-                        <TextBox Width="120" Height="{StaticResource ButtonHeight}" Margin="0,4,0,0"
+                        <TextBox Width="180" Height="{StaticResource ButtonHeight}" Margin="0,4,0,0"
                                  FlowDirection="LeftToRight" TextAlignment="Right" AutomationProperties.Name="من تاريخ"
                                  Text="{Binding MovementFrom, UpdateSourceTrigger=LostFocus}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,12,0">
                         <TextBlock Text="إلى" Style="{StaticResource Label}" />
-                        <TextBox Width="120" Height="{StaticResource ButtonHeight}" Margin="0,4,0,0"
+                        <TextBox Width="180" Height="{StaticResource ButtonHeight}" Margin="0,4,0,0"
                                  FlowDirection="LeftToRight" TextAlignment="Right" AutomationProperties.Name="إلى تاريخ"
                                  Text="{Binding MovementTo, UpdateSourceTrigger=LostFocus}" />
                     </StackPanel>

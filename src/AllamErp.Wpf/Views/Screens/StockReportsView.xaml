@@ -122,7 +122,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="نتيجة التقرير" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="الأعمدة بتتغير مع التقرير المختار من فوق"
+                        <TextBlock Text="الأعمدة بتتغير مع التقرير المختار من فوق" TextWrapping="Wrap"
                                    Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                     </StackPanel>
                     <Border Grid.Column="1" Style="{StaticResource PillBase}"

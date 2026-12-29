@@ -109,9 +109,6 @@
                                                Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="{Binding Idle60QtyTotal, StringFormat=رصيد {0}}"
                                                Style="{StaticResource Meta}" Margin="0,0,16,0" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="{Binding Idle60Value, StringFormat=قيمة راكدة {0} ج.م}"
-                                               Style="{StaticResource Meta}" Foreground="{DynamicResource WarningBrush}"
-                                               VerticalAlignment="Center" />
                                 </Grid>
                             </Border>
                         </Grid>
@@ -173,9 +170,6 @@
                                                Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="{Binding Idle90QtyTotal, StringFormat=رصيد {0}}"
                                                Style="{StaticResource Meta}" Margin="0,0,16,0" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="{Binding Idle90Value, StringFormat=قيمة راكدة {0} ج.م}"
-                                               Style="{StaticResource Meta}" Foreground="{DynamicResource WarningBrush}"
-                                               VerticalAlignment="Center" />
                                 </Grid>
                             </Border>
                         </Grid>
@@ -224,16 +218,7 @@
                                            Hint="مفيش منصرف على المخزن المختار في آخر ٣٠ يوم."
                                            Visibility="{Binding Fast.Count, Converter={StaticResource EmptyCollection}}" />
                         </Grid>
-                        <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
-                                CornerRadius="{StaticResource InnerRadius}" Background="{DynamicResource Surface2Brush}">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="عدد الأصناف المتحركة" Style="{StaticResource CardDescription}"
-                                           VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding Fast.Count}" Style="{StaticResource Meta}"
-                                           Foreground="{DynamicResource PrimaryBrush}" Margin="8,0,0,0"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Border>
+                        <!-- فوتر جدول الأصناف المتحركة اتشال: كان بيكرر العدد اللي في شارة رأس الكارت -->
                     </Grid>
                 </Border>
             </Grid>
