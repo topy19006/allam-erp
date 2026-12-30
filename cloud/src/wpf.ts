@@ -327,6 +327,7 @@ export async function wpfActivate(
       ts: meta.now.toISOString(),
       endpoint: 'wpf/activate',
       license_id: license.id,
+      serial: license.code,
       fingerprint,
       ip: meta.ip,
       status: 403,
@@ -344,6 +345,7 @@ export async function wpfActivate(
       ts: meta.now.toISOString(),
       endpoint: 'wpf/activate',
       license_id: license.id,
+      serial: license.code,
       fingerprint,
       ip: meta.ip,
       status: 403,
@@ -369,21 +371,30 @@ export async function wpfActivate(
   } else {
     const active = await countActiveDevices(env.DB, license.id)
     if (active >= license.max_devices) {
+      // الرسالة لازم تقول للمالك/العميل كل الأرقام: المسموح، المستخدم، ورقم السيريال للتواصل.
+      const message =
+        `السيريال ${license.code} مسموح له بـ${license.max_devices} جهاز، ` +
+        `والمستخدم حاليًا ${active}. البرنامج مش هيتفعّل على الجهاز ده لحد ما المالك ` +
+        `يفكّ ربط جهاز قديم من اللوحة، أو يزوّد عدد الأجهزة في السيريال.`
       await logRequest(env.DB, {
         ts: nowIso,
         endpoint: 'wpf/activate',
         license_id: license.id,
+      serial: license.code,
         fingerprint,
         ip: meta.ip,
         status: 403,
-        reason: 'device_limit'
+        reason: `device_limit:${active}/${license.max_devices}`
       })
       return {
         status: 403,
         body: {
           ok: false,
           error: 'device_limit',
-          message: `السيريال مربوط بعدد أجهزة (${license.max_devices}) — المالك يفكّ ربط جهاز قديم الأول`
+          message,
+          maxDevices: license.max_devices,
+          devicesUsed: active,
+          serial: license.code
         }
       }
     }
@@ -391,6 +402,7 @@ export async function wpfActivate(
     await insertDevice(env.DB, {
       id: crypto.randomUUID(),
       license_id: license.id,
+      serial: license.code,
       fingerprint,
       machine_name: machineName,
       app_version: appVersion,
@@ -477,6 +489,7 @@ export async function wpfCheck(
       ts: nowIso,
       endpoint: 'wpf/check',
       license_id: license.id,
+      serial: license.code,
       fingerprint,
       ip: meta.ip,
       status: 409,

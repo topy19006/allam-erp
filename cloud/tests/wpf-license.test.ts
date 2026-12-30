@@ -5,7 +5,7 @@ import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { applyMigrations, createNodeD1, type NodeD1 } from '../scripts/node-d1'
 import { createApp } from '../src/app'
-import { adminCreateLicense, adminSetStatus } from '../src/admin'
+import { adminCreateLicense, adminDeactivateDevice, adminLicenseDetail, adminSetStatus } from '../src/admin'
 import type { Env, RequestMeta } from '../src/handlers'
 import { signLicense, verifyLicense } from '../src/license'
 import {
@@ -209,6 +209,49 @@ describe('تفعيل سيريال النسخة الجديدة', () => {
     const second = await wpfActivate(env, { code: license.code, fingerprint: MACHINE_B }, meta)
     expect(second.status).toBe(403)
     expect((second.body as { error: string }).error).toBe('device_limit')
+  })
+
+  it('٣ أجهزة على سيريال بـ٣: الرابع يترفض برسالة فيها المسموح والمستخدم والسيريال، وبعد فكّ ربط جهاز بيدخل', async () => {
+    const license = await newLicense({ maxDevices: 3 })
+    const devices = ['AAAA1111BBBB2222', 'CCCC3333DDDD4444', 'EEEE5555FFFF6666']
+    for (const fingerprint of devices) {
+      expect((await wpfActivate(env, { code: license.code, fingerprint }, meta)).status).toBe(200)
+    }
+
+    const extra = 'AAAA7777BBBB8888'
+    const rejected = await wpfActivate(env, { code: license.code, fingerprint: extra }, meta)
+    expect(rejected.status).toBe(403)
+    const body = rejected.body as {
+      error: string
+      message: string
+      maxDevices: number
+      devicesUsed: number
+      serial: string
+    }
+    expect(body.error).toBe('device_limit')
+    expect(body.maxDevices).toBe(3)
+    expect(body.devicesUsed).toBe(3)
+    expect(body.serial).toBe(license.code)
+    // الرسالة لازم تذكر رقم السيريال والعددين — عشان العميل يعرف يكلم مين وعلى إيه.
+    expect(body.message).toContain(license.code)
+    expect(body.message).toContain('3')
+
+    // الرفض مسجّل بالسيريال والبصمة والوقت.
+    const logged = store.db
+      .prepare(
+        "SELECT serial, fingerprint, ts, reason FROM api_log WHERE endpoint = 'wpf/activate' AND status = 403 ORDER BY id DESC LIMIT 1"
+      )
+      .get() as { serial: string; fingerprint: string; ts: string; reason: string }
+    expect(logged.serial).toBe(license.code)
+    expect(logged.fingerprint).toBe(extra)
+    expect(logged.ts).toBe(meta.now.toISOString())
+    expect(logged.reason).toContain('3/3')
+
+    // فكّ ربط جهاز من اللوحة → الجهاز الرابع بيدخل عادي.
+    const detail = await adminLicenseDetail(env, license.id)
+    const firstDevice = (detail.body as { devices: { id: string; fingerprint: string }[] }).devices[0]
+    expect((await adminDeactivateDevice(env, { deviceId: firstDevice.id }, meta)).status).toBe(200)
+    expect((await wpfActivate(env, { code: license.code, fingerprint: extra }, meta)).status).toBe(200)
   })
 
   it('من غير مفتاح توقيع السيرفر: ٥٠٣ ورسالة مفهومة', async () => {
