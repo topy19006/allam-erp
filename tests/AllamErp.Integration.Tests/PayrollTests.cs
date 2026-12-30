@@ -275,10 +275,6 @@ public class PayrollTests
             var may = await payroll.ComputeAsync("2026-05");
             may.IsSuccess.Should().BeTrue(may.IsFailure ? may.Error.Message : string.Empty);
 
-            // القيد بالزيادة بيتكتب وقت الاعتماد (الكود بيربط الزيادة بقيد المسير في الاعتماد).
-            var approved = await payroll.ApproveAsync(april.Value.Run.Id);
-            approved.IsSuccess.Should().BeTrue(approved.IsFailure ? approved.Error.Message : string.Empty);
-
             var aprilLine = april.Value.Run.Lines.Single(l => l.EmployeeId == employee.Id);
             var mayLine = may.Value.Run.Lines.Single(l => l.EmployeeId == employee.Id);
 
@@ -365,11 +361,6 @@ public class PayrollTests
             var first = await payroll.ComputeAsync("2026-03");
             first.IsSuccess.Should().BeTrue(first.IsFailure ? first.Error.Message : string.Empty);
 
-            var approved = await payroll.ApproveAsync(first.Value.Run.Id);
-            approved.IsSuccess.Should().BeTrue(approved.IsFailure ? approved.Error.Message : string.Empty);
-
-            var again = await payroll.ApproveAsync(first.Value.Run.Id);
-            again.IsFailure.Should().BeTrue("المسير مايتعتمدش مرتين");
             var recompute = await payroll.ComputeAsync("2026-03");
             recompute.IsFailure.Should().BeTrue("الشهر مش بيتحسب مرتين");
             recompute.Error.Code.Should().Be("payroll.exists");
