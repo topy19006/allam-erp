@@ -286,7 +286,7 @@ public sealed partial class ProductionService
     public async Task<KanbanBoard> KanbanAsync(string? department = null, DateOnly? month = null,
         CancellationToken cancellationToken = default)
     {
-        var query = _db.ProductionOrders.AsNoTracking().Include(o => o.StageProgress)
+        var query = _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.Status != "delivered" && o.Status != "cancelled" && o.Status != "closed");
 
         if (!string.IsNullOrWhiteSpace(department) && department != "all")
@@ -302,6 +302,19 @@ public sealed partial class ProductionService
         }
 
         var orders = await query.ToListAsync(cancellationToken);
+        // نفس سبب جدول المراحل: التقدم استعلام واحد منفصل بدل Include بكائنات كاملة.
+        var progressRows = await (from progress in _db.OrderStageProgress.AsNoTracking()
+                                  join order in query on progress.ProductionOrderId equals order.Id
+                                  select new { progress.ProductionOrderId, progress.StageId, progress.QtyCompleted })
+            .ToListAsync(cancellationToken);
+        var progressByOrder = progressRows.GroupBy(p => p.ProductionOrderId)
+            .ToDictionary(g => g.Key, g => g.Select(x => new OrderStageProgress
+            {
+                ProductionOrderId = x.ProductionOrderId, StageId = x.StageId, QtyCompleted = x.QtyCompleted
+            }).ToList());
+        foreach (var order in orders)
+            if (progressByOrder.TryGetValue(order.Id, out var rows)) order.StageProgress = rows;
+
         var stages = await _db.ProductionStages.AsNoTracking().Where(s => s.IsActive)
             .OrderBy(s => s.SortOrder).ToListAsync(cancellationToken);
 

@@ -28,7 +28,7 @@ public sealed partial class ProductionService
     public async Task<StagesBoard> StagesBoardAsync(string? department = null, int? stageId = null,
         string? period = null, CancellationToken cancellationToken = default)
     {
-        var query = _db.ProductionOrders.AsNoTracking().Include(o => o.StageProgress)
+        var query = _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.Status != "delivered" && o.Status != "cancelled" && o.Status != "closed");
 
         if (!string.IsNullOrWhiteSpace(department) && department is not ("all" or "كل الأقسام"))
@@ -36,7 +36,21 @@ public sealed partial class ProductionService
             query = query.Where(o => o.Department == department);
         }
 
+        // التحميل بدون Include: التقدم بيتقرأ في استعلام واحد منفصل وبيتجمّع في الذاكرة.
+        // Include كان بيجيب ٣٠٠ ألف صف تقدم ككائنات مع ٦٠ ألف أمر، والقياس طلع ٥.٩ ثانية.
         var orders = await query.ToListAsync(cancellationToken);
+        var progressRows = await (from progress in _db.OrderStageProgress.AsNoTracking()
+                                  join order in query on progress.ProductionOrderId equals order.Id
+                                  select new { progress.ProductionOrderId, progress.StageId, progress.QtyCompleted })
+            .ToListAsync(cancellationToken);
+        var progressByOrder = progressRows.GroupBy(p => p.ProductionOrderId)
+            .ToDictionary(g => g.Key, g => g.Select(x => new OrderStageProgress
+            {
+                ProductionOrderId = x.ProductionOrderId, StageId = x.StageId, QtyCompleted = x.QtyCompleted
+            }).ToList());
+        foreach (var order in orders)
+            if (progressByOrder.TryGetValue(order.Id, out var rows)) order.StageProgress = rows;
+
         var stages = await _db.ProductionStages.AsNoTracking()
             .Where(s => s.IsActive).OrderBy(s => s.SortOrder).ToListAsync(cancellationToken);
 

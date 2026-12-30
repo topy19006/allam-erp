@@ -247,12 +247,26 @@ public sealed partial class ProductionService
     public async Task<IReadOnlyList<LateOrderRow>> LateOrdersAsync(CancellationToken cancellationToken = default)
     {
         var today = _clock.Today;
-        var orders = await _db.ProductionOrders.AsNoTracking().Include(o => o.StageProgress)
+        var lateQuery = _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.DueDate < today
-                        && o.Status != "delivered" && o.Status != "cancelled" && o.Status != "closed")
-            .ToListAsync(cancellationToken);
+                        && o.Status != "delivered" && o.Status != "cancelled" && o.Status != "closed");
+
+        var orders = await lateQuery.ToListAsync(cancellationToken);
 
         if (orders.Count == 0) return Array.Empty<LateOrderRow>();
+
+        // التقدم استعلام واحد منفصل بدل Include (نفس نمط جدول المراحل).
+        var progressRows = await (from progress in _db.OrderStageProgress.AsNoTracking()
+                                  join order in lateQuery on progress.ProductionOrderId equals order.Id
+                                  select new { progress.ProductionOrderId, progress.StageId, progress.QtyCompleted })
+            .ToListAsync(cancellationToken);
+        var progressByOrder = progressRows.GroupBy(p => p.ProductionOrderId)
+            .ToDictionary(g => g.Key, g => g.Select(x => new OrderStageProgress
+            {
+                ProductionOrderId = x.ProductionOrderId, StageId = x.StageId, QtyCompleted = x.QtyCompleted
+            }).ToList());
+        foreach (var order in orders)
+            if (progressByOrder.TryGetValue(order.Id, out var rows)) order.StageProgress = rows;
 
         var customerIds = orders.Select(o => o.CustomerId).Distinct().ToList();
         var customers = await _db.Customers.AsNoTracking().Where(c => customerIds.Contains(c.Id))

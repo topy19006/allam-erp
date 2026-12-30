@@ -24,6 +24,7 @@ public static class AppDbContextIndexes
         ("IX_QuoteLines_ItemId", "QuoteLines", new[] { "ItemId" }),
         ("IX_CreditNoteLines_ItemId", "CreditNoteLines", new[] { "ItemId" }),
         ("IX_MaterialIssueLines_ItemId", "MaterialIssueLines", new[] { "ItemId" }),
+        ("IX_MaterialIssueLines_IssueId", "MaterialIssueLines", new[] { "IssueId" }),
         ("IX_OrderCostLines_ItemId", "OrderCostLines", new[] { "ItemId" }),
         ("IX_SupplierBillLines_BillId", "SupplierBillLines", new[] { "BillId" }),
         ("IX_SupplierBillLines_ItemId", "SupplierBillLines", new[] { "ItemId" }),
