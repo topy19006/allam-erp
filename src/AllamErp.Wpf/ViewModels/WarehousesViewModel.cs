@@ -182,18 +182,39 @@ public sealed partial class WarehousesViewModel : ObservableObject
     }
 
     // ===== مخازن الأقسام =====
+    private readonly List<WarehouseDepartmentRow> _allDepartmentRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyWarehouseFilter();
+
+    /// <summary>بحث في مخازن القسم بالكود أو الاسم — من غير إعادة تحميل.</summary>
+    private void ApplyWarehouseFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allDepartmentRows)
+        {
+            if (term.Length == 0
+                || row.Code.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Name.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
     private async Task LoadDepartmentsAsync()
     {
         var rows = await _inventory.WarehousesByDepartmentAsync(Department);
-        Rows.Clear();
+        _allDepartmentRows.Clear();
         foreach (var row in rows)
         {
-            Rows.Add(new WarehouseDepartmentRow(row.WarehouseId, row.Code, row.Name,
+            _allDepartmentRows.Add(new WarehouseDepartmentRow(row.WarehouseId, row.Code, row.Name,
                 row.ItemCount.ToString(CultureInfo.InvariantCulture),
                 row.Qty.ToString("N0", CultureInfo.InvariantCulture),
                 MoneyFormat.Amount(row.Value),
                 row.LastMovement?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—"));
         }
+        ApplyWarehouseFilter();
 
         Title = InventoryQueryService.DepartmentTitle(Department);
         Summary = $"{rows.Count} مخزن · {rows.Sum(r => r.ItemCount)} صنف · قيمة {MoneyFormat.Amount(rows.Sum(r => r.Value))} ج.م";
