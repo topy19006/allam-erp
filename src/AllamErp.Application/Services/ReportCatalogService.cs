@@ -65,7 +65,10 @@ public sealed class ReportCatalogService
         ("lostSales", "فقد المبيعات", "مبيعات", "Excel", "أسباب ضياع البيع وقيمتها لكل نوع", "ReportLostSales"),
         ("purchaseUse", "الشراء مقابل الاستهلاك", "مخزون", "Excel", "المشتريات والمستهلك والفرق لكل صنف والتسريب المحتمل", "ReportPurchaseUse"),
         ("yearOverYear", "سنة بسنة", "مبيعات", "Excel", "الشهر ده مقابل نفس الشهر من السنة اللي فاتت والاتجاه الشهري", "ReportYearOverYear"),
-        ("dailyOps", "مؤشرات الورشة اليومية", "إنتاج", "PDF", "الداخل والخارج والعمال الحاضرين والمتأخر ومبيعات اليوم", "ReportDailyOps")
+        ("dailyOps", "مؤشرات الورشة اليومية", "إنتاج", "PDF", "الداخل والخارج والعمال الحاضرين والمتأخر ومبيعات اليوم", "ReportDailyOps"),
+        // التقرير الإداري الشهري كان شاشة لوحدها وبيولّد PDF بنفسه، فماكانش في الفهرس
+        // ولا بيتصدّر من التصدير الموحد ولا بيتجدول. بقى زي باقي التقارير بنفس المفتاح.
+        ("management", "التقرير الإداري الشهري", "مالي", "PDF", "ملخص الشهر: المبيعات والتحصيل والربح والإنتاج والهالك والمخزون والرواتب وأداء الأقسام والالتزام بالتسليم", "ReportManagement")
     };
 
     private readonly IInsightsDbContext _db;
@@ -170,6 +173,7 @@ public sealed class ReportCatalogService
         result["purchaseUse"] = (movements, movementLabel);
         result["yearOverYear"] = (invoices, LastLabel(lastInvoice));
         result["dailyOps"] = (logs, LastLabel(lastLog));
+        result["management"] = (invoices, LastLabel(lastInvoice));
 
         return result;
     }

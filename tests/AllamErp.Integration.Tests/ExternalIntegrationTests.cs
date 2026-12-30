@@ -401,7 +401,7 @@ public sealed class ExternalIntegrationTests : IDisposable
     {
         var db = await SeedAsync();
         await SeedInvoiceAsync(db, "INV-MGMT");
-        var service = new ManagementReportService(Db(), new ReportsInsightsService(Db(), _clock), _clock);
+        var service = new ManagementReportService(Db(), _clock);
 
         var result = await service.BuildAsync(_today.Year, _today.Month,
             new ExportHeader("مطبعة علام", "بلبيس", null, null));

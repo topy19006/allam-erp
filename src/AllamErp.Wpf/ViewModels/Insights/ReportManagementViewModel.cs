@@ -21,7 +21,7 @@ public sealed partial class ReportManagementViewModel : InsightTableViewModel
     public ReportManagementViewModel(AppDbContext db, IClock clock, ICurrentUser user, SettingsService settings)
         : base(new ReportCatalogService(db, clock, user), settings)
     {
-        _service = new ManagementReportService(db, new ReportsInsightsService(db, clock), clock);
+        _service = new ManagementReportService(db, clock);
     }
 
     public override string ReportKey => "management";
