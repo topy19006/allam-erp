@@ -51,6 +51,51 @@ public sealed class SqlServerFixture : IAsyncLifetime
             await db.Database.EnsureCreatedAsync();
         var seeder = new DbSeeder(db, new Pbkdf2PasswordHasher(), new SystemClock());
         await seeder.SeedAsync();
+        await EnsureFutureFiscalYearsAsync(db);
+    }
+
+    /// <summary>
+    /// الـseeder بيزرع سنة مالية للسنة الحالية بس، واختبارات المسير بتشتغل على شهور في ٢٠٢٧/٢٠٢٨
+    /// (عشان ما تتعارضش مع بيانات الـseed). على SQL Server ده كان بيرجع «لا توجد سنة مالية تغطي
+    /// تاريخ القيد» و3 اختبارات مسير كانت فاشلة على الرانر بينما بتعدي محليًا (مفيش SQL Server).
+    /// بنضمن هنا سنوات مالية مفتوحة للسنة الحالية و٤ سنين بعدها.
+    /// </summary>
+    private static async Task EnsureFutureFiscalYearsAsync(AppDbContext db)
+    {
+        var currentYear = new SystemClock().Today.Year;
+        var existing = await db.FiscalYears.Select(y => y.YearCode).ToListAsync();
+        var added = false;
+
+        for (var year = currentYear; year <= currentYear + 4; year++)
+        {
+            if (existing.Contains(year)) continue;
+
+            var fiscalYear = new AllamErp.Domain.Entities.FiscalYear
+            {
+                YearCode = year,
+                StartDate = new DateOnly(year, 1, 1),
+                EndDate = new DateOnly(year, 12, 31),
+                Status = AllamErp.Domain.Entities.FiscalStatus.Open
+            };
+
+            for (var month = 1; month <= 12; month++)
+            {
+                var start = new DateOnly(year, month, 1);
+                fiscalYear.Periods.Add(new AllamErp.Domain.Entities.FiscalPeriod
+                {
+                    PeriodNo = month,
+                    NameAr = start.ToString("MMMM", new System.Globalization.CultureInfo("ar-EG")),
+                    StartDate = start,
+                    EndDate = start.AddMonths(1).AddDays(-1),
+                    Status = AllamErp.Domain.Entities.FiscalStatus.Open
+                });
+            }
+
+            db.FiscalYears.Add(fiscalYear);
+            added = true;
+        }
+
+        if (added) await db.SaveChangesAsync();
     }
 
     public AppDbContext CreateContext() =>
