@@ -48,6 +48,8 @@ public static class Program
         {
             if (File.Exists(dbPath)) File.Delete(dbPath);
             db.Database.EnsureCreated();
+            // المولّد بيكتب على الاتصال الخام (SqlSeeder) — لازم الاتصال يكون مفتوح.
+            db.Database.OpenConnection();
             var profile = mode == "large" ? BenchProfile.Of("large") : BenchProfile.Of("small");
             var dataset = new Dataset(db, new SqlSeeder(db.Database.GetDbConnection()), profile);
             await new DbSeeder(db, new Pbkdf2PasswordHasher(), new FixedClock()).SeedAsync();
