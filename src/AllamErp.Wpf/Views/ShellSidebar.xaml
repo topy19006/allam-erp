@@ -583,6 +583,13 @@
             <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                           Padding="0,10,0,16" AutomationProperties.AutomationId="SidebarNav">
                 <ItemsControl ItemsSource="{Binding SidebarGroups}">
+                    <!-- اسم كل حاوية في شجرة الوصول: من غير كده UIA بيقرا اسم النوع NavGroup -->
+                    <ItemsControl.ItemContainerStyle>
+                        <Style TargetType="ContentPresenter">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+                            <Setter Property="AutomationProperties.AutomationId" Value="{Binding Key, StringFormat=NavGroup_{0}}" />
+                        </Style>
+                    </ItemsControl.ItemContainerStyle>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel>
@@ -590,6 +597,8 @@
                                 <Button Style="{StaticResource SbGroupButton}"
                                         Command="{Binding DataContext.ToggleNavGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding}"
+                                        AutomationProperties.Name="{Binding Title}"
+                                        AutomationProperties.AutomationId="{Binding Key, StringFormat=NavGroupButton_{0}}"
                                         Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource InverseBoolToVisibility}}">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -623,13 +632,20 @@
 
                                 <!-- الأقسام: بتتقفل/تتفتح بحركة ارتفاع -->
                                 <ItemsControl ItemsSource="{Binding Items}" controls:NavReveal.IsOpen="{Binding IsExpanded}">
+                                    <ItemsControl.ItemContainerStyle>
+                                        <Style TargetType="ContentPresenter">
+                                            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+                                            <Setter Property="AutomationProperties.AutomationId" Value="{Binding Key, StringFormat=NavSection_{0}}" />
+                                        </Style>
+                                    </ItemsControl.ItemContainerStyle>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <StackPanel>
                                                 <Button Style="{StaticResource SbRowButton}"
                                                         Command="{Binding DataContext.ClickNavItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                         CommandParameter="{Binding}"
-                                                        AutomationProperties.Name="{Binding Title}">
+                                                        AutomationProperties.Name="{Binding Title}"
+                                                        AutomationProperties.AutomationId="{Binding Key, StringFormat=NavSectionButton_{0}}">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="Auto" />
@@ -679,6 +695,7 @@
                                                                     Command="{Binding DataContext.ToggleSectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                     CommandParameter="{Binding}"
                                                                     AutomationProperties.Name="فتح/قفل القسم"
+                                                                    AutomationProperties.AutomationId="{Binding Key, StringFormat=NavChevron_{0}}"
                                                                     Visibility="{Binding HasChildren, Converter={StaticResource BoolToVis}}">
                                                                 <TextBlock x:Name="RowChev" Text="&#xE70D;" FontFamily="{StaticResource IconFont}"
                                                                            FontSize="{StaticResource SbChevron}"
@@ -704,11 +721,19 @@
                                                                 Background="{DynamicResource SidebarHoverBrush}" />
                                                         <StackPanel>
                                                             <ItemsControl ItemsSource="{Binding VisibleChildren}">
+                                                                <ItemsControl.ItemContainerStyle>
+                                                                    <Style TargetType="ContentPresenter">
+                                                                        <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+                                                                        <Setter Property="AutomationProperties.AutomationId" Value="{Binding Key, StringFormat=NavScreen_{0}}" />
+                                                                    </Style>
+                                                                </ItemsControl.ItemContainerStyle>
                                                                 <ItemsControl.ItemTemplate>
                                                                     <DataTemplate>
                                                                         <Button Style="{StaticResource SbChildButton}"
                                                                                 Command="{Binding DataContext.ClickNavItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                                CommandParameter="{Binding}">
+                                                                                CommandParameter="{Binding}"
+                                                                                AutomationProperties.Name="{Binding Title}"
+                                                                                AutomationProperties.AutomationId="{Binding Key, StringFormat=NavScreenButton_{0}}">
                                                                             <Grid>
                                                                                 <Grid.ColumnDefinitions>
                                                                                     <ColumnDefinition Width="44" />
@@ -742,7 +767,8 @@
                                                             </ItemsControl>
 
                                                             <Button Command="{Binding ToggleMoreChildrenCommand}"
-                                                                    AutomationProperties.Name="كل شاشات القسم">
+                                                                    AutomationProperties.Name="كل شاشات القسم"
+                                                                    AutomationProperties.AutomationId="{Binding Key, StringFormat=NavMore_{0}}">
                                                                 <Button.Style>
                                                                     <Style TargetType="Button" BasedOn="{StaticResource SbChildButton}">
                                                                         <Setter Property="Visibility" Value="Collapsed" />
