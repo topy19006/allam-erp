@@ -81,19 +81,48 @@ public sealed partial class ReportProductivityViewModel : ReportPageViewModel
     public ObservableCollection<StageProductivityItem> Stages { get; } = new();
     public ObservableCollection<WorkerProductivityItem> Workers { get; } = new();
 
+    // بحث محلي: بنحتفظ بكل الصفوف اللي اتحمّلت، والبحث بيصفّي منها على الشاشة بس
+    // من غير استعلام جديد — التصدير بيفضل على الداتا الكاملة.
+    private readonly List<StageProductivityItem> _allStages = new();
+    private readonly List<WorkerProductivityItem> _allWorkers = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyFilter();
+
+    private void ApplyFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+
+        Stages.Clear();
+        foreach (var row in _allStages)
+            if (term.Length == 0 || Matches(term, row.Stage))
+                Stages.Add(row);
+
+        Workers.Clear();
+        foreach (var row in _allWorkers)
+            if (term.Length == 0 || Matches(term, row.Worker))
+                Workers.Add(row);
+    }
+
+    private static bool Matches(string term, params string?[] cells) =>
+        cells.Any(cell => cell is not null && cell.Contains(term, StringComparison.OrdinalIgnoreCase));
+
+
     public override async Task LoadAsync()
     {
         IsLoading = true;
         try
         {
             _report = await _service.ProductivityAsync(From, To);
-            Stages.Clear();
-            foreach (var row in _report.Stages) Stages.Add(new StageProductivityItem(row));
+            _allStages.Clear();
+            foreach (var row in _report.Stages) _allStages.Add(new StageProductivityItem(row));
             // بند ١٨٠: العمال مرتّبين تنازليًا بأعلى إنتاجية الأول، وكل واحد بشريط نسبة
             var ranked = _report.Workers.OrderByDescending(w => w.PerDay).ToList();
             var top = ranked.Count > 0 ? ranked[0].PerDay : 0m;
-            Workers.Clear();
-            foreach (var row in ranked) Workers.Add(new WorkerProductivityItem(row, top));
+            _allWorkers.Clear();
+            foreach (var row in ranked) _allWorkers.Add(new WorkerProductivityItem(row, top));
+            ApplyFilter();
 
             TotalPerDay = _report.TotalPerDay.ToString("0.0", CultureInfo.InvariantCulture);
             PreviousPerDay = _report.PreviousPerDay.ToString("0.0", CultureInfo.InvariantCulture);

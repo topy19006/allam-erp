@@ -123,9 +123,9 @@ public sealed class EmptyState : Border
             }
 
             state.Icon = "\uE721";
-            state.Title = "مفيش نتائج للفلتر ده";
-            state.Hint = "جرّب كلمة تانية، أو امسح الفلتر وشوف كل حاجة.";
-            if (string.IsNullOrWhiteSpace(state.ActionText)) state.ActionText = "امسح الفلتر";
+            state.Title = "مفيش نتائج للبحث";
+            state.Hint = "جرّب كلمة تانية، أو امسح البحث وشوف كل حاجة.";
+            if (string.IsNullOrWhiteSpace(state.ActionText)) state.ActionText = "امسح البحث";
         }
         else
         {

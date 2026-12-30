@@ -18,6 +18,11 @@
                     <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="0,4,0,0"
                                VerticalAlignment="Center" />
                 </StackPanel>
+                <TextBox Grid.Column="1" Width="240" Height="{StaticResource ControlHeight}" VerticalAlignment="Center"
+                         Style="{StaticResource SearchBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="اكتب كلمة أو رقم تدوّر بيهم في الجدول"
+                         AutomationProperties.Name="بحث في الجدول" />
             </Grid>
 
             <controls:ReportToolbar />
@@ -102,7 +107,7 @@
                                   HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                   Background="Transparent" BorderThickness="0" MaxHeight="560"
                                   Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVisibility}}" />
-                        <ui:EmptyState VerticalAlignment="Center" Margin="8,0"
+                        <ui:EmptyState controls:FilterEmpty.Source="{Binding}" VerticalAlignment="Center" Margin="8,0"
                                        Title="مفيش بيانات في الفترة دي"
                                        Hint="غيّر الفترة من فوق (النهارده / الأسبوع / الشهر) أو اختار فترة مخصصة — التقرير بيقرا الحركات الفعلية."
                                        Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />

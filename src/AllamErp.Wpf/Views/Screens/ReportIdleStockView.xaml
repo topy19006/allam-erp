@@ -9,10 +9,21 @@
         <StackPanel Margin="{StaticResource StackGap}">
 
             <!-- ١) الهيدر -->
-            <StackPanel>
-                <TextBlock Text="المخزون الراكد" Style="{StaticResource PageTitle}" />
-                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
-            </StackPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="المخزون الراكد" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                </StackPanel>
+                <TextBox Grid.Column="1" Width="240" Height="{StaticResource ControlHeight}" VerticalAlignment="Center"
+                         Style="{StaticResource SearchBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="اكتب كلمة أو رقم تدوّر بيهم في الجدول"
+                         AutomationProperties.Name="بحث في الجدول" />
+            </Grid>
 
             <controls:ReportToolbar />
             <controls:ReportPrintHeader CompanyName="علام تكستايل" ReportTitle="المخزون الراكد" />
@@ -92,7 +103,7 @@
                                                             ElementStyle="{StaticResource MoneyText}" />
                                     </DataGrid.Columns>
                                 </DataGrid>
-                                <ui:EmptyState VerticalAlignment="Center"
+                                <ui:EmptyState controls:FilterEmpty.Source="{Binding}" VerticalAlignment="Center"
                                                Title="مفيش أصناف راكدة في الفترة"
                                                Hint="ده معناه إن كل الأصناف اتحركت خلال الفترة المختارة — غيّر عدد الأيام لو عايز تشوف فترة أطول."
                                                Visibility="{Binding Idle60.Count, Converter={StaticResource EmptyCollection}}" />
@@ -153,7 +164,7 @@
                                                             ElementStyle="{StaticResource NumericCell}" />
                                     </DataGrid.Columns>
                                 </DataGrid>
-                                <ui:EmptyState VerticalAlignment="Center"
+                                <ui:EmptyState controls:FilterEmpty.Source="{Binding}" VerticalAlignment="Center"
                                                Title="مفيش أصناف راكدة ٩٠ يوم"
                                                Hint="أي صنف مالوش حركة خلال ٩٠ يوم هيظهر هنا بقيمته."
                                                Visibility="{Binding Idle90.Count, Converter={StaticResource EmptyCollection}}" />
@@ -213,7 +224,7 @@
                                                         ElementStyle="{StaticResource NumericCell}" />
                                 </DataGrid.Columns>
                             </DataGrid>
-                            <ui:EmptyState VerticalAlignment="Center"
+                            <ui:EmptyState controls:FilterEmpty.Source="{Binding}" VerticalAlignment="Center"
                                            Title="مفيش أصناف سريعة الحركة"
                                            Hint="مفيش منصرف على المخزن المختار في آخر ٣٠ يوم."
                                            Visibility="{Binding Fast.Count, Converter={StaticResource EmptyCollection}}" />
