@@ -66,12 +66,14 @@ public static class PermissionGate
         // من نوع تاني، والـcast المباشر كان بيرمي InvalidCastException جوه XAML parsing
         // فالشاشة كلها تقع. هنا بنعدّي بأمان من غير ما نمسك أي استثناء تاني:
         // لو التطبيق نفسه موجود ورمى حاجة، لازم تبان.
-        if (Application.Current is not App app)
+        // System.Windows.Application بالكامل: جوه AllamErp.Wpf.Controls الاسم Application
+        // بيتحل على namespace AllamErp.Application مش على كلاس WPF.
+        if (System.Windows.Application.Current is not App)
             return true;
 
         try
         {
-            var user = app.Services.GetService(typeof(ICurrentUser)) as ICurrentUser;
+            var user = App.Services.GetService(typeof(ICurrentUser)) as ICurrentUser;
             return user is null || user.HasPermission(module, action);
         }
         catch (InvalidOperationException)
