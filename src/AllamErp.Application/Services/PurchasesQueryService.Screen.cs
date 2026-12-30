@@ -81,8 +81,15 @@ public sealed partial class PurchasesQueryService
         {
             var open = x.Status is "draft" or "issued" or "partially_received";
             var late = x.ExpectedDate is { } due && due < today && x.Status != "received" && x.Status != "cancelled";
+
+            // المتبقي بيتحسب من السطور والقيمة من ترويسة الأمر. لو السطور اتعدلت بعد ما
+            // الإجمالي اتحسب، مجموع السطور بيبقى أكبر من الترويسة و«المتبقي» كان بيطلع
+            // أكبر من «القيمة» — رقم مستحيل في الشاشة. بنحده بالقيمة وبالصفر من تحت.
+            var remaining = Math.Min(RoundingPolicy.Money(x.RemainingValue), x.Total);
+            if (remaining < 0m) remaining = 0m;
+
             return new PurchaseScreenRow(x.Id, x.PoNumber, x.Supplier, x.OrderDate, x.ExpectedDate, x.Total,
-                x.Status, x.Lines, RoundingPolicy.Quantity(x.RemainingQty), RoundingPolicy.Money(x.RemainingValue),
+                x.Status, x.Lines, RoundingPolicy.Quantity(x.RemainingQty), remaining,
                 late, open);
         }).ToList();
 
