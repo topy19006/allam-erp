@@ -1,0 +1,70 @@
+name: soak
+
+# جلسة استخدام متصلة لساعة على ويندوز حقيقي: ذاكرة على مدار الوقت (تسريب ولا استقرار).
+# بيشتغل يدوي بس — ساعة كاملة على الرانر، مش على كل push.
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "مدة الجلسة بالدقايق"
+        required: false
+        default: "60"
+      target_mb:
+        description: "حجم قاعدة القياس بالميجا"
+        required: false
+        default: "500"
+
+permissions:
+  contents: write
+
+jobs:
+  soak:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build the bench
+        shell: pwsh
+        run: |
+          dotnet build tools/Allam.PerfBench/Allam.PerfBench.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Soak the app services for the requested duration
+        shell: pwsh
+        run: |
+          $db = Join-Path $env:RUNNER_TEMP "soak.db"
+          # أول تشغيل بيولّد القاعدة (بدون --reuse)، والتاني بيعيد استخدامها للجلسة.
+          dotnet run --project tools/Allam.PerfBench -c Release --no-build -- `
+            --db "$db" --target-mb ${{ inputs.target_mb }} --invoices 150000 --items 20000 --customers 5000 `
+            --out soak-seed.json | Out-Null
+          dotnet run --project tools/Allam.PerfBench -c Release --no-build -- `
+            --db "$db" --reuse --soak ${{ inputs.minutes }} --sample-every 10 --out soak.json `
+            | Tee-Object -FilePath soak.md
+          Get-Content soak.md | Out-File -Append -Encoding utf8 soak-report.md
+
+      - name: Publish the report
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path soak-report.md) { Get-Content soak-report.md | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY }
+
+      - name: Save the report on the results branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path soak-report.md)) { exit 0 }
+          git config user.name "perf-bot"
+          git config user.email "perf-bot@users.noreply.github.com"
+          git fetch origin perf-results 2>$null
+          git checkout -B perf-results origin/perf-results 2>$null
+          if ($LASTEXITCODE -ne 0) { git checkout --orphan perf-results; git rm -r --cached . -q 2>$null }
+          Copy-Item soak-report.md soak-latest.md -Force
+          if (Test-Path soak.json) { Copy-Item soak.json soak-latest.json -Force }
+          git add soak-latest.md soak-latest.json 2>$null
+          git commit -m "soak results ($env:GITHUB_RUN_ID)" 2>$null
+          git push origin perf-results 2>$null

@@ -11,6 +11,8 @@ using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure;
 using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Reporting;
+using QuestPDF.Fluent;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -77,6 +79,15 @@ public static class Program
             var saves = int.TryParse(Arg(args, "--saves"), out var count) ? count : 5;
             await WithScopeAsync(connectionString, async sp => await SaveProbeAsync(sp, saves));
             Report(full, outJson);
+            return 0;
+        }
+
+        // ===== جلسة تشغيل متصلة: ذاكرة على مدار الوقت (تسريب ولا استقرار) =====
+        if (args.Contains("--soak"))
+        {
+            var minutes = int.TryParse(Arg(args, "--soak"), out var mins) ? Math.Max(1, mins) : 60;
+            var sampleEvery = int.TryParse(Arg(args, "--sample-every"), out var se) ? Math.Max(1, se) : 10;
+            await SoakAsync(connectionString, full, minutes, sampleEvery, outJson);
             return 0;
         }
 
@@ -155,6 +166,119 @@ public static class Program
     }
 
 
+
+
+    // ================= جلسة تشغيل متصلة (ذاكرة) =================
+
+    /// <summary>
+    /// بيفضل يشتغل على القاعدة بنفس اللي بيحصل في الاستخدام الحقيقي — فتح شاشات، تقارير،
+    /// وتوليد PDF — وبيسجّل الذاكرة كل فترة. الفكرة: لو الأرقام بتزيد باستمرار مع الشغل
+    /// ده تسريب، ولو بتطلع وتنزل حوالين رقم ثابت يبقى مستقر.
+    /// </summary>
+    private static async Task SoakAsync(string connectionString, string dbPath, int minutes, int sampleEvery, string? outJson)
+    {
+        var samples = new List<(double Minute, double Managed, double WorkingSet, double Private, int Cycles)>();
+        var deadline = DateTime.UtcNow.AddMinutes(minutes);
+        var nextSample = DateTime.UtcNow;
+        var cycles = 0;
+        var pdfBytes = 0L;
+
+        Console.WriteLine($"جلسة تشغيل {minutes} دقيقة · عينة كل {sampleEvery} دقيقة · القاعدة {SizeMb(dbPath):N0} ميجا");
+
+        using var provider = Build(connectionString, false);
+        while (DateTime.UtcNow < deadline)
+        {
+            using (var scope = provider.CreateScope())
+            {
+                SignIn(scope.ServiceProvider);
+                var sp = scope.ServiceProvider;
+                var today = sp.GetRequiredService<IClock>().Today;
+                var monthStart = new DateOnly(today.Year, today.Month, 1);
+
+                // نفس اللي المستخدم بيعمله: شاشات، تقارير، وتصدير PDF.
+                await sp.GetRequiredService<InventoryQueryService>().LoadAsync(new InventoryFilter(null, null, null, 1, 50));
+                await sp.GetRequiredService<SalesService>().AgingAsync("customer", today);
+                await sp.GetRequiredService<HomeInsightsService>().LoadOverviewAsync();
+                await sp.GetRequiredService<HomeInsightsService>().LoadKpisAsync(today, monthStart, default);
+                await sp.GetRequiredService<DashboardService>().LoadAsync();
+                await sp.GetRequiredService<PartiesQueryService>().LoadAsync(new PartiesFilter("customer", null, false, 1, 50));
+                pdfBytes += await GenerateStatementPdfAsync(sp);
+                cycles++;
+            }
+
+            // خارج النطاق: الحاوية بتتفضى زي ما بيحصل بين شاشة وشاشة.
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+
+            if (DateTime.UtcNow >= nextSample)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                var process = System.Diagnostics.Process.GetCurrentProcess();
+                var managed = GC.GetTotalMemory(false) / 1024d / 1024d;
+                var ws = process.WorkingSet64 / 1024d / 1024d;
+                var priv = process.PrivateMemorySize64 / 1024d / 1024d;
+                var minute = (DateTime.UtcNow - deadline.AddMinutes(-minutes)).TotalMinutes;
+                samples.Add((minute, managed, ws, priv, cycles));
+                Console.WriteLine($"  دقيقة {minute:N0}: Managed {managed:N1} ميجا · WS {ws:N1} ميجا · Private {priv:N1} ميجا · {cycles} دورة");
+                nextSample = DateTime.UtcNow.AddMinutes(sampleEvery);
+            }
+
+            await Task.Delay(500);
+        }
+
+        var first = samples.FirstOrDefault();
+        var last = samples.LastOrDefault();
+        var maxWs = samples.Count == 0 ? 0 : samples.Max(s => s.WorkingSet);
+        var maxPriv = samples.Count == 0 ? 0 : samples.Max(s => s.Private);
+        var span = Math.Max(1, last.Minute - first.Minute);
+        var growthPerHour = (last.WorkingSet - first.WorkingSet) / span * 60;
+
+        Console.WriteLine();
+        Console.WriteLine("| الدقيقة | Managed | Working Set | Private | دورات |");
+        Console.WriteLine("|---:|---:|---:|---:|---:|");
+        foreach (var s in samples)
+            Console.WriteLine($"| {s.Minute:N0} | {s.Managed:N1} | {s.WorkingSet:N1} | {s.Private:N1} | {s.Cycles} |");
+        Console.WriteLine();
+        Console.WriteLine($"البداية {first.WorkingSet:N1} ميجا · النهاية {last.WorkingSet:N1} ميجا · أقصى {maxWs:N1} ميجا · " +
+                          $"نمو {growthPerHour:+0.0;-0.0;0} ميجا/ساعة · {cycles} دورة · PDF {pdfBytes / 1024:N0} كيلو");
+        var verdict = growthPerHour > 20 ? "نمو مستمر — يستحق فحص تسريب" : "مستقر (النمو في حدود التشتيت)";
+        Console.WriteLine($"الحكم: {verdict}");
+
+        if (!string.IsNullOrWhiteSpace(outJson))
+        {
+            await File.WriteAllTextAsync(outJson, JsonSerializer.Serialize(new
+            {
+                minutes, sampleEvery, cycles, pdfKb = pdfBytes / 1024,
+                start = first.WorkingSet, end = last.WorkingSet, maxWorkingSet = maxWs, maxPrivate = maxPriv,
+                growthPerHour, verdict,
+                samples = samples.Select(s => new { minute = s.Minute, managed = s.Managed, workingSet = s.WorkingSet, privateBytes = s.Private, s.Cycles })
+            }, new JsonSerializerOptions { WriteIndented = true }));
+        }
+    }
+
+    private static async Task<long> GenerateStatementPdfAsync(IServiceProvider sp)
+    {
+        try
+        {
+            var db = sp.GetRequiredService<AppDbContext>();
+            var customer = await db.Customers.AsNoTracking().FirstOrDefaultAsync();
+            if (customer is null) return 0;
+            var rows = Enumerable.Range(1, 40).Select(i => new PartyStatementPrintRow(
+                DateOnly.FromDateTime(DateTime.Today).AddDays(-i), $"INV-{i}", "فاتورة مبيعات", 125.5m, 0m, 125.5m)).ToList();
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var model = new PartyStatementPrintModel(
+                new CompanyHeader("شركة", "الشركة", "0100", "عنوان"), "كشف حساب", customer.Name, customer.Code,
+                today.AddMonths(-1), today, 0m, rows, 5_020m, 0m, 5_020m);
+            var document = SalesDocuments.PartyStatement(model);
+            var bytes = document.GeneratePdf();
+            return bytes.Length;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("  تعذّر توليد PDF: " + ex.Message);
+            return 0;
+        }
+    }
 
     // ================= قياس الحفظ =================
 
