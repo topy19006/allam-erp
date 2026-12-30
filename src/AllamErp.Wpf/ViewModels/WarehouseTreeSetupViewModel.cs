@@ -93,7 +93,7 @@ public sealed partial class WarehouseTreeSetupViewModel : ObservableObject
         var central = rows.Count(r => r.RoleLabel == "مركزي");
         var departments = rows.Count(r => r.RoleLabel.StartsWith("قسم", StringComparison.Ordinal));
         var unclassified = rows.Count(r => r.RoleLabel == "غير مصنف");
-        Summary = $"{central:N0} مخزن مركزي · {departments:N0} مخزن قسم · {unclassified:N0} غير مصنف";
+        Summary = $"{central.ToString("N0", CultureInfo.InvariantCulture)} مخزن مركزي · {departments.ToString("N0", CultureInfo.InvariantCulture)} مخزن قسم · {unclassified.ToString("N0", CultureInfo.InvariantCulture)} غير مصنف";
     }
 
     /// <summary>لما نختار مخزن، القائمة بتقف على أبوه الحالي عشان التعديل يبان.</summary>
