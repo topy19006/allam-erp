@@ -121,7 +121,7 @@ public sealed partial class VouchersViewModel : ObservableObject
             Boxes.Clear();
             foreach (var box in await _cashBoxes.ListAsync())
             {
-                Boxes.Add(new OptionItem(box.Id, $"{box.Name} — {box.Balance:N2}"));
+                Boxes.Add(new OptionItem(box.Id, $"{box.Name} — {(box.Balance).ToString("N2", CultureInfo.InvariantCulture)}"));
             }
 
             SelectedBox ??= Boxes.FirstOrDefault();

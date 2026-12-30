@@ -256,7 +256,7 @@ public static class ProductionPrints
                 });
 
                 column.Item().PaddingTop(10).AlignLeft().Text(text =>
-                    text.Span($"الإجمالي: {model.Total:N2}").FontSize(12).Bold().DirectionFromRightToLeft());
+                    text.Span($"الإجمالي: {(model.Total).ToString("N2", CultureInfo.InvariantCulture)}").FontSize(12).Bold().DirectionFromRightToLeft());
 
                 column.Item().PaddingTop(24).Row(row =>
                 {

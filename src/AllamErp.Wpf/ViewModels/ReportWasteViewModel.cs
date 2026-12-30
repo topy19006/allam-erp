@@ -92,7 +92,7 @@ public sealed partial class ReportWasteViewModel : ReportPageViewModel
             await LoadTrendAsync();
 
             TopReason = _report.Reasons.Count > 0
-                ? $"{_report.Reasons[0].Reason} ({_report.Reasons[0].Value:N2} ج.م)"
+                ? $"{_report.Reasons[0].Reason} ({(_report.Reasons[0].Value).ToString("N2", CultureInfo.InvariantCulture)} ج.م)"
                 : "مفيش أسباب مسجّلة";
             Subtitle = $"{PeriodLabel} · القيمة بالجنيه والكمية بالقطعة";
             MarkUpdated();
@@ -134,7 +134,7 @@ public sealed partial class ReportWasteViewModel : ReportPageViewModel
             }
 
             TrendNote = points.Count > 1
-                ? $"آخر {points.Count:N0} شهور — إجمالي {points.Sum(p => p.Value):N2} ج.م"
+                ? $"آخر {(points.Count).ToString("N0", CultureInfo.InvariantCulture)} شهور — إجمالي {(points.Sum(p => p.Value)).ToString("N2", CultureInfo.InvariantCulture)} ج.م"
                 : "مفيش بيانات كفاية للاتجاه";
         }
         catch
@@ -176,7 +176,7 @@ public sealed partial class ReportWasteViewModel : ReportPageViewModel
         {
             new ExportSection("الهالك لكل مرحلة", stageColumns, stageRows, new[]
             {
-                $"إجمالي الكمية {_report.TotalQty:N0}", $"إجمالي القيمة {_report.TotalValue:N2} ج.م"
+                $"إجمالي الكمية {(_report.TotalQty).ToString("N0", CultureInfo.InvariantCulture)}", $"إجمالي القيمة {(_report.TotalValue).ToString("N2", CultureInfo.InvariantCulture)} ج.م"
             }),
             new ExportSection("أسباب الخسارة مرتبة", reasonColumns, reasonRows, Array.Empty<string>())
         };

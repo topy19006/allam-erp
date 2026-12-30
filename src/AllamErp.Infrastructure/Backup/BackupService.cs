@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
@@ -75,7 +76,7 @@ public sealed class BackupService
             : "الوقت مناسب للنسخة";
 
         return await Task.FromResult(
-            $"الحجم {size / (1024.0 * 1024.0):N1} ميجا · الوقت المتوقع {estimate.TotalSeconds:N0} ثانية · {advice}");
+            $"الحجم {(size / (1024.0 * 1024.0)).ToString("N1", CultureInfo.InvariantCulture)} ميجا · الوقت المتوقع {(estimate.TotalSeconds).ToString("N0", CultureInfo.InvariantCulture)} ثانية · {advice}");
     }
 
     /// <summary>آخر نسخة ناجحة — بتقرأها شاشة النسخ وتنبيه الهيدر (بند ٥٦).</summary>

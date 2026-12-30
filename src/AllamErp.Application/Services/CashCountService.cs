@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -70,7 +71,7 @@ public sealed class CashCountService
                 };
 
             var posted = await _posting.PostAsync(new PostJournalRequest(date, lines, "cashcount",
-                $"جرد خزينة {box.Name} - فرق {difference:N2}", nameof(CashCount), Reason: notes), cancellationToken);
+                $"جرد خزينة {box.Name} - فرق {(difference).ToString("N2", CultureInfo.InvariantCulture)}", nameof(CashCount), Reason: notes), cancellationToken);
             if (posted.IsFailure)
             {
                 await transaction.RollbackAsync(cancellationToken);
