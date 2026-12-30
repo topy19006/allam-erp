@@ -249,6 +249,139 @@ public sealed partial class ProductionService
     /// الأمر المتأخر: البرنامج بيقترح تاريخ جديد حسب الطاقة المتاحة، وبيعلّم إن العميل اتبلّغ،
     /// والتأخير بيظهر في لوحة التحكم (بند ١١٦).
     /// </summary>
+    /// <summary>صفحة من قائمة المتأخرات: الرقم الكلي من القاعدة، والصفوف صفحة واحدة بس.</summary>
+    public sealed record LateOrdersPage(IReadOnlyList<LateOrderRow> Rows, int Total, int Page, int PageSize)
+    {
+        public int PageCount => PageSize <= 0 ? 1 : Math.Max(1, (Total + PageSize - 1) / PageSize);
+        public bool HasNext => Page < PageCount;
+        public bool HasPrevious => Page > 1;
+    }
+
+    /// <summary>
+    /// المتأخرات على صفحات من القاعدة: العدّاد والترتيب والتقطيع في SQL، وسطور التقدم بتتحمّل
+    /// للصفحة المعروضة بس. قبل كده كان بيحمّل كل الأوامر المتأخرة و٣٠٠ ألف سطر تقدم في كل نداء.
+    /// </summary>
+    public async Task<LateOrdersPage> LateOrdersPageAsync(string? department = null, int page = 1,
+        int pageSize = ListCap.DefaultLimit, CancellationToken cancellationToken = default)
+    {
+        if (page < 1) page = 1;
+        if (pageSize < 1) pageSize = ListCap.DefaultLimit;
+
+        var today = _clock.Today;
+        var lateQuery = _db.ProductionOrders.AsNoTracking()
+            .Where(o => !o.IsDeleted && o.DueDate < today
+                        && o.Status != "delivered" && o.Status != "cancelled" && o.Status != "closed");
+
+        if (!string.IsNullOrWhiteSpace(department) && department is not ("all" or "كل الأقسام"))
+        {
+            lateQuery = lateQuery.Where(o => o.Department == department);
+        }
+
+        var total = await lateQuery.CountAsync(cancellationToken);
+
+        var pageOrders = await lateQuery
+            .OrderBy(o => o.DueDate)
+            .ThenBy(o => o.OrderNumber)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(o => new
+            {
+                o.Id, o.OrderNumber, o.CustomerId, o.Department, o.DueDate, o.Qty, o.DelayNotifiedAt
+            })
+            .ToListAsync(cancellationToken);
+
+        if (pageOrders.Count == 0)
+        {
+            return new LateOrdersPage(Array.Empty<LateOrderRow>(), total, page, pageSize);
+        }
+
+        var orderIds = pageOrders.Select(o => o.Id).ToList();
+        var progressRows = await (from progress in _db.OrderStageProgress.AsNoTracking()
+                                  where orderIds.Contains(progress.ProductionOrderId)
+                                  select new StageProgressRow(progress.ProductionOrderId, progress.StageId,
+                                      progress.QtyCompleted, progress.Status, progress.StartDate, progress.EndDate))
+            .ToListAsync(cancellationToken);
+        var progressByOrder = progressRows.GroupBy(p => p.ProductionOrderId)
+            .ToDictionary(g => g.Key, g => g.ToArray());
+
+        var customerIds = pageOrders.Select(o => o.CustomerId).Distinct().ToList();
+        var customers = await _db.Customers.AsNoTracking().Where(c => customerIds.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+
+        var stages = await _db.ProductionStages.AsNoTracking().Where(s => s.IsActive)
+            .OrderBy(s => s.SortOrder).ToListAsync(cancellationToken);
+
+        var capacities = await _db.StageCapacities.AsNoTracking().Where(c => c.IsActive)
+            .ToListAsync(cancellationToken);
+        var horizon = today.AddDays(59);
+        var plannedSlots = await _db.ProductionScheduleSlots.AsNoTracking()
+            .Where(s => s.WorkDate >= today && s.WorkDate <= horizon && s.Status != "cancelled")
+            .Select(s => new { s.StageId, s.WorkDate, s.QtyPlanned })
+            .ToListAsync(cancellationToken);
+
+        var plannedByStageOffset = capacities.ToDictionary(c => c.StageId, _ => new int[60]);
+        var dailyByStage = capacities.ToDictionary(c => c.StageId, c => c.DailyQty);
+        foreach (var slot in plannedSlots)
+        {
+            var offset = slot.WorkDate.DayNumber - today.DayNumber;
+            if (offset < 0 || offset >= 60) continue;
+            if (plannedByStageOffset.TryGetValue(slot.StageId, out var plannedDays)) plannedDays[offset] += slot.QtyPlanned;
+        }
+
+        (bool HasCapacity, DateOnly? Date) Suggest(int stageId, int remaining)
+        {
+            if (!dailyByStage.TryGetValue(stageId, out var perDay) || perDay <= 0m) return (false, null);
+            if (!plannedByStageOffset.TryGetValue(stageId, out var plannedDays)) plannedDays = new int[60];
+            for (var offset = 0; offset < 60; offset++)
+            {
+                if (plannedDays[offset] + remaining <= perDay) return (true, today.AddDays(offset));
+            }
+
+            return (true, null);
+        }
+
+        var rows = new List<LateOrderRow>(pageOrders.Count);
+        foreach (var order in pageOrders)
+        {
+            var orderProgress = progressByOrder.TryGetValue(order.Id, out var orderRows)
+                ? orderRows : Array.Empty<StageProgressRow>();
+
+            ProductionStage? currentStage = null;
+            var completed = order.Qty;
+            for (var s = 0; s < stages.Count; s++)
+            {
+                var stage = stages[s];
+                var doneAtStage = 0;
+                for (var i = 0; i < orderProgress.Length; i++)
+                {
+                    if (orderProgress[i].StageId != stage.Id) continue;
+                    doneAtStage = orderProgress[i].QtyCompleted;
+                    break;
+                }
+
+                if (order.Qty - doneAtStage <= 0) continue;
+                currentStage = stage;
+                completed = doneAtStage;
+                break;
+            }
+
+            var remaining = Math.Max(0, order.Qty - completed);
+            DateOnly? suggested = null;
+            if (currentStage is not null)
+            {
+                var (hasCapacity, date) = Suggest(currentStage.Id, remaining);
+                suggested = hasCapacity ? date : order.DueDate;
+            }
+
+            rows.Add(new LateOrderRow(order.Id, order.OrderNumber,
+                customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
+                order.Department, order.DueDate, today.DayNumber - order.DueDate.DayNumber, order.Qty, completed,
+                suggested, order.DelayNotifiedAt is not null));
+        }
+
+        return new LateOrdersPage(rows, total, page, pageSize);
+    }
+
     public async Task<IReadOnlyList<LateOrderRow>> LateOrdersAsync(CancellationToken cancellationToken = default)
     {
         var today = _clock.Today;

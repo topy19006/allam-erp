@@ -164,6 +164,12 @@ public static class Program
         });
 
         // ===== ٤) تكلفة الأمر =====
+        await MeasureAsync(result, "late-orders-paged", "المتأخرات (صفحة واحدة)", async () =>
+        {
+            var page = await production.LateOrdersPageAsync(page: 1, pageSize: ListCap.DefaultLimit);
+            return page.Rows.Count;
+        });
+
         await MeasureAsync(result, "order-cost", "تكلفة الأمر (٥٠ أمر)", async () =>
         {
             var rows = 0;
