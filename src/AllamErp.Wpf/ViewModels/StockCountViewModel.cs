@@ -322,7 +322,8 @@ public sealed partial class StockCountViewModel : ObservableObject
     [RelayCommand]
     private async Task ScanAsync(string? code)
     {
-        var term = (code ?? string.Empty).Trim();
+        // Enter في الصندوق بيبعت النص كباراميتر؛ لو الأمر اتنادى من مكان تاني بنقرا الخانة نفسها.
+        var term = (string.IsNullOrWhiteSpace(code) ? ScanCode : code).Trim();
         if (term.Length == 0) return;
 
         // الباركود المطبوع (صنف أو دفعة) بيتقرأ من سجل الباركود الأول (بند ١٠٤).

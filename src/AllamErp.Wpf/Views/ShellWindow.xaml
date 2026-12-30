@@ -4,6 +4,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:sys="clr-namespace:System;assembly=System.Runtime"
         xmlns:views="clr-namespace:AllamErp.Wpf.Views"
+        xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
         Title="علام تكستايل — نظام إدارة مصانع الملابس"
         Height="900" Width="1440" MinWidth="960" MinHeight="680"
         WindowStartupLocation="CenterScreen"
@@ -82,6 +83,8 @@
                                          VerticalContentAlignment="Center" FontFamily="{StaticResource AppFont}"
                                          FontSize="{StaticResource FontBase}"
                                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                         controls:InputBehaviors.EnterCommand="{Binding SearchCommand}"
+                                         controls:InputBehaviors.ClearOnEnter="True"
                                          ToolTip="بحث سريع (Ctrl+K)" />
                                 <TextBlock Text="ابحث عن صنف، أمر تشغيل، عميل..." FontSize="{StaticResource FontBase}"
                                            Foreground="{DynamicResource SecondaryInkBrush}" VerticalAlignment="Center"

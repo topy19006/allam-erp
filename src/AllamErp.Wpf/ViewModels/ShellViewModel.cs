@@ -975,9 +975,18 @@ public sealed partial class ShellViewModel : ObservableObject
     [RelayCommand]
     private void Back() => RunOnScreen("BackCommand");
 
-    /// <summary>Ctrl+K — بحث موحّد في الشاشات والأصناف والعملاء.</summary>
+    /// <summary>
+    /// Ctrl+K — بحث موحّد في الشاشات والأصناف والعملاء.
+    /// ومربع البحث في الهيدر بيبعت اللي مكتوب فيه هنا، فالنص بيفتح اللوحة مفلتر بيه
+    /// وبعدها بيتفضّى من الهيدر (قبل كده كان الحقل بياخد الكتابة ومفيش حاجة بتقراها).
+    /// </summary>
     [RelayCommand]
-    private void Search() => OpenSearch();
+    private void Search()
+    {
+        var query = (SearchText ?? string.Empty).Trim();
+        SearchText = string.Empty;
+        OpenSearch(modal: true, query);
+    }
 
     /// <summary>بند ٣٠: حالة الحفظ على الزر — «بيتحفظ…» ← «اتحفظ ✓» لثانيتين، أو رسالة خطأ.</summary>
     [ObservableProperty] private bool isSaving;
@@ -998,7 +1007,7 @@ public sealed partial class ShellViewModel : ObservableObject
     partial void OnSaveFailedChanged(bool value) => OnPropertyChanged(nameof(SaveStateIcon));
 
     /// <summary>بيفتح نافذة البحث السريع. اللقطة بتفتحها من غير ShowDialog عشان تتصوّر.</summary>
-    public void OpenSearch(bool modal = true)
+    public void OpenSearch(bool modal = true, string? query = null)
     {
         var screens = new List<(string Key, string Title)>();
         void Walk(IEnumerable<NavItem> items)
@@ -1013,6 +1022,7 @@ public sealed partial class ShellViewModel : ObservableObject
         Walk(SidebarItems);
 
         var palette = new AllamErp.Wpf.Views.SearchPalette(screens, _scopes, ShowScreen);
+        if (!string.IsNullOrWhiteSpace(query)) palette.SearchText = query;
         var owner = System.Windows.Application.Current?.MainWindow;
         if (owner is not null && !ReferenceEquals(owner, palette)) palette.Owner = owner;
         if (modal) palette.ShowDialog();
