@@ -237,6 +237,13 @@ public class PayrollTests
 
             // القيد لازم يفضل متوازن بعد تقسيم حصة الشركة على سطرين
             januaryEntry.Lines.Sum(l => l.Debit).Should().Be(januaryEntry.Lines.Sum(l => l.Credit));
+
+            // الزيادة بتتسجل في سجل التدقيق بالسبة والشهر والفرق
+            var audit = await db.AuditLogs.AsNoTracking()
+                .FirstOrDefaultAsync(a => a.Action == "payroll.insurance.annual-increase"
+                                          && a.EntityId == january.Value.Run.Id.ToString());
+            audit.Should().NotBeNull("الزيادة السنوية لازم تنسجل في سجل التدقيق");
+            audit!.NewValueJson.Should().Contain("rate=3").And.Contain("month=2026-04");
         }
         finally
         {
