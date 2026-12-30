@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Domain.Common;
 
 namespace AllamErp.Domain.Calculators;
@@ -20,10 +21,10 @@ public static class AmountPolicy
         else if (amount == 0m && !allowZero) errors.Add(ZeroOrNegative);
 
         if (maxAmount > 0m && amount > maxAmount)
-            errors.Add($"المبلغ {RoundingPolicy.Money(amount):N2} أكبر من الحد الأقصى للمستند ({maxAmount:N2})");
+            errors.Add($"المبلغ {(RoundingPolicy.Money(amount)).ToString("N2", CultureInfo.InvariantCulture)} أكبر من الحد الأقصى للمستند ({(maxAmount).ToString("N2", CultureInfo.InvariantCulture)})");
 
         if (confirmThreshold > 0m && amount >= confirmThreshold && !confirmed)
-            errors.Add($"المبلغ {RoundingPolicy.Money(amount):N2} فوق حد التأكيد ({confirmThreshold:N2}) — لازم تأكيد صريح");
+            errors.Add($"المبلغ {(RoundingPolicy.Money(amount)).ToString("N2", CultureInfo.InvariantCulture)} فوق حد التأكيد ({(confirmThreshold).ToString("N2", CultureInfo.InvariantCulture)}) — لازم تأكيد صريح");
 
         return errors;
     }

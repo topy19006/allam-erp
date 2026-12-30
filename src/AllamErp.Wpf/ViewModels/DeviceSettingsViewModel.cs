@@ -60,8 +60,8 @@ public sealed partial class DeviceSettingsViewModel : ObservableObject
 
     private DevicePrintSettings Current() => new(UserName, Environment.MachineName,
         Blank(InvoicePrinter), Blank(ReceiptPrinter), Blank(LabelPrinter), PaperSize,
-        int.TryParse(MarginMm, out var margin) ? margin : 10,
-        int.TryParse(Copies, out var count) ? count : 1);
+        !string.IsNullOrWhiteSpace(MarginMm) && AllamErp.Shared.ArabicInput.TryInt(MarginMm, out var margin) ? margin : 10,
+        !string.IsNullOrWhiteSpace(Copies) && AllamErp.Shared.ArabicInput.TryInt(Copies, out var count) ? count : 1);
 
     private static string? Blank(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

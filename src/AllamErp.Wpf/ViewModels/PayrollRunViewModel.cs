@@ -678,10 +678,8 @@ public sealed partial class PayrollRunViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveInsuranceRatesAsync()
     {
-        if (!decimal.TryParse(EmployeeInsurancePctText, NumberStyles.Number, CultureInfo.InvariantCulture,
-                out var employee) ||
-            !decimal.TryParse(EmployerInsurancePctText, NumberStyles.Number, CultureInfo.InvariantCulture,
-                out var employer))
+        if ((string.IsNullOrWhiteSpace(EmployeeInsurancePctText) || !AllamErp.Shared.ArabicInput.TryNumber(EmployeeInsurancePctText, out var employee)) ||
+            (string.IsNullOrWhiteSpace(EmployerInsurancePctText) || !AllamErp.Shared.ArabicInput.TryNumber(EmployerInsurancePctText, out var employer)))
         {
             Say("اكتب النسبتين أرقام — مثال: 11 و 18.75.");
             return;
