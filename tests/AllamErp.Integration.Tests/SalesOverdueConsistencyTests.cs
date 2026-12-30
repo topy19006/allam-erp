@@ -113,15 +113,3 @@ public class SalesOverdueConsistencyTests
         page.Rows.Should().ContainSingle().Which.Number.Should().Be("INV-B");
     }
 }
-
-/// <summary>ساعة ثابتة للاختبار.</summary>
-public sealed class FixedClock : IClock
-{
-    private readonly DateOnly _today;
-
-    public FixedClock(DateOnly today) => _today = today;
-
-    public DateOnly Today => _today;
-
-    public DateTime UtcNow => _today.ToDateTime(new TimeOnly(9, 0));
-}
