@@ -16,6 +16,10 @@
                 <TextBlock Text="الائتمان والتحصيل" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="حد الائتمان وأيام السماح ووقف المتأخر — والتذكيرات وكشوف الحساب"
                            Style="{StaticResource Caption}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                        <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                                 Style="{StaticResource AppTextBox}"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="بحث في لوحة الائتمان" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <TextBlock Text="{Binding TodayLabel}" Style="{StaticResource Caption}" VerticalAlignment="Center"

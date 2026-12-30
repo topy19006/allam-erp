@@ -80,6 +80,10 @@
                 <TextBlock Text="عروض الأسعار" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="صلاحية العرض محسوبة من تاريخ الإنشاء، والتحويل لفاتورة بيسحب السطور"
                            Style="{StaticResource Caption}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                        <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                                 Style="{StaticResource AppTextBox}"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="بحث في عروض الأسعار" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="عرض سعر جديد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"

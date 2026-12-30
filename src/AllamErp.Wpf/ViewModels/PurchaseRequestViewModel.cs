@@ -104,10 +104,31 @@ public sealed partial class PurchaseRequestViewModel : ObservableObject
         await RefreshAsync();
     }
 
+    private readonly List<RequestListRow> _allRequests = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyRequestFilter();
+
+    /// <summary>بحث في الطلبات بالرقم أو مقدم الطلب أو القسم — من غير إعادة تحميل.</summary>
+    private void ApplyRequestFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Requests.Clear();
+        foreach (var row in _allRequests)
+        {
+            if (term.Length == 0
+                || row.Number.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Requester.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Department.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Requests.Add(row);
+        }
+    }
+
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        Requests.Clear();
+        _allRequests.Clear();
         foreach (var row in await _purchases.RequestsAsync())
         {
             var (pillBackground, pillForeground) = row.Status switch
@@ -118,11 +139,12 @@ public sealed partial class PurchaseRequestViewModel : ObservableObject
                 _ => ("#EFE6D5", "#5A5145")
             };
 
-            Requests.Add(new RequestListRow(row.Id, row.Number, row.Requester, row.Department,
+            _allRequests.Add(new RequestListRow(row.Id, row.Number, row.Requester, row.Department,
                 row.RequestDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 StatusLabel(row.Status), row.Lines.ToString("N0", CultureInfo.InvariantCulture),
                 row.Status, pillBackground, pillForeground));
         }
+        ApplyRequestFilter();
 
         BuildSteps();
         OnPropertyChanged(nameof(IsRequestsEmpty));

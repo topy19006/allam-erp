@@ -46,6 +46,26 @@ public sealed partial class SalesReturnsQualityViewModel : ObservableObject
 
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
+    private readonly List<ReturnDecisionUiRow> _allDecisions = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyDecisionFilter();
+
+    /// <summary>بحث في قرارات المرتجعات برقم الإشعار أو الوصف — من غير إعادة تحميل.</summary>
+    private void ApplyDecisionFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Decisions.Clear();
+        foreach (var row in _allDecisions)
+        {
+            if (term.Length == 0
+                || row.Note.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Description.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Decisions.Add(row);
+        }
+    }
+
     [RelayCommand]
     public async Task LoadAsync()
     {
@@ -70,13 +90,14 @@ public sealed partial class SalesReturnsQualityViewModel : ObservableObject
 
         var today = _clock.Today;
         var rows = await _sales.ReturnDecisionsAsync(new DateOnly(today.Year, today.Month, 1), today);
-        Decisions.Clear();
+        _allDecisions.Clear();
         foreach (var row in rows)
         {
-            Decisions.Add(new ReturnDecisionUiRow(row.NoteNumber, row.Description,
+            _allDecisions.Add(new ReturnDecisionUiRow(row.NoteNumber, row.Description,
                 row.Qty.ToString("0.###", CultureInfo.InvariantCulture), ReturnActionLabel(row.Action),
                 Money(row.ScrapCost)));
         }
+        ApplyDecisionFilter();
 
         ScrapTotalLabel = Money(rows.Sum(r => r.ScrapCost));
         RestockTotalLabel = rows.Count(r => r.Action != ReturnAction.Scrap)

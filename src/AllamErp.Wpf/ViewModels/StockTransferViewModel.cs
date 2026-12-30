@@ -143,10 +143,31 @@ public sealed partial class StockTransferViewModel : ObservableObject
         AvailableHint = $"المتاح في {FromWarehouse.Label}: {available.ToString("N2", CultureInfo.InvariantCulture)}";
     }
 
+    private readonly List<TransferRow> _allTransfers = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyTransferFilter();
+
+    /// <summary>بحث في التحويلات بالرقم أو المخزن المرسل/المستلم — من غير إعادة تحميل.</summary>
+    private void ApplyTransferFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Transfers.Clear();
+        foreach (var row in _allTransfers)
+        {
+            if (term.Length == 0
+                || row.Number.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.From.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.To.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Transfers.Add(row);
+        }
+    }
+
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        Transfers.Clear();
+        _allTransfers.Clear();
         var rows = await (
             from transfer in _db.StockTransfers.AsNoTracking()
             join source in _db.Warehouses.AsNoTracking() on transfer.FromWarehouseId equals source.Id
@@ -166,12 +187,13 @@ public sealed partial class StockTransferViewModel : ObservableObject
 
         foreach (var row in rows)
         {
-            Transfers.Add(new TransferRow(row.Id, row.TransferNumber, row.From, row.To,
+            _allTransfers.Add(new TransferRow(row.Id, row.TransferNumber, row.From, row.To,
                 row.TransferDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 TransferStatusLabel(row.Status),
                 row.Lines.ToString("N0", CultureInfo.InvariantCulture),
                 row.Value.ToString("N2", CultureInfo.InvariantCulture)));
         }
+        ApplyTransferFilter();
 
         // العدّادات من القاعدة مش من الصفحة المعروضة: قبل كده كانت بتتحسب من آخر ١٠٠ تحويل بس،
         // فمسودة قديمة كانت تختفي من العدّاد وتفضل مفتوحة في نفس الوقت.

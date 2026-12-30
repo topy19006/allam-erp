@@ -124,13 +124,34 @@ public sealed partial class QuotesViewModel : ObservableObject
         if (line is not null && Lines.Count > 1) Lines.Remove(line);
     }
 
+    private readonly List<QuoteRowItem> _allQuotes = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyQuoteFilter();
+
+    /// <summary>بحث في العروض بالرقم أو اسم العميل — من غير إعادة تحميل.</summary>
+    private void ApplyQuoteFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allQuotes)
+        {
+            if (term.Length == 0
+                || row.Number.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.CustomerName.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
     [RelayCommand]
     private async Task RefreshAsync()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
         var quotes = await _sales.ListQuotesAsync(ParseDate(FromDate, today.AddMonths(-3)), ParseDate(ToDate, today));
-        Rows.Clear();
-        foreach (var quote in quotes) Rows.Add(new QuoteRowItem(quote));
+        _allQuotes.Clear();
+        foreach (var quote in quotes) _allQuotes.Add(new QuoteRowItem(quote));
+        ApplyQuoteFilter();
     }
 
     [RelayCommand]
