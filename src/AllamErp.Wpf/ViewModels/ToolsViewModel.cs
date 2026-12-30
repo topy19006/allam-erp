@@ -367,7 +367,7 @@ public sealed partial class ToolsViewModel : ObservableObject
     [RelayCommand]
     private async Task GenerateLabelAsync()
     {
-        if (!int.TryParse(LabelCopies, out var copies)) copies = 1;
+        if ((string.IsNullOrWhiteSpace(LabelCopies) || !AllamErp.Shared.ArabicInput.TryInt(LabelCopies, out var copies))) copies = 1;
 
         var result = await _labels.GenerateAsync(
             new LabelPrintModel(LabelTitle, LabelCode, null, null, copies), LabelKind, PrintFolder("labels"));
@@ -386,7 +386,7 @@ public sealed partial class ToolsViewModel : ObservableObject
     [RelayCommand]
     private async Task PreviewHardDeleteAsync()
     {
-        if (!int.TryParse(HardDeleteId, out var id))
+        if ((string.IsNullOrWhiteSpace(HardDeleteId) || !AllamErp.Shared.ArabicInput.TryInt(HardDeleteId, out var id)))
         {
             HardDeleteStatus = "اكتب رقم السجل (أرقام بس).";
             return;
@@ -401,7 +401,7 @@ public sealed partial class ToolsViewModel : ObservableObject
     [RelayCommand]
     private async Task DeleteHardDeleteAsync()
     {
-        if (!int.TryParse(HardDeleteId, out var id))
+        if ((string.IsNullOrWhiteSpace(HardDeleteId) || !AllamErp.Shared.ArabicInput.TryInt(HardDeleteId, out var id)))
         {
             HardDeleteStatus = "اكتب رقم السجل (أرقام بس).";
             return;

@@ -149,7 +149,7 @@ public sealed partial class PriceChangeViewModel : ObservableObject
 
         if (PercentMode)
         {
-            if (!decimal.TryParse(PercentText?.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var percent))
+            if ((string.IsNullOrWhiteSpace(PercentText?.Trim()) || !AllamErp.Shared.ArabicInput.TryNumber(PercentText?.Trim(), out var percent)))
             {
                 Message = "النسبة مش رقم صحيح.";
                 return;
@@ -190,7 +190,7 @@ public sealed partial class PriceChangeViewModel : ObservableObject
                 Message = "السعر الجديد بيطبق على صنف واحد بس — للتغيير الجماعي استخدم نسبة.";
                 return;
             }
-            if (!decimal.TryParse(NewValueText?.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ||
+            if ((string.IsNullOrWhiteSpace(NewValueText?.Trim()) || !AllamErp.Shared.ArabicInput.TryNumber(NewValueText?.Trim(), out var value)) ||
                 value < 0m)
             {
                 Message = "السعر الجديد لازم يكون رقم أكبر من أو يساوي صفر.";

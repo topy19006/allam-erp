@@ -199,9 +199,9 @@ public sealed partial class CashBoxesViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(TransferAmount, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount))
+        if ((string.IsNullOrWhiteSpace(TransferAmount) || !AllamErp.Shared.ArabicInput.TryNumber(TransferAmount, out var amount)))
         {
-            StatusMessage = "أدخل مبلغ صحيح";
+            StatusMessage = "المبلغ مش رقم صحيح";
             return;
         }
 
@@ -224,9 +224,9 @@ public sealed partial class CashBoxesViewModel : ObservableObject
         IsConfirmingTransfer = false;
         if (TransferFrom is null || TransferTo is null) return;
 
-        if (!decimal.TryParse(TransferAmount, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount))
+        if ((string.IsNullOrWhiteSpace(TransferAmount) || !AllamErp.Shared.ArabicInput.TryNumber(TransferAmount, out var amount)))
         {
-            StatusMessage = "أدخل مبلغ صحيح";
+            StatusMessage = "المبلغ مش رقم صحيح";
             return;
         }
 
