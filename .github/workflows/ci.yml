@@ -86,7 +86,7 @@ jobs:
 
       # بوابة مانعة: أي مجموعة أساسية (Payroll/Accounting/License/Sales/Inventory) ما اتنفذتش
       # خالص على الرانر = الـjob يفشل. مفيش «skip مسموح» في CI.
-      - name: Test counts gate (blocking: a core group with zero executed tests fails the job)
+      - name: Test counts gate - blocking, a core group with zero executed tests fails the job
         if: always()
         shell: pwsh
         run: |
