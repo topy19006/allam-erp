@@ -60,7 +60,9 @@ public sealed class PermissionRefreshTests
             UserId = 1, UserName = "acc", FullName = "محاسب", RoleName = "محاسب",
             Permissions = new Dictionary<string, ModulePermission>
             {
-                [Modules.Accounting] = new(true, true, true, true)
+                [Modules.Accounting] = new(true, true, true, true),
+                // تعديل صلاحيات دور بيكتب RolePermission = محتاج تعديل الإعدادات (زي المدير).
+                [Modules.Settings] = new(true, true, true, true)
             }
         });
 

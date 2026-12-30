@@ -62,6 +62,7 @@ public sealed class AccountSecurityTests
         var clock = new FixedClock();
         var hasher = new FakeHasher();
 
+        db.Roles.Add(new Role { Id = 1, Name = "sales", NameAr = "مبيعات" });
         db.Users.Add(new User
         {
             Id = 1, UserName = "sales", FullName = "مندوب", RoleId = 1,
