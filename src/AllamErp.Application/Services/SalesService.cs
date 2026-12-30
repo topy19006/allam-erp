@@ -12,7 +12,8 @@ public sealed record SalesLineRequest(int LineNo, int? ItemId, string? Descripti
     int? ProductionOrderId = null);
 
 public sealed record InvoiceListRow(int Id, string Number, DateOnly Date, string CustomerName, decimal Total,
-    decimal Paid, string Status, int ItemsCount = 0, decimal Remaining = 0m, DateOnly? DueDate = null);
+    decimal Paid, string Status, int ItemsCount = 0, decimal Remaining = 0m, DateOnly? DueDate = null,
+    bool Overdue = false);
 
 public sealed record InvoiceLineRow(int LineNo, string Description, decimal Qty, decimal UnitPrice, decimal Total,
     decimal VatRatePct = 0m);
@@ -670,11 +671,17 @@ public sealed partial class SalesService
                 .Select(g => new { InvoiceId = g.Key, Count = g.Count() })
                 .ToDictionaryAsync(g => g.InvoiceId, g => g.Count, cancellationToken);
 
-        var items = rows.Select(r => new InvoiceListRow(r.Id, r.InvoiceNumber, r.InvoiceDate, r.CustomerName, r.Total,
-            r.PaidAmount, r.Status,
-            lineCounts.TryGetValue(r.Id, out var count) ? count : 0,
-            RoundingPolicy.Money(r.Total - r.PaidAmount),
-            r.DueDate)).ToList();
+        // «متأخر» على السطر بنفس قاعدة الكارت بالظبط: متبقي موجب + تاريخ استحقاق فات.
+        var today = _clock.Today;
+        var items = rows.Select(r =>
+        {
+            var remaining = RoundingPolicy.Money(r.Total - r.PaidAmount);
+            var overdue = remaining > 0m && r.DueDate is not null && r.DueDate < today;
+            return new InvoiceListRow(r.Id, r.InvoiceNumber, r.InvoiceDate, r.CustomerName, r.Total,
+                r.PaidAmount, r.Status,
+                lineCounts.TryGetValue(r.Id, out var count) ? count : 0,
+                remaining, r.DueDate, overdue);
+        }).ToList();
 
         return new PagedResult<InvoiceListRow>(items, total, request.SafePage, request.SafeSize);
     }
@@ -695,7 +702,9 @@ public sealed partial class SalesService
         // التصفية المتقدمة: مدى إجمالي الفاتورة، والفواتير اللي لسه عليها متبقي.
         if (minTotal is decimal min) query = query.Where(i => i.Total >= min);
         if (maxTotal is decimal max) query = query.Where(i => i.Total <= max);
-        if (remainingOnly) query = query.Where(i => i.Total > i.PaidAmount);
+        // المقارنة بالفرق مش بالعمودين: SQLite بيخزّن decimal كنص، و«Total > PaidAmount»
+        // بتقارن نص بنص (‏'9' أكبر من '1000' عند SQLite) فالنتيجة تطلع غلط.
+        if (remainingOnly) query = query.Where(i => i.Total - i.PaidAmount > 0m);
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -724,10 +733,10 @@ public sealed partial class SalesService
                 Total = g.Sum(i => i.Total),
                 Paid = g.Sum(i => i.PaidAmount),
                 Count = g.Count(),
-                Open = g.Count(i => i.Total > i.PaidAmount),
-                Overdue = g.Count(i => i.Total > i.PaidAmount
+                Open = g.Count(i => i.Total - i.PaidAmount > 0m),
+                Overdue = g.Count(i => i.Total - i.PaidAmount > 0m
                                        && i.DueDate != null && i.DueDate < today),
-                OverdueAmount = g.Sum(i => i.Total > i.PaidAmount
+                OverdueAmount = g.Sum(i => i.Total - i.PaidAmount > 0m
                                            && i.DueDate != null && i.DueDate < today
                     ? i.Total - i.PaidAmount
                     : 0m)
