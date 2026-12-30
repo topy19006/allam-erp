@@ -22,7 +22,7 @@ public sealed record FixPreview(string FixKey, string Title, int Affected, IRead
 /// وفواتير إجماليها مش مطابق لبنودها — قبل ما المشكلة تكبر.
 /// بنود ٥٢ و٥٣ و٥٤: كل فحص بيتسجل بنتيجته، والفحوصات زادت، وكل مشكلة ليها إصلاح مقترح.
 /// </summary>
-public sealed class DataIntegrityService
+public sealed partial class DataIntegrityService
 {
     private readonly IAppDbContext _db;
     private readonly IClock _clock;

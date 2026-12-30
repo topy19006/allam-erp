@@ -1,0 +1,91 @@
+name: data-integrity
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "clean (بوابة CI) / large (تقرير على قاعدة كبيرة)"
+        required: false
+        default: "clean"
+  push:
+    branches: ["integrity/*", "data-integrity-*", "integrity-tool"]
+    paths:
+      - "tools/Allam.DataIntegrity/**"
+      - "src/AllamErp.Application/Services/DataIntegrityService*.cs"
+      - ".github/workflows/data-integrity.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integrity:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build tool
+        shell: pwsh
+        run: dotnet build tools/Allam.DataIntegrity/Allam.DataIntegrity.csproj -c Release 2>&1 | Tee-Object -FilePath integrity-build.log
+
+      - name: Audit a clean database (CI gate — must be zero)
+        shell: pwsh
+        run: |
+          dotnet run --project tools/Allam.DataIntegrity/Allam.DataIntegrity.csproj -c Release -- clean docs/data-integrity-clean.json 2>&1 | Tee-Object -FilePath integrity-clean.log
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::فحص التكامل على قاعدة نظيفة لقى مشاكل خطيرة"
+            exit 1
+          }
+
+      - name: Audit a large database (report only)
+        shell: pwsh
+        run: |
+          dotnet run --project tools/Allam.DataIntegrity/Allam.DataIntegrity.csproj -c Release -- large docs/data-integrity-large.json items=20000 2>&1 | Tee-Object -FilePath integrity-large.log
+          exit 0
+
+      - name: Show summary
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path integrity-clean.log) { Write-Host "== clean =="; Get-Content integrity-clean.log -Tail 30 }
+          if (Test-Path integrity-large.log) { Write-Host "== large =="; Get-Content integrity-large.log -Tail 40 }
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: data-integrity-results
+          path: |
+            docs/data-integrity-*.json
+            docs/data-integrity-*.md
+            integrity-*.log
+          if-no-files-found: warn
+
+      - name: Commit results to branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path docs)) { New-Item -ItemType Directory docs | Out-Null }
+          $files = Get-ChildItem docs -Filter "data-integrity-*" -ErrorAction SilentlyContinue
+          if (-not $files) { Write-Host "no result files to commit"; exit 0 }
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add docs/data-integrity-*.json docs/data-integrity-*.md
+          git commit -m "integrity: نتائج فحص تكامل البيانات ($env:GITHUB_RUN_ID)" 2>$null
+          if ($LASTEXITCODE -ne 0) { Write-Host "nothing to commit"; exit 0 }
+          for ($i = 1; $i -le 3; $i++) {
+            git pull --rebase origin $env:GITHUB_REF_NAME 2>$null
+            git push origin HEAD:$env:GITHUB_REF_NAME 2>$null
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 3
+          }
