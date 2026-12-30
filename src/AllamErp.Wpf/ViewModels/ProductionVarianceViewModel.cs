@@ -36,6 +36,8 @@ public sealed partial class ProductionVarianceViewModel : ObservableObject
     [ObservableProperty] private string totalActualLabel = "0.00";
     [ObservableProperty] private string totalVarianceLabel = "0.00";
     [ObservableProperty] private string overCountLabel = "0";
+    /// <summary>لون «إجمالي الفرق»: أحمر فوق المقدر، أخضر تحته، محايد لو اتساوى.</summary>
+    [ObservableProperty] private string totalVarianceBrush = "#1F1B16";
 
     public async Task LoadAsync()
     {
@@ -80,12 +82,16 @@ public sealed partial class ProductionVarianceViewModel : ObservableObject
 
         TotalEstimatedLabel = Money(totalEstimated);
         TotalActualLabel = Money(totalActual);
-        TotalVarianceLabel = Money(OrderSheetMath.Variance(totalActual, totalEstimated));
+        var variance = OrderSheetMath.Variance(totalActual, totalEstimated);
+        TotalVarianceLabel = Money(variance);
+        // الفرق مش دايمًا خسارة: أحمر لما الفعلي يزيد عن المقدر، أخضر لما يقل، محايد لما يتساوى
+        TotalVarianceBrush = variance > 0m ? "#B42318" : variance < 0m ? "#0B4A38" : "#1F1B16";
         OverCountLabel = over.ToString("N0", CultureInfo.InvariantCulture);
     }
 
     [RelayCommand]
     private Task RefreshAsync() => LoadAsync();
 
-    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+    /// <summary>عزل LTR: من غيره الفرق السالب بيتقلب في RTL («40.3-» بدل «-3.40»).</summary>
+    private static string Money(decimal value) => AllamErp.Wpf.Formatting.MoneyFormat.Amount(value);
 }
