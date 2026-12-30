@@ -115,7 +115,7 @@ public static class ProductionPrints
                         table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(text =>
                             text.Span(line.ProductName).DirectionFromRightToLeft());
                         table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(text =>
-                            text.Span(line.Qty.ToString("N0")).DirectionFromRightToLeft());
+                            text.Span(line.Qty.ToString("N0", CultureInfo.InvariantCulture)).DirectionFromRightToLeft());
                         table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(5).Text(text =>
                             text.Span(line.Note ?? "—").DirectionFromRightToLeft());
                     }
@@ -123,7 +123,7 @@ public static class ProductionPrints
 
                 // إجمالي المسلَّم في الإذن نفسه: المستلم والمخزن بيراجعوا عدد القطع قبل التوقيع،
                 // وإذن تسليم من غير إجمالي بيخلّي المراجعة عين مجرّدة.
-                column.Item().PaddingTop(6).AlignLeft().Text(text =>
+                column.Item().PaddingTop(6).AlignRight().Text(text =>
                     text.Span($"{Segment("إجمالي المسلَّم في الإذن", model.Lines.Sum(l => l.Qty).ToString("N0", CultureInfo.InvariantCulture) + " قطعة")}")
                         .Bold().DirectionFromRightToLeft());
 
@@ -247,16 +247,16 @@ public static class ProductionPrints
                         table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(4).Text(text =>
                             text.Span(row.Stage).DirectionFromRightToLeft());
                         table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(4).Text(text =>
-                            text.Span(row.QtyGood.ToString("N0")).DirectionFromRightToLeft());
+                            text.Span(row.QtyGood.ToString("N0", CultureInfo.InvariantCulture)).DirectionFromRightToLeft());
                         table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(4).Text(text =>
-                            text.Span(row.Rate.ToString("N2")).DirectionFromRightToLeft());
+                            text.Span(row.Rate.ToString("N2", CultureInfo.InvariantCulture)).DirectionFromRightToLeft());
                         table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(4).Text(text =>
-                            text.Span(row.Wage.ToString("N2")).DirectionFromRightToLeft());
+                            text.Span(row.Wage.ToString("N2", CultureInfo.InvariantCulture)).DirectionFromRightToLeft());
                     }
                 });
 
-                column.Item().PaddingTop(10).AlignLeft().Text(text =>
-                    text.Span($"الإجمالي: {model.Total:N2}").FontSize(12).Bold().DirectionFromRightToLeft());
+                column.Item().PaddingTop(10).AlignRight().Text(text =>
+                    text.Span($"الإجمالي: {model.Total.ToString("N2", CultureInfo.InvariantCulture)}").FontSize(12).Bold().DirectionFromRightToLeft());
 
                 column.Item().PaddingTop(24).Row(row =>
                 {
