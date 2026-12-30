@@ -209,21 +209,21 @@ public class PayrollTests
         {
             await settings.SetAsync(AdminSettingKeys.InsuranceAnnualIncreaseEnabled, "true");
             await settings.SetAsync(AdminSettingKeys.InsuranceAnnualIncreaseRate, "3");
-            await settings.SetAsync(AdminSettingKeys.InsuranceIncreaseMonth, "1");
+            await settings.SetAsync(AdminSettingKeys.InsuranceIncreaseMonth, "4");
 
             var payroll = NewPayroll(db, user, clock);
 
-            var january = await payroll.ComputeAsync("2028-01");
+            var january = await payroll.ComputeAsync("2026-04");
             january.IsSuccess.Should().BeTrue(january.IsFailure ? january.Error.Message : string.Empty);
-            var february = await payroll.ComputeAsync("2028-02");
+            var february = await payroll.ComputeAsync("2026-05");
             february.IsSuccess.Should().BeTrue(february.IsFailure ? february.Error.Message : string.Empty);
 
             var januaryLine = january.Value.Run.Lines.Single(l => l.EmployeeId == employee.Id);
             var februaryLine = february.Value.Run.Lines.Single(l => l.EmployeeId == employee.Id);
 
             // ٦٠٠٠ × ١٫٠٣ = ٦١٨٠ أجر اشتراك → حصة العامل ١١٪ = ٦٧٩٫٨، وحصة الشركة ١٨٫٧٥٪ = ١٬١٥٨٫٧٥
-            januaryLine.EmployeeInsuranceAmount.Should().Be(679.8m, "أساس التأمين اتزود ٣٪ في يناير");
-            februaryLine.EmployeeInsuranceAmount.Should().Be(660m, "فبراير أساس التأمين زي ما هو");
+            januaryLine.EmployeeInsuranceAmount.Should().Be(679.8m, "أساس التأمين اتزود ٣٪ في الشهر المحدد (أبريل)");
+            februaryLine.EmployeeInsuranceAmount.Should().Be(660m, "الشهر اللي بعده أساس التأمين زي ما هو");
 
             var januaryEntry = await db.JournalEntries.Include(e => e.Lines)
                 .FirstAsync(e => e.ReferenceType == nameof(PayrollRun) && e.ReferenceId == january.Value.Run.Id);
@@ -262,7 +262,7 @@ public class PayrollTests
         try
         {
             var payroll = NewPayroll(db, user, clock);
-            var run = await payroll.ComputeAsync("2028-03");
+            var run = await payroll.ComputeAsync("2026-08");
             run.IsSuccess.Should().BeTrue(run.IsFailure ? run.Error.Message : string.Empty);
 
             var line = run.Value.Run.Lines.Single(l => l.EmployeeId == employee.Id);
@@ -297,17 +297,17 @@ public class PayrollTests
         {
             await settings.SetAsync(AdminSettingKeys.InsuranceAnnualIncreaseEnabled, "true");
             // شهر مختلف عن اختبارات الزيادة التانية عشان المسير مش بيتحسب مرتين في نفس القاعدة.
-            await settings.SetAsync(AdminSettingKeys.InsuranceIncreaseMonth, "7");
+            await settings.SetAsync(AdminSettingKeys.InsuranceIncreaseMonth, "3");
 
             var payroll = NewPayroll(db, user, clock);
-            var first = await payroll.ComputeAsync("2028-07");
+            var first = await payroll.ComputeAsync("2026-03");
             first.IsSuccess.Should().BeTrue(first.IsFailure ? first.Error.Message : string.Empty);
 
-            var second = await payroll.ComputeAsync("2028-07");
+            var second = await payroll.ComputeAsync("2026-03");
             second.IsFailure.Should().BeTrue("الشهر مش بيتحسب مرتين");
             second.Error.Code.Should().Be("payroll.exists");
 
-            var runs = await db.PayrollRuns.Where(r => r.Month == "2028-07").ToListAsync();
+            var runs = await db.PayrollRuns.Where(r => r.Month == "2026-03").ToListAsync();
             runs.Should().HaveCount(1);
 
             var entries = await db.JournalEntries.Include(e => e.Lines)
