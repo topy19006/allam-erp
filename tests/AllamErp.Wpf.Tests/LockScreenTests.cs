@@ -19,7 +19,7 @@ public sealed class LockScreenTests
         using var host = new ScreenHost();
         UiTestThread.Run(() =>
         {
-            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            var app = new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             WpfThemeResources.Merge(app);
 
             var dispatcher = Dispatcher.CurrentDispatcher;

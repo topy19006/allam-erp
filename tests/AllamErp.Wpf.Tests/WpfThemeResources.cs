@@ -14,7 +14,7 @@ internal static class WpfThemeResources
         "Theme/Tokens.xaml", "Theme/Controls.xaml", "Theme/Typography.xaml", "Theme/Motion.xaml"
     };
 
-    public static void Merge(Application app)
+    public static void Merge(System.Windows.Application app)
     {
         foreach (var dictionary in Dictionaries)
         {
