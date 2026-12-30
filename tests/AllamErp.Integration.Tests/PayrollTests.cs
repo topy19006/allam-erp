@@ -197,6 +197,23 @@ public class PayrollTests
         CreatedAt = DateTime.UtcNow
     };
 
+    /// <summary>
+    /// قاعدة الاختبارات مشتركة، واختبارات الإقفال السنوي بتقفل فترات. اختبارات الزيادة بتفتح
+    /// السنة والفترات اللي بتستخدمها عشان النتيجة متعتمدش على ترتيب التشغيل.
+    /// </summary>
+    private static async Task OpenFiscalPeriodsAsync(AppDbContext db, params int[] months)
+    {
+        var year = await db.FiscalYears.Include(y => y.Periods)
+            .FirstOrDefaultAsync(y => y.YearCode == 2026);
+        if (year is null) return;
+
+        year.Status = FiscalStatus.Open;
+        foreach (var period in year.Periods.Where(p => months.Contains(p.StartDate.Month)))
+            period.Status = FiscalStatus.Open;
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+    }
+
     private static PayrollService NewPayroll(AppDbContext db, ICurrentUser user, IClock clock) =>
         new(db, new JournalPostingService(db, new DocumentSequenceService(db), clock),
             new AuditWriter(db, user, clock), user, clock);
@@ -219,13 +236,14 @@ public class PayrollTests
         {
             await settings.SetAsync(AdminSettingKeys.InsuranceAnnualIncreaseEnabled, "true");
             await settings.SetAsync(AdminSettingKeys.InsuranceAnnualIncreaseRate, "3");
-            await settings.SetAsync(AdminSettingKeys.InsuranceIncreaseMonth, "1");
+            await settings.SetAsync(AdminSettingKeys.InsuranceIncreaseMonth, "4");
+            await OpenFiscalPeriodsAsync(db, 4, 5);
 
             var payroll = NewPayroll(db, user, clock);
 
-            var january = await payroll.ComputeAsync("2028-01");
+            var january = await payroll.ComputeAsync("2026-04");
             january.IsSuccess.Should().BeTrue(january.IsFailure ? january.Error.Message : string.Empty);
-            var february = await payroll.ComputeAsync("2028-02");
+            var february = await payroll.ComputeAsync("2026-05");
             february.IsSuccess.Should().BeTrue(february.IsFailure ? february.Error.Message : string.Empty);
 
             var januaryLine = january.Value.Run.Lines.Single(l => l.EmployeeId == employee.Id);
@@ -274,7 +292,8 @@ public class PayrollTests
         try
         {
             var payroll = NewPayroll(db, user, clock);
-            var run = await payroll.ComputeAsync("2028-03");
+            await OpenFiscalPeriodsAsync(db, 8);
+            var run = await payroll.ComputeAsync("2026-08");
             run.IsSuccess.Should().BeTrue(run.IsFailure ? run.Error.Message : string.Empty);
 
             var line = run.Value.Run.Lines.Single(l => l.EmployeeId == employee.Id);
@@ -309,17 +328,18 @@ public class PayrollTests
         {
             await settings.SetAsync(AdminSettingKeys.InsuranceAnnualIncreaseEnabled, "true");
             // شهر مختلف عن اختبارات الزيادة التانية عشان المسير مش بيتحسب مرتين في نفس القاعدة.
-            await settings.SetAsync(AdminSettingKeys.InsuranceIncreaseMonth, "7");
+            await settings.SetAsync(AdminSettingKeys.InsuranceIncreaseMonth, "3");
+            await OpenFiscalPeriodsAsync(db, 3);
 
             var payroll = NewPayroll(db, user, clock);
-            var first = await payroll.ComputeAsync("2028-07");
+            var first = await payroll.ComputeAsync("2026-03");
             first.IsSuccess.Should().BeTrue(first.IsFailure ? first.Error.Message : string.Empty);
 
-            var second = await payroll.ComputeAsync("2028-07");
+            var second = await payroll.ComputeAsync("2026-03");
             second.IsFailure.Should().BeTrue("الشهر مش بيتحسب مرتين");
             second.Error.Code.Should().Be("payroll.exists");
 
-            var runs = await db.PayrollRuns.Where(r => r.Month == "2028-07").ToListAsync();
+            var runs = await db.PayrollRuns.Where(r => r.Month == "2026-03").ToListAsync();
             runs.Should().HaveCount(1);
 
             var entries = await db.JournalEntries.Include(e => e.Lines)
