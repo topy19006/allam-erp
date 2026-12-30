@@ -155,7 +155,20 @@ public partial class AppDbContext : DbContext, IAppDbContext
         foreach (var entry in ChangeTracker.Entries())
         {
             if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted)) continue;
-            if (LicenseExemptTypes.Contains(entry.Metadata.ClrType.Name)) continue;
+            if (LicenseExemptTypes.Contains(entry.Metadata.ClrType.Name))
+            {
+                // الإعدادات مش استثناء مفتوح: مسموح بس مفاتيح الترخيص نفسها (علامة آخر ظهور،
+                // رقم الجهاز، السيريال). باقي إعدادات الورشة (أسعار، ضرائب، شعار) كتابة عادية،
+                // وكانت بتعدّي في وضع القراءة لأن الجدول كله كان مستثنى.
+                if (entry.Entity is AppSetting setting
+                    && !setting.Key.StartsWith("license.", StringComparison.OrdinalIgnoreCase))
+                {
+                    blocked.Add(entry);
+                }
+
+                continue;
+            }
+
             blocked.Add(entry);
         }
 
