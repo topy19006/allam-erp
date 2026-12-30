@@ -209,7 +209,8 @@ public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
     [RelayCommand]
     private void Scan(string? code)
     {
-        var term = (code ?? string.Empty).Trim();
+        // Enter في الصندوق بيبعت النص كباراميتر؛ لو الأمر اتنادى من مكان تاني بنقرا الخانة نفسها.
+        var term = (string.IsNullOrWhiteSpace(code) ? ScanCode : code).Trim();
         if (term.Length == 0) return;
 
         var line = Lines.FirstOrDefault(l => string.Equals(l.Sku, term, StringComparison.OrdinalIgnoreCase))

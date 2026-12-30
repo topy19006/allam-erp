@@ -220,32 +220,50 @@ public sealed partial class HrTurnoverViewModel : ObservableObject
     [ObservableProperty] private string tenureLabel = "0";
     [ObservableProperty] private string headcountLabel = "0";
 
+    /// <summary>رسالة الشاشة: البانر في الأعلى بيظهرها لما التحميل يفشل (كان مربوط ومش موجود).</summary>
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private bool hasMessage;
+
+    private void ShowMessage(string text)
+    {
+        Message = text;
+        HasMessage = !string.IsNullOrWhiteSpace(text);
+    }
+
     [RelayCommand]
     public async Task LoadAsync()
     {
-        var year = _clock.Today.Year;
-        YearLabel = year.ToString(CultureInfo.InvariantCulture);
-
-        var report = await _employees.TurnoverAsync(year);
-        _allMonths.Clear();
-        foreach (var month in report.Months)
+        try
         {
-            _allMonths.Add(new TurnoverMonthUiRow(month.Month,
-                month.Hired.ToString(CultureInfo.InvariantCulture),
-                month.Exited.ToString(CultureInfo.InvariantCulture),
-                month.AverageTenureYears.ToString("0.##", CultureInfo.InvariantCulture),
-                month.Headcount.ToString(CultureInfo.InvariantCulture),
-                string.Join("، ", month.ExitReasons)));
+            var year = _clock.Today.Year;
+            YearLabel = year.ToString(CultureInfo.InvariantCulture);
+
+            var report = await _employees.TurnoverAsync(year);
+            _allMonths.Clear();
+            foreach (var month in report.Months)
+            {
+                _allMonths.Add(new TurnoverMonthUiRow(month.Month,
+                    month.Hired.ToString(CultureInfo.InvariantCulture),
+                    month.Exited.ToString(CultureInfo.InvariantCulture),
+                    month.AverageTenureYears.ToString("0.##", CultureInfo.InvariantCulture),
+                    month.Headcount.ToString(CultureInfo.InvariantCulture),
+                    string.Join("، ", month.ExitReasons)));
+            }
+
+            ApplySearch();
+
+            ExitReasons.Clear();
+            foreach (var reason in report.ExitReasons) ExitReasons.Add(reason);
+
+            TurnoverLabel = $"{report.TurnoverPct:0.##}%";
+            TenureLabel = report.AverageTenureYears.ToString("0.##", CultureInfo.InvariantCulture);
+            HeadcountLabel = report.EndHeadcount.ToString(CultureInfo.InvariantCulture);
+            ShowMessage(string.Empty);
         }
-
-        ApplySearch();
-
-        ExitReasons.Clear();
-        foreach (var reason in report.ExitReasons) ExitReasons.Add(reason);
-
-        TurnoverLabel = $"{report.TurnoverPct:0.##}%";
-        TenureLabel = report.AverageTenureYears.ToString("0.##", CultureInfo.InvariantCulture);
-        HeadcountLabel = report.EndHeadcount.ToString(CultureInfo.InvariantCulture);
+        catch (Exception ex)
+        {
+            ShowMessage($"تعذّر تحميل تقرير دوران العمالة: {ex.Message}");
+        }
     }
 
     partial void OnSearchTextChanged(string value) => ApplySearch();

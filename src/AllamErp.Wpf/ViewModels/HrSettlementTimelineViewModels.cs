@@ -144,19 +144,37 @@ public sealed partial class HrTimelineViewModel : ObservableObject
     [ObservableProperty] private KeyValuePair<int, string> selectedEmployee;
     [ObservableProperty] private string countLabel = "0";
 
+    /// <summary>رسالة الشاشة: البانر في الأعلى بيظهرها لما التحميل يفشل (كان مربوط ومش موجود).</summary>
+    [ObservableProperty] private string message = string.Empty;
+    [ObservableProperty] private bool hasMessage;
+
+    private void ShowMessage(string text)
+    {
+        Message = text;
+        HasMessage = !string.IsNullOrWhiteSpace(text);
+    }
+
     [RelayCommand]
     public async Task LoadAsync()
     {
-        if (Employees.Count == 0)
+        try
         {
-            var employees = await _db.Employees.AsNoTracking().Where(e => !e.IsDeleted)
-                .OrderBy(e => e.FullName).Select(e => new { e.Id, e.FullName }).ToListAsync();
-            foreach (var employee in employees)
-                Employees.Add(new KeyValuePair<int, string>(employee.Id, employee.FullName));
-            if (Employees.Count > 0) SelectedEmployee = Employees[0];
-        }
+            if (Employees.Count == 0)
+            {
+                var employees = await _db.Employees.AsNoTracking().Where(e => !e.IsDeleted)
+                    .OrderBy(e => e.FullName).Select(e => new { e.Id, e.FullName }).ToListAsync();
+                foreach (var employee in employees)
+                    Employees.Add(new KeyValuePair<int, string>(employee.Id, employee.FullName));
+                if (Employees.Count > 0) SelectedEmployee = Employees[0];
+            }
 
-        await LoadTimelineAsync();
+            await LoadTimelineAsync();
+            ShowMessage(string.Empty);
+        }
+        catch (Exception ex)
+        {
+            ShowMessage($"تعذّر تحميل تايم لاين الموظف: {ex.Message}");
+        }
     }
 
     [RelayCommand]
