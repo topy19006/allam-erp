@@ -7,6 +7,8 @@ using System.Text.Json;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Security;
 using AllamErp.Application.Services;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Shared;
@@ -68,6 +70,16 @@ public static class Program
         // ===== فحص الترقية: تحويل الأعمدة العشرية + مقارنة مجموع كل عمود مالي قبل/بعد =====
         // بيستخدمه شرط الدمج: مجموع كل عمود قبل الترقية = مجموعه بعدها بالظبط، والنسخة
         // الاحتياطية اللي الترقية بتاخدها بتتفتح وبتدي نفس المجاميع.
+        // ===== قياس الحفظ: فاتورة كاملة (سطور + قيد + خصم مخزون) على قاعدة كبيرة =====
+        // أهم رقم عند صاحب المطبعة: لو الحفظ اتّبط، أي مكسب في القراءة مش بيعوّضه.
+        if (args.Contains("--save-probe"))
+        {
+            var saves = int.TryParse(Arg(args, "--saves"), out var count) ? count : 5;
+            await WithScopeAsync(connectionString, async sp => await SaveProbeAsync(sp, saves));
+            Report(full, outJson);
+            return 0;
+        }
+
         if (args.Contains("--upgrade-check"))
         {
             await UpgradeCheckAsync(connectionString, full, outJson);
@@ -142,6 +154,84 @@ public static class Program
         return 0;
     }
 
+
+
+    // ================= قياس الحفظ =================
+
+    private static async Task SaveProbeAsync(IServiceProvider sp, int saves)
+    {
+        var db = sp.GetRequiredService<AppDbContext>();
+        var sales = sp.GetRequiredService<SalesService>();
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        // عميل مخصص للقياس: من غير رصيد ولا فواتير متأخرة، عشان حد الائتمان ما يوقفش الحفظ.
+        var probeCustomer = await db.Customers.FirstOrDefaultAsync(c => c.Code == "PERF-SAVE");
+        if (probeCustomer is null)
+        {
+            probeCustomer = new Customer { Code = "PERF-SAVE", Name = "عميل قياس الأداء", CreatedAt = DateTime.UtcNow };
+            db.Customers.Add(probeCustomer);
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+        }
+
+        var customerId = probeCustomer.Id;
+        var items = await db.Items.Where(i => !i.IsDeleted).OrderBy(i => i.Id).Take(3)
+            .Select(i => new { i.Id, i.SalePrice }).ToListAsync();
+        if (items.Count == 0)
+        {
+            Console.WriteLine("مفيش أصناف في القاعدة — الحفظ مش هيتقاس.");
+            return;
+        }
+
+        // كتابة صغيرة مباشرة: تكلفة الحفظ نفسها على قاعدة بالحجم ده (من غير منطق الفاتورة).
+        var raw = new List<double>();
+        for (var i = 0; i < saves; i++)
+        {
+            var watch = Stopwatch.StartNew();
+            db.AuditLogs.Add(new AuditLog
+            {
+                Action = "perf.probe", EntityName = "PerfProbe", EntityId = i.ToString(),
+                At = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
+            watch.Stop();
+            raw.Add(watch.Elapsed.TotalMilliseconds);
+            db.ChangeTracker.Clear();
+        }
+
+        var invoices = new List<double>();
+        for (var i = 0; i < saves; i++)
+        {
+            var lines = items.Select((item, index) => new SalesLineRequest(
+                index + 1, item.Id, null, 2m, item.SalePrice, 0m, 0m)).ToList();
+            var request = new InvoiceRequest(customerId, today, today.AddDays(30), lines,
+                DiscountKind.None, 0m, 0m, null, Kind: InvoiceKinds.Normal);
+
+            var watch = Stopwatch.StartNew();
+            var result = await sales.CreateInvoiceAsync(request);
+            watch.Stop();
+            if (result.IsFailure)
+            {
+                Console.WriteLine($"  حفظ فاتورة فشل: {result.Error.Message}");
+                break;
+            }
+
+            invoices.Add(watch.Elapsed.TotalMilliseconds);
+            db.ChangeTracker.Clear();
+        }
+
+        static double Median(List<double> values)
+        {
+            if (values.Count == 0) return 0;
+            var sorted = values.OrderBy(x => x).ToList();
+            return sorted[sorted.Count / 2];
+        }
+
+        Console.WriteLine($"حفظ سجل صغير: وسيط {Median(raw):N0}ms · (كل القياسات: {string.Join(", ", raw.Select(x => x.ToString("N0", CultureInfo.InvariantCulture)))})");
+        Console.WriteLine($"حفظ فاتورة ٣ سطور (قيد + مخزون): وسيط {Median(invoices):N0}ms · (كل القياسات: {string.Join(", ", invoices.Select(x => x.ToString("N0", CultureInfo.InvariantCulture)))})");
+        Probes.Add(new Probe("حفظ سجل صغير", Median(raw), Median(raw), 1));
+        Probes.Add(new Probe("حفظ فاتورة ٣ سطور", Median(invoices), Median(invoices), 3));
+    }
 
     // ================= فحص الترقية على قاعدة كبيرة =================
 

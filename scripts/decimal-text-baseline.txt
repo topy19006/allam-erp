@@ -17,6 +17,7 @@ src/AllamErp.Application/Services/InvoiceCostingService.cs::.OrderByDescending(b
 src/AllamErp.Application/Services/InvoiceCostingService.cs::.Where(b => b.ItemId == item.Id && b.Qty > 0m)
 src/AllamErp.Application/Services/PayrollService.Statutory.cs::.OrderBy(b => b.FromAmount)
 src/AllamErp.Application/Services/ProductionService.Planning.cs::if (capacity is not null && capacity.DailyQty > 0m)
+src/AllamErp.Application/Services/PurchasesQueryService.Reports.cs::.OrderBy(x => x.MinQty > 0m && x.Qty < x.MinQty ? 0 : 1)
 src/AllamErp.Application/Services/SalesService.Commissions.cs::&& !i.CommissionPosted && i.CommissionAmount > 0m
 src/AllamErp.Application/Services/SalesService.Commissions.cs::&& i.CommissionAmount > 0m && i.InvoiceDate >= from && i.InvoiceDate <= to)
 src/AllamErp.Application/Services/SilkScreenService.Extras.cs::.Where(b => b.ItemId == itemId && b.WarehouseId == warehouseId && b.QtyRemaining > 0m
