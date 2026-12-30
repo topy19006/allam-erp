@@ -39,7 +39,7 @@ jobs:
           $dir = 'sidebarshots'
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
-          $screens = @('Dashboard', 'Invoice', 'Statements', 'SilkOrders')
+          $screens = @('Dashboard', 'Invoice', 'Statements', 'SilkOrders', 'Items')
           $themes = @('light', 'dark')
           $ok = 0
           foreach ($theme in $themes) {

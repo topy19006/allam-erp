@@ -283,8 +283,8 @@ public sealed partial class InventoryViewModel : ObservableObject
         var rows = page.Rows.Select(row => (IReadOnlyList<string>)new[]
         {
             row.Sku, row.Name, row.Warehouse, row.Unit,
-            row.Qty.ToString("N2", CultureInfo.InvariantCulture),
-            row.MinQty.ToString("N2", CultureInfo.InvariantCulture),
+            QtyFormat.Value(row.Qty),
+            QtyFormat.Value(row.MinQty),
             row.AvgCost.ToString("N2", CultureInfo.InvariantCulture),
             row.Value.ToString("N2", CultureInfo.InvariantCulture),
             row.Status
@@ -334,8 +334,8 @@ public sealed partial class InventoryViewModel : ObservableObject
         var rows = page.Rows.Select(row => (IReadOnlyList<string>)new[]
         {
             row.Sku, row.Name, row.Warehouse, row.Unit,
-            row.Qty.ToString("N2", CultureInfo.InvariantCulture),
-            row.MinQty.ToString("N2", CultureInfo.InvariantCulture),
+            QtyFormat.Value(row.Qty),
+            QtyFormat.Value(row.MinQty),
             row.AvgCost.ToString("N2", CultureInfo.InvariantCulture),
             row.Value.ToString("N2", CultureInfo.InvariantCulture),
             row.Status

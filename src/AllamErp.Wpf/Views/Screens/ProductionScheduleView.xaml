@@ -75,6 +75,7 @@
                     <ColumnDefinition Width="170" />
                     <ColumnDefinition Width="170" />
                     <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="240" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,12,0">
@@ -95,7 +96,14 @@
                               ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod}"
                               AutomationProperties.Name="فلتر الفترة" />
                 </StackPanel>
-                <StackPanel Grid.Column="3" VerticalAlignment="Bottom" Orientation="Horizontal">
+                <StackPanel Grid.Column="3" Margin="0,0,12,0">
+                    <TextBlock Text="بحث" Style="{StaticResource FieldLabel}" />
+                    <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="بحث برقم الأمر أو اسم العميل"
+                             AutomationProperties.Name="بحث في جدول التشغيل" />
+                </StackPanel>
+                <StackPanel Grid.Column="4" VerticalAlignment="Bottom" Orientation="Horizontal">
                     <TextBlock Text="الفترة المعروضة:" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                Margin="0,0,8,0" />
                     <TextBlock Text="{Binding RangeLabel}" Style="{StaticResource Caption}" FontWeight="SemiBold"
@@ -137,6 +145,20 @@
                       Visibility="{Binding IsTimelineTab, Converter={StaticResource BoolToVis}}">
             <Grid>
                 <ph:GanttChart Rows="{Binding Timeline}" Days="{Binding TimelineDays}" MinHeight="220" />
+                <app:EmptyState VerticalAlignment="Center" Margin="24"
+                                Title="مفيش نتائج للبحث"
+                                Hint="جرّب رقم أمر تاني أو اسم عميل تاني، أو امسح خانة البحث">
+                    <app:EmptyState.Style>
+                        <Style TargetType="app:EmptyState">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsEmptySearch}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </app:EmptyState.Style>
+                </app:EmptyState>
                 <app:EmptyState VerticalAlignment="Center" Margin="24"
                                 Title="مفيش أوامر في الفترة المعروضة"
                                 Hint="الأوامر اللي مواعيدها بره الفترة مش بتترسم — غيّر الفترة من فوق">

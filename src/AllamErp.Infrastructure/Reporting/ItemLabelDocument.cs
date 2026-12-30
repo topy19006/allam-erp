@@ -77,7 +77,8 @@ public static class ItemLabelDocument
                                 {
                                     card.Item().Text(label.Sku).FontSize(15).Bold();
                                     card.Item().Text(label.Name).FontSize(10).DirectionFromRightToLeft();
-                                    card.Item().Text($"{(RoundingPolicy.Quantity(label.Qty)).ToString("N0", CultureInfo.InvariantCulture)} {label.Unit}")
+                                    // الرقم معزول LTR: من غيره في سطر عربي الوحدة بتقف يمين والرقم شماله («قطعة 240»)
+                                    card.Item().Text($"{"\u2066"}{(RoundingPolicy.Quantity(label.Qty)).ToString("N0", CultureInfo.InvariantCulture)}{"\u2069"} {label.Unit}")
                                         .FontSize(9).FontColor(Colors.Grey.Darken2).DirectionFromRightToLeft();
                                     if (!string.IsNullOrWhiteSpace(label.LotNo) || label.ExpiryDate is not null)
                                     {

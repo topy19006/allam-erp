@@ -52,8 +52,8 @@ public sealed partial class PurchasesIntegrityService
             .Select(g => new
             {
                 PoId = g.Key,
-                Subtotal = g.Sum(l => l.Qty * l.UnitPrice),
-                Vat = g.Sum(l => l.Qty * l.UnitPrice * l.VatRatePct / 100m)
+                Subtotal = g.Sum(l => l.Qty * l.UnitPrice / 1m),
+                Vat = g.Sum(l => l.Qty * l.UnitPrice * l.VatRatePct / 1m / 100m)
             })
             .ToDictionaryAsync(x => x.PoId, cancellationToken);
 
@@ -91,7 +91,11 @@ public sealed partial class PurchasesIntegrityService
         // ٢) فواتير الموردين: الإجمالي = الصافي + الضريبة، ولو ليها سطور = مجموع السطور.
         var billLineTotals = await _db.SupplierBillLines.AsNoTracking()
             .GroupBy(l => l.BillId)
-            .Select(g => new { BillId = g.Key, Value = g.Sum(l => l.Qty * l.UnitPrice * (1m + l.VatRatePct / 100m)) })
+            .Select(g => new
+            {
+                BillId = g.Key,
+                Value = g.Sum(l => l.Qty * l.UnitPrice * (1m + l.VatRatePct / 100m) / 1m)
+            })
             .ToDictionaryAsync(x => x.BillId, x => x.Value, cancellationToken);
 
         var bills = await _db.SupplierBills.AsNoTracking()
@@ -156,7 +160,11 @@ public sealed partial class PurchasesIntegrityService
     {
         var lineTotals = await _db.SupplierBillLines.AsNoTracking()
             .GroupBy(l => l.BillId)
-            .Select(g => new { BillId = g.Key, Value = g.Sum(l => l.Qty * l.UnitPrice * (1m + l.VatRatePct / 100m)) })
+            .Select(g => new
+            {
+                BillId = g.Key,
+                Value = g.Sum(l => l.Qty * l.UnitPrice * (1m + l.VatRatePct / 100m) / 1m)
+            })
             .ToDictionaryAsync(x => x.BillId, x => x.Value, cancellationToken);
 
         var bills = await _db.SupplierBills.ToListAsync(cancellationToken);
@@ -196,8 +204,8 @@ public sealed partial class PurchasesIntegrityService
             .Select(g => new
             {
                 PoId = g.Key,
-                Subtotal = g.Sum(l => l.Qty * l.UnitPrice),
-                Vat = g.Sum(l => l.Qty * l.UnitPrice * l.VatRatePct / 100m)
+                Subtotal = g.Sum(l => l.Qty * l.UnitPrice / 1m),
+                Vat = g.Sum(l => l.Qty * l.UnitPrice * l.VatRatePct / 1m / 100m)
             })
             .ToDictionaryAsync(x => x.PoId, cancellationToken);
 

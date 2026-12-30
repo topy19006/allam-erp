@@ -1,4 +1,4 @@
-17:00:04.099 start
+20:46:28.110 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (6ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-17:00:06.037 resolving shell window
+20:46:30.179 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -323,7 +323,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-17:00:06.481 shell resolved
+20:46:30.663 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -334,8 +334,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           WHERE NOT ("i"."IsDeleted")
       ) AS "i0" ON "s"."ItemId" = "i0"."Id"
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (5ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT COALESCE(ef_sum("i"."Total"), '0.0')
+      Executed DbCommand (0ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      SELECT COALESCE(SUM("i"."Total"), 0)
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
@@ -373,7 +373,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       GROUP BY "p"."WorkDate"
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@weekStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT "i"."InvoiceDate" AS "Day", COALESCE(ef_sum("i"."Total"), '0.0') AS "Total"
+      SELECT "i"."InvoiceDate" AS "Day", COALESCE(SUM("i"."Total"), 0) AS "Total"
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @weekStart AND "i"."InvoiceDate" <= @today
       GROUP BY "i"."InvoiceDate"
@@ -387,19 +387,19 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND ef_compare("i"."PaidAmount", "i"."Total") < 0 AND "i"."Status" <> 'cancelled'
+      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."PaidAmount" < "i"."Total" AND "i"."Status" <> 'cancelled'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
-      SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty"
+      SELECT "s"."ItemId", "s"."Qty", "s"."AvgCost"
       FROM "StockBalances" AS "s"
-      INNER JOIN (
-          SELECT "i"."Id", "i"."AvgCost", "i"."MinQty"
-          FROM "Items" AS "i"
-          WHERE NOT ("i"."IsDeleted")
-      ) AS "i0" ON "s"."ItemId" = "i0"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "i"."Id", "i"."AvgCost", "i"."MinQty"
+      FROM "Items" AS "i"
+      WHERE NOT ("i"."IsDeleted")
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT COALESCE(ef_sum("i"."Total"), '0.0')
+      SELECT COALESCE(SUM("i"."Total"), 0)
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
@@ -429,27 +429,37 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" >= @prevStart AND "p"."DueDate" <= @prevEnd AND "p"."Status" NOT IN ('completed', 'delivered', 'cancelled')
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@prevStart='?' (DbType = Date), @prevEnd='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT COALESCE(ef_sum("i"."Total"), '0.0')
+      SELECT COALESCE(SUM("i"."Total"), 0)
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @prevStart AND "i"."InvoiceDate" <= @prevEnd
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@start='?' (DbType = DateTime), @end='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
-      SELECT "s"."MovementType", "s"."TotalCost"
+      SELECT COALESCE(SUM(CAST("s"."TotalCost" AS REAL) * CAST(CASE
+          WHEN lower("s"."MovementType") = 'out' THEN -1
+          ELSE 1
+      END AS REAL)), 0.0)
       FROM "StockMovements" AS "s"
       WHERE "s"."CreatedAt" >= @start AND "s"."CreatedAt" <= @end
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@start='?' (DbType = DateTime), @end='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
-      SELECT "s"."MovementType", "s"."TotalCost"
+      SELECT COALESCE(SUM(CAST("s"."TotalCost" AS REAL) * CAST(CASE
+          WHEN lower("s"."MovementType") = 'out' THEN -1
+          ELSE 1
+      END AS REAL)), 0.0)
       FROM "StockMovements" AS "s"
       WHERE "s"."CreatedAt" >= @start AND "s"."CreatedAt" <= @end
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT "i"."CustomerId", "i"."InvoiceNumber", "i"."DueDate" AS "Due", "i"."Total", "i"."PaidAmount"
+      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "i"."CustomerId", COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) AS "Due", MIN("i"."DueDate") AS "OldestDue"
       FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND ef_compare("i"."PaidAmount", "i"."Total") < 0
+      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."PaidAmount" < "i"."Total"
+      GROUP BY "i"."CustomerId"
+      HAVING COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) > 0.0
+      ORDER BY COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) DESC
+      LIMIT @p
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
-      SELECT COALESCE(ef_sum("c"."Balance"), '0.0')
+      SELECT COALESCE(SUM("c"."Balance"), 0)
       FROM "CashBoxes" AS "c"
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
@@ -480,11 +490,11 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT COALESCE(ef_sum("i"."Total"), '0.0')
+      SELECT COALESCE(SUM("i"."Total"), 0)
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(ef_sum(CAST("p"."QtyGood" AS TEXT)), '0.0')
       FROM "ProductionLogs" AS "p"
       WHERE "p"."WorkDate" >= @monthStart AND "p"."WorkDate" <= @today
@@ -500,50 +510,50 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Users" AS "u"
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
-      SELECT "i0"."Id", "i0"."Sku", "i0"."Name", "i0"."BaseUnit", "s"."Qty", "i0"."AvgCost"
-      FROM "StockBalances" AS "s"
-      INNER JOIN (
-          SELECT "i"."Id", "i"."AvgCost", "i"."BaseUnit", "i"."IsDeleted", "i"."Name", "i"."Sku"
-          FROM "Items" AS "i"
-          WHERE NOT ("i"."IsDeleted")
-      ) AS "i0" ON "s"."ItemId" = "i0"."Id"
-      WHERE NOT ("i0"."IsDeleted")
+      SELECT "i"."Id", "i"."Sku", "i"."Name", "i"."BaseUnit", "i"."AvgCost"
+      FROM "Items" AS "i"
+      WHERE NOT ("i"."IsDeleted") AND (instr("i"."Name", 'حبر') > 0 OR instr("i"."Name", 'إيمولشن') > 0 OR instr("i"."Name", 'ايمولشن') > 0 OR instr("i"."Name", 'استحلاب') > 0 OR instr("i"."Name", 'فيلم') > 0 OR instr("i"."Name", 'شبلون') > 0 OR instr("i"."Name", 'شبلونة') > 0 OR instr("i"."Name", 'شبلونات') > 0 OR instr("i"."Name", 'سكرين') > 0)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@itemIds1='?' (DbType = Int32), @itemIds2='?' (DbType = Int32), @itemIds3='?' (DbType = Int32), @since='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@criticalIds1='?' (DbType = Int32), @criticalIds2='?' (DbType = Int32), @criticalIds3='?' (DbType = Int32), @criticalIds4='?' (DbType = Int32), @criticalIds5='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "s"."ItemId", "s"."Qty"
+      FROM "StockBalances" AS "s"
+      WHERE "s"."ItemId" IN (@criticalIds1, @criticalIds2, @criticalIds3, @criticalIds4, @criticalIds5)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@itemIds1='?' (DbType = Int32), @itemIds2='?' (DbType = Int32), @itemIds3='?' (DbType = Int32), @itemIds4='?' (DbType = Int32), @itemIds5='?' (DbType = Int32), @since='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
       SELECT "s"."ItemId", "s"."MovementType", "s"."Qty"
       FROM "StockMovements" AS "s"
-      WHERE "s"."ItemId" IN (@itemIds1, @itemIds2, @itemIds3) AND "s"."CreatedAt" >= @since
+      WHERE "s"."ItemId" IN (@itemIds1, @itemIds2, @itemIds3, @itemIds4, @itemIds5) AND "s"."CreatedAt" >= @since
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Id", "s"."Name", "s"."LeadTimeDays"
       FROM "Suppliers" AS "s"
       WHERE NOT ("s"."IsDeleted")
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "p"."Id", "p"."OrderNumber", "p"."CustomerId", "p"."Qty", "p"."DueDate"
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" < @today AND "p"."Status" NOT IN ('completed', 'delivered', 'cancelled')
       ORDER BY "p"."DueDate"
+      LIMIT @p
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@lateCustomerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "c"."Id", "c"."Address", "c"."Balance", "c"."Category", "c"."Code", "c"."CommRegNo", "c"."CreatedAt", "c"."CreditBalance", "c"."CreditLimit", "c"."CreditWarningPct", "c"."DefaultVatTreatment", "c"."DeletedAt", "c"."DeliveryAddress", "c"."DeliveryContactName", "c"."DeliveryContactPhone", "c"."GraceDays", "c"."HoldReason", "c"."HoldSince", "c"."IsDeleted", "c"."IsOnHold", "c"."Name", "c"."Notes", "c"."OpeningBalance", "c"."PaymentTermsDays", "c"."PaymentTermsText", "c"."Phone", "c"."RowVersion", "c"."TaxRegNo"
       FROM "Customers" AS "c"
       WHERE NOT ("c"."IsDeleted") AND "c"."Id" = @lateCustomerIds1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
-      SELECT "i0"."Id", "i0"."Name", "i0"."MinQty", "s"."Qty"
+      Executed DbCommand (0ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "i0"."Id", "i0"."Name", "i0"."MinQty", COALESCE(SUM(CAST("s"."Qty" AS REAL)), 0.0) AS "Qty"
       FROM "StockBalances" AS "s"
       INNER JOIN (
           SELECT "i"."Id", "i"."IsDeleted", "i"."MinQty", "i"."Name"
           FROM "Items" AS "i"
           WHERE NOT ("i"."IsDeleted")
       ) AS "i0" ON "s"."ItemId" = "i0"."Id"
-      WHERE NOT ("i0"."IsDeleted")
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT "i"."CustomerId", "i"."InvoiceNumber", "i"."DueDate" AS "Due", "i"."Total", "i"."PaidAmount"
-      FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND ef_compare("i"."PaidAmount", "i"."Total") < 0
+      WHERE NOT ("i0"."IsDeleted") AND "i0"."MinQty" > 0
+      GROUP BY "i0"."Id", "i0"."Name", "i0"."MinQty"
+      HAVING COALESCE(SUM(CAST("s"."Qty" AS REAL)), 0.0) <= 0.0
+      ORDER BY "i0"."Name"
+      LIMIT @p
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Value"
@@ -552,8 +562,20 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = 'license.databaseMachine'
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "l"."Id", "l"."CustomerName", "l"."ExpiresAt", "l"."Features", "l"."IssuedAt", "l"."LicenseKey", "l"."MachineId", "l"."SignedPayload", "l"."Status"
       FROM "Licenses" AS "l"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = 'license.databaseMachine'
+      LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@soon='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
       SELECT "l"."Id", "l"."LicenseKey", "l"."ExpiresAt"
@@ -601,156 +623,47 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-17:00:08.906 window forced to 1600x931 (client 1600x900), actual 1600x931
-17:00:08.907 shell initialized after 0 ms (completed=True)
+20:46:33.159 window forced to 1600x931 (client 1600x900), actual 1600x931
+20:46:33.160 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 11), @p1='?' (DbType = DateTime), @p2='?' (Size = 11), @p3='?' (Size = 6), @p4='?' (Size = 13), @p5='?', @p6='?', @p7='?' (Size = 28), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
-      SELECT "f"."Id", "f"."EndDate", "f"."FiscalYearId", "f"."NameAr", "f"."PeriodNo", "f"."ReopenReason", "f"."RowVersion", "f"."StartDate", "f"."Status"
-      FROM "FiscalPeriods" AS "f"
-      ORDER BY "f"."StartDate" DESC
-      LIMIT @p
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
-      SELECT "f"."Id", "f"."EndDate", "f"."RowVersion", "f"."StartDate", "f"."Status", "f"."YearCode"
-      FROM "FiscalYears" AS "f"
-      ORDER BY "f"."YearCode" DESC
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@periodId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
-      SELECT "f"."Id", "f"."EndDate", "f"."FiscalYearId", "f"."NameAr", "f"."PeriodNo", "f"."ReopenReason", "f"."RowVersion", "f"."StartDate", "f"."Status"
-      FROM "FiscalPeriods" AS "f"
-      WHERE "f"."Id" = @periodId
-      LIMIT 1
-warn: Microsoft.EntityFrameworkCore.Query[10102]
-      The query uses a row limiting operator ('Skip'/'Take') without an 'OrderBy' operator. This may lead to unpredictable results. If the 'Distinct' operator is used after 'OrderBy', then make sure to use the 'OrderBy' operator after 'Distinct' as the ordering would otherwise get erased.
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@period_StartDate='?' (DbType = Date), @period_EndDate='?' (DbType = Date), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
-      SELECT "j"."EntryNumber"
-      FROM "JournalEntries" AS "j"
-      WHERE "j"."IsPosted" AND "j"."EntryDate" >= @period_StartDate AND "j"."EntryDate" <= @period_EndDate AND ((
-          SELECT COALESCE(ef_sum("j0"."Debit"), '0.0')
-          FROM "JournalLines" AS "j0"
-          WHERE "j"."Id" = "j0"."JournalEntryId") <> (
-          SELECT COALESCE(ef_sum("j1"."Credit"), '0.0')
-          FROM "JournalLines" AS "j1"
-          WHERE "j"."Id" = "j1"."JournalEntryId") OR (
-          SELECT COALESCE(ef_sum("j0"."Debit"), '0.0')
-          FROM "JournalLines" AS "j0"
-          WHERE "j"."Id" = "j0"."JournalEntryId") IS NULL OR (
-          SELECT COALESCE(ef_sum("j1"."Credit"), '0.0')
-          FROM "JournalLines" AS "j1"
-          WHERE "j"."Id" = "j1"."JournalEntryId") IS NULL) AND ((
-          SELECT COALESCE(ef_sum("j0"."Debit"), '0.0')
-          FROM "JournalLines" AS "j0"
-          WHERE "j"."Id" = "j0"."JournalEntryId") IS NOT NULL OR (
-          SELECT COALESCE(ef_sum("j1"."Credit"), '0.0')
-          FROM "JournalLines" AS "j1"
-          WHERE "j"."Id" = "j1"."JournalEntryId") IS NOT NULL)
-      LIMIT @p
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@period_StartDate='?' (DbType = Date), @period_EndDate='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT COUNT(*)
-      FROM "JournalEntries" AS "j"
-      WHERE NOT ("j"."IsPosted") AND "j"."EntryDate" >= @period_StartDate AND "j"."EntryDate" <= @period_EndDate
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@period_StartDate='?' (DbType = Date), @period_EndDate='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT COUNT(*)
-      FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."JournalEntryId" IS NULL AND "i"."InvoiceDate" >= @period_StartDate AND "i"."InvoiceDate" <= @period_EndDate
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
-      SELECT COUNT(*)
-      FROM "StockBalances" AS "s"
-      WHERE ef_compare("s"."Qty", '0.0') < 0
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
-      SELECT COUNT(*)
-      FROM "CashBoxes" AS "c"
-      WHERE ef_compare("c"."Balance", '0.0') < 0
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@period_EndDate='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT COUNT(*)
-      FROM "FixedAssets" AS "f"
-      WHERE "f"."Status" = 'active' AND "f"."PurchaseDate" <= @period_EndDate
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@month='?' (Size = 7)], CommandType='Text', CommandTimeout='5']
-      SELECT COUNT(*)
-      FROM "DepreciationEntries" AS "d"
-      WHERE "d"."Month" = @month
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@mappingKey='?' (Size = 9)], CommandType='Text', CommandTimeout='5']
-      SELECT "a"."Id", "a"."AccountCode", "a"."Description", "a"."MappingKey", "a"."RowVersion"
-      FROM "AccountMappings" AS "a"
-      WHERE "a"."MappingKey" = @mappingKey
-      LIMIT 1
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@mapping_AccountCode='?' (Size = 4)], CommandType='Text', CommandTimeout='5']
-      SELECT "a"."Id", "a"."AccountType", "a"."Balance", "a"."Code", "a"."IsActive", "a"."IsHeader", "a"."Name", "a"."NormalSide", "a"."ParentId", "a"."RowVersion"
-      FROM "Accounts" AS "a"
-      WHERE "a"."Code" = @mapping_AccountCode
-      LIMIT 1
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@mappingKey='?' (Size = 8)], CommandType='Text', CommandTimeout='5']
-      SELECT "a"."Id", "a"."AccountCode", "a"."Description", "a"."MappingKey", "a"."RowVersion"
-      FROM "AccountMappings" AS "a"
-      WHERE "a"."MappingKey" = @mappingKey
-      LIMIT 1
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@mapping_AccountCode='?' (Size = 4)], CommandType='Text', CommandTimeout='5']
-      SELECT "a"."Id", "a"."AccountType", "a"."Balance", "a"."Code", "a"."IsActive", "a"."IsHeader", "a"."Name", "a"."NormalSide", "a"."ParentId", "a"."RowVersion"
-      FROM "Accounts" AS "a"
-      WHERE "a"."Code" = @mapping_AccountCode
-      LIMIT 1
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@fromDate='?' (DbType = Date), @toDate='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT "i"."Id", "i"."InvoiceNumber", "i"."InvoiceDate", "i"."VatAmount", "i"."JournalEntryId"
-      FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @fromDate AND "i"."InvoiceDate" <= @toDate
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@fromDate='?' (DbType = Date), @toDate='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT "c"."Id", "c"."NoteNumber", "c"."IssueDate", "c"."VatAmount", "c"."JournalEntryId"
-      FROM "CreditNotes" AS "c"
-      WHERE "c"."IssueDate" >= @fromDate AND "c"."IssueDate" <= @toDate
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@fromDate='?' (DbType = Date), @toDate='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT "s"."Id", "s"."BillNumber", "s"."BillDate", "s"."VatAmount", "s"."JournalEntryId"
-      FROM "SupplierBills" AS "s"
-      WHERE "s"."BillDate" >= @fromDate AND "s"."BillDate" <= @toDate
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@entryIds1='?' (DbType = Int32), @entryIds2='?' (DbType = Int32), @outputId='?' (DbType = Int32), @inputId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
-      SELECT "j"."JournalEntryId", "j"."AccountId", "j"."Debit", "j"."Credit"
-      FROM "JournalLines" AS "j"
-      WHERE "j"."JournalEntryId" IN (@entryIds1, @entryIds2) AND ("j"."AccountId" = @outputId OR "j"."AccountId" = @inputId)
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@accountId='?' (DbType = Int32), @fromDate='?' (DbType = Date), @toDate='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT COALESCE(ef_sum(ef_add("j"."Credit", ef_negate("j"."Debit"))), '0.0')
-      FROM "JournalLines" AS "j"
-      INNER JOIN "JournalEntries" AS "j0" ON "j"."JournalEntryId" = "j0"."Id"
-      WHERE "j0"."IsPosted" AND "j"."AccountId" = @accountId AND "j0"."EntryDate" >= @fromDate AND "j0"."EntryDate" <= @toDate
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@accountId='?' (DbType = Int32), @fromDate='?' (DbType = Date), @toDate='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT COALESCE(ef_sum(ef_add("j"."Debit", ef_negate("j"."Credit"))), '0.0')
-      FROM "JournalLines" AS "j"
-      INNER JOIN "JournalEntries" AS "j0" ON "j"."JournalEntryId" = "j0"."Id"
-      WHERE "j0"."IsPosted" AND "j"."AccountId" = @accountId AND "j0"."EntryDate" >= @fromDate AND "j0"."EntryDate" <= @toDate
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@fromDate='?' (DbType = Date), @toDate='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT "i"."Id", "i"."InvoiceNumber", "i"."InvoiceDate"
-      FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND NOT ("i"."CogsPosted") AND "i"."InvoiceDate" >= @fromDate AND "i"."InvoiceDate" <= @toDate AND EXISTS (
-          SELECT 1
-          FROM "InvoiceLines" AS "i0"
-          WHERE "i"."Id" = "i0"."InvoiceId" AND "i0"."ItemId" IS NOT NULL AND ef_compare("i0"."Qty", '0.0') > 0)
-      ORDER BY "i"."InvoiceDate"
-DATACONTEXT PeriodClose view=PeriodCloseView dc=PeriodCloseViewModel binding-errors=0
-17:00:12.461 DATACONTEXT PeriodClose view=PeriodCloseView dc=PeriodCloseViewModel binding-errors=0
-17:00:12.462 window 1600x931 view PeriodCloseView
-17:00:13.098 title bar 39px — window 1600x939, content 900px requested
-17:00:13.172 captured 1600x900 content 96%
-17:00:13.210 rendered PeriodClose
-17:00:13.242 done 0
-17:00:13.244 process exit
+20:46:33.262 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
+ ---> System.InvalidCastException: Unable to cast object of type 'System.Windows.Application' to type 'AllamErp.Wpf.App'.
+   at AllamErp.Wpf.App.get_Services() in D:\a\allam-erp\allam-erp\src\AllamErp.Wpf\App.xaml.cs:line 28
+   at AllamErp.Wpf.Controls.PermissionGate.FromHost(String module, PermissionAction action) in D:\a\allam-erp\allam-erp\src\AllamErp.Wpf\Controls\PermissionGate.cs:line 67
+   at AllamErp.Wpf.Controls.PermissionGate.Apply(DependencyObject d) in D:\a\allam-erp\allam-erp\src\AllamErp.Wpf\Controls\PermissionGate.cs:line 49
+   at AllamErp.Wpf.Controls.PermissionGate.OnGateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) in D:\a\allam-erp\allam-erp\src\AllamErp.Wpf\Controls\PermissionGate.cs:line 35
+   at System.Windows.FrameworkElement.OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+   at System.Windows.DependencyObject.NotifyPropertyChange(DependencyPropertyChangedEventArgs args)
+   at System.Windows.DependencyObject.UpdateEffectiveValue(EntryIndex entryIndex, DependencyProperty dp, PropertyMetadata metadata, EffectiveValueEntry oldEntry, EffectiveValueEntry& newEntry, Boolean coerceWithDeferredReference, Boolean coerceWithCurrentValue, OperationType operationType)
+   at System.Windows.DependencyObject.SetValueCommon(DependencyProperty dp, Object value, PropertyMetadata metadata, Boolean coerceWithDeferredReference, Boolean coerceWithCurrentValue, OperationType operationType, Boolean isInternal)
+   at System.Windows.DependencyObject.SetValue(DependencyProperty dp, Object value)
+   at MS.Internal.Xaml.Runtime.ClrObjectRuntime.SetValue(Object inst, XamlMember property, Object value)
+   --- End of inner exception stack trace ---
+   at System.Windows.Markup.XamlReader.RewrapException(Exception e, IXamlLineInfo lineInfo, Uri baseUri)
+   at System.Windows.Markup.WpfXamlLoader.Load(XamlReader xamlReader, IXamlObjectWriterFactory writerFactory, Boolean skipJournaledProperties, Object rootObject, XamlObjectWriterSettings settings, Uri baseUri)
+   at System.Windows.Markup.WpfXamlLoader.LoadBaml(XamlReader xamlReader, Boolean skipJournaledProperties, Object rootObject, XamlAccessLevel accessLevel, Uri baseUri)
+   at System.Windows.Markup.XamlReader.LoadBaml(Stream stream, ParserContext parserContext, Object parent, Boolean closeStream)
+   at System.Windows.Application.LoadComponent(Object component, Uri resourceLocator)
+   at AllamErp.Wpf.Views.Screens.PeriodCloseView.InitializeComponent() in D:\a\allam-erp\allam-erp\src\AllamErp.Wpf\Views\Screens\PeriodCloseView.xaml:line 1
+   at AllamErp.Wpf.Views.Screens.PeriodCloseView..ctor(PeriodCloseViewModel viewModel) in D:\a\allam-erp\allam-erp\src\AllamErp.Wpf\Views\Screens\PeriodCloseView.xaml.cs:line 12
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Constructor(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeDirectByRefWithFewArgs(Object obj, Span`1 copyOfArgs, BindingFlags invokeAttr)
+   at System.Reflection.MethodBaseInvoker.InvokeWithOneArg(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+   at System.Reflection.RuntimeConstructorInfo.Invoke(BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+   at Microsoft.Extensions.DependencyInjection.ServiceLookup.CallSiteRuntimeResolver.VisitConstructor(ConstructorCallSite constructorCallSite, RuntimeResolverContext context)
+   at Microsoft.Extensions.DependencyInjection.ServiceLookup.CallSiteVisitor`2.VisitCallSiteMain(ServiceCallSite callSite, TArgument argument)
+   at Microsoft.Extensions.DependencyInjection.ServiceLookup.CallSiteRuntimeResolver.VisitDisposeCache(ServiceCallSite transientCallSite, RuntimeResolverContext context)
+   at Microsoft.Extensions.DependencyInjection.ServiceLookup.CallSiteVisitor`2.VisitCallSite(ServiceCallSite callSite, TArgument argument)
+   at Microsoft.Extensions.DependencyInjection.ServiceLookup.CallSiteRuntimeResolver.Resolve(ServiceCallSite callSite, ServiceProviderEngineScope scope)
+   at Microsoft.Extensions.DependencyInjection.ServiceLookup.DynamicServiceProviderEngine.<>c__DisplayClass2_0.<RealizeService>b__0(ServiceProviderEngineScope scope)
+   at Microsoft.Extensions.DependencyInjection.ServiceProvider.GetService(ServiceIdentifier serviceIdentifier, ServiceProviderEngineScope serviceProviderEngineScope)
+   at Microsoft.Extensions.DependencyInjection.ServiceLookup.ServiceProviderEngineScope.GetService(Type serviceType)
+   at AllamErp.Wpf.Navigation.NavigationService.Create(String key) in D:\a\allam-erp\allam-erp\src\AllamErp.Wpf\Navigation\NavigationService.cs:line 363
+   at AllamErp.Wpf.ViewModels.ShellViewModel.ShowScreen(String key) in D:\a\allam-erp\allam-erp\src\AllamErp.Wpf\ViewModels\ShellViewModel.cs:line 861
+   at AllamErp.UiSnapshot.Program.Run(String[] args) in D:\a\allam-erp\allam-erp\tools\AllamErp.UiSnapshot\Program.cs:line 851
+   at AllamErp.UiSnapshot.Program.Main(String[] args) in D:\a\allam-erp\allam-erp\tools\AllamErp.UiSnapshot\Program.cs:line 51
+20:46:33.265 process exit

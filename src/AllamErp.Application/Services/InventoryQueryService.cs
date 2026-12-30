@@ -21,6 +21,7 @@ public sealed record InventoryFilter(string? Search, int? WarehouseId, string? S
 /// <summary>Read model for the inventory screen: stock rows, summary figures and paging.</summary>
 public sealed partial class InventoryQueryService
 {
+
     private readonly IAppDbContext _db;
 
     public InventoryQueryService(IAppDbContext db) => _db = db;
@@ -65,8 +66,8 @@ public sealed partial class InventoryQueryService
             query = query.Where(x => x.WarehouseId == filter.WarehouseId);
 
         // التصفية المتقدمة على الرصيد — في القاعدة مش في الذاكرة.
-        if (filter.MinQty is decimal minQty) query = query.Where(x => x.Qty >= minQty);
-        if (filter.MaxQty is decimal maxQty) query = query.Where(x => x.Qty <= maxQty);
+        if (filter.MinQty is decimal minQty) query = query.Where(x => x.Qty - minQty >= 0m);
+        if (filter.MaxQty is decimal maxQty) query = query.Where(x => x.Qty - maxQty <= 0m);
         if (filter.BelowMinimumOnly) query = query.Where(x => x.MinQty > 0m && x.Qty < x.MinQty);
 
         // الحالة محسوبة من الرصيد والحد الأدنى — بنفس تعريف StatusOf بالظبط.
@@ -90,7 +91,10 @@ public sealed partial class InventoryQueryService
         // بتترجع decimal مقرّبة لأربع خانات (نفس دقة عمود الفلوس في الموديل).
         var totalValue = withSummary
             ? RoundingPolicy.Money((decimal)await query
-                .Select(x => (double)x.Qty * (double)(x.WarehouseAvgCost ?? x.ItemAvgCost))
+                // الأعمدة العشرية على SQLite مخزّنة عدد صحيح ×١٠^٤، فضرب عمودين في SQL محتاج
+                // كل عامل يرجع لقيمته الحقيقية الأول (÷١٠^٤)؛ من غير كده الضرب بيطلع ×١٠^٨.
+                .Select(x => ((double)x.Qty / RoundingPolicy.SqlStorageScale) *
+                             ((double)(x.WarehouseAvgCost ?? x.ItemAvgCost) / RoundingPolicy.SqlStorageScale))
                 .SumAsync(cancellationToken))
             : 0m;
         var notAvailable = withSummary

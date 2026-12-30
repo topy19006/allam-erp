@@ -28,6 +28,11 @@
                                Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <TextBox Width="220" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                             Style="{StaticResource AppTextBox}"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="بحث بعنوان الطلب أو الكيان أو صاحب الطلب"
+                             AutomationProperties.Name="بحث في طلبات الاعتماد" />
                     <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
                             Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث الطلبات" />
                 </StackPanel>
@@ -37,6 +42,9 @@
                        TextWrapping="Wrap" />
 
             <!-- ٢) طلب لكل كارت -->
+            <TextBlock Text="مفيش نتائج للبحث" Style="{StaticResource CardDescription}"
+                       Margin="{StaticResource StackGap}" HorizontalAlignment="Center"
+                       Visibility="{Binding IsEmptySearch, Converter={StaticResource BoolToVis}}" />
             <ItemsControl ItemsSource="{Binding Rows}" Margin="{StaticResource StackGap}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
