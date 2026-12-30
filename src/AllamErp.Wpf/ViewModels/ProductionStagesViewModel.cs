@@ -85,18 +85,26 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
 
             // الصفوف بتيجي صفحة واحدة من القاعدة (٥٠٠)، والرأس بيتحسب في SQL على كل النطاق.
             var pageResult = await _production.StagesBoardPageAsync(
-                DepartmentKey(SelectedDepartment),
-                SelectedStage == "كل المراحل" ? null : await StageIdAsync(SelectedStage),
-                period, month, _page, ListCap.DefaultLimit);
+                department: DepartmentKey(SelectedDepartment),
+                stageId: SelectedStage == "كل المراحل" ? null : await StageIdAsync(SelectedStage),
+                period: period,
+                month: month,
+                search: SearchText,
+                page: _page,
+                pageSize: ListCap.DefaultLimit);
             var board = pageResult.Board;
 
             HasNext = pageResult.HasNext;
             HasPrevious = pageResult.HasPrevious;
+            var searching = !string.IsNullOrWhiteSpace(SearchText);
             PageNote = pageResult.TotalOrders == 0
                 ? string.Empty
-                : "صفحة " + pageResult.Page.ToString("N0", CultureInfo.InvariantCulture) + " من " +
-                  pageResult.PageCount.ToString("N0", CultureInfo.InvariantCulture) + " — " +
-                  pageResult.TotalOrders.ToString("N0", CultureInfo.InvariantCulture) + " أمر";
+                : (searching ? pageResult.TotalOrders.ToString("N0", CultureInfo.InvariantCulture) + " نتيجة بحث · "
+                             : string.Empty)
+                  + "صفحة " + pageResult.Page.ToString("N0", CultureInfo.InvariantCulture) + " من " +
+                  pageResult.PageCount.ToString("N0", CultureInfo.InvariantCulture) +
+                  (searching ? string.Empty
+                             : " — " + pageResult.TotalOrders.ToString("N0", CultureInfo.InvariantCulture) + " أمر");
 
             if (StageOptions.Count == 1)
             {
@@ -145,7 +153,24 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
         if (!_loading) _ = LoadAsync();
     }
 
-    partial void OnSearchTextChanged(string value) => ApplySearch();
+    private CancellationTokenSource? _searchCts;
+
+    /// <summary>البحث بيروح للقاعدة (بنفس نطاق الشاشة) — مش فلتر على الصفحة المعروضة.</summary>
+    partial void OnSearchTextChanged(string value)
+    {
+        _page = 1;
+        if (_loading) return;
+
+        // ٢٥٠ مللي بعد آخر حرف: الكتابة السريعة مش بتعمل استعلام لكل حرف.
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var token = _searchCts.Token;
+        _ = Task.Delay(250, token).ContinueWith(task =>
+        {
+            if (!task.IsCanceled) _ = LoadAsync();
+        }, CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion,
+            TaskScheduler.FromCurrentSynchronizationContext());
+    }
 
     /// <summary>الصفحة اللي بعدها — بتقرأ من القاعدة، مش من ليستة محمّلة.</summary>
     [RelayCommand]
@@ -165,25 +190,11 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
         await LoadAsync();
     }
 
+    /// <summary>الصفحة اللي رجعت من القاعدة هي المعروضة — مفيش فلترة في الذاكرة.</summary>
     private void ApplySearch()
     {
-        var text = SearchText.Trim();
-        var filtered = new List<OrderStagesVm>();
-        foreach (var row in _all)
-        {
-            if (text.Length > 0
-                && !row.OrderNumber.Contains(text, StringComparison.OrdinalIgnoreCase)
-                && !row.Customer.Contains(text, StringComparison.OrdinalIgnoreCase)
-                && !row.ProductLabel.Contains(text, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            filtered.Add(row);
-        }
-
         Orders.Clear();
-        foreach (var row in filtered) Orders.Add(row);
+        foreach (var row in _all) Orders.Add(row);
 
         HasOrders = Orders.Count > 0;
         NoOrders = !HasOrders;

@@ -171,8 +171,8 @@ public sealed partial class ProductionService
     /// السبب: «كل الأوامر» على ٦٠ ألف أمر كانت بتحمّل ٦٠ ألف أمر و٣٠٠ ألف سطر تقدم في كل نداء.
     /// </summary>
     public async Task<StagesBoardPage> StagesBoardPageAsync(string? department = null, int? stageId = null,
-        string? period = null, DateOnly? month = null, int page = 1, int pageSize = ListCap.DefaultLimit,
-        CancellationToken cancellationToken = default)
+        string? period = null, DateOnly? month = null, string? search = null, int page = 1,
+        int pageSize = ListCap.DefaultLimit, CancellationToken cancellationToken = default)
     {
         if (page < 1) page = 1;
         if (pageSize < 1) pageSize = ListCap.DefaultLimit;
@@ -220,6 +220,16 @@ public sealed partial class ProductionService
             rowQuery = rowQuery.Where(x => !_db.OrderStageProgress.Any(progress =>
                 progress.ProductionOrderId == x.Order.Id && progress.StageId == wanted
                 && progress.QtyCompleted >= x.Order.Qty));
+        }
+
+        // البحث في القاعدة على نفس نطاق الشاشة: البحث في الصفحة المعروضة بس كان بيقول
+        // «مفيش نتايج» لأمر موجود في صفحة تانية.
+        var term = search?.Trim();
+        if (!string.IsNullOrEmpty(term))
+        {
+            rowQuery = rowQuery.Where(x => x.Order.OrderNumber.Contains(term)
+                                           || (x.Order.ProductName != null && x.Order.ProductName.Contains(term))
+                                           || _db.Customers.Any(c => c.Id == x.Order.CustomerId && c.Name.Contains(term)));
         }
 
         if (period == "متأخر")
