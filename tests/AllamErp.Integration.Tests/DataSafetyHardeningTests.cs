@@ -20,6 +20,7 @@ namespace AllamErp.Integration.Tests;
 /// تقوية النسخ والاستعادة والترقية: كل اختبار بيشتغل على ملف SQLite حقيقي، لأن اللي
 /// بيتأكد هنا هو الملفات نفسها (بصمة، فحص، رجوع) مش سلوك في الذاكرة.
 /// </summary>
+[Collection(BackupCryptoStaticsCollection.Name)]
 public sealed class DataSafetyHardeningTests : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), $"allam-harden-{Guid.NewGuid():N}");
