@@ -268,7 +268,9 @@ public sealed partial class ProductionService
         if (orders.Count == 0) return Array.Empty<LateOrderRow>();
 
         var progressRows = await (from progress in _db.OrderStageProgress.AsNoTracking()
+                                  join stage in _db.ProductionStages.AsNoTracking() on progress.StageId equals stage.Id
                                   join order in lateQuery on progress.ProductionOrderId equals order.Id
+                                  where stage.IsActive
                                   select new StageProgressRow(progress.ProductionOrderId, progress.StageId,
                                       progress.QtyCompleted, progress.Status, progress.StartDate, progress.EndDate))
             .ToListAsync(cancellationToken);
@@ -290,19 +292,24 @@ public sealed partial class ProductionService
             .Where(s => s.WorkDate >= today && s.WorkDate <= horizon && s.Status != "cancelled")
             .Select(s => new { s.StageId, s.WorkDate, s.QtyPlanned })
             .ToListAsync(cancellationToken);
-        var plannedByStageDay = plannedSlots
-            .GroupBy(s => (s.StageId, s.WorkDate))
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.QtyPlanned));
+        // مصفوفة ٦٠ يوم لكل مرحلة بدل قاموس بمفتاح (مرحلة، يوم): الاقتراح بيتنادى لكل أمر متأخر،
+        // و٦٠ ألف أمر × ٦٠ يوم = ٣.٦ مليون بحث في قاموس على كل نداء.
+        var plannedByStageOffset = capacities.ToDictionary(c => c.StageId, _ => new int[60]);
+        var dailyByStage = capacities.ToDictionary(c => c.StageId, c => c.DailyQty);
+        foreach (var slot in plannedSlots)
+        {
+            var offset = slot.WorkDate.DayNumber - today.DayNumber;
+            if (offset < 0 || offset >= 60) continue;
+            if (plannedByStageOffset.TryGetValue(slot.StageId, out var plannedDays)) plannedDays[offset] += slot.QtyPlanned;
+        }
 
         (bool HasCapacity, DateOnly? Date) Suggest(int stageId, int remaining)
         {
-            var perDay = capacities.FirstOrDefault(c => c.StageId == stageId)?.DailyQty ?? 0m;
-            if (perDay <= 0m) return (false, null);
+            if (!dailyByStage.TryGetValue(stageId, out var perDay) || perDay <= 0m) return (false, null);
+            if (!plannedByStageOffset.TryGetValue(stageId, out var plannedDays)) plannedDays = new int[60];
             for (var offset = 0; offset < 60; offset++)
             {
-                var date = today.AddDays(offset);
-                plannedByStageDay.TryGetValue((stageId, date), out var planned);
-                if (planned + remaining <= perDay) return (true, date);
+                if (plannedDays[offset] + remaining <= perDay) return (true, today.AddDays(offset));
             }
             return (true, null);
         }
@@ -312,18 +319,25 @@ public sealed partial class ProductionService
         {
             var orderProgress = progressByOrder.TryGetValue(order.Id, out var orderRows)
                 ? orderRows : Array.Empty<StageProgressRow>();
-            var completedByStage = new Dictionary<int, int>(orderProgress.Length);
-            foreach (var progressRow in orderProgress) completedByStage[progressRow.StageId] = progressRow.QtyCompleted;
 
             ProductionStage? currentStage = null;
-            foreach (var stage in stages)
+            var completed = order.Qty;
+            for (var s = 0; s < stages.Count; s++)
             {
-                var doneAtStage = completedByStage.TryGetValue(stage.Id, out var done) ? done : 0;
-                if (order.Qty - doneAtStage > 0) { currentStage = stage; break; }
+                var stage = stages[s];
+                var doneAtStage = 0;
+                for (var i = 0; i < orderProgress.Length; i++)
+                {
+                    if (orderProgress[i].StageId != stage.Id) continue;
+                    doneAtStage = orderProgress[i].QtyCompleted;
+                    break;
+                }
+
+                if (order.Qty - doneAtStage <= 0) continue;
+                currentStage = stage;
+                completed = doneAtStage;
+                break;
             }
-            var completed = currentStage is null
-                ? order.Qty
-                : completedByStage.TryGetValue(currentStage.Id, out var at) ? at : 0;
             var remaining = Math.Max(0, order.Qty - completed);
 
             DateOnly? suggested = null;

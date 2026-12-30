@@ -50,8 +50,11 @@ public sealed partial class ProductionService
                 DueDate = o.DueDate, Qty = o.Qty, Status = o.Status
             })
             .ToListAsync(cancellationToken);
+        // المراحل غير النشطة مالها خلية في الجدول، فسطورها بتتفلتر في SQL قبل ما تتحمّل.
         var progressRows = await (from progress in _db.OrderStageProgress.AsNoTracking()
+                                  join stage in _db.ProductionStages.AsNoTracking() on progress.StageId equals stage.Id
                                   join order in query on progress.ProductionOrderId equals order.Id
+                                  where stage.IsActive
                                   select new StageProgressRow(progress.ProductionOrderId, progress.StageId,
                                       progress.QtyCompleted, progress.Status, progress.StartDate, progress.EndDate))
             .ToListAsync(cancellationToken);
@@ -152,37 +155,52 @@ public sealed partial class ProductionService
     internal static IReadOnlyList<StageScheduleCell> BuildStageCells(ProductionOrder order,
         IReadOnlyList<ProductionStage> stages, IReadOnlyList<StageProgressRow> progressRows)
     {
-        var progress = new Dictionary<int, StageProgressRow>(progressRows.Count);
-        foreach (var progressRow in progressRows) progress[progressRow.StageId] = progressRow;
+        // صف واحد لكل مرحلة، وبحث خطي على صفوف الأمر (٥ بالكتير) بدل Dictionary لكل أمر:
+        // ٦٠ ألف أمر × ٥ مراحل كانت بتعمل ٣٠٠ ألف عنصر قاموس زيادة على كل نداء.
+        var cells = new List<StageScheduleCell>(stages.Count);
         var previous = order.Qty;
-        var raw = new List<(int StageId, string Name, int SortOrder, int Completed, int Available,
-            int Remaining, decimal Pct, string Status, DateOnly? Start, DateOnly? End, bool Complete)>();
+        var totalCompleted = 0;
+        var maxAvailable = 0;
 
         foreach (var stage in stages)
         {
-            var hasRow = progress.TryGetValue(stage.Id, out var row);
+            var hasRow = false;
+            var row = default(StageProgressRow);
+            for (var i = 0; i < progressRows.Count; i++)
+            {
+                if (progressRows[i].StageId != stage.Id) continue;
+                row = progressRows[i];
+                hasRow = true;
+                break;
+            }
+
             var completed = hasRow ? row.QtyCompleted : 0;
             var available = Math.Max(0, previous - completed);
             var remaining = Math.Max(0, order.Qty - completed);
             var pct = order.Qty > 0
                 ? Math.Round(completed * 100m / order.Qty, 1, MidpointRounding.AwayFromZero)
                 : 0m;
+            var complete = order.Qty > 0 && completed >= order.Qty;
 
-            raw.Add((stage.Id, stage.Name, stage.SortOrder, completed, available, remaining, pct,
-                hasRow ? row.Status : "pending", hasRow ? row.StartDate : null, hasRow ? row.EndDate : null,
-                order.Qty > 0 && completed >= order.Qty));
+            cells.Add(new StageScheduleCell(stage.Id, stage.Name, stage.SortOrder, completed, available,
+                remaining, pct, hasRow ? row.Status : "pending", hasRow ? row.StartDate : null,
+                hasRow ? row.EndDate : null, complete, false));
 
             previous = completed;
+            totalCompleted += completed;
+            if (!complete && available > maxAvailable) maxAvailable = available;
         }
 
-        var totalCompleted = raw.Sum(r => r.Completed);
-        var maxAvailable = raw.Where(r => !r.Complete).Select(r => r.Available).DefaultIfEmpty(0).Max();
         var bottleneckId = totalCompleted > 0 && maxAvailable > 0
-            ? raw.FirstOrDefault(r => !r.Complete && r.Available == maxAvailable).StageId
+            ? cells.FirstOrDefault(c => !c.IsComplete && c.QtyAvailable == maxAvailable)?.StageId ?? 0
             : 0;
+        if (bottleneckId == 0) return cells;
 
-        return raw.Select(r => new StageScheduleCell(r.StageId, r.Name, r.SortOrder, r.Completed,
-            r.Available, r.Remaining, r.Pct, r.Status, r.Start, r.End, r.Complete,
-            bottleneckId != 0 && r.StageId == bottleneckId)).ToList();
+        for (var i = 0; i < cells.Count; i++)
+        {
+            if (cells[i].StageId == bottleneckId) cells[i] = cells[i] with { IsBottleneck = true };
+        }
+
+        return cells;
     }
 }

@@ -310,7 +310,9 @@ public sealed partial class ProductionService
             })
             .ToListAsync(cancellationToken);
         var progressRows = await (from progress in _db.OrderStageProgress.AsNoTracking()
+                                  join stage in _db.ProductionStages.AsNoTracking() on progress.StageId equals stage.Id
                                   join order in query on progress.ProductionOrderId equals order.Id
+                                  where stage.IsActive
                                   select new StageProgressRow(progress.ProductionOrderId, progress.StageId,
                                       progress.QtyCompleted, progress.Status, progress.StartDate, progress.EndDate))
             .ToListAsync(cancellationToken);
@@ -334,18 +336,26 @@ public sealed partial class ProductionService
             // بحث مباشر في مصفوفة الأمر بدل Dictionary + FirstOrDefault بكلوزر لكل أمر (٦٠ ألف مرة).
             var orderProgress = progressByOrder.TryGetValue(order.Id, out var orderRows)
                 ? orderRows : Array.Empty<StageProgressRow>();
-            var completedByStage = new Dictionary<int, int>(orderProgress.Length);
-            foreach (var row in orderProgress) completedByStage[row.StageId] = row.QtyCompleted;
 
+            // بحث خطي على صفوف الأمر (٥ بالكتير) بدل Dictionary لكل أمر من ٦٠ ألف.
             ProductionStage? currentStage = null;
-            foreach (var stage in stages)
+            var completed = order.Qty;
+            for (var s = 0; s < stages.Count; s++)
             {
-                var doneAtStage = completedByStage.TryGetValue(stage.Id, out var done) ? done : 0;
-                if (order.Qty - doneAtStage > 0) { currentStage = stage; break; }
+                var stage = stages[s];
+                var doneAtStage = 0;
+                for (var i = 0; i < orderProgress.Length; i++)
+                {
+                    if (orderProgress[i].StageId != stage.Id) continue;
+                    doneAtStage = orderProgress[i].QtyCompleted;
+                    break;
+                }
+
+                if (order.Qty - doneAtStage <= 0) continue;
+                currentStage = stage;
+                completed = doneAtStage;
+                break;
             }
-            var completed = currentStage is null
-                ? order.Qty
-                : completedByStage.TryGetValue(currentStage.Id, out var at) ? at : 0;
 
             var card = new KanbanCard(order.Id, order.OrderNumber, order.ProductName,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
