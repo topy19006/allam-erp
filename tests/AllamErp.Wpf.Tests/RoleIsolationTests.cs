@@ -43,18 +43,21 @@ public sealed class RoleIsolationTests
         public string? FullName => _user.FullName;
         public string? RoleName => _user.RoleName;
         public bool CanViewCost => _user.CanViewCost;
-        public bool HasPermission(string moduleKey, PermissionAction action) =>
-            _user.Permissions.TryGetValue(moduleKey, out var permission) && permission.CanView && action == PermissionAction.View
-                ? true
-                : _user.Permissions.TryGetValue(moduleKey, out var p) && action switch
-                {
-                    PermissionAction.View => p.CanView,
-                    PermissionAction.Create => p.CanCreate,
-                    PermissionAction.Edit => p.CanEdit,
-                    PermissionAction.Delete => p.CanDelete,
-                    PermissionAction.Export => p.CanExport,
-                    _ => false
-                };
+        public bool HasPermission(string moduleKey, PermissionAction action)
+        {
+            if (!_user.Permissions.TryGetValue(moduleKey, out var permission)) return false;
+
+            return action switch
+            {
+                PermissionAction.View => permission.CanView,
+                PermissionAction.Create => permission.CanCreate,
+                PermissionAction.Edit => permission.CanEdit,
+                PermissionAction.Delete => permission.CanDelete,
+                PermissionAction.Export => permission.CanExport,
+                _ => false
+            };
+        }
+
         public void SignIn(SessionUser user) { }
         public void SignOut() { }
     }
