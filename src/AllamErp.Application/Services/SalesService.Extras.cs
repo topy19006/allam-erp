@@ -250,7 +250,7 @@ public sealed partial class SalesService
         var remaining = RoundingPolicy.Money(invoice.Total - invoice.PaidAmount - alreadyCredited);
         if (amount > remaining)
             return Result.Failure<CreditNote>(new Error("credit.exceeds",
-                $"الإشعار الدائن أكبر من المتاح على الفاتورة ({remaining:N2} بعد خصم الإشعارات السابقة والمدفوع)"));
+                $"الإشعار الدائن أكبر من المتاح على الفاتورة ({remaining.ToString("N2", CultureInfo.InvariantCulture)} بعد خصم الإشعارات السابقة والمدفوع)"));
 
         // الضريبة على المرتجع بنسبة البند اللي راجع نفسه، مش بنسبة الفاتورة كلها:
         // فاتورة فيها بنود ١٤٪ وبنود معفاة لو رجعت البند المعفى مش المفروض ترجّع ضريبة.
