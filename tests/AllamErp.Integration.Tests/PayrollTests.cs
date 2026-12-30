@@ -230,10 +230,10 @@ public class PayrollTests
             var februaryEntry = await db.JournalEntries.Include(e => e.Lines)
                 .FirstAsync(e => e.ReferenceType == nameof(PayrollRun) && e.ReferenceId == february.Value.Run.Id);
 
-            const string increaseLine = "زيادة سنوية لأجر الاشتراك التأميني";
-            januaryEntry.Lines.Should().Contain(l => l.Description == increaseLine,
-                "الزيادة بتظهر سطر منفصل باسمها في قيد المسير");
-            februaryEntry.Lines.Should().NotContain(l => l.Description == increaseLine);
+            // سطر التأمينات بيسمّي الزيادة جواه (قاعدة الترحيل بتمنع سطرين على نفس الحساب في قيد واحد)
+            januaryEntry.Lines.Should().Contain(l => l.Description != null && l.Description.Contains("زيادة سنوية"),
+                "الزيادة لازم تبان باسمها في قيد المسير");
+            februaryEntry.Lines.Should().NotContain(l => l.Description != null && l.Description.Contains("زيادة سنوية"));
 
             // القيد لازم يفضل متوازن بعد تقسيم حصة الشركة على سطرين
             januaryEntry.Lines.Sum(l => l.Debit).Should().Be(januaryEntry.Lines.Sum(l => l.Credit));
@@ -320,8 +320,8 @@ public class PayrollTests
             var entries = await db.JournalEntries.Include(e => e.Lines)
                 .Where(e => e.ReferenceType == nameof(PayrollRun) && e.ReferenceId == runs[0].Id).ToListAsync();
             entries.SelectMany(e => e.Lines)
-                .Count(l => l.Description == "زيادة سنوية لأجر الاشتراك التأميني")
-                .Should().Be(1, "سطر الزيادة بيتكتب مرة واحدة");
+                .Count(l => l.Description != null && l.Description.Contains("زيادة سنوية"))
+                .Should().Be(1, "الزيادة بتتكتب مرة واحدة في قيد الشهر");
         }
         finally
         {

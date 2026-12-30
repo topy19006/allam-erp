@@ -240,15 +240,15 @@ public sealed partial class PayrollService
         var lines = new List<JournalLineRequest>();
         if (netSalaryCost > 0m)
             lines.Add(new JournalLineRequest(salariesExpense.Value, netSalaryCost, 0m, null, $"مسير {run.Month}"));
-        // الزيادة السنوية لأجر الاشتراك التأميني بتتكتب سطر لوحده باسمها عشان المحاسب يشوفها،
-        // والإجمالي زي ما هو — القيد بيفضل متوازن لأننا بنقسّم نفس حصة الشركة على سطرين.
+        // الزيادة السنوية لأجر الاشتراك التأميني جزء من حصة الشركة، ومينفعش تتكتب كسطر قيد منفصل
+        // على نفس الحساب (قاعدة الترحيل: نفس الحساب ومركز التكلفة ما يتكرروش في نفس القيد)،
+        // فبتتكتب في وصف سطر التأمينات نفسه باسمها.
         var increasePart = Math.Min(Math.Max(0m, insuranceIncrease), employerInsurance);
-        if (increasePart > 0m)
-            lines.Add(new JournalLineRequest(insuranceExpense.Value, increasePart, 0m, null,
-                "زيادة سنوية لأجر الاشتراك التأميني"));
-        if (employerInsurance - increasePart > 0m)
-            lines.Add(new JournalLineRequest(insuranceExpense.Value, employerInsurance - increasePart, 0m, null,
-                "حصة الشركة في التأمينات"));
+        if (employerInsurance > 0m)
+            lines.Add(new JournalLineRequest(insuranceExpense.Value, employerInsurance, 0m, null,
+                increasePart > 0m
+                    ? "حصة الشركة في التأمينات — منها زيادة سنوية لأجر الاشتراك التأميني"
+                    : "حصة الشركة في التأمينات"));
         if (run.EndOfServiceTotal > 0m)
             lines.Add(new JournalLineRequest(eosExpense.Value, run.EndOfServiceTotal, 0m, null, "مخصص مكافأة نهاية الخدمة"));
 
