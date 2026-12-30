@@ -13,14 +13,24 @@ public sealed record PrintSection(ExportSection Section, int TotalRows, int Kept
 /// <summary>
 /// خطة الطباعة: الأقسام اللي هتتطبع، وإجمالي الصفوف، والمطبوع منها، والمتروك للـExcel.
 /// </summary>
-public sealed record PrintPlan(IReadOnlyList<PrintSection> Sections, int TotalRows, int KeptRows)
+public sealed record PrintPlan(IReadOnlyList<PrintSection> Sections, int TotalRows, int KeptRows,
+    ExportHeader? Header = null)
 {
     public int OmittedRows => Math.Max(0, TotalRows - KeptRows);
 
     public bool IsCapped => OmittedRows > 0;
 
-    /// <summary>تقدير عدد الصفحات — بيتحسب من إجمالي الصفوف عشان التحذير يبقى رقم مفهوم.</summary>
-    public int EstimatedPages => PrintCeiling.EstimatePages(TotalRows);
+    /// <summary>
+    /// تقدير عدد الصفحات لو التقرير اطبع كامل — بيتحسب من هندسة الورقة الحقيقية
+    /// (عدد الأعمدة اللي بيحدد اتجاه الورق وحجم الخط، وارتفاع الصف، والترويسة والفوتر)،
+    /// مش من رقم صفوف-لكل-صفحة ثابت. الرقم ده هو اللي بيتطبع في سطر التنبيه.
+    /// </summary>
+    public int EstimatedPages => PrintCeiling.EstimatePages(TotalRows, WidestColumns, company: Header);
+
+    /// <summary>أعرض قسم في التقرير — هو اللي بيحدد اتجاه الورق وحجم الخط.</summary>
+    public int WidestColumns => Sections.Count == 0
+        ? 0
+        : Sections.Max(section => section.Section.Columns.Count);
 
     /// <summary>الأقسام جاهزة للمصدّر: الصفوف الزيادة اتشالت والإجماليات فضلت في مكانها.</summary>
     public IReadOnlyList<ExportSection> PrintableSections =>
@@ -41,17 +51,17 @@ public static class PrintCeiling
     /// <summary>أقصى عدد صفوف في ملف PDF واحد. فوقه التقرير بيتطبع ملخص + أول الصفوف.</summary>
     public const int DefaultMaxRows = 500;
 
-    /// <summary>متوسط صفوف الصفحة في التقارير العريضة — تقدير للتحذير بس، مش حساب دقيق.</summary>
-    public const int RowsPerPage = 30;
-
-    public static int EstimatePages(int rows) =>
-        rows <= 0 ? 0 : (int)Math.Ceiling(rows / (double)RowsPerPage);
+    /// <summary>تقدير عدد صفحات التقرير لو اطبع كامل — التفاصيل في <see cref="PrintLayout"/>.</summary>
+    public static int EstimatePages(int rows, int widestColumns = 0, bool? landscape = null, bool notice = false,
+        ExportHeader? company = null) =>
+        PrintLayout.EstimatePages(rows, widestColumns, landscape, summaryRows: 1, notice: notice, company: company);
 
     /// <summary>
     /// بيوزّع سقف الصفوف على أقسام التقرير بالتساوي: كل قسم بياخد نصيبه من أول صفوفه،
     /// وإجماليات القسم (Summary) بتفضل زي ما هي عشان الملخص يبقى كامل.
     /// </summary>
-    public static PrintPlan Plan(IReadOnlyList<ExportSection> sections, int maxRows = DefaultMaxRows)
+    public static PrintPlan Plan(IReadOnlyList<ExportSection> sections, int maxRows = DefaultMaxRows,
+        ExportHeader? header = null)
     {
         var totalRows = sections.Sum(section => section.Rows.Count);
         var keep = new int[sections.Count];
@@ -59,7 +69,7 @@ public static class PrintCeiling
         if (maxRows <= 0 || totalRows <= maxRows)
         {
             for (var i = 0; i < sections.Count; i++) keep[i] = sections[i].Rows.Count;
-            return Build(sections, keep, totalRows);
+            return Build(sections, keep, totalRows, header);
         }
 
         // توزيع عادل: بنلف على الأقسام اللي لسه فيها صفوف، كل لفة بتدي كل قسم نصيب متساوي
@@ -85,10 +95,11 @@ public static class PrintCeiling
             if (!progressed) break;
         }
 
-        return Build(sections, keep, totalRows);
+        return Build(sections, keep, totalRows, header);
     }
 
-    private static PrintPlan Build(IReadOnlyList<ExportSection> sections, IReadOnlyList<int> keep, int totalRows)
+    private static PrintPlan Build(IReadOnlyList<ExportSection> sections, IReadOnlyList<int> keep, int totalRows,
+        ExportHeader? header)
     {
         var plan = new List<PrintSection>(sections.Count);
         for (var i = 0; i < sections.Count; i++)
@@ -106,7 +117,7 @@ public static class PrintCeiling
             plan.Add(new PrintSection(trimmed, section.Rows.Count, kept));
         }
 
-        return new PrintPlan(plan, totalRows, plan.Sum(section => section.KeptRows));
+        return new PrintPlan(plan, totalRows, plan.Sum(section => section.KeptRows), header);
     }
 
     /// <summary>سطر التنبيه اللي بيتطبع فوق التقرير المختصر.</summary>

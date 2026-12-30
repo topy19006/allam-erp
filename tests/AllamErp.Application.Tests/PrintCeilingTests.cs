@@ -123,4 +123,27 @@ public sealed class PrintCeilingTests
         text.Should().Contain("Excel");
         text.Should().Contain(29_500.ToString("N0", CultureInfo.CurrentCulture));
     }
+
+    [Fact]
+    public void تقدير_الصفحات_بيتحسب_من_هندسة_الورقة_مش_من_رقم_ثابت()
+    {
+        // تقرير ٢٠٠٠ صف و٣ أعمدة على ورق طولي: خلية ٨ نقط، ~٣٣ صف في الصفحة، يعني ~٦١ صفحة.
+        // الرقم ده متأكد منه من PDF حقيقي في اختبار الطباعة (PrintCeilingPdfTests).
+        var plan = PrintCeiling.Plan(new[] { Section("حركة المخزن", 2_000) }, int.MaxValue);
+        plan.EstimatedPages.Should().BeInRange(60, 62);
+
+        // نفس عدد الصفوف بتقرير عريض (١٢ عمود): الخط بيصغر والورق يقلب عرضي،
+        // فعدد الصفوف في الصفحة بيتغير — وده اللي بيثبت إن الرقم محسوب مش ثابت.
+        var wide = PrintCeiling.Plan(new[] { Section("حركة المخزن", 2_000, columns: 12) }, int.MaxValue);
+        wide.EstimatedPages.Should().NotBe(plan.EstimatedPages);
+    }
+
+    [Fact]
+    public void سطر_التنبيه_بيقول_رقم_الصفحات_المحسوب()
+    {
+        var plan = PrintCeiling.Plan(new[] { Section("حركة المخزن", 2_000) });
+
+        plan.IsCapped.Should().BeTrue();
+        plan.Notice.Should().Contain(plan.EstimatedPages.ToString("N0", CultureInfo.CurrentCulture));
+    }
 }
