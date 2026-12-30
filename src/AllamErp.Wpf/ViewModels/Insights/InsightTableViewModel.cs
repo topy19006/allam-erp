@@ -32,6 +32,17 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
     {
     }
 
+    /// <summary>بحث محلي في الجدول المعروض — بيصفّي الصفوف اللي اتحمّلت خلاص، مش استعلام جديد على الداتابيز.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    private DataTable? _allTable;
+    private string _baseSubtitle = string.Empty;
+
+    /// <summary>فيه كلمة بحث مكتوبة — بيفرّق بين «مفيش بيانات» و«مفيش نتائج للبحث».</summary>
+    public bool HasSearch => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value) => ApplyFilter();
+
     public System.Collections.ObjectModel.ObservableCollection<KpiCard> Cards { get; } = new();
 
     /// <summary>أعمدة رسم بسيط (اتجاه ١٢ شهر) — الارتفاع بالبكسل جاهز من الـVM.</summary>
@@ -66,7 +77,7 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
                 dataTable.Rows.Add(values);
             }
 
-            Table = dataTable.DefaultView;
+            _allTable = dataTable;
             IsEmpty = rows.Count == 0;
 
             Cards.Clear();
@@ -76,7 +87,8 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
             foreach (var bar in await BuildTrendAsync()) TrendBars.Add(bar);
             OnPropertyChanged(nameof(HasTrend));
 
-            Subtitle = ShowPeriod ? $"{PeriodLabel} · {rows.Count:N0} سطر" : $"{rows.Count:N0} سطر";
+            _baseSubtitle = ShowPeriod ? $"{PeriodLabel} · {rows.Count:N0} سطر" : $"{rows.Count:N0} سطر";
+            ApplyFilter();
             MarkUpdated();
             SetStatus(rows.Count == 0 ? "مفيش بيانات في الفترة دي" : string.Empty);
         }
@@ -90,15 +102,44 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
         }
     }
 
+    /// <summary>
+    /// البحث بيعمل نسخة من الجدول فيها الصفوف اللي فيها الكلمة في أي عمود.
+    /// التصدير والطباعة بيقروا الجدول الكامل (_allTable) عشان التقرير ما ينقصش بسبب بحث على الشاشة.
+    /// </summary>
+    private void ApplyFilter()
+    {
+        if (_allTable is null) return;
+
+        var term = (SearchText ?? string.Empty).Trim();
+        var view = _allTable.DefaultView;
+
+        if (term.Length > 0)
+        {
+            var filtered = _allTable.Clone();
+            foreach (DataRow row in _allTable.Rows)
+            {
+                if (row.ItemArray.Any(cell => cell is not null
+                        && cell.ToString()!.Contains(term, StringComparison.OrdinalIgnoreCase)))
+                    filtered.ImportRow(row);
+            }
+            view = filtered.DefaultView;
+        }
+
+        Table = view;
+        IsEmpty = view.Count == 0;
+        Subtitle = term.Length == 0 ? _baseSubtitle : $"{_baseSubtitle} · نتائج البحث: {view.Count:N0}";
+    }
+
     protected override IReadOnlyList<ExportSection> BuildSections()
     {
-        if (Table is null || Table.Table is null || Table.Table.Columns.Count == 0)
+        var source = _allTable ?? Table?.Table;
+        if (source is null || source.Columns.Count == 0)
             return Array.Empty<ExportSection>();
 
-        var columns = Table.Table.Columns.Cast<DataColumn>()
+        var columns = source.Columns.Cast<DataColumn>()
             .Select(c => new ExportColumn(c.ColumnName, 1f, IsNumeric(c.ColumnName)))
             .ToList();
-        var rows = Table.Table.Rows.Cast<DataRow>()
+        var rows = source.Rows.Cast<DataRow>()
             .Select(r => (IReadOnlyList<string>)r.ItemArray.Select(v => v?.ToString() ?? string.Empty).ToList())
             .ToList();
 

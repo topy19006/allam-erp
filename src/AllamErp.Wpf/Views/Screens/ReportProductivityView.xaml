@@ -19,6 +19,11 @@
                     <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="0,4,0,0"
                                VerticalAlignment="Center" />
                 </StackPanel>
+                <TextBox Grid.Column="1" Width="240" Height="{StaticResource ControlHeight}" VerticalAlignment="Center"
+                         Style="{StaticResource SearchBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="اكتب كلمة أو رقم تدوّر بيهم في الجدول"
+                         AutomationProperties.Name="بحث في الجدول" />
             </Grid>
 
             <controls:ReportToolbar Margin="{StaticResource StackGap}" />
@@ -111,7 +116,7 @@
                                 </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
-                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
+                        <ui:EmptyState controls:FilterEmpty.Source="{Binding}" Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
                                        Title="مفيش إنتاج مسجّل على المراحل"
                                        Hint="سجّل الإنتاج اليومي أو من أمر التشغيل — إنتاجية كل مرحلة هتظهر هنا."
                                        Visibility="{Binding Stages.Count, Converter={StaticResource EmptyCollection}}" />
@@ -186,7 +191,7 @@
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
+                        <ui:EmptyState controls:FilterEmpty.Source="{Binding}" Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
                                        Title="مفيش عمال بإنتاج في الفترة"
                                        Hint="لما يتسجل إنتاج باسم عامل، نصيبه من الشغل هيظهر هنا."
                                        Visibility="{Binding Workers.Count, Converter={StaticResource EmptyCollection}}" />

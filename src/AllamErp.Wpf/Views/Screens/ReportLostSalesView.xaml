@@ -9,11 +9,20 @@
 
             <!-- ١) الهيدر: العنوان يمين، والسطر التوضيحي جنبه، في سطر واحد -->
             <Grid Margin="{StaticResource StackGap}">
-                <StackPanel Orientation="Horizontal">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
                     <TextBlock Text="فقد المبيعات" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="14,0,0,0"
                                VerticalAlignment="Center" />
                 </StackPanel>
+                <TextBox Grid.Column="1" Width="240" Height="{StaticResource ControlHeight}" VerticalAlignment="Center"
+                         Style="{StaticResource SearchBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="اكتب كلمة أو رقم تدوّر بيهم في الجدول"
+                         AutomationProperties.Name="بحث في الجدول" />
             </Grid>
 
             <controls:ReportToolbar Margin="{StaticResource StackGap}" />
@@ -89,7 +98,7 @@
                                   MaxHeight="520" VerticalScrollBarVisibility="Auto"
                                   Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVisibility}}"
                                   AutomationProperties.Name="جدول نتائج التقرير" />
-                        <controls:EmptyState Title="مفيش بيانات في الفترة دي"
+                        <controls:EmptyState controls:FilterEmpty.Source="{Binding}" Title="مفيش بيانات في الفترة دي"
                                              Hint="غيّر الفترة من الفلتر فوق، أو سجّل حركات في الفترة المعروضة."
                                              Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
                     </Grid>

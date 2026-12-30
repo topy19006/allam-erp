@@ -108,27 +108,64 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
     public ObservableCollection<ProfitGroupItem> ByCustomer { get; } = new();
     public ObservableCollection<ProfitGroupItem> ByProduct { get; } = new();
 
+    // بحث محلي: بنحتفظ بكل الصفوف اللي اتحمّلت، والبحث بيصفّي منها على الشاشة بس
+    // من غير استعلام جديد — التصدير بيفضل على الداتا الكاملة.
+    private readonly List<ProfitRowItem> _allRows = new();
+    private readonly List<ProfitGroupItem> _allByCustomer = new();
+    private readonly List<ProfitGroupItem> _allByProduct = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyFilter();
+
+    private void ApplyFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+
+        Rows.Clear();
+        foreach (var row in _allRows)
+            if (term.Length == 0 || Matches(term, row.OrderNumber, row.Customer))
+                Rows.Add(row);
+
+        FillGroups(ByCustomer, _allByCustomer, term);
+        FillGroups(ByProduct, _allByProduct, term);
+
+        IsEmpty = Rows.Count == 0;
+    }
+
+    private static void FillGroups(ObservableCollection<ProfitGroupItem> target, List<ProfitGroupItem> source, string term)
+    {
+        target.Clear();
+        foreach (var group in source)
+            if (term.Length == 0 || Matches(term, group.Name))
+                target.Add(group);
+    }
+
+    private static bool Matches(string term, params string?[] cells) =>
+        cells.Any(cell => cell is not null && cell.Contains(term, StringComparison.OrdinalIgnoreCase));
+
+
     public override async Task LoadAsync()
     {
         IsLoading = true;
         try
         {
             _report = await _service.ProfitabilityAsync(From, To);
-            Rows.Clear();
-            foreach (var row in _report.Rows) Rows.Add(new ProfitRowItem(row));
+            _allRows.Clear();
+            foreach (var row in _report.Rows) _allRows.Add(new ProfitRowItem(row));
 
             BuildGroups();
-            // بند ٦: كروت الإجماليات بتتجمع من نفس الصفوف اللي الجدول بيعرضها — مصدر واحد للحقيقة،
-            // بدل ما الكروت تقرا توتالز الخدمة والجدول يقرا الصفوف فيختلفوا.
-            var totalRevenue = Rows.Sum(r => r.RevenueValue);
-            var totalCost = Rows.Sum(r => r.CostValue);
+            ApplyFilter();
+            // بند ٦: كروت الإجماليات بتتجمع من نفس الصفوف — بس من الكل مش من المفلتر،
+            // عشان البحث على الشاشة ما يغيّرش أرقام التقرير.
+            var totalRevenue = _allRows.Sum(r => r.RevenueValue);
+            var totalCost = _allRows.Sum(r => r.CostValue);
             var totalProfit = totalRevenue - totalCost;
             Revenue = MoneyFormat.Amount(totalRevenue);
             Cost = MoneyFormat.Amount(totalCost);
             Profit = MoneyFormat.Amount(totalProfit);
             Margin = ArFormat.Percent(totalRevenue > 0m ? totalProfit / totalRevenue * 100m : 0m, "0.0");
             Subtitle = $"{_report.Rows.Count:N0} أمر · {PeriodLabel} · الأقل ربحية الأول";
-            IsEmpty = Rows.Count == 0;
             MarkUpdated();
             SetStatus(string.Empty);
         }
@@ -141,8 +178,8 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
     /// <summary>بند ١٨٤: نفس الأرقام مجمّعة بالعميل وبالصنف، الأقل هامشًا الأول.</summary>
     private void BuildGroups()
     {
-        ByCustomer.Clear();
-        ByProduct.Clear();
+        _allByCustomer.Clear();
+        _allByProduct.Clear();
         if (_report is null) return;
 
         foreach (var group in _report.Rows
@@ -150,14 +187,14 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
                      .Select(g => new ProfitGroupItem(g.Key, g.Count(), g.Sum(r => r.Revenue), g.Sum(r => r.Cost),
                          g.Sum(r => r.Profit)))
                      .OrderBy(g => g.MarginValue))
-            ByCustomer.Add(group);
+            _allByCustomer.Add(group);
 
         foreach (var group in _report.Rows
                      .GroupBy(r => r.Product)
                      .Select(g => new ProfitGroupItem(g.Key, g.Count(), g.Sum(r => r.Revenue), g.Sum(r => r.Cost),
                          g.Sum(r => r.Profit)))
                      .OrderBy(g => g.MarginValue))
-            ByProduct.Add(group);
+            _allByProduct.Add(group);
     }
 
     protected override IReadOnlyList<ExportSection> BuildSections()

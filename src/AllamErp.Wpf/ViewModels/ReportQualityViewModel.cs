@@ -83,16 +83,45 @@ public sealed partial class ReportQualityViewModel : ReportPageViewModel
     public ObservableCollection<QualityIssueItem> Issues { get; } = new();
     public ObservableCollection<QualityCustomerItem> Customers { get; } = new();
 
+    // بحث محلي: بنحتفظ بكل الصفوف اللي اتحمّلت، والبحث بيصفّي منها على الشاشة بس
+    // من غير استعلام جديد — التصدير بيفضل على الداتا الكاملة.
+    private readonly List<QualityIssueItem> _allIssues = new();
+    private readonly List<QualityCustomerItem> _allCustomers = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyFilter();
+
+    private void ApplyFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+
+        Issues.Clear();
+        foreach (var row in _allIssues)
+            if (term.Length == 0 || Matches(term, row.Customer, row.Design, row.IssueType, row.Reason))
+                Issues.Add(row);
+
+        Customers.Clear();
+        foreach (var row in _allCustomers)
+            if (term.Length == 0 || Matches(term, row.Customer))
+                Customers.Add(row);
+    }
+
+    private static bool Matches(string term, params string?[] cells) =>
+        cells.Any(cell => cell is not null && cell.Contains(term, StringComparison.OrdinalIgnoreCase));
+
+
     public override async Task LoadAsync()
     {
         IsLoading = true;
         try
         {
             _report = await _service.QualityAsync(From, To);
-            Issues.Clear();
-            foreach (var row in _report.Issues) Issues.Add(new QualityIssueItem(row));
-            Customers.Clear();
-            foreach (var row in _report.Customers) Customers.Add(new QualityCustomerItem(row));
+            _allIssues.Clear();
+            foreach (var row in _report.Issues) _allIssues.Add(new QualityIssueItem(row));
+            _allCustomers.Clear();
+            foreach (var row in _report.Customers) _allCustomers.Add(new QualityCustomerItem(row));
+            ApplyFilter();
 
             TotalIssues = _report.TotalIssues.ToString("N0", CultureInfo.InvariantCulture);
             TotalQty = _report.TotalQty.ToString("N0", CultureInfo.InvariantCulture);

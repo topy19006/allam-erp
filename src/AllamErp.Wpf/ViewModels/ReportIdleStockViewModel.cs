@@ -84,18 +84,53 @@ public sealed partial class ReportIdleStockViewModel : ReportPageViewModel
     public ObservableCollection<IdleItemRowItem> Idle90 { get; } = new();
     public ObservableCollection<FastItemRowItem> Fast { get; } = new();
 
+    // بحث محلي: بنحتفظ بكل الصفوف اللي اتحمّلت، والبحث بيصفّي منها على الشاشة بس
+    // من غير استعلام جديد — التصدير بيفضل على الداتا الكاملة.
+    private readonly List<IdleItemRowItem> _allIdle60 = new();
+    private readonly List<IdleItemRowItem> _allIdle90 = new();
+    private readonly List<FastItemRowItem> _allFast = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyFilter();
+
+    private void ApplyFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        FillIdle(Idle60, _allIdle60, term);
+        FillIdle(Idle90, _allIdle90, term);
+
+        Fast.Clear();
+        foreach (var row in _allFast)
+            if (term.Length == 0 || Matches(term, row.Sku, row.Name))
+                Fast.Add(row);
+    }
+
+    private static void FillIdle(ObservableCollection<IdleItemRowItem> target, List<IdleItemRowItem> source, string term)
+    {
+        target.Clear();
+        foreach (var row in source)
+            if (term.Length == 0 || Matches(term, row.Sku, row.Name, row.LastMovement))
+                target.Add(row);
+    }
+
+    private static bool Matches(string term, params string?[] cells) =>
+        cells.Any(cell => cell is not null && cell.Contains(term, StringComparison.OrdinalIgnoreCase));
+
+
     public override async Task LoadAsync()
     {
         IsLoading = true;
         try
         {
             _report = await _service.IdleStockAsync();
-            Idle60.Clear();
-            foreach (var row in _report.Idle60) Idle60.Add(new IdleItemRowItem(row));
-            Idle90.Clear();
-            foreach (var row in _report.Idle90) Idle90.Add(new IdleItemRowItem(row));
-            Fast.Clear();
-            foreach (var row in _report.Fast) Fast.Add(new FastItemRowItem(row));
+            _allIdle60.Clear();
+            foreach (var row in _report.Idle60) _allIdle60.Add(new IdleItemRowItem(row));
+            _allIdle90.Clear();
+            foreach (var row in _report.Idle90) _allIdle90.Add(new IdleItemRowItem(row));
+            _allFast.Clear();
+            foreach (var row in _report.Fast) _allFast.Add(new FastItemRowItem(row));
+            ApplyFilter();
 
             IdleValue = MoneyFormat.Amount(_report.IdleValue);
             Idle60Value = _report.Idle60.Sum(r => r.Value).ToString("N2", CultureInfo.InvariantCulture);
