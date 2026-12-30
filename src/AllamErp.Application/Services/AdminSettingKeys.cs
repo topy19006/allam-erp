@@ -36,6 +36,18 @@ public static class AdminSettingKeys
     // ١٢.٩ النسخ المجدول
     public const string BackupScheduleEnabled = "Backup.ScheduleEnabled";
     public const string BackupScheduleTime = "Backup.ScheduleTime";
+    /// <summary>daily أو weekly — الأسبوعي بيشتغل في يوم واحد بس.</summary>
+    public const string BackupScheduleFrequency = "Backup.ScheduleFrequency";
+    /// <summary>اسم اليوم (DayOfWeek) لما التكرار أسبوعي.</summary>
+    public const string BackupScheduleDay = "Backup.ScheduleDay";
+    /// <summary>آخر يوم اتعملت فيه محاولة نسخة (نجحت أو فشلت) — محاولة واحدة في اليوم.</summary>
+    public const string BackupLastAttemptDate = "Backup.LastAttemptDate";
+    /// <summary>وقت آخر نسخة نجحت (UTC).</summary>
+    public const string BackupLastSuccessAt = "Backup.LastSuccessAt";
+    /// <summary>عدد الفشل المتتالي — بيتصفر بأول نسخة ناجحة.</summary>
+    public const string BackupConsecutiveFailures = "Backup.ConsecutiveFailures";
+    /// <summary>اتعمل تنبيه للفشل المتتالي ولا لسه (مرة واحدة لكل سلسلة فشل).</summary>
+    public const string BackupFailureAlerted = "Backup.FailureAlerted";
 
     // ١٣.٨ التحديث
     public const string UpdateFeedUrl = "Update.FeedUrl";
