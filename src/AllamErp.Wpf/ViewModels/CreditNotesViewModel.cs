@@ -236,6 +236,36 @@ public sealed partial class CreditNotesViewModel : ObservableObject
             return;
         }
 
+        // نص مش رقم في الكمية أو المبلغ كان بيتحوّل صفر، والخدمة كانت بترد برسالة عامة
+        // («قيمة المرتجع يجب أن تكون أكبر من صفر») من غير ما تعرف أي خانة فيها المشكلة.
+        if (!AllamErp.Shared.ArabicInput.TryNumber(Quantity, out var quantity))
+        {
+            Message = "الكمية مش رقم — اكتبها بالأرقام";
+            MessageTone = "danger";
+            return;
+        }
+
+        if (!AllamErp.Shared.ArabicInput.TryNumber(Amount, out var amount))
+        {
+            Message = "المبلغ مش رقم — اكتبه بالأرقام";
+            MessageTone = "danger";
+            return;
+        }
+
+        if (quantity <= 0m && amount <= 0m)
+        {
+            Message = "اكتب كمية أو مبلغ أكبر من صفر";
+            MessageTone = "danger";
+            return;
+        }
+
+        if (quantity < 0m || amount < 0m)
+        {
+            Message = "الكمية والمبلغ مايكونوش بالسالب";
+            MessageTone = "danger";
+            return;
+        }
+
         var today = DateOnly.FromDateTime(DateTime.Today);
         var lines = new List<CreditNoteLineRequest>
         {

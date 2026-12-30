@@ -60,6 +60,20 @@ public sealed partial class QuoteLineDraft : ObservableObject
     [ObservableProperty] private string qty = "1";
     [ObservableProperty] private string unitPrice = "0";
     [ObservableProperty] private string vatPct = "14";
+
+    /// <summary>سبب رفض السطر أو null — زي تحقق سطور الفاتورة بالظبط.</summary>
+    public string? Validate()
+    {
+        if (string.IsNullOrWhiteSpace(Description)) return null;   // السطر الفاضي بيتشال أصلاً
+
+        if (!AllamErp.Shared.ArabicInput.TryNumber(Qty, out var qty)) return "الكمية مش رقم";
+        if (qty <= 0m) return "الكمية لازم تكون أكبر من صفر";
+        if (!AllamErp.Shared.ArabicInput.TryNumber(UnitPrice, out var price)) return "السعر مش رقم";
+        if (price < 0m) return "السعر مايكونش بالسالب";
+        if (!AllamErp.Shared.ArabicInput.TryNumber(VatPct, out var vat)) return "نسبة الضريبة مش رقم";
+        if (vat is < 0m or > 100m) return "نسبة الضريبة بين ٠ و١٠٠";
+        return null;
+    }
 }
 
 /// <summary>
@@ -160,6 +174,17 @@ public sealed partial class QuotesViewModel : ObservableObject
         if (SelectedCustomer is null)
         {
             Message = "اختار العميل";
+            MessageTone = "danger";
+            return;
+        }
+
+        // نفس تحقق الفاتورة: أي سطر فيه نص مش رقم بيتوقف برسالة بتقول رقم السطر
+        // بدل ما يتحوّل صفر والخدمة ترد برسالة عامة عن الكمية.
+        for (var i = 0; i < Lines.Count; i++)
+        {
+            var problem = Lines[i].Validate();
+            if (problem is null) continue;
+            Message = $"السطر {i + 1}: {problem}";
             MessageTone = "danger";
             return;
         }
