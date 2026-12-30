@@ -132,7 +132,7 @@ public sealed class IdleSessionService : IHostedService, IDisposable
                 }
             });
 
-            var window = new LockWindow(ForceLogout);
+            var window = new LockWindow(App.Services.GetRequiredService<IServiceScopeFactory>(), ForceLogout);
             var owner = System.Windows.Application.Current.MainWindow;
             if (owner is not null && !ReferenceEquals(owner, window)) window.Owner = owner;
             window.ShowDialog();

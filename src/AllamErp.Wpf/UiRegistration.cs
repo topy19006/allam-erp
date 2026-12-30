@@ -51,9 +51,47 @@ public static class UiRegistration
         services.AddTransient<SilkOrderFormView>();
 
         services.AddTransient<LoginViewModel>();
-        services.AddTransient<LoginWindow>();
+        // شاشة الدخول بتطلبها App.OnStartup من الجذر، والـViewModel بتاعها بياخد خدمات Scoped
+        // (AuthService) — فبنعملها نطاق خاص ونقفله مع قفل النافذة، وإلا ValidateScopes بيرفض.
+        services.AddTransient(sp =>
+        {
+            var scopes = sp.GetRequiredService<Microsoft.Extensions.DependencyInjection.IServiceScopeFactory>();
+            var scope = scopes.CreateScope();
+            try
+            {
+                var window = new LoginWindow(
+                    scope.ServiceProvider.GetRequiredService<LoginViewModel>(),
+                    scopes,
+                    scope.ServiceProvider.GetRequiredService<AllamErp.Application.Abstractions.ICurrentUser>());
+                window.Closed += (_, _) => scope.Dispose();
+                return window;
+            }
+            catch
+            {
+                scope.Dispose();
+                throw;
+            }
+        });
         services.AddTransient<ActivationViewModel>();
-        services.AddTransient<ActivationWindow>();
+        // شاشة التفعيل بتطلبها أداة اللقطات من الجذر كمان، والـViewModel بياخد ILicenseService
+        // اللي Scoped — فنفس النمط: نطاق خاص بيتقفل مع النافذة.
+        services.AddTransient(sp =>
+        {
+            var scopes = sp.GetRequiredService<Microsoft.Extensions.DependencyInjection.IServiceScopeFactory>();
+            var scope = scopes.CreateScope();
+            try
+            {
+                var window = new ActivationWindow(
+                    scope.ServiceProvider.GetRequiredService<ActivationViewModel>(), scopes);
+                window.Closed += (_, _) => scope.Dispose();
+                return window;
+            }
+            catch
+            {
+                scope.Dispose();
+                throw;
+            }
+        });
         services.AddTransient<PricingViewModel>();
         services.AddTransient<PricingWindow>();
         services.AddTransient<SupportViewModel>();

@@ -6,10 +6,14 @@ namespace AllamErp.Wpf.Views;
 
 public partial class ActivationWindow : Window
 {
-    public ActivationWindow(ActivationViewModel viewModel)
+    private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _scopes;
+
+    public ActivationWindow(ActivationViewModel viewModel,
+        Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes)
     {
         InitializeComponent();
         DataContext = viewModel;
+        _scopes = scopes;
     }
 
     private void OpenPricing(object sender, RoutedEventArgs e) => Show<PricingWindow>();
@@ -18,7 +22,7 @@ public partial class ActivationWindow : Window
 
     private void Show<T>() where T : Window
     {
-        var window = App.Services.GetRequiredService<T>();
+        var window = AllamErp.Wpf.Services.ScopedWindow.Open<T>(_scopes);
         window.Owner = this;
         window.ShowDialog();
     }
