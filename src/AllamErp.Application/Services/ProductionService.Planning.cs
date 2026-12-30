@@ -81,6 +81,11 @@ public sealed partial class ProductionService
             .Where(s => s.WorkDate >= fromDate && s.WorkDate <= toDate && s.Status != "cancelled")
             .Select(s => new { s.StageId, s.WorkDate, s.QtyPlanned }).ToListAsync(cancellationToken);
 
+        // تجميع الحجوزات مرة واحدة: قبل كده كل (مرحلة × يوم) كانت بتلف على كل الحجوزات.
+        var plannedByStageDay = slots
+            .GroupBy(s => (s.StageId, s.WorkDate))
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.QtyPlanned));
+
         var rows = new List<StageLoadRow>();
         foreach (var stage in stages)
         {
@@ -89,7 +94,7 @@ public sealed partial class ProductionService
             for (var offset = 0; offset < days; offset++)
             {
                 var date = fromDate.AddDays(offset);
-                var planned = slots.Where(s => s.StageId == stage.Id && s.WorkDate == date).Sum(s => s.QtyPlanned);
+                var planned = plannedByStageDay.TryGetValue((stage.Id, date), out var plannedValue) ? plannedValue : 0;
                 rows.Add(new StageLoadRow(stage.Id, stage.Name, date, planned,
                     capacity?.DailyQty ?? 0m, RoundingPolicy.Quantity(planned * standardMinutes),
                     capacity?.DailyMinutes ?? 0m));
@@ -251,22 +256,24 @@ public sealed partial class ProductionService
             .Where(o => !o.IsDeleted && o.DueDate < today
                         && o.Status != "delivered" && o.Status != "cancelled" && o.Status != "closed");
 
-        var orders = await lateQuery.ToListAsync(cancellationToken);
+        // تحميل نحيف + التقدم صفوف خفيفة في استعلام واحد (نفس نمط جدول المراحل).
+        var orders = await lateQuery
+            .Select(o => new ProductionOrder
+            {
+                Id = o.Id, OrderNumber = o.OrderNumber, CustomerId = o.CustomerId,
+                Department = o.Department, DueDate = o.DueDate, Qty = o.Qty
+            })
+            .ToListAsync(cancellationToken);
 
         if (orders.Count == 0) return Array.Empty<LateOrderRow>();
 
-        // التقدم استعلام واحد منفصل بدل Include (نفس نمط جدول المراحل).
         var progressRows = await (from progress in _db.OrderStageProgress.AsNoTracking()
                                   join order in lateQuery on progress.ProductionOrderId equals order.Id
-                                  select new { progress.ProductionOrderId, progress.StageId, progress.QtyCompleted })
+                                  select new StageProgressRow(progress.ProductionOrderId, progress.StageId,
+                                      progress.QtyCompleted, progress.Status, progress.StartDate, progress.EndDate))
             .ToListAsync(cancellationToken);
         var progressByOrder = progressRows.GroupBy(p => p.ProductionOrderId)
-            .ToDictionary(g => g.Key, g => g.Select(x => new OrderStageProgress
-            {
-                ProductionOrderId = x.ProductionOrderId, StageId = x.StageId, QtyCompleted = x.QtyCompleted
-            }).ToList());
-        foreach (var order in orders)
-            if (progressByOrder.TryGetValue(order.Id, out var rows)) order.StageProgress = rows;
+            .ToDictionary(g => g.Key, g => g.ToArray());
 
         var customerIds = orders.Select(o => o.CustomerId).Distinct().ToList();
         var customers = await _db.Customers.AsNoTracking().Where(c => customerIds.Contains(c.Id))
@@ -303,12 +310,20 @@ public sealed partial class ProductionService
         var rows = new List<LateOrderRow>();
         foreach (var order in orders)
         {
-            var progress = order.StageProgress.ToDictionary(p => p.StageId);
-            var currentStage = stages.FirstOrDefault(stage =>
-                order.Qty - (progress.TryGetValue(stage.Id, out var row) ? row.QtyCompleted : 0) > 0);
+            var orderProgress = progressByOrder.TryGetValue(order.Id, out var orderRows)
+                ? orderRows : Array.Empty<StageProgressRow>();
+            var completedByStage = new Dictionary<int, int>(orderProgress.Length);
+            foreach (var progressRow in orderProgress) completedByStage[progressRow.StageId] = progressRow.QtyCompleted;
+
+            ProductionStage? currentStage = null;
+            foreach (var stage in stages)
+            {
+                var doneAtStage = completedByStage.TryGetValue(stage.Id, out var done) ? done : 0;
+                if (order.Qty - doneAtStage > 0) { currentStage = stage; break; }
+            }
             var completed = currentStage is null
                 ? order.Qty
-                : progress.TryGetValue(currentStage.Id, out var at) ? at.QtyCompleted : 0;
+                : completedByStage.TryGetValue(currentStage.Id, out var at) ? at : 0;
             var remaining = Math.Max(0, order.Qty - completed);
 
             DateOnly? suggested = null;

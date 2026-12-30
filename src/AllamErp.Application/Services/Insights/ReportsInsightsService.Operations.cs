@@ -13,15 +13,14 @@ public sealed partial class ReportsInsightsService
     public async Task<OrderActualCostReport> OrderActualCostAsync(DateOnly from, DateOnly to,
         CancellationToken cancellationToken = default)
     {
-        // projection: التقرير بيستخدم ٨ أعمدة بس، فمش محتاج يحمّل كيان الأمر كامل
-        // (٦٠ ألف صف × كل الأعمدة على ١٠٠×) — ده اللي كان بيخلي التقرير ٤.٢ ثانية.
+        // أعمدة التقرير بس: ٦٠ ألف أمر بكائنات كاملة كانت بتتصنّع بلا داعي (قياس ٣٠ ديسمبر).
         var orders = await _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.OrderDate >= from && o.OrderDate <= to)
             .OrderBy(o => o.OrderDate)
             .Select(o => new
             {
-                o.Id, o.CustomerId, o.OrderNumber, o.ProductName, o.Qty, o.DeliveredQty,
-                o.EstimatedCost, o.SalePrice, o.PrintingCostPerPiece
+                o.Id, o.OrderNumber, o.CustomerId, o.ProductName, o.Qty, o.DeliveredQty,
+                o.SalePrice, o.EstimatedCost, o.PrintingCostPerPiece
             })
             .ToListAsync(cancellationToken);
         if (orders.Count == 0)
@@ -38,11 +37,14 @@ public sealed partial class ReportsInsightsService
             .Distinct().ToListAsync(cancellationToken);
         var customers = customerRows.GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.First().Name);
 
+        // التجميع لكل أمر في SQL بدل سحب ٥٠٠ ألف سطر خامات للذاكرة.
         var issueLines = await (from issue in _db.MaterialIssues
                                 join line in _db.MaterialIssueLines on issue.Id equals line.IssueId
                                 join o in orderScope on issue.ProductionOrderId equals o.Id
                                 where issue.Status == "posted"
-                                select new { issue.ProductionOrderId, line.TotalCost }).ToListAsync(cancellationToken);
+                                group line by issue.ProductionOrderId into g
+                                select new { OrderId = g.Key, Cost = g.Sum(x => x.TotalCost) })
+            .ToListAsync(cancellationToken);
 
         var wages = await (from l in _db.ProductionLogs
                            join o in orderScope on l.ProductionOrderId equals o.Id
@@ -72,8 +74,7 @@ public sealed partial class ReportsInsightsService
 
         // تجميع مرة واحدة في ديكشنري: قبل كده كل أمر كان بيدوّر على سطوره في كل قائمة،
         // و٦٠ ألف أمر × ٥٠٠ ألف سطر خامات طلّعوا التقرير ١١٤ ثانية (قياس ٣٠ ديسمبر).
-        var materialByOrder = issueLines.GroupBy(i => i.ProductionOrderId)
-            .ToDictionary(g => g.Key, g => g.Sum(i => i.TotalCost));
+        var materialByOrder = issueLines.ToDictionary(i => i.OrderId, i => i.Cost);
         var wageByOrder = wages.GroupBy(w => w.OrderId).ToDictionary(g => g.Key, g => g.Sum(x => x.Wage));
         var wasteByOrder = waste.GroupBy(w => w.OrderId).ToDictionary(g => g.Key, g => g.Sum(x => x.Value));
         var deliveredByOrder = deliveries.GroupBy(d => d.OrderId).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
