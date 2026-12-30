@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows;
 using AllamErp.Application.Abstractions;
 using AllamErp.Shared;
 using AllamErp.Wpf.Navigation;
@@ -92,13 +91,13 @@ public sealed class RoleIsolationTests
     /// </summary>
     private sealed class TestTheme : IDisposable
     {
-        private readonly Application? _created;
+        private readonly System.Windows.Application? _created;
 
         public TestTheme()
         {
-            if (Application.Current is null)
+            if (System.Windows.Application.Current is null)
             {
-                _created = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                _created = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
                 WpfThemeResources.Merge(_created);
             }
         }
