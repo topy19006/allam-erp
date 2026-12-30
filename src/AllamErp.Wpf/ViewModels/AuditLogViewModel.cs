@@ -14,13 +14,59 @@ public sealed class AuditItem
         When = row.At.ToLocalTime().ToString(AppDate.DisplayFormatWithTime, CultureInfo.InvariantCulture);
         User = row.UserName;
         Action = row.Action;
-        Entity = $"{row.EntityName} {row.EntityId}".Trim();
+        Entity = BuildEntity(row);
         Old = row.OldValue ?? "—";
         New = row.NewValue ?? "—";
         Reason = row.Reason ?? "—";
         IsChanged = !string.Equals(Old, New, StringComparison.Ordinal);
         ActionKind = Classify(row.Action);
     }
+
+    /// <summary>
+    /// اسم الكيان اللي بيتعرض للمستخدم بالعربي. السجل بيتخزن بأسماء الكود
+    /// (Screen / Customer / PurchaseOrder…) ودي كانت بتظهر للمستخدم إنجليزي في عمود «التفاصيل».
+    /// </summary>
+    private static string BuildEntity(AuditRow row)
+    {
+        var label = EntityLabel(row.EntityName);
+        if (string.Equals(row.EntityName, "Screen", StringComparison.OrdinalIgnoreCase))
+        {
+            // LogScreenAsync بيحفظ عنوان الشاشة العربي في القيمة الجديدة — نستعمله لو موجود
+            var title = (row.NewValue ?? string.Empty).Trim();
+            if (HasArabic(title)) return $"شاشة {title}";
+        }
+
+        return $"{label} {row.EntityId}".Trim();
+    }
+
+    private static bool HasArabic(string text)
+    {
+        foreach (var c in text)
+        {
+            if (c >= '\u0600' && c <= '\u06FF') return true;
+        }
+
+        return false;
+    }
+
+    private static string EntityLabel(string entity) => entity switch
+    {
+        "Screen" => "شاشة",
+        "Customer" => "عميل",
+        "Supplier" => "مورد",
+        "Item" => "صنف",
+        "User" => "مستخدم",
+        "Print" => "طباعة",
+        "Warehouse" => "مخزن",
+        "Employee" => "موظف",
+        "StockTransfer" => "تحويل مخزون",
+        "PurchaseOrder" => "أمر شراء",
+        "ProductionOrder" => "أمر تشغيل",
+        "Invoice" => "فاتورة",
+        "Payment" => "دفعة",
+        "Voucher" => "قيد",
+        _ => entity
+    };
 
     /// <summary>نوع العملية للون الصف: إضافة / تعديل / حذف / غيرها (بند ١٩٤).</summary>
     public string ActionKind { get; }
