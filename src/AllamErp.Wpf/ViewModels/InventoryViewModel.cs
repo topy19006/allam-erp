@@ -199,8 +199,8 @@ public sealed partial class InventoryViewModel : ObservableObject
         var max = ParseQty(MaxQtyText);
         HasAdvanced = min is not null || max is not null || BelowMinimumOnly;
         AdvancedSummary = HasAdvanced
-            ? $"مفلتر متقدم: {(min is decimal from ? $"رصيد من {from:N0} " : string.Empty)}" +
-              $"{(max is decimal to ? $"لـ {to:N0} " : string.Empty)}" +
+            ? $"مفلتر متقدم: {(min is decimal from ? $"رصيد من {from.ToString("N0", CultureInfo.InvariantCulture)} " : string.Empty)}" +
+              $"{(max is decimal to ? $"لـ {to.ToString("N0", CultureInfo.InvariantCulture)} " : string.Empty)}" +
               $"{(BelowMinimumOnly ? "· تحت الحد الأدنى" : string.Empty)}"
             : string.Empty;
 
