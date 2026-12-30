@@ -727,20 +727,19 @@ public sealed partial class SalesService
 
         // بند ٧٢: الملخص كان بيتحسب بعد تحميل كل الصفوف في الذاكرة؛ دلوقتي بيتحسب في SQL
         // على كل الصفوف المفلترة — يعني الأرقام صح مهما كان عدد الفواتير.
-        // تاريخ الاستحقاق الفعلي: الفاتورة اللي ملهاش تاريخ استحقاق بتاخد تاريخها + مهلة العميل،
-        // زي تقرير أعمار الديون بالظبط (InvoiceDueDate).
         var summaryRow = await filtered
-            .WithEffectiveDueDate(_db.Customers)
             .GroupBy(_ => 1)
             .Select(g => new
             {
-                Total = g.Sum(x => x.Invoice.Total),
-                Paid = g.Sum(x => x.Invoice.PaidAmount),
+                Total = g.Sum(i => i.Total),
+                Paid = g.Sum(i => i.PaidAmount),
                 Count = g.Count(),
-                Open = g.Count(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m),
-                Overdue = g.Count(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m && x.DueDate < today),
-                OverdueAmount = g.Sum(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m && x.DueDate < today
-                    ? x.Invoice.Total - x.Invoice.PaidAmount
+                Open = g.Count(i => i.Total - i.PaidAmount > 0m),
+                Overdue = g.Count(i => i.Total - i.PaidAmount > 0m
+                                       && i.DueDate != null && i.DueDate < today),
+                OverdueAmount = g.Sum(i => i.Total - i.PaidAmount > 0m
+                                           && i.DueDate != null && i.DueDate < today
+                    ? i.Total - i.PaidAmount
                     : 0m)
             })
             .FirstOrDefaultAsync(cancellationToken);
