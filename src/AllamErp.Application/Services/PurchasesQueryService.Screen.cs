@@ -170,14 +170,25 @@ public sealed partial class PurchasesQueryService
 
         var orders = await _db.PurchaseOrders.Where(p => ids.Contains(p.Id) && !p.IsDeleted).ToListAsync(cancellationToken);
         var cancelled = 0;
+        var suppliers = new HashSet<int>();
         foreach (var order in orders)
         {
             if (order.Status is "received" or "cancelled") continue;
             order.Status = "cancelled";
+            suppliers.Add(order.SupplierId);
             cancelled++;
         }
 
-        if (cancelled > 0) await _db.SaveChangesAsync(cancellationToken);
+        if (cancelled > 0)
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+
+            // «آخر سعر» لازم يرجع لآخر أمر ساري للمورد، مش الأمر اللي اتلغى.
+            var index = new SupplierPriceIndex(_db, _clock);
+            foreach (var supplierId in suppliers)
+                await index.RebuildForSupplierAsync(supplierId, cancellationToken);
+        }
+
         return cancelled;
     }
 }

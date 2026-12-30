@@ -137,6 +137,21 @@ public class PurchaseOrderLine
     public PurchaseOrder? Po { get; set; }
 }
 
+/// <summary>
+/// ملخص «آخر سعر» لكل (مورد، صنف): بيتحدّث مع كل أمر شراء، عشان شاشة مقارنة الأسعار
+/// تقرا منه بدل ما تجمّع مئات آلاف السطور في كل فتحة.
+/// </summary>
+public class SupplierItemLastPrice
+{
+    public int Id { get; set; }
+    public int SupplierId { get; set; }
+    public int ItemId { get; set; }
+    public decimal LastPrice { get; set; }
+    public DateOnly LastDate { get; set; }
+    public int LastPoLineId { get; set; }
+    public DateTime UpdatedAt { get; set; }
+}
+
 public class GoodsReceipt
 {
     public int Id { get; set; }

@@ -86,6 +86,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<SalesService>();
         services.AddScoped<InventoryService>();
         services.AddScoped<AllamErp.Application.Services.PurchasesIntegrityService>();
+        services.AddScoped<AllamErp.Application.Services.SupplierPriceIndex>();
         services.AddScoped<ItemService>();
         services.AddScoped<SupplierService>();
         services.AddScoped<CustomerService>();

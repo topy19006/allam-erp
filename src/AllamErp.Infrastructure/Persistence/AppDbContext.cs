@@ -377,6 +377,8 @@ public partial class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<PurchaseOrder>().HasIndex(x => new { x.OrderDate, x.Id });
         modelBuilder.Entity<PurchaseOrder>().HasIndex(x => new { x.Status, x.OrderDate });
         modelBuilder.Entity<PurchaseOrderLine>().HasIndex(x => x.PoId);
+        modelBuilder.Entity<SupplierItemLastPrice>().HasIndex(x => new { x.SupplierId, x.ItemId }).IsUnique();
+        modelBuilder.Entity<SupplierItemLastPrice>().HasIndex(x => x.ItemId);
         modelBuilder.Entity<Expense>().HasIndex(x => new { x.ExpenseDate, x.CashBoxId });
         modelBuilder.Entity<Cheque>().HasIndex(x => new { x.DueDate, x.Status });
         modelBuilder.Entity<ProductionOrder>().HasIndex(x => new { x.CustomerId, x.OrderDate });
