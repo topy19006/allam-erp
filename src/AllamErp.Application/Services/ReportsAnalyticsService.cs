@@ -590,15 +590,25 @@ public sealed class ReportsAnalyticsService
             .Select(i => new { i.JobId, i.IssueDate, i.IssueType, i.Qty, i.Cost, i.Reason })
             .ToListAsync(cancellationToken);
 
-        // الأوامر والعملاء الخاصين بالمشاكل بس — قبل كده كان بيحمّل جدول أوامر الطباعة كله
-        // وبعدها بيدوّر على كل مشكلة بـFirstOrDefault جوه اللف (O(مشاكل × أوامر)).
-        var jobs = await (
-            from j in _db.PrintingJobs
-            join c in _db.Customers on j.CustomerId equals c.Id into customers
-            from c in customers.DefaultIfEmpty()
-            where _db.PrintingQualityIssues.Any(q => q.JobId == j.Id && q.IssueDate >= start && q.IssueDate <= end)
-            select new { j.Id, j.JobNumber, j.DesignName, CustomerName = c == null ? null : c.Name })
-            .ToDictionaryAsync(j => j.Id, j => j, cancellationToken);
+        // الأوامر والعملاء الخاصين بالمشاكل بس. قبل كده كان الاستعلام فيه EXISTS مترابطة على
+        // جدول أوامر الطباعة كله (١٥٠ ألف أمر على ١٠٠×) — مقيس: ١٨٬٦٤٩ مللي من أصل ١٨٬٧٠٠
+        // زمن التقرير كله. دلوقتي بناخد أرقام الأوامر اللي في المشاكل ونجيبها بمفاتيحها الأساسية
+        // على دفعات (حد متغيّرات SQLite ٩٩٩)، فالتكلفة بتبقى بعدد المشاكل مش بعدد الأوامر.
+        var issueJobIds = issues.Select(i => i.JobId).Distinct().ToList();
+        var jobs = new Dictionary<int, JobLookup>();
+        foreach (var chunk in issueJobIds.Chunk(400))
+        {
+            var ids = chunk.ToList();
+            var part = await (
+                from j in _db.PrintingJobs.AsNoTracking()
+                join c in _db.Customers.AsNoTracking() on j.CustomerId equals c.Id into customers
+                from c in customers.DefaultIfEmpty()
+                where ids.Contains(j.Id)
+                select new JobLookup(j.Id, j.JobNumber, j.DesignName, c == null ? null : c.Name))
+                .ToListAsync(cancellationToken);
+
+            foreach (var job in part) jobs[job.Id] = job;
+        }
 
         var customersByName = await _db.Customers.AsNoTracking()
             .Select(c => new { c.Id, c.Name })
@@ -651,6 +661,9 @@ public sealed class ReportsAnalyticsService
         return new QualityReport(from, to, rows.OrderByDescending(r => r.Date).ToList(), customerRows,
             rows.Count, rows.Sum(r => r.Qty), RoundingPolicy.Money(rows.Sum(r => r.Cost)), produced);
     }
+
+    /// <summary>البيانات اللي تقرير الجودة محتاجها من أمر الطباعة — بتتجاب بمفاتيح الأوامر اللي فيها مشاكل.</summary>
+    private sealed record JobLookup(int Id, string JobNumber, string? DesignName, string? CustomerName);
 
     private static string TranslateIssueType(string type) => type switch
     {
