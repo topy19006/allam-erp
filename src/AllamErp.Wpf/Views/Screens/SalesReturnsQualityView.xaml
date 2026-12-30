@@ -16,6 +16,10 @@
                 <TextBlock Text="المرتجعات وقرار الجودة" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="يرجع مخزون / تالف / إعادة تشغيل — وكل قرار بقيده وتكلفته"
                            Style="{StaticResource Caption}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                        <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                                 Style="{StaticResource AppTextBox}"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="بحث في قرارات المرتجعات" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
