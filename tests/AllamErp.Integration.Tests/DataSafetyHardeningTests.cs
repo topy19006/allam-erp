@@ -39,7 +39,7 @@ public sealed class DataSafetyHardeningTests : IDisposable
         {
             foreach (var suffix in new[] { "", "-wal", "-shm", ".manifest.json" })
             {
-                try { if (File.Exists(path + suffix)) File.Delete(path + suffix); } catch (IOException) { }
+                TestFiles.Delete(path + suffix);
             }
         }
 
@@ -106,7 +106,7 @@ public sealed class DataSafetyHardeningTests : IDisposable
         (await BackupManifest.VerifyAsync(backup.Value)).Ok.Should().BeTrue();
 
         // ملف اتغير بايت واحد بعد النسخ: البصمة بتمسكه.
-        var bytes = await File.ReadAllBytesAsync(backup.Value);
+        var bytes = await TestFiles.ReadAllBytesAsync(backup.Value);
         bytes[^1] ^= 0xFF;
         await File.WriteAllBytesAsync(backup.Value, bytes);
 
@@ -132,7 +132,7 @@ public sealed class DataSafetyHardeningTests : IDisposable
         firstScope.Dispose();
         firstProvider.Dispose();
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        File.Delete(path);
+        TestFiles.Delete(path);
 
         // جهاز جديد: قاعدة فاضية اتبنت من الموديل، والاستعادة هي اللي بترجّع البيانات.
         var (_, emptyScope, emptyDb, _) = BuildApp("empty");
@@ -163,7 +163,7 @@ public sealed class DataSafetyHardeningTests : IDisposable
         backup.IsSuccess.Should().BeTrue(backup.IsFailure ? backup.Error.Message : string.Empty);
 
         // بيان النسخة بيتشال، وإصدار المخطط بيتحط أعلى من اللي البرنامج بيعرفه.
-        File.Delete(BackupManifest.PathFor(backup.Value));
+        TestFiles.Delete(BackupManifest.PathFor(backup.Value));
         await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection(
                          $"Data Source={backup.Value}"))
         {

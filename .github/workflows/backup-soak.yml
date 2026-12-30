@@ -1,0 +1,46 @@
+name: backup-soak
+
+# إثبات استقرار تستات الملفات (نسخ/استعادة/سلامة البيانات) على ويندوز:
+# نفس المجموعة بتتشغل ٥ مرات ورا بعض، وأي فشل في أي دورة بيفشّل الشغل كله.
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/test-isolation-windows]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  soak:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        shell: pwsh
+        run: dotnet restore AllamErp.sln
+
+      - name: Build
+        shell: pwsh
+        run: |
+          dotnet build AllamErp.sln -c Release --no-restore
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Five consecutive runs of the file-based suites
+        shell: pwsh
+        run: |
+          $filter = "FullyQualifiedName~BackupRestoreEndToEnd|FullyQualifiedName~ScheduledBackup|FullyQualifiedName~DataSafety|FullyQualifiedName~UpgradePath|FullyQualifiedName~CloudLicense"
+          for ($i = 1; $i -le 5; $i++) {
+            Write-Host "=== run $i of 5 ==="
+            dotnet test tests/AllamErp.Integration.Tests/AllamErp.Integration.Tests.csproj -c Release --no-build --filter $filter --logger "trx;LogFileName=soak-$i.trx"
+            if ($LASTEXITCODE -ne 0) { Write-Host "FAILED on run $i"; exit 1 }
+          }
+          Write-Host "5/5 green"

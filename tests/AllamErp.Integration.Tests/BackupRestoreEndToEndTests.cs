@@ -72,8 +72,7 @@ public sealed class BackupRestoreEndToEndTests : IDisposable
         BackupCrypto.Passphrase = null;
         _scope.Dispose();
         _provider.Dispose();
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
+        TestFiles.Delete(_root, recursive: true);
     }
 
     private AppDbContext Db => _scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -169,13 +168,12 @@ public sealed class BackupRestoreEndToEndTests : IDisposable
         confirm.IsSuccess.Should().BeTrue(confirm.IsFailure ? confirm.Error.Message : string.Empty);
     }
 
-    private static byte[] Head(string path, int length = 16)
-    {
-        using var stream = File.OpenRead(path);
-        var buffer = new byte[length];
-        var read = stream.Read(buffer, 0, length);
-        return read == length ? buffer : buffer[..read];
-    }
+    /// <summary>
+    /// قراءة رأس الملف مع مشاركة القراءة والكتابة والحذف: قاعدة الشغل ممكن تكون مفتوحة
+    /// عند اتصال SQLite في نفس العملية، وFile.OpenRead الافتراضي بيفشل على ويندوز
+    /// بـ«being used by another process».
+    /// </summary>
+    private static byte[] Head(string path, int length = 16) => TestFiles.ReadHead(path, length);
 
     private static bool IsPlainSqlite(string path) =>
         System.Text.Encoding.ASCII.GetString(Head(path)).StartsWith("SQLite format 3", StringComparison.Ordinal);
@@ -197,7 +195,7 @@ public sealed class BackupRestoreEndToEndTests : IDisposable
         foreach (var suffix in new[] { "", "-wal", "-shm", "-journal" })
         {
             var path = _database + suffix;
-            if (File.Exists(path)) File.Delete(path);
+            TestFiles.Delete(path);
         }
         File.Exists(_database).Should().BeFalse();
 
@@ -257,7 +255,7 @@ public sealed class BackupRestoreEndToEndTests : IDisposable
         backup.IsSuccess.Should().BeTrue();
 
         // تلف الملف: نكتب بايتات في نصه
-        var bytes = await File.ReadAllBytesAsync(backup.Value);
+        var bytes = await TestFiles.ReadAllBytesAsync(backup.Value);
         for (var i = bytes.Length / 2; i < Math.Min(bytes.Length, bytes.Length / 2 + 200); i++) bytes[i] = 0x00;
         await File.WriteAllBytesAsync(backup.Value, bytes);
 
@@ -410,8 +408,7 @@ public sealed class ScheduledBackupTests : IDisposable
         BackupCrypto.Passphrase = null;
         _scope.Dispose();
         _provider.Dispose();
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
+        TestFiles.Delete(_root, recursive: true);
     }
 
     private AppDbContext Db => _scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -598,10 +595,9 @@ public sealed class NewDeviceRestoreTests : IDisposable
     {
         BackupCrypto.ExtraSecret = null;
         BackupCrypto.Passphrase = null;
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        try { Directory.Delete(_assetsRoot, recursive: true); } catch (IOException) { }
-        try { Directory.Delete(_deviceA, recursive: true); } catch (IOException) { }
-        try { Directory.Delete(_deviceB, recursive: true); } catch (IOException) { }
+        TestFiles.Delete(_assetsRoot, recursive: true);
+        TestFiles.Delete(_deviceA, recursive: true);
+        TestFiles.Delete(_deviceB, recursive: true);
     }
 
     private static (ServiceProvider Provider, IServiceScope Scope, string Database) Device(string folder, string passphrase)
@@ -681,7 +677,7 @@ public sealed class NewDeviceRestoreTests : IDisposable
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 
         // الجهاز الأول «اختفى»: نمسح الرسمة وملف مفتاح النسخ بتاعه
-        File.Delete(Path.Combine(_assetsRoot, "design.png"));
+        TestFiles.Delete(Path.Combine(_assetsRoot, "design.png"));
         File.Exists(Path.Combine(_deviceA, "backup.key")).Should().BeFalse("الجهاز الجديد مالوش مفتاح النسخ بتاع الأول");
 
         // ===== الجهاز الثاني: تثبيت نضيف + استعادة =====
