@@ -48,7 +48,6 @@ public sealed partial class SalesRepsViewModel : ObservableObject
 
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
-    [RelayCommand]
     private readonly List<RepUiRow> _allReps = new();
 
     [ObservableProperty] private string searchText = string.Empty;
@@ -70,6 +69,7 @@ public sealed partial class SalesRepsViewModel : ObservableObject
         }
     }
 
+    [RelayCommand]
     public async Task LoadAsync()
     {
         var today = _clock.Today;
