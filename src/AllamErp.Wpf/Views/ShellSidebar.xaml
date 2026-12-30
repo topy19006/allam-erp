@@ -1,0 +1,851 @@
+<UserControl x:Class="AllamErp.Wpf.Views.ShellSidebar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
+             Width="{Binding SidebarWidthValue}"
+             FontFamily="{StaticResource AppFont}">
+
+    <!--
+        القائمة الجانبية v3 — 272px يمين، فوق بعض: هيدر 56 / إجراءات 40 / بحث 32 / nav / فوتر 64.
+        كل الأرقام هنا مرة واحدة (نفس أرقام erp-sidebar-v4-mock.css). الألوان كلها مفاتيح ثيم.
+    -->
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/AllamErp;component/Theme/MotionV3.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- ===== مقاسات القائمة (مرجعها CSS الموك) ===== -->
+            <sys:Double x:Key="SbHeaderHeight">56</sys:Double>
+            <sys:Double x:Key="SbQuickHeight">40</sys:Double>
+            <sys:Double x:Key="SbQuickButtonHeight">32</sys:Double>
+            <sys:Double x:Key="SbSearchHeight">32</sys:Double>
+            <sys:Double x:Key="SbFooterHeight">64</sys:Double>
+            <sys:Double x:Key="SbRowHeight">38</sys:Double>
+            <sys:Double x:Key="SbChildHeight">24</sys:Double>
+            <sys:Double x:Key="SbGroupHeight">24</sys:Double>
+            <sys:Double x:Key="SbMarkSize">26</sys:Double>
+            <sys:Double x:Key="SbIconSquare">26</sys:Double>
+            <sys:Double x:Key="SbIconSize">15</sys:Double>
+            <sys:Double x:Key="SbTinyIcon">13</sys:Double>
+            <sys:Double x:Key="SbChevron">11</sys:Double>
+            <sys:Double x:Key="SbBadgeHeight">16</sys:Double>
+            <sys:Double x:Key="SbBadgeMinWidth">17</sys:Double>
+            <sys:Double x:Key="SbRailWidth">3</sys:Double>
+            <sys:Double x:Key="SbRailHeight">18</sys:Double>
+            <sys:Double x:Key="SbChildRailHeight">13</sys:Double>
+            <sys:Double x:Key="SbAvatarSize">22</sys:Double>
+            <sys:Double x:Key="SbCollapseButton">24</sys:Double>
+
+            <CornerRadius x:Key="SbRowRadius">9</CornerRadius>
+            <CornerRadius x:Key="SbChildRadius">6</CornerRadius>
+            <CornerRadius x:Key="SbGroupRadius">6</CornerRadius>
+            <CornerRadius x:Key="SbQuickRadius">11</CornerRadius>
+            <CornerRadius x:Key="SbQuickButtonRadius">8</CornerRadius>
+            <CornerRadius x:Key="SbSearchRadius">9</CornerRadius>
+            <CornerRadius x:Key="SbIconSquareRadius">7</CornerRadius>
+            <CornerRadius x:Key="SbMarkRadius">8</CornerRadius>
+            <CornerRadius x:Key="SbBadgeRadius">5</CornerRadius>
+            <CornerRadius x:Key="SbKidsRadius">10</CornerRadius>
+            <CornerRadius x:Key="SbRailRadius">3</CornerRadius>
+            <CornerRadius x:Key="SbChildRailRadius">2</CornerRadius>
+
+            <Thickness x:Key="SbHeaderPadding">12,0,8,0</Thickness>
+            <Thickness x:Key="SbRowMargin">6,0</Thickness>
+            <Thickness x:Key="SbRowPadding">7,0</Thickness>
+            <Thickness x:Key="SbChildPadding">8,0,44,0</Thickness>
+            <Thickness x:Key="SbGroupMargin">6,8,6,0</Thickness>
+            <Thickness x:Key="SbGroupPadding">8,0</Thickness>
+            <Thickness x:Key="SbKidsMargin">6,2,6,0</Thickness>
+            <Thickness x:Key="SbChipMargin">12,0</Thickness>
+            <Thickness x:Key="SbSearchMargin">12,8,12,0</Thickness>
+            <Thickness x:Key="SbFooterPadding">12,10,12,0</Thickness>
+
+            <!-- أخضر الأكسنت النقي للشريط/الأيقونة النشطة (مفتاح لون من الثيم، مش رقم) -->
+            <SolidColorBrush x:Key="SbAccentBrush" Color="{StaticResource PrimaryLightColor}" />
+            <SolidColorBrush x:Key="SbAccentSoftBrush" Color="{StaticResource PrimaryLightColor}" Opacity="0.20" />
+            <LinearGradientBrush x:Key="SbMarkGradient" StartPoint="0,0" EndPoint="0.6,1">
+                <GradientStop Color="{StaticResource SidebarActionStartColor}" Offset="0" />
+                <GradientStop Color="{StaticResource SidebarActionEndColor}" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="SbPrimaryGradient" StartPoint="0,0" EndPoint="0.5,1">
+                <GradientStop Color="{StaticResource SidebarActionStartColor}" Offset="0" />
+                <GradientStop Color="{StaticResource SidebarActionEndColor}" Offset="1" />
+            </LinearGradientBrush>
+
+            <!-- ===== صف مستوى أول: ٣٨px، hover = خلفية + رفعة ١px + scale خفيف ===== -->
+            <Style x:Key="SbRowButton" TargetType="Button">
+                <Setter Property="Height" Value="{StaticResource SbRowHeight}" />
+                <Setter Property="Margin" Value="{StaticResource SbRowMargin}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Foreground" Value="{DynamicResource SidebarTextBrush}" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid x:Name="Root" Background="Transparent" RenderTransformOrigin="0.5,0.5" ClipToBounds="False">
+                                <Grid.RenderTransform>
+                                    <TransformGroup>
+                                        <ScaleTransform x:Name="Sc" ScaleX="1" ScaleY="1" />
+                                        <TranslateTransform x:Name="Tr" Y="0" />
+                                    </TransformGroup>
+                                </Grid.RenderTransform>
+                                <Border x:Name="Fill" CornerRadius="{StaticResource SbRowRadius}"
+                                        Background="{DynamicResource SidebarHoverBrush}" Opacity="0" />
+                                <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Trigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="Fill" Storyboard.TargetProperty="Opacity"
+                                                                 To="1" Duration="{StaticResource MotionQuick}"
+                                                                 EasingFunction="{StaticResource MotionEaseOut}" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                                                 To="1.004" Duration="{StaticResource MotionBase}"
+                                                                 EasingFunction="{StaticResource MotionEaseOut}" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                                                 To="1.004" Duration="{StaticResource MotionBase}"
+                                                                 EasingFunction="{StaticResource MotionEaseOut}" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)"
+                                                                 To="-1" Duration="{StaticResource MotionBase}"
+                                                                 EasingFunction="{StaticResource MotionEaseOut}" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.EnterActions>
+                                    <Trigger.ExitActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="Fill" Storyboard.TargetProperty="Opacity"
+                                                                 To="0" Duration="{StaticResource MotionQuick}" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                                                 To="1" Duration="{StaticResource MotionBase}" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                                                 To="1" Duration="{StaticResource MotionBase}" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)"
+                                                                 To="0" Duration="{StaticResource MotionBase}" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.ExitActions>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Trigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                                                 To="0.995" Duration="{StaticResource MotionQuick}" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                                                 To="0.995" Duration="{StaticResource MotionQuick}" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.EnterActions>
+                                    <Trigger.ExitActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                                                 To="1" Duration="{StaticResource MotionBase}"
+                                                                 EasingFunction="{StaticResource MotionEasePop}" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                                                 To="1" Duration="{StaticResource MotionBase}"
+                                                                 EasingFunction="{StaticResource MotionEasePop}" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.ExitActions>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- ===== فرع: ٢٤px، hover خلفية بس (ممنوع 3D) ===== -->
+            <Style x:Key="SbChildButton" TargetType="Button">
+                <Setter Property="Height" Value="{StaticResource SbChildHeight}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Foreground" Value="{DynamicResource SidebarTextBrush}" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid x:Name="Root" Background="Transparent">
+                                <Border x:Name="Fill" CornerRadius="{StaticResource SbChildRadius}"
+                                        Background="{DynamicResource SidebarHoverBrush}" Opacity="0" />
+                                <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Trigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="Fill" Storyboard.TargetProperty="Opacity"
+                                                                 To="1" Duration="{StaticResource MotionQuick}" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.EnterActions>
+                                    <Trigger.ExitActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="Fill" Storyboard.TargetProperty="Opacity"
+                                                                 To="0" Duration="{StaticResource MotionQuick}" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.ExitActions>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- ===== عنوان مجموعة: ٢٤px ===== -->
+            <Style x:Key="SbGroupButton" TargetType="Button">
+                <Setter Property="Height" Value="{StaticResource SbGroupHeight}" />
+                <Setter Property="Margin" Value="{StaticResource SbGroupMargin}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid x:Name="Root" Background="Transparent">
+                                <Border x:Name="Fill" CornerRadius="{StaticResource SbGroupRadius}"
+                                        Background="{DynamicResource SidebarHoverBrush}" Opacity="0" />
+                                <ContentPresenter Margin="{StaticResource SbGroupPadding}" VerticalAlignment="Center" />
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Fill" Property="Opacity" Value="0.55" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- ===== إجراء سريع: ٣٢px، الأساسي جراديينت ===== -->
+            <Style x:Key="SbQuickButton" TargetType="Button">
+                <Setter Property="Height" Value="{StaticResource SbQuickButtonHeight}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="FontSize" Value="{StaticResource FontMicro}" />
+                <Setter Property="FontWeight" Value="Medium" />
+                <Setter Property="Foreground" Value="{DynamicResource SidebarTextBrush}" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid x:Name="Root" Background="Transparent" RenderTransformOrigin="0.5,0.5">
+                                <Grid.RenderTransform>
+                                    <TransformGroup>
+                                        <ScaleTransform x:Name="Sc" ScaleX="1" ScaleY="1" />
+                                        <TranslateTransform x:Name="Tr" Y="0" />
+                                    </TransformGroup>
+                                </Grid.RenderTransform>
+                                <Border x:Name="Fill" CornerRadius="{StaticResource SbQuickButtonRadius}"
+                                        Background="Transparent" />
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Trigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                                                 To="1.012" Duration="{StaticResource MotionBase}"
+                                                                 EasingFunction="{StaticResource MotionEaseOut}" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                                                 To="1.012" Duration="{StaticResource MotionBase}"
+                                                                 EasingFunction="{StaticResource MotionEaseOut}" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)"
+                                                                 To="-1" Duration="{StaticResource MotionBase}"
+                                                                 EasingFunction="{StaticResource MotionEaseOut}" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.EnterActions>
+                                    <Trigger.ExitActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                                                 To="1" Duration="{StaticResource MotionBase}" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                                                 To="1" Duration="{StaticResource MotionBase}" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)"
+                                                                 To="0" Duration="{StaticResource MotionBase}" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.ExitActions>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Trigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                                                 To="0.97" Duration="{StaticResource MotionQuick}" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                                                 To="0.97" Duration="{StaticResource MotionQuick}" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.EnterActions>
+                                    <Trigger.ExitActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                                                 To="1" Duration="{StaticResource MotionBase}"
+                                                                 EasingFunction="{StaticResource MotionEasePop}" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                                                 To="1" Duration="{StaticResource MotionBase}"
+                                                                 EasingFunction="{StaticResource MotionEasePop}" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.ExitActions>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <!-- ===== زر أيقونة (طي/فتح): ٢٤×٢٤ ===== -->
+            <Style x:Key="SbIconButton" TargetType="Button">
+                <Setter Property="Width" Value="{StaticResource SbCollapseButton}" />
+                <Setter Property="Height" Value="{StaticResource SbCollapseButton}" />
+                <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+                <Setter Property="FontSize" Value="{StaticResource FontXs}" />
+                <Setter Property="Foreground" Value="{DynamicResource SidebarIconBrush}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid>
+                                <Border x:Name="Root" CornerRadius="{StaticResource SbIconSquareRadius}" Background="Transparent" />
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Root" Property="Background" Value="{DynamicResource SidebarHoverBrush}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource HeroTextBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- ===== بحث: ٣٢px ===== -->
+            <Style x:Key="SbSearchButton" TargetType="Button">
+                <Setter Property="Height" Value="{StaticResource SbSearchHeight}" />
+                <Setter Property="Margin" Value="{StaticResource SbSearchMargin}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Root" CornerRadius="{StaticResource SbSearchRadius}"
+                                    Background="{DynamicResource SidebarHoverBrush}"
+                                    BorderBrush="{DynamicResource SidebarHoverBrush}" BorderThickness="1">
+                                <ContentPresenter Margin="9,0" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource SidebarActiveBorderBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Grid>
+        <!-- خلفية الشريط: تدرّج دافي + حد شمال + ظل خفيف على المحتوى (عنصر واحد، مش على الصفوف) -->
+        <Border Background="{DynamicResource SidebarGradientBrush}"
+                BorderBrush="{DynamicResource SidebarHoverBrush}" BorderThickness="0,0,1,0">
+            <Border.Effect>
+                <DropShadowEffect Color="#000000" Opacity="0.20" BlurRadius="44" ShadowDepth="20" Direction="180" />
+            </Border.Effect>
+        </Border>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- ===== هيدر ٥٦: علامة ٢٦ + اسم + طي ===== -->
+            <Grid Grid.Row="0" Height="{StaticResource SbHeaderHeight}" Margin="{StaticResource SbHeaderPadding}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Width="{StaticResource SbMarkSize}" Height="{StaticResource SbMarkSize}"
+                        CornerRadius="{StaticResource SbMarkRadius}" Background="{StaticResource SbMarkGradient}"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="&#xE7B8;" FontFamily="{StaticResource IconFont}"
+                               FontSize="{StaticResource SbTinyIcon}" Foreground="{DynamicResource OnPrimaryBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+
+                <StackPanel Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center"
+                            Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}">
+                    <TextBlock Text="{Binding CompanyName}" FontSize="{StaticResource FontNavItem}" FontWeight="SemiBold"
+                               Foreground="{DynamicResource HeroTextBrush}" TextTrimming="CharacterEllipsis"
+                               TextWrapping="NoWrap" />
+                    <TextBlock Text="نظام إدارة مصانع الملابس" FontSize="{StaticResource FontNano}" Margin="0,1,0,0"
+                               Foreground="{DynamicResource SidebarTextBrush}" Opacity="0.72"
+                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                </StackPanel>
+
+                <Button Grid.Column="2" x:Name="SidebarToggle" Content="{Binding SidebarToggleGlyph}"
+                        Style="{StaticResource SbIconButton}" Command="{Binding ToggleSidebarCommand}"
+                        VerticalAlignment="Center" ToolTip="{Binding SidebarToggleTip}"
+                        AutomationProperties.AutomationId="SidebarToggle"
+                        AutomationProperties.Name="{Binding SidebarToggleTip}" />
+            </Grid>
+
+            <!-- ===== الإجراءات السريعة ٤٠ ===== -->
+            <Border Grid.Row="1" Height="{StaticResource SbQuickHeight}" Margin="{StaticResource SbChipMargin}"
+                    CornerRadius="{StaticResource SbQuickRadius}" Padding="3"
+                    Background="{DynamicResource SidebarHoverBrush}"
+                    BorderBrush="{DynamicResource SidebarHoverBrush}" BorderThickness="1"
+                    Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button Grid.Column="0" Style="{StaticResource SbQuickButton}" Command="{Binding NewInvoiceCommand}"
+                            ToolTip="فاتورة جديدة" AutomationProperties.Name="فاتورة">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8A5;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource SbTinyIcon}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="فاتورة" Margin="5,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Grid.Column="1" Style="{StaticResource SbQuickButton}" Command="{Binding AddNewCommand}"
+                            ToolTip="جديد في الشاشة الحالية (Ctrl+N)" AutomationProperties.Name="أمر جديد">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Grid x:Name="Root" Background="{StaticResource SbPrimaryGradient}" RenderTransformOrigin="0.5,0.5">
+                                    <Grid.RenderTransform>
+                                        <TransformGroup>
+                                            <ScaleTransform ScaleX="1" ScaleY="1" />
+                                            <TranslateTransform Y="0" />
+                                        </TransformGroup>
+                                    </Grid.RenderTransform>
+                                    <Border CornerRadius="{StaticResource SbQuickButtonRadius}" Background="{StaticResource SbPrimaryGradient}" />
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Grid>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Trigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                                                     To="1.012" Duration="{StaticResource MotionBase}"
+                                                                     EasingFunction="{StaticResource MotionEaseOut}" />
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                                                     To="1.012" Duration="{StaticResource MotionBase}"
+                                                                     EasingFunction="{StaticResource MotionEaseOut}" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </Trigger.EnterActions>
+                                        <Trigger.ExitActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" To="1" Duration="{StaticResource MotionBase}" />
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" To="1" Duration="{StaticResource MotionBase}" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </Trigger.ExitActions>
+                                    </Trigger>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Trigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                                                     To="0.97" Duration="{StaticResource MotionQuick}" />
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                                                     To="0.97" Duration="{StaticResource MotionQuick}" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </Trigger.EnterActions>
+                                        <Trigger.ExitActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                                                     To="1" Duration="{StaticResource MotionBase}"
+                                                                     EasingFunction="{StaticResource MotionEasePop}" />
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                                                     To="1" Duration="{StaticResource MotionBase}"
+                                                                     EasingFunction="{StaticResource MotionEasePop}" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </Trigger.ExitActions>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource SbTinyIcon}"
+                                       Foreground="{DynamicResource OnPrimaryBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="أمر جديد" Margin="5,0,0,0" VerticalAlignment="Center"
+                                       FontWeight="SemiBold" Foreground="{DynamicResource OnPrimaryBrush}" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Grid.Column="2" Style="{StaticResource SbQuickButton}" Command="{Binding OpenCustomerCommand}"
+                            ToolTip="ملف العميل" AutomationProperties.Name="عميل">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE77B;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource SbTinyIcon}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="عميل" Margin="5,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+
+            <!-- ===== البحث ٣٢ (Ctrl+K) ===== -->
+            <Button Grid.Row="2" Style="{StaticResource SbSearchButton}" Command="{Binding SearchCommand}"
+                    Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}"
+                    AutomationProperties.Name="بحث في البرنامج">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="{StaticResource IconFont}"
+                               FontSize="{StaticResource SbTinyIcon}" Foreground="{DynamicResource SidebarIconBrush}"
+                               VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="ابحث في البرنامج" Margin="7,0,0,0"
+                               FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource SidebarIconBrush}"
+                               VerticalAlignment="Center" />
+                    <Border Grid.Column="2" CornerRadius="{StaticResource SbIconSquareRadius}" Padding="4,1"
+                            Background="{DynamicResource SidebarHoverBrush}"
+                            BorderBrush="{DynamicResource SidebarHoverBrush}" BorderThickness="1"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="Ctrl K" FontFamily="{StaticResource NumFont}" FontSize="{StaticResource FontNano}"
+                                   Foreground="{DynamicResource SidebarIconBrush}" />
+                    </Border>
+                </Grid>
+            </Button>
+
+            <!-- ===== الـnav: مجموعات بعنوان وعدّاد، قسم واحد مفتوح بفروعه ===== -->
+            <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          Padding="0,10,0,0" AutomationProperties.AutomationId="SidebarNav">
+                <ItemsControl ItemsSource="{Binding SidebarGroups}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel>
+                                <!-- عنوان المجموعة: ٢٤px، الاسم ١٠/٦٠٠ + العدّاد + سهم -->
+                                <Button Style="{StaticResource SbGroupButton}"
+                                        Command="{Binding DataContext.ToggleNavGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource InverseBoolToVisibility}}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding Title}" FontSize="{StaticResource FontMicro}"
+                                                   FontWeight="SemiBold" Foreground="{DynamicResource SidebarIconBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <Border Grid.Column="1" MinWidth="{StaticResource SbBadgeMinWidth}"
+                                                Height="{StaticResource SbBadgeHeight}" Padding="4,0"
+                                                CornerRadius="{StaticResource SbBadgeRadius}" Margin="7,0,0,0"
+                                                Background="{DynamicResource SidebarHoverBrush}" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding CountLabel}" FontFamily="{StaticResource NumFont}"
+                                                       FontSize="{StaticResource FontNano}"
+                                                       Foreground="{DynamicResource SidebarIconBrush}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <TextBlock x:Name="GroupChev" Grid.Column="3" Text="&#xE70D;"
+                                                   FontFamily="{StaticResource IconFont}" FontSize="{StaticResource SbChevron}"
+                                                   Foreground="{DynamicResource SidebarIconBrush}" Opacity="0.5"
+                                                   VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                            <TextBlock.RenderTransform>
+                                                <RotateTransform Angle="0" />
+                                            </TextBlock.RenderTransform>
+                                        </TextBlock>
+                                    </Grid>
+                                </Button>
+
+                                <!-- الأقسام: بتتقفل/تتفتح بحركة ارتفاع -->
+                                <ItemsControl ItemsSource="{Binding Items}" controls:NavReveal.IsOpen="{Binding IsExpanded}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <Button Style="{StaticResource SbRowButton}"
+                                                        Command="{Binding DataContext.ClickNavItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        AutomationProperties.Name="{Binding Title}">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <!-- علامة القسم الحالي: شريط ٣×١٨ على حرف الصف -->
+                                                        <Border x:Name="RowRail" Grid.Column="0" Width="{StaticResource SbRailWidth}"
+                                                                Height="{StaticResource SbRailHeight}" CornerRadius="{StaticResource SbRailRadius}"
+                                                                Background="{StaticResource SbAccentBrush}" Opacity="0"
+                                                                HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                                Margin="0,0,-7,0" />
+
+                                                        <Border x:Name="IconSq" Grid.Column="0" Width="{StaticResource SbIconSquare}"
+                                                                Height="{StaticResource SbIconSquare}"
+                                                                CornerRadius="{StaticResource SbIconSquareRadius}"
+                                                                Background="{DynamicResource SidebarHoverBrush}"
+                                                                VerticalAlignment="Center">
+                                                            <TextBlock x:Name="IconGlyph" Text="{Binding Icon}"
+                                                                       FontFamily="{StaticResource IconFont}"
+                                                                       FontSize="{StaticResource SbIconSize}"
+                                                                       Foreground="{DynamicResource SidebarIconBrush}"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                        </Border>
+
+                                                        <TextBlock x:Name="Label" Grid.Column="1" Text="{Binding Title}" Margin="10,0,0,0"
+                                                                   FontSize="{StaticResource FontNavItem}" FontWeight="Medium"
+                                                                   Foreground="{DynamicResource SidebarTextBrush}"
+                                                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                                   TextWrapping="NoWrap" />
+
+                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <Border Background="{DynamicResource SidebarBadgeBrush}"
+                                                                    MinWidth="{StaticResource SbBadgeMinWidth}"
+                                                                    Height="{StaticResource SbBadgeHeight}" Padding="4,0"
+                                                                    CornerRadius="{StaticResource SbBadgeRadius}"
+                                                                    VerticalAlignment="Center"
+                                                                    Visibility="{Binding HasBadge, Converter={StaticResource BoolToVis}}">
+                                                                <TextBlock Text="{Binding Badge}" FontFamily="{StaticResource NumFont}"
+                                                                           FontSize="{StaticResource FontNano}"
+                                                                           Foreground="{DynamicResource SidebarTextBrush}"
+                                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                            </Border>
+                                                            <TextBlock x:Name="RowChev" Text="&#xE70D;" FontFamily="{StaticResource IconFont}"
+                                                                       FontSize="{StaticResource SbChevron}"
+                                                                       Foreground="{DynamicResource SidebarIconBrush}" Opacity="0.45"
+                                                                       Margin="6,0,0,0" VerticalAlignment="Center"
+                                                                       RenderTransformOrigin="0.5,0.5"
+                                                                       Visibility="{Binding HasChildren, Converter={StaticResource BoolToVis}}">
+                                                                <TextBlock.RenderTransform>
+                                                                    <RotateTransform Angle="90" />
+                                                                </TextBlock.RenderTransform>
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Button>
+
+                                                <!-- فروع القسم: حاوية بحد وشريط رأسي، وبعدها «كل شاشات القسم (N)» -->
+                                                <Border x:Name="Kids" controls:NavReveal.IsOpen="{Binding IsExpanded}"
+                                                        Margin="{StaticResource SbKidsMargin}"
+                                                        CornerRadius="{StaticResource SbKidsRadius}" Padding="4"
+                                                        BorderBrush="{DynamicResource SidebarHoverBrush}" BorderThickness="1"
+                                                        Visibility="Collapsed">
+                                                    <Grid>
+                                                        <Border Width="1" HorizontalAlignment="Right" Margin="0,9,15,9"
+                                                                Background="{DynamicResource SidebarHoverBrush}" />
+                                                        <StackPanel>
+                                                            <ItemsControl ItemsSource="{Binding VisibleChildren}">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <Button Style="{StaticResource SbChildButton}"
+                                                                                Command="{Binding DataContext.ClickNavItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                                CommandParameter="{Binding}">
+                                                                            <Grid>
+                                                                                <Grid.ColumnDefinitions>
+                                                                                    <ColumnDefinition Width="44" />
+                                                                                    <ColumnDefinition Width="*" />
+                                                                                </Grid.ColumnDefinitions>
+                                                                                <Border x:Name="ChildPill" Grid.ColumnSpan="2" CornerRadius="{StaticResource SbChildRadius}"
+                                                                                        Background="{DynamicResource SidebarActiveBrush}" Opacity="0" />
+                                                                                <Border x:Name="ChildRail" Grid.ColumnSpan="2" Width="{StaticResource SbRailWidth}"
+                                                                                        Height="{StaticResource SbChildRailHeight}"
+                                                                                        CornerRadius="{StaticResource SbChildRailRadius}"
+                                                                                        Background="{StaticResource SbAccentBrush}" Opacity="0"
+                                                                                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                                                        Margin="0,0,14,0" />
+                                                                                <TextBlock x:Name="ChildLabel" Grid.Column="1" Text="{Binding Title}"
+                                                                                           FontSize="{StaticResource FontNavChild}" FontWeight="Normal"
+                                                                                           Foreground="{DynamicResource SidebarTextBrush}"
+                                                                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                                                           TextWrapping="NoWrap" />
+                                                                            </Grid>
+                                                                        </Button>
+                                                                        <DataTemplate.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                                <Setter TargetName="ChildPill" Property="Opacity" Value="1" />
+                                                                                <Setter TargetName="ChildRail" Property="Opacity" Value="1" />
+                                                                                <Setter TargetName="ChildLabel" Property="Foreground" Value="{DynamicResource HeroTextBrush}" />
+                                                                                <Setter TargetName="ChildLabel" Property="FontWeight" Value="Medium" />
+                                                                            </DataTrigger>
+                                                                        </DataTemplate.Triggers>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+
+                                                            <Button Command="{Binding ToggleMoreChildrenCommand}"
+                                                                    AutomationProperties.Name="كل شاشات القسم">
+                                                                <Button.Style>
+                                                                    <Style TargetType="Button" BasedOn="{StaticResource SbChildButton}">
+                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                        <Style.Triggers>
+                                                                            <MultiDataTrigger>
+                                                                                <MultiDataTrigger.Conditions>
+                                                                                    <Condition Binding="{Binding HasMoreChildren}" Value="True" />
+                                                                                    <Condition Binding="{Binding IsExpanded}" Value="True" />
+                                                                                </MultiDataTrigger.Conditions>
+                                                                                <Setter Property="Visibility" Value="Visible" />
+                                                                            </MultiDataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Button.Style>
+                                                                <TextBlock Text="{Binding MoreChildrenLabel}" FontSize="{StaticResource FontMicro}"
+                                                                           FontWeight="Medium" Foreground="{StaticResource SbAccentBrush}"
+                                                                           Margin="44,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                            </Button>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                            </StackPanel>
+
+                                            <DataTemplate.Triggers>
+                                                <!-- القسم اللي جواه الشاشة الحالية: اسم أبيض + مربع أخضر + العلامة -->
+                                                <DataTrigger Binding="{Binding IsCurrentSection}" Value="True">
+                                                    <Setter TargetName="RowRail" Property="Opacity" Value="1" />
+                                                    <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource HeroTextBrush}" />
+                                                    <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
+                                                    <Setter TargetName="IconGlyph" Property="Foreground" Value="{StaticResource SbAccentBrush}" />
+                                                    <Setter TargetName="IconSq" Property="Background" Value="{StaticResource SbAccentSoftBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                    <Setter TargetName="RowRail" Property="Opacity" Value="1" />
+                                                    <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource HeroTextBrush}" />
+                                                    <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                                    <DataTrigger.EnterActions>
+                                                        <BeginStoryboard>
+                                                            <Storyboard>
+                                                                <DoubleAnimation Storyboard.TargetName="RowChev"
+                                                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                                                 To="0" Duration="{StaticResource MotionBase}"
+                                                                                 EasingFunction="{StaticResource MotionEaseOut}" />
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </DataTrigger.EnterActions>
+                                                    <DataTrigger.ExitActions>
+                                                        <BeginStoryboard>
+                                                            <Storyboard>
+                                                                <DoubleAnimation Storyboard.TargetName="RowChev"
+                                                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                                                 To="90" Duration="{StaticResource MotionBase}"
+                                                                                 EasingFunction="{StaticResource MotionEaseOut}" />
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </DataTrigger.ExitActions>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                    <DataTrigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="GroupChev"
+                                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                                 To="0" Duration="{StaticResource MotionBase}"
+                                                                 EasingFunction="{StaticResource MotionEaseOut}" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </DataTrigger.EnterActions>
+                                    <DataTrigger.ExitActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="GroupChev"
+                                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
+                                                                 To="90" Duration="{StaticResource MotionBase}"
+                                                                 EasingFunction="{StaticResource MotionEaseOut}" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </DataTrigger.ExitActions>
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- ===== الفوتر ٦٤: اتصال + نسخة احتياطية، ثم المستخدم + الإصدار ===== -->
+            <Border Grid.Row="4" Height="{StaticResource SbFooterHeight}" Padding="{StaticResource SbFooterPadding}"
+                    BorderBrush="{DynamicResource SidebarHoverBrush}" BorderThickness="0,1,0,0">
+                <StackPanel>
+                    <Grid Height="14"
+                          Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Grid Width="5" Height="5" VerticalAlignment="Center">
+                                <Ellipse Width="11" Height="11" Fill="{StaticResource SbAccentBrush}" Opacity="0.13" />
+                                <Ellipse Width="5" Height="5" Fill="{StaticResource SbAccentBrush}" />
+                            </Grid>
+                            <TextBlock Text="متصل" Margin="5,0,0,0" FontSize="{StaticResource FontNano}"
+                                       FontWeight="Medium" Foreground="{DynamicResource SidebarTextBrush}"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="·" Margin="4,0" FontSize="{StaticResource FontNano}"
+                                       Foreground="{DynamicResource SidebarIconBrush}" Opacity="0.45"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="آخر نسخة احتياطية: اليوم" FontSize="{StaticResource FontNano}"
+                                       Foreground="{DynamicResource SidebarIconBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,6,0,0" Height="{StaticResource SbAvatarSize}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Width="{StaticResource SbAvatarSize}" Height="{StaticResource SbAvatarSize}"
+                                CornerRadius="999" Background="{StaticResource SbMarkGradient}" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding UserInitial}" FontSize="{StaticResource FontNano}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource OnPrimaryBrush}" HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="7,0,0,0" Orientation="Horizontal" VerticalAlignment="Center"
+                                    Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}">
+                            <TextBlock Text="{Binding UserName}" FontSize="{StaticResource FontNavChild}" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource HeroTextBrush}" TextTrimming="CharacterEllipsis" MaxWidth="120" />
+                            <TextBlock Text="{Binding RoleName}" Margin="6,0,0,0" FontSize="{StaticResource FontNano}"
+                                       Foreground="{DynamicResource SidebarIconBrush}" Opacity="0.8" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" MaxWidth="90" />
+                        </StackPanel>
+                        <TextBlock Grid.Column="2" Text="{Binding AppVersionLabel}" FontFamily="{StaticResource NumFont}"
+                                   FontSize="{StaticResource FontNano}" Foreground="{DynamicResource SidebarIconBrush}"
+                                   Opacity="0.5" VerticalAlignment="Center"
+                                   Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>
