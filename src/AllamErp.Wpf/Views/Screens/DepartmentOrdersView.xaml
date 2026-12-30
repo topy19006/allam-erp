@@ -64,6 +64,10 @@
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="أوامر" Style="{StaticResource PageTitle}" Margin="0,0,8,0" />
                     <TextBlock Text="{Binding DepartmentTitle}" Style="{StaticResource PageTitle}" />
+                    <TextBox Width="220" HorizontalAlignment="Right" Margin="12,0,0,0" VerticalAlignment="Center"
+                             Style="{StaticResource AppTextBox}"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="بحث في أوامر القسم" />
                     <Border Style="{StaticResource PillSuccess}" Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="القسم مثبَّت" Style="{StaticResource PillText}" FontWeight="SemiBold" />
                     </Border>
@@ -389,6 +393,7 @@
                 </DataGrid>
 
                 <ui:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="24"
+                               ui:FilterEmpty.Source="{Binding}"
                                Title="مفيش أوامر في الفترة المعروضة"
                                Hint="غيّر الفترة من فوق، أو امسح الفلتر وابدأ من أول الشهر"
                                ActionText="امسح الفلتر"

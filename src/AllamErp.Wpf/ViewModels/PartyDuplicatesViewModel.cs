@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
 using AllamErp.Shared;
+using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -23,6 +24,15 @@ public sealed partial class PartyDuplicatesViewModel : ObservableObject
     public PartyDuplicatesViewModel(PartiesQueryService parties) => _parties = parties;
 
     public ObservableCollection<DuplicateGroupUiRow> Groups { get; } = new();
+
+    private readonly List<DuplicateGroupUiRow> _allGroups = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyGroupFilter();
+
+    /// <summary>بحث محلي في مجموعات المكررين — من غير إعادة تحميل.</summary>
+    private void ApplyGroupFilter() => LocalSearch.Apply(Groups, _allGroups, SearchText);
     public ObservableCollection<DuplicatePartyUiRow> Parties { get; } = new();
 
     private IReadOnlyList<DuplicateGroup> _raw = Array.Empty<DuplicateGroup>();
@@ -41,12 +51,13 @@ public sealed partial class PartyDuplicatesViewModel : ObservableObject
     {
         _raw = await _parties.FindDuplicateCustomersAsync();
 
-        Groups.Clear();
+        _allGroups.Clear();
         foreach (var group in _raw)
         {
-            Groups.Add(new DuplicateGroupUiRow(group.MatchOn, group.Key,
+            _allGroups.Add(new DuplicateGroupUiRow(group.MatchOn, group.Key,
                 group.Parties.Count.ToString(CultureInfo.InvariantCulture)));
         }
+        ApplyGroupFilter();
 
         GroupsCountLabel = _raw.Count.ToString(CultureInfo.InvariantCulture);
         Parties.Clear();

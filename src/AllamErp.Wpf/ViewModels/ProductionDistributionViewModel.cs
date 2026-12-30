@@ -68,6 +68,15 @@ public sealed partial class ProductionDistributionViewModel : ObservableObject
 
     public ObservableCollection<DistributionOrderOption> Orders { get; } = new();
     public ObservableCollection<DistributionRow> Rows { get; } = new();
+
+    private readonly List<DistributionRow> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyRowFilter();
+
+    /// <summary>بحث محلي في توزيع العمل (المرحلة أو اسم العامل) — من غير إعادة تحميل.</summary>
+    private void ApplyRowFilter() => AllamErp.Wpf.Services.LocalSearch.Apply(Rows, _allRows, SearchText);
     public ObservableCollection<WorkerCard> Workers { get; } = new();
 
     [ObservableProperty] private DistributionOrderOption? selectedOrder;
@@ -141,6 +150,7 @@ public sealed partial class ProductionDistributionViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
+        _allRows.Clear();
         Rows.Clear();
         if (SelectedOrder is null) return;
 
@@ -181,7 +191,7 @@ public sealed partial class ProductionDistributionViewModel : ObservableObject
                 .Select(r => r.EmployeeId).Distinct().ToList();
             if (workers.Count == 0)
             {
-                Rows.Add(new DistributionRow(stage.Id, stage.Name, "مفيش عمال مسجّلين على المرحلة",
+                _allRows.Add(new DistributionRow(stage.Id, stage.Name, "مفيش عمال مسجّلين على المرحلة",
                     "0", remaining.ToString("N0", CultureInfo.InvariantCulture), 0));
                 continue;
             }
@@ -191,11 +201,12 @@ public sealed partial class ProductionDistributionViewModel : ObservableObject
             foreach (var workerId in workers)
             {
                 var load = rates.Where(r => r.EmployeeId == workerId).Select(r => r.StageId).Distinct().Count();
-                Rows.Add(new DistributionRow(stage.Id, stage.Name, employees[workerId],
+                _allRows.Add(new DistributionRow(stage.Id, stage.Name, employees[workerId],
                     perWorker.ToString("N0", CultureInfo.InvariantCulture),
                     remaining.ToString("N0", CultureInfo.InvariantCulture), load));
             }
         }
+        ApplyRowFilter();
 
         OrderQtyLabel = order.Qty.ToString("N0", CultureInfo.InvariantCulture);
         var overall = progress.Select(p => p.QtyCompleted).DefaultIfEmpty(0).Max();

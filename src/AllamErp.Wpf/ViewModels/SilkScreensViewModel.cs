@@ -28,6 +28,15 @@ public sealed partial class SilkScreensViewModel : ObservableObject
     }
 
     public ObservableCollection<SilkScreenRowItem> Screens { get; } = new();
+
+    private readonly List<SilkScreenRowItem> _allScreens = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyScreenFilter();
+
+    /// <summary>بحث محلي في سجل الشبلونات (رقم الشبلونة/المقاس/الحالة) — من غير إعادة تحميل.</summary>
+    private void ApplyScreenFilter() => AllamErp.Wpf.Services.LocalSearch.Apply(Screens, _allScreens, SearchText);
     public ObservableCollection<SilkJobOption> Jobs { get; } = new();
 
     [ObservableProperty] private SilkScreenRowItem? selectedScreen;
@@ -46,15 +55,16 @@ public sealed partial class SilkScreensViewModel : ObservableObject
     public async Task LoadAsync()
     {
         var rows = await _silk.ListScreensAsync();
-        Screens.Clear();
+        _allScreens.Clear();
         foreach (var row in rows)
         {
-            Screens.Add(new SilkScreenRowItem(row.Id, row.ScreenNo, row.SizeLabel ?? "—",
+            _allScreens.Add(new SilkScreenRowItem(row.Id, row.ScreenNo, row.SizeLabel ?? "—",
                 row.ColorsCount.ToString("N0", CultureInfo.InvariantCulture),
                 row.MeshCount?.ToString("N0", CultureInfo.InvariantCulture) ?? "—",
                 $"{row.UsageCount}/{row.MaxUses}", row.StateLabel, MoneyFormat.Amount(row.Cost),
                 row.JobId?.ToString() ?? "—"));
         }
+        ApplyScreenFilter();
 
         ReadyCount = rows.Count(row => row.State == "ready").ToString("N0", CultureInfo.InvariantCulture);
         RefreshCount = rows.Count(row => row.State == "needs_refresh").ToString("N0", CultureInfo.InvariantCulture);

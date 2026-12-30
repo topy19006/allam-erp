@@ -23,6 +23,15 @@ public sealed partial class ProductionVarianceViewModel : ObservableObject
 
     public ObservableCollection<VarianceRow> Rows { get; } = new();
 
+    private readonly List<VarianceRow> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyRowFilter();
+
+    /// <summary>بحث محلي في فروق التنفيذ (رقم الأمر أو العميل) — من غير إعادة تحميل.</summary>
+    private void ApplyRowFilter() => AllamErp.Wpf.Services.LocalSearch.Apply(Rows, _allRows, SearchText);
+
     [ObservableProperty] private string totalEstimatedLabel = "0.00";
     [ObservableProperty] private string totalActualLabel = "0.00";
     [ObservableProperty] private string totalVarianceLabel = "0.00";
@@ -30,7 +39,7 @@ public sealed partial class ProductionVarianceViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        Rows.Clear();
+        _allRows.Clear();
 
         var orders = await _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && (o.Department ?? "").Trim().ToLower() == AllamErp.Domain.Entities.Departments.Sewing)
@@ -61,12 +70,13 @@ public sealed partial class ProductionVarianceViewModel : ObservableObject
             var plannedRatio = scale <= 0m ? 0d : (double)(estimated / scale);
             var actualRatio = scale <= 0m ? 0d : (double)(actual / scale);
 
-            Rows.Add(new VarianceRow(order.OrderNumber,
+            _allRows.Add(new VarianceRow(order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
                 Money(estimated), Money(actual), Money(variance),
                 ArFormat.Percent(percent, "0.##"),
                 variance > 0m, variance < 0m, plannedRatio, actualRatio));
         }
+        ApplyRowFilter();
 
         TotalEstimatedLabel = Money(totalEstimated);
         TotalActualLabel = Money(totalActual);

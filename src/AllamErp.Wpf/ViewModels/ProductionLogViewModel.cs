@@ -93,6 +93,14 @@ public sealed partial class ProductionLogViewModel : ObservableObject
     }
 
     public ObservableCollection<LogRowItem> Rows { get; } = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>بحث محلي في السجل (الأمر/المرحلة/العامل/الحالة) مع باقي الفلاتر — من غير إعادة تحميل.</summary>
+    partial void OnSearchTextChanged(string value)
+    {
+        if (!_loading) ApplyFilters();
+    }
     public ObservableCollection<BatchRow> BatchRows { get; } = new();
     public ObservableCollection<StageAnalyticsItem> StageAnalytics { get; } = new();
     public ObservableCollection<WorkerAnalyticsItem> WorkerAnalytics { get; } = new();
@@ -264,6 +272,7 @@ public sealed partial class ProductionLogViewModel : ObservableObject
             if (stageId != 0 && row.StageId != stageId) continue;
             if (employeeId is not null && row.EmployeeId != employeeId) continue;
             if (status != "كل الحالات" && row.StatusLabel != status) continue;
+            if (!AllamErp.Wpf.Services.LocalSearch.Contains(row, SearchText)) continue;
             Rows.Add(row);
         }
 

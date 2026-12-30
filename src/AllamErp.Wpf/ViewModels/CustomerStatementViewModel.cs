@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.EntityFrameworkCore;
 
 using AllamErp.Wpf.Formatting;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -74,6 +75,15 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
     public ObservableCollection<CustomerOption> Customers { get; } = new();
     public ObservableCollection<StatementRowItem> Rows { get; } = new();
 
+    private readonly List<StatementRowItem> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyRowFilter();
+
+    /// <summary>بحث محلي في حركات كشف الحساب (البيان أو المرجع) — من غير إعادة تحميل.</summary>
+    private void ApplyRowFilter() => LocalSearch.Apply(Rows, _allRows, SearchText);
+
     public sealed record CustomerOption(int Id, string Name)
     {
         public override string ToString() => Name;
@@ -103,6 +113,7 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
                 if (SelectedCustomer is null)
                 {
                     Subtitle = "مفيش عملاء مسجّلين لسه.";
+                    _allRows.Clear();
                     Rows.Clear();
                     return;
                 }
@@ -122,8 +133,9 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
                 TotalDebit = MoneyFormat.Amount(_statement.TotalDebit);
                 TotalCredit = MoneyFormat.Amount(_statement.TotalCredit);
 
-                Rows.Clear();
-                foreach (var row in _statement.Rows) Rows.Add(new StatementRowItem(row));
+                _allRows.Clear();
+                foreach (var row in _statement.Rows) _allRows.Add(new StatementRowItem(row));
+                ApplyRowFilter();
 
                 await LoadAgingAsync(SelectedCustomer.Id);
 

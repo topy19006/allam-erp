@@ -3,6 +3,7 @@ using System.Globalization;
 using AllamErp.Application.Services;
 using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
+using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -74,6 +75,15 @@ public sealed partial class PartyAgingViewModel : ObservableObject
 
     public ObservableCollection<AgingRowItem> Rows { get; } = new();
 
+    private readonly List<AgingRowItem> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyRowFilter();
+
+    /// <summary>بحث محلي في أعمار الديون (اسم الطرف أو الكود) — من غير إعادة تحميل.</summary>
+    private void ApplyRowFilter() => LocalSearch.Apply(Rows, _allRows, SearchText);
+
     public async Task LoadAsync()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -81,8 +91,9 @@ public sealed partial class PartyAgingViewModel : ObservableObject
             out var parsed) ? parsed : today;
 
         var result = await _sales.AgingAsync(Kind, asOf);
-        Rows.Clear();
-        foreach (var row in result.Rows) Rows.Add(new AgingRowItem(row));
+        _allRows.Clear();
+        foreach (var row in result.Rows) _allRows.Add(new AgingRowItem(row));
+        ApplyRowFilter();
 
         TotalLabel = MoneyFormat.Amount(result.Total.Total);
         CurrentLabel = result.Total.Current.ToString("N2", CultureInfo.InvariantCulture);

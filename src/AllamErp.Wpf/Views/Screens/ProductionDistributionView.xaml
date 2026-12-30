@@ -15,6 +15,10 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
                 <TextBlock Text="توزيع العمل على العمال" Style="{StaticResource PageTitle}" />
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في توزيع العمل" />
                 <TextBlock Text="المرحلة والعامل والكمية والمتبقي — تتطبع وتتعلق في الورشة"
                            Style="{StaticResource CardDescription}" Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
@@ -193,6 +197,7 @@
                         </ItemsControl>
                     </ScrollViewer>
                     <ui:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
+                                   ui:FilterEmpty.Source="{Binding}"
                                    Icon="&#xE9D5;" Title="مفيش مراحل للتوزيع"
                                    Hint="اختار أمر شغال من فوق — مراحله هتظهر هنا وتوزّع عليها العمال."
                                    Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />

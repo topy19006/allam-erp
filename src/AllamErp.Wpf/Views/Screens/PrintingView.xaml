@@ -81,6 +81,10 @@
                 <TextBlock Text="الطباعة بالسلك سكرين" Style="{StaticResource ScreenTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="مؤشرات أوامر الطباعة وآخر الأوامر" Style="{StaticResource Caption}"
                            Margin="12,0,0,0" VerticalAlignment="Center" />
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="12,0,0,0" VerticalAlignment="Center"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في أوامر الطباعة" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="كروت" Style="{StaticResource SecondaryButton}" Margin="0,0,4,0"

@@ -90,6 +90,10 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="أعمار الديون لكل طرف" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في أعمار الديون" />
                 <TextBlock Text="الرصيد موزّع على خانات القِدَم في تاريخ معيّن" Style="{StaticResource Caption}"
                            Margin="16,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
@@ -261,6 +265,7 @@
                     </DataGrid>
 
                     <ui:EmptyState VerticalAlignment="Center"
+                                   ui:FilterEmpty.Source="{Binding}"
                                    Title="مفيش أرصدة في التاريخ ده"
                                    Hint="غيّر تاريخ الأعمار، أو راجع نوع الطرف (عملاء / موردون)."
                                    Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />

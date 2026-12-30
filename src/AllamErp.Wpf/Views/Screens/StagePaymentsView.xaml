@@ -30,6 +30,10 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
                 <TextBlock Text="دفعات مراحل الخياطة" Style="{StaticResource PageTitle}" />
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في دفعات المراحل" />
                 <TextBlock Text="٣٠٪ اعتماد · ٤٠٪ بعد الإنتاج · ٣٠٪ عند التسليم" Style="{StaticResource CardDescription}"
                            Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
@@ -194,6 +198,7 @@
                     </ItemsControl>
 
                     <ui:EmptyState VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
+                                   ui:FilterEmpty.Source="{Binding}"
                                    Title="مفيش مراحل على الأوردر ده"
                                    Hint="اختار أوردر خياطة من فوق، أو راجع مراحل الأوردر من شاشة أوامر الخياطة."
                                    Visibility="{Binding Stages.Count, Converter={StaticResource EmptyCollection}}" />

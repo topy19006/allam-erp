@@ -21,6 +21,10 @@
             <StackPanel Grid.Column="0">
                 <TextBlock Text="كشف العملاء المكررين" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="نفس الرقم أو نفس الاسم — بمعاينة قبل الدمج" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في المكررين" />
                 </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="بحث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -69,6 +73,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     <ui:EmptyState Grid.Row="2" MinHeight="160" Padding="16" Margin="8,8,8,8"
+                                   ui:FilterEmpty.Source="{Binding}"
                                    Title="مفيش مكررين"
                                    Hint="البحث مالوش نتائج — جرّب تعيد البحث أو تغيّر طريقة التطابق."
                                    Visibility="{Binding Groups.Count, Converter={StaticResource EmptyCollection}}" />

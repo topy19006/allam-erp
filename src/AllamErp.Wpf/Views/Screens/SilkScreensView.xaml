@@ -14,6 +14,10 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
                 <TextBlock Text="سجل الشبلونات" Style="{StaticResource PageTitle}" />
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في سجل الشبلونات" />
                 <TextBlock Text="عمر الشبلونة وحد الاستخدام والتجديد" Style="{StaticResource CardDescription}"
                            Margin="0,8,0,0" />
             </StackPanel>
@@ -189,6 +193,7 @@
                     </DataGrid>
 
                     <ui:EmptyState Title="مفيش شبلونات مسجلة لسه"
+                                   ui:FilterEmpty.Source="{Binding}"
                                    Hint="سجّل أول شبلونة من الخانات فوق، أو اختار أمر طباعة مختلف."
                                    Visibility="{Binding Screens, Converter={StaticResource EmptyCollection}}" />
                 </Grid>

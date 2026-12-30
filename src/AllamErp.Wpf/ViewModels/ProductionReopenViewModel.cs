@@ -39,6 +39,15 @@ public sealed partial class ProductionReopenViewModel : ObservableObject
     public ObservableCollection<ReopenStageOption> Stages { get; } = new();
     public ObservableCollection<ReopenHistoryRow> History { get; } = new();
 
+    private readonly List<ReopenHistoryRow> _allHistory = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyHistoryFilter();
+
+    /// <summary>بحث محلي في سجل إعادة الفتح (الأمر أو المرحلة أو السبب) — من غير إعادة تحميل.</summary>
+    private void ApplyHistoryFilter() => AllamErp.Wpf.Services.LocalSearch.Apply(History, _allHistory, SearchText);
+
     [ObservableProperty] private ReopenOrderOption? selectedOrder;
     [ObservableProperty] private ReopenStageOption? selectedStage;
     [ObservableProperty] private string reasonText = string.Empty;
@@ -104,7 +113,7 @@ public sealed partial class ProductionReopenViewModel : ObservableObject
 
     private async Task LoadHistoryAsync()
     {
-        History.Clear();
+        _allHistory.Clear();
         var logs = await _db.AuditLogs.AsNoTracking()
             .Where(l => l.Action == ReopenAction)
             .OrderByDescending(l => l.Id).Take(40).ToListAsync();
@@ -119,12 +128,13 @@ public sealed partial class ProductionReopenViewModel : ObservableObject
                              && orders.TryGetValue(orderId, out var number)
                 ? number
                 : "—";
-            History.Add(new ReopenHistoryRow(log.At.ToString(AppDate.DisplayFormatWithTime, CultureInfo.InvariantCulture),
+            _allHistory.Add(new ReopenHistoryRow(log.At.ToString(AppDate.DisplayFormatWithTime, CultureInfo.InvariantCulture),
                 orderLabel, parts.Length > 1 ? parts[1] : "—", log.Reason ?? "—",
                 log.UserId is { } userId && users.TryGetValue(userId, out var userName)
                     ? userName
                     : "—"));
         }
+        ApplyHistoryFilter();
     }
 
     [RelayCommand]

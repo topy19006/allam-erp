@@ -129,6 +129,10 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                     <TextBlock Text="قسم DTF" Style="{StaticResource PageTitle}" />
+                    <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                             Style="{StaticResource AppTextBox}"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="بحث في أوامر DTF" />
                     <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Sub}" Margin="0,8,0,0" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
@@ -506,6 +510,7 @@
                     </DataGrid>
 
                     <controls:EmptyState Grid.Row="1" Margin="20,16,20,24" VerticalAlignment="Top"
+                                         controls:FilterEmpty.Source="{Binding}"
                                          Title="مفيش أوامر DTF في اللوحة"
                                          Hint="أوامر DTF بتتفتح من «أوامر DTF» أو من «أمر DTF — ورقة التكلفة»."
                                          Visibility="{Binding Orders, Converter={StaticResource EmptyCollection}}" />

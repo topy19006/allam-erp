@@ -69,13 +69,23 @@ public sealed partial class SilkChangeLogViewModel : ObservableObject
     public SilkChangeLogViewModel(SilkScreenService silk) => _silk = silk;
 
     public ObservableCollection<ChangeLogRowItem> Changes { get; } = new();
+
+    private readonly List<ChangeLogRowItem> _allChanges = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyChangeFilter();
+
+    /// <summary>بحث محلي في سجل التغييرات (الحقل أو القيمة أو المستخدم) — من غير إعادة تحميل.</summary>
+    private void ApplyChangeFilter() => AllamErp.Wpf.Services.LocalSearch.Apply(Changes, _allChanges, SearchText);
     public ObservableCollection<ApprovalRowItem> Approvals { get; } = new();
 
     public async Task LoadAsync()
     {
-        Changes.Clear();
+        _allChanges.Clear();
         foreach (var row in await _silk.GetChangeLogAsync(null, null, 300))
-            Changes.Add(new ChangeLogRowItem(row));
+            _allChanges.Add(new ChangeLogRowItem(row));
+        ApplyChangeFilter();
 
         Approvals.Clear();
         foreach (var row in await _silk.ListApprovalsAsync(null))
