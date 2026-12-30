@@ -318,6 +318,47 @@ public sealed class OrderLifecycleBaselineTests : IDisposable
         _output.WriteLine($"إغلاق ناقص: {close.Error.Message}");
     }
 
+    [Fact]
+    public async Task Closing_includes_the_linked_printing_job_cost()
+    {
+        var (orderId, _, _) = await RunOrderAsync();
+
+        // أمر طباعة مربوط بالأمر: بنود ٩,٠٠٠ + أجور ٥٠٠
+        var printingCostLines = 9_000m;
+        var printingWages = 500m;
+        var job = new PrintingJob
+        {
+            JobNumber = "PJ-CLOSE", ProductionOrderId = orderId, CustomerId = 1,
+            QtyRequired = Qty, QtyPrinted = 0, SalePricePerPiece = 12.50m, Status = "completed",
+            CreatedAt = DateTime.UtcNow
+        };
+        Db.PrintingJobs.Add(job);
+        await Db.SaveChangesAsync();
+        Db.PrintingCostLines.AddRange(
+            new PrintingCostLine { JobId = job.Id, Category = "ink", Amount = 3_450m },
+            new PrintingCostLine { JobId = job.Id, Category = "screen", Amount = printingCostLines - 3_450m });
+        Db.PrintingStageLogs.Add(new PrintingStageLog
+        {
+            JobId = job.Id, Stage = "print", WorkDate = Today, QtyIn = Qty, QtyOut = Qty,
+            Wage = printingWages, CreatedAt = DateTime.UtcNow
+        });
+        await Db.SaveChangesAsync();
+
+        var close = await Service<ProductionService>().CloseOrderAsync(orderId, "إغلاق مع طباعة مربوطة");
+        close.IsSuccess.Should().BeTrue(close.IsFailure ? close.Error.Message : string.Empty);
+
+        var expectedCost = OrderCost + printingCostLines + printingWages;
+        close.Value.ActualCost.Should().Be(expectedCost,
+            $"التكلفة = خياطة {OrderCost} + طباعة {printingCostLines + printingWages}");
+        close.Value.Profit.Should().Be(OrderRevenue - expectedCost, "الربح = ١٢,٠٠٠ − التكلفة الكاملة");
+        close.Value.Profit.Should().BeNegative("الطباعة المربوطة خلت الأمر خسران");
+
+        var profit = await Service<ProfitabilityService>().OrderProfitAsync(orderId);
+        profit!.TotalCost.Should().Be(expectedCost, "التقرير بيقرأ التكلفة المثبتة");
+        profit.Profit.Should().Be(close.Value.Profit);
+        _output.WriteLine($"إغلاق مع طباعة: تكلفة {close.Value.ActualCost} · ربح {close.Value.Profit}");
+    }
+
     /// <summary>يبني الأمر كامل (عرض · أمر · صرف · مراحل · تسليم) ويرجّع معرفاته.</summary>
     private async Task<(int OrderId, int ItemId, int WarehouseId)> RunOrderAsync(int deliverQty = Qty)
     {
