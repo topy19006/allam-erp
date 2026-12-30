@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -57,10 +58,13 @@ public sealed partial class LoansViewModel : ObservableObject
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
 
-    public LoansViewModel(IAppDbContext db, IClock clock)
+    private readonly LoanService _loans;
+
+    public LoansViewModel(IAppDbContext db, IClock clock, LoanService loans)
     {
         _db = db;
         _clock = clock;
+        _loans = loans;
     }
 
     public ObservableCollection<LoanEmployeeOption> Employees { get; } = new();
@@ -157,19 +161,18 @@ public sealed partial class LoansViewModel : ObservableObject
             ? _clock.Today.ToString("yyyy-MM", CultureInfo.InvariantCulture)
             : StartMonthText.Trim();
 
-        _db.Loans.Add(new Loan
+        // السلفة بتتصرف من الخزنة بقيد، مش مجرد سطر في الجدول.
+        var cashBoxId = await _db.CashBoxes.AsNoTracking().OrderBy(b => b.Id)
+            .Select(b => (int?)b.Id).FirstOrDefaultAsync();
+        var issued = await _loans.IssueAsync(SelectedEmployee.Id, amount, count, startMonth, cashBoxId, _clock.Today);
+        if (issued.IsFailure)
         {
-            EmployeeId = SelectedEmployee.Id,
-            Amount = amount,
-            InstallmentCount = count,
-            InstallmentAmount = Math.Round(amount / count, 2),
-            Remaining = amount,
-            StartMonth = startMonth,
-            Status = "active"
-        });
-        await _db.SaveChangesAsync();
+            Message = issued.Error.Message;
+            HasMessage = true;
+            return;
+        }
 
-        Message = $"اتسجل قرض {Money(amount)} على {SelectedEmployee.Label} بـ{count} قسط.";
+        Message = $"اتسجل قرض {Money(amount)} على {SelectedEmployee.Label} بـ{count} قسط — القيد {issued.Value.Entry.EntryNumber}.";
         HasMessage = true;
         AmountText = "0";
         await RefreshAsync();
@@ -189,12 +192,18 @@ public sealed partial class LoansViewModel : ObservableObject
             return;
         }
 
-        var installment = loan.InstallmentAmount <= 0m ? loan.Remaining : loan.InstallmentAmount;
-        loan.Remaining = Math.Max(0m, Math.Round(loan.Remaining - installment, 2));
-        if (loan.Remaining == 0m) loan.Status = "closed";
+        // التحصيل بيدخل الخزنة بقيد، والحساب والمتبقي بيتحرّكوا مع بعض.
+        var cashBoxId = await _db.CashBoxes.AsNoTracking().OrderBy(b => b.Id)
+            .Select(b => (int?)b.Id).FirstOrDefaultAsync();
+        var repaid = await _loans.RepayAsync(loan.Id, null, cashBoxId, _clock.Today);
+        if (repaid.IsFailure)
+        {
+            Message = repaid.Error.Message;
+            HasMessage = true;
+            return;
+        }
 
-        await _db.SaveChangesAsync();
-        Message = $"اتخصم قسط {Money(installment)} — المتبقي {Money(loan.Remaining)}.";
+        Message = $"اتحصّل قسط {Money(repaid.Value.Loan.InstallmentAmount)} — المتبقي {Money(repaid.Value.Loan.Remaining)} — القيد {repaid.Value.Entry.EntryNumber}.";
         HasMessage = true;
         await RefreshAsync();
     }

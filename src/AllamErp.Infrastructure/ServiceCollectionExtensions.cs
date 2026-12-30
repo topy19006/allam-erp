@@ -119,6 +119,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<AllamErp.Application.Services.IDepartmentOrderSource,
             AllamErp.Application.Services.SublimationOrderSource>();
         services.AddScoped<PayrollService>();
+        // سلف العاملين بقت بترحّل قيود (صرف وتحصيل) — الخدمة مسجّلة مع خدمات الموارد البشرية.
+        services.AddScoped<LoanService>();
         services.AddScoped<DashboardService>();
         services.AddScoped<InventoryQueryService>();
         // أمانة قماش العملاء: سندات الاستلام والصرف والتسليم، كشف الحساب، والجرد المستقل.

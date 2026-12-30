@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Reporting;
 using AllamErp.Shared;
@@ -24,10 +25,13 @@ public sealed partial class SettlementViewModel : ObservableObject
     private readonly IClock _clock;
     private bool _loading;
 
-    public SettlementViewModel(IAppDbContext db, IClock clock)
+    private readonly SettlementService _settlement;
+
+    public SettlementViewModel(IAppDbContext db, IClock clock, SettlementService settlement)
     {
         _db = db;
         _clock = clock;
+        _settlement = settlement;
     }
 
     public ObservableCollection<SettlementEmployeeOption> Employees { get; } = new();
@@ -41,7 +45,11 @@ public sealed partial class SettlementViewModel : ObservableObject
     [ObservableProperty] private string loanRemainingLabel = "0.00";
     [ObservableProperty] private string penaltiesLabel = "0.00";
     [ObservableProperty] private string bonusesLabel = "0.00";
+    /// <summary>مكافأة نهاية الخدمة المحسوبة بقانون العمل — نفس رقم القيد اللي بيتحسب في المسير.</summary>
+    [ObservableProperty] private string awardLabel = "0.00";
     [ObservableProperty] private string otherDeductionText = "0";
+    /// <summary>سبب الخروج — بيتسجل في ملف الموظف وفي القيد.</summary>
+    [ObservableProperty] private string exitReason = "استقالة";
     [ObservableProperty] private string netLabel = "0.00";
     /// <summary>ملخص التصفية: المستحقات − الخصومات − السلف = الصافي.</summary>
     [ObservableProperty] private string grossLabel = "0.00";
@@ -82,49 +90,31 @@ public sealed partial class SettlementViewModel : ObservableObject
     {
         if (SelectedEmployee is null) return;
 
+        // كل الأرقام من خدمة المخالصة نفسها اللي بتعتمد وترحّل القيد — مفيش حساب تاني في الشاشة.
+        var result = await _settlement.CalculateAsync(SelectedEmployee.Id, _clock.Today);
+        if (result is null) return;
+
         var employee = await _db.Employees.AsNoTracking().FirstOrDefaultAsync(e => e.Id == SelectedEmployee.Id);
         if (employee is null) return;
 
-        EmployeeLabel = employee.FullName;
+        EmployeeLabel = result.EmployeeName;
         HireLabel = employee.HireDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
-        var baseSalary = employee.BaseSalaryOrRate;
-        BaseSalaryLabel = Money(baseSalary);
+        BaseSalaryLabel = Money(result.LastWage);
 
-        var setting = await _db.AppSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == EntitlementKey);
-        var entitlement = setting is not null
-                          && decimal.TryParse(setting.Value, NumberStyles.Any, CultureInfo.InvariantCulture,
-                              out var value)
-            ? value
-            : 21m;
-
-        var year = _clock.Today.Year;
-        var taken = await _db.LeaveRequests.AsNoTracking()
-            .Where(r => r.EmployeeId == employee.Id && r.Status == "approved" && r.FromDate.Year == year)
-            .SumAsync(r => (int?)r.Days) ?? 0;
-        var remainingDays = Math.Max(0m, entitlement - taken);
-        var daily = Math.Round(baseSalary / 30m, 2);
-
-        LeaveDaysLabel = remainingDays.ToString("0.#", CultureInfo.InvariantCulture);
-        LeaveValueLabel = Money(daily * remainingDays);
-
-        var loan = await _db.Loans.AsNoTracking()
-            .Where(l => l.EmployeeId == employee.Id && l.Status == "active").SumAsync(l => (decimal?)l.Remaining) ?? 0m;
-        LoanRemainingLabel = Money(loan);
-
-        var adjustments = await _db.EmployeeAdjustments.AsNoTracking()
-            .Where(a => a.EmployeeId == employee.Id && a.Status == "approved").ToListAsync();
-        var bonuses = adjustments.Where(a => a.Kind == "bonus").Sum(a => a.Amount);
-        var penalties = adjustments.Where(a => a.Kind == "penalty").Sum(a => a.Amount);
-        BonusesLabel = Money(bonuses);
-        PenaltiesLabel = Money(penalties);
+        LeaveDaysLabel = result.LeaveDays.ToString("0.#", CultureInfo.InvariantCulture);
+        LeaveValueLabel = Money(result.LeaveValue);
+        LoanRemainingLabel = Money(result.LoanRemaining);
+        BonusesLabel = Money(result.Bonuses);
+        PenaltiesLabel = Money(result.Penalties);
+        AwardLabel = Money(result.EndOfServiceAward);
 
         var other = decimal.TryParse(OtherDeductionText, NumberStyles.Any, CultureInfo.InvariantCulture,
             out var otherValue) ? otherValue : 0m;
-        var net = daily * remainingDays + bonuses - loan - penalties - other;
+        var net = result.NetSettlement - other;
         NetLabel = Money(net < 0m ? 0m : net);
-        GrossLabel = Money(daily * remainingDays + bonuses);
-        DeductionsLabel = Money(penalties + other);
-        LoansLabel = Money(loan);
+        GrossLabel = Money(result.LastWage + result.LeaveValue + result.EndOfServiceAward + result.Bonuses);
+        DeductionsLabel = Money(result.Penalties + result.CustodyValue + other);
+        LoansLabel = Money(result.LoanRemaining);
     }
 
     [RelayCommand]
@@ -141,8 +131,8 @@ public sealed partial class SettlementViewModel : ObservableObject
         await RefreshAsync();
 
         var model = new SettlementPrintModel(CompanyHeader.Default, EmployeeLabel, HireLabel, _clock.Today,
-            BaseSalaryLabel, LeaveDaysLabel, LeaveValueLabel, LoanRemainingLabel, BonusesLabel, PenaltiesLabel,
-            OtherDeductionText, NetLabel);
+            BaseSalaryLabel, LeaveDaysLabel, LeaveValueLabel, AwardLabel, LoanRemainingLabel, BonusesLabel,
+            PenaltiesLabel, OtherDeductionText, NetLabel);
 
         var path = AskPath($"مخالصة-{EmployeeLabel}.pdf");
         if (path is null) return;
@@ -163,29 +153,17 @@ public sealed partial class SettlementViewModel : ObservableObject
             return;
         }
 
-        var employee = await _db.Employees.FirstOrDefaultAsync(e => e.Id == SelectedEmployee.Id);
-        if (employee is null) return;
-
-        employee.Status = "terminated";
-        foreach (var loan in await _db.Loans.Where(l => l.EmployeeId == employee.Id && l.Status == "active").ToListAsync())
+        // الاعتماد بيمر على خدمة المخالصة: بتقفل الموظف والسلف وترحّل قيد المخالصة على الدفاتر.
+        var result = await _settlement.FinalizeAsync(SelectedEmployee.Id, _clock.Today,
+            string.IsNullOrWhiteSpace(ExitReason) ? "استقالة" : ExitReason);
+        if (result.IsFailure)
         {
-            loan.Status = "closed";
-            loan.Remaining = 0m;
+            Message = result.Error.Message;
+            HasMessage = true;
+            return;
         }
 
-        _db.EmployeeJobHistory.Add(new EmployeeJobHistory
-        {
-            EmployeeId = employee.Id,
-            EventKind = "terminated",
-            EventDate = _clock.Today,
-            Title = employee.JobTitle,
-            Department = employee.Department,
-            Note = $"مخالصة نهاية خدمة بصافي {NetLabel}",
-            CreatedAt = _clock.UtcNow
-        });
-
-        await _db.SaveChangesAsync();
-        Message = $"اتعملت مخالصة {employee.FullName} واتقفلت سلفه.";
+        Message = $"اتعملت مخالصة {EmployeeLabel}، واتقفلت سلفه، واترحّل قيد المخالصة على الحسابات.";
         HasMessage = true;
         await LoadAsync();
     }

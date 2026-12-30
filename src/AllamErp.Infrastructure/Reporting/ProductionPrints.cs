@@ -272,8 +272,8 @@ public static class ProductionPrints
 
 /// <summary>بيانات مخالصة نهاية الخدمة.</summary>
 public sealed record SettlementPrintModel(CompanyHeader Company, string EmployeeName, string HireDate,
-    DateOnly Date, string BaseSalary, string LeaveDays, string LeaveValue, string LoanRemaining,
-    string Bonuses, string Penalties, string OtherDeduction, string Net);
+    DateOnly Date, string BaseSalary, string LeaveDays, string LeaveValue, string EndOfServiceAward,
+    string LoanRemaining, string Bonuses, string Penalties, string OtherDeduction, string Net);
 
 /// <summary>مخالصة نهاية الخدمة A4 بسند وتوقيع.</summary>
 public static class SettlementPrints
@@ -328,6 +328,8 @@ public static class SettlementPrints
 
                     Row("الأجر الأساسي", model.BaseSalary);
                     Row($"بدل إجازات ({model.LeaveDays} يوم)", model.LeaveValue);
+                    // مكافأة نهاية الخدمة سطر مستقل — قبل كده كانت ناقصة من الورقة اللي الموظف بيوقّعها.
+                    Row("مكافأة نهاية الخدمة", model.EndOfServiceAward);
                     Row("مكافآت معتمدة", model.Bonuses);
                     Row("سلف متبقية", model.LoanRemaining);
                     Row("جزاءات معتمدة", model.Penalties);
