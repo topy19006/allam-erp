@@ -40,7 +40,7 @@ public sealed class RoleIsolationTests
 
         UiTestThread.Run(() =>
         {
-            using var theme = new TestTheme();
+            TestApplication.Ensure();
             using var scope = host.CreateScope();
             scope.ServiceProvider.GetRequiredService<ICurrentUser>().SignIn(SalesUser());
             var navigation = scope.ServiceProvider.GetRequiredService<NavigationService>();
@@ -68,7 +68,7 @@ public sealed class RoleIsolationTests
 
         UiTestThread.Run(() =>
         {
-            using var theme = new TestTheme();
+            TestApplication.Ensure();
             using var scope = host.CreateScope();
             scope.ServiceProvider.GetRequiredService<ICurrentUser>().SignIn(SalesUser());
             var navigation = scope.ServiceProvider.GetRequiredService<NavigationService>();
@@ -85,26 +85,4 @@ public sealed class RoleIsolationTests
         });
     }
 
-    /// <summary>
-    /// الشاشات بتقرا موارد الثيم (AppFont وغيره) وقت التحميل، فلازم تتسجل زي التطبيق.
-    /// لو فيه Application موجود بنستخدمه زي ما هو، وإلا بنعمل واحد ونقفله بعد الاختبار.
-    /// </summary>
-    private sealed class TestTheme : IDisposable
-    {
-        private readonly System.Windows.Application? _created;
-
-        public TestTheme()
-        {
-            if (System.Windows.Application.Current is null)
-            {
-                _created = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
-                WpfThemeResources.Merge(_created);
-            }
-        }
-
-        public void Dispose()
-        {
-            _created?.Shutdown();
-        }
-    }
 }

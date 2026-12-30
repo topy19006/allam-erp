@@ -19,8 +19,7 @@ public sealed class LockScreenTests
         using var host = new ScreenHost();
         UiTestThread.Run(() =>
         {
-            var app = new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            WpfThemeResources.Merge(app);
+            var app = TestApplication.Ensure();
 
             var dispatcher = Dispatcher.CurrentDispatcher;
             using var scope = host.CreateScope();
@@ -36,7 +35,7 @@ public sealed class LockScreenTests
 
             window.IsVisible.Should().BeTrue();
             window.Close();
-            app.Shutdown();
+            TestApplication.ShutdownIfCreatedByTests(app);
         });
     }
 }
