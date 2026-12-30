@@ -71,9 +71,9 @@ public static class Program
                 var extra = targetItems - dataset.Items;
                 await db.Database.ExecuteSqlRawAsync($@"
 WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < {extra})
-INSERT INTO Items (Id, Sku, Name, NameEn, BaseUnit, SalePrice, AvgCost, MinQty, IsActive, IsDeleted, MaterialKind, CreatedAt)
+INSERT INTO Items (Id, Sku, Name, NameEn, BaseUnit, SalePrice, AvgCost, MinQty, IsActive, IsDeleted, MaterialKind, CreatedAt, RowVersion)
 SELECT {dataset.Items} + n, printf('ITM-X%05d', n), 'صنف إضافي ' || n, 'Extra item ' || n,
-       'قطعة', 100.0, 50.0, 10.0, 1, 0, 'fabric', '2025-01-01 00:00:00'
+       'قطعة', 100.0, 50.0, 10.0, 1, 0, 'fabric', '2025-01-01 00:00:00', randomblob(8)
 FROM seq;");
                 dataset.AdoptExisting();
             }
@@ -82,6 +82,79 @@ FROM seq;");
                 Console.WriteLine($"items top-up skipped: {ex.GetType().Name}: {ex.Message}");
             }
         }
+        // ===== بيانات الأمانة والعهد والتحويلات: من غيرها قياس العمليات دي بيرجع صفر صف =====
+        var seeder = new SqlSeeder(db.Database.GetDbConnection());
+        try
+        {
+            var custodyCount = Math.Min(4000, dataset.Customers * 2);
+            seeder.Insert("CustomerCustodies", custodyCount, i => new Dictionary<string, object?>
+            {
+                ["Id"] = i,
+                ["CustomerId"] = 1 + (i % dataset.Customers),
+                ["WarehouseId"] = 1 + (i % dataset.Warehouses),
+                ["FabricDesc"] = "قماش أمانة " + i,
+                ["RollWidthCm"] = 160m,
+                ["RollCount"] = 1 + (i % 5),
+                ["MetresIn"] = 100m + (i % 400),
+                ["MetresOut"] = i % 3 == 0 ? 40m : 0m,
+                ["IsDeleted"] = false,
+                ["CreatedAt"] = new DateTime(2026, 1, 1).AddDays(i % 300)
+            });
+            seeder.Insert("CustomerCustodyVouchers", custodyCount, i => new Dictionary<string, object?>
+            {
+                ["Id"] = i,
+                ["VoucherNumber"] = $"CV-{i:D6}",
+                ["CustomerId"] = 1 + (i % dataset.Customers),
+                ["CustodyId"] = i,
+                ["Kind"] = "receipt",
+                ["VoucherDate"] = new DateOnly(2026, 1, 1).AddDays(i % 300),
+                ["Metres"] = 100m + (i % 400),
+                ["RollCount"] = 1 + (i % 5),
+                ["RollWidthCm"] = 160m,
+                ["FabricDesc"] = "قماش أمانة " + i,
+                ["CreatedAt"] = new DateTime(2026, 1, 1).AddDays(i % 300)
+            });
+
+            var workshopCount = Math.Min(1500, dataset.Warehouses * 200);
+            seeder.Insert("WorkshopCustodies", workshopCount, i => new Dictionary<string, object?>
+            {
+                ["Id"] = i,
+                ["CustodyNumber"] = $"WC-{i:D6}",
+                ["WarehouseId"] = 1 + (i % dataset.Warehouses),
+                ["CustodianName"] = "ورشة " + (i % 40),
+                ["IssueDate"] = new DateOnly(2026, 3, 1).AddDays(i % 300),
+                ["DueDate"] = new DateOnly(2026, 3, 1).AddDays(i % 300 + 14),
+                ["Status"] = "open",
+                ["CreatedAt"] = new DateTime(2026, 3, 1).AddDays(i % 300)
+            });
+            seeder.Insert("WorkshopCustodyLines", workshopCount * 2, i => new Dictionary<string, object?>
+            {
+                ["Id"] = i,
+                ["CustodyId"] = 1 + ((i - 1) / 2),
+                ["ItemId"] = 1 + (i % dataset.Items),
+                ["Qty"] = 10m + (i % 50),
+                ["ReturnedQty"] = 0m,
+                ["ConsumedQty"] = 0m,
+                ["UnitCost"] = 50m
+            });
+
+            seeder.Insert("DepartmentTransfers", 2000, i => new Dictionary<string, object?>
+            {
+                ["Id"] = i,
+                ["TransferDate"] = new DateOnly(2026, 2, 1).AddDays(i % 300),
+                ["FromDepartment"] = i % 2 == 0 ? "silk" : "sewing",
+                ["ToDepartment"] = i % 2 == 0 ? "sewing" : "dtf",
+                ["Amount"] = 1000m + (i % 5000),
+                ["Reason"] = "تشطيب",
+                ["CreatedAt"] = new DateTime(2026, 2, 1).AddDays(i % 300),
+                ["IsDeleted"] = false
+            });
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"custody/workshop/transfer seeding skipped: {ex.GetType().Name}: {ex.Message}");
+        }
+
         seedWatch.Stop();
 
         var dbBytes = new FileInfo(dbPath).Length;
