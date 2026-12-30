@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Domain.Common;
 
 namespace AllamErp.Domain.Calculators;
@@ -28,7 +29,7 @@ public static class InvoiceDiscountWarning
             DiscountKind.Percent when discountValue >= FullDiscountPct =>
                 "الخصم ١٠٠٪ هيخلّي قيمة الفاتورة صفر. متأكد؟",
             DiscountKind.Amount when RoundingPolicy.Money(discountValue) >= RoundingPolicy.Money(lineNetTotal) =>
-                $"الخصم {discountValue:N2} بيساوي إجمالي البنود، وهيخلّي قيمة الفاتورة صفر. متأكد؟",
+                $"الخصم {(discountValue).ToString("N2", CultureInfo.InvariantCulture)} بيساوي إجمالي البنود، وهيخلّي قيمة الفاتورة صفر. متأكد؟",
             _ => null
         };
     }

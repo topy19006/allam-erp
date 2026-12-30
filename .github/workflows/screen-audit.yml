@@ -132,7 +132,8 @@ jobs:
           Write-Host "audit done: $($data.Count) screens, $($failed.Count) failed, $($noDc.Count) without view model"
 
       - name: Commit the audit result on this branch
-        if: always()
+        # النتيجة بتتكوميت على main بس: أي فرع تاني (فرع PR) بيتلوّث بـ٥٠٠ ملف لوج وصورة
+        if: always() && github.ref_name == 'main'
         shell: pwsh
         run: |
           if (-not (Test-Path audit/screen-audit.tsv)) { Write-Host 'مفيش نتيجة للنشر'; exit 0 }
@@ -140,7 +141,7 @@ jobs:
           if (-not (Test-Path audit/screen-audit.md)) { "ملخص مش متولّد — شوف اللوج" | Set-Content audit/screen-audit.md -Encoding utf8 }
           git config user.name 'Instinct'
           git config user.email 'agent@allam.local'
-          git add -A audit
+          git add -f -A audit   # audit/ متجاهَل في .gitignore، والنتيجة على main بتتضاف بالقوة
           git commit -m "audit: نتيجة جرد الشاشات ($(Get-Date -Format 'yyyy-MM-dd HH:mm'))"
           # الفرع ممكن يتحرك والجولة شغالة (دفعة تانية)، فالـpush المباشر بيترفض.
           git pull --rebase origin "$env:GITHUB_REF_NAME"
@@ -156,21 +157,22 @@ jobs:
           path: audit
           if-no-files-found: warn
 
-      - name: Publish the screenshots on shots/audit
+      - name: Publish the screenshots on a per-run branch
         if: always()
         shell: pwsh
         run: |
           if (-not (Test-Path audit/shots)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
-          # اللقطات بتتنقل بره الشجرة الأول، لأن الـcheckout تحت بيمسح فولدر audit.
+          # فرع فريد لكل تشغيل: فرع واحد مشترك كان بيتصادم لما أكتر من تشغيل بينشروا في نفس الوقت
           $stash = Join-Path $env:RUNNER_TEMP 'audit-shots'
           New-Item -ItemType Directory -Force -Path $stash | Out-Null
           Copy-Item 'audit\shots\*.png' $stash -Force
           git config user.name 'Instinct'
           git config user.email 'agent@allam.local'
-          git fetch origin shots/audit --depth=1 2>$null
-          if ($LASTEXITCODE -eq 0) { git checkout -B shots/audit FETCH_HEAD } else { git checkout --orphan shots/audit; git rm -rf . --quiet }
+          $branch = "shots/audit-$env:GITHUB_RUN_ID"
+          git checkout --orphan $branch
+          git rm -rf . --quiet
           New-Item -ItemType Directory -Force -Path shots | Out-Null
           Copy-Item (Join-Path $stash '*.png') shots -Force
           git add shots
-          git commit -m "audit: لقطات كل الشاشات ($(Get-Date -Format 'yyyy-MM-dd HH:mm'))"
-          git push origin shots/audit --force
+          git commit -m "audit: لقطات كل الشاشات (run $env:GITHUB_RUN_ID)"
+          git push origin $branch

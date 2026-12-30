@@ -142,8 +142,8 @@ public sealed partial class SalesInstallmentsViewModel : ObservableObject
             return;
         }
 
-        var installments = int.TryParse(Count, out var parsedCount) ? parsedCount : 3;
-        var interval = int.TryParse(IntervalDays, out var parsedInterval) ? parsedInterval : 30;
+        var installments = AllamErp.Shared.ArabicInput.TryInt(Count, out var parsedCount) ? parsedCount : 3;
+        var interval = AllamErp.Shared.ArabicInput.TryInt(IntervalDays, out var parsedInterval) ? parsedInterval : 30;
 
         var result = await _sales.CreateInstallmentScheduleAsync(SelectedInvoice.Key, installments, first, interval);
         Show(result.IsFailure ? result.Error.Message : $"اتعمل جدول {result.Value.Count} قسط");

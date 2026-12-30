@@ -303,14 +303,14 @@ public sealed partial class LeavesViewModel : ObservableObject
     private async Task SaveEntitlementAsync()
     {
         HasMessage = false;
-        if (!decimal.TryParse(AnnualEntitlementText, NumberStyles.Any, CultureInfo.InvariantCulture, out var annual)
+        if ((string.IsNullOrWhiteSpace(AnnualEntitlementText) || !AllamErp.Shared.ArabicInput.TryNumber(AnnualEntitlementText, out var annual))
             || annual < 0m)
         {
             Show("رصيد الإجازة السنوية لازم يكون رقم.");
             return;
         }
 
-        if (!decimal.TryParse(SickEntitlementText, NumberStyles.Any, CultureInfo.InvariantCulture, out var sick)
+        if ((string.IsNullOrWhiteSpace(SickEntitlementText) || !AllamErp.Shared.ArabicInput.TryNumber(SickEntitlementText, out var sick))
             || sick < 0m)
         {
             Show("سقف الإجازة المرضية لازم يكون رقم (0 = بدون سقف).");

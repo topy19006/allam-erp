@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Domain.Common;
 
 namespace AllamErp.Domain.Calculators;
@@ -104,7 +105,7 @@ public static class InvoiceCalculator
             if (qty > MaxDocumentAmount || price > MaxDocumentAmount ||
                 (price > 0m && qty > MaxDocumentAmount / price))
                 throw new DomainException(
-                    $"البند {line.LineNo}: قيمة البند كبيرة جدًا (الحد {MaxDocumentAmount:N0})");
+                    $"البند {line.LineNo}: قيمة البند كبيرة جدًا (الحد {(MaxDocumentAmount).ToString("N0", CultureInfo.InvariantCulture)})");
 
             gross[i] = RoundingPolicy.Money(qty * price);
             if (lineDiscount > gross[i])
@@ -113,7 +114,7 @@ public static class InvoiceCalculator
             netBefore[i] = gross[i] - lineDiscount;
             sumNet += netBefore[i];
             if (sumNet > MaxDocumentAmount)
-                throw new DomainException($"إجمالي الفاتورة كبير جدًا (الحد {MaxDocumentAmount:N0})");
+                throw new DomainException($"إجمالي الفاتورة كبير جدًا (الحد {(MaxDocumentAmount).ToString("N0", CultureInfo.InvariantCulture)})");
         }
 
         // خصم الفاتورة بيتقرّب لقرش من الأول: هو المبلغ اللي بيتكتب على الورق، ولازم
@@ -162,7 +163,7 @@ public static class InvoiceCalculator
         }
 
         if (additionAmount > MaxDocumentAmount)
-            throw new DomainException($"الإضافة كبيرة جدًا (الحد {MaxDocumentAmount:N0})");
+            throw new DomainException($"الإضافة كبيرة جدًا (الحد {(MaxDocumentAmount).ToString("N0", CultureInfo.InvariantCulture)})");
 
         var addition = RoundingPolicy.Cash(additionAmount);
         var additionVat = RoundingPolicy.Cash(addition * (RoundingPolicy.Percent(additionVatRatePct) * 0.01m));
@@ -177,7 +178,7 @@ public static class InvoiceCalculator
         var identity = netTotal + addition + vatFinal;
         if (identity != grandTotal)
             throw new DomainException(
-                $"إجمالي الفاتورة غير متسق: {grandTotal:N2} ≠ {netTotal:N2} + {addition:N2} + {vatFinal:N2}");
+                $"إجمالي الفاتورة غير متسق: {(grandTotal).ToString("N2", CultureInfo.InvariantCulture)} ≠ {(netTotal).ToString("N2", CultureInfo.InvariantCulture)} + {(addition).ToString("N2", CultureInfo.InvariantCulture)} + {(vatFinal).ToString("N2", CultureInfo.InvariantCulture)}");
 
         return new InvoiceResult(
             results,
