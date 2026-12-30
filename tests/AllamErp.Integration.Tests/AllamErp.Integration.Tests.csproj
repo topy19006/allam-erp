@@ -12,6 +12,8 @@
     <PackageReference Include="Microsoft.Data.SqlClient" />
     <!-- قراءة نص الـPDF في اختبار الخط: يتأكد إن العربي طالع مشكّل صح (لام-ألف). -->
     <PackageReference Include="PdfPig" />
+    <!-- مقارنة ملف Excel بالشاشة: بنقرا الملف اللي اتكتب ونقارن خلاياه بصفوف التقرير. -->
+    <PackageReference Include="ClosedXML" />
     <!-- مكتبة سكيا الأصلية على لينكس: اختبارات الفيلم والتخطيط بترسم صور فعلًا،
          ومن غير الحزمة دي بترمي DllNotFoundException وتفشل ١٢ اختبار على أي جهاز لينكس. -->
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
