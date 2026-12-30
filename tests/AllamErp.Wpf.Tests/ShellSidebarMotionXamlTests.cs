@@ -21,7 +21,6 @@ namespace AllamErp.Wpf.Tests;
 /// </summary>
 public sealed class ShellSidebarMotionXamlTests
 {
-    private const string SidebarXaml = "/AllamErp;component/Views/ShellSidebar.xaml";
     private static readonly XNamespace Presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
 
@@ -66,12 +65,22 @@ public sealed class ShellSidebarMotionXamlTests
         problems.Should().BeEmpty("كل أنيميشن لازم يستهدف عنصر موجود في قالبه:\n" + string.Join("\n", problems));
     }
 
+    /// <summary>
+    /// بيقرا XAML الشريط من الشجرة المصدرية (مش من الـassembly — المضمّن بيبقى BAML مش نص).
+    /// بيدوّر لفوق من مجلد تشغيل الاختبار لحد ما يلاقي الملف.
+    /// </summary>
     private static XDocument LoadSidebarXaml()
     {
-        var resource = System.Windows.Application.GetResourceStream(new Uri(SidebarXaml, UriKind.Relative));
-        resource.Should().NotBeNull("XAML الشريط لازم يكون مضمّن في الـassembly");
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        for (var level = 0; level < 10 && directory is not null; level++, directory = directory.Parent)
+        {
+            var candidate = Path.Combine(directory.FullName, "src", "AllamErp.Wpf", "Views", "ShellSidebar.xaml");
+            if (File.Exists(candidate))
+            {
+                return XDocument.Parse(File.ReadAllText(candidate));
+            }
+        }
 
-        using var reader = new StreamReader(resource!.Stream);
-        return XDocument.Parse(reader.ReadToEnd());
+        throw new FileNotFoundException("مش لاقي src/AllamErp.Wpf/Views/ShellSidebar.xaml من " + AppContext.BaseDirectory);
     }
 }
