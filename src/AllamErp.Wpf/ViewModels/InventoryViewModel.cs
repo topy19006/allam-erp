@@ -297,6 +297,14 @@ public sealed partial class InventoryViewModel : ObservableObject
             $"تحت الحد الأدنى: {page.Summary.BelowMinimum.ToString("N0", CultureInfo.InvariantCulture)}"
         };
 
+        // عمود التكلفة وقيمة المخزون مش بيتصدروا لمستخدم مش عنده صلاحية «يشوف التكلفة».
+        if (!AllamErp.Wpf.Services.ScreenExporter.CanSeeCost())
+        {
+            (columns, rows) = AllamErp.Wpf.Services.ScreenExporter.WithoutCostColumns(columns, rows,
+                "متوسط التكلفة", "القيمة");
+            summary = summary.Where(line => !line.StartsWith("قيمة المخزون", StringComparison.Ordinal)).ToArray();
+        }
+
         var result = AllamErp.Wpf.Services.ScreenExporter.ExportAll("أصناف المخزون", columns, rows, summary);
         ExportMessage = (result.All(r => r.Ok) ? "اتحفظت ٣ ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
         HasExportMessage = true;

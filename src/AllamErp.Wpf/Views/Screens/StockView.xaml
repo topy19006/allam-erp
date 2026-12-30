@@ -203,7 +203,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="المتوسط" Binding="{Binding AvgCost}" Width="1*"
+                            <DataGridTextColumn Header="المتوسط" controls:CostGate.Enabled="True" Binding="{Binding AvgCost}" Width="1*"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.1*"
                                                 ElementStyle="{StaticResource NumericCell}" />
