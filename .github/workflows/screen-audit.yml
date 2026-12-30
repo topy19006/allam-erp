@@ -157,21 +157,22 @@ jobs:
           path: audit
           if-no-files-found: warn
 
-      - name: Publish the screenshots on shots/audit
+      - name: Publish the screenshots on a per-run branch
         if: always()
         shell: pwsh
         run: |
           if (-not (Test-Path audit/shots)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
-          # اللقطات بتتنقل بره الشجرة الأول، لأن الـcheckout تحت بيمسح فولدر audit.
+          # فرع فريد لكل تشغيل: فرع واحد مشترك كان بيتصادم لما أكتر من تشغيل بينشروا في نفس الوقت
           $stash = Join-Path $env:RUNNER_TEMP 'audit-shots'
           New-Item -ItemType Directory -Force -Path $stash | Out-Null
           Copy-Item 'audit\shots\*.png' $stash -Force
           git config user.name 'Instinct'
           git config user.email 'agent@allam.local'
-          git fetch origin shots/audit --depth=1 2>$null
-          if ($LASTEXITCODE -eq 0) { git checkout -B shots/audit FETCH_HEAD } else { git checkout --orphan shots/audit; git rm -rf . --quiet }
+          $branch = "shots/audit-$env:GITHUB_RUN_ID"
+          git checkout --orphan $branch
+          git rm -rf . --quiet
           New-Item -ItemType Directory -Force -Path shots | Out-Null
           Copy-Item (Join-Path $stash '*.png') shots -Force
           git add shots
-          git commit -m "audit: لقطات كل الشاشات ($(Get-Date -Format 'yyyy-MM-dd HH:mm'))"
-          git push origin shots/audit --force
+          git commit -m "audit: لقطات كل الشاشات (run $env:GITHUB_RUN_ID)"
+          git push origin $branch
