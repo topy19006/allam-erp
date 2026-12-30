@@ -105,6 +105,17 @@ public sealed class OldSystemImportTests : IDisposable
                  name TEXT NOT NULL, box_type TEXT NOT NULL DEFAULT 'cash', account_code TEXT NOT NULL,
                  balance_int INTEGER NOT NULL DEFAULT 0, custodian_name TEXT NOT NULL DEFAULT '',
                  is_active INTEGER NOT NULL DEFAULT 1);
+             CREATE TABLE employees (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL UNIQUE,
+                 name TEXT NOT NULL, sizesJson TEXT, colorsJson TEXT, deletedAt TEXT, createdAt TEXT NOT NULL);
+             CREATE TABLE hr_shifts (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
+                 startTime TEXT NOT NULL, endTime TEXT NOT NULL, graceMinutes INTEGER NOT NULL DEFAULT 0,
+                 lateDeductionPerMinInt INTEGER NOT NULL DEFAULT 0, isDefault INTEGER NOT NULL DEFAULT 0);
+             CREATE TABLE acc_fixed_assets (id INTEGER PRIMARY KEY AUTOINCREMENT, assetCode TEXT NOT NULL UNIQUE,
+                 name TEXT NOT NULL, category TEXT, costInt INTEGER NOT NULL DEFAULT 0,
+                 residualValueInt INTEGER NOT NULL DEFAULT 0, usefulLifeMonths INTEGER NOT NULL DEFAULT 0,
+                 accumDeprInt INTEGER NOT NULL DEFAULT 0, purchaseDate TEXT, department TEXT, location TEXT,
+                 serialNo TEXT, status TEXT, assetAccountCode TEXT, accumAccountCode TEXT,
+                 deprExpenseAccountCode TEXT);
              CREATE TABLE silkscreen_order_details (id INTEGER PRIMARY KEY AUTOINCREMENT,
                  production_order_id INTEGER NOT NULL UNIQUE, design_name TEXT NOT NULL,
                  color_count INTEGER NOT NULL DEFAULT 1);
@@ -159,6 +170,19 @@ public sealed class OldSystemImportTests : IDisposable
               INSERT INTO acc_cash_boxes (code, name, box_type, account_code, balance_int, custodian_name) VALUES
                ('CASH-MAIN','الخزينة الرئيسية','cash','1100',{Money(15000m)},'أمين الخزنة'),
                ('BOX-BAD','خزنة بحساب غلط','cash','7777',{Money(500m)},'');
+              INSERT INTO employees (code, name, sizesJson, colorsJson, deletedAt, createdAt) VALUES
+                ('EMP-1','محمود الخياط','[]','[]',NULL,'2025-01-10T08:00:00.000Z'),
+                ('EMP-2','سعيد اللي خرج','[]','[]','2026-05-01T00:00:00.000Z','2025-02-10T08:00:00.000Z');
+              INSERT INTO hr_shifts (name, startTime, endTime, graceMinutes, lateDeductionPerMinInt, isDefault) VALUES
+                ('صباحي','08:00','17:00',15,{Money(1m)},1),
+                ('وردية بوقت غلط','xx','17:00',0,0,0);
+              INSERT INTO acc_fixed_assets (assetCode, name, category, costInt, residualValueInt, usefulLifeMonths,
+                  accumDeprInt, purchaseDate, department, location, serialNo, status, assetAccountCode,
+                  accumAccountCode, deprExpenseAccountCode) VALUES
+                ('FA-1','ماكينة طباعة سلك سكرين','machines',{Money(120000m)},{Money(20000m)},120,{Money(30000m)},
+                 '2024-03-01','silk_screen','المصنع','SN-1','active','1300','1300','1300'),
+                ('FA-2','أصل بحساب مش موجود','machines',{Money(5000m)},0,60,0,'2024-04-01',NULL,NULL,NULL,'active',
+                 '7777','7777','7777');
               INSERT INTO silkscreen_order_details (production_order_id, design_name, color_count) VALUES (1,'شعار المدرسة',3);
               """);
 
@@ -264,6 +288,136 @@ public sealed class OldSystemImportTests : IDisposable
         db.Items.Count().Should().Be(itemsBefore);
         db.PrintingJobs.Count().Should().Be(jobsBefore);
         db.JournalEntries.Count().Should().Be(entriesBefore);
+    }
+
+    [Fact]
+    public void Opening_balances_match_the_hand_written_old_statement_and_the_entry_equals_the_details()
+    {
+        var (scope, db) = BuildApp("new-statement");
+        var oldPath = CreateOldDatabase();
+
+        var result = Service(scope).RunAsync(new OldSystemImportOptions { OldDatabasePath = oldPath })
+            .GetAwaiter().GetResult();
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+        var report = result.Value;
+
+        // أرقام مكتوبة بالإيد من كشوف الحساب القديمة قبل الاستيراد:
+        //   أحمد المصري (CUS-0001) عليه 5,000.00 جنيه
+        //   شركة النور (CUS-0002) ليها 500.00 جنيه (رصيدها في القديم بالسالب)
+        //   مورد الأحبار (SUP-0001) ليه 3,000.00 جنيه
+        db.Customers.Single(c => c.Code == "CUS-0001").Balance.Should().Be(5000.00m);
+        db.Customers.Single(c => c.Code == "CUS-0002").Balance.Should().Be(-500.00m);
+        db.Suppliers.Single(s => s.Code == "SUP-0001").Balance.Should().Be(3000.00m);
+
+        // القيد الافتتاحي بياخد رصيد الذمم من التفاصيل (الأطراف) مش من رصيد الحساب القديم،
+        // عشان مايتحسبش مرتين مع الفواتير. يعني بند الذمم = مجموع أرصدة العملاء المستوردة.
+        var receivableKey = db.AccountMappings.Single(m => m.MappingKey == "AccountsReceivable").AccountCode;
+        var receivableAccount = db.Accounts.Single(a => a.Code == receivableKey);
+        var entry = db.JournalEntries.Include(e => e.Lines)
+            .Single(e => e.EntryNumber == report.OpeningEntryNumber);
+        var receivableLine = entry.Lines.Single(l => l.AccountId == receivableAccount.Id);
+        (receivableLine.Debit - receivableLine.Credit).Should().Be(db.Customers.Sum(c => c.Balance));
+    }
+
+    [Fact]
+    public void Fixed_assets_move_with_their_depreciation_and_a_bad_account_is_rejected_with_a_reason()
+    {
+        var (scope, db) = BuildApp("new-assets");
+        var oldPath = CreateOldDatabase();
+
+        var result = Service(scope).RunAsync(new OldSystemImportOptions { OldDatabasePath = oldPath })
+            .GetAwaiter().GetResult();
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+        var report = result.Value;
+
+        var asset = db.FixedAssets.Single(a => a.AssetCode == "FA-1");
+        asset.Cost.Should().Be(120000.00m);
+        asset.ResidualValue.Should().Be(20000.00m);
+        asset.AccumDepreciation.Should().Be(30000.00m);
+        asset.UsefulLifeMonths.Should().Be(120);
+        asset.PurchaseDate.Should().Be(new DateOnly(2024, 3, 1));
+        asset.Status.Should().Be("active");
+
+        // الأصل اللي حسابه مش في دليل الجديد بيترفض بسبب مكتوب، مش بيتسجّل بحساب غلط.
+        db.FixedAssets.Any(a => a.AssetCode == "FA-2").Should().BeFalse();
+        var assetsStage = report.Stage(OldSystemStages.Assets);
+        assetsStage.Rejections.Should().Contain(r => r.Key == "FA-2" && r.Reason.Contains("7777"));
+
+        // تشغيل تاني مايزوّدش أصول.
+        var count = db.FixedAssets.Count();
+        var second = Service(scope).RunAsync(new OldSystemImportOptions { OldDatabasePath = oldPath })
+            .GetAwaiter().GetResult();
+        second.IsSuccess.Should().BeTrue(second.IsFailure ? second.Error.Message : string.Empty);
+        db.FixedAssets.Count().Should().Be(count);
+    }
+
+    [Fact]
+    public void Employees_and_shifts_move_and_a_shift_with_a_bad_time_is_rejected()
+    {
+        var (scope, db) = BuildApp("new-hr");
+        var oldPath = CreateOldDatabase();
+
+        var result = Service(scope).RunAsync(new OldSystemImportOptions { OldDatabasePath = oldPath })
+            .GetAwaiter().GetResult();
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+        var report = result.Value;
+
+        var employee = db.Employees.Single(e => e.Code == "EMP-1");
+        employee.FullName.Should().Be("محمود الخياط");
+        employee.Department.Should().Be("sewing");
+        employee.PayType.Should().Be("piece");
+        employee.HireDate.Should().Be(new DateOnly(2025, 1, 10));
+        employee.Status.Should().Be("active");
+
+        // اللي خرج من القديم بيتنقل بحالة منتهي، مش بيتشال في السكوت.
+        db.Employees.IgnoreQueryFilters().Single(e => e.Code == "EMP-2").Status.Should().Be("terminated");
+
+        var shift = db.Shifts.Single(s => s.Name == "صباحي");
+        shift.StartTime.Should().Be(new TimeOnly(8, 0));
+        shift.EndTime.Should().Be(new TimeOnly(17, 0));
+        shift.GraceMinutes.Should().Be(15);
+        shift.IsDefault.Should().BeTrue();
+
+        report.Stage(OldSystemStages.Hr).Rejections
+            .Should().Contain(r => r.SourceTable == "hr_shifts" && r.Reason.Contains("وقت"));
+
+        // تشغيل تاني مايزوّدش موظفين ولا ورديات.
+        var employees = db.Employees.Count();
+        var shifts = db.Shifts.Count();
+        Service(scope).RunAsync(new OldSystemImportOptions { OldDatabasePath = oldPath }).GetAwaiter().GetResult();
+        db.Employees.Count().Should().Be(employees);
+        db.Shifts.Count().Should().Be(shifts);
+    }
+
+    [Fact]
+    public void Post_import_report_gives_the_owner_the_counts_the_totals_and_the_skipped_reasons()
+    {
+        var (scope, db) = BuildApp("new-report");
+        var oldPath = CreateOldDatabase();
+
+        var result = Service(scope).RunAsync(new OldSystemImportOptions { OldDatabasePath = oldPath })
+            .GetAwaiter().GetResult();
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+        var report = result.Value;
+
+        var owner = report.OwnerSummary;
+        owner.Should().NotBeNull();
+        owner!.Customers.Should().Be(db.Customers.Count());
+        owner.SupplierBalances.Should().Be(db.Suppliers.Sum(s => s.Balance));
+        owner.CustomerBalances.Should().Be(db.Customers.Sum(c => c.Balance));
+        owner.Items.Should().Be(db.Items.Count());
+        owner.JournalEntries.Should().Be(db.JournalEntries.Count());
+
+        var markdown = report.ToMarkdown();
+        markdown.Should().Contain("ملخص لصاحب المطبعة");
+        markdown.Should().Contain("صفوف اتقرأت");
+        // الصفوف اللي اتخطت أو اترفضت لازم تظهر بسببها، مش تختفي.
+        report.TotalRejected.Should().BeGreaterThan(0);
+        markdown.Should().Contain("الصفوف المرفوضة وأسبابها");
+        foreach (var stage in report.Stages.Where(s => s.Rejections.Count > 0))
+        {
+            markdown.Should().Contain(stage.Rejections[0].Reason);
+        }
     }
 
     [Fact]
