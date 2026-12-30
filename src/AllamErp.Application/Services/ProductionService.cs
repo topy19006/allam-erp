@@ -116,8 +116,9 @@ public sealed partial class ProductionService
         var order = await _db.ProductionOrders.Include(o => o.StageProgress)
             .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
         if (order is null) return Result.Failure<BatchSheetResult>(new Error("production.order", "أمر الإنتاج غير موجود"));
-        if (order.Status is "delivered" or "cancelled")
-            return Result.Failure<BatchSheetResult>(new Error("production.closed", "الأمر مُسلَّم أو ملغي ولا يقبل تسجيل إنتاج"));
+        if (order.Status is "delivered" or "cancelled" or ClosedStatus)
+            return Result.Failure<BatchSheetResult>(new Error("production.closed",
+                "الأمر مُسلَّم أو مقفول أو ملغي ولا يقبل تسجيل إنتاج"));
 
         var stages = await _db.ProductionStages.ToDictionaryAsync(s => s.Id, cancellationToken);
         var accepted = new List<ProductionLog>();

@@ -31,6 +31,8 @@ public sealed partial class StatementsViewModel : ObservableObject
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string asOfText = string.Empty;
+    [ObservableProperty] private string fromText = string.Empty;
+    [ObservableProperty] private string toText = string.Empty;
     [ObservableProperty] private string balanceState = "—";
     /// <summary>لافتة التحقق: بتظهر بس لما الميزانية مش متوازنة أو فيها بند بإشارة غلط.</summary>
     [ObservableProperty] private string integrityBanner = string.Empty;
@@ -40,12 +42,18 @@ public sealed partial class StatementsViewModel : ObservableObject
     [ObservableProperty] private string netVat = "0";
     [ObservableProperty] private string invoiceCount = "0";
     [ObservableProperty] private string billCount = "0";
+    [ObservableProperty] private string searchText = string.Empty;
+    [ObservableProperty] private string filterNote = string.Empty;
+    [ObservableProperty] private bool hasFilterNote;
 
     public StatementsViewModel(FinancialStatementsService statements, IClock clock)
     {
         _statements = statements;
         _clock = clock;
-        AsOfText = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        var today = _clock.Today;
+        AsOfText = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        FromText = new DateOnly(today.Year, today.Month, 1).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        ToText = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     public ObservableCollection<MoneyRowItem> Assets { get; } = new();
@@ -54,28 +62,27 @@ public sealed partial class StatementsViewModel : ObservableObject
     public ObservableCollection<MoneyRowItem> CashFlow { get; } = new();
     public ObservableCollection<MoneyRowItem> CostCenters { get; } = new();
 
+    // البيانات الخام زي ما جت من التقارير — العرض والبحث بيتحسبوا منها من غير ما نعيد الاستعلام.
+    private BalanceSheetResult? _sheet;
+    private readonly List<(string Title, decimal Operating, decimal Investing, decimal Financing, decimal Closing)> _cashFlow = new();
+    private readonly List<(string Name, decimal Expenses, decimal Wages, decimal Total)> _costCenters = new();
+
     public async Task LoadAsync()
     {
         IsLoading = true;
         try
         {
-            var asOf = DateOnly.TryParseExact(AsOfText, AppDate.AcceptedFormats, out var parsed) ? parsed : _clock.Today;
+            var asOf = ParseDate(AsOfText, _clock.Today);
+            var from = ParseDate(FromText, new DateOnly(asOf.Year, asOf.Month, 1));
+            var to = ParseDate(ToText, asOf);
+            if (to < from) (from, to) = (to, from);
 
             // الميزانية أول بلوك: بمجرد ما تجهز بنشيل السكيلتون، فالمستخدم بيشوف محتوى بدل
             // ما يستنى الأربع تقارير كلهم (التدفق النقدي والضريبة والمراكز بيكملوا بعدها).
             var sheet = await _statements.BalanceSheetAsync(asOf);
-            Assets.Clear();
-            foreach (var row in sheet.Assets.Rows) Assets.Add(new MoneyRowItem($"{row.Code} {row.Name}", row.Amount));
-            Assets.Add(new MoneyRowItem("إجمالي الأصول", sheet.Assets.Total, true));
+            _sheet = sheet;
+            Render();
 
-            Liabilities.Clear();
-            foreach (var row in sheet.Liabilities.Rows) Liabilities.Add(new MoneyRowItem($"{row.Code} {row.Name}", row.Amount));
-            Liabilities.Add(new MoneyRowItem("إجمالي الخصوم", sheet.Liabilities.Total, true));
-
-            Equity.Clear();
-            foreach (var row in sheet.Equity.Rows) Equity.Add(new MoneyRowItem($"{row.Code} {row.Name}", row.Amount));
-            Equity.Add(new MoneyRowItem("صافي ربح الفترة", sheet.NetProfit));
-            Equity.Add(new MoneyRowItem("إجمالي حقوق الملكية", sheet.Equity.Total, true));
             BalanceState = sheet.IsBalanced
                 ? sheet.Issues.Count > 0 ? $"متوازنة · {sheet.Issues.Count} بند محتاج مراجعة" : "متوازنة"
                 : "غير متوازنة — راجع القيود";
@@ -85,28 +92,22 @@ public sealed partial class StatementsViewModel : ObservableObject
             // أول بلوك جاهز: الشاشة تعرضه فورًا بدل سكيلتون فاضي.
             IsLoading = false;
 
-            CashFlow.Clear();
+            _cashFlow.Clear();
             foreach (var row in await _statements.CashFlowAsync(asOf.Year))
-            {
-                CashFlow.Add(new MoneyRowItem($"{row.MonthTitle} · تشغيل", row.Operating));
-                CashFlow.Add(new MoneyRowItem($"{row.MonthTitle} · استثمار", row.Investing));
-                CashFlow.Add(new MoneyRowItem($"{row.MonthTitle} · تمويل", row.Financing));
-                CashFlow.Add(new MoneyRowItem($"{row.MonthTitle} · رصيد آخر الشهر", row.Closing, true));
-            }
+                _cashFlow.Add((row.MonthTitle, row.Operating, row.Investing, row.Financing, row.Closing));
 
-            var monthStart = new DateOnly(asOf.Year, asOf.Month, 1);
-            var vat = await _statements.VatReportAsync(monthStart, asOf);
+            var vat = await _statements.VatReportAsync(from, to);
             OutputVat = MoneyFormat.Amount(vat.OutputVat);
             InputVat = MoneyFormat.Amount(vat.InputVat);
             NetVat = MoneyFormat.Amount(vat.Payable);
             InvoiceCount = vat.InvoiceCount.ToString(CultureInfo.InvariantCulture);
             BillCount = vat.BillCount.ToString(CultureInfo.InvariantCulture);
 
-            CostCenters.Clear();
-            foreach (var row in await _statements.CostCenterReportAsync(monthStart, asOf))
-            {
-                CostCenters.Add(new MoneyRowItem($"{row.Name} (مصروفات {(row.Expenses).ToString("N2", CultureInfo.InvariantCulture)} · أجور {(row.Wages).ToString("N2", CultureInfo.InvariantCulture)})", row.Total));
-            }
+            _costCenters.Clear();
+            foreach (var row in await _statements.CostCenterReportAsync(from, to))
+                _costCenters.Add((row.Name, row.Expenses, row.Wages, row.Total));
+
+            Render();
         }
         finally
         {
@@ -116,4 +117,67 @@ public sealed partial class StatementsViewModel : ObservableObject
 
     [RelayCommand]
     private async Task ReloadAsync() => await LoadAsync();
+
+    partial void OnSearchTextChanged(string value) => Render();
+
+    /// <summary>
+    /// البحث بيضيّق صفوف كل قائمة، والإجماليات بتتعاد على المعروض بس — والسطر فوق القوائم
+    /// بيقول للمستخدم إن الأرقام بقت للمفلتر مش للميزانية الكاملة.
+    /// </summary>
+    private void Render()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        var filtering = term.Length > 0;
+        bool Match(string text) => !filtering || text.Contains(term, StringComparison.OrdinalIgnoreCase);
+
+        if (_sheet is { } sheet)
+        {
+            var assets = sheet.Assets.Rows.Where(r => Match($"{r.Code} {r.Name}")).ToList();
+            Assets.Clear();
+            foreach (var row in assets) Assets.Add(new MoneyRowItem($"{row.Code} {row.Name}", row.Amount));
+            Assets.Add(new MoneyRowItem(filtering ? "إجمالي المعروض" : "إجمالي الأصول",
+                filtering ? assets.Sum(r => r.Amount) : sheet.Assets.Total, true));
+
+            var liabilities = sheet.Liabilities.Rows.Where(r => Match($"{r.Code} {r.Name}")).ToList();
+            Liabilities.Clear();
+            foreach (var row in liabilities) Liabilities.Add(new MoneyRowItem($"{row.Code} {row.Name}", row.Amount));
+            Liabilities.Add(new MoneyRowItem(filtering ? "إجمالي المعروض" : "إجمالي الخصوم",
+                filtering ? liabilities.Sum(r => r.Amount) : sheet.Liabilities.Total, true));
+
+            var equity = sheet.Equity.Rows.Where(r => Match($"{r.Code} {r.Name}")).ToList();
+            Equity.Clear();
+            foreach (var row in equity) Equity.Add(new MoneyRowItem($"{row.Code} {row.Name}", row.Amount));
+            // صافي الربح وحقوق الملكية أرقام الميزانية نفسها مش مجموع الصفوف — بيظهروا بس من غير بحث.
+            if (!filtering)
+            {
+                Equity.Add(new MoneyRowItem("صافي ربح الفترة", sheet.NetProfit));
+                Equity.Add(new MoneyRowItem("إجمالي حقوق الملكية", sheet.Equity.Total, true));
+            }
+            else
+            {
+                Equity.Add(new MoneyRowItem("إجمالي المعروض", equity.Sum(r => r.Amount), true));
+            }
+        }
+
+        CashFlow.Clear();
+        foreach (var month in _cashFlow.Where(m => Match(m.Title)))
+        {
+            CashFlow.Add(new MoneyRowItem($"{month.Title} · تشغيل", month.Operating));
+            CashFlow.Add(new MoneyRowItem($"{month.Title} · استثمار", month.Investing));
+            CashFlow.Add(new MoneyRowItem($"{month.Title} · تمويل", month.Financing));
+            CashFlow.Add(new MoneyRowItem($"{month.Title} · رصيد آخر الشهر", month.Closing, true));
+        }
+
+        CostCenters.Clear();
+        foreach (var center in _costCenters.Where(c => Match(c.Name)))
+            CostCenters.Add(new MoneyRowItem($"{center.Name} (مصروفات {center.Expenses.ToString("N2", CultureInfo.InvariantCulture)} · أجور {center.Wages.ToString("N2", CultureInfo.InvariantCulture)})", center.Total));
+
+        FilterNote = filtering
+            ? "الأرقام المعروضة بعد البحث — الإجماليات بتتحسب على الصفوف المطابقة بس، مش على الميزانية الكاملة."
+            : string.Empty;
+        HasFilterNote = filtering;
+    }
+
+    private static DateOnly ParseDate(string text, DateOnly fallback) =>
+        DateOnly.TryParseExact(text, AppDate.AcceptedFormats, out var parsed) ? parsed : fallback;
 }

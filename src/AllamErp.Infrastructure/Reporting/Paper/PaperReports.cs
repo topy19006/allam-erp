@@ -265,7 +265,7 @@ public static class PaperReports
 
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
-    private static string Pct(decimal value) => value.ToString("0.0", CultureInfo.InvariantCulture) + "%";
+    private static string Pct(decimal value) => value.ToString("0.0", CultureInfo.InvariantCulture) + "٪";
 
     private static string BarLabel(decimal value) => value.ToString("N0", CultureInfo.InvariantCulture);
 }

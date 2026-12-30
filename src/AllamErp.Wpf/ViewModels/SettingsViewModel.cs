@@ -125,7 +125,11 @@ public sealed partial class SettingsViewModel : ObservableObject
             Manager = await _settings.GetAsync(SettingKeys.CompanyManager) ?? string.Empty;
             Currency = await _settings.GetAsync(SettingKeys.CurrencySymbol) ?? "ج.م";
             var startMonth = await _settings.GetAsync(SettingKeys.FiscalYearStartMonth);
-            FiscalStart = string.IsNullOrWhiteSpace(startMonth) ? "01/01" : $"01/{int.Parse(startMonth, CultureInfo.InvariantCulture):00}";
+            // إعداد مخزون تالف (نص مش رقم) كان بيفصل الشاشة عند التحميل.
+            FiscalStart = int.TryParse(startMonth, NumberStyles.Integer, CultureInfo.InvariantCulture, out var startMonthNo)
+                && startMonthNo is >= 1 and <= 12
+                    ? $"01/{startMonthNo:00}"
+                    : "01/01";
             ValuationMethod = await _settings.GetAsync(SettingKeys.InventoryValuationMethod) ?? "متوسط التكلفة المرجح";
             VatRate = (await _settings.DefaultVatRateAsync()).ToString("N0", CultureInfo.InvariantCulture);
             BackupFolder = await _settings.GetAsync(SettingKeys.BackupFolder) ?? string.Empty;
@@ -189,11 +193,16 @@ public sealed partial class SettingsViewModel : ObservableObject
         await _settings.SetAsync(SettingKeys.CompanyWebsite, Website);
         await _settings.SetAsync(SettingKeys.CompanyManager, Manager);
         await _settings.SetAsync(SettingKeys.CurrencySymbol, Currency);
-        await _settings.SetAsync(SettingKeys.BackupFolder, BackupFolder);
-        if (decimal.TryParse(VatRate, NumberStyles.Number, CultureInfo.InvariantCulture, out var vat))
+        // نسبة الضريبة الافتراضية: لو مش رقم، الشاشة كانت بتقول «تم الحفظ» والنسبة مش بتتحفظ.
+        if (string.IsNullOrWhiteSpace(VatRate) ||
+            !AllamErp.Shared.ArabicInput.TryNumber(VatRate, out var vat) || vat < 0m || vat > 100m)
         {
-            await _settings.SetAsync(SettingKeys.DefaultVatRatePct, vat.ToString(CultureInfo.InvariantCulture));
+            StatusMessage = "نسبة الضريبة لازم تكون رقم من 0 لـ 100 — مفيش حاجة اتحفظت.";
+            return;
         }
+
+        await _settings.SetAsync(SettingKeys.BackupFolder, BackupFolder);
+        await _settings.SetAsync(SettingKeys.DefaultVatRatePct, vat.ToString(CultureInfo.InvariantCulture));
 
         StatusMessage = $"تم الحفظ {DateTime.Now:HH:mm}";
     }

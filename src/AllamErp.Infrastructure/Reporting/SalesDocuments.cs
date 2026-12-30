@@ -132,72 +132,67 @@ public static class SalesDocuments
         });
     });
 
-    /// <summary>إيصال حراري ٨٠ مم على طابعة الإيصالات.</summary>
+    /// <summary>
+    /// إيصال حراري ٨٠ مم — تخطيط الورق الضيق: اسم الصنف سطر كامل لوحده، وتحته سطر الحساب
+    /// «الكمية × السعر = الإجمالي»، والإجماليات تحت بعض بعنوان يمين ورقم شمال وسطر فاصل بينها.
+    /// (التخطيط القديم كان بيحط الاسم في عمود بين عمودين ثابتين ٣٨+٤٢ مم على ورق ٨٠ مم،
+    /// فالسطر كان بيتكسر على سطرين والأرقام تطلع في مكانها غلط.)
+    /// </summary>
     public static IDocument ThermalReceipt(ThermalReceiptPrintModel model) => Document.Create(container =>
     {
         container.Page(page =>
         {
             page.ContinuousSize(80, Unit.Millimetre);
-            page.Margin(4);
-            page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(8).DirectionFromRightToLeft());
+            page.Margin(2.5f);
+            page.DefaultTextStyle(style => style.FontFamily(ArabicFont).FontSize(7).DirectionFromRightToLeft());
 
             page.Content().ContentFromRightToLeft().Column(column =>
             {
-                column.Item().AlignCenter().Text(model.Company.Name).FontFamily(ArabicFont).FontSize(11).Bold();
+                column.Item().AlignCenter().Text(model.Company.Name).FontFamily(ArabicFont).FontSize(10).Bold();
                 if (!string.IsNullOrWhiteSpace(model.Company.TaxNumber))
                     column.Item().AlignCenter().Text($"الرقم الضريبي: {PdfDocuments.Isolate(model.Company.TaxNumber)}")
-                        .FontFamily(ArabicFont).FontSize(7);
+                        .FontFamily(ArabicFont).FontSize(6.5f);
                 if (!string.IsNullOrWhiteSpace(model.Company.Phone))
-                    column.Item().AlignCenter().Text($"ت: {PdfDocuments.Isolate(model.Company.Phone)}").FontFamily(ArabicFont).FontSize(7);
+                    column.Item().AlignCenter().Text($"ت: {PdfDocuments.Isolate(model.Company.Phone)}")
+                        .FontFamily(ArabicFont).FontSize(6.5f);
 
-                column.Item().PaddingVertical(4).LineHorizontal(1).LineColor(Colors.Grey.Medium);
-                column.Item().Text($"فاتورة {model.InvoiceNumber} — {model.Date:dd/MM/yyyy}").FontSize(8);
-                column.Item().Text(model.CustomerName).FontSize(8).Bold();
-                column.Item().PaddingVertical(3).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
+                column.Item().PaddingVertical(3).LineHorizontal(1).LineColor(Colors.Grey.Medium);
+                column.Item().Text($"فاتورة {PdfDocuments.Isolate(model.InvoiceNumber)} — {model.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}").FontSize(7);
+                column.Item().Text(model.CustomerName).FontSize(7).Bold();
+                column.Item().PaddingVertical(2).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
 
                 foreach (var line in model.Lines)
                 {
-                    column.Item().Row(row =>
-                    {
-                        row.RelativeItem().Text(line.Description).FontFamily(ArabicFont).FontSize(7);
-                        row.ConstantItem(38).AlignLeft().Text($"{(line.Qty).ToString("N0", CultureInfo.InvariantCulture)} × {Money(line.UnitPrice)}")
-                            .FontFamily(ArabicFont).FontSize(7);
-                        row.ConstantItem(42).AlignLeft().Text(Money(line.Net + line.Vat)).FontFamily(ArabicFont).FontSize(7);
-                    });
+                    column.Item().PaddingTop(1).Text(line.Description).FontFamily(ArabicFont).FontSize(7).Bold();
+                    // الحساب معزول LTR عشان «120 × 185.00 = 25,530.00» مايتقلبش جوه سطر عربي
+                    column.Item().AlignLeft().Text(PdfDocuments.Isolate(
+                            $"{line.Qty.ToString("N0", CultureInfo.InvariantCulture)} × {Money(line.UnitPrice)} = {Money(line.Net + line.Vat)}"))
+                        .FontFamily(ArabicFont).FontSize(6.5f);
                 }
 
-                column.Item().PaddingVertical(3).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
-                column.Item().Row(row =>
-                {
-                    row.RelativeItem().Text("الإجمالي").FontFamily(ArabicFont).FontSize(9).Bold();
-                    row.ConstantItem(60).AlignLeft().Text($"{Money(model.Total)} {model.CurrencySymbol}")
-                        .FontFamily(ArabicFont).FontSize(9).Bold();
-                });
+                column.Item().PaddingVertical(2).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
+                TotalLine("الإجمالي", $"{Money(model.Total)} {model.CurrencySymbol}", 9, bold: true);
                 if (model.Discount > 0m)
-                {
-                    column.Item().Row(row =>
-                    {
-                        row.RelativeItem().Text("الخصم").FontFamily(ArabicFont).FontSize(8);
-                        row.ConstantItem(60).AlignLeft().Text(Money(model.Discount)).FontFamily(ArabicFont).FontSize(8);
-                    });
-                }
-                column.Item().Row(row =>
-                {
-                    row.RelativeItem().Text("المدفوع").FontFamily(ArabicFont).FontSize(8);
-                    row.ConstantItem(60).AlignLeft().Text(Money(model.Paid)).FontFamily(ArabicFont).FontSize(8);
-                });
-                column.Item().Row(row =>
-                {
-                    row.RelativeItem().Text("المتبقي").FontFamily(ArabicFont).FontSize(8);
-                    row.ConstantItem(60).AlignLeft().Text(Money(model.Remaining)).FontFamily(ArabicFont).FontSize(8);
-                });
+                    TotalLine("الخصم", Money(model.Discount), 7);
+                TotalLine("المدفوع", Money(model.Paid), 7);
+                TotalLine("المتبقي", Money(model.Remaining), 7);
 
                 if (!string.IsNullOrWhiteSpace(model.Terms))
                 {
-                    column.Item().PaddingTop(4).Text(model.Terms).FontFamily(ArabicFont).FontSize(7);
+                    column.Item().PaddingTop(4).Text(model.Terms).FontFamily(ArabicFont).FontSize(6.5f);
                 }
 
-                column.Item().PaddingTop(6).AlignCenter().Text("شكرًا لتعاملكم معنا").FontFamily(ArabicFont).FontSize(8);
+                column.Item().PaddingTop(5).AlignCenter().Text("شكرًا لتعاملكم معنا").FontFamily(ArabicFont).FontSize(7);
+
+                void TotalLine(string label, string value, float size, bool bold = false)
+                {
+                    column.Item().PaddingTop(1).LineHorizontal(0.5f).LineColor(Colors.Grey.Lighten2);
+                    column.Item().Row(row =>
+                    {
+                        row.RelativeItem().Text(label).FontFamily(ArabicFont).FontSize(size);
+                        row.ConstantItem(45).AlignLeft().Text(value).FontFamily(ArabicFont).FontSize(size);
+                    });
+                }
             });
         });
     });
