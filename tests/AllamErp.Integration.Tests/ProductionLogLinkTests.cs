@@ -104,6 +104,7 @@ public class ProductionLogLinkTests
             log.PayrollLineId.Should().Be(line!.Id, "الربط لازم يكون محفوظ في القاعدة مش في الذاكرة بس");
         }
 
-        File.Delete(path);
+        // على ويندوز الملف بيفضل مقفول لحد ما الـprovider يتقفل — التنضيف مش جزء من الاختبار.
+        try { File.Delete(path); } catch (IOException) { }
     }
 }
