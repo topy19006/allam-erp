@@ -11,8 +11,8 @@ namespace AllamErp.Wpf.ViewModels;
 
 public sealed record AdjustmentEmployeeOption(int Id, string Label);
 
-public sealed record AdjustmentRow(int Id, string Employee, string Kind, string Amount, string Reason,
-    string Date, string StatusLabel, bool IsPending);
+public sealed record AdjustmentRow(int Id, string Employee, string Kind, string Amount, string Remaining,
+    string Reason, string Date, string StatusLabel, bool IsPending);
 
 /// <summary>
 /// المكافآت والجزاءات: بند بمبلغ وسبب وتاريخ وموافقة قبل المسير، وبيبان في كشف الموظف.
@@ -89,7 +89,12 @@ public sealed partial class AdjustmentsViewModel : ObservableObject
             _allRows.Add(new AdjustmentRow(adjustment.Id,
                 employees.TryGetValue(adjustment.EmployeeId, out var name) ? name : "—",
                 adjustment.Kind == "penalty" ? "جزاء" : "مكافأة",
-                Money(adjustment.Amount), adjustment.Reason,
+                Money(adjustment.Amount),
+                // المتبقي: الجزاء اللي أكبر من الراتب بيتخصم على شهور — ده اللي لسه على الموظف.
+                adjustment.Kind == "penalty"
+                    ? Money(Math.Max(0m, adjustment.Amount - adjustment.DeductedAmount))
+                    : "—",
+                adjustment.Reason,
                 adjustment.EffectiveDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 StatusArabic(adjustment.Status), adjustment.Status == "pending"));
         }

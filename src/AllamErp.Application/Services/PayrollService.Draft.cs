@@ -259,6 +259,7 @@ public sealed partial class PayrollService
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
         await ApplyApprovedLoansAsync(run, end, cancellationToken);
+        await ApplyPenaltyDeductionsAsync(run, end, cancellationToken);
 
         var logs = await _db.ProductionLogs
             .Where(l => l.EmployeeId != null && l.PayrollLineId == null
@@ -431,8 +432,11 @@ public sealed partial class PayrollService
             .Where(l => l.Status == "active").ToListAsync(cancellationToken);
 
         // المكافآت والجزاءات المعتمدة في الشهر — كانت مش داخلة في المسير خالص.
+        // الجزاءات المعتمدة لحد آخر الشهر، والمتبقي منها بس: الجزاء اللي أكبر من الراتب بيتخصم
+        // اللي يتغطى في شهره والباقي يترحّل لشهور جاية (قرار محمد). المكافآت شهرها بس.
         var adjustments = await _db.EmployeeAdjustments.AsNoTracking()
-            .Where(a => a.Status == "approved" && a.EffectiveDate >= start && a.EffectiveDate <= end)
+            .Where(a => a.Status == "approved" && a.EffectiveDate <= end
+                        && (a.Kind != "penalty" || a.Amount > a.DeductedAmount))
             .ToListAsync(cancellationToken);
 
         // سياسة خصم/مكافأة نهاية الخدمة (القسم ٢) — منفصلة عن سياسة صافي المسير القديمة.
@@ -521,7 +525,8 @@ public sealed partial class PayrollService
             var bonusAdjustments = RoundingPolicy.Money(employeeAdjustments
                 .Where(a => a.Kind == "bonus").Sum(a => a.Amount));
             var penaltyAdjustments = RoundingPolicy.Money(employeeAdjustments
-                .Where(a => a.Kind == "penalty").Sum(a => a.Amount));
+                .Where(a => a.Kind == "penalty")
+                .Sum(a => Math.Max(0m, a.Amount - a.DeductedAmount)));
 
             var loan = loanByEmployee.GetValueOrDefault(employee.Id);
             var dueInstallment = loan is null ? null : dueInstallmentByLoan.GetValueOrDefault(loan.Id);
@@ -589,6 +594,23 @@ public sealed partial class PayrollService
             // الصافي من سياسة الصافي القديمة (بتخصم الغياب والسلف والجزاءات مرة واحدة) ناقص الضريبة
             // وحصة العامل في التأمينات — عشان مفيش خصم بيتحسب مرتين.
             var net = RoundingPolicy.Money(legacy.NetPay - incomeTax - employeeInsurance);
+
+            // الجزاء: بنخصم اللي الصافي يغطيه بس. الباقي يفضل مستحق على الموظف ويترحّل لشهور جاية،
+            // عشان جزاء أكبر من الراتب ما يوقّعش المسير بقيد غير متوازن ولا يطلّع صافي سالب.
+            var maxPenalty = Math.Max(0m, RoundingPolicy.Money(taxable - loanDeduction - incomeTax - employeeInsurance));
+            if (penaltyAdjustments > maxPenalty)
+            {
+                penaltyAdjustments = maxPenalty;
+                legacy = AllamErp.Domain.Calculators.PayrollPolicy.CalculateNet(
+                    employee.PayType == "monthly" ? "monthly" : "piece",
+                    baseAmount, absenceDays, monthDays, workingDaysInMonth, absenceBasis,
+                    pieceEarnings: piecework,
+                    bonus: RoundingPolicy.Money(overtime + employee.FixedAllowance + bonusAdjustments),
+                    otherDeductions: RoundingPolicy.Money(loanDeduction + penaltyAdjustments),
+                    previousDebt: 0m);
+                net = RoundingPolicy.Money(legacy.NetPay - incomeTax - employeeInsurance);
+            }
+
             if (net < 0m)
             {
                 // قسط السلفة أكبر من اللي الراتب يقدر يغطيه: بنخصم اللي يتغطى بس، والباقي
@@ -764,6 +786,39 @@ public sealed partial class PayrollService
             installment.PaidAmount = RoundingPolicy.Money(installment.PaidAmount + line.LoanDeduction);
             if (installment.PaidAmount >= installment.Amount) installment.Status = "paid";
             installment.PayrollRunId = run.Id;
+        }
+    }
+
+    /// <summary>
+    /// تثبيت الجزاء المخصوم على سطور الجزاءات (الأقدم أولًا) وقت الاعتماد — مش وقت المسودة،
+    /// عشان إعادة الاحتساب ما تضاعفش الخصم. اللي ما اتخصمش بيفضل متبقي على الموظف.
+    /// </summary>
+    private async Task ApplyPenaltyDeductionsAsync(PayrollRun run, DateOnly end,
+        CancellationToken cancellationToken)
+    {
+        if (!run.Lines.Any(l => l.OtherDeductions > 0m)) return;
+
+        var penalties = await _db.EmployeeAdjustments
+            .Where(a => a.Kind == "penalty" && a.Status == "approved" && a.EffectiveDate <= end
+                        && a.Amount > a.DeductedAmount)
+            .OrderBy(a => a.EffectiveDate).ThenBy(a => a.Id)
+            .ToListAsync(cancellationToken);
+        if (penalties.Count == 0) return;
+
+        var byEmployee = penalties.GroupBy(a => a.EmployeeId).ToDictionary(g => g.Key, g => g.ToList());
+        foreach (var line in run.Lines.Where(l => l.OtherDeductions > 0m))
+        {
+            if (!byEmployee.TryGetValue(line.EmployeeId, out var employeePenalties)) continue;
+
+            var remaining = line.OtherDeductions;
+            foreach (var penalty in employeePenalties)
+            {
+                if (remaining <= 0m) break;
+                var applied = Math.Min(remaining, RoundingPolicy.Money(penalty.Amount - penalty.DeductedAmount));
+                if (applied <= 0m) continue;
+                penalty.DeductedAmount = RoundingPolicy.Money(penalty.DeductedAmount + applied);
+                remaining = RoundingPolicy.Money(remaining - applied);
+            }
         }
     }
 

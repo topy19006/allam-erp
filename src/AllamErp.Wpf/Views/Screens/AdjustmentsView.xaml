@@ -137,6 +137,9 @@
                         <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="110"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="110"
+                                            ElementStyle="{StaticResource NumericCell}"
+                                            EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" />
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
                         <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel}" Width="100" />
