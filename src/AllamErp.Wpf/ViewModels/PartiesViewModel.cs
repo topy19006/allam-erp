@@ -244,8 +244,8 @@ public sealed partial class PartiesViewModel : ObservableObject
     {
         HasAdvanced = ParseAmount(MinBalanceText) is not null || ParseAmount(MaxBalanceText) is not null || WithoutPhone;
         AdvancedSummary = HasAdvanced
-            ? $"مفلتر متقدم: {(ParseAmount(MinBalanceText) is decimal min ? $"من {min:N0} " : string.Empty)}" +
-              $"{(ParseAmount(MaxBalanceText) is decimal max ? $"لـ {max:N0} " : string.Empty)}" +
+            ? $"مفلتر متقدم: {(ParseAmount(MinBalanceText) is decimal min ? $"من {min.ToString("N0", CultureInfo.InvariantCulture)} " : string.Empty)}" +
+              $"{(ParseAmount(MaxBalanceText) is decimal max ? $"لـ {max.ToString("N0", CultureInfo.InvariantCulture)} " : string.Empty)}" +
               $"{(WithoutPhone ? "· من غير تليفون" : string.Empty)}"
             : string.Empty;
 
