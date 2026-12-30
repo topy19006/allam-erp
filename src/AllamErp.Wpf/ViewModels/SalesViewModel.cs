@@ -17,7 +17,8 @@ public sealed class InvoiceRowItem
         Total = row.Total.ToString("N0", CultureInfo.InvariantCulture);
         Paid = row.Paid.ToString("N0", CultureInfo.InvariantCulture);
         Remaining = row.Remaining.ToString("N0", CultureInfo.InvariantCulture);
-        IsOverdue = row.Remaining > 0;
+        // نفس قاعدة الكارت: متبقي موجب وتاريخ الاستحقاق فات — مش أي فاتورة عليها متبقي.
+        IsOverdue = row.Overdue;
         // اللون من التوكنز حسب الحالة، فبيفضل مقروء في الوضع الليلي
         (Status, StatusTone) = row.Status switch
         {
