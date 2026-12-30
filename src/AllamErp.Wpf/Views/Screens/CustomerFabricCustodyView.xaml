@@ -15,6 +15,10 @@
                 <TextBlock Text="أمانة القماش" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="سندات العميل وكشف حسابه وجرده المستقل" Style="{StaticResource CardDescription}"
                            Margin="0,8,0,0" />
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في أمانة القماش" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
                 <ComboBox Width="240" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
@@ -125,8 +129,8 @@
                             </DataGrid.Columns>
                         </DataGrid>
                         <ui:EmptyState VerticalAlignment="Center"
-                                       Title="مفيش حركة أمانة على العميل ده"
-                                       Hint="سجّل استلام قماش من العميل أو صرف للتشغيل أو تسليم من الفورم تحت، والحركة هتظهر هنا بالرصيد بعدها."
+                                       Title="{Binding StatementEmptyTitle}"
+                                       Hint="{Binding StatementEmptyHint}"
                                        Visibility="{Binding Statement.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
                     <!-- فوتر كشف الحساب اتشال: كان بيكرر عدد الحركات وإجمالي الرصيد اللي فوق -->
@@ -171,8 +175,8 @@
                             </DataGrid.Columns>
                         </DataGrid>
                         <ui:EmptyState VerticalAlignment="Center"
-                                       Title="مفيش سندات أمانة للعميل ده"
-                                       Hint="كل استلام أو صرف أو تسليم بيتسجل كسند هنا — ابدأ من «سند جديد» تحت."
+                                       Title="{Binding VouchersEmptyTitle}"
+                                       Hint="{Binding VouchersEmptyHint}"
                                        Visibility="{Binding Vouchers.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
                     <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"

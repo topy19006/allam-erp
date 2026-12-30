@@ -53,6 +53,41 @@ public sealed partial class ItemCardViewModel : ObservableObject
     public ObservableCollection<CardItemOption> Items { get; } = new();
     public ObservableCollection<CardMovementItem> Movements { get; } = new();
 
+    private readonly List<CardMovementItem> _allMovements = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    public bool HasSearch => !string.IsNullOrWhiteSpace(SearchText);
+
+    // حالة الفاضي بتفرّق بين «مفيش حركة» و«البحث مالقاش حاجة».
+    public string MovementsEmptyTitle => HasSearch ? "مفيش نتائج للبحث" : "مفيش حركة على الصنف ده";
+    public string MovementsEmptyHint => HasSearch
+        ? "جرّب نوع حركة أو رقم مستند تاني، أو امسح البحث."
+        : "اختار صنف تاني من فوق، أو سجّل استلام أو صرف من شاشة المخزون.";
+
+    partial void OnSearchTextChanged(string value)
+    {
+        ApplyMovementFilter();
+        OnPropertyChanged(nameof(HasSearch));
+        OnPropertyChanged(nameof(MovementsEmptyTitle));
+        OnPropertyChanged(nameof(MovementsEmptyHint));
+    }
+
+    /// <summary>بحث محلي في حركات الصنف بالنوع أو المستند أو التاريخ — من غير إعادة تحميل.</summary>
+    private void ApplyMovementFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Movements.Clear();
+        foreach (var row in _allMovements)
+        {
+            if (term.Length == 0
+                || row.Type.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Reference.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.At.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Movements.Add(row);
+        }
+    }
+
     [ObservableProperty] private CardItemOption? selectedItem;
     [ObservableProperty] private string itemSku = "—";
     [ObservableProperty] private string itemName = "—";
@@ -105,6 +140,7 @@ public sealed partial class ItemCardViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
+        _allMovements.Clear();
         Movements.Clear();
         if (SelectedItem is null) return;
 
@@ -129,7 +165,7 @@ public sealed partial class ItemCardViewModel : ObservableObject
                 : movement.OutQty > 0m ? "−" + Money(movement.OutQty)
                 : "—";
 
-            Movements.Add(new CardMovementItem(
+            _allMovements.Add(new CardMovementItem(
                 movement.At.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture),
                 movement.TypeLabel,
                 movement.InQty > 0m ? Money(movement.InQty) : "—",
@@ -141,6 +177,7 @@ public sealed partial class ItemCardViewModel : ObservableObject
                 delta));
         }
 
+        ApplyMovementFilter();
         LoadImage();
     }
 

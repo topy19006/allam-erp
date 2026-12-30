@@ -14,6 +14,10 @@
             <StackPanel Grid.Column="0">
                 <TextBlock Text="شجرة المخازن" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="المركزي فوق ومخازن الأقسام تحته" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في شجرة المخازن" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
                 <Button Content="المخازن" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -86,8 +90,8 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     <ui:EmptyState VerticalAlignment="Center"
-                                   Title="مفيش مخازن معرّفة"
-                                   Hint="ابدأ بإضافة مخزن مركزي، وبعدها مخازن الأقسام تحته."
+                                   Title="{Binding EmptyTitle}"
+                                   Hint="{Binding EmptyHint}"
                                    Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
             </Grid>
