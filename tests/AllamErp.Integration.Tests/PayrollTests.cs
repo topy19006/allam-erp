@@ -232,8 +232,10 @@ public class PayrollTests
             var februaryLine = february.Value.Run.Lines.Single(l => l.EmployeeId == employee.Id);
 
             // ٦٠٠٠ × ١٫٠٣ = ٦١٨٠ أجر اشتراك → حصة العامل ١١٪ = ٦٧٩٫٨، وحصة الشركة ١٨٫٧٥٪ = ١٬١٥٨٫٧٥
-            januaryLine.EmployeeInsuranceAmount.Should().Be(679.8m, "أساس التأمين اتزود ٣٪ في يناير");
-            februaryLine.EmployeeInsuranceAmount.Should().Be(660m, "فبراير أساس التأمين زي ما هو");
+            januaryLine.EmployeeInsuranceAmount.Should().Be(679.8m, "أساس التأمين اتزود ٣٪ في الشهر المحدد (أبريل)");
+            // ٦٠٠٠ − ٦٧٩٫٨ = ٥٣٢٠٫٢ × ١٢ = ٦٣٨٤٢٫٤ − ٢٠٠٠٠ = ٤٣٨٤٢٫٤ → ٤٠٠٠٠×٠٪ + ٣٨٤٢٫٤×١٠٪ = ٣٨٤٫٢٤ ÷ ١٢ = ٣٢٫٠٢
+            januaryLine.NetPay.Should().Be(5288.18m, "الصافي بعد الزيادة محسوب بالإيد");
+            februaryLine.EmployeeInsuranceAmount.Should().Be(660m, "الشهر اللي بعده أساس التأمين زي ما هو");
 
             var januaryEntry = await db.JournalEntries.Include(e => e.Lines)
                 .FirstAsync(e => e.ReferenceType == nameof(PayrollRun) && e.ReferenceId == january.Value.Run.Id);

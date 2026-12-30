@@ -38,6 +38,12 @@ public class InsuranceAnnualIncreaseTests
         return services.BuildServiceProvider();
     }
 
+    private static void TryDelete(string path)
+    {
+        // على ويندوز الملف بيفضل مقفول لحد ما الـprovider يتقفل — التنضيف مش جزء من الاختبار.
+        try { File.Delete(path); } catch (IOException) { }
+    }
+
     [Fact]
     public async Task Increase_is_applied_once_in_the_chosen_month_and_persisted()
     {
@@ -75,6 +81,10 @@ public class InsuranceAnnualIncreaseTests
 
             var aprilLine = april.Value.Run.Lines.Single(l => l.EmployeeId == employeeId);
             aprilLine.EmployeeInsuranceAmount.Should().Be(679.8m, "أساس التأمين اتزاد ٣٪ في أبريل");
+            // ٦٠٠٠ إجمالي − ٦٧٩٫٨ تأمينات = ٥٣٢٠٫٢ وعاء × ١٢ = ٦٣٨٤٢٫٤ − ٢٠٠٠٠ إعفاء = ٤٣٨٤٢٫٤
+            // → ٤٠٠٠٠×٠٪ + ٣٨٤٢٫٤×١٠٪ = ٣٨٤٫٢٤/سنة ÷ ١٢ = ٣٢٫٠٢ → صافي ٦٠٠٠ − ٣٢٫٠٢ − ٦٧٩٫٨
+            aprilLine.NetPay.Should().Be(5288.18m, "الصافي بعد الزيادة محسوب بالإيد");
+            Console.WriteLine($"APRIL net={aprilLine.NetPay} tax={aprilLine.IncomeTaxAmount} ins={aprilLine.EmployeeInsuranceAmount}");
 
             var entry = await db.JournalEntries.Include(e => e.Lines).AsNoTracking()
                 .SingleAsync(e => e.ReferenceType == nameof(PayrollRun) && e.ReferenceId == aprilRunId);
@@ -99,7 +109,7 @@ public class InsuranceAnnualIncreaseTests
                 .Should().Be(660m, "مايو بره شهر الزيادة");
         }
 
-        File.Delete(path);
+        TryDelete(path);
     }
 
     [Fact]
@@ -133,6 +143,6 @@ public class InsuranceAnnualIncreaseTests
             .SingleAsync(e => e.ReferenceType == nameof(PayrollRun) && e.ReferenceId == run.Value.Run.Id);
         entry.Lines.Should().NotContain(l => l.Description != null && l.Description.Contains("زيادة سنوية"));
 
-        File.Delete(path);
+        TryDelete(path);
     }
 }
