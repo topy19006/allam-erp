@@ -188,15 +188,37 @@ public sealed partial class SilkQualityViewModel : ObservableObject
         Reason = string.IsNullOrWhiteSpace(Reason) ? reason : $"{Reason} — {reason}";
     }
 
+    private readonly List<SilkQualityRowItem> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyQualityFilter();
+
+    /// <summary>بحث في مشاكل الجودة بالنوع أو السبب أو الإجراء — من غير إعادة تحميل.</summary>
+    private void ApplyQualityFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.IssueType.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Reason.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Action.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
     private async Task RefreshAsync()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
         var from = ParseDate(FromDate, today.AddDays(-30));
         var to = ParseDate(ToDate, today);
 
-        Rows.Clear();
+        _allRows.Clear();
         foreach (var row in await _silk.ListQualityIssuesAsync(SelectedJob?.Id, from, to))
-            Rows.Add(new SilkQualityRowItem(row));
+            _allRows.Add(new SilkQualityRowItem(row));
+        ApplyQualityFilter();
 
         Stats.Clear();
         foreach (var stat in await _silk.QualityReportAsync(from, to))
