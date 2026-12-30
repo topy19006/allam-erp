@@ -7,6 +7,7 @@ using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -190,7 +191,7 @@ public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
 
     private void Recalculate()
     {
-        QtyTotal = Lines.Sum(l => l.ReceivedQty).ToString("N2", CultureInfo.InvariantCulture);
+        QtyTotal = QtyFormat.Value(Lines.Sum(l => l.ReceivedQty));
         ValueTotal = Lines.Sum(l => l.Value).ToString("N2", CultureInfo.InvariantCulture);
 
         var over = Lines.Where(l => l.OverQty > 0m).ToList();
@@ -199,7 +200,7 @@ public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
             ? string.Empty
             : "الكمية المستلمة أكبر من المطلوب: " +
               string.Join("، ", over.Select(l =>
-                  $"{l.Name} — المطلوب {l.Ordered.ToString("N2", CultureInfo.InvariantCulture)} والمستلم {(l.AlreadyReceived + l.ReceivedQty).ToString("N2", CultureInfo.InvariantCulture)}"));
+                  $"{l.Name} — المطلوب {QtyFormat.Value(l.Ordered)} والمستلم {QtyFormat.Value(l.AlreadyReceived + l.ReceivedQty)}"));
     }
 
     /// <summary>

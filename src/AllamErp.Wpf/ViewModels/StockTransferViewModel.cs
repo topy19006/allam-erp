@@ -6,6 +6,7 @@ using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -32,7 +33,7 @@ public sealed partial class TransferLineItem : CommunityToolkit.Mvvm.ComponentMo
     public decimal Qty { get; }
     public decimal UnitCost { get; }
 
-    public string QtyLabel => Qty.ToString("N2", CultureInfo.InvariantCulture);
+    public string QtyLabel => QtyFormat.Value(Qty);
     public string ValueLabel => (Qty * UnitCost).ToString("N2", CultureInfo.InvariantCulture);
 
     /// <summary>بند ٢٥: الصف بيطفي ويتلاشى قبل ما يتشال من الجدول.</summary>
@@ -140,7 +141,7 @@ public sealed partial class StockTransferViewModel : ObservableObject
             .Where(b => b.ItemId == SelectedItem.Id && b.WarehouseId == FromWarehouse.Id)
             .Select(b => (decimal?)b.Qty).FirstOrDefaultAsync() ?? 0m;
 
-        AvailableHint = $"المتاح في {FromWarehouse.Label}: {available.ToString("N2", CultureInfo.InvariantCulture)}";
+        AvailableHint = $"المتاح في {FromWarehouse.Label}: {QtyFormat.Value(available)}";
     }
 
     private readonly List<TransferRow> _allTransfers = new();
@@ -309,7 +310,7 @@ public sealed partial class StockTransferViewModel : ObservableObject
         }
 
         Summary = $"{FromWarehouse.Label} ← {ToWarehouse.Label} · {Lines.Count.ToString("N0", CultureInfo.InvariantCulture)} صنف · " +
-                  $"إجمالي الكمية {Lines.Sum(l => l.Qty).ToString("N2", CultureInfo.InvariantCulture)}";
+                  $"إجمالي الكمية {QtyFormat.Value(Lines.Sum(l => l.Qty))}";
         Step = 2;
     }
 

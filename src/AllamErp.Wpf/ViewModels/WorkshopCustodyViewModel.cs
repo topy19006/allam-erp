@@ -8,6 +8,7 @@ using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -138,8 +139,8 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
             return new CustodyRow(row.Id, row.CustodyNumber, row.CustodianName,
                 row.IssueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 row.Status == "closed" ? "مقفولة" : "مفتوحة",
-                qty.ToString("N2", CultureInfo.InvariantCulture),
-                open.ToString("N2", CultureInfo.InvariantCulture),
+                QtyFormat.Value(qty),
+                QtyFormat.Value(open),
                 row.Lines.Sum(l => l.Qty * l.UnitCost).ToString("N2", CultureInfo.InvariantCulture),
                 overdueDays > 0, label, Math.Max(0, overdueDays));
         }).ToList();
@@ -181,10 +182,10 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
         {
             var item = items.FirstOrDefault(i => i.Id == line.ItemId);
             Lines.Add(new CustodyLineRow(line.Id, item?.Sku ?? "—", item?.Name ?? "—",
-                line.Qty.ToString("N2", CultureInfo.InvariantCulture),
-                line.ReturnedQty.ToString("N2", CultureInfo.InvariantCulture),
-                line.ConsumedQty.ToString("N2", CultureInfo.InvariantCulture),
-                (line.Qty - line.ReturnedQty - line.ConsumedQty).ToString("N2", CultureInfo.InvariantCulture),
+                QtyFormat.Value(line.Qty),
+                QtyFormat.Value(line.ReturnedQty),
+                QtyFormat.Value(line.ConsumedQty),
+                QtyFormat.Value(line.Qty - line.ReturnedQty - line.ConsumedQty),
                 line.Qty - line.ReturnedQty - line.ConsumedQty));
         }
     }

@@ -212,8 +212,8 @@ public sealed class MaterialRowItem
         SupplierId = row.SupplierId;
         SuggestedQty = row.SuggestedQty;
         Item = row.Item;
-        OnHand = row.OnHand.ToString("N2", CultureInfo.InvariantCulture);
-        DailyUse = row.DailyUse.ToString("N2", CultureInfo.InvariantCulture);
+        OnHand = QtyFormat.Value(row.OnHand);
+        DailyUse = QtyFormat.Value(row.DailyUse);
         DaysLeft = row.DaysLeft >= 999 ? "—" : row.DaysLeft.ToString("N0", CultureInfo.InvariantCulture);
         Supplier = row.Supplier;
         Tone = row.DaysLeft <= row.LeadTimeDays ? "#B42318" : "#B07B2E";
@@ -820,7 +820,7 @@ public sealed partial class DashboardViewModel : ObservableObject
                 new[] { new ExportColumn("الخامة", 2.2f), new ExportColumn("المتاح", 1f, true), new ExportColumn("الاستهلاك اليومي", 1.2f, true), new ExportColumn("باقي أيام", 1f, true), new ExportColumn("المورد", 1.6f) },
                 overview.Materials.Select(m => (IReadOnlyList<string>)new[]
                 {
-                    m.Item, m.OnHand.ToString("N2", CultureInfo.InvariantCulture), m.DailyUse.ToString("N2", CultureInfo.InvariantCulture),
+                    m.Item, QtyFormat.Value(m.OnHand), QtyFormat.Value(m.DailyUse),
                     m.DaysLeft >= 999 ? "—" : m.DaysLeft.ToString("N0", CultureInfo.InvariantCulture), m.Supplier
                 }).ToList(), Array.Empty<string>());
 

@@ -30,7 +30,7 @@ public sealed partial class CustodyCountLineVm : ObservableObject
         Customer = customer;
         Fabric = fabric;
         SystemMetresValue = systemMetres;
-        SystemMetres = systemMetres.ToString("N2", CultureInfo.InvariantCulture);
+        SystemMetres = QtyFormat.Value(systemMetres);
         CountedMetres = countedMetres.ToString("0.###", CultureInfo.InvariantCulture);
     }
 
@@ -53,7 +53,7 @@ public sealed partial class CustodyCountLineVm : ObservableObject
             var variance = counted - SystemMetresValue;
             if (variance == 0m) return "مطابق";
             return (variance > 0m ? "زيادة " : "عجز ") +
-                   Math.Abs(variance).ToString("N2", CultureInfo.InvariantCulture) + " م";
+                   QtyFormat.Value(Math.Abs(variance)) + " م";
         }
     }
 
@@ -274,8 +274,8 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
         {
             _allStatement.Add(new CustodyStatementRowVm(
                 row.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), row.Number, row.KindLabel,
-                row.Metres.ToString("N2", CultureInfo.InvariantCulture),
-                row.RunningBalance.ToString("N2", CultureInfo.InvariantCulture),
+                QtyFormat.Value(row.Metres),
+                QtyFormat.Value(row.RunningBalance),
                 row.OrderNumber ?? "—", row.Notes ?? "—"));
         }
 
@@ -284,7 +284,7 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
             _allVouchers.Add(new CustodyVoucherRowVm(voucher.VoucherNumber,
                 voucher.VoucherDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 CustodyVoucherKind.Label(voucher.Kind),
-                voucher.Metres.ToString("N2", CultureInfo.InvariantCulture),
+                QtyFormat.Value(voucher.Metres),
                 voucher.ProductionOrderId?.ToString(CultureInfo.InvariantCulture) ?? "—",
                 voucher.Notes ?? "—"));
         }
@@ -302,9 +302,9 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
         SelectedCustody = Custodies.FirstOrDefault(c => c.Id == previousCustody) ?? Custodies.FirstOrDefault();
 
         var totals = await _custody.TotalsAsync(customerId: customerId);
-        Balance = totals.Balance.ToString("N2", CultureInfo.InvariantCulture);
-        MetresIn = totals.MetresIn.ToString("N2", CultureInfo.InvariantCulture);
-        MetresOut = totals.MetresOut.ToString("N2", CultureInfo.InvariantCulture);
+        Balance = QtyFormat.Value(totals.Balance);
+        MetresIn = QtyFormat.Value(totals.MetresIn);
+        MetresOut = QtyFormat.Value(totals.MetresOut);
         StatementTotal = $"آخر رصيد: {totals.Balance:N2} م · {_allStatement.Count:N0} حركة";
         VouchersTotal = $"{_allVouchers.Count:N0} سند · مصروف {totals.MetresOut:N2} م · رصيد {totals.Balance:N2} م";
 

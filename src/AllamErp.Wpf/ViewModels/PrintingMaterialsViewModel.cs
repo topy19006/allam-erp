@@ -8,6 +8,7 @@ using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -36,8 +37,8 @@ public sealed class PrintingMaterialItem : ObservableObject
     public decimal MinQty { get; }
     public decimal AvgCost { get; }
 
-    public string QtyLabel => Qty.ToString("N2", CultureInfo.InvariantCulture);
-    public string MinLabel => MinQty.ToString("N2", CultureInfo.InvariantCulture);
+    public string QtyLabel => QtyFormat.Value(Qty);
+    public string MinLabel => QtyFormat.Value(MinQty);
     public string ValueLabel => (Qty * AvgCost).ToString("N2", CultureInfo.InvariantCulture);
     public bool IsLow => MinQty > 0m && Qty < MinQty;
 

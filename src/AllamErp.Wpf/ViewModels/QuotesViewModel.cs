@@ -267,7 +267,7 @@ public sealed partial class QuotesViewModel : ObservableObject
         var lines = detail.Lines.Select(l => new[]
         {
             l.LineNo.ToString(CultureInfo.InvariantCulture), l.Description,
-            l.Qty.ToString("N2", CultureInfo.InvariantCulture), l.UnitPrice.ToString("N2", CultureInfo.InvariantCulture),
+            QtyFormat.Value(l.Qty), l.UnitPrice.ToString("N2", CultureInfo.InvariantCulture),
             l.Total.ToString("N2", CultureInfo.InvariantCulture)
         }).ToList();
 
