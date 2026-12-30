@@ -9,8 +9,11 @@ on:
     branches: ["**"]
 
 concurrency:
-  group: build-check-${{ github.ref }}
-  cancel-in-progress: true
+  # main بياخد تشغيل كامل لكل دفعة — مفيش إلغاء. قبل كده كل push على main كان بيلغي
+  # تشغيل اللي قبله (cancel-in-progress: true)، فمافيش تشغيل على main كان بيكمل،
+  # و«main أخضر» مكانش قابل للتحقق أصلاً. الإلغاء بقى للفروع والـPRs بس.
+  group: build-check-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
