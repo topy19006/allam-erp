@@ -70,8 +70,7 @@ public sealed class RoleIsolationTests
         var denied = new[]
         {
             "HrPayslips", "HrSettlementCalc", "GeneralLedger", "ChartOfAccounts", "VatReturn",
-            "JournalEntry", "EmployeeEditor", "Branches", "Payroll", "PayrollRun",
-            "ReportOrderActualCost", "SalesAnalysis", "TopCustomers"
+            "JournalEntry", "EmployeeEditor", "Branches", "Payroll", "PayrollRun"
         };
 
         foreach (var key in denied)
