@@ -141,26 +141,13 @@ jobs:
           git config user.name 'Instinct'
           git config user.email 'agent@allam.local'
           git add -A audit
-          git commit -m "audit: نتيجة جرد الشاشات ($(Get-Date -Format yyyy-MM-dd HH:mm))"
+          git commit -m "audit: نتيجة جرد الشاشات ($(Get-Date -Format 'yyyy-MM-dd HH:mm'))"
           # الفرع ممكن يتحرك والجولة شغالة (دفعة تانية)، فالـpush المباشر بيترفض.
           git pull --rebase origin "$env:GITHUB_REF_NAME"
           git push origin "HEAD:refs/heads/$env:GITHUB_REF_NAME"
 
-      - name: Publish the screenshots on shots/audit
-        if: always()
-        shell: pwsh
-        run: |
-          if (-not (Test-Path audit/shots)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
-          git config user.name 'Instinct'
-          git config user.email 'agent@allam.local'
-          git fetch origin shots/audit --depth=1 2>$null
-          if ($LASTEXITCODE -eq 0) { git checkout -B shots/audit FETCH_HEAD } else { git checkout --orphan shots/audit; git rm -rf . --quiet }
-          New-Item -ItemType Directory -Force -Path shots | Out-Null
-          Copy-Item 'audit\shots\*.png' shots -Force
-          git add shots
-          git commit -m "audit: لقطات كل الشاشات ($(Get-Date -Format yyyy-MM-dd HH:mm))"
-          git push origin shots/audit --force
-
+      # الرفع بيتعمل قبل تغيير الفرع: خطوة اللقطات بتعمل checkout لفرع shots/audit
+      # وبتمسح فولدر audit من الـworking tree، فلو الرفع بعدها بيلاقي صفر ملفات.
       - name: Upload the audit folder
         if: always()
         uses: actions/upload-artifact@v4
@@ -168,3 +155,22 @@ jobs:
           name: screen-audit
           path: audit
           if-no-files-found: warn
+
+      - name: Publish the screenshots on shots/audit
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path audit/shots)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
+          # اللقطات بتتنقل بره الشجرة الأول، لأن الـcheckout تحت بيمسح فولدر audit.
+          $stash = Join-Path $env:RUNNER_TEMP 'audit-shots'
+          New-Item -ItemType Directory -Force -Path $stash | Out-Null
+          Copy-Item 'audit\shots\*.png' $stash -Force
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          git fetch origin shots/audit --depth=1 2>$null
+          if ($LASTEXITCODE -eq 0) { git checkout -B shots/audit FETCH_HEAD } else { git checkout --orphan shots/audit; git rm -rf . --quiet }
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          Copy-Item (Join-Path $stash '*.png') shots -Force
+          git add shots
+          git commit -m "audit: لقطات كل الشاشات ($(Get-Date -Format 'yyyy-MM-dd HH:mm'))"
+          git push origin shots/audit --force
