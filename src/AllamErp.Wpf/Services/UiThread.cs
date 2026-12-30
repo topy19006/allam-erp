@@ -48,7 +48,11 @@ public static class UiThread
         if (current is { HasShutdownStarted: false, HasShutdownFinished: false }) return current;
 
         var application = System.Windows.Application.Current?.Dispatcher;
-        return application is { HasShutdownStarted: false, HasShutdownFinished: false } ? application : null;
+        // الـDispatcher اللي ثريده خلص خلاص (زي مضيف اختبار قفل تطبيقه) مش هيشتغل أبدًا،
+        // والشغل اللي بيتحط في طابوره بيعلّق للأبد — فمش بنروح له.
+        return application is { HasShutdownStarted: false, HasShutdownFinished: false } && application.Thread.IsAlive
+            ? application
+            : null;
     }
 
     private static async Task WithDispatcherContextAsync(Func<Task> work, Dispatcher dispatcher)
