@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Collections.ObjectModel;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
@@ -165,7 +166,7 @@ public sealed partial class ChartOfAccountsViewModel : ObservableObject
         SelectedType = Types.FirstOrDefault(t => t.Label == value.TypeLabel) ?? Types[0];
         ParentLabel = "زي ما هو";
         BalanceLabel = $"{value.RollupBalance} ج.م";
-        MovementLabel = value.MovementCount == 0 ? "من غير حركة" : $"{value.MovementCount:N0} سطر محاسبي";
+        MovementLabel = value.MovementCount == 0 ? "من غير حركة" : $"{(value.MovementCount).ToString("N0", CultureInfo.InvariantCulture)} سطر محاسبي";
         IsEditing = true;
     }
 

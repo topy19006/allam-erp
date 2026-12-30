@@ -137,6 +137,9 @@ public sealed class ChequeService
         DateOnly dueDate, decimal amount, string? partyType, int? partyId, int? cashBoxId, string? notes,
         CancellationToken cancellationToken = default)
     {
+        if (!_currentUser.HasPermission(Modules.Accounting, PermissionAction.Edit))
+            return Result.Failure<Cheque>(new Error("cheque.permission", "تسجيل الشيك محتاج صلاحية تعديل على الحسابات"));
+
         if (string.IsNullOrWhiteSpace(chequeNumber))
             return Result.Failure<Cheque>(new Error("cheque.number", "رقم الشيك مطلوب"));
         if (amount <= 0m)
@@ -173,6 +176,9 @@ public sealed class ChequeService
     public async Task<Result> ChangeStatusAsync(int chequeId, string newStatus, DateOnly date,
         CancellationToken cancellationToken = default)
     {
+        if (!_currentUser.HasPermission(Modules.Accounting, PermissionAction.Edit))
+            return Result.Failure(new Error("cheque.permission", "تغيير حالة الشيك محتاج صلاحية تعديل على الحسابات"));
+
         if (newStatus is not (ChequeStatus.Collected or ChequeStatus.Returned or ChequeStatus.Cancelled))
             return Result.Failure(new Error("cheque.status", "حالة الشيك غير صحيحة"));
 

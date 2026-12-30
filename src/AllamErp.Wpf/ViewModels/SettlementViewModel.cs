@@ -108,8 +108,7 @@ public sealed partial class SettlementViewModel : ObservableObject
         PenaltiesLabel = Money(result.Penalties);
         AwardLabel = Money(result.EndOfServiceAward);
 
-        var other = decimal.TryParse(OtherDeductionText, NumberStyles.Any, CultureInfo.InvariantCulture,
-            out var otherValue) ? otherValue : 0m;
+        var other = AllamErp.Shared.ArabicInput.TryNumber(OtherDeductionText, out var otherValue) ? otherValue : 0m;
         var net = result.NetSettlement - other;
         NetLabel = Money(net < 0m ? 0m : net);
         GrossLabel = Money(result.LastWage + result.LeaveValue + result.EndOfServiceAward + result.Bonuses);

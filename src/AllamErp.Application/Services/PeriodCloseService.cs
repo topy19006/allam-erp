@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Security;
 using AllamErp.Domain.Common;
@@ -122,7 +123,7 @@ public sealed class PeriodCloseService
         var vat = await _tax.ReconcileAsync(period.StartDate, period.EndDate, cancellationToken);
         items.Add(new ChecklistItem("vat.reconciled", "ضريبة القيمة المضافة مطابقة", vat.IsClean,
             vat.IsClean ? "الضريبة مطابقة للدفاتر"
-                : $"فرق مخرجات {vat.OutputDifference:N2} ومدخلات {vat.InputDifference:N2} في {vat.Differences.Count} مستند"));
+                : $"فرق مخرجات {(vat.OutputDifference).ToString("N2", CultureInfo.InvariantCulture)} ومدخلات {(vat.InputDifference).ToString("N2", CultureInfo.InvariantCulture)} في {vat.Differences.Count} مستند"));
 
         var missingCost = await _costing.MissingCostInvoicesAsync(period.StartDate, period.EndDate, cancellationToken);
         items.Add(new ChecklistItem("cogs.missing", "تكلفة مبيعات غير مرحّلة", missingCost.Count == 0,
@@ -517,7 +518,7 @@ public sealed class PeriodCloseService
         var debit = RoundingPolicy.Money(journalLines.Sum(l => l.Debit));
         var credit = RoundingPolicy.Money(journalLines.Sum(l => l.Credit));
         if (journalLines.Count > 0 && debit != credit)
-            errors.Add($"القيد غير متوازن: مدين {debit:N2} مقابل دائن {credit:N2}");
+            errors.Add($"القيد غير متوازن: مدين {(debit).ToString("N2", CultureInfo.InvariantCulture)} مقابل دائن {(credit).ToString("N2", CultureInfo.InvariantCulture)}");
 
         return new OpeningBalancePreview(journalLines, debit, credit, errors);
     }
@@ -595,7 +596,7 @@ public sealed class PeriodCloseService
             {
                 await transaction.RollbackAsync(cancellationToken);
                 return Result.Failure<JournalEntry>(new Error("opening.stockMismatch",
-                    $"قيمة سطور المخزون في القيد {journalStockValue:N2} ومجموع الكميات × التكلفة {stock.Value:N2} — " +
+                    $"قيمة سطور المخزون في القيد {(journalStockValue).ToString("N2", CultureInfo.InvariantCulture)} ومجموع الكميات × التكلفة {(stock.Value).ToString("N2", CultureInfo.InvariantCulture)} — " +
                     "الفرق لازم يتصلّح قبل الترحيل"));
             }
         }

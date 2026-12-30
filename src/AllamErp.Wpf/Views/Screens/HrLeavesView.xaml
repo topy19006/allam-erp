@@ -1,6 +1,7 @@
 <UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls" x:Class="AllamErp.Wpf.Views.Screens.HrLeavesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <Grid Margin="{StaticResource StackGap}">
@@ -11,15 +12,19 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" >
+            <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" >
                 <TextBlock Text="أرصدة الإجازات" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="{Binding YearLabel}" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal">
+            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,12,0,0">
                 <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="220" Margin="0,0,8,0"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          FlowDirection="RightToLeft" VerticalContentAlignment="Center"
@@ -27,7 +32,8 @@
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding LoadCommand}" AutomationProperties.Name="تحديث الأرصدة" />
                 <Button Content="اعتماد الطلب" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                        Command="{Binding ApproveCommand}" AutomationProperties.Name="اعتماد الطلب" />
+                        Command="{Binding ApproveCommand}"
+                            controls:PermissionGate.Module="Employees" controls:PermissionGate.Action="Edit" AutomationProperties.Name="اعتماد الطلب" />
                 <Button Content="رفض الطلب" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding RejectCommand}" AutomationProperties.Name="رفض الطلب" />
                 <Button Content="ترحيل للسنة الجديدة" Style="{StaticResource PrimaryButton}"

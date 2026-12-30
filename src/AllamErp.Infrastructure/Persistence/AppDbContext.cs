@@ -151,12 +151,25 @@ public partial class AppDbContext : DbContext, IAppDbContext
         var reason = _licenseGate?.BlockReason;
         if (string.IsNullOrWhiteSpace(reason)) return;
 
+        List<Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry> blocked = new();
         foreach (var entry in ChangeTracker.Entries())
         {
             if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted)) continue;
             if (LicenseExemptTypes.Contains(entry.Metadata.ClrType.Name)) continue;
-            throw new LicenseWriteBlockedException(reason);
+            blocked.Add(entry);
         }
+
+        if (blocked.Count == 0) return;
+
+        // الكتابة المرفوضة لازم تختفي من الـChangeTracker، مش تفضل معلّقة: قبل كده أي حفظ ناجح
+        // بعد التجديد كان بيودّي معاه الكتابات اللي اترفضت وقت وضع القراءة — يعني شغل اتكتب
+        // والعميل فاكر إنه مرفوض.
+        foreach (var entry in blocked)
+        {
+            entry.State = EntityState.Detached;
+        }
+
+        throw new LicenseWriteBlockedException(reason);
     }
 
     /// <summary>كل كتابة معلّقة بتتحول لطلب صلاحية واحد قبل أي حفظ.</summary>
