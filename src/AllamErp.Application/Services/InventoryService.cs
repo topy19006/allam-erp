@@ -30,14 +30,12 @@ public sealed partial class InventoryService
     private readonly ApprovalService _approvals;
 
     private readonly WarehouseScopeService? _scope;
-    private readonly SupplierPriceIndex? _priceIndex;
 
     public InventoryService(IAppDbContext db, JournalPostingService posting, IDocumentSequenceService numbers,
         SettingsService settings, IAuditWriter audit, ICurrentUser currentUser, IClock clock,
-        ApprovalService approvals, WarehouseScopeService? scope = null, SupplierPriceIndex? priceIndex = null)
+        ApprovalService approvals, WarehouseScopeService? scope = null)
     {
         _scope = scope;
-        _priceIndex = priceIndex;
         _db = db;
         _posting = posting;
         _numbers = numbers;

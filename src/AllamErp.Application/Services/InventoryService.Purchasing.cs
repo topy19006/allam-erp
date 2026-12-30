@@ -95,12 +95,11 @@ public sealed partial class InventoryService
         await _db.SaveChangesAsync(cancellationToken);
 
         // ملخص «آخر سعر»: الأمر الجديد بيسجّل آخر سعر لكل صنف عنده (الأحدث بيغلب).
-        if (_priceIndex is not null)
-        {
-            await _priceIndex.ApplyAsync(supplierId, orderDate,
-                po.Lines.Select(l => (l.ItemId, l.UnitPrice, l.Id)), cancellationToken);
-            await _db.SaveChangesAsync(cancellationToken);
-        }
+        // بيتعمل هنا مباشرة (مش عن طريق حقن اختياري) عشان أي مسار بيحفظ أمر يحدّث الملخص،
+        // حتى في الاختبارات والأدوات اللي بتبني الخدمة بإيدها.
+        await new SupplierPriceIndex(_db, _clock).ApplyAsync(supplierId, orderDate,
+            po.Lines.Select(l => (l.ItemId, l.UnitPrice, l.Id)), cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken);
 
         // أمر الشراء فوق حد المبلغ بيتحوّل تلقائيًا لطلب موافقة (بند ١٠٣).
         var threshold = await _settings.GetDecimalAsync(PurchaseApproval.ThresholdKey, 0m, cancellationToken);
