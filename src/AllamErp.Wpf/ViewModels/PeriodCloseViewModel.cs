@@ -170,10 +170,12 @@ public sealed partial class PeriodCloseViewModel : ObservableObject
         }
 
         var result = await _service.CloseYearAsync(year.Id, year.EndDate);
-        // year.nothing معناها السنة اتقفلت فعلًا بس من غير قيد (مفيش إيراد/مصروف) — الرسالة بتوضح ده.
-        SetStatus(result.IsSuccess
-            ? $"اتقفلت السنة المالية {year.YearCode} بقيد إقفال"
-            : result.Error.Message);
+        // الإقفال بدون حركة بيرجع نجاح بقيمة فاضية (مفيش قيد إقفال) — بتتعرض كملاحظة مش كخطأ.
+        SetStatus(!result.IsSuccess
+            ? result.Error.Message
+            : result.Value is null
+                ? $"اتقفلت السنة المالية {year.YearCode} من غير قيد إقفال — مفيش إيراد أو مصروف فيها"
+                : $"اتقفلت السنة المالية {year.YearCode} بقيد إقفال");
         await LoadAsync();
     }
 
