@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
@@ -271,8 +272,8 @@ public sealed partial class SalesService
         {
             if (request.CreditLimitApprovalId is null)
                 return Result.Failure<Invoice>(new Error("sales.creditLimit",
-                    $"الفاتورة تعدّي حد الائتمان: الحد {customer.CreditLimit:N2} والرصيد {customer.Balance:N2} " +
-                    $"وإجمالي الفاتورة {baseTotal:N2} — محتاج موافقة مدير مسجّلة"));
+                    $"الفاتورة تعدّي حد الائتمان: الحد {(customer.CreditLimit).ToString("N2", CultureInfo.InvariantCulture)} والرصيد {(customer.Balance).ToString("N2", CultureInfo.InvariantCulture)} " +
+                    $"وإجمالي الفاتورة {(baseTotal).ToString("N2", CultureInfo.InvariantCulture)} — محتاج موافقة مدير مسجّلة"));
 
             var creditApproval = await _db.ApprovalRecords
                 .FirstOrDefaultAsync(a => a.Id == request.CreditLimitApprovalId.Value, cancellationToken);
@@ -292,7 +293,7 @@ public sealed partial class SalesService
         {
             if (request.DiscountApprovalId is null)
                 return Result.Failure<Invoice>(new Error("sales.discountLimit",
-                    $"الخصم {discountPct:N2}% أكبر من حد دور {discountLimit.RoleName} ({discountLimit.MaxPct:N2}%) — " +
+                    $"الخصم {(discountPct).ToString("N2", CultureInfo.InvariantCulture)}% أكبر من حد دور {discountLimit.RoleName} ({(discountLimit.MaxPct).ToString("N2", CultureInfo.InvariantCulture)}%) — " +
                     "محتاج موافقة مدير مسجّلة"));
 
             var discountApproval = await _db.ApprovalRecords
@@ -555,7 +556,7 @@ public sealed partial class SalesService
         var remaining = RoundingPolicy.Money(invoice.Total - invoice.PaidAmount - alreadyCredited);
         if (amount > remaining)
             return Result.Failure<CreditNote>(new Error("credit.exceeds",
-                $"الإشعار الدائن أكبر من المتاح على الفاتورة ({remaining:N2} بعد خصم الإشعارات السابقة والمدفوع)"));
+                $"الإشعار الدائن أكبر من المتاح على الفاتورة ({(remaining).ToString("N2", CultureInfo.InvariantCulture)} بعد خصم الإشعارات السابقة والمدفوع)"));
 
         var vatShare = invoice.Total > 0m
             ? RoundingPolicy.Money(amount * invoice.VatAmount / invoice.Total)

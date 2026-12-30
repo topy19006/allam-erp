@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
@@ -210,7 +211,7 @@ public sealed partial class ReportsInsightsService
             if (w == 0 && overdueIn > 0m)
             {
                 receivablesIn += overdueIn;
-                notes.Add($"{overdueIn:N2} مستحق متأخر متوقع تحصيله");
+                notes.Add($"{(overdueIn).ToString("N2", CultureInfo.InvariantCulture)} مستحق متأخر متوقع تحصيله");
             }
 
             var payablesOut = openBills
@@ -219,7 +220,7 @@ public sealed partial class ReportsInsightsService
             if (w == 0 && overdueOut > 0m)
             {
                 payablesOut += overdueOut;
-                notes.Add($"{overdueOut:N2} مستحق للموردين متأخر");
+                notes.Add($"{(overdueOut).ToString("N2", CultureInfo.InvariantCulture)} مستحق للموردين متأخر");
             }
 
             var payrollOut = w == 1 && payroll is not null ? payroll.TotalNet : 0m;
@@ -313,8 +314,8 @@ public sealed partial class ReportsInsightsService
                 : open.Max(b => b.Item1 is { } due ? Math.Max(0, asOf.DayNumber - due.DayNumber) : 0);
             var weekly = total <= 0m ? 0m : RoundingPolicy.Money(total / 4m);
             var plan = late > 0m
-                ? $"سداد {weekly:N2} أسبوعيًا لمدة ٤ أسابيع — فيه {late:N2} متأخر"
-                : total > 0m ? $"سداد {weekly:N2} أسبوعيًا خلال الشهر" : "مفيش مستحق";
+                ? $"سداد {(weekly).ToString("N2", CultureInfo.InvariantCulture)} أسبوعيًا لمدة ٤ أسابيع — فيه {(late).ToString("N2", CultureInfo.InvariantCulture)} متأخر"
+                : total > 0m ? $"سداد {(weekly).ToString("N2", CultureInfo.InvariantCulture)} أسبوعيًا خلال الشهر" : "مفيش مستحق";
 
             rows.Add(new SupplierAgingRow(supplier.Id, supplier.Name, supplier.Phone, buckets.Current,
                 buckets.Days1To30, RoundingPolicy.Money(late), buckets.Over90, RoundingPolicy.Money(total), weekly,

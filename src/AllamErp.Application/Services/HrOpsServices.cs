@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
@@ -295,7 +296,7 @@ public sealed class EvaluationService
         return Result.Success<IReadOnlyList<ProposedAdjustment>>(rows
             .Select(r => new ProposedAdjustment(r.EmployeeId, employees.GetValueOrDefault(r.EmployeeId, "—"),
                 "مكافأة تقييم الأداء", "bonus", RoundingPolicy.Money(bonusAmount),
-                $"تقييم {month}: {r.TotalScore:N1} ≥ {threshold:N1}", effective))
+                $"تقييم {month}: {(r.TotalScore).ToString("N1", CultureInfo.InvariantCulture)} ≥ {(threshold).ToString("N1", CultureInfo.InvariantCulture)}", effective))
             .ToList());
     }
 }

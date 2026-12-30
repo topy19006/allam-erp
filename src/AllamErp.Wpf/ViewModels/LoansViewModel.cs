@@ -175,18 +175,18 @@ public sealed partial class LoansViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(AmountText, NumberStyles.Any, CultureInfo.InvariantCulture, out var amount)
+        if ((string.IsNullOrWhiteSpace(AmountText) || !AllamErp.Shared.ArabicInput.TryNumber(AmountText, out var amount))
             || amount <= 0m)
         {
-            Message = "المبلغ لازم يكون أكبر من صفر.";
+            Message = "المبلغ لازم يكون رقم أكبر من صفر.";
             HasMessage = true;
             return;
         }
 
-        if (!int.TryParse(InstallmentsText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count)
+        if ((string.IsNullOrWhiteSpace(InstallmentsText) || !AllamErp.Shared.ArabicInput.TryInt(InstallmentsText, out var count))
             || count <= 0)
         {
-            Message = "عدد الأقساط لازم يكون أكبر من صفر.";
+            Message = "عدد الأقساط لازم يكون رقم أكبر من صفر.";
             HasMessage = true;
             return;
         }

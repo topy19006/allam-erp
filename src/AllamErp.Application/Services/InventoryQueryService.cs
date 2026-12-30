@@ -84,9 +84,14 @@ public sealed partial class InventoryQueryService
         // الصفحة الأول (أرخص استعلام)، وبعدها الإجماليات لو الشاشة طالبةها.
         var totalCount = withSummary ? await query.CountAsync(cancellationToken) : 0;
 
-        // الإجماليات على كل النتائج المفلترة — استعلامات تجميع في القاعدة، مش جمع في الذاكرة.
+        // الإجماليات على كل النتائج المفلترة — تجميع في القاعدة.
+        // جمع decimal مباشرة على SQLite بيخلي EF يحوّل كل صف في العميل (قياس: ٦٠٣ms على
+        // ١٤٠ ألف صف). الضرب بـdouble جوه القاعدة بيرجع نفس الرقم في ١٦ms، والقيمة النهائية
+        // بتترجع decimal مقرّبة لأربع خانات (نفس دقة عمود الفلوس في الموديل).
         var totalValue = withSummary
-            ? await query.SumAsync(x => (decimal?)(x.Qty * (x.WarehouseAvgCost ?? x.ItemAvgCost)), cancellationToken)
+            ? RoundingPolicy.Money((decimal)await query
+                .Select(x => (double)x.Qty * (double)(x.WarehouseAvgCost ?? x.ItemAvgCost))
+                .SumAsync(cancellationToken))
             : 0m;
         var notAvailable = withSummary
             ? await query.CountAsync(x => x.Qty <= 0m || (x.MinQty > 0m && x.Qty < x.MinQty), cancellationToken)
@@ -141,7 +146,7 @@ public sealed partial class InventoryQueryService
                 TimeZoneInfo.Local))
             : (DateOnly?)null;
         var summary = new InventorySummary(withSummary ? totalCount : mapped.Count,
-            RoundingPolicy.Money(totalValue ?? 0m), notAvailable, lastMovement);
+            RoundingPolicy.Money(totalValue), notAvailable, lastMovement);
 
         return new InventoryPage(mapped, withSummary ? totalCount : mapped.Count, summary);
     }

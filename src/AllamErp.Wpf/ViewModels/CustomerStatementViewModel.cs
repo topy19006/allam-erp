@@ -140,7 +140,7 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
                 await LoadAgingAsync(SelectedCustomer.Id);
 
                 BalanceLabel = $"الرصيد حتى {_statement.To:dd/MM/yyyy}";
-                Subtitle = $"{PeriodLabel} · {_statement.Rows.Count:N0} حركة · {BalanceLabel} {_statement.Balance:N2} ج.م";
+                Subtitle = $"{PeriodLabel} · {(_statement.Rows.Count).ToString("N0", CultureInfo.InvariantCulture)} حركة · {BalanceLabel} {(_statement.Balance).ToString("N2", CultureInfo.InvariantCulture)} ج.م";
                 SetStatus(string.Empty);
             }
             finally
@@ -181,8 +181,8 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
             new ExportSection($"كشف حساب — {_statement.Customer}",
                 columns, rows, new[]
                 {
-                    $"مدين {_statement.TotalDebit:N2}", $"دائن {_statement.TotalCredit:N2}",
-                    $"{BalanceLabel} {_statement.Balance:N2}", _statement.Phone
+                    $"مدين {(_statement.TotalDebit).ToString("N2", CultureInfo.InvariantCulture)}", $"دائن {(_statement.TotalCredit).ToString("N2", CultureInfo.InvariantCulture)}",
+                    $"{BalanceLabel} {(_statement.Balance).ToString("N2", CultureInfo.InvariantCulture)}", _statement.Phone
                 })
         };
     }

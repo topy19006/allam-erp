@@ -172,7 +172,7 @@ public sealed partial class DtfViewModel : ObservableObject, IReloadableScreen
 
             if (string.IsNullOrEmpty(Message))
             {
-                Message = $"{kpis.OpenOrders:N0} أمر مفتوح · إيراد مفتوح {OpenRevenue} · ربح متوقع {OpenProfit}";
+                Message = $"{(kpis.OpenOrders).ToString("N0", CultureInfo.InvariantCulture)} أمر مفتوح · إيراد مفتوح {OpenRevenue} · ربح متوقع {OpenProfit}";
                 MessageTone = "neutral";
             }
         }
