@@ -180,7 +180,7 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(BillValue, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) || value <= 0m)
+        if ((string.IsNullOrWhiteSpace(BillValue) || !AllamErp.Shared.ArabicInput.TryNumber(BillValue, out var value)) || value <= 0m)
         {
             Message = "قيمة الفاتورة لازم تكون أكبر من صفر.";
             HasMessage = true;
@@ -220,7 +220,7 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(BillValue, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) || value <= 0m)
+        if ((string.IsNullOrWhiteSpace(BillValue) || !AllamErp.Shared.ArabicInput.TryNumber(BillValue, out var value)) || value <= 0m)
         {
             Message = "قيمة الفاتورة لازم تكون أكبر من صفر.";
             HasMessage = true;

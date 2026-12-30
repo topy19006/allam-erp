@@ -41,6 +41,7 @@
                         AutomationProperties.Name="+ قيد جديد" />
                     <Button Content="إقفال الفترة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding ClosePeriodCommand}"
+                            controls:PermissionGate.Module="Accounting" controls:PermissionGate.Action="Edit"
                         AutomationProperties.Name="إقفال الفترة" />
                     <Button Content="التقرير المالي" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Command="{Binding OpenFinancialReportCommand}"

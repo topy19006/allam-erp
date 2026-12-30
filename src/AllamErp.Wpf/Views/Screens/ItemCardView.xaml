@@ -2,6 +2,7 @@
         x:Class="AllamErp.Wpf.Views.Screens.ItemCardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <Grid Margin="{StaticResource StackGap}">
@@ -15,20 +16,24 @@
 
         <!-- ١) الهيدر -->
         <Grid Grid.Row="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0">
+            <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2">
                 <TextBlock Text="كارت الصنف وحركته" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="كل حركة والرصيد بعدها وآخر سعر شراء" Style="{StaticResource CardDescription}"
                            Margin="0,8,0,0" />
-                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
-                         Style="{StaticResource AppTextBox}"
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,12,0,0">
+                <TextBox Width="220" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                         VerticalContentAlignment="Center" Style="{StaticResource AppTextBox}"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          AutomationProperties.Name="بحث في حركات الصنف" />
-            </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
                 <ComboBox Width="260" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
                           ItemsSource="{Binding Items}" DisplayMemberPath="Label"
                           SelectedItem="{Binding SelectedItem}"
@@ -65,8 +70,8 @@
             <Border Style="{StaticResource MotionCard}" Margin="{StaticResource CardGap}"
                     Padding="{StaticResource CardPadding}">
                 <StackPanel>
-                    <TextBlock Text="المتوسط المرجح" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding AvgCost}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="المتوسط المرجح" Style="{StaticResource KpiLabel}" controls:CostGate.Enabled="True" />
+                    <TextBlock Text="{Binding AvgCost}" Style="{StaticResource KpiNumber}" controls:CostGate.Enabled="True"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>

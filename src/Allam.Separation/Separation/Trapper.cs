@@ -1,3 +1,4 @@
+using System.Globalization;
 using Allam.Separation.Core;
 
 namespace Allam.Separation.Separation;
@@ -7,10 +8,10 @@ public sealed record TrapReport(double Mm, int RadiusPx, long SharedEdgePixels, 
     long HaloPixelsAfter, long UnderDarkPixels = 0, long SkippedDirection = 0)
 {
     public string Summary =>
-        $"ترابينج {Mm:0.0#} مم ({RadiusPx} بكسل): حواف مشتركة {SharedEdgePixels:N0} · بكسل اتغطى {TrappedPixels:N0} · "
-        + $"فجوات قبل {HaloPixelsBefore:N0} ← بعد {HaloPixelsAfter:N0}"
-        + (UnderDarkPixels > 0 ? $" · تحت الأغمق {UnderDarkPixels:N0} بكسل" : string.Empty)
-        + (SkippedDirection > 0 ? $" · محاولات اتجاه مرفوضة {SkippedDirection:N0}" : string.Empty);
+        $"ترابينج {Mm:0.0#} مم ({RadiusPx} بكسل): حواف مشتركة {(SharedEdgePixels).ToString("N0", CultureInfo.InvariantCulture)} · بكسل اتغطى {(TrappedPixels).ToString("N0", CultureInfo.InvariantCulture)} · "
+        + $"فجوات قبل {(HaloPixelsBefore).ToString("N0", CultureInfo.InvariantCulture)} ← بعد {(HaloPixelsAfter).ToString("N0", CultureInfo.InvariantCulture)}"
+        + (UnderDarkPixels > 0 ? $" · تحت الأغمق {(UnderDarkPixels).ToString("N0", CultureInfo.InvariantCulture)} بكسل" : string.Empty)
+        + (SkippedDirection > 0 ? $" · محاولات اتجاه مرفوضة {(SkippedDirection).ToString("N0", CultureInfo.InvariantCulture)}" : string.Empty);
 }
 
 /// <summary>

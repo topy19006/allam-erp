@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Entities;
@@ -239,7 +240,7 @@ public sealed class DesignLibraryService
         var size = new FileInfo(sourcePath).Length;
         if (size > MaxBytes)
             return Result.Failure(new Error("design.size",
-                $"حجم الملف {size / (1024.0 * 1024.0):N1} ميجا — الحد الأقصى ٤٠ ميجا"));
+                $"حجم الملف {(size / (1024.0 * 1024.0)).ToString("N1", CultureInfo.InvariantCulture)} ميجا — الحد الأقصى ٤٠ ميجا"));
 
         return Result.Success();
     }

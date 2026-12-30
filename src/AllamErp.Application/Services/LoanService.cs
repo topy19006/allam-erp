@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -62,7 +63,7 @@ public sealed class LoanService
                 return Result.Failure<LoanResult>(new Error("loan.cashbox", "الخزنة غير موجودة"));
             if (box.Balance < amount)
                 return Result.Failure<LoanResult>(new Error("loan.cashbox",
-                    $"رصيد الخزنة {box.Balance:N2} أقل من السلفة {amount:N2}"));
+                    $"رصيد الخزنة {(box.Balance).ToString("N2", CultureInfo.InvariantCulture)} أقل من السلفة {(amount).ToString("N2", CultureInfo.InvariantCulture)}"));
         }
 
         var cashAccount = box is null

@@ -327,7 +327,8 @@ public sealed class LicenseService : ILicenseService
 
         if (!_cloud.IsConfigured)
             return Result.Failure<LicenseInfo>(new Error("license.cloud.disabled",
-                "التفعيل الأونلاين مش متظبّط في النسخة دي — استخدم كود التفعيل أو ملف الترخيص."));
+                "النسخة دي مش متوصّلة بسيرفر الترخيص، فمش هينفع التفعيل بالسيريال. "
+                + "فعّل بكود التفعيل، أو كلّم المالك على واتساب (01012379950)."));
 
         var activation = await _cloud.ActivateAsync(serial.Trim(), MachineId, AppVersion, cancellationToken);
         if (activation.IsFailure)
@@ -373,6 +374,11 @@ public sealed class LicenseService : ILicenseService
         _expiryReason = null;
         _cloudReason = null;
         _tamperReason = null;
+        // التفعيل بينهي التجربة: قبل كده الشاشة كانت بتفضل تقول «نسخة تجريبية — باقي ١٤ يوم»
+        // لعميل دافع لحد ما يعيد فتح البرنامج.
+        _trialReason = null;
+        TrialDaysLeft = null;
+        TrialNotice = null;
         _gate.Set(null);
         return Result.Success(info);
     }
@@ -394,7 +400,8 @@ public sealed class LicenseService : ILicenseService
         }
 
         if (!_cloud.IsConfigured)
-            return Result.Failure(new Error("license.cloud.disabled", "التفعيل الأونلاين مش متظبّط."));
+            return Result.Failure(new Error("license.cloud.disabled",
+                "النسخة دي مش متوصّلة بسيرفر الترخيص — كلّم المالك على واتساب (01012379950)."));
 
         var check = await _cloud.CheckAsync(record.Serial, MachineId, AppVersion, cancellationToken);
         if (check.IsFailure)
@@ -422,7 +429,8 @@ public sealed class LicenseService : ILicenseService
         if (value.Status == CloudLicenseStatus.Active)
         {
             if (string.IsNullOrWhiteSpace(value.EnvelopeJson))
-                return Result.Failure(new Error("license.cloud.empty", "السيرفر مبعتش ترخيص في الفحص."));
+                return Result.Failure(new Error("license.cloud.empty", "سيرفر الترخيص رد رد ناقص — جرّب «فحص السيريال» تاني بعد شوية. "
+                    + "لو فضلت المشكلة كلّم المالك على واتساب (01012379950)."));
 
             var verified = VerifyEnvelopeForMachines(value.EnvelopeJson, TrustedKeys(), MachineCandidates());
             if (verified.IsFailure) return Result.Failure(verified.Error);
@@ -439,7 +447,8 @@ public sealed class LicenseService : ILicenseService
                 _record = record;
                 await GetStoredLicenseAsync(cancellationToken);
                 return Result.Failure(new Error("license.replay",
-                    "رد السيرفر مرفوض (مكرر) — الترخيص محتاج إعادة تفعيل."));
+                    "رد السيرفر مرفوض — الترخيص محتاج إعادة تفعيل. افتح «الترخيص والتفعيل» واضغط «تفعيل» بالسيريال، "
+                    + "ولو ماظبطش كلّم المالك على واتساب (01012379950)."));
             }
 
             record.EnvelopeJson = value.EnvelopeJson;
@@ -534,8 +543,9 @@ public sealed class LicenseService : ILicenseService
                 // السجل مشفّر ومتحقق منه؛ لو التوقيع نفسه مش سليم يبقى حد عبث بالحالة أو بالمفتاح.
                 _cached = null;
                 _expiryReason = null;
-                _tamperReason = "مظروف الترخيص المخزّن مش موقّع صح";
-                _cloudReason = "بيانات الترخيص مش سليمة — افتح «الترخيص والتفعيل» وأعد التفعيل بالسيريال.";
+                _tamperReason = "بيانات الترخيص المحفوظة على الجهاز اتغيّرت";
+                _cloudReason = "بيانات الترخيص المحفوظة على الجهاز مش سليمة — افتح «الترخيص والتفعيل» وأعد التفعيل بالسيريال. "
+                + "البيانات كلها موجودة ومفيش حاجة اتلغي منها.";
                 _gate.Set(_cloudReason);
                 return null;
             }
@@ -549,6 +559,9 @@ public sealed class LicenseService : ILicenseService
 
             _expiryReason = null;
             ComputeCloudState(record, effectiveNow);
+            // التحذير قبل الانتهاء بـ٧ أيام: كان بيتحسب للترخيص الأوفلاين بس، فالسيريال السحابي
+            // كان بينتهي من غير أي تنبيه مسبق للعميل.
+            UpdateExpiryWarning(info.ExpiresAt);
             PersistRecordIfChanged(record);
             return info;
         }
@@ -688,8 +701,9 @@ public sealed class LicenseService : ILicenseService
                       + "كلّم المالك على واتساب (01012379950) لو ده مش مقصود.");
                 return;
             case "expired":
-                Block("انتهت صلاحية السيريال — البرنامج في وضع القراءة فقط. "
-                      + "جدّده من المالك وبعدها افتح «الترخيص والتفعيل» واضغط «فحص السيريال».");
+                Block("انتهت صلاحية السيريال — البرنامج في وضع القراءة فقط والبيانات كلها موجودة "
+                      + "والطباعة والتصدير شغالين. جدّده من المالك على واتساب (01012379950)، "
+                      + "وبعدها افتح «الترخيص والتفعيل» واضغط «فحص السيريال».");
                 return;
             case "unbound":
                 Block("الجهاز ده اتفكّ ربطه من السيريال — البرنامج في وضع القراءة فقط والبيانات كلها موجودة. "
@@ -698,11 +712,13 @@ public sealed class LicenseService : ILicenseService
             case "suspended":
                 if (record.StatusAtUtc is { } since && _clock.UtcNow > since + SuspensionGrace)
                 {
-                    Block("السيريال موقوف — البرنامج في وضع القراءة فقط. كلّم المالك لمراجعة الاشتراك.");
+                    Block("السيريال موقوف — البرنامج في وضع القراءة فقط والبيانات كلها موجودة. "
+                          + "كلّم المالك على واتساب (01012379950) لمراجعة الاشتراك.");
                     return;
                 }
 
-                _cloudReason = "السيريال موقوف مؤقتًا — البرنامج شغال لحد ما المالك يراجعه.";
+                _cloudReason = "السيريال موقوف مؤقتًا — البرنامج شغال لحد ما المالك يراجعه. "
+                    + "لو ده مش متوقع كلّم المالك على واتساب (01012379950).";
                 break;
         }
 
@@ -717,7 +733,7 @@ public sealed class LicenseService : ILicenseService
         var grace = Math.Max(1, record.GraceDays);
         if (record.OfflineSeconds >= grace * 86400.0 - 60)
         {
-            Block($"البرنامج شغال من غير اتصال بالسيرفر من {Math.Floor(record.OfflineSeconds / 86400.0):N0} يوم "
+            Block($"البرنامج شغال من غير اتصال بالسيرفر من {(Math.Floor(record.OfflineSeconds / 86400.0)).ToString("N0", CultureInfo.InvariantCulture)} يوم "
                   + $"(المسموح {grace}). وصّل النت وافتح البرنامج مرة واحدة، أو كلّم المالك. "
                   + "البيانات كلها موجودة والتصدير والنسخ الاحتياطي شغالين.");
             return;
@@ -1045,8 +1061,9 @@ public sealed class LicenseService : ILicenseService
         {
             TrialDaysLeft = 0;
             TrialNotice = "التجربة خلصت";
-            _trialReason = $"انتهت مدة التجربة ({TrialDays} يوم) — البرنامج في وضع القراءة فقط. " +
-                           "فعّل البرنامج بكود أو سيريال من المالك (شاشة «الترخيص والتفعيل»).";
+            _trialReason = $"انتهت مدة التجربة ({TrialDays} يوم) — البرنامج في وضع القراءة فقط والبيانات كلها موجودة. " +
+                           "فعّل البرنامج بسيريال من شاشة «الترخيص والتفعيل»، " +
+                           "أو كلّم المالك على واتساب (01012379950).";
             return;
         }
 

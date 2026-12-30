@@ -130,7 +130,7 @@ public sealed partial class CashCountViewModel : ObservableObject
         }
 
         var raw = CountedAmount.Replace(",", string.Empty).Trim();
-        if (!decimal.TryParse(raw, NumberStyles.Number, CultureInfo.InvariantCulture, out var counted))
+        if ((string.IsNullOrWhiteSpace(raw) || !AllamErp.Shared.ArabicInput.TryNumber(raw, out var counted)))
         {
             SetStatus("اكتب المبلغ المعدود بالأرقام");
             return;

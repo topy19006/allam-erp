@@ -1,3 +1,4 @@
+using System.Globalization;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -89,7 +90,7 @@ public static class AdminPdfDocuments
 
                 column.Item().PaddingTop(12).Text($"الطرف: {model.PartyName}")
                     .FontFamily(ArabicFont).FontSize(11).DirectionFromRightToLeft();
-                column.Item().PaddingTop(6).Text($"المبلغ: {model.Amount:N2}")
+                column.Item().PaddingTop(6).Text($"المبلغ: {(model.Amount).ToString("N2", CultureInfo.InvariantCulture)}")
                     .FontFamily(ArabicFont).FontSize(14).Bold().DirectionFromRightToLeft();
                 column.Item().PaddingTop(4).Text($"طريقة الدفع: {model.PaymentMethod} · الخزينة: {model.CashBoxName}")
                     .FontFamily(ArabicFont).FontSize(9).DirectionFromRightToLeft();

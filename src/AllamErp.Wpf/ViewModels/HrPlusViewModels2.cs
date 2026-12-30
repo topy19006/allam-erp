@@ -120,7 +120,10 @@ public sealed partial class HrLoansViewModel : ObservableObject
             return;
         }
 
-        var interval = int.TryParse(IntervalDays, out var parsed) ? parsed : 30;
+        var interval = !string.IsNullOrWhiteSpace(IntervalDays)
+                       && AllamErp.Shared.ArabicInput.TryInt(IntervalDays, out var parsed)
+            ? parsed
+            : 30;
         var result = await _payroll.CreateLoanScheduleAsync(SelectedLoan.LoanId, first, interval);
         Show(result.IsFailure ? result.Error.Message : $"اتعمل جدول {result.Value.Count} قسط");
         if (result.IsSuccess)
@@ -237,10 +240,8 @@ public sealed partial class HrAdjustmentRulesViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveRuleAsync()
     {
-        var thresholdValue = decimal.TryParse(Threshold, NumberStyles.Number, CultureInfo.InvariantCulture,
-            out var parsedThreshold) ? parsedThreshold : 0m;
-        var amountValue = decimal.TryParse(Amount, NumberStyles.Number, CultureInfo.InvariantCulture,
-            out var parsedAmount) ? parsedAmount : 0m;
+        var thresholdValue = AllamErp.Shared.ArabicInput.TryNumber(Threshold, out var parsedThreshold) ? parsedThreshold : 0m;
+        var amountValue = AllamErp.Shared.ArabicInput.TryNumber(Amount, out var parsedAmount) ? parsedAmount : 0m;
 
         var result = await _hr.SaveRuleAsync(null, RuleName, "penalty", TriggerKind, thresholdValue, amountValue,
             Unit);
@@ -408,10 +409,8 @@ public sealed partial class HrEvaluationsViewModel : ObservableObject
     {
         var today = _clock.Today;
         var month = $"{today.Year}-{today.Month:00}";
-        var threshold = decimal.TryParse(BonusThreshold, NumberStyles.Number, CultureInfo.InvariantCulture,
-            out var parsedThreshold) ? parsedThreshold : 80m;
-        var amount = decimal.TryParse(BonusAmount, NumberStyles.Number, CultureInfo.InvariantCulture,
-            out var parsedAmount) ? parsedAmount : 0m;
+        var threshold = AllamErp.Shared.ArabicInput.TryNumber(BonusThreshold, out var parsedThreshold) ? parsedThreshold : 80m;
+        var amount = AllamErp.Shared.ArabicInput.TryNumber(BonusAmount, out var parsedAmount) ? parsedAmount : 0m;
 
         var proposals = await _evaluations.SuggestBonusesAsync(month, threshold, amount);
         if (proposals.IsFailure)
