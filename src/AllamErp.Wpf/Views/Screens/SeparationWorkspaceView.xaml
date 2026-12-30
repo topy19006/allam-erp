@@ -401,7 +401,7 @@
                         </ListBox>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6"
                                     Visibility="{Binding IsCustomTab, Converter={StaticResource BoolToVis}}">
-                            <Button Content="+ Add New" Height="26" Width="96"
+                            <Button Content="+ إضافة لون" Height="26" Width="96"
                                     Style="{StaticResource SecondaryButton}"
                                     Command="{Binding BeginAddColorCommand}" />
                         </StackPanel>
