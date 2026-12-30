@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 env:
-  APP_VERSION: v1.9.0
+  APP_VERSION: v2.0.0
 
 jobs:
   publish:
@@ -208,5 +208,12 @@ jobs:
           "@
           $notes | Out-File -FilePath release-notes.md -Encoding utf8
           # الوصف بيتكتب كل مرة من جديد — عشان الحجم والكوميت مايفضلوش من بيلد قديم.
-          gh release edit $env:APP_VERSION --repo ${{ github.repository }} --notes-file release-notes.md --prerelease
+          # إصدار نهائي: من غير --prerelease (v2.0.0 مش معاينة).
+          gh release edit $env:APP_VERSION --repo ${{ github.repository }} --notes-file release-notes.md
+
+          # ملف نصي مختصر بالتغييرات جنب المثبّت — نفس نص الملاحظات.
+          $changelog = "CHANGELOG-$($env:APP_VERSION).txt"
+          $notes | Out-File -FilePath $changelog -Encoding utf8
+          gh release upload $env:APP_VERSION $changelog --repo ${{ github.repository }} --clobber
+          Write-Host "changelog: $changelog"
           gh release view $env:APP_VERSION --repo ${{ github.repository }} --json isPrerelease,assets --jq '"prerelease=\(.isPrerelease) " + (.assets[] | "\(.name) \(.size) bytes id=\(.id)")'

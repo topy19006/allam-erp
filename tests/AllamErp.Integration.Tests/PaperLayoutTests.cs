@@ -21,15 +21,11 @@ public sealed class PaperLayoutTests
     /// </summary>
     private const double InkCeilingPercent = 3.0;
 
-    private static readonly string[] InScope =
-    {
-        "02-workorder", "04-costsheet", "05-warehouse", "06-voucher", "06b-voucher-pay", "08-delivery"
-    };
-
+    /// <summary>كل قوالب القسم الحية — مش عيّنة: أي قالب جديد في PaperSamples بيدخل البوابة تلقائيًا.</summary>
     public static TheoryData<string> Documents()
     {
         var data = new TheoryData<string>();
-        foreach (var name in InScope) data.Add(name);
+        foreach (var sample in PaperSamples.All()) data.Add(sample.Name);
         return data;
     }
 
@@ -52,10 +48,14 @@ public sealed class PaperLayoutTests
                 return path;
             });
 
-            images.Should().HaveCount(sample.Pages, "كل مستند في النطاق صفحة A4 واحدة");
+            images.Should().HaveCount(sample.Pages, "عدد صفحات المستند زي ما هو معرّف في النموذج");
 
-            foreach (var image in images)
+            for (var pageIndex = 0; pageIndex < images.Count; pageIndex++)
             {
+                var image = images[pageIndex];
+                // صفحات الفيلم هي التصميم نفسه بالحجم الحقيقي — سقف الحبر بيتقيس على صفحات الورق بس.
+                var isFilmPage = pageIndex >= sample.Pages - sample.FilmPages;
+                var ceiling = isFilmPage ? 100.0 : sample.InkCeiling;
                 using var bitmap = SKBitmap.Decode(image);
                 bitmap.Should().NotBeNull();
 
@@ -68,7 +68,7 @@ public sealed class PaperLayoutTests
                 }
 
                 var ink = nonWhite * 100.0 / (bitmap.Width * (long)bitmap.Height);
-                ink.Should().BeLessThan(InkCeilingPercent, $"الحبر في {name} لازم يفضل تحت السقف");
+                ink.Should().BeLessThan(ceiling, $"الحبر في {name} صفحة {pageIndex + 1} لازم يفضل تحت السقف");
             }
         }
         finally
