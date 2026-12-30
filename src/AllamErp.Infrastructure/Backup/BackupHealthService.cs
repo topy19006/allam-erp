@@ -27,7 +27,7 @@ public sealed record BackupHealth(
 /// <summary>
 /// بند ٥٦: تنبيه فشل أو تأخر النسخ الاحتياطي، وبند ٥٧: النسخة خارج الجهاز.
 /// </summary>
-public sealed class BackupHealthService : IBackupGuard
+public sealed class BackupHealthService
 {
     /// <summary>الحد اللي بعده النسخة بتتحسب قديمة.</summary>
     public const int StaleHours = 24;

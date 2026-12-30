@@ -37,7 +37,7 @@ jobs:
       - name: Five consecutive runs of the file-based suites
         shell: pwsh
         run: |
-          $filter = "FullyQualifiedName~BackupRestoreEndToEnd|FullyQualifiedName~ScheduledBackup|FullyQualifiedName~DataSafety|FullyQualifiedName~UpgradePath|FullyQualifiedName~CloudLicense"
+          $filter = "FullyQualifiedName~BackupRestoreEndToEnd|FullyQualifiedName~ScheduledBackup|FullyQualifiedName~DataSafety|FullyQualifiedName~UpgradePath|FullyQualifiedName~CloudLicense|FullyQualifiedName~DecisionsTests|FullyQualifiedName~SettingsAndHrGuards"
           for ($i = 1; $i -le 5; $i++) {
             Write-Host "=== run $i of 5 ==="
             dotnet test tests/AllamErp.Integration.Tests/AllamErp.Integration.Tests.csproj -c Release --no-build --filter $filter --logger "trx;LogFileName=soak-$i.trx"

@@ -32,7 +32,8 @@
                 <CheckBox Content="جرد أعمى" IsChecked="{Binding IsBlind}" VerticalAlignment="Center" Margin="0,0,8,0"
                           AutomationProperties.Name="جرد أعمى" />
                 <Button Content="اعتماد الجرد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
-                        Command="{Binding ApproveCommand}" AutomationProperties.Name="اعتماد الجرد" />
+                        Command="{Binding ApproveCommand}"
+                            controls:PermissionGate.Module="Stock" controls:PermissionGate.Action="Edit" AutomationProperties.Name="اعتماد الجرد" />
                 <Button Content="فتح المخزن" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding UnlockWarehouseCommand}"
                         AutomationProperties.Name="فتح المخزن المقفول لجرد"
