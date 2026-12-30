@@ -72,6 +72,8 @@ public sealed partial class ProductionCapacityViewModel : ObservableObject
     [ObservableProperty] private bool hasMessage;
     [ObservableProperty] private string machinesLabel = "0";
     [ObservableProperty] private string lateLabel = "0";
+    /// <summary>سطر «بيعرض أول ٥٠٠ من X» — فاضي لو المتأخرات أقل من الصفحة.</summary>
+    [ObservableProperty] private string lateNote = string.Empty;
     [ObservableProperty] private string overloadLabel = "0";
 
     public IReadOnlyList<string> MachineStatuses { get; } = new[] { "running", "maintenance", "breakdown", "idle" };
@@ -93,9 +95,10 @@ public sealed partial class ProductionCapacityViewModel : ObservableObject
 
         OverloadLabel = load.Count(row => row.IsOverloaded).ToString("N0", CultureInfo.InvariantCulture);
 
-        var late = await _production.LateOrdersAsync();
+        // المتأخرات صفحة واحدة من القاعدة (٥٠٠) — العدّاد الكلي لسه بيظهر في الرأس.
+        var late = await _production.LateOrdersPageAsync(page: 1, pageSize: ListCap.DefaultLimit);
         _allLateOrders.Clear();
-        foreach (var row in late)
+        foreach (var row in late.Rows)
         {
             _allLateOrders.Add(new LateOrderItem(row.OrderId, row.OrderNumber, row.CustomerName,
                 row.DueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
@@ -105,7 +108,11 @@ public sealed partial class ProductionCapacityViewModel : ObservableObject
                 row.CustomerNotified));
         }
 
-        LateLabel = late.Count.ToString("N0", CultureInfo.InvariantCulture);
+        LateLabel = late.Total.ToString("N0", CultureInfo.InvariantCulture);
+        LateNote = late.Rows.Count < late.Total
+            ? "بيعرض أول " + late.Rows.Count.ToString("N0", CultureInfo.InvariantCulture) + " من " +
+              late.Total.ToString("N0", CultureInfo.InvariantCulture) + " أمر متأخر"
+            : string.Empty;
 
         var efficiency = await _production.StageEfficiencyAsync();
         _allEfficiency.Clear();

@@ -97,6 +97,9 @@ public sealed partial class ProductionViewModel : ObservableObject
     [ObservableProperty] private string selectedPeriod = "الشهر الحالي";
     /// <summary>سطر سقف العرض لكل مرحلة.</summary>
     [ObservableProperty] private string capNote = string.Empty;
+    /// <summary>تحذير «كل الفترات»: اللوحة بتحمّل كل الأوامر النشطة.</summary>
+    [ObservableProperty] private string? periodWarning;
+    [ObservableProperty] private bool hasPeriodWarning;
 
     public ObservableCollection<string> Periods { get; } = new() { "الشهر الحالي", "كل الفترات" };
     [ObservableProperty] private string searchText = string.Empty;
@@ -145,6 +148,12 @@ public sealed partial class ProductionViewModel : ObservableObject
         try
         {
             DateOnly? month = SelectedPeriod == "الشهر الحالي" ? _clock.Today : null;
+            HasPeriodWarning = month is null;
+            PeriodWarning = month is null
+                ? "كل الفترات: اللوحة بتحمّل كل الأوامر النشطة وبتعرض أول " +
+                  ListCap.DefaultLimit.ToString("N0", CultureInfo.InvariantCulture) +
+                  " كارت في كل مرحلة — اختر «الشهر الحالي» للأسرع."
+                : null;
             var board = await _production.KanbanAsync(DepartmentFilter, month);
             _board = board;
             var today = _clock.Today;

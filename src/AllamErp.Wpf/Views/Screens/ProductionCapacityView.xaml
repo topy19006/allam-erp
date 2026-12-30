@@ -122,6 +122,7 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
+                <ui:ListCapNote Grid.Row="1" VerticalAlignment="Bottom" Text="{Binding LateNote}" />
                 <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
                                ui:FilterEmpty.Source="{Binding}"
                                Title="مفيش أوامر متأخرة"
