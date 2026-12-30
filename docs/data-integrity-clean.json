@@ -1,6 +1,6 @@
 {
   "Scope": "clean",
-  "At": "2026-12-30T18:03:47.1768433Z",
+  "At": "2026-12-30T18:43:50.0821773Z",
   "Findings": [
     {
       "Code": "journal.unbalanced",
