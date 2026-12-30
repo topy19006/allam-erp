@@ -233,9 +233,9 @@ public sealed partial class WarehousesViewModel : ObservableObject
             CustodyRows.Add(new CustodyTableRowVm(row.CustodyId, row.CustomerName, row.FabricDesc,
                 row.RollWidthCm.ToString("0.#", CultureInfo.InvariantCulture),
                 row.RollCount.ToString("N0", CultureInfo.InvariantCulture),
-                QtyFormat.Value(row.MetresIn),
-                QtyFormat.Value(row.MetresOut),
-                QtyFormat.Value(row.Balance),
+                row.MetresIn.ToString("N2", CultureInfo.InvariantCulture),
+                row.MetresOut.ToString("N2", CultureInfo.InvariantCulture),
+                row.Balance.ToString("N2", CultureInfo.InvariantCulture),
                 row.OrderNumber ?? "—", row.Status, row.StatusKind));
         }
 
@@ -249,9 +249,9 @@ public sealed partial class WarehousesViewModel : ObservableObject
         var rolls = rows.Sum(r => r.RollCount);
         var shortCount = rows.Count(r => r.StatusKind is "short" or "low");
 
-        CustodyBalance = QtyFormat.Value(balanceSum);
-        CustodyIn = QtyFormat.Value(inSum);
-        CustodyOut = QtyFormat.Value(outSum);
+        CustodyBalance = balanceSum.ToString("N2", CultureInfo.InvariantCulture);
+        CustodyIn = inSum.ToString("N2", CultureInfo.InvariantCulture);
+        CustodyOut = outSum.ToString("N2", CultureInfo.InvariantCulture);
         CustodyRecords = $"{(rows.Count).ToString("N0", CultureInfo.InvariantCulture)} سجل · {(customers).ToString("N0", CultureInfo.InvariantCulture)} عميل · {(rolls).ToString("N0", CultureInfo.InvariantCulture)} رول";
         CustodyShortCount = shortCount.ToString("N0", CultureInfo.InvariantCulture);
         CustodyTotalLine =
