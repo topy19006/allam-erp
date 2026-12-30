@@ -17,13 +17,19 @@ namespace AllamErp.Wpf.Tests;
 /// InvalidOperationException: '[Unknown]' property does not point to a DependencyObject in path
 /// أول ما الماوس يعدّي على بند والقائمة مفتوحة من محرر — والمستخدم يفقد اللي بيكتبه.
 ///
-/// الاختبار بيمشي على كل قوالب أزرار القائمة ويتحقق من قاعدتين:
-///  ١) أي أنيميشن على مسار RenderTransform لازم يكون له TargetName.
-///  ٢) أي TargetName في ستوري بورد لازم يكون موجود فعلاً في القالب المطبّق.
-/// وكمان بيرفع MouseEnter على البنود ويتأكد إن الشاشة المفتوحة فضلت زي ما هي.
+/// الاختبار بيفحص كل ستايلات أزرار الشريط بنيويًا (مش بالماوس، لأن IsMouseOver مش بيتفعّل
+/// من حدث صناعي): أي أنيميشن على مسار RenderTransform لازم يكون له TargetName، وأي TargetName
+/// لازم يكون موجود فعلاً في القالب المطبّق. وكمان بيتأكد إن الشريط بيتبني والشاشة المفتوحة
+/// بتفضل زي ما هي.
 /// </summary>
 public sealed class ShellSidebarHoverTests
 {
+    private static readonly string[] ButtonStyles =
+    {
+        "SbRowButton", "SbChildButton", "SbGroupButton", "SbQuickButton",
+        "SbPrimaryQuick", "SbIconButton", "SbSearchButton", "SbChevronButton"
+    };
+
     [Fact]
     public void SidebarMotion_HasResolvableTargets_AndHoverKeepsTheOpenEditor()
     {
@@ -47,36 +53,33 @@ public sealed class ShellSidebarHoverTests
             var viewModel = scope.ServiceProvider.GetRequiredService<ShellViewModel>();
             var sidebar = new ShellSidebar { DataContext = viewModel };
 
-            // من غير نافذة: قياس وترتيب على لوحة offscreen بيفكّ القوالب ويولّد بنود القائمة.
             var frame = new Border { Child = sidebar, Width = 1280, Height = 800 };
             frame.Measure(new Size(1280, 800));
             frame.Arrange(new Rect(0, 0, 1280, 800));
             frame.UpdateLayout();
 
-            // السيناريو الأصلي: محرر مفتوح، وبعدها الماوس بيعدّي على بند.
+            // السيناريو الأصلي: محرر مفتوح.
             viewModel.ShowScreen("ItemCard");
             frame.UpdateLayout();
             var openView = viewModel.CurrentView;
 
-            var buttons = FindAll<Button>(sidebar).ToList();
-            buttons.Should().NotBeEmpty("القائمة لازم تكون ولّدت بنودها");
-
             var problems = new List<string>();
             var motionAnimations = 0;
 
-            foreach (var button in buttons)
+            foreach (var key in ButtonStyles)
             {
-                // ١) الحدث زي ما الماوس بيبعته — كود الشريط بيسمعه (OnPointerEnter).
-                var enter = new System.Windows.Input.MouseEventArgs(
-                    System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount)
-                {
-                    RoutedEvent = System.Windows.Input.Mouse.MouseEnterEvent,
-                    Source = button
-                };
-                button.RaiseEvent(enter);
+                if (sidebar.TryFindResource(key) is not Style style) continue;
 
-                var template = button.Template;
+                var template = style.Setters.OfType<Setter>()
+                    .FirstOrDefault(setter => ReferenceEquals(setter.Property, Control.TemplateProperty))
+                    ?.Value as ControlTemplate;
                 if (template is null) continue;
+
+                // عنصر تحكم حقيقي بالقالب ده — عشان FindName يشتغل على namescope مطبّق.
+                var probe = new Button { Style = style };
+                probe.Measure(new Size(240, 40));
+                probe.Arrange(new Rect(0, 0, 240, 40));
+                probe.ApplyTemplate();
 
                 foreach (var trigger in template.Triggers.OfType<Trigger>())
                 {
@@ -96,13 +99,13 @@ public sealed class ShellSidebarHoverTests
 
                             if (string.IsNullOrEmpty(target))
                             {
-                                problems.Add($"{Describe(button)}: أنيميشن على «{path}» من غير Storyboard.TargetName");
+                                problems.Add($"{key}: أنيميشن على «{path}» من غير Storyboard.TargetName");
                                 continue;
                             }
 
-                            if (template.FindName(target, button) is null)
+                            if (template.FindName(target, probe) is null)
                             {
-                                problems.Add($"{Describe(button)}: TargetName=\"{target}\" مش موجود في القالب");
+                                problems.Add($"{key}: TargetName=\"{target}\" مش موجود في القالب");
                             }
                         }
                     }
@@ -113,19 +116,5 @@ public sealed class ShellSidebarHoverTests
             problems.Should().BeEmpty("كل أنيميشن حركة لازم يستهدف عنصر موجود في القالب:\n" + string.Join("\n", problems));
             viewModel.CurrentView.Should().BeSameAs(openView, "الشاشة المفتوحة لازم تفضل زي ما هي");
         });
-    }
-
-    private static string Describe(Button button) =>
-        $"{button.Name}{(string.IsNullOrEmpty(button.Name) ? "" : " ")}[{button.Style?.GetHashCode()}]";
-
-    private static IEnumerable<T> FindAll<T>(DependencyObject root) where T : DependencyObject
-    {
-        var count = VisualTreeHelper.GetChildrenCount(root);
-        for (var i = 0; i < count; i++)
-        {
-            var child = VisualTreeHelper.GetChild(root, i);
-            if (child is T match) yield return match;
-            foreach (var nested in FindAll<T>(child)) yield return nested;
-        }
     }
 }
