@@ -183,7 +183,8 @@ public sealed partial class StockTransferViewModel : ObservableObject
                 transfer.TransferDate,
                 transfer.Status,
                 Lines = transfer.Lines.Count,
-                Value = transfer.Lines.Sum(l => l.Qty * l.UnitCost)
+                // الأعمدة العشرية مخزّنة ×١٠^٤، وضرب عمودين في SQL بيطلع ×١٠^٨ — القسمة على 1m بترجّع القيمة.
+                Value = transfer.Lines.Sum(l => l.Qty * l.UnitCost) / 1m
             }).Take(200).ToListAsync();
 
         foreach (var row in rows)
