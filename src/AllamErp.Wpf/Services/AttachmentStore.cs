@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using AllamErp.Application.Abstractions;
 using AllamErp.Shared;
@@ -54,7 +55,7 @@ public sealed class AttachmentStore
         var size = new FileInfo(sourcePath).Length;
         if (size > MaxBytes)
             return Result.Failure<string>(new Error("attachment.size",
-                $"حجم الملف {size / (1024.0 * 1024.0):N1} ميجا — الحد الأقصى ١٠ ميجا"));
+                $"حجم الملف {size / (1024.0 * 1024.0).ToString("N1", CultureInfo.InvariantCulture)} ميجا — الحد الأقصى ١٠ ميجا"));
 
         try
         {
