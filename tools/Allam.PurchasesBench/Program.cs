@@ -141,7 +141,13 @@ public static class Program
         await Measure("export:price-all", "PurchasesQueryService.SupplierPriceComparisonAsync(int.MaxValue)", async () =>
             (await purchases.SupplierPriceComparisonAsync(null, int.MaxValue)).Items.Count);
         await Measure("printing-materials", "PurchasesQueryService.PrintingMaterialsAsync", async () =>
-            (await purchases.PrintingMaterialsAsync(null)).Count);
+            (await purchases.PrintingMaterialsAsync(null)).Items.Count);
+        await Measure("printing-materials:ink+search", "PrintingMaterialsAsync(ink, بحث)", async () =>
+            (await purchases.PrintingMaterialsAsync("ink", "FAB-01")).Items.Count);
+        await Measure("printing-materials:summary", "PrintingMaterialsSummaryAsync", async () =>
+            (await purchases.PrintingMaterialsSummaryAsync(null)).LowCount);
+        await Measure("printing-materials:export-all", "PrintingMaterialsAsync(int.MaxValue)", async () =>
+            (await purchases.PrintingMaterialsAsync(null, null, int.MaxValue)).Items.Count);
         await Measure("requests", "PurchasesQueryService.RequestsAsync", async () =>
             (await purchases.RequestsAsync()).Count);
 

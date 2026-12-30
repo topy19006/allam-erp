@@ -440,7 +440,7 @@ public sealed partial class AttendanceViewModel : ObservableObject
             }
 
             ImportText = System.IO.File.ReadAllText(path);
-            Message = $"اتقرأ الملف ({ImportText.Length:N0} حرف). اضغط معاينة.";
+            Message = $"اتقرأ الملف ({(ImportText.Length).ToString("N0", CultureInfo.InvariantCulture)} حرف). اضغط معاينة.";
             HasMessage = true;
         }
         catch (Exception exception)
@@ -469,8 +469,8 @@ public sealed partial class AttendanceViewModel : ObservableObject
         HasPreview = PreviewRows.Count > 0;
         ImportSummaryLabel = _preview.DeviceProblem is not null
             ? _preview.DeviceProblem
-            : $"{_preview.TotalLines:N0} بصمة · {_preview.Ready:N0} جاهزة · " +
-              $"{_preview.Skipped:N0} متخطية · {_preview.Problems:N0} مشكلة";
+            : $"{(_preview.TotalLines).ToString("N0", CultureInfo.InvariantCulture)} بصمة · {(_preview.Ready).ToString("N0", CultureInfo.InvariantCulture)} جاهزة · " +
+              $"{(_preview.Skipped).ToString("N0", CultureInfo.InvariantCulture)} متخطية · {(_preview.Problems).ToString("N0", CultureInfo.InvariantCulture)} مشكلة";
     }
 
     [RelayCommand]

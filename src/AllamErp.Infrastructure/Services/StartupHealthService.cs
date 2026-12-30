@@ -100,10 +100,10 @@ public sealed class StartupHealthService
                 {
                     var freePercent = drive.AvailableFreeSpace * 100d / drive.TotalSize;
                     if (freePercent < 3)
-                        alerts.Add(new HealthAlert("fail", $"مساحة القرص {freePercent:N1}٪ بس",
+                        alerts.Add(new HealthAlert("fail", $"مساحة القرص {(freePercent).ToString("N1", CultureInfo.InvariantCulture)}٪ بس",
                             "فضّي مساحة فورًا — النسخ الاحتياطي ممكن يفشل"));
                     else if (freePercent < 10)
-                        alerts.Add(new HealthAlert("warn", $"مساحة القرص {freePercent:N1}٪",
+                        alerts.Add(new HealthAlert("warn", $"مساحة القرص {(freePercent).ToString("N1", CultureInfo.InvariantCulture)}٪",
                             "نضّف ملفات قديمة أو انقل الأرشيف لقرص تاني"));
                 }
             }

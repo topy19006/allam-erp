@@ -144,7 +144,7 @@ public sealed class StoreOrderImportService
             {
                 await _messaging.SendAsync(new OutboundRequest(whatsapp!.IsReady ? "whatsapp" : "whatsapp",
                     "order-confirmation", customer.Phone!, OutboundMessagingService.Template("order-confirmation",
-                        customer.Name, company, $"طلبك {order.Reference} اتسجل بعرض سعر {quoteNumber} بإجمالي {quote.Total:N2} ج.م"),
+                        customer.Name, company, $"طلبك {order.Reference} اتسجل بعرض سعر {quoteNumber} بإجمالي {(quote.Total).ToString("N2", CultureInfo.InvariantCulture)} ج.م"),
                     Subject: "تأكيد استلام طلب", PartyId: customer.Id, PartyName: customer.Name,
                     RelatedType: nameof(Quote), RelatedId: quote.Id), cancellationToken);
             }

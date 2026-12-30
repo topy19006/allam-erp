@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
@@ -57,7 +58,7 @@ public sealed record SublimationOrderRow(int Id, string OrderNumber, string Cust
     string ModeLabel, decimal CostPerMetre, decimal SalePricePerMetre, decimal Profit, decimal MarginPct)
 {
     /// <summary>عرض الرول كنص جاهز للعرض.</summary>
-    public string RollWidthLabel => $"{RollWidthCm:N0} سم";
+    public string RollWidthLabel => $"{(RollWidthCm).ToString("N0", CultureInfo.InvariantCulture)} سم";
 
     public string FabricLabel => FabricIsCustomerOwned ? "قماش العميل" : "قماش بتاعنا";
 }
@@ -94,13 +95,13 @@ public sealed record SublimationOrderDetail(
 public sealed record SublimationRollRow(int Id, string RollNumber, decimal WidthCm, decimal MetresAvailable,
     decimal GramsPerSqm, string Status, string StatusLabel, decimal PricePerMetre)
 {
-    public string WidthLabel => $"{WidthCm:N0} سم";
+    public string WidthLabel => $"{(WidthCm).ToString("N0", CultureInfo.InvariantCulture)} سم";
 }
 
 public sealed record SublimationCustodyRow(int Id, int CustomerId, string CustomerName, string FabricDesc, decimal RollWidthCm,
     decimal MetresIn, decimal MetresOut, decimal Balance)
 {
-    public string WidthLabel => $"{RollWidthCm:N0} سم";
+    public string WidthLabel => $"{(RollWidthCm).ToString("N0", CultureInfo.InvariantCulture)} سم";
 }
 
 /// <summary>
@@ -173,7 +174,7 @@ public sealed class SublimationService
                     "الأمانة دي لعميل تاني — اختار أمانة نفس العميل"));
             if (fabricIsCustomerOwned && custody.Balance < request.FabricMetres)
                 return Result.Failure<SublimationOrder>(new Error("sub.custody.balance",
-                    $"رصيد الأمانة {custody.Balance:N2} متر والمطلوب {request.FabricMetres:N2} متر"));
+                    $"رصيد الأمانة {(custody.Balance).ToString("N2", CultureInfo.InvariantCulture)} متر والمطلوب {(request.FabricMetres).ToString("N2", CultureInfo.InvariantCulture)} متر"));
         }
 
         var number = await _numbers.NextAsync(DocumentNumber.SublimationOrder, request.OrderDate.Year, cancellationToken);
@@ -341,7 +342,7 @@ public sealed class SublimationService
 
         if (metresOut > order.FabricMetres)
             return Result.Failure(new Error("sub.metres",
-                $"المتر الخارج ({metresOut:N2}) أكبر من طول القماش في الأمر ({order.FabricMetres:N2})"));
+                $"المتر الخارج ({(metresOut).ToString("N2", CultureInfo.InvariantCulture)}) أكبر من طول القماش في الأمر ({(order.FabricMetres).ToString("N2", CultureInfo.InvariantCulture)})"));
 
         if (order.Status is SublimationStatus.Completed or SublimationStatus.Cancelled)
             return Result.Failure(new Error("sub.stage.closed", "الأمر مقفول — مينفعش يتحرك لمرحلة تانية"));
@@ -638,7 +639,7 @@ public sealed class SublimationService
             return Result.Failure(new Error("sub.roll.item",
                 "الرول مش مربوط بصنف في المخزن — اربطه بصنف عشان يطلع سند صرف"));
         if (roll.MetresAvailable < metres)
-            return Result.Failure(new Error("sub.roll.balance", $"المتاح في الرول {roll.MetresAvailable:N2} متر بس"));
+            return Result.Failure(new Error("sub.roll.balance", $"المتاح في الرول {(roll.MetresAvailable).ToString("N2", CultureInfo.InvariantCulture)} متر بس"));
 
         var order = await _db.SublimationOrders.FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
         if (order is null) return Result.Failure(new Error("sub.order", "أمر السبليميشن غير موجود"));

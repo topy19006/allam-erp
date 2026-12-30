@@ -465,10 +465,10 @@ public sealed class InventoryPurchasingTests : IDisposable
         await db.SaveChangesAsync();
 
         var rows = await PurchaseQueries.PrintingMaterialsAsync("ink");
-        rows.Should().ContainSingle();
-        rows[0].Kind.Should().Be("ink");
+        rows.Items.Should().ContainSingle();
+        rows.Items[0].Kind.Should().Be("ink");
 
         var none = await PurchaseQueries.PrintingMaterialsAsync("film");
-        none.Should().BeEmpty();
+        none.Items.Should().BeEmpty();
     }
 }

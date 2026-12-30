@@ -143,43 +143,37 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
     {
         Rows.Clear();
         var filter = SelectedFilter?.Key ?? "all";
-        var rows = await _purchases.PrintingMaterialsAsync(filter);
         var term = Search?.Trim();
 
-        var mapped = new List<PrintingMaterialItem>();
-        foreach (var row in rows)
-        {
-            if (!string.IsNullOrWhiteSpace(term)
-                && !row.Sku.Contains(term, StringComparison.OrdinalIgnoreCase)
-                && !row.Name.Contains(term, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
+        // الفلترة والتجميع في القاعدة — الشاشة بتاخد صفحة واحدة بس (سقف العرض).
+        var page = await _purchases.PrintingMaterialsAsync(filter, term, ListCap.DefaultLimit);
+        var summary = await _purchases.PrintingMaterialsSummaryAsync(filter, term);
 
-            var kind = Kinds.FirstOrDefault(k => k.Key == row.Kind) ?? Kinds[^1];
-            mapped.Add(new PrintingMaterialItem(row.ItemId, row.Sku, row.Name, kind, row.Qty, row.MinQty, row.AvgCost));
-        }
-
-        // اللي تحت الحد الأول وببلون أحمر — عشان تشوف الناقص قبل أي حاجة.
-        _all = mapped.OrderByDescending(r => r.IsLow).ThenBy(r => r.Qty).ToList();
-        var page = CappedList<PrintingMaterialItem>.All(_all);
-        foreach (var item in page.Items) Rows.Add(item);
+        _all = page.Items
+            .Select(row => new PrintingMaterialItem(row.ItemId, row.Sku, row.Name,
+                Kinds.FirstOrDefault(k => k.Key == row.Kind) ?? Kinds[^1], row.Qty, row.MinQty, row.AvgCost))
+            .ToList();
+        foreach (var item in _all) Rows.Add(item);
         CapNote = page.Note;
 
-        RowsLabel = _all.Count.ToString("N0", CultureInfo.InvariantCulture);
-        LowLabel = _all.Count(r => r.IsLow).ToString("N0", CultureInfo.InvariantCulture);
-        ValueLabel = _all.Sum(r => r.Qty * r.AvgCost).ToString("N2", CultureInfo.InvariantCulture);
+        RowsLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
+        LowLabel = summary.LowCount.ToString("N0", CultureInfo.InvariantCulture);
+        ValueLabel = summary.TotalValue.ToString("N2", CultureInfo.InvariantCulture);
     }
 
     /// <summary>
     /// «تصدير الكل»: بيصدّر كل خامات الطباعة المطابقة للفلتر والبحث (مش أول ٥٠٠ بس) Excel وPDF وWord.
     /// </summary>
     [RelayCommand]
-    private void ExportAll()
+    private async Task ExportAllAsync()
     {
-        var rows = _all.Select(r => (IReadOnlyList<string>)new[]
+        var page = await _purchases.PrintingMaterialsAsync(SelectedFilter?.Key ?? "all", Search?.Trim(), int.MaxValue);
+        var rows = page.Items.Select(r => (IReadOnlyList<string>)new[]
         {
-            r.Sku, r.Name, r.Kind.Label, r.QtyLabel, r.MinLabel, r.ValueLabel, r.IsLow ? "تحت الحد" : "متاح"
+            r.Sku, r.Name, Kinds.FirstOrDefault(k => k.Key == r.Kind)?.Label ?? r.Kind,
+            r.Qty.ToString("N2", CultureInfo.InvariantCulture), r.MinQty.ToString("N2", CultureInfo.InvariantCulture),
+            (r.Qty * r.AvgCost).ToString("N2", CultureInfo.InvariantCulture),
+            r.MinQty > 0m && r.Qty < r.MinQty ? "تحت الحد" : "متاح"
         }).ToList();
 
         var columns = new[]

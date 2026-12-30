@@ -154,7 +154,7 @@ public static class PaperFilm
                                 $"{film} · {color} · {design.Code} · {design.Colors} ألوان" +
                                 (string.IsNullOrWhiteSpace(model.FilmMesh) ? string.Empty : $" · شبكة {model.FilmMesh}")));
                             row.RelativeItem().AlignLeft().Element(c => AllamPaperV2.Caption(c,
-                                $"{model.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} · {settings.Label} · 100%"));
+                                $"{model.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} · {settings.Label} · 100٪"));
                         });
                         column.Item().PaddingTop(1.2f, Unit.Millimetre).LineHorizontal(0.5f).LineColor(Colors.Black);
 
@@ -181,7 +181,7 @@ public static class PaperFilm
                         column.Item().PaddingTop(1.2f, Unit.Millimetre).Row(row =>
                         {
                             row.RelativeItem().Element(c => AllamPaperV2.Rtl(c,
-                                $"{film} · «100% — بالحجم الحقيقي» · مفيش تصغير في أي حالة", 6f, bold: true));
+                                $"{film} · «100٪ — بالحجم الحقيقي» · مفيش تصغير في أي حالة", 6f, bold: true));
 
                             if (sheet.Parts > 1)
                                 row.AutoItem().PaddingRight(6, Unit.Millimetre).Element(c => AllamPaperV2.Rtl(c,

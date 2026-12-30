@@ -1,3 +1,4 @@
+using AllamErp.Application.Services;
 using AllamErp.Wpf.ViewModels;
 using FluentAssertions;
 using Xunit;
@@ -132,5 +133,109 @@ public sealed class InputValidationTests
 
         row.Qty = "0";
         row.Validate().Should().Be("الكمية لازم تكون أكبر من صفر");
+    }
+
+    // ===== استلام المشتريات: السطر اللي فيه نص مش رقم كان بيتشال من الاستلام بصمت =====
+    private static ReceiptLineItem ReceiptLine(string received = "0", string rejected = "0", string price = "25")
+    {
+        var line = new ReceiptLineItem(new OpenPurchaseOrderLine(1, "SKU-1", "قماش قطن", 100m, 0m, 25m, 14m));
+        line.Received = received;
+        line.Rejected = rejected;
+        line.Price = price;
+        return line;
+    }
+
+    [Fact]
+    public void Receipt_line_with_text_that_is_not_a_number_is_rejected_not_silently_dropped()
+    {
+        var line = ReceiptLine("١٢x");
+
+        line.TryValidate(out var error).Should().BeFalse();
+        error.Should().Contain("قماش قطن").And.Contain("الكمية المستلمة");
+    }
+
+    [Fact]
+    public void Receipt_line_with_a_bad_price_is_rejected_because_a_zero_price_poisons_average_cost()
+    {
+        ReceiptLine(price: "abc").TryValidate(out var error).Should().BeFalse();
+        error.Should().Contain("سعر الوحدة");
+
+        ReceiptLine(price: "").TryValidate(out var error2).Should().BeFalse();
+        error2.Should().Contain("سعر الوحدة");
+    }
+
+    [Fact]
+    public void Receipt_line_rejects_negative_quantities_and_accepts_arabic_digits()
+    {
+        ReceiptLine(received: "-5").TryValidate(out var error).Should().BeFalse();
+        error.Should().Contain("الكمية المستلمة");
+
+        ReceiptLine(rejected: "-1").TryValidate(out var error2).Should().BeFalse();
+        error2.Should().Contain("المرفوضة");
+
+        ReceiptLine(received: "١٢", price: "٢٥٫٥").TryValidate(out _).Should().BeTrue();
+        ReceiptLine(received: "0").TryValidate(out _).Should().BeTrue();
+    }
+
+    // ===== الأرقام العربية في المسارات المالية =====
+    [Theory]
+    [InlineData("150")]
+    [InlineData("١٥٠")]
+    [InlineData("150.5")]
+    [InlineData("١٥٠٫٥")]
+    public void Arabic_and_latin_digits_are_both_read_as_the_same_amount(string text)
+    {
+        AllamErp.Shared.ArabicInput.TryNumber(text, out var value).Should().BeTrue();
+        value.Should().BeGreaterThan(0m);
+    }
+
+    [Fact]
+    public void Letters_are_not_read_as_a_number()
+    {
+        AllamErp.Shared.ArabicInput.TryNumber("abc", out _).Should().BeFalse();
+        AllamErp.Shared.ArabicInput.TryNumber("١٢x", out _).Should().BeFalse();
+    }
+
+    // ===== الفواتير: الكمية والسعر والضريبة بالأرقام العربية =====
+    [Fact]
+    public void Invoice_line_reads_arabic_digits_for_quantity_price_and_vat()
+    {
+        var line = new InvoiceLineEdit(1, "قماش", 1m, 0m, 14m)
+        {
+            Qty = "١٢٠",
+            UnitPrice = "٢٥٫٥",
+            VatPct = "١٤"
+        };
+
+        line.TryRead(out var qty, out var price, out var vat).Should().BeTrue();
+        qty.Should().Be(120m);
+        price.Should().Be(25.5m);
+        vat.Should().Be(14m);
+    }
+
+    [Fact]
+    public void Invoice_line_rejects_letters_and_empty_quantity()
+    {
+        var line = new InvoiceLineEdit(1, "قماش", 1m, 0m, 14m) { Qty = "abc" };
+        line.TryRead(out _, out _, out _).Should().BeFalse();
+        line.Error.Should().Contain("الكمية");
+
+        line.Qty = string.Empty;
+        line.TryRead(out _, out _, out _).Should().BeFalse();
+    }
+
+    // ===== جرد أمانة العميل: المعدود بالأرقام العربية =====
+    [Fact]
+    public void Custody_count_line_reads_arabic_metres_and_rejects_letters()
+    {
+        var line = new CustodyCountLineVm(1, "عميل", "قماش", 100m, 0m) { CountedMetres = "١٢٫٥" };
+        line.TryReadCounted(out var counted).Should().BeTrue();
+        counted.Should().Be(12.5m);
+
+        line.CountedMetres = "abc";
+        line.TryReadCounted(out _).Should().BeFalse();
+
+        line.CountedMetres = string.Empty;
+        line.TryReadCounted(out _).Should().BeFalse();
     }
 }

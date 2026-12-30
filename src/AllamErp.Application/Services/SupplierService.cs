@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -110,7 +111,7 @@ public sealed class SupplierService
 
         if (RoundingPolicy.Money(supplier.Balance) != 0m)
             return Result.Failure(new Error("supplier.balance",
-                $"المورد عليه رصيد {supplier.Balance:N2} — مينفعش يتحذف قبل ما يتسدد"));
+                $"المورد عليه رصيد {(supplier.Balance).ToString("N2", CultureInfo.InvariantCulture)} — مينفعش يتحذف قبل ما يتسدد"));
 
         var openOrders = await _db.PurchaseOrders.CountAsync(o => o.SupplierId == supplierId && !o.IsDeleted &&
                                                                   o.Status != "closed" && o.Status != "cancelled",

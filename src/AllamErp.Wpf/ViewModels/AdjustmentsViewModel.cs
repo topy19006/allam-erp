@@ -118,10 +118,10 @@ public sealed partial class AdjustmentsViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(AmountText, NumberStyles.Any, CultureInfo.InvariantCulture, out var amount)
+        if ((string.IsNullOrWhiteSpace(AmountText) || !AllamErp.Shared.ArabicInput.TryNumber(AmountText, out var amount))
             || amount <= 0m)
         {
-            Message = "المبلغ لازم يكون أكبر من صفر.";
+            Message = "المبلغ لازم يكون رقم أكبر من صفر.";
             HasMessage = true;
             return;
         }

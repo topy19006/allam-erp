@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Security;
 using AllamErp.Domain.Entities;
@@ -72,5 +76,45 @@ public sealed class SoftDeleteFilterTests
         (await db.Expenses.CountAsync()).Should().Be(1);
         (await db.Expenses.SumAsync(e => e.Amount)).Should().Be(250m, "المصروف المحذوف ميدخلش في أي إجمالي");
         (await db.Expenses.IgnoreQueryFilters().SumAsync(e => e.Amount)).Should().Be(350m);
+    }
+
+    /// <summary>
+    /// بوابة على السورس: التجاهل المتعمد لفلتر الحذف (IgnoreQueryFilters) مسموح في ملفين بس —
+    /// فحص التكامل والحذف النهائي. أي ملف تاني بيتجاوز الفلتر يبقى سطر اتسرب للمستخدم.
+    /// </summary>
+    [Fact]
+    public void Only_integrity_and_hard_delete_bypass_the_soft_delete_filter()
+    {
+        var allowed = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["DataIntegrityService.cs"] = "فحص تكامل لازم يشوف المحذوف عشان يلاقي مشاكل",
+            ["HardDeleteService.cs"] = "الحذف النهائي بيتعامل مع المحذوف عن قصد",
+            ["AppDbContext.cs"] = "تعريف الفلتر نفسه"
+        };
+
+        var root = FindRepositoryRoot();
+        var offenders = Directory
+            .GetFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(file => File.ReadAllText(file).Contains("IgnoreQueryFilters()", StringComparison.Ordinal))
+            .Select(Path.GetFileName)
+            .Where(name => !allowed.ContainsKey(name!))
+            .Distinct()
+            .OrderBy(name => name)
+            .ToList();
+
+        offenders.Should().BeEmpty("أي تجاهل لفلتر الحذف بره الملفين المسموحين بيرجّع سجلات محذوفة للمستخدم");
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            if (Directory.Exists(Path.Combine(directory.FullName, "src", "AllamErp.Application")))
+                return directory.FullName;
+            directory = directory.Parent;
+        }
+
+        throw new InvalidOperationException("مش لاقي جذر الريبو من " + AppContext.BaseDirectory);
     }
 }

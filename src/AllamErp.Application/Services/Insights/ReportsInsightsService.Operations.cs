@@ -111,7 +111,7 @@ public sealed partial class ReportsInsightsService
             .Where(o => !o.IsDeleted && o.DeliveryDate != null && o.DeliveryDate >= from && o.DeliveryDate <= to)
             .ToListAsync(cancellationToken);
 
-        var culture = new System.Globalization.CultureInfo("ar-EG");
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
         var months = new List<OnTimeMonthRow>();
         var departments = new List<OnTimeDepartmentRow>();
         var reasons = new List<OnTimeReasonRow>();
@@ -587,7 +587,7 @@ public sealed partial class ReportsInsightsService
         };
 
         var trend = new List<MonthlyTrendPoint>();
-        var culture = new System.Globalization.CultureInfo("ar-EG");
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
         for (var i = 11; i >= 0; i--)
         {
             var point = new DateOnly(y, m, 1).AddMonths(-i);

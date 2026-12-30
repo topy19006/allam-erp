@@ -271,15 +271,7 @@ public sealed partial class PayrollService
             if (line is not null) log.PayrollLineId = line.Id;
         }
 
-        // نفس الزيادة السنوية بتتحسب من سطور المسير عشان سطر القيد يفضل ظاهر وقت الاعتماد كمان.
-        var approvePolicy = await PolicyAsync(cancellationToken, start.Year);
-        var (approveIncreaseEnabled, approveRate, approveMonth) =
-            await InsuranceAnnualIncreaseSettingsAsync(cancellationToken);
-        var approveIncrease = approveIncreaseEnabled && start.Month == approveMonth
-            ? InsuranceAnnualIncreaseAmount(run.Lines.ToList(), approvePolicy, approveRate)
-            : 0m;
-
-        var posted = await PostPayrollEntryAsync(run, end, cancellationToken, approveIncrease);
+        var posted = await PostPayrollEntryAsync(run, end, cancellationToken);
         if (posted.IsFailure)
         {
             await transaction.RollbackAsync(cancellationToken);

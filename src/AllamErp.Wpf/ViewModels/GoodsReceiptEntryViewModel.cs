@@ -84,6 +84,35 @@ public sealed class ReceiptLineItem : ObservableObject
 
     private static decimal Parse(string value) =>
         AllamErp.Shared.ArabicInput.TryNumber(value, out var parsedNumber) ? parsedNumber : 0m;
+
+    /// <summary>
+    /// فحص السطر قبل الاستلام: النص اللي مش رقم كان بيتحول لصفر ويتشال من الاستلام بصمت،
+    /// فالبضاعة تتدخل ناقصة والمخزون يغلط. هنا بنوقّف ونقول اسم الصنف والحقل الغلط.
+    /// </summary>
+    public bool TryValidate(out string error)
+    {
+        error = string.Empty;
+
+        if (!AllamErp.Shared.ArabicInput.TryNumber(Received, out var received) || received < 0m)
+        {
+            error = $"{Name}: الكمية المستلمة لازم تكون رقم مش سالب";
+            return false;
+        }
+
+        if (!AllamErp.Shared.ArabicInput.TryNumber(Rejected, out var rejected) || rejected < 0m)
+        {
+            error = $"{Name}: الكمية المرفوضة لازم تكون رقم مش سالب";
+            return false;
+        }
+
+        if (!AllamErp.Shared.ArabicInput.TryNumber(Price, out var price) || price <= 0m)
+        {
+            error = $"{Name}: سعر الوحدة لازم يكون رقم أكبر من صفر";
+            return false;
+        }
+
+        return true;
+    }
 }
 
 public sealed record ReceiptOption(int Id, string Label);
@@ -255,6 +284,16 @@ public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
             var proceed = await Views.ConfirmDialog.AskAsync(null, "استلام أكبر من المطلوب",
                 $"{OverReceiptWarning}.\nنكمل بالاستلام بالزيادة؟", "استلم بالزيادة", danger: true);
             if (!proceed) return;
+        }
+
+        // أي سطر فيه رقم غلط يوقّف الاستلام كله بدل ما يتشال بصمت.
+        foreach (var line in Lines)
+        {
+            if (line.TryValidate(out var lineError)) continue;
+
+            Message = lineError;
+            HasMessage = true;
+            return;
         }
 
         var request = Lines.Where(l => l.ReceivedQty > 0m).Select(l => new PoReceiptLineRequest(

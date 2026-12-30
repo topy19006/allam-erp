@@ -42,8 +42,12 @@ public sealed partial class CustodyCountLineVm : ObservableObject
 
     [ObservableProperty] private string countedMetres;
 
-    public bool TryReadCounted(out decimal value) =>
-        decimal.TryParse(CountedMetres, NumberStyles.Any, CultureInfo.InvariantCulture, out value) && value >= 0m;
+    public bool TryReadCounted(out decimal value)
+    {
+        value = 0m;
+        return !string.IsNullOrWhiteSpace(CountedMetres)
+               && AllamErp.Shared.ArabicInput.TryNumber(CountedMetres, out value) && value >= 0m;
+    }
 
     public string VarianceLabel
     {
@@ -295,7 +299,7 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
         foreach (var record in records)
         {
             Custodies.Add(new CustodyPickOption(record.CustodyId,
-                $"{record.FabricDesc} · {record.RollWidthCm:0.#} سم · رصيد {record.Balance:N2} م"));
+                $"{record.FabricDesc} · {record.RollWidthCm:0.#} سم · رصيد {(record.Balance).ToString("N2", CultureInfo.InvariantCulture)} م"));
         }
 
         var previousCustody = SelectedCustody?.Id;
@@ -305,8 +309,8 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
         Balance = totals.Balance.ToString("N2", CultureInfo.InvariantCulture);
         MetresIn = totals.MetresIn.ToString("N2", CultureInfo.InvariantCulture);
         MetresOut = totals.MetresOut.ToString("N2", CultureInfo.InvariantCulture);
-        StatementTotal = $"آخر رصيد: {totals.Balance:N2} م · {_allStatement.Count:N0} حركة";
-        VouchersTotal = $"{_allVouchers.Count:N0} سند · مصروف {totals.MetresOut:N2} م · رصيد {totals.Balance:N2} م";
+        StatementTotal = $"آخر رصيد: {(totals.Balance).ToString("N2", CultureInfo.InvariantCulture)} م · {(_allStatement.Count).ToString("N0", CultureInfo.InvariantCulture)} حركة";
+        VouchersTotal = $"{(_allVouchers.Count).ToString("N0", CultureInfo.InvariantCulture)} سند · مصروف {(totals.MetresOut).ToString("N2", CultureInfo.InvariantCulture)} م · رصيد {(totals.Balance).ToString("N2", CultureInfo.InvariantCulture)} م";
 
         Orders.Add(new CustodyPickOption(0, "بدون أمر مرتبط"));
         foreach (var order in await _custody.RunningOrdersAsync(customerId))
@@ -391,7 +395,7 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
             SelectedOrder is { Id: > 0 } ? SelectedOrder.Id : null, null));
 
         Message = result.IsSuccess
-            ? $"اتسجل استلام {metres:N2} م — رصيد العميل بقى {result.Value.Balance:N2} م."
+            ? $"اتسجل استلام {(metres).ToString("N2", CultureInfo.InvariantCulture)} م — رصيد العميل بقى {(result.Value.Balance).ToString("N2", CultureInfo.InvariantCulture)} م."
             : result.Error.Message;
         HasMessage = true;
         if (result.IsSuccess)
@@ -425,7 +429,7 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
             DateOnly.FromDateTime(DateTime.Today), SelectedOrder is { Id: > 0 } ? SelectedOrder.Id : null, null));
 
         Message = result.IsSuccess
-            ? $"اتصرف {metres:N2} م بسند {result.Value.VoucherNumber}."
+            ? $"اتصرف {(metres).ToString("N2", CultureInfo.InvariantCulture)} م بسند {result.Value.VoucherNumber}."
             : result.Error.Message;
         HasMessage = true;
         if (result.IsSuccess) IssueMetres = "0";
@@ -452,7 +456,7 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
 
         var result = await _custody.DeliverAsync(SelectedCustody.Id, metres, DateOnly.FromDateTime(DateTime.Today));
         Message = result.IsSuccess
-            ? $"اتعمل سند تسليم {result.Value.VoucherNumber} بـ{metres:N2} م ورجع للعميل."
+            ? $"اتعمل سند تسليم {result.Value.VoucherNumber} بـ{(metres).ToString("N2", CultureInfo.InvariantCulture)} م ورجع للعميل."
             : result.Error.Message;
         HasMessage = true;
         if (result.IsSuccess) DeliverMetres = "0";
@@ -465,7 +469,7 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
         HasMessage = false;
         var session = await _custody.StartCountAsync(SelectedCustomer?.Id, DateOnly.FromDateTime(DateTime.Today));
         Message = session.IsSuccess
-            ? $"اتعملت ورقة جرد {session.Value.SessionNumber} بـ{session.Value.Lines.Count:N0} سطر."
+            ? $"اتعملت ورقة جرد {session.Value.SessionNumber} بـ{(session.Value.Lines.Count).ToString("N0", CultureInfo.InvariantCulture)} سطر."
             : session.Error.Message;
         HasMessage = true;
         await LoadCountAsync();
