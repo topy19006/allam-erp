@@ -16,6 +16,10 @@
                 <TextBlock Text="الفواتير الآجلة والأقساط" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="جدول أقساط بتاريخ استحقاق لكل قسط" Style="{StaticResource Caption}"
                            Margin="16,0,0,0" VerticalAlignment="Center" />
+                <TextBox Width="220" Height="{StaticResource ControlHeight}" Margin="16,0,0,0"
+                         VerticalAlignment="Center" Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في الأقساط بالفاتورة أو العميل أو الاستحقاق" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -101,6 +105,8 @@
                                 <ui:EmptyState VerticalAlignment="Center"
                                                Title="مفيش أقساط مستحقة خلال ٣٠ يوم"
                                                Hint="لو في فواتير آجلة مفتوحة، اعملها جدول أقساط من الفورم على الشمال."
+                                               Filtered="{Binding IsSearching}"
+                                               ActionCommand="{Binding ClearSearchCommand}"
                                                Visibility="{Binding Upcoming.Count, Converter={StaticResource EmptyCollection}}" />
                             </Grid>
                         </TabItem>
@@ -129,6 +135,8 @@
                                 <ui:EmptyState VerticalAlignment="Center"
                                                Title="مفيش أقساط متأخرة"
                                                Hint="كل الأقساط المستحقة متسددة في ميعادها."
+                                               Filtered="{Binding IsSearching}"
+                                               ActionCommand="{Binding ClearSearchCommand}"
                                                Visibility="{Binding Overdue.Count, Converter={StaticResource EmptyCollection}}" />
                             </Grid>
                         </TabItem>
@@ -152,6 +160,8 @@
                                 <ui:EmptyState VerticalAlignment="Center"
                                                Title="مفيش جدول أقساط للفاتورة دي"
                                                Hint="اختار فاتورة من الفورم واضغط «جدول الفاتورة»."
+                                               Filtered="{Binding IsSearching}"
+                                               ActionCommand="{Binding ClearSearchCommand}"
                                                Visibility="{Binding SelectedSchedule.Count, Converter={StaticResource EmptyCollection}}" />
                             </Grid>
                         </TabItem>

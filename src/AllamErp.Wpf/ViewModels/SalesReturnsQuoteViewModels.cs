@@ -184,6 +184,14 @@ public sealed partial class SalesQuoteFollowUpViewModel : ObservableObject
     public ObservableCollection<QuoteFollowUpUiRow> Rows { get; } = new();
     public ObservableCollection<QuoteEnLineUiRow> EnglishLines { get; } = new();
 
+    private readonly List<QuoteFollowUpUiRow> _allRows = new();
+
+    /// <summary>بحث محلي في القايمة — مش بيروح للداتابيز ولا بيعيد التحميل.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش داتا».</summary>
+    [ObservableProperty] private bool isSearching;
+
     [ObservableProperty] private QuoteFollowUpUiRow? selected;
     [ObservableProperty] private string status = "sent";
     [ObservableProperty] private string nextFollowUp = string.Empty;
@@ -202,16 +210,39 @@ public sealed partial class SalesQuoteFollowUpViewModel : ObservableObject
         if (DueDate.Length == 0) DueDate = _clock.Today.AddDays(14).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
 
         var rows = await _sales.QuotesToFollowUpAsync();
-        Rows.Clear();
+        _allRows.Clear();
         foreach (var row in rows)
         {
-            Rows.Add(new QuoteFollowUpUiRow(row.Id, row.Number, row.Customer, row.Phone ?? "—",
+            _allRows.Add(new QuoteFollowUpUiRow(row.Id, row.Number, row.Customer, row.Phone ?? "—",
                 row.QuoteDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
                 row.NextFollowUp?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—", row.StatusLabel, Money(row.Total)));
         }
 
+        ApplySearch();
         CountLabel = rows.Count.ToString(CultureInfo.InvariantCulture);
     }
+
+    partial void OnSearchTextChanged(string value) => ApplySearch();
+
+    /// <summary>بحث محلي بالرقم أو العميل أو التليفون أو الحالة — من غير إعادة تحميل.</summary>
+    private void ApplySearch()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        IsSearching = term.Length > 0;
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.Number.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Customer.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Phone.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Status.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
 
     [RelayCommand]
     private async Task UpdateStatusAsync()

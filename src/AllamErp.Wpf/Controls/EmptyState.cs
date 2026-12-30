@@ -99,12 +99,29 @@ public sealed class EmptyState : Border
     public ICommand? ActionCommand { get => (ICommand?)GetValue(ActionCommandProperty); set => SetValue(ActionCommandProperty, value); }
     public bool Filtered { get => (bool)GetValue(FilteredProperty); set => SetValue(FilteredProperty, value); }
 
+    /// <summary>
+    /// النصوص الأصلية بتتحفظ أول مرة الحالة تتحوّل لـ«مفيش نتائج للفلتر»،
+    /// وترجع تاني لما الفلتر يتفضّى — الشاشة مش بتفقد رسالتها الخاصة.
+    /// </summary>
+    private string? _savedIcon;
+    private string? _savedTitle;
+    private string? _savedHint;
+    private string? _savedActionText;
+
     private static void OnFilteredChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is not EmptyState state) return;
 
         if (e.NewValue is true)
         {
+            if (state._savedTitle is null)
+            {
+                state._savedIcon = state.Icon;
+                state._savedTitle = state.Title;
+                state._savedHint = state.Hint;
+                state._savedActionText = state.ActionText;
+            }
+
             state.Icon = "\uE721";
             state.Title = "مفيش نتائج للفلتر ده";
             state.Hint = "جرّب كلمة تانية، أو امسح الفلتر وشوف كل حاجة.";
@@ -112,10 +129,14 @@ public sealed class EmptyState : Border
         }
         else
         {
-            state.Icon = "\uE7B8";
-            state.Title = "مفيش حاجة هنا";
-            state.Hint = string.Empty;
-            state.ActionText = string.Empty;
+            state.Icon = state._savedIcon ?? "\uE7B8";
+            state.Title = state._savedTitle ?? "مفيش حاجة هنا";
+            state.Hint = state._savedHint ?? string.Empty;
+            state.ActionText = state._savedActionText ?? string.Empty;
+            state._savedIcon = null;
+            state._savedTitle = null;
+            state._savedHint = null;
+            state._savedActionText = null;
         }
     }
 

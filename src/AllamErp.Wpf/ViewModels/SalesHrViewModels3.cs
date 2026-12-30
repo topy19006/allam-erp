@@ -262,6 +262,14 @@ public sealed partial class SalesFieldCollectionsViewModel : ObservableObject
     public ObservableCollection<KeyValuePair<int, string>> CashBoxes { get; } = new();
     public ObservableCollection<FieldCollectionUiRow> Rows { get; } = new();
 
+    private readonly List<FieldCollectionUiRow> _allRows = new();
+
+    /// <summary>بحث محلي في وصولات المندوب — مش بيروح للداتابيز ولا بيعيد التحميل.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش داتا».</summary>
+    [ObservableProperty] private bool isSearching;
+
     [ObservableProperty] private KeyValuePair<int, string> selectedRep;
     [ObservableProperty] private KeyValuePair<int, string> selectedCashBox;
     [ObservableProperty] private string workDate = string.Empty;
@@ -303,13 +311,15 @@ public sealed partial class SalesFieldCollectionsViewModel : ObservableObject
         var reconciliation = await _sales.FieldDayReconciliationAsync(SelectedRep.Key, date);
         if (reconciliation is null) return;
 
-        Rows.Clear();
+        _allRows.Clear();
         foreach (var row in reconciliation.Rows)
         {
-            Rows.Add(new FieldCollectionUiRow(row.Id, row.ReceiptNumber, row.Customer, Money(row.Amount),
+            _allRows.Add(new FieldCollectionUiRow(row.Id, row.ReceiptNumber, row.Customer, Money(row.Amount),
                 row.Method, row.Status == "deposited" ? "موَرَّد" : "في العهدة",
                 row.DepositedAt?.ToString(AppDate.DisplayFormatWithTime) ?? "—"));
         }
+
+        ApplySearch();
 
         CollectedLabel = Money(reconciliation.Collected);
         DepositedLabel = Money(reconciliation.Deposited);
@@ -338,6 +348,27 @@ public sealed partial class SalesFieldCollectionsViewModel : ObservableObject
 
     [RelayCommand]
     private async Task ReloadAsync() => await RefreshAsync();
+
+    partial void OnSearchTextChanged(string value) => ApplySearch();
+
+    /// <summary>بحث محلي برقم الوصل أو اسم العميل أو الحالة — من غير إعادة تحميل.</summary>
+    private void ApplySearch()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        IsSearching = term.Length > 0;
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.Receipt.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Customer.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Status.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
 
     private void Show(string text)
     {

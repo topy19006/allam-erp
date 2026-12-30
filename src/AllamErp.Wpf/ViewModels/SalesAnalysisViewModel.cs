@@ -100,6 +100,15 @@ public sealed partial class SalesAnalysisViewModel : ObservableObject
     public ObservableCollection<SalesItemRowItem> Items { get; } = new();
     public ObservableCollection<SalesCustomerRowItem> Customers { get; } = new();
 
+    private readonly List<SalesItemRowItem> _allItems = new();
+    private readonly List<SalesCustomerRowItem> _allCustomers = new();
+
+    /// <summary>بحث محلي في الأصناف والعملاء — مش بيروح للداتابيز ولا بيعيد التحميل.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش داتا».</summary>
+    [ObservableProperty] private bool isSearching;
+
     public async Task LoadAsync()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -108,12 +117,12 @@ public sealed partial class SalesAnalysisViewModel : ObservableObject
         var to = DateOnly.TryParseExact(ToDate, AppDate.AcceptedFormats, CultureInfo.InvariantCulture, DateTimeStyles.None,
             out var parsedTo) ? parsedTo : today;
 
-        Items.Clear();
-        foreach (var row in await _sales.SalesByItemAsync(from, to)) Items.Add(new SalesItemRowItem(row));
+        _allItems.Clear();
+        foreach (var row in await _sales.SalesByItemAsync(from, to)) _allItems.Add(new SalesItemRowItem(row));
 
-        Customers.Clear();
+        _allCustomers.Clear();
         foreach (var row in await _sales.SalesByCustomerAsync(from, to, 50))
-            Customers.Add(new SalesCustomerRowItem(row));
+            _allCustomers.Add(new SalesCustomerRowItem(row));
 
         // نفس طول الفترة اللي فاتت — للمقارنة (بند ١١٢)
         var days = to.DayNumber - from.DayNumber + 1;
@@ -123,7 +132,7 @@ public sealed partial class SalesAnalysisViewModel : ObservableObject
             .GroupBy(r => r.Name)
             .ToDictionary(g => g.Key, g => g.Sum(r => r.Revenue));
 
-        foreach (var item in Items)
+        foreach (var item in _allItems)
         {
             if (!previous.TryGetValue(item.Name, out var before) || before == 0m)
             {
@@ -139,9 +148,39 @@ public sealed partial class SalesAnalysisViewModel : ObservableObject
             item.DeltaTone = change >= 0m ? "success" : "danger";
         }
 
-        Totals = $"الأصناف: {Items.Count} · العملاء: {Customers.Count} · " +
+        ApplySearch();
+
+        Totals = $"الأصناف: {_allItems.Count} · العملاء: {_allCustomers.Count} · " +
                  $"مقارنة بـ {previousFrom:dd/MM} — {previousTo:dd/MM}";
     }
+
+    partial void OnSearchTextChanged(string value) => ApplySearch();
+
+    /// <summary>بحث محلي في أسماء الأصناف والعملاء — من غير إعادة تحميل.</summary>
+    private void ApplySearch()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        IsSearching = term.Length > 0;
+
+        Items.Clear();
+        foreach (var row in _allItems)
+        {
+            if (term.Length == 0 || row.Name.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Items.Add(row);
+        }
+
+        Customers.Clear();
+        foreach (var row in _allCustomers)
+        {
+            if (term.Length == 0
+                || row.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Category.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Customers.Add(row);
+        }
+    }
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
 
     [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();
