@@ -412,9 +412,10 @@ public sealed partial class PayrollService
             .Select(a => new AttendanceSlice(a.EmployeeId, a.WorkDate, a.Status, a.OvertimeHours, a.OvertimeKind))
             .ToListAsync(cancellationToken);
 
-        // قراءة بدون تتبّع: تتبّع ٢٠ ألف سلفة + ٦٠ ألف قسط كان بيكلّف ~١.٨ ثانية في المسير،
-        // واللي بيتغيّر فعلاً (السلف اللي عليها خصم) بيتم ربطه صريح في ApplyLoanDeductions.
-        var activeLoans = await _db.Loans.AsNoTracking()
+        // متتبَّعة: ApplyLoanDeductions بيخصم من المتبقي ويكتب حالة القسط، والتغيير لازم يتسجل.
+        // (الربط اليدوي لكيانات بدون تتبّع اتجرّب ووقّع في تعارض «نفس المفتاح متتبَّع بالفعل»
+        // في مسار الاعتماد — فالصح هنا تتبّع عادي.)
+        var activeLoans = await _db.Loans
             .Where(l => l.Status == "active").ToListAsync(cancellationToken);
 
         // المكافآت والجزاءات المعتمدة في الشهر — كانت مش داخلة في المسير خالص.
@@ -430,7 +431,7 @@ public sealed partial class PayrollService
         var statutory = await LoadStatutoryAsync(cancellationToken);
 
         // أقساط السلف غير المسددة — الخصم في المسير بيمشي على الجدول مش على رقم تقديري.
-        var openInstallments = await _db.LoanInstallments.AsNoTracking()
+        var openInstallments = await _db.LoanInstallments
             .Where(i => i.Status != "paid")
             .OrderBy(i => i.LoanId).ThenBy(i => i.Seq)
             .ToListAsync(cancellationToken);
@@ -663,11 +664,7 @@ public sealed partial class PayrollService
                 installment.PaidAmount = RoundingPolicy.Money(installment.PaidAmount + deduction);
                 if (installment.PaidAmount >= installment.Amount) installment.Status = "paid";
                 installment.PayrollRunId = payrollRunId;
-                // القسط والسلفة اتقروا بدون تتبّع — بنربطهم صريح عشان التغيير يتسجل.
-                if (_db is DbContext context) context.Update(installment);
             }
-
-            if (_db is DbContext loanContext) loanContext.Update(loan);
         }
     }
 
