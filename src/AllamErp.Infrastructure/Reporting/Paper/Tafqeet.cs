@@ -1,4 +1,5 @@
 using System.Globalization;
+using AllamErp.Domain.Common;
 
 namespace AllamErp.Infrastructure.Reporting.Paper;
 
@@ -6,115 +7,161 @@ namespace AllamErp.Infrastructure.Reporting.Paper;
 /// بند ١٣٤: المبلغ بالحروف بالعربي للجنيه المصري — بيتعرض تحت خانة المبلغ في الشاشة
 /// زي ما هو مطبوع في السند.
 /// </summary>
+/// <remarks>
+/// قواعد القراءة المطبَّقة (زي ما بتتكتب في السندات والشيكات):
+/// العدد المركّب ١-٩٩٩ = مئات + عطف، واسم المعدود (ألف/مليون/…) بيتبع آخر عنصر في التركيب:
+/// ١ → المفرد (ألف)، ٢ → المثنى (ألفان)، ٣-١٠ → الجمع (آلاف)، ١١-٩٩ → المفرد المنصوب (ألفاً)،
+/// ١٠٠ → مئة ألف، ٢٠٠ → مئتا ألف، ١٠٢ → مئة وألفان، ١٠٣ → مئة وثلاثة آلاف.
+/// ولما الاسم المعدود ييجي بعده اسم تانٍ (جنيه/قرش) بيرجع للصيغة الإضافية: ألفا جنيه، مئتا ألف جنيه.
+/// </remarks>
 public static class Tafqeet
 {
     private static readonly string[] Ones = { "", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة" };
     private static readonly string[] Teens = { "عشرة", "أحد عشر", "اثنا عشر", "ثلاثة عشر", "أربعة عشر", "خمسة عشر", "ستة عشر", "سبعة عشر", "ثمانية عشر", "تسعة عشر" };
     private static readonly string[] Tens = { "", "عشرة", "عشرون", "ثلاثون", "أربعون", "خمسون", "ستون", "سبعون", "ثمانون", "تسعون" };
     private static readonly string[] Hundreds = { "", "مئة", "مئتان", "ثلاثمئة", "أربعمئة", "خمسمئة", "ستمئة", "سبعمئة", "ثمانمئة", "تسعمئة" };
+    private static readonly string[] HundredsConstruct = { "", "مئة", "مئتا", "ثلاثمئة", "أربعمئة", "خمسمئة", "ستمئة", "سبعمئة", "ثمانمئة", "تسعمئة" };
+
+    /// <summary>المقاييس من الأكبر للأصغر: القاسم، المفرد، المثنى، الجمع، المنصوب، والمثنى الإضافي.</summary>
+    private static readonly (long Div, string One, string Two, string Few, string Many, string TwoConstruct)[] Measures =
+    {
+        (1_000_000_000_000_000_000L, "كوينتليون", "كوينتليونان", "كوينتليونات", "كوينتليوناً", "كوينتليونا"),
+        (1_000_000_000_000_000L, "كوادريليون", "كوادريليونان", "كوادريليونات", "كوادريليوناً", "كوادريليونا"),
+        (1_000_000_000_000L, "تريليون", "تريليونان", "تريليونات", "تريليوناً", "تريليونا"),
+        (1_000_000_000L, "مليار", "ملياران", "مليارات", "ملياراً", "مليارا"),
+        (1_000_000L, "مليون", "مليونان", "ملايين", "مليوناً", "مليونا"),
+        (1_000L, "ألف", "ألفان", "آلاف", "ألفاً", "ألفا"),
+    };
+
+    /// <summary>أكبر مبلغ يدعمه التفقيط — أكبر من أي رقم حقيقي في النظام بمراحل.</summary>
+    public const decimal MaxSupportedAmount = 999_999_999_999_999_999m;
+
+    /// <summary>موضع اسم المعدود: آخر الكلام، ولا يتبعه اسم تانٍ فيتحوّل للصيغة الإضافية.</summary>
+    private enum Position { Standalone, BeforeNoun }
 
     /// <summary>«فقط ألف ومئتان وخمسة وثلاثون جنيهاً مصرياً وخمسة وسبعون قرشاً لا غير».</summary>
     public static string Amount(decimal value)
     {
-        if (value < 0m) return "سالب " + Amount(Math.Abs(value));
+        if (value < 0m) return "فقط سالب " + AmountBody(Math.Abs(value)) + " لا غير";
+        return "فقط " + AmountBody(value) + " لا غير";
+    }
 
+    private static string AmountBody(decimal value)
+    {
         var rounded = Math.Round(value, 2, MidpointRounding.AwayFromZero);
-        var pounds = (long)Math.Floor(rounded);
+        if (rounded > MaxSupportedAmount)
+            throw new DomainException("المبلغ أكبر من الحد اللي التفقيط بيدعمه (٩٩٩ تريليون جنيه)");
+
+        var pounds = (long)decimal.Floor(rounded);
         var piastres = (int)Math.Round((rounded - pounds) * 100m, 0, MidpointRounding.AwayFromZero);
         if (piastres == 100) { pounds++; piastres = 0; }
 
-        var text = "فقط " + WithUnit(pounds, true);
-        if (piastres > 0) text += " و" + WithUnit(piastres, false);
-        return text + " لا غير";
+        var parts = new List<string>(2);
+        if (pounds > 0 || piastres == 0) parts.Add(WithUnit(pounds, true));
+        if (piastres > 0) parts.Add(WithUnit(piastres, false));
+        return string.Join(" و", parts);
     }
 
     /// <summary>
     /// الرقم + وحدة النقد بالوزن الصح: مفرد/مثنى/جمع حسب آخر رقم،
-    /// وألف/مليون/مئة بترجع للصيغة الإضافية (ألفا/مليونا/مئتا) لما تكون هي آخر كلمة.
+    /// وألف/مليون/مئة بترجع للصيغة الإضافية (ألفا/مليونا/مئتا) قبل اسم النقد.
     /// </summary>
     private static string WithUnit(long value, bool pounds)
     {
-        var lastTwo = (int)(value % 100);
-        var number = Number(value);
-        if (lastTwo == 0) number = Construct(number);
-
         if (pounds)
         {
+            if (value == 0) return "صفر جنيه";
             if (value == 1) return "جنيه واحد";
             if (value == 2) return "جنيهان";
-            if (value == 0) return "صفر جنيه";
-            return number + " " + (lastTwo is >= 3 and <= 10 ? "جنيهات" : lastTwo is >= 11 ? "جنيهاً" : "جنيه");
+        }
+        else
+        {
+            if (value == 1) return "قرش واحد";
+            if (value == 2) return "قرشان";
         }
 
-        if (value == 1) return "قرش واحد";
-        if (value == 2) return "قرشان";
+        var lastTwo = (int)(value % 100);
+        var number = Render(value, Position.BeforeNoun);
+        if (pounds)
+            return number + " " + (lastTwo is >= 3 and <= 10 ? "جنيهات" : lastTwo is >= 11 ? "جنيهاً" : "جنيه");
         return number + " " + (lastTwo is >= 3 and <= 10 ? "قروش" : lastTwo is >= 11 ? "قرشاً" : "قرش");
     }
 
-    /// <summary>الصيغة الإضافية للمقاييس: مئتان → مئتا، ألفان → ألفا، أحد عشر ألفاً → أحد عشر ألف.</summary>
-    private static string Construct(string number)
+    /// <summary>قراءة رقم صحيح بالعربي مع المقاييس (ألف/مليون/مليار/تريليون/كوادريليون).</summary>
+    public static string Number(long value)
     {
-        var map = new (string From, string To)[]
-        {
-            ("مئتان", "مئتا"), ("ألفان", "ألفا"), ("مليونان", "مليونا"), ("ملياران", "مليارا"),
-            ("ألفاً", "ألف"), ("مليوناً", "مليون"), ("ملياراً", "مليار")
-        };
-
-        foreach (var (from, to) in map)
-        {
-            if (number.EndsWith(from, StringComparison.Ordinal))
-                return number[..^from.Length] + to;
-        }
-
-        return number;
+        if (value == long.MinValue)
+            throw new DomainException("الرقم أصغر من الحد اللي التفقيط بيدعمه");
+        if (value < 0) return "سالب " + Render(-value, Position.Standalone);
+        return Render(value, Position.Standalone);
     }
 
-    /// <summary>قراءة رقم صحيح بالعربي مع المقاييس (ألف/مليون/مليار).</summary>
-    public static string Number(long value)
+    /// <summary>أكبر رقم يدعمه <see cref="Number"/>.</summary>
+    public const long MaxSupportedNumber = long.MaxValue;
+
+    private static string Render(long value, Position position)
     {
         if (value == 0) return "صفر";
 
-        var parts = new List<string>();
-        var billions = value / 1_000_000_000L;
-        var millions = value % 1_000_000_000L / 1_000_000L;
-        var thousands = value % 1_000_000L / 1000L;
-        var rest = value % 1000L;
+        var parts = new List<string>(5);
+        var rest = value;
+        var pending = new List<(int Count, int Index)>(5);
+        for (var i = 0; i < Measures.Length; i++)
+        {
+            var count = (int)(rest / Measures[i].Div);
+            rest %= Measures[i].Div;
+            if (count > 0) pending.Add((count, i));
+        }
 
-        if (billions > 0) parts.Add(Group(billions, "مليار", "ملياران", "مليارات", "ملياراً"));
-        if (millions > 0) parts.Add(Group(millions, "مليون", "مليونان", "ملايين", "مليوناً"));
-        if (thousands > 0) parts.Add(Group(thousands, "ألف", "ألفان", "آلاف", "ألفاً"));
-        if (rest > 0) parts.Add(Under1000(rest));
+        for (var i = 0; i < pending.Count; i++)
+        {
+            var (count, index) = pending[i];
+            var isLast = i == pending.Count - 1 && rest == 0;
+            parts.Add(Counted(count, isLast ? position : Position.Standalone, Measures[index]));
+        }
+
+        if (rest > 0)
+            parts.Add(position == Position.BeforeNoun && rest == 200 ? "مئتا" : Plain((int)rest));
 
         return string.Join(" و", parts);
     }
 
-    private static string Group(long n, string one, string two, string few, string many)
+    /// <summary>عدد ١-٩٩٩ مع اسم المعدود بصيغته الصح.</summary>
+    private static string Counted(int n, Position position,
+        (long Div, string One, string Two, string Few, string Many, string TwoConstruct) measure)
     {
-        if (n == 1) return one;
-        if (n == 2) return two;
-        if (n <= 10) return Under1000(n) + " " + few;
-        return Under1000(n) + " " + many;
-    }
-
-    private static string Under1000(long n)
-    {
-        var parts = new List<string>();
         var hundreds = n / 100;
         var rest = n % 100;
 
-        if (hundreds > 0) parts.Add(Hundreds[hundreds]);
-        if (rest > 0)
-        {
-            if (rest < 10) parts.Add(Ones[rest]);
-            else if (rest < 20) parts.Add(Teens[rest - 10]);
-            else
-            {
-                var ones = rest % 10;
-                var tens = rest / 10;
-                parts.Add(ones == 0 ? Tens[tens] : Ones[ones] + " و" + Tens[tens]);
-            }
-        }
+        if (hundreds == 0) return Unit(n, position, measure);
+        if (rest == 0) return HundredsConstruct[hundreds] + " " + measure.One;
+        return Hundreds[hundreds] + " و" + Unit(rest, position, measure);
+    }
 
-        return string.Join(" و", parts);
+    private static string Unit(int n, Position position,
+        (long Div, string One, string Two, string Few, string Many, string TwoConstruct) measure)
+    {
+        if (n == 1) return measure.One;
+        if (n == 2) return position == Position.BeforeNoun ? measure.TwoConstruct : measure.Two;
+        if (n <= 10) return (n == 10 ? "عشرة" : Ones[n]) + " " + measure.Few;
+        return Below100(n) + " " + (position == Position.BeforeNoun ? measure.One : measure.Many);
+    }
+
+    /// <summary>مئات + عشرات/آحاد بدون اسم معدود (١-٩٩٩).</summary>
+    private static string Plain(int n)
+    {
+        var hundreds = n / 100;
+        var rest = n % 100;
+        if (hundreds == 0) return Below100(rest);
+        if (rest == 0) return Hundreds[hundreds];
+        return Hundreds[hundreds] + " و" + Below100(rest);
+    }
+
+    private static string Below100(int n)
+    {
+        if (n < 10) return Ones[n];
+        if (n < 20) return Teens[n - 10];
+        var ones = n % 10;
+        return ones == 0 ? Tens[n / 10] : Ones[ones] + " و" + Tens[n / 10];
     }
 }
