@@ -45,6 +45,25 @@ public sealed partial class HrPayslipsViewModel : ObservableObject
     [ObservableProperty] private string totalNetLabel = "0.00";
     [ObservableProperty] private string totalTaxLabel = "0.00";
     [ObservableProperty] private string totalInsuranceLabel = "0.00";
+    /// <summary>بحث نصي في كشوف المسير: كود الموظف أو اسمه.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    private readonly List<PayslipUiRow> _allPayslips = new();
+
+    partial void OnSearchTextChanged(string value) => ApplySearch();
+
+    private void ApplySearch()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Payslips.Clear();
+        foreach (var row in _allPayslips)
+        {
+            if (term.Length == 0
+                || row.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase)
+                || row.Code.Contains(term, StringComparison.CurrentCultureIgnoreCase))
+                Payslips.Add(row);
+        }
+    }
 
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
@@ -73,13 +92,15 @@ public sealed partial class HrPayslipsViewModel : ObservableObject
         }
 
         var rows = await _payslips.RunPayslipsAsync(SelectedRun.Id);
-        Payslips.Clear();
+        _allPayslips.Clear();
         foreach (var row in rows)
         {
-            Payslips.Add(new PayslipUiRow(row.EmployeeId, row.EmployeeCode, row.EmployeeName, Money(row.Gross),
+            _allPayslips.Add(new PayslipUiRow(row.EmployeeId, row.EmployeeCode, row.EmployeeName, Money(row.Gross),
                 Money(row.IncomeTax), Money(row.EmployeeInsurance), Money(row.Net),
                 row.LeaveAvailable.ToString("0.#", CultureInfo.InvariantCulture), Money(row.LoanRemaining)));
         }
+
+        ApplySearch();
 
         TotalNetLabel = Money(rows.Sum(r => r.Net));
         TotalTaxLabel = Money(rows.Sum(r => r.IncomeTax));

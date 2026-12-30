@@ -32,9 +32,31 @@ public sealed partial class HrDailyAlertsViewModel : ObservableObject
     [ObservableProperty] private string absentCountLabel = "0";
     [ObservableProperty] private string lateCountLabel = "0";
     [ObservableProperty] private string custodyCountLabel = "0";
+    /// <summary>رسالة الشاشة: خطأ تحميل التنبيهات.</summary>
+    [ObservableProperty] private string? message;
+    [ObservableProperty] private bool hasMessage;
 
     [RelayCommand]
     public async Task LoadAsync()
+    {
+        try
+        {
+            await LoadCoreAsync();
+            Show(string.Empty);
+        }
+        catch (Exception ex)
+        {
+            Show($"تعذّر تحميل تنبيه الصباح: {ex.Message}");
+        }
+    }
+
+    private void Show(string text)
+    {
+        Message = text;
+        HasMessage = !string.IsNullOrWhiteSpace(text);
+    }
+
+    private async Task LoadCoreAsync()
     {
         var alert = await _alerts.DailyAsync();
         TodayLabel = alert.Date.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);

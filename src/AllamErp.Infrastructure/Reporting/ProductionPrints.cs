@@ -275,6 +275,86 @@ public sealed record SettlementPrintModel(CompanyHeader Company, string Employee
     DateOnly Date, string BaseSalary, string LeaveDays, string LeaveValue, string EndOfServiceAward,
     string LoanRemaining, string Bonuses, string Penalties, string OtherDeduction, string Net);
 
+/// <summary>بيانات عقد العمل اللي بتتطبع من شاشة عقود الموظفين.</summary>
+public sealed record ContractPrintModel(CompanyHeader Company, string EmployeeName, string ContractType,
+    string StartDate, string EndDate, string Salary, string Status, DateOnly PrintedOn);
+
+/// <summary>عقد عمل A4 بأسود فقط — بيانات الموظف والعقد وتوقيع الطرفين.</summary>
+public static class ContractPrints
+{
+    public static IDocument Employment(ContractPrintModel model) => Document.Create(container =>
+    {
+        container.Page(page =>
+        {
+            PageSetup.ApplyA4(page, 24);
+            page.DefaultTextStyle(style => style.FontFamily(ProductionPrints.ArabicFont).FontSize(11));
+            page.Content().ContentFromRightToLeft().Column(column =>
+            {
+                column.Item().Row(row =>
+                {
+                    row.RelativeItem().Column(col =>
+                    {
+                        col.Item().Text(model.Company.Name).FontSize(16).SemiBold().FontColor(Colors.Black);
+                        col.Item().Text(model.Company.Address).FontSize(9).FontColor(Colors.Grey.Darken2);
+                    });
+                    row.ConstantItem(220).Column(col =>
+                    {
+                        col.Item().AlignLeft().Text("عقد عمل").FontSize(14).Bold();
+                        col.Item().AlignLeft().Text($"{model.PrintedOn:dd/MM/yyyy}").FontSize(9)
+                            .FontColor(Colors.Grey.Darken2);
+                    });
+                });
+
+                column.Item().PaddingTop(8).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
+                column.Item().PaddingTop(10).Text(text =>
+                    text.Span($"الموظف: {model.EmployeeName}").DirectionFromRightToLeft().SemiBold());
+
+                column.Item().PaddingTop(10).Table(table =>
+                {
+                    table.ColumnsDefinition(columns =>
+                    {
+                        columns.RelativeColumn(4);
+                        columns.ConstantColumn(140);
+                    });
+
+                    void Row(string label, string value)
+                    {
+                        table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(7).Text(text =>
+                            text.Span(label).DirectionFromRightToLeft());
+                        table.Cell().Border(1).BorderColor(Colors.Grey.Lighten2).Padding(7)
+                            .AlignLeft().Text(text => text.Span(value).DirectionFromRightToLeft());
+                    }
+
+                    Row("نوع العقد", model.ContractType);
+                    Row("تاريخ البداية", model.StartDate);
+                    Row("تاريخ النهاية", model.EndDate);
+                    Row("الأجر الشهري", model.Salary);
+                    Row("حالة العقد", model.Status);
+                });
+
+                column.Item().PaddingTop(14).Text(text =>
+                    text.Span("اتفق الطرفان على بنود هذا العقد، ويُعمل به من تاريخ البداية المذكور أعلاه.")
+                        .DirectionFromRightToLeft().FontSize(10));
+
+                column.Item().PaddingTop(28).Row(row =>
+                {
+                    row.RelativeItem().Column(col =>
+                    {
+                        col.Item().Text("توقيع الموظف").FontSize(10).FontColor(Colors.Grey.Darken2);
+                        col.Item().PaddingTop(18).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
+                    });
+                    row.ConstantItem(40);
+                    row.RelativeItem().Column(col =>
+                    {
+                        col.Item().Text("عن الشركة").FontSize(10).FontColor(Colors.Grey.Darken2);
+                        col.Item().PaddingTop(18).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
+                    });
+                });
+            });
+        });
+    });
+}
+
 /// <summary>مخالصة نهاية الخدمة A4 بسند وتوقيع.</summary>
 public static class SettlementPrints
 {
