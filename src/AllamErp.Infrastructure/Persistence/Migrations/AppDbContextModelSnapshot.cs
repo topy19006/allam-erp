@@ -7067,9 +7067,13 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasIndex("PoNumber")
                         .IsUnique();
 
+                    b.HasIndex("OrderDate", "Id");
+
                     b.HasIndex("OrderDate", "SupplierId");
 
                     b.HasIndex("Status", "ExpectedDate");
+
+                    b.HasIndex("Status", "OrderDate");
 
                     b.ToTable("PurchaseOrders");
                 });
