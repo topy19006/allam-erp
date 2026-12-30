@@ -26,7 +26,7 @@ public sealed class OperationModeCard
         CustomerGoodsExcluded = result.CustomerGoodsPerUnit == 0m;
         Materials = MoneyFormat.Amount(result.MaterialsPerUnit);
         Machine = MoneyFormat.Amount(result.MachinePerUnit);
-        Waste = result.WastePerUnit.ToString("N2", CultureInfo.InvariantCulture) + " (" + "هالك" + ")";
+        Waste = QtyFormat.Value(result.WastePerUnit) + " (" + "هالك" + ")";
         Labour = MoneyFormat.Amount(result.LabourPerUnit);
         CostPerUnit = MoneyFormat.Amount(result.CostPerUnit);
         Price = MoneyFormat.Amount(pricePerUnit);

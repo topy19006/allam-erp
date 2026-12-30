@@ -6,6 +6,7 @@ using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -25,7 +26,7 @@ public sealed class RequestLineItem
     public string Name { get; }
     public decimal Qty { get; }
     public string? Notes { get; }
-    public string QtyLabel => Qty.ToString("N2", CultureInfo.InvariantCulture);
+    public string QtyLabel => QtyFormat.Value(Qty);
 }
 
 public sealed record RequestListRow(int Id, string Number, string Requester, string Department, string Date,
