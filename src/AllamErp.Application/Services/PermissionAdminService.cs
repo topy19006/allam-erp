@@ -118,6 +118,10 @@ public sealed class PermissionAdminService
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+
+        // الكاش بيتلغي فورًا: المستخدمين الشغالين بياخدوا الصلاحيات الجديدة من أول حفظ.
+        PermissionEnforcer.Invalidate();
+
         await _audit.WriteAsync("permission.save", nameof(RolePermission), roleId.ToString(),
             newValueJson: string.Join(",", cells.Select(c =>
                 $"{c.ModuleKey}:{c.CanView}/{c.CanCreate}/{c.CanEdit}/{c.CanDelete}/{c.CanExport}")),
