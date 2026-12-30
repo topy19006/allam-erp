@@ -68,13 +68,14 @@
                         Command="{Binding OpenShortcutCommand}"
                         CommandParameter="{Binding PrintingShortcut}"
                         AutomationProperties.Name="فتح لوحة الطباعات" />
+                <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}" MinWidth="150"
+                          ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod}"
+                          AutomationProperties.Name="فترة لوحة التشغيل" />
                 <Border Height="{StaticResource ControlHeight}" CornerRadius="{StaticResource SmallRadius}" Background="{DynamicResource CardBrush}"
-                        BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" Padding="12,0">
+                        BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" Padding="12,0" Margin="8,0,0,0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="{Binding MonthLabel}" FontSize="{StaticResource FontBase}"
                                    Foreground="{DynamicResource InkBrush}" />
-                        <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontMicro}"
-                                   Foreground="{DynamicResource SecondaryInkBrush}" Margin="8,0,0,0" />
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -152,7 +153,11 @@
         </Grid>
 
         <Grid Grid.Row="3">
-            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
                           Padding="0,0,0,8"
                           Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVisibility}}">
                 <ItemsControl ItemsSource="{Binding Columns}">
@@ -281,8 +286,10 @@
                 </ItemsControl>
             </ScrollViewer>
 
-            <controls:EmptyState Filtered="True" ActionCommand="{Binding ClearSearchCommand}"
+            <controls:EmptyState Grid.Row="0" Filtered="True" ActionCommand="{Binding ClearSearchCommand}"
                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
+
+            <controls:ListCapNote Grid.Row="1" Text="{Binding CapNote}" />
         </Grid>
     </Grid>
 </UserControl>
