@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Services;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -111,10 +112,10 @@ public static class SalesHrDocuments
                         table.Cell().Padding(5).Text(line.LineNo.ToString()).FontSize(9);
                         table.Cell().Padding(5).Text(line.Description).FontSize(9);
                         table.Cell().Padding(5).Text(line.Qty.ToString("0.###")).FontSize(9);
-                        table.Cell().Padding(5).Text(line.UnitPrice.ToString("N2")).FontSize(9);
-                        table.Cell().Padding(5).Text(line.Discount.ToString("N2")).FontSize(9);
-                        table.Cell().Padding(5).Text(line.Net.ToString("N2")).FontSize(9);
-                        table.Cell().Padding(5).Text(line.Total.ToString("N2")).FontSize(9);
+                        table.Cell().Padding(5).Text(line.UnitPrice.ToString("N2", CultureInfo.InvariantCulture)).FontSize(9);
+                        table.Cell().Padding(5).Text(line.Discount.ToString("N2", CultureInfo.InvariantCulture)).FontSize(9);
+                        table.Cell().Padding(5).Text(line.Net.ToString("N2", CultureInfo.InvariantCulture)).FontSize(9);
+                        table.Cell().Padding(5).Text(line.Total.ToString("N2", CultureInfo.InvariantCulture)).FontSize(9);
                     }
                 });
 
@@ -189,9 +190,9 @@ public static class SalesHrDocuments
                     void Pair(string leftLabel, decimal leftValue, string rightLabel, decimal rightValue)
                     {
                         table.Cell().Padding(3).RtlText(leftLabel, 9);
-                        table.Cell().Padding(3).RtlText(leftValue.ToString("N2"), 9);
+                        table.Cell().Padding(3).RtlText(leftValue.ToString("N2", CultureInfo.InvariantCulture), 9);
                         table.Cell().Padding(3).RtlText(rightLabel, 9);
-                        table.Cell().Padding(3).RtlText(rightValue.ToString("N2"), 9);
+                        table.Cell().Padding(3).RtlText(rightValue.ToString("N2", CultureInfo.InvariantCulture), 9);
                     }
 
                     Pair("الأساسي", payslip.Base, "بالقطعة", payslip.Piecework);
