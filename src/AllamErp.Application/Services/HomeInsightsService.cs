@@ -208,8 +208,12 @@ public sealed class HomeInsightsService
 
         var openInvoices = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total - i.PaidAmount > 0m)
-            .Join(_db.Customers, i => i.CustomerId, c => c.Id,
-                (i, c) => new { Invoice = i, DueDate = i.DueDate ?? i.InvoiceDate.AddDays(c.PaymentTermsDays) })
+            .GroupJoin(_db.Customers, i => i.CustomerId, c => c.Id, (i, cs) => new { Invoice = i, Customers = cs })
+            .SelectMany(x => x.Customers.DefaultIfEmpty(), (x, c) => new
+            {
+                Invoice = x.Invoice,
+                DueDate = x.Invoice.DueDate ?? x.Invoice.InvoiceDate.AddDays(c == null ? 0 : c.PaymentTermsDays)
+            })
             .Where(x => x.DueDate < today)
             .Select(x => new { x.Invoice.CustomerId, x.Invoice.Total, x.Invoice.PaidAmount })
             .ToListAsync(cancellationToken);
@@ -306,8 +310,12 @@ public sealed class HomeInsightsService
         // المفتوحة المتأخرة (مئات الآلاف على قاعدة كبيرة) عشان نطلع ٥ صفوف.
         var top = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total - i.PaidAmount > 0m)
-            .Join(_db.Customers, i => i.CustomerId, c => c.Id,
-                (i, c) => new { Invoice = i, DueDate = i.DueDate ?? i.InvoiceDate.AddDays(c.PaymentTermsDays) })
+            .GroupJoin(_db.Customers, i => i.CustomerId, c => c.Id, (i, cs) => new { Invoice = i, Customers = cs })
+            .SelectMany(x => x.Customers.DefaultIfEmpty(), (x, c) => new
+            {
+                Invoice = x.Invoice,
+                DueDate = x.Invoice.DueDate ?? x.Invoice.InvoiceDate.AddDays(c == null ? 0 : c.PaymentTermsDays)
+            })
             .Where(x => x.DueDate < today)
             .GroupBy(x => x.Invoice.CustomerId)
             .Select(g => new
@@ -332,8 +340,12 @@ public sealed class HomeInsightsService
         var oldestInvoices = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total - i.PaidAmount > 0m
                         && customerIds.Contains(i.CustomerId))
-            .Join(_db.Customers, i => i.CustomerId, c => c.Id,
-                (i, c) => new { Invoice = i, DueDate = i.DueDate ?? i.InvoiceDate.AddDays(c.PaymentTermsDays) })
+            .GroupJoin(_db.Customers, i => i.CustomerId, c => c.Id, (i, cs) => new { Invoice = i, Customers = cs })
+            .SelectMany(x => x.Customers.DefaultIfEmpty(), (x, c) => new
+            {
+                Invoice = x.Invoice,
+                DueDate = x.Invoice.DueDate ?? x.Invoice.InvoiceDate.AddDays(c == null ? 0 : c.PaymentTermsDays)
+            })
             .Where(x => x.DueDate < today)
             .Select(x => new { x.Invoice.CustomerId, x.Invoice.InvoiceNumber, Due = x.DueDate })
             .ToListAsync(cancellationToken);

@@ -728,8 +728,12 @@ public sealed partial class SalesService
         // بند ٧٢: الملخص كان بيتحسب بعد تحميل كل الصفوف في الذاكرة؛ دلوقتي بيتحسب في SQL
         // على كل الصفوف المفلترة — يعني الأرقام صح مهما كان عدد الفواتير.
         var summaryRow = await filtered
-            .Join(_db.Customers, i => i.CustomerId, c => c.Id,
-                (i, c) => new { Invoice = i, DueDate = i.DueDate ?? i.InvoiceDate.AddDays(c.PaymentTermsDays) })
+            .GroupJoin(_db.Customers, i => i.CustomerId, c => c.Id, (i, cs) => new { Invoice = i, Customers = cs })
+            .SelectMany(x => x.Customers.DefaultIfEmpty(), (x, c) => new
+            {
+                Invoice = x.Invoice,
+                DueDate = x.Invoice.DueDate ?? x.Invoice.InvoiceDate.AddDays(c == null ? 0 : c.PaymentTermsDays)
+            })
             .GroupBy(_ => 1)
             .Select(g => new
             {
