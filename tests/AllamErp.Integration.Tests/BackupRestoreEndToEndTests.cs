@@ -460,3 +460,169 @@ public sealed class ScheduledBackupTests : IDisposable
         orphans.Should().BeEmpty("مفيش بيان بيتمسح صاحبه أو بيفضل لوحده");
     }
 }
+
+
+/// <summary>
+/// سيناريو العميل الجديد: جهاز نضيف (قاعدة فاضية + مفتاح نسخ جديد) → استعادة نسخة جهاز تاني →
+/// البيانات والرسومات ترجع، والترخيص **مش** بيرجع مع القاعدة لأنه مربوط بالجهاز ومخزّن في ملف
+/// مستقل — لازم يتفعّل على الجهاز الجديد.
+/// </summary>
+[Collection("backup-serial")]
+public sealed class NewDeviceRestoreTests : IDisposable
+{
+    private const string DbPassword = "NewDevice-DB-2026";
+
+    private readonly string _deviceA = Path.Combine(Path.GetTempPath(), $"allam-devA-{Guid.NewGuid():N}");
+    private readonly string _deviceB = Path.Combine(Path.GetTempPath(), $"allam-devB-{Guid.NewGuid():N}");
+    private readonly string _assetsRoot = Path.Combine(WorkspaceAssets.Root, "designs", $"probe-{Guid.NewGuid():N}");
+    private readonly string _backupFolder;
+
+    public NewDeviceRestoreTests()
+    {
+        Directory.CreateDirectory(_deviceA);
+        Directory.CreateDirectory(_deviceB);
+        Directory.CreateDirectory(_assetsRoot);
+        _backupFolder = Path.Combine(_deviceA, "backups");
+        Directory.CreateDirectory(_backupFolder);
+    }
+
+    public void Dispose()
+    {
+        BackupCrypto.ExtraSecret = null;
+        BackupCrypto.Passphrase = null;
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try { Directory.Delete(_assetsRoot, recursive: true); } catch (IOException) { }
+        try { Directory.Delete(_deviceA, recursive: true); } catch (IOException) { }
+        try { Directory.Delete(_deviceB, recursive: true); } catch (IOException) { }
+    }
+
+    private static (ServiceProvider Provider, IServiceScope Scope, string Database) Device(string folder, string passphrase)
+    {
+        var database = Path.Combine(folder, "allam.db");
+        BackupCrypto.ExtraSecret = DbPassword;
+        BackupCrypto.Passphrase = passphrase;
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAllamErpInfrastructure($"Data Source={database};Password={DbPassword}");
+        var provider = services.BuildServiceProvider();
+        var scope = provider.CreateScope();
+        var user = scope.ServiceProvider.GetRequiredService<ICurrentUser>();
+        user.SignIn(new SessionUser
+        {
+            UserId = 1, UserName = "admin", FullName = "مدير", RoleName = "مدير النظام", CanViewCost = true,
+            Permissions = typeof(Modules).GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(f => f.FieldType == typeof(string))
+                .Select(f => (string)f.GetValue(null)!)
+                .ToDictionary(m => m, _ => new ModulePermission(true, true, true, true))
+        });
+        return (provider, scope, database);
+    }
+
+    [Fact]
+    public async Task New_device_restores_data_and_artwork_but_licence_stays_per_machine()
+    {
+        // ===== الجهاز الأول: بيانات + رسمة + نسخة =====
+        var passphraseA = BackupKeyStore.Generate();
+        var (providerA, scopeA, databaseA) = Device(_deviceA, passphraseA);
+        string backupPath;
+        Dictionary<string, decimal> before;
+        try
+        {
+            var db = scopeA.ServiceProvider.GetRequiredService<AppDbContext>();
+            await db.Database.EnsureCreatedAsync();
+            await scopeA.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
+
+            db.Customers.Add(new Customer { Code = "C1", Name = "عميل الجهاز الأول", CreatedAt = new DateTime(2026, 1, 1) });
+            db.Items.Add(new Item
+            {
+                Sku = "ITM-1", Name = "صنف", BaseUnit = "قطعة", SalePrice = 150m, AvgCost = 90m, IsActive = true,
+                CreatedAt = new DateTime(2026, 1, 1)
+            });
+            await db.SaveChangesAsync();
+            db.Invoices.Add(new Invoice
+            {
+                InvoiceNumber = "INV-1", CustomerId = 1, InvoiceDate = new DateOnly(2026, 5, 1), Kind = "sale",
+                Status = "posted", Subtotal = 1500m, VatAmount = 210m, Total = 1710m, VatRatePct = 14m, FxRate = 1m,
+                CurrencyCode = "EGP", PaidAmount = 0m, DiscountKind = "amount", CreatedAt = new DateTime(2026, 5, 1)
+            });
+            await db.SaveChangesAsync();
+
+            // رسمة على الجهاز الأول (مش جوه القاعدة)
+            await File.WriteAllBytesAsync(Path.Combine(_assetsRoot, "design.png"), new byte[] { 1, 2, 3, 4, 5 });
+
+            before = new Dictionary<string, decimal>
+            {
+                ["customers"] = await db.Customers.CountAsync(),
+                ["items"] = await db.Items.CountAsync(),
+                ["invoices"] = await db.Invoices.CountAsync(),
+                ["total"] = await db.Invoices.SumAsync(i => (decimal?)i.Total) ?? 0m
+            };
+
+            var backup = await scopeA.ServiceProvider.GetRequiredService<BackupService>()
+                .BackupAsync(_backupFolder, "manual");
+            backup.IsSuccess.Should().BeTrue(backup.IsFailure ? backup.Error.Message : string.Empty);
+            backupPath = backup.Value;
+        }
+        finally
+        {
+            scopeA.Dispose();
+            providerA.Dispose();
+        }
+
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+
+        // الجهاز الأول «اختفى»: نمسح الرسمة وملف مفتاح النسخ بتاعه
+        File.Delete(Path.Combine(_assetsRoot, "design.png"));
+        File.Exists(Path.Combine(_deviceA, "backup.key")).Should().BeFalse("الجهاز الجديد مالوش مفتاح النسخ بتاع الأول");
+
+        // ===== الجهاز الثاني: تثبيت نضيف + استعادة =====
+        var passphraseB = BackupKeyStore.Generate();
+        var (providerB, scopeB, databaseB) = Device(_deviceB, passphraseB);
+        try
+        {
+            var db = scopeB.ServiceProvider.GetRequiredService<AppDbContext>();
+            await db.Database.EnsureCreatedAsync();
+            await scopeB.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
+
+            // الترخيص سجل مستقل مربوط بالجهاز — الجهاز الجديد ماعندهوش
+            var licenceRecord = Path.Combine(_deviceB, "license.record");
+            File.Exists(licenceRecord).Should().BeFalse();
+            var licence = scopeB.ServiceProvider.GetRequiredService<ILicenseService>();
+            licence.CloudSummary.Should().BeNull("الترخيص مش بيرجع مع القاعدة — بيتفعّل على الجهاز الجديد");
+
+            // التأكيد زي ما المدير بيكتب كلمة سرّه
+            var admin = await db.Users.FirstAsync(u => u.UserName == DbSeeder.DefaultAdminUserName);
+            admin.PasswordHash = scopeB.ServiceProvider.GetRequiredService<IPasswordHasher>().Hash("Device-B-2026");
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+            (await scopeB.ServiceProvider.GetRequiredService<SensitiveActionService>()
+                .ConfirmAsync("Device-B-2026", SensitiveActionService.BackupRestore)).IsSuccess.Should().BeTrue();
+
+            var safety = Path.Combine(_deviceB, "safety");
+            Directory.CreateDirectory(safety);
+            var restore = await scopeB.ServiceProvider.GetRequiredService<RestoreService>()
+                .RestoreAsync(backupPath, safety, passphraseA);
+            restore.IsSuccess.Should().BeTrue(restore.IsFailure ? restore.Error.Message : string.Empty);
+
+            db.ChangeTracker.Clear();
+            var after = new Dictionary<string, decimal>
+            {
+                ["customers"] = await db.Customers.CountAsync(),
+                ["items"] = await db.Items.CountAsync(),
+                ["invoices"] = await db.Invoices.CountAsync(),
+                ["total"] = await db.Invoices.SumAsync(i => (decimal?)i.Total) ?? 0m
+            };
+            after.Should().BeEquivalentTo(before);
+
+            // الرسومات رجعت من أرشيف النسخة
+            File.Exists(Path.Combine(_assetsRoot, "design.png"))
+                .Should().BeTrue("ملفات التصميم جزء من النسخة وترجع مع الاستعادة");
+        }
+        finally
+        {
+            scopeB.Dispose();
+            providerB.Dispose();
+        }
+    }
+}
