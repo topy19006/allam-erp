@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Reporting;
+using AllamErp.Wpf.Services;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -55,6 +57,8 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
     [ObservableProperty] private string totalLabel = "0";
     [ObservableProperty] private string rowsLabel = "0";
     [ObservableProperty] private bool isStatement;
+    /// <summary>سطر «عرض أول ٥٠٠ من ...» — فاضي لما الليستة كلها ظاهرة.</summary>
+    [ObservableProperty] private string capNote = string.Empty;
 
     private bool _loading;
     /// <summary>تحميل واحد بس في المرة — نفس الـDbContext مايستحملش عمليتين مع بعض.</summary>
@@ -122,16 +126,18 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
             H6 = "الفرق";
             H7 = "آخر تاريخ";
 
-            var rows = await _purchases.SupplierPriceComparisonAsync(Search);
-            foreach (var row in rows)
+            var page = await _purchases.SupplierPriceComparisonAsync(Search);
+            foreach (var row in page.Items)
             {
                 Rows.Add(new ReportGridRow(row.Sku, row.Name, row.Supplier, Num(row.LastPrice), Num(row.BestPrice),
                     Num(row.Difference), row.LastDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)));
             }
 
+            CapNote = page.Note;
+
             Subtitle = "آخر سعر شراء لكل مورد لنفس الخامة — الفرق الموجب يعني المورد أغلى من أرخص عرض";
-            TotalLabel = rows.Count.ToString("N0", CultureInfo.InvariantCulture);
-            RowsLabel = rows.Count.ToString("N0", CultureInfo.InvariantCulture);
+            TotalLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
+            RowsLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
             CurrentLabel = "0.00";
             LateLabel = "0.00";
         }
@@ -145,8 +151,8 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
             H6 = "المسؤول";
             H7 = "الحالة";
 
-            var rows = await _purchases.DeliveryFollowUpAsync();
-            foreach (var row in rows)
+            var page = await _purchases.DeliveryFollowUpAsync();
+            foreach (var row in page.Items)
             {
                 Rows.Add(new ReportGridRow(row.Number, row.Supplier,
                     row.ExpectedDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—",
@@ -154,11 +160,12 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
                     row.Owner, row.DaysLate > 0 ? "متأخر" : "في الميعاد"));
             }
 
+            CapNote = page.Note;
             Subtitle = "الأوامر اللي فات ميعاد توريدها، وعدد أيام التأخير، ومين مسؤول المتابعة";
-            LateLabel = rows.Count(r => r.DaysLate > 0).ToString("N0", CultureInfo.InvariantCulture);
-            TotalLabel = Num(rows.Sum(r => r.RemainingValue));
-            RowsLabel = rows.Count.ToString("N0", CultureInfo.InvariantCulture);
-            CurrentLabel = rows.Count.ToString("N0", CultureInfo.InvariantCulture);
+            LateLabel = page.Items.Count(r => r.DaysLate > 0).ToString("N0", CultureInfo.InvariantCulture);
+            TotalLabel = Num(page.Items.Sum(r => r.RemainingValue));
+            RowsLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
+            CurrentLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
         }
         else
         {
@@ -170,6 +177,7 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
             H6 = "الرصيد";
             H7 = "—";
 
+            CapNote = string.Empty;
             if (SelectedSupplier is null)
             {
                 Subtitle = "اختار المورد.";
@@ -191,6 +199,65 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
             TotalLabel = Num(statement.Aging.Total);
             RowsLabel = statement.Rows.Count.ToString("N0", CultureInfo.InvariantCulture);
         }
+    }
+
+    /// <summary>
+    /// «تصدير الكل»: بيجيب الليستة كاملة (من غير سقف العرض) ويصدّرها Excel وPDF وWord
+    /// بنفس أعمدة الجدول الظاهرة.
+    /// </summary>
+    [RelayCommand]
+    private async Task ExportAllAsync()
+    {
+        var key = SelectedReport?.Key ?? "prices";
+        var rows = new List<IReadOnlyList<string>>();
+
+        if (key == "prices")
+        {
+            var all = await _purchases.SupplierPriceComparisonAsync(Search, int.MaxValue);
+            rows.AddRange(all.Items.Select(row => (IReadOnlyList<string>)new[]
+            {
+                row.Sku, row.Name, row.Supplier, Num(row.LastPrice), Num(row.BestPrice), Num(row.Difference),
+                row.LastDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+            }));
+        }
+        else if (key == "delivery")
+        {
+            var all = await _purchases.DeliveryFollowUpAsync(int.MaxValue);
+            rows.AddRange(all.Items.Select(row => (IReadOnlyList<string>)new[]
+            {
+                row.Number, row.Supplier,
+                row.ExpectedDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—",
+                row.DaysLate.ToString("N0", CultureInfo.InvariantCulture), Num(row.RemainingValue), row.Owner,
+                row.DaysLate > 0 ? "متأخر" : "في الميعاد"
+            }));
+        }
+        else
+        {
+            if (SelectedSupplier is null) return;
+            var statement = await _purchases.SupplierStatementAsync(SelectedSupplier.Id);
+            rows.AddRange(statement.Rows.Select(row => (IReadOnlyList<string>)new[]
+            {
+                row.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), row.Document, row.Type,
+                Num(row.Debit), Num(row.Credit), Num(row.Balance), "—"
+            }));
+        }
+
+        var columns = new[]
+        {
+            new ExportColumn(H1, 120), new ExportColumn(H2, 220), new ExportColumn(H3, 160),
+            new ExportColumn(H4, 110, Numeric: true), new ExportColumn(H5, 110, Numeric: true),
+            new ExportColumn(H6, 110, Numeric: true), new ExportColumn(H7, 140)
+        };
+
+        var summary = new[]
+        {
+            $"{SelectedReport?.Label}: {rows.Count.ToString("N0", CultureInfo.InvariantCulture)} صف"
+        };
+
+        var results = ScreenExporter.ExportAll(SelectedReport?.Label ?? "تقرير المشتريات", columns, rows, summary);
+        ShellNavigation.Toast(results.All(r => r.Ok)
+            ? "اتحفظت ملفات التصدير (Excel و PDF و Word)"
+            : results.First(r => !r.Ok).Message);
     }
 
     [RelayCommand]
