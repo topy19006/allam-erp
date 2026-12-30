@@ -12,6 +12,13 @@ public sealed class SqlSeeder
 
     public SqlSeeder(DbConnection connection) => _connection = connection;
 
+    /// <summary>
+    /// خريطة (جدول، عمود) → عدد المنازل العشرية من موديل الـEF. الأعمدة اللي نوعها في القاعدة
+    /// نص مش بتقول الـscale، فالمولّد بياخده من الموديل: المبلغ 4 منازل، الكمية 3.
+    /// </summary>
+    public IReadOnlyDictionary<(string Table, string Column), int> Scales { get; set; } =
+        new Dictionary<(string, string), int>();
+
     public sealed record Column(string Name, string Type, bool NotNull, string? Default, bool IsPrimaryKey);
 
     public List<Column> Columns(string table)
@@ -102,7 +109,7 @@ public sealed class SqlSeeder
                 var column = write[c];
                 object? value;
                 if (!values.TryGetValue(column.Name, out value)) value = Default(column.Type);
-                holders[c].Value = Store(value, column.Type) ?? DBNull.Value;
+                holders[c].Value = Store(value, column.Type, table, column.Name) ?? DBNull.Value;
             }
 
             command.ExecuteNonQuery();
@@ -118,10 +125,10 @@ public sealed class SqlSeeder
     /// مضروب في 10^scale (المبلغ ×10000، الكمية ×1000). الإدخال الخام لازم يمشي على نفس
     /// القاعدة — وإلا القيمة ترجع مقسومة على 10000 لما EF يقراها (62.723 بدل 627230).
     /// </summary>
-    private static object? Store(object? value, string columnType)
+    private object? Store(object? value, string columnType, string table, string column)
     {
         if (value is not decimal number) return value;
-        var scale = ScaleOf(columnType);
+        var scale = Scales.TryGetValue((table, column), out var known) && known > 0 ? known : ScaleOf(columnType);
         if (scale <= 0) return value;
         var factor = 1m;
         for (var i = 0; i < scale; i++) factor *= 10m;

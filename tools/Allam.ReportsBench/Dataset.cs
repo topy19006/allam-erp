@@ -58,6 +58,8 @@ public sealed class Dataset
         _db = db;
         _sql = sql;
         _profile = profile;
+        // الإدخال الخام لازم يعرف عدد منازل كل عمود decimal من الموديل نفسه.
+        _sql.Scales = DecimalScales(db);
     }
 
     public int Customers { get; private set; }
@@ -73,6 +75,29 @@ public sealed class Dataset
     private decimal[] _invoiceTotal = Array.Empty<decimal>();
 
     /// <summary>مولّد أرقام ثابت — نفس البذرة كل مرة عشان قبل/بعد يبقوا على نفس الداتا.</summary>
+    /// <summary>
+    /// خريطة (جدول، عمود) → عدد المنازل العشرية لكل عمود decimal في الموديل.
+    /// الأعمدة دي بتتخزن في SQLite كعدد صحيح مضروب في 10^scale، والإدخال الخام لازم يمشي
+    /// على نفس القاعدة وإلا EF بيقرا القيمة مقسومة على 10000.
+    /// </summary>
+    private static Dictionary<(string Table, string Column), int> DecimalScales(AppDbContext db)
+    {
+        var map = new Dictionary<(string, string), int>();
+        foreach (var entity in db.Model.GetEntityTypes())
+        {
+            var table = entity.GetTableName();
+            if (string.IsNullOrEmpty(table)) continue;
+            foreach (var property in entity.GetProperties())
+            {
+                if (property.ClrType != typeof(decimal) && property.ClrType != typeof(decimal?)) continue;
+                var scale = property.GetScale();
+                if (scale is > 0) map[(table!, property.GetColumnName())] = scale.Value;
+            }
+        }
+
+        return map;
+    }
+
     private static int Mix(int seed, int salt)
     {
         unchecked
