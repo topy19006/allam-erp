@@ -113,6 +113,33 @@ public sealed class UserSessionService
     }
 
     /// <summary>«أنهي الجلسة التانية»: بيقفل كل جلسات المستخدم ما عدا اللي على الجهاز ده.</summary>
+    /// <summary>
+    /// المدير بيقفل جلسة مستخدم من شاشة «الجلسات المفتوحة»: محتاج صلاحية تعديل الإعدادات،
+    /// والقفل بيتكتب في سجل التدقيق باسم اللي عمله.
+    /// </summary>
+    public async Task<Result> AdminEndAsync(int sessionId, string? reason = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Settings, PermissionAction.Edit))
+            return Result.Failure(new Error("session.permission",
+                "قفل جلسة مستخدم تاني محتاج صلاحية تعديل على الإعدادات"));
+
+        var session = await _db.UserSessions.FirstOrDefaultAsync(s => s.Id == sessionId, cancellationToken);
+        if (session is null) return Result.Failure(new Error("session.missing", "الجلسة دي مش موجودة"));
+        if (session.EndedAt is not null) return Result.Success();
+
+        session.EndedAt = _clock.UtcNow;
+        session.EndedReason = string.IsNullOrWhiteSpace(reason) ? "قفل من مدير النظام" : reason.Trim();
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await new AuditWriter(_db, _currentUser, _clock).WriteAsync("session.admin.end",
+            nameof(UserSession), session.Id.ToString(),
+            newValueJson: $"user={session.UserName};machine={session.MachineName};reason={session.EndedReason}",
+            cancellationToken: cancellationToken);
+
+        return Result.Success();
+    }
+
     public async Task<Result> EndOthersAsync(int userId, CancellationToken cancellationToken = default)
     {
         var now = _clock.UtcNow;
