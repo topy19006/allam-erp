@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -21,8 +22,8 @@ public sealed record BackfillPreview(DateOnly FromDate, DateOnly ToDate, IReadOn
     /// <summary>نص جاهز للعرض قبل الضغط — بيقول بالظبط إيه اللي هيتغير.</summary>
     public string Summary =>
         HasWork
-            ? $"هيتعدل {LinesCount} سطر قيد قديم بإجمالي {TotalAmount:N2}، " +
-              $"والفرق في تسوية الأقسام قبل التعديل {DifferenceBefore:N2}."
+            ? $"هيتعدل {LinesCount} سطر قيد قديم بإجمالي {TotalAmount.ToString("N2", CultureInfo.InvariantCulture)}، " +
+              $"والفرق في تسوية الأقسام قبل التعديل {DifferenceBefore.ToString("N2", CultureInfo.InvariantCulture)}."
             : "مفيش قيود قديمة محتاجة تصحيح في الفترة دي.";
 }
 
@@ -61,7 +62,7 @@ public sealed class DepartmentCostCenterBackfillService
         var difference = (await _profit.BuildAsync(fromDate, toDate, cancellationToken: cancellationToken)).Difference;
         var byDepartment = candidates
             .GroupBy(c => c.Department)
-            .Select(g => $"{Departments.TitleAr(g.Key)}: {g.Count()} سطر بإجمالي {g.Sum(x => x.Amount):N2}")
+            .Select(g => $"{Departments.TitleAr(g.Key)}: {g.Count()} سطر بإجمالي {g.Sum(x => x.Amount).ToString("N2", CultureInfo.InvariantCulture)}")
             .ToList();
 
         return new BackfillPreview(fromDate, toDate, candidates, RoundingPolicy.Money(candidates.Sum(c => c.Amount)),
