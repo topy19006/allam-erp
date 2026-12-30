@@ -67,6 +67,7 @@
                                             Visibility="{Binding IsPending, Converter={StaticResource BoolToVis}}">
                                     <Button Content="اعتماد" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
                                             Command="{Binding DataContext.ApproveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                controls:PermissionGate.Module="Settings" controls:PermissionGate.Action="Edit"
                                             CommandParameter="{Binding}" AutomationProperties.Name="اعتماد الطلب" />
                                     <Button Content="رفض" Style="{StaticResource DangerButton}"
                                             Command="{Binding DataContext.StartRejectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"

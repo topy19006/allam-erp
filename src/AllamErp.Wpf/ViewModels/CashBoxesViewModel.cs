@@ -199,14 +199,14 @@ public sealed partial class CashBoxesViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(TransferAmount, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount))
+        if ((string.IsNullOrWhiteSpace(TransferAmount) || !AllamErp.Shared.ArabicInput.TryNumber(TransferAmount, out var amount)))
         {
-            StatusMessage = "أدخل مبلغ صحيح";
+            StatusMessage = "المبلغ مش رقم صحيح";
             return;
         }
 
         // بند ١٤٥: خطوتين — مراجعة الملخص الأول، وبعدها تأكيد الترحيل.
-        TransferSummary = $"هيتحوّل {amount:N2} ج.م من «{TransferFrom.Name}» إلى «{TransferTo.Name}» النهاردة، والحركة هتظهر في الخزنتين بنفس رقم السند.";
+        TransferSummary = $"هيتحوّل {(amount).ToString("N2", CultureInfo.InvariantCulture)} ج.م من «{TransferFrom.Name}» إلى «{TransferTo.Name}» النهاردة، والحركة هتظهر في الخزنتين بنفس رقم السند.";
         IsConfirmingTransfer = true;
         return;
     }
@@ -224,9 +224,9 @@ public sealed partial class CashBoxesViewModel : ObservableObject
         IsConfirmingTransfer = false;
         if (TransferFrom is null || TransferTo is null) return;
 
-        if (!decimal.TryParse(TransferAmount, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount))
+        if ((string.IsNullOrWhiteSpace(TransferAmount) || !AllamErp.Shared.ArabicInput.TryNumber(TransferAmount, out var amount)))
         {
-            StatusMessage = "أدخل مبلغ صحيح";
+            StatusMessage = "المبلغ مش رقم صحيح";
             return;
         }
 
@@ -234,7 +234,7 @@ public sealed partial class CashBoxesViewModel : ObservableObject
             new CashBoxTransfer(TransferFrom.Id, TransferTo.Id, amount, _clock.Today, "تحويل من الشاشة"));
 
         StatusMessage = result.IsSuccess
-            ? $"اتعمل تحويل {amount:N2} من {TransferFrom.Name} إلى {TransferTo.Name}"
+            ? $"اتعمل تحويل {(amount).ToString("N2", CultureInfo.InvariantCulture)} من {TransferFrom.Name} إلى {TransferTo.Name}"
             : result.Error.Message;
         TransferAmount = string.Empty;
         await LoadAsync();
