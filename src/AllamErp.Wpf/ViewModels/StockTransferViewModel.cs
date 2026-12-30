@@ -6,7 +6,7 @@ using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
-using AllamErp.Shared;
+using AllamErp.Domain.Common;
 
 namespace AllamErp.Wpf.ViewModels;
 
