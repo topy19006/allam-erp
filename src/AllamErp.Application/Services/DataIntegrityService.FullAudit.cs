@@ -237,9 +237,10 @@ public sealed partial class DataIntegrityService
     // ١٢) كسور قرش: مبالغ بأكتر من منزلتين عشريتين.
     private async Task<IntegrityFinding> FractionalAmountAsync(CancellationToken cancellationToken)
     {
-        var rows = await _db.Invoices.AsNoTracking()
-            .Where(i => i.Total != Math.Round(i.Total, 2))
+        // Math.Round مش بتترجم على SQLite — بنسحب الإجماليات (رقمين لكل فاتورة) ونفحص في الذاكرة.
+        var all = await _db.Invoices.AsNoTracking()
             .Select(i => new { i.InvoiceNumber, i.Total }).ToListAsync(cancellationToken);
+        var rows = all.Where(i => i.Total != Math.Round(i.Total, 2)).ToList();
         return new IntegrityFinding("amount.fraction", "warn", "مبالغ بكسور قرش",
             "أكتر من منزلتين عشريتين — بتتراكم فروق في التقارير والتحصيل",
             rows.Count, rows.Sum(r => Math.Abs(r.Total - Math.Round(r.Total, 2))),
