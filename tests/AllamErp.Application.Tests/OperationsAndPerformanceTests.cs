@@ -118,10 +118,14 @@ public sealed class OperationsAndPerformanceTests : IDisposable
         var monitor = new PerformanceMonitor();
         var service = new DatabaseIndexService(_db, monitor);
 
-        // قاعدة جديدة بتتعمل من الموديل، فالفهارس موجودة أصلاً
+        // قاعدة جديدة بتتعمل من الموديل: فهارس الموديل موجودة، واللي مسجّل في HotPathIndexes بس
+        // (فهارس محرك الإنتاج) الخدمة بتنشئه أول مرة. تاني نداء مابيعملش حاجة.
+        await service.EnsureAsync();
         (await service.EnsureAsync()).Should().Be(0);
         (await service.ExistsAsync("IX_Invoices_InvoiceDate_CustomerId")).Should().BeTrue();
         (await service.ExistsAsync("IX_DocSequences_Year_DocType")).Should().BeTrue();
+        (await service.ExistsAsync("IX_WasteLogs_ProductionOrderId")).Should().BeTrue();
+        (await service.ExistsAsync("IX_PrintingQualityIssues_JobId_IssueDate")).Should().BeTrue();
 
         // لو فهرس اتشال (قاعدة قديمة)، الخدمة بترجّعه
         await _db.Database.ExecuteSqlRawAsync("DROP INDEX \"IX_Invoices_Status_InvoiceDate\"");
