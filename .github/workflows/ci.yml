@@ -54,6 +54,12 @@ jobs:
           python scripts/save-validation-audit.py 2>&1 | Tee-Object -FilePath save-validation.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      - name: XAML RTL / Arabic audit
+        shell: pwsh
+        run: |
+          python scripts/xaml-rtl-audit.py 2>&1 | Tee-Object -FilePath xaml-rtl.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: SQL Server LocalDB availability
         shell: pwsh
         run: |
