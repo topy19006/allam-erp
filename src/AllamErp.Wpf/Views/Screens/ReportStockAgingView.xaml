@@ -11,6 +11,10 @@
             <StackPanel>
                 <TextBlock Text="أعمار المخزون والتغطية" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في أعمار المخزون والتغطية" />
             </StackPanel>
 
             <!-- ٢) شريط أدوات التقارير -->
@@ -93,6 +97,7 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                             <ui:EmptyState VerticalAlignment="Center"
+                                           ui:FilterEmpty.Source="{Binding}"
                                            Title="مفيش أرصدة في الفترة المختارة"
                                            Hint="غيّر الفترة أو المخزن من فوق — التقرير بيعرض الأصناف اللي ليها رصيد وحركة في الفترة دي."
                                            Visibility="{Binding Aging.Count, Converter={StaticResource EmptyCollection}}" />
@@ -148,6 +153,7 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                             <ui:EmptyState VerticalAlignment="Center" Margin="0,12,0,0"
+                                           ui:FilterEmpty.Source="{Binding}"
                                            Title="مفيش أصناف تحت الحد"
                                            Hint="كل الأصناف فوق الحد الأدنى في الفترة دي."
                                            Visibility="{Binding Cover.Count, Converter={StaticResource EmptyCollection}}" />
@@ -169,6 +175,7 @@
                                 </DataGrid.Columns>
                             </DataGrid>
                             <ui:EmptyState VerticalAlignment="Center"
+                                           ui:FilterEmpty.Source="{Binding}"
                                            Title="مفيش راكد في الفترة دي"
                                            Hint="كل المخازن ليها حركة في الفترة المختارة."
                                            Visibility="{Binding DeadValue.Count, Converter={StaticResource EmptyCollection}}" />

@@ -40,6 +40,22 @@ public sealed partial class ReportStockAgingViewModel : ReportPageViewModel
     public ObservableCollection<CoverRowItem> Cover { get; } = new();
     public ObservableCollection<DeadValueItem> DeadValue { get; } = new();
 
+    private readonly List<StockAgingRowItem> _allAging = new();
+    private readonly List<CoverRowItem> _allCover = new();
+    private readonly List<DeadValueItem> _allDead = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyRowFilter();
+
+    /// <summary>بحث محلي في جداول التقرير (الكود/الصنف/المخزن) — من غير إعادة تحميل.</summary>
+    private void ApplyRowFilter()
+    {
+        AllamErp.Wpf.Services.LocalSearch.Apply(Aging, _allAging, SearchText);
+        AllamErp.Wpf.Services.LocalSearch.Apply(Cover, _allCover, SearchText);
+        AllamErp.Wpf.Services.LocalSearch.Apply(DeadValue, _allDead, SearchText);
+    }
+
     [ObservableProperty] private string totalValue = "0";
     [ObservableProperty] private string deadValueLabel = "0";
     [ObservableProperty] private string belowMinCount = "0";
@@ -51,32 +67,33 @@ public sealed partial class ReportStockAgingViewModel : ReportPageViewModel
         try
         {
             var aging = await _inventory.StockAgingAsync();
-            Aging.Clear();
+            _allAging.Clear();
             foreach (var row in aging.Take(300))
             {
-                Aging.Add(new StockAgingRowItem(row.Sku, row.Name, row.Warehouse,
+                _allAging.Add(new StockAgingRowItem(row.Sku, row.Name, row.Warehouse,
                     row.Qty.ToString("N2", CultureInfo.InvariantCulture), MoneyFormat.Amount(row.Value),
                     row.DaysSinceLastIssue >= 999 ? "ماصرفش" : row.DaysSinceLastIssue.ToString("N0", CultureInfo.InvariantCulture),
                     row.Bucket));
             }
 
             var dead = await _inventory.DeadStockValueAsync(90);
-            DeadValue.Clear();
+            _allDead.Clear();
             foreach (var row in dead)
-                DeadValue.Add(new DeadValueItem(row.Warehouse, MoneyFormat.Amount(row.Value),
+                _allDead.Add(new DeadValueItem(row.Warehouse, MoneyFormat.Amount(row.Value),
                     row.Items.ToString("N0", CultureInfo.InvariantCulture)));
 
             var cover = await _inventory.BelowMinCoverageAsync();
-            Cover.Clear();
+            _allCover.Clear();
             foreach (var row in cover)
             {
-                Cover.Add(new CoverRowItem(row.Sku, row.Name,
+                _allCover.Add(new CoverRowItem(row.Sku, row.Name,
                     row.Available.ToString("N2", CultureInfo.InvariantCulture),
                     row.MinQty.ToString("N2", CultureInfo.InvariantCulture),
                     row.DailyIssue.ToString("N2", CultureInfo.InvariantCulture),
                     row.DaysOfCover >= 999 ? "—" : row.DaysOfCover.ToString("N0", CultureInfo.InvariantCulture),
                     row.NeedsReorder ? "تحت الحد" : "قرب النفاد"));
             }
+            ApplyRowFilter();
 
             TotalValue = MoneyFormat.Amount(aging.Sum(row => row.Value));
             DeadValueLabel = MoneyFormat.Amount(dead.Sum(row => row.Value));
