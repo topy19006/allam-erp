@@ -40,6 +40,19 @@
 `AccountsReceivable`، `accounts_payable` → `AccountsPayable`، `inventory` → `Inventory` …)
 **مش بيتكرر بكود تاني**؛ رصيده بيروح على الحساب الجديد المربوط.
 
+### ٢-ب-١) الخزائن
+
+| القديم (`acc_cash_boxes`) | الجديد (`CashBoxes`) | ملاحظات |
+| --- | --- | --- |
+| `code`, `name` | `Code`, `Name` | الكود مفتاح منع التكرار |
+| `box_type` | `BoxType` | `cash` / `bank` |
+| `account_code` | `AccountCode` | بيتحوّل لكود الحساب في الجديد عن طريق `account_mapping` |
+| `balance_int` | `Balance` | ÷10000 |
+| `custodian_name` | `Custodian` | |
+
+**السندات (`acc_vouchers`) مش بتتنقل:** كل سند في الجديد لازم يكون له قيد محاسبي، وده معناه ترحيل
+دفتر القديم كامل — مكتوب كملاحظة في التقرير.
+
 ### ٢-ب) المخازن
 
 | القديم | الجديد |
@@ -111,7 +124,7 @@
 المراحل بتنفّذ بالترتيب ده (كل مرحلة بتعتمد على اللي قبلها):
 
 ```
-accounts ← warehouses ← parties ← items ← stock ← opening ← orders
+accounts ← warehouses ← treasury ← parties ← items ← stock ← opening ← orders
 ```
 
 - **مفيش تكرار:** أي صف موجود بنفس المفتاح (كود الحساب، كود المخزن، كود الطرف، SKU، رقم الأمر)
@@ -231,7 +244,7 @@ dotnet test tests\AllamErp.Integration.Tests -c Release --filter "FullyQualified
 | المجموعة | الجداول | ليه مش داخلة | محتاجة |
 | --- | --- | --- | --- |
 | القيود والفواتير التاريخية | `journal_entries` · `journal_lines` · `invoices` · `invoice_lines` · `invoice_payments` · `invoice_tax_details` · `credit_notes` · `credit_note_lines` · `sales_orders` · `sales_order_lines` | الأرصدة بتتنقل كقيد افتتاحي واحد؛ ترحيل دفتر كامل بيحتاج مطابقة سنة/فترة ضريبية | مرحلة «دفتر تاريخي» لو محمد عايز التقارير القديمة بالتفصيل |
-| الخزينة والسندات | `acc_cash_boxes` · `acc_vouchers` · `acc_allocations` · `acc_cheques` · `acc_supplier_bills` · `acc_accruals` · `acc_recurring_templates` · `acc_wht_rates` | أرصدتها داخلة في القيد الافتتاحي على مستوى الحساب، مش على مستوى السند | مرحلة سندات لو محتاج تتبع الشيكات/الاستحقاقات |
+| الخزينة والسندات | `acc_vouchers` · `acc_allocations` · `acc_cheques` · `acc_supplier_bills` · `acc_accruals` · `acc_recurring_templates` · `acc_wht_rates` | أرصدتها داخلة في القيد الافتتاحي على مستوى الحساب، مش على مستوى السند | مرحلة سندات لو محتاج تتبع الشيكات/الاستحقاقات |
 | الأصول والبنوك والموازنات | `acc_fixed_assets` · `acc_bank_reconciliations` · `acc_bank_statement_lines` · `acc_budgets` · `acc_fiscal_years` · `acc_fiscal_periods` · `acc_cost_centers` | بيانات إدارية مش أرصدة؛ الفترات الضريبية بتتظبط في الجديد | تتنقل يدويًا أو مرحلة إعدادات |
 | المخزون التفصيلي | `inv_lots` · `inv_receipts` · `inv_receipt_lines` · `inv_supplier_returns` · `inv_reservations` · `inv_purchase_orders` · `inv_bins` · `inv_count_sessions` · `inv_count_lines` · `inv_offcuts` · `inv_item_units` · `inv_cost_layers` · `stock_movements` · `fabric_rolls` | الرصيد الحالي اتنقل؛ الحركات التاريخية والفيفو مش بتتنقل | مرحلة حركات لو محتاج تاريخ الحركة |
 | السلك سكرين التفصيلي | `silk_ink_types` · `silk_ink_deposits` · `silk_press_rates` · `silk_screens` · `silk_color_recipes` · `silk_color_recipe_items` · `silk_order_matrix` · `silk_order_positions` · `silk_order_colors` · `silk_order_notes` · `silk_stage_logs` · `silk_delivery_notes` · `silk_machine_stops` · `silk_quality_issues` · `silk_machine_maintenance` · `silk_ink_batches` · `silk_calibration_logs` · `silk_order_payments` · `silk_defect_reasons` · `silk_quotation_versions` | أوامر السلك اتنقلت برأسها؛ التفاصيل (مصفوفة المقاسات، الألوان، الخلطات، سجلات المراحل) لسه | مرحلة «تفاصيل السلك» — الأعلى أولوية لو محمد عايز أوامره القديمة كاملة |

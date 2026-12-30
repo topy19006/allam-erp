@@ -7,7 +7,8 @@ public static class OldSystemCoverage
     public static readonly IReadOnlySet<string> Covered = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "accounts", "account_mapping", "parties", "customers", "suppliers", "inv_categories", "items",
-        "stock_locations", "stock_balances", "production_orders", "silkscreen_order_details"
+        "stock_locations", "stock_balances", "production_orders", "silkscreen_order_details",
+        "acc_cash_boxes"
     };
 
     public sealed record Group(string Title, string Reason);

@@ -8,6 +8,7 @@ public static class OldSystemStages
 {
     public const string Accounts = "accounts";
     public const string Warehouses = "warehouses";
+    public const string Treasury = "treasury";
     public const string Parties = "parties";
     public const string Items = "items";
     public const string Stock = "stock";
@@ -16,7 +17,7 @@ public static class OldSystemStages
 
     public static readonly IReadOnlyList<string> InOrder = new[]
     {
-        Accounts, Warehouses, Parties, Items, Stock, Opening, Orders
+        Accounts, Warehouses, Treasury, Parties, Items, Stock, Opening, Orders
     };
 
     public static readonly IReadOnlySet<string> All =
@@ -26,6 +27,7 @@ public static class OldSystemStages
     {
         Accounts => "دليل الحسابات",
         Warehouses => "المخازن",
+        Treasury => "الخزائن",
         Parties => "العملاء والموردون",
         Items => "الأصناف والتصنيفات",
         Stock => "أرصدة المخزون",

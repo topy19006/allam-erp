@@ -48,7 +48,7 @@ public static class OldSampleFactory
         "party_price_overrides", "party_activity_logs", "party_documents", "inv_item_units", "inv_lots",
         "inv_receipts", "inv_receipt_lines", "inv_supplier_returns", "inv_reservations",
         "inv_purchase_orders", "inv_bins", "inv_count_sessions", "inv_count_lines", "inv_offcuts",
-        "acc_fiscal_years", "acc_fiscal_periods", "acc_recurring_templates", "acc_cash_boxes",
+        "acc_fiscal_years", "acc_fiscal_periods", "acc_recurring_templates",
         "acc_vouchers", "acc_cheques", "acc_supplier_bills", "acc_allocations", "acc_accruals",
         "acc_wht_rates", "acc_fixed_assets", "acc_bank_reconciliations", "acc_bank_statement_lines",
         "acc_cost_centers", "acc_budgets", "exp_recurring_rules", "hr_shifts", "hr_loans",
@@ -253,6 +253,12 @@ public static class OldSampleFactory
         Insert("account_mapping", "mapping_key,account_code,description", "accounts_payable", "2100", "");
         Insert("account_mapping", "mapping_key,account_code,description", "sales_revenue", "4100", "");
 
+        // خزائن القديم: الرئيسية بالنقدية والبنك
+        Insert("acc_cash_boxes", "code,name,box_type,account_code,balance_int,custodian_name,is_active",
+            "CASH-MAIN", "الخزينة الرئيسية", "cash", "1100", Money(cash), "أمين الخزنة", 1);
+        Insert("acc_cash_boxes", "code,name,box_type,account_code,balance_int,custodian_name,is_active",
+            "BANK-MAIN", "الحساب البنكي", "bank", "1100", 0, "", 1);
+
         // قيد افتتاحي تاريخي في القديم — عشان يبان إن دفتر القديم مش بينتقل (بس الأرصدة بتتنقل)
         var entryId = Insert("journal_entries", "entry_number,description,reference_type,reference_id,posted,created_at",
             "OPEN-2025-12-31", "أرصدة افتتاحية", "opening_balance", "0", 1, Iso(new DateTime(2025, 12, 31, 0, 0, 0, DateTimeKind.Utc)));
@@ -333,6 +339,10 @@ public static class OldSampleFactory
         CREATE TABLE journal_lines (id INTEGER PRIMARY KEY AUTOINCREMENT, journal_entry_id INTEGER NOT NULL,
             account_id INTEGER NOT NULL, debit_int INTEGER NOT NULL DEFAULT 0, credit_int INTEGER NOT NULL DEFAULT 0,
             department TEXT);
+        CREATE TABLE acc_cash_boxes (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL UNIQUE,
+            name TEXT NOT NULL, box_type TEXT NOT NULL DEFAULT 'cash', account_code TEXT NOT NULL,
+            balance_int INTEGER NOT NULL DEFAULT 0, custodian_name TEXT NOT NULL DEFAULT '',
+            is_active INTEGER NOT NULL DEFAULT 1);
         CREATE TABLE invoices (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_number TEXT NOT NULL UNIQUE,
             order_id INTEGER, customer_id INTEGER NOT NULL, status TEXT NOT NULL,
             total_amount_int INTEGER NOT NULL DEFAULT 0, paid_amount_int INTEGER NOT NULL DEFAULT 0,

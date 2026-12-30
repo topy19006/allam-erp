@@ -101,6 +101,10 @@ public sealed class OldSystemImportTests : IDisposable
                  estimated_cost_int INTEGER NOT NULL DEFAULT 0, actual_cost_int INTEGER NOT NULL DEFAULT 0,
                  selling_price_int INTEGER NOT NULL DEFAULT 0, profit_int INTEGER NOT NULL DEFAULT 0,
                  deleted_at TEXT, created_at TEXT NOT NULL);
+             CREATE TABLE acc_cash_boxes (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL UNIQUE,
+                 name TEXT NOT NULL, box_type TEXT NOT NULL DEFAULT 'cash', account_code TEXT NOT NULL,
+                 balance_int INTEGER NOT NULL DEFAULT 0, custodian_name TEXT NOT NULL DEFAULT '',
+                 is_active INTEGER NOT NULL DEFAULT 1);
              CREATE TABLE silkscreen_order_details (id INTEGER PRIMARY KEY AUTOINCREMENT,
                  production_order_id INTEGER NOT NULL UNIQUE, design_name TEXT NOT NULL,
                  color_count INTEGER NOT NULL DEFAULT 1);
@@ -152,6 +156,9 @@ public sealed class OldSystemImportTests : IDisposable
                 ('SO-2',999,'silk_screen','new','2026-02-03','2026-02-12',100,0,0,{Money(1000m)},'2026-02-03T00:00:00.000Z'),
                 ('LC-1',1,'lc','new','2026-02-04','2026-02-14',10,0,0,{Money(500m)},'2026-02-04T00:00:00.000Z'),
                 ('SO-3',2,'silk_screen','cancelled','2026-02-05','2026-02-15',50,{Money(300m)},{Money(0m)},{Money(900m)},'2026-02-05T00:00:00.000Z');
+              INSERT INTO acc_cash_boxes (code, name, box_type, account_code, balance_int, custodian_name) VALUES
+               ('CASH-MAIN','الخزينة الرئيسية','cash','1100',{Money(15000m)},'أمين الخزنة'),
+               ('BOX-BAD','خزنة بحساب غلط','cash','7777',{Money(500m)},'');
               INSERT INTO silkscreen_order_details (production_order_id, design_name, color_count) VALUES (1,'شعار المدرسة',3);
               """);
 
@@ -187,6 +194,10 @@ public sealed class OldSystemImportTests : IDisposable
         parties.Skipped.Should().Be(1);   // المحذوف
         parties.Rejected.Should().Be(1);  // نوع طرف غلط
 
+        var treasury = report.Stage(OldSystemStages.Treasury);
+        treasury.Imported.Should().Be(1);   // الخزنة الرئيسية
+        treasury.Rejected.Should().Be(1);   // خزنة بحساب مش موجود
+
         report.Stage(OldSystemStages.Items).Imported.Should().Be(2);
         report.Stage(OldSystemStages.Warehouses).Imported.Should().Be(3);
 
@@ -214,6 +225,7 @@ public sealed class OldSystemImportTests : IDisposable
         db.Suppliers.Single(s => s.Code == "BTH-0001").Balance.Should().Be(0m);
         db.Items.Single(i => i.Sku == "SKU-2").AvgCost.Should().Be(25m);
         db.Warehouses.Single(w => w.Code == "SILKSCREEN").Kind.Should().Be("printing");
+        db.CashBoxes.Single(b => b.Code == "CASH-MAIN").AccountCode.Should().Be("1110");
         db.PrintingJobs.Single(j => j.JobNumber == "SO-1").DesignName.Should().Be("شعار المدرسة");
         db.ProductionOrders.Single(o => o.OrderNumber == "SE-1").Qty.Should().Be(100);
 
