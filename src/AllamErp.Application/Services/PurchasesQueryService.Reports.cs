@@ -224,7 +224,7 @@ public sealed partial class PurchasesQueryService
                 x.Id, x.Sku, x.Name, Kind = x.MaterialKind!, x.MinQty, x.AvgCost,
                 Qty = _db.StockBalances.Where(b => b.ItemId == x.Id).Sum(b => (decimal?)b.Qty) ?? 0m
             })
-            .OrderBy(x => x.MinQty - 0m > 0m && x.Qty - x.MinQty < 0m ? 0 : 1)
+            .OrderBy(x => x.MinQty > 0m && x.Qty < x.MinQty ? 0 : 1)
             .ThenBy(x => x.Qty)
             .ThenBy(x => x.Id)
             .Take(take)
