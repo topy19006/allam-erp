@@ -290,7 +290,7 @@ public sealed partial class ReportsInsightsService
         var actual = await _db.ProductionLogs
             .Where(l => l.WorkDate >= from && l.WorkDate <= to && l.StageId != null)
             .GroupBy(l => l.StageId!.Value)
-            .Select(g => new { StageId = g.Key, Qty = g.Sum(x => x.QtyGood) }).ToListAsync(cancellationToken);
+            .Select(g => new { StageId = g.Key, Qty = g.Sum(x => (long)x.QtyGood) }).ToListAsync(cancellationToken);
 
         // المراحل بتتجمّع بالاسم: ممكن يتسجل نفس المرحلة أكتر من مرة (اسم متكرر) فالخطة متتحسبش مرتين.
         var rows = new List<PlanVsActualRow>();
@@ -299,8 +299,9 @@ public sealed partial class ReportsInsightsService
             var stageIds = group.Select(s => s.Id).ToHashSet();
             var stageOrders = progress.Where(p => stageIds.Contains(p.StageId))
                 .Select(p => p.ProductionOrderId).Distinct().ToList();
-            var planned = plannedOrders.Where(o => stageOrders.Contains(o.Id)).Sum(o => o.Qty);
-            if (stageOrders.Count == 0) planned = plannedOrders.Sum(o => o.Qty);
+            // الجمع بـlong: مجموع كميات ١٥٠ ألف أمر بيعدّي حد الـint بسهولة.
+            var planned = plannedOrders.Where(o => stageOrders.Contains(o.Id)).Sum(o => (long)o.Qty);
+            if (stageOrders.Count == 0) planned = plannedOrders.Sum(o => (long)o.Qty);
             var done = actual.Where(a => stageIds.Contains(a.StageId)).Sum(a => a.Qty);
             if (planned == 0 && done == 0) continue;
 

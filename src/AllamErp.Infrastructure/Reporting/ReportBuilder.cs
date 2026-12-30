@@ -34,6 +34,7 @@ public sealed partial class ReportBuilder
     private static string Money(decimal value) => value.ToString("N2", Culture);
     private static string Qty(decimal value) => value.ToString("N2", Culture);
     private static string Count(int value) => value.ToString("N0", Culture);
+    private static string Count(long value) => value.ToString("N0", Culture);
     private static string Date(DateOnly value) => value.ToString("dd/MM/yyyy", Culture);
     private static string Date(DateTime value) => value.ToString("dd/MM/yyyy", Culture);
     /// <summary>
