@@ -36,6 +36,15 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject
     public ObservableCollection<DeliveryOrderOption> Orders { get; } = new();
     public ObservableCollection<DeliveryRow> Rows { get; } = new();
 
+    private readonly List<DeliveryRow> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyRowFilter();
+
+    /// <summary>بحث محلي في أذون التسليم (رقم الإذن أو المستلم) — من غير إعادة تحميل.</summary>
+    private void ApplyRowFilter() => AllamErp.Wpf.Services.LocalSearch.Apply(Rows, _allRows, SearchText);
+
     [ObservableProperty] private DeliveryOrderOption? selectedOrder;
     [ObservableProperty] private string qtyText = "0";
     [ObservableProperty] private string receivedBy = string.Empty;
@@ -171,6 +180,7 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
+        _allRows.Clear();
         Rows.Clear();
         if (SelectedOrder is null) return;
 
@@ -184,11 +194,12 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject
         foreach (var delivery in deliveries)
         {
             delivered += delivery.Qty;
-            Rows.Add(new DeliveryRow(delivery.DeliveryNumber,
+            _allRows.Add(new DeliveryRow(delivery.DeliveryNumber,
                 delivery.DeliveryDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 delivery.Qty.ToString("N0", CultureInfo.InvariantCulture),
                 delivery.Notes ?? "—"));
         }
+        ApplyRowFilter();
 
         await RefreshReadyAsync();
 

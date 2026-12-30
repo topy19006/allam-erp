@@ -36,6 +36,10 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="سجل التغييرات والموافقات" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="12,0,0,0" VerticalAlignment="Center"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في سجل التغييرات" />
                 <TextBlock Text="كل تعديل بعد الحفظ وكل موافقة بتتسجل بتاريخها واللي عملها"
                            Style="{StaticResource Caption}" Margin="12,0,0,0" VerticalAlignment="Center" />
             </StackPanel>
@@ -93,6 +97,7 @@
                 </DataGrid>
 
                 <controls:EmptyState VerticalAlignment="Center" Margin="24"
+                                     controls:FilterEmpty.Source="{Binding}"
                                      Title="مفيش تعديلات مسجلة في الفترة دي"
                                      Hint="أي تعديل بعد الحفظ بيتسجل هنا تلقائيًا مع السبب واللي غيّره">
                     <controls:EmptyState.Style>

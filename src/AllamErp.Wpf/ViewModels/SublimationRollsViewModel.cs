@@ -34,6 +34,20 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
     }
 
     public ObservableCollection<SublimationRollRow> Rolls { get; } = new();
+
+    private readonly List<SublimationRollRow> _allRolls = new();
+    private readonly List<SublimationCustodyRow> _allCustody = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyRollFilter();
+
+    /// <summary>بحث محلي في مخزن الرولات وأمانة العملاء (رقم الرول/العميل) — من غير إعادة تحميل.</summary>
+    private void ApplyRollFilter()
+    {
+        AllamErp.Wpf.Services.LocalSearch.Apply(Rolls, _allRolls, SearchText);
+        AllamErp.Wpf.Services.LocalSearch.Apply(Custody, _allCustody, SearchText);
+    }
     public ObservableCollection<SublimationCustodyRow> Custody { get; } = new();
     public ObservableCollection<SublimationOrderRow> Orders { get; } = new();
     public ObservableCollection<CustodyCustomerOption> Customers { get; } = new();
@@ -79,11 +93,13 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
             CustodyCustomer ??= Customers.FirstOrDefault();
         }
 
-        Rolls.Clear();
-        foreach (var roll in await _service.ListRollsAsync()) Rolls.Add(roll);
+        _allRolls.Clear();
+        foreach (var roll in await _service.ListRollsAsync()) _allRolls.Add(roll);
 
-        Custody.Clear();
-        foreach (var row in await _service.ListCustodyAsync()) Custody.Add(row);
+        _allCustody.Clear();
+        foreach (var row in await _service.ListCustodyAsync()) _allCustody.Add(row);
+
+        ApplyRollFilter();
 
         Orders.Clear();
         foreach (var order in await _service.ListAsync("all")) Orders.Add(order);

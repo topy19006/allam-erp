@@ -14,6 +14,10 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
                 <TextBlock Text="إذن تسليم للعميل" Style="{StaticResource PageTitle}" />
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في أذون التسليم" />
                 <TextBlock Text="بيخصم من كمية الأمر — بالمستلم والتاريخ والتوقيع، ويتطبع"
                            Style="{StaticResource CardDescription}" Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
@@ -131,6 +135,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
                 <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
+                               ui:FilterEmpty.Source="{Binding}"
                                Title="مفيش أذون تسليم"
                                Hint="اختار الأمر والكمية والمستلم من فوق وسجّل التسليم — الإذن هيظهر هنا ويتطبع."
                                Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />

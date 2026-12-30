@@ -189,7 +189,8 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
 
         Rows.Clear();
         foreach (var row in _all.Where(r => r.IssueDate >= from && r.IssueDate <= to
-                                            && (wanted is null || r.KindLabel == wanted)))
+                                            && (wanted is null || r.KindLabel == wanted)
+                                            && AllamErp.Wpf.Services.LocalSearch.Contains(r, SearchText)))
             Rows.Add(row);
 
         FilteredCountLabel = _all.Count == Rows.Count
@@ -200,6 +201,10 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
     partial void OnFromDateChanged(string value) => ApplyFilter();
     partial void OnToDateChanged(string value) => ApplyFilter();
     partial void OnKindFilterChanged(string value) => ApplyFilter();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyFilter();
 
     /// <summary>رصيد الخامة في المخزن المختار مقابل الكمية المطلوبة — تحذير قبل الصرف.</summary>
     /// <summary>

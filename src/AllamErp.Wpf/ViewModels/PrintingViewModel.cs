@@ -51,6 +51,15 @@ public sealed partial class PrintingViewModel : ObservableObject
 
     public ObservableCollection<PrintingRowItem> Rows { get; } = new();
 
+    private readonly List<PrintingRowItem> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyRowFilter();
+
+    /// <summary>بحث محلي في أوامر الطباعة (رقم الأمر/العنوان/العميل) — من غير إعادة تحميل.</summary>
+    private void ApplyRowFilter() => AllamErp.Wpf.Services.LocalSearch.Apply(Rows, _allRows, SearchText);
+
     [ObservableProperty] private string activeJobs = "0";
     [ObservableProperty] private string screensPreparing = "0";
     [ObservableProperty] private string printedPieces = "0";
@@ -69,10 +78,10 @@ public sealed partial class PrintingViewModel : ObservableObject
         Defects = kpis.Defects.ToString("N0", CultureInfo.InvariantCulture);
         SettledRevenue = MoneyFormat.Amount(kpis.SettledRevenue);
 
-        Rows.Clear();
+        _allRows.Clear();
         foreach (var row in page.Rows)
         {
-            Rows.Add(new PrintingRowItem(row.JobNumber, row.JobTitle, row.CustomerName, row.StatusLabel,
+            _allRows.Add(new PrintingRowItem(row.JobNumber, row.JobTitle, row.CustomerName, row.StatusLabel,
                 row.QtyRequired.ToString("N0", CultureInfo.InvariantCulture),
                 row.QtyPrinted.ToString("N0", CultureInfo.InvariantCulture),
                 row.DefectQty.ToString("N0", CultureInfo.InvariantCulture),
@@ -82,6 +91,7 @@ public sealed partial class PrintingViewModel : ObservableObject
                 ColorsLabel = $"{row.ColorsCount} لون · {row.ScreensCount} شبلونة"
             });
         }
+        ApplyRowFilter();
     }
 
     [RelayCommand]

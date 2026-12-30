@@ -57,6 +57,10 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                     <TextBlock Text="شيتات تشغيل DTF" Style="{StaticResource PageTitle}" />
+                    <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                             Style="{StaticResource AppTextBox}"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="بحث في شيتات DTF" />
                     <TextBlock Text="تعشيش الأوامر المعتمدة على رول واحد · تسجيل التشغيل · صرف الخامات من مخزن القسم"
                                Style="{StaticResource Sub}" Margin="0,8,0,0" MaxWidth="680" />
                 </StackPanel>
@@ -286,6 +290,7 @@
                     </DataGrid>
 
                     <controls:EmptyState Grid.Row="1" Margin="20,16,20,24" VerticalAlignment="Top"
+                                         controls:FilterEmpty.Source="{Binding}"
                                          Title="مفيش شيتات تشغيل لسه"
                                          Hint="اختار أمر معتمد من فوق واضغط «اعمل الشيت»، وبعدها سجّل التشغيل من الكارت اللي جنبه."
                                          Visibility="{Binding Sheets, Converter={StaticResource EmptyCollection}}" />

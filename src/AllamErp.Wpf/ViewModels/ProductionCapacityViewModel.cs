@@ -45,6 +45,24 @@ public sealed partial class ProductionCapacityViewModel : ObservableObject
     public ObservableCollection<OrderOption> Orders { get; } = new();
     public ObservableCollection<StageOption> Stages { get; } = new();
 
+    private readonly List<CapacityLoadItem> _allLoad = new();
+    private readonly List<LateOrderItem> _allLateOrders = new();
+    private readonly List<EfficiencyItem> _allEfficiency = new();
+    private readonly List<MachineItem> _allMachines = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyRowFilter();
+
+    /// <summary>بحث محلي في جداول الطاقة والمتأخرات والكفاءة والماكينات — من غير إعادة تحميل.</summary>
+    private void ApplyRowFilter()
+    {
+        AllamErp.Wpf.Services.LocalSearch.Apply(Load, _allLoad, SearchText);
+        AllamErp.Wpf.Services.LocalSearch.Apply(LateOrders, _allLateOrders, SearchText);
+        AllamErp.Wpf.Services.LocalSearch.Apply(Efficiency, _allEfficiency, SearchText);
+        AllamErp.Wpf.Services.LocalSearch.Apply(Machines, _allMachines, SearchText);
+    }
+
     [ObservableProperty] private OrderOption? selectedOrder;
     [ObservableProperty] private StageOption? selectedStage;
     [ObservableProperty] private MachineItem? selectedMachine;
@@ -64,10 +82,10 @@ public sealed partial class ProductionCapacityViewModel : ObservableObject
         Subtitle = $"من {today:dd/MM/yyyy} · ٧ أيام قدام";
 
         var load = await _production.CapacityLoadAsync(today, 7);
-        Load.Clear();
+        _allLoad.Clear();
         foreach (var row in load.Where(row => row.DailyCapacity > 0m || row.QtyPlanned > 0))
         {
-            Load.Add(new CapacityLoadItem(row.StageName, row.WorkDate.ToString("ddd dd/MM", CultureInfo.InvariantCulture),
+            _allLoad.Add(new CapacityLoadItem(row.StageName, row.WorkDate.ToString("ddd dd/MM", CultureInfo.InvariantCulture),
                 row.QtyPlanned.ToString("N0", CultureInfo.InvariantCulture),
                 row.DailyCapacity.ToString("N0", CultureInfo.InvariantCulture),
                 ArFormat.Percent(row.UtilizationPct, "N0"), row.IsOverloaded));
@@ -76,10 +94,10 @@ public sealed partial class ProductionCapacityViewModel : ObservableObject
         OverloadLabel = load.Count(row => row.IsOverloaded).ToString("N0", CultureInfo.InvariantCulture);
 
         var late = await _production.LateOrdersAsync();
-        LateOrders.Clear();
+        _allLateOrders.Clear();
         foreach (var row in late)
         {
-            LateOrders.Add(new LateOrderItem(row.OrderId, row.OrderNumber, row.CustomerName,
+            _allLateOrders.Add(new LateOrderItem(row.OrderId, row.OrderNumber, row.CustomerName,
                 row.DueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 row.DaysLate.ToString("N0", CultureInfo.InvariantCulture),
                 (row.Qty - row.Completed).ToString("N0", CultureInfo.InvariantCulture),
@@ -90,10 +108,10 @@ public sealed partial class ProductionCapacityViewModel : ObservableObject
         LateLabel = late.Count.ToString("N0", CultureInfo.InvariantCulture);
 
         var efficiency = await _production.StageEfficiencyAsync();
-        Efficiency.Clear();
+        _allEfficiency.Clear();
         foreach (var row in efficiency)
         {
-            Efficiency.Add(new EfficiencyItem(row.StageName,
+            _allEfficiency.Add(new EfficiencyItem(row.StageName,
                 row.StandardMinutes.ToString("N0", CultureInfo.InvariantCulture),
                 row.ActualMinutes.ToString("N0", CultureInfo.InvariantCulture),
                 ArFormat.Percent(row.EfficiencyPct, "N0"),
@@ -101,13 +119,14 @@ public sealed partial class ProductionCapacityViewModel : ObservableObject
         }
 
         var machines = await _production.ListMachinesAsync();
-        Machines.Clear();
+        _allMachines.Clear();
         foreach (var machine in machines)
         {
-            Machines.Add(new MachineItem(machine.Id, machine.Code, machine.Name, machine.StageId?.ToString() ?? "—",
+            _allMachines.Add(new MachineItem(machine.Id, machine.Code, machine.Name, machine.StageId?.ToString() ?? "—",
                 machine.Status, machine.StatusLabel,
                 machine.DailyQtyCapacity.ToString("N0", CultureInfo.InvariantCulture)));
         }
+        ApplyRowFilter();
 
         MachinesLabel = machines.Count.ToString("N0", CultureInfo.InvariantCulture);
 

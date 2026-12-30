@@ -19,6 +19,10 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Orientation="Horizontal">
                     <TextBlock Text="كشف حساب عميل" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
+                    <TextBox Width="220" HorizontalAlignment="Right" Margin="12,0,0,0" VerticalAlignment="Center"
+                             Style="{StaticResource AppTextBox}"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="بحث في حركات كشف الحساب" />
                     <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="16,0,0,0"
                                VerticalAlignment="Center" />
                 </StackPanel>
@@ -149,6 +153,7 @@
                     </DataGrid>
 
                     <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="8,0,8,8"
+                                   ui:FilterEmpty.Source="{Binding}"
                                    Title="مفيش حركات في الفترة دي"
                                    Hint="غيّر الفترة من فوق، أو اختار عميل عنده فواتير أو مدفوعات مسجّلة."
                                    Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />

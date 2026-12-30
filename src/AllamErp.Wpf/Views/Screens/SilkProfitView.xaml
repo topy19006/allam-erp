@@ -64,6 +64,10 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="ربحية الطباعة والإنتاجية" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="12,0,0,0" VerticalAlignment="Center"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في ربحية الأوامر" />
                 <TextBlock Text="{Binding PeriodLabel}" Style="{StaticResource Caption}" Margin="12,0,0,0"
                            VerticalAlignment="Center" FlowDirection="LeftToRight" />
             </StackPanel>
@@ -222,6 +226,7 @@
                     </DataGrid>
 
                     <controls:EmptyState Title="مفيش أوامر في الفترة دي"
+                                         controls:FilterEmpty.Source="{Binding}"
                                          Hint="غيّر الفترة من فوق عشان تشوف أوامر تانية."
                                          Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
                 </Grid>

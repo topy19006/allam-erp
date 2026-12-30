@@ -186,6 +186,19 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
     }
 
     public ObservableCollection<DepartmentOrderItem> Rows { get; } = new();
+
+    private readonly List<DepartmentOrderItem> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyRowFilter();
+
+    /// <summary>بحث محلي في أوامر القسم (رقم الأمر أو العميل) — من غير إعادة تحميل.</summary>
+    private void ApplyRowFilter()
+    {
+        AllamErp.Wpf.Services.LocalSearch.Apply(Rows, _allRows, SearchText);
+        IsEmpty = Rows.Count == 0;
+    }
     public ObservableCollection<ModeOption> ModeOptions { get; } = new();
     public ObservableCollection<CustomerOption> Customers { get; } = new();
 
@@ -214,9 +227,9 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
                 ? Array.Empty<DepartmentOrderRow>()
                 : await _source.ReadAsync(from, to);
 
-            Rows.Clear();
-            foreach (var row in rows) Rows.Add(new DepartmentOrderItem(row));
-            IsEmpty = Rows.Count == 0;
+            _allRows.Clear();
+            foreach (var row in rows) _allRows.Add(new DepartmentOrderItem(row));
+            ApplyRowFilter();
 
             OrderCount = Rows.Count.ToString(CultureInfo.InvariantCulture);
             TotalRevenue = MoneyFormat.Amount(Rows.Sum(r => r.RevenueValue));

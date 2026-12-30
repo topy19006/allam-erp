@@ -48,6 +48,10 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                     <TextBlock Text="مخزن السبليميشن" Style="{StaticResource PageTitle}" />
+                    <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                             Style="{StaticResource AppTextBox}"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="بحث في مخزن الرولات والأمانات" />
                     <TextBlock Text="رولات بالمتر · رقم · عرض · جرام · حالة — وأمانة قماش العملاء"
                                Style="{StaticResource Sub}" Margin="0,8,0,0" />
                 </StackPanel>
@@ -110,6 +114,7 @@
                             </DataGrid>
 
                             <ui:EmptyState VerticalAlignment="Top" Title="مفيش رولات في المخزن"
+                                           ui:FilterEmpty.Source="{Binding}"
                                            Hint="اضغط «رول جديد» وتكتب العرض والطول والحرارة وسعر المتر."
                                            Visibility="{Binding Rolls, Converter={StaticResource EmptyCollection}}" />
                         </Grid>
@@ -255,6 +260,7 @@
                             </DataGrid>
 
                             <ui:EmptyState VerticalAlignment="Top" Title="مفيش أمانات قماش على العملاء"
+                                           ui:FilterEmpty.Source="{Binding}"
                                            Hint="سجّل الأمانة من الفورم اللي جنبها: العميل ووصف القماش وعرض الرول."
                                            Visibility="{Binding Custody, Converter={StaticResource EmptyCollection}}" />
                         </Grid>

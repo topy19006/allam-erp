@@ -41,6 +41,15 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
     public ObservableCollection<string> ReasonOptions { get; }
     public ObservableCollection<ProductionWasteReasonRow> ReasonRows { get; } = new();
 
+    private readonly List<ProductionWasteReasonRow> _allReasonRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyReasonFilter();
+
+    /// <summary>بحث محلي في أسباب الهالك — من غير إعادة تحميل.</summary>
+    private void ApplyReasonFilter() => AllamErp.Wpf.Services.LocalSearch.Apply(ReasonRows, _allReasonRows, SearchText);
+
     [ObservableProperty] private WasteOption? selectedOrder;
     [ObservableProperty] private WasteOption? selectedStage;
     [ObservableProperty] private string selectedReason = Reasons[0];
@@ -81,7 +90,7 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        ReasonRows.Clear();
+        _allReasonRows.Clear();
         var since = _clock.Today.AddDays(-90);
         var rows = await _db.WasteLogs.AsNoTracking().Where(w => w.WorkDate >= since).ToListAsync();
 
@@ -104,11 +113,12 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
         foreach (var group in grouped)
         {
             var share = totalCost == 0m ? 0m : group.Cost / totalCost * 100m;
-            ReasonRows.Add(new ProductionWasteReasonRow(group.Reason,
+            _allReasonRows.Add(new ProductionWasteReasonRow(group.Reason,
                 group.Qty.ToString("N0", CultureInfo.InvariantCulture),
                 group.Cost.ToString("N2", CultureInfo.InvariantCulture),
                 ArFormat.Percent(share, "0.#")));
         }
+        ApplyReasonFilter();
 
         TopReasonLabel = grouped.Count == 0 ? "—" : grouped[0].Reason;
     }

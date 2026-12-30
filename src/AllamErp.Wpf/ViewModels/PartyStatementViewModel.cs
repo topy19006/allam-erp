@@ -69,6 +69,15 @@ public sealed partial class PartyStatementViewModel : ObservableObject
     public ObservableCollection<PartyPick> Parties { get; } = new();
     public ObservableCollection<PartyStatementRowItem> Rows { get; } = new();
 
+    private readonly List<PartyStatementRowItem> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyRowFilter();
+
+    /// <summary>بحث محلي في حركات كشف الحساب (البيان أو المرجع) — من غير إعادة تحميل.</summary>
+    private void ApplyRowFilter() => LocalSearch.Apply(Rows, _allRows, SearchText);
+
     public async Task LoadAsync()
     {
         Parties.Clear();
@@ -104,6 +113,7 @@ public sealed partial class PartyStatementViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
+        _allRows.Clear();
         Rows.Clear();
         if (SelectedParty is null) return;
 
@@ -112,7 +122,8 @@ public sealed partial class PartyStatementViewModel : ObservableObject
             ParseDate(ToDate, today));
         if (result is null) return;
 
-        foreach (var row in result.Rows) Rows.Add(new PartyStatementRowItem(row));
+        foreach (var row in result.Rows) _allRows.Add(new PartyStatementRowItem(row));
+        ApplyRowFilter();
         OpeningLabel = MoneyFormat.Amount(result.OpeningBalance);
         DebitLabel = MoneyFormat.Amount(result.TotalDebit);
         CreditLabel = MoneyFormat.Amount(result.TotalCredit);

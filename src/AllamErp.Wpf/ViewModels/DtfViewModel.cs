@@ -80,6 +80,15 @@ public sealed partial class DtfViewModel : ObservableObject, IReloadableScreen
     public ObservableCollection<DtfTodoRow> Todo { get; } = new();
     public ObservableCollection<DtfOrderCard> Orders { get; } = new();
 
+    private readonly List<DtfOrderCard> _allOrders = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyOrderFilter();
+
+    /// <summary>بحث محلي في قائمة أوامر DTF (رقم الأمر/الشغل/العميل) — من غير إعادة تحميل.</summary>
+    private void ApplyOrderFilter() => AllamErp.Wpf.Services.LocalSearch.Apply(Orders, _allOrders, SearchText);
+
     [ObservableProperty] private string openOrders = "0";
     [ObservableProperty] private string awaitingApproval = "0";
     [ObservableProperty] private string inFilm = "0";
@@ -150,15 +159,16 @@ public sealed partial class DtfViewModel : ObservableObject, IReloadableScreen
             foreach (var item in board.Todo) Todo.Add(new DtfTodoRow(item.Title, item.Detail, item.Tone, item.OrderId));
             HasTodo = Todo.Count > 0;
 
-            Orders.Clear();
+            _allOrders.Clear();
             foreach (var row in await _dtf.ListAsync(null, null, null, 300))
             {
-                Orders.Add(new DtfOrderCard(row.Id, row.OrderNumber, row.JobName, row.CustomerName,
+                _allOrders.Add(new DtfOrderCard(row.Id, row.OrderNumber, row.JobName, row.CustomerName,
                     row.QtyRequired.ToString("N0", CultureInfo.InvariantCulture), row.StageLabel, row.ModeLabel,
                     row.QualityLabel, ArFormat.Percent(row.MarginPct, "0.#"),
                     row.MarginTone, row.FilmLengthM.ToString("0.##", CultureInfo.InvariantCulture) + " م",
                     row.IsLate, row.Status == DtfStatus.Draft));
             }
+            ApplyOrderFilter();
 
             if (string.IsNullOrEmpty(Message))
             {

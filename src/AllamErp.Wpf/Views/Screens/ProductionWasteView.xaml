@@ -14,6 +14,10 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
                 <TextBlock Text="الهالك وأسبابه" Style="{StaticResource PageTitle}" />
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في أسباب الهالك" />
                 <TextBlock Text="سجّل الهالك بسببه وتكلفته — والتقرير بيوريك أكتر سبب بيخسرك"
                            Style="{StaticResource CardDescription}" Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
@@ -151,6 +155,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
                 <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
+                               ui:FilterEmpty.Source="{Binding}"
                                Title="مفيش هالك مسجّل"
                                Hint="سجّل أول هالك من الفورم فوق — التقرير هيوريك أكتر سبب بيخسرك."
                                Visibility="{Binding ReasonRows.Count, Converter={StaticResource EmptyCollection}}" />

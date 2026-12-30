@@ -43,6 +43,15 @@ public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableSc
     }
 
     public ObservableCollection<DtfSheetRowVm> Sheets { get; } = new();
+
+    private readonly List<DtfSheetRowVm> _allSheets = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplySheetFilter();
+
+    /// <summary>بحث محلي في شيتات DTF (رقم الشيت/الطابعة/الحالة) — من غير إعادة تحميل.</summary>
+    private void ApplySheetFilter() => AllamErp.Wpf.Services.LocalSearch.Apply(Sheets, _allSheets, SearchText);
     public ObservableCollection<DtfOrderPick> OrderPicks { get; } = new();
     public ObservableCollection<DtfOption> Printers { get; } = new();
     public ObservableCollection<DtfOption> QualityOptions { get; }
@@ -89,10 +98,10 @@ public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableSc
             }
             HasOrdersToPick = OrderPicks.Count > 0;
 
-            Sheets.Clear();
+            _allSheets.Clear();
             foreach (var sheet in await _dtf.ListSheetsAsync())
             {
-                Sheets.Add(new DtfSheetRowVm(sheet.Id, sheet.SheetNumber, sheet.PrinterName,
+                _allSheets.Add(new DtfSheetRowVm(sheet.Id, sheet.SheetNumber, sheet.PrinterName,
                     sheet.QualityLabel, sheet.StatusLabel, ToneFor(sheet.Status),
                     sheet.PlannedLengthM.ToString("0.##", CultureInfo.InvariantCulture),
                     sheet.UsedLengthM.ToString("0.##", CultureInfo.InvariantCulture),
@@ -101,6 +110,7 @@ public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableSc
                     $"{sheet.PressedGoodQty:N0} / {sheet.PressedDefectQty:N0}",
                     sheet.LastWorkDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—"));
             }
+            ApplySheetFilter();
 
             if (string.IsNullOrEmpty(Message))
             {

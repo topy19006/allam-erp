@@ -76,6 +76,19 @@ public sealed partial class SilkProfitViewModel : ObservableObject
 
     public ObservableCollection<SilkProfitRowItem> Rows { get; } = new();
 
+    private readonly List<SilkProfitRowItem> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyRowFilter();
+
+    /// <summary>بحث محلي في ربحية الأوامر — من غير إعادة تحميل.</summary>
+    private void ApplyRowFilter()
+    {
+        AllamErp.Wpf.Services.LocalSearch.Apply(Rows, _allRows, SearchText);
+        IsEmpty = Rows.Count == 0;
+    }
+
     public async Task LoadAsync()
     {
         IsLoading = true;
@@ -85,9 +98,9 @@ public sealed partial class SilkProfitViewModel : ObservableObject
             var to = ParseDate(ToDate, DateOnly.FromDateTime(DateTime.Today));
 
             var rows = await _silk.ProfitabilityReportAsync(from, to);
-            Rows.Clear();
-            foreach (var row in rows) Rows.Add(new SilkProfitRowItem(row));
-            IsEmpty = Rows.Count == 0;
+            _allRows.Clear();
+            foreach (var row in rows) _allRows.Add(new SilkProfitRowItem(row));
+            ApplyRowFilter();
 
             TotalRevenue = rows.Sum(r => r.Revenue).ToString("N2", CultureInfo.InvariantCulture);
             TotalProfit = rows.Sum(r => r.Profit).ToString("N2", CultureInfo.InvariantCulture);

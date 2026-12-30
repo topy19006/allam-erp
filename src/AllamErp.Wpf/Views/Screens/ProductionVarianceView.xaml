@@ -30,6 +30,10 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
                 <TextBlock Text="فعلي مقابل مقدر" Style="{StaticResource PageTitle}" />
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في فروق التنفيذ" />
                 <TextBlock Text="التكلفة المقدرة وقت الأمر والفعلية بعده والفرق ونسبته"
                            Style="{StaticResource CardDescription}" Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
@@ -195,6 +199,7 @@
                 </ScrollViewer>
 
                 <ui:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
+                               ui:FilterEmpty.Source="{Binding}"
                                Title="مفيش فروق مسجّلة"
                                Hint="لما تكون فيه أوامر بتكلفة مقدرة وفعلية، الفروق هتظهر هنا أمر بأمر."
                                Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />

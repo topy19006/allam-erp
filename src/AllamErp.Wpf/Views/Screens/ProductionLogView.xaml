@@ -52,6 +52,10 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
                 <TextBlock Text="سجل الإنتاج ويومية العمال" Style="{StaticResource PageTitle}" />
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في سجل الإنتاج" />
                 <TextBlock Text="كمية الإنتاج حسب العامل والمرحلة" Style="{StaticResource CardDescription}"
                            Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>

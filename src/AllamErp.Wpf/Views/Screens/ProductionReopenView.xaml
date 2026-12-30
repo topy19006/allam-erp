@@ -29,6 +29,10 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
                 <TextBlock Text="إعادة تشغيل ومرتجع" Style="{StaticResource PageTitle}" />
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في سجل إعادة الفتح" />
                 <TextBlock Text="إعادة فتح مرحلة أو أمر بموافقة وسبب — من غير ما الأجور تتحسب مرتين"
                            Style="{StaticResource CardDescription}" Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
@@ -126,6 +130,7 @@
                         </ItemsControl>
                     </ScrollViewer>
                     <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
+                                   ui:FilterEmpty.Source="{Binding}"
                                    Title="مفيش عمليات إعادة فتح"
                                    Hint="أي إعادة فتح بتتسجل هنا بالسبب والموافقة، وتقدر ترجع لها في أي وقت."
                                    Visibility="{Binding History.Count, Converter={StaticResource EmptyCollection}}" />

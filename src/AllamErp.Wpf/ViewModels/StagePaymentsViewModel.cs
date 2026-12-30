@@ -38,6 +38,15 @@ public sealed partial class StagePaymentsViewModel : ObservableObject
     }
 
     public ObservableCollection<StagePaymentItem> Stages { get; } = new();
+
+    private readonly List<StagePaymentItem> _allStages = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyStageFilter();
+
+    /// <summary>بحث محلي في دفعات المراحل (اسم المرحلة) — من غير إعادة تحميل.</summary>
+    private void ApplyStageFilter() => AllamErp.Wpf.Services.LocalSearch.Apply(Stages, _allStages, SearchText);
     public ObservableCollection<StageOrderOption> Orders { get; } = new();
 
     [ObservableProperty] private StageOrderOption? selectedOrder;
@@ -92,7 +101,7 @@ public sealed partial class StagePaymentsViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        Stages.Clear();
+        _allStages.Clear();
         if (SelectedOrder is null) return;
 
         var order = await _db.ProductionOrders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == SelectedOrder.Id);
@@ -116,9 +125,10 @@ public sealed partial class StagePaymentsViewModel : ObservableObject
             var paid = Math.Min(pool, amount);
             pool -= paid;
             var remaining = RoundingPolicy.Money(amount - paid);
-            Stages.Add(new StagePaymentItem(stage, ArFormat.Percent(percent, "0"),
+            _allStages.Add(new StagePaymentItem(stage, ArFormat.Percent(percent, "0"),
                 Money(amount), Money(paid), Money(remaining), remaining <= 0m, remaining));
         }
+        ApplyStageFilter();
 
         TotalReceived = Money(Math.Min(received, value));
         TotalRemaining = Money(Math.Max(0m, value - received));

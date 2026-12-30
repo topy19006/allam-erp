@@ -65,6 +65,10 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="صرف وإرجاع خامات الطباعة" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="12,0,0,0" VerticalAlignment="Center"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في سندات الخامات" />
                 <TextBlock Text="التكلفة الفعلية للأمر" Style="{StaticResource Caption}" Margin="12,0,4,0"
                            VerticalAlignment="Center" />
                 <TextBlock Text="{Binding JobCostLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontSection}"
@@ -231,6 +235,7 @@
                     </DataGrid>
 
                     <ui:EmptyState Title="مفيش سندات في الفترة دي"
+                                   ui:FilterEmpty.Source="{Binding}"
                                    Hint="غيّر الفترة أو امسح الفلتر عشان تشوف كل السندات."
                                    ActionText="امسح الفلتر" ActionCommand="{Binding ClearFilterCommand}"
                                    Visibility="{Binding Rows, Converter={StaticResource EmptyCollection}}" />
