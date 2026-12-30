@@ -338,6 +338,11 @@ public partial class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<StockMovement>().HasIndex(x => new { x.CreatedAt, x.ItemId });
         modelBuilder.Entity<PurchaseOrder>().HasIndex(x => new { x.OrderDate, x.SupplierId });
         modelBuilder.Entity<PurchaseOrder>().HasIndex(x => new { x.Status, x.ExpectedDate });
+        // المشتريات على الحجم الكبير: ترتيب الشاشة (تاريخ الأمر ثم الرقم) وفلتر الحالة،
+        // وسطور الأمر لوحده (الفهرس المركّب (ItemId, PoId) مش بيفيد «سطور أمر معين»).
+        modelBuilder.Entity<PurchaseOrder>().HasIndex(x => new { x.OrderDate, x.Id });
+        modelBuilder.Entity<PurchaseOrder>().HasIndex(x => new { x.Status, x.OrderDate });
+        modelBuilder.Entity<PurchaseOrderLine>().HasIndex(x => x.PoId);
         modelBuilder.Entity<Expense>().HasIndex(x => new { x.ExpenseDate, x.CashBoxId });
         modelBuilder.Entity<Cheque>().HasIndex(x => new { x.DueDate, x.Status });
         modelBuilder.Entity<ProductionOrder>().HasIndex(x => new { x.CustomerId, x.OrderDate });

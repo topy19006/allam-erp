@@ -17,6 +17,9 @@ public static class AppDbContextIndexes
     {
         ("IX_InvoiceLines_ItemId_InvoiceId", "InvoiceLines", new[] { "ItemId", "InvoiceId" }),
         ("IX_PurchaseOrderLines_ItemId_PoId", "PurchaseOrderLines", new[] { "ItemId", "PoId" }),
+        ("IX_PurchaseOrderLines_PoId", "PurchaseOrderLines", new[] { "PoId" }),
+        ("IX_PurchaseOrders_OrderDate_Id", "PurchaseOrders", new[] { "OrderDate", "Id" }),
+        ("IX_PurchaseOrders_Status_OrderDate", "PurchaseOrders", new[] { "Status", "OrderDate" }),
         ("IX_GoodsReceiptLines_ItemId_ReceiptId", "GoodsReceiptLines", new[] { "ItemId", "ReceiptId" }),
         ("IX_QuoteLines_ItemId", "QuoteLines", new[] { "ItemId" }),
         ("IX_CreditNoteLines_ItemId", "CreditNoteLines", new[] { "ItemId" }),

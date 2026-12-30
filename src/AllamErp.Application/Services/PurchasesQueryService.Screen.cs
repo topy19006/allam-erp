@@ -31,6 +31,9 @@ public sealed partial class PurchasesQueryService
     {
         var today = _clock.Today;
 
+        // استعلام خفيف: من غير إجماليات سطور. الإجماليات دي كانت بتتحسب لكل صف في الجدول
+        // (٦٠ ألف أمر × ٣ استعلامات فرعية) وبتتكرر في العدّاد والشهر والأوامر المفتوحة،
+        // فكانت الشاشة بتقف ثواني. بقت بتتحسب للصفحة الحالية بس وللإجماليات بـSQL.
         var baseQuery =
             from po in _db.PurchaseOrders.AsNoTracking()
             join supplier in _db.Suppliers.AsNoTracking() on po.SupplierId equals supplier.Id
@@ -44,10 +47,7 @@ public sealed partial class PurchasesQueryService
                 po.OrderDate,
                 po.ExpectedDate,
                 po.Total,
-                po.Status,
-                Lines = po.Lines.Count,
-                RemainingQty = po.Lines.Sum(l => l.Qty - l.ReceivedQty),
-                RemainingValue = po.Lines.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice)
+                po.Status
             };
 
         var query = baseQuery;
@@ -77,34 +77,54 @@ public sealed partial class PurchasesQueryService
         var raw = await query.OrderByDescending(x => x.OrderDate).ThenByDescending(x => x.Id)
             .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
 
+        // سطور وإجماليات الصفحة الحالية بس — استعلام واحد على ١٠ أوامر.
+        var ids = raw.Select(x => x.Id).ToList();
+        var lineStats = ids.Count == 0
+            ? new Dictionary<int, (int Lines, decimal RemainingQty, decimal RemainingValue)>()
+            : await _db.PurchaseOrderLines.AsNoTracking()
+                .Where(l => ids.Contains(l.PoId))
+                .GroupBy(l => l.PoId)
+                .Select(g => new
+                {
+                    PoId = g.Key,
+                    Lines = g.Count(),
+                    RemainingQty = g.Sum(l => l.Qty - l.ReceivedQty),
+                    RemainingValue = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice)
+                })
+                .ToDictionaryAsync(x => x.PoId, x => (x.Lines, x.RemainingQty, x.RemainingValue), cancellationToken);
+
         var rows = raw.Select(x =>
         {
+            var stats = lineStats.TryGetValue(x.Id, out var found) ? found : (Lines: 0, RemainingQty: 0m, RemainingValue: 0m);
             var open = x.Status is "draft" or "issued" or "partially_received";
             var late = x.ExpectedDate is { } due && due < today && x.Status != "received" && x.Status != "cancelled";
             return new PurchaseScreenRow(x.Id, x.PoNumber, x.Supplier, x.OrderDate, x.ExpectedDate, x.Total,
-                x.Status, x.Lines, RoundingPolicy.Quantity(x.RemainingQty), RoundingPolicy.Money(x.RemainingValue),
-                late, open);
+                x.Status, stats.Lines, RoundingPolicy.Quantity(stats.RemainingQty),
+                RoundingPolicy.Money(stats.RemainingValue), late, open);
         }).ToList();
 
         var monthStart = new DateOnly(today.Year, today.Month, 1);
         var monthEnd = monthStart.AddMonths(1);
-
-        var month = await baseQuery.Where(x => x.OrderDate >= monthStart && x.OrderDate < monthEnd)
-            .Select(x => new { x.Total }).ToListAsync(cancellationToken);
+        var monthQuery = query.Where(x => x.OrderDate >= monthStart && x.OrderDate < monthEnd);
+        var monthCount = await monthQuery.CountAsync(cancellationToken);
+        var monthTotal = await monthQuery.Select(x => (decimal?)x.Total).SumAsync(cancellationToken) ?? 0m;
 
         // المستحق للموردين: أرصدة الموردين الدائنة كلها (مش مرتبطة بفلتر الشاشة).
         var payable = await _db.Suppliers.AsNoTracking().Where(s => !s.IsDeleted)
             .Select(s => (decimal?)s.Balance).SumAsync(cancellationToken) ?? 0m;
 
-        var openOrders = await baseQuery.Where(x => x.Status == "draft" || x.Status == "issued" || x.Status == "partially_received")
-            .Select(x => new { x.Total, x.ExpectedDate }).ToListAsync(cancellationToken);
+        var openQuery = query.Where(x => x.Status == "draft" || x.Status == "issued" || x.Status == "partially_received");
+        var openCount = await openQuery.CountAsync(cancellationToken);
+        var openValue = await openQuery.Select(x => (decimal?)x.Total).SumAsync(cancellationToken) ?? 0m;
+        var nextArrival = await openQuery.Where(x => x.ExpectedDate != null)
+            .Select(x => x.ExpectedDate).MinAsync(cancellationToken);
 
-        var lateCount = rows.Count(r => r.IsLate);
-        var nextArrival = openOrders.Where(x => x.ExpectedDate is not null)
-            .Select(x => x.ExpectedDate).DefaultIfEmpty().Min();
+        // عدّاد المتأخر على كل نتائج الفلتر، مش على الصفحة الحالية بس.
+        var lateCount = await query.CountAsync(x => x.ExpectedDate != null && x.ExpectedDate < today
+            && x.Status != "received" && x.Status != "cancelled", cancellationToken);
 
-        return new PurchaseScreenPage(rows, totalCount, RoundingPolicy.Money(month.Sum(x => x.Total)), month.Count,
-            RoundingPolicy.Money(payable), openOrders.Count, RoundingPolicy.Money(openOrders.Sum(x => x.Total)),
+        return new PurchaseScreenPage(rows, totalCount, RoundingPolicy.Money(monthTotal), monthCount,
+            RoundingPolicy.Money(payable), openCount, RoundingPolicy.Money(openValue),
             lateCount, nextArrival);
     }
 }
