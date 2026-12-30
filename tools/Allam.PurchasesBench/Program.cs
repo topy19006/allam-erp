@@ -67,6 +67,20 @@ public static class Program
 
         // القياس الحراري: كل قراءة بتتنفذ مرة تسخين (بناء خطة الاستعلام + كاش EF) وبعدها
         // بنقيس النداء التاني — ده اللي المستخدم بيحس بيه لما يفتح الشاشة تاني.
+        if (args.Contains("check"))
+        {
+            var integrity = new PurchasesIntegrityService(db, audit, clock);
+            var report = await integrity.CheckAsync();
+            Console.WriteLine($"orders mismatched: {report.OrdersMismatched}/{report.OrdersChecked} ({report.OrdersMismatchPct}%)");
+            Console.WriteLine($"bills mismatched: {report.BillsMismatched}/{report.BillsChecked} ({report.BillsMismatchPct}%)");
+            Console.WriteLine($"returns mismatched: {report.ReturnsMismatched}/{report.ReturnsChecked} ({report.ReturnsMismatchPct}%)");
+            foreach (var sample in report.Samples.Take(10))
+            {
+                Console.WriteLine($"  {sample.Kind} {sample.Number}: header {sample.HeaderValue:N2} vs lines {sample.LinesValue:N2} (diff {sample.Difference:N2})");
+            }
+            return 0;
+        }
+
         async Task Measure(string name, string path, Func<Task<int>> run, bool warmUp = true)
         {
             if (warmUp)
@@ -118,10 +132,14 @@ public static class Program
             (await purchases.OrderLinesAsync(1_001)).Count);
         await Measure("supplier-statement", "PurchasesQueryService.SupplierStatementAsync", async () =>
             (await purchases.SupplierStatementAsync(1_005)).Rows.Count);
-        await Measure("delivery-followup", "PurchasesQueryService.DeliveryFollowUpAsync", async () =>
-            (await purchases.DeliveryFollowUpAsync()).Count);
-        await Measure("price-comparison", "PurchasesQueryService.SupplierPriceComparisonAsync", async () =>
-            (await purchases.SupplierPriceComparisonAsync(null)).Count);
+        await Measure("delivery-followup (capped 500)", "PurchasesQueryService.DeliveryFollowUpAsync", async () =>
+            (await purchases.DeliveryFollowUpAsync()).Items.Count);
+        await Measure("price-comparison (capped 500)", "PurchasesQueryService.SupplierPriceComparisonAsync", async () =>
+            (await purchases.SupplierPriceComparisonAsync(null)).Items.Count);
+        await Measure("export:delivery-all", "PurchasesQueryService.DeliveryFollowUpAsync(int.MaxValue)", async () =>
+            (await purchases.DeliveryFollowUpAsync(int.MaxValue)).Items.Count);
+        await Measure("export:price-all", "PurchasesQueryService.SupplierPriceComparisonAsync(int.MaxValue)", async () =>
+            (await purchases.SupplierPriceComparisonAsync(null, int.MaxValue)).Items.Count);
         await Measure("printing-materials", "PurchasesQueryService.PrintingMaterialsAsync", async () =>
             (await purchases.PrintingMaterialsAsync(null)).Count);
         await Measure("requests", "PurchasesQueryService.RequestsAsync", async () =>

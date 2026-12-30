@@ -169,6 +169,9 @@
                 <ui:EmptyState Grid.Row="1" MinHeight="220" Title="مفيش بيانات في التقرير ده"
                                Hint="غيّر التقرير أو المورد من فوق، أو وسّع الفترة."
                                Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
+
+                <!-- سقف العرض: أول ٥٠٠ صف على الشاشة والباقي في التصدير -->
+                <ui:ListCapNote Grid.Row="2" Text="{Binding CapNote}" Command="{Binding ExportAllCommand}" />
             </Grid>
         </Border>
     </StackPanel>
