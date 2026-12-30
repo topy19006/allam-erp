@@ -42,6 +42,7 @@ public sealed class PurchasesSeeder
     {
         SeedSuppliers();
         SeedItems();
+        SeedStockBalances();
         SeedOrders();
         SeedReceipts();
         SeedBills();
@@ -102,6 +103,21 @@ public sealed class PurchasesSeeder
             ["IsDeleted"] = false,
             ["MaterialKind"] = i % 4 == 0 ? "ink" : "fabric",
             ["CreatedAt"] = new DateTime(2024, 1, 1)
+        });
+    }
+
+    /// <summary>رصيد مخزون لكل صنف (في مخزن ١) — عشان تقرير خامات الطباعة يتقاس على بيانات حقيقية الحجم.</summary>
+    private void SeedStockBalances()
+    {
+        _sql.Insert("StockBalances", _profile.Items, i => new Dictionary<string, object?>
+        {
+            ["Id"] = Offset + i,
+            ["ItemId"] = ItemId(i),
+            ["WarehouseId"] = 1,
+            ["Qty"] = (decimal)(Mix(i, 7) % 900),
+            ["AvgCost"] = Math.Round(20m + Mix(i, 4) % 2000, 2),
+            ["UpdatedAt"] = new DateTime(2025, 6, 1),
+            ["RowVersion"] = new byte[8]
         });
     }
 
