@@ -558,20 +558,28 @@ public sealed class ScheduledBackupService
         return Result.Success<string?>(backup.Value);
     }
 
+    /// <summary>
+    /// تقليم النسخ القديمة **بالنسخة الكاملة** مش بالملف: النسخة الواحدة بقت تلات ملفات
+    /// (قاعدة + أرشيف الرسمات + بيان). العدّ بالملفات كان بيسيب ملف من نسخة ويمسح ملف من نسخة
+    /// تانية، فالنسخ الباقية تبقى ناقصة ومش قابلة للاستعادة (البيان بيرفضها)، وبيانات النسخ
+    /// القديمة كانت بتفضل على القرص من غير قاعدة.
+    /// </summary>
     private static Task PruneAsync(string folder, int keep, CancellationToken cancellationToken)
     {
         try
         {
-            var files = new DirectoryInfo(folder).GetFiles("*.bak")
-                .Concat(new DirectoryInfo(folder).GetFiles("*.db"))
-                .Concat(new DirectoryInfo(folder).GetFiles("*" + BackupCrypto.Extension))
-                .OrderByDescending(f => f.CreationTimeUtc)
+            var files = new DirectoryInfo(folder).GetFiles("*", SearchOption.TopDirectoryOnly);
+            var sets = files
+                .Select(file => new { File = file, Key = SetKey(file.Name) })
+                .Where(item => item.Key is not null)
+                .GroupBy(item => item.Key!)
+                .OrderByDescending(group => group.Max(item => item.File.CreationTimeUtc))
                 .Skip(Math.Max(1, keep))
                 .ToList();
 
-            foreach (var file in files)
+            foreach (var file in sets.SelectMany(set => set))
             {
-                try { file.Delete(); }
+                try { file.File.Delete(); }
                 catch { /* ملف مقفول: بيتسيب للدورة الجاية */ }
             }
         }
@@ -581,5 +589,24 @@ public sealed class ScheduledBackupService
         }
 
         return Task.CompletedTask;
+    }
+
+    /// <summary>اسم المجموعة اللي ملف النسخة بينتمي لها — كل ملفات النسخة بترجع لنفس الاسم.</summary>
+    private static string? SetKey(string fileName)
+    {
+        var name = fileName;
+        var trimmed = true;
+        while (trimmed)
+        {
+            trimmed = false;
+            foreach (var suffix in new[] { ".manifest.json", BackupCrypto.Extension, ".zip", "_assets", ".db", ".bak" })
+            {
+                if (!name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) continue;
+                name = name[..^suffix.Length];
+                trimmed = true;
+            }
+        }
+
+        return string.Equals(name, fileName, StringComparison.OrdinalIgnoreCase) ? null : name;
     }
 }
