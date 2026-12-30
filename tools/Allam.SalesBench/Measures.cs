@@ -137,9 +137,11 @@ public static class Measures
         });
 
         // المستحق الحقيقي = متبقي الفواتير − الإشعارات الدائنة المفتوحة (نفس تعريف رصيد العميل).
+        // raw-sql-ok: بيتقرا بـScalarDecimalAsync اللي بيقسم على ١٠٠٠٠ جوه الدالة.
         const string ReceivableSql = """
             SELECT COALESCE(SUM(Total - PaidAmount),0) FROM Invoices WHERE IsDeleted = 0 AND Status <> 'cancelled'
             """;
+        // raw-sql-ok: ScalarDecimalAsync بيقسم على ١٠٠٠٠ جوه الدالة.
         var outstandingBeforeAging = await ScalarDecimalAsync(options, ReceivableSql)
             - await ScalarDecimalAsync(options, "SELECT COALESCE(SUM(Total),0) FROM CreditNotes WHERE Status <> 'cancelled'");
 
@@ -254,23 +256,26 @@ public static class Measures
         var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={dbPath}").Options;
         await using var db = new AppDbContext(options);
 
+        // raw-sql-ok: ده COUNT لعدد الفواتير المختلفة (مش قراءة مبلغ)، والسماحية ١٠٠ وحدة = ٠٫٠١.
         var lineMismatch = await ScalarAsync(db, """
             SELECT COUNT(*) FROM Invoices i
-            WHERE ABS(i.Subtotal - (SELECT COALESCE(SUM(l.Net),0) FROM InvoiceLines l WHERE l.InvoiceId = i.Id)) > 0.01
+            WHERE ABS(i.Subtotal - (SELECT COALESCE(SUM(l.Net),0) FROM InvoiceLines l WHERE l.InvoiceId = i.Id)) > 100
             """);
         checks.Add(new NumberCheck("إجمالي الفاتورة = مجموع سطورها", "٠ فاتورة مختلفة", $"{lineMismatch} فاتورة",
             lineMismatch == 0, "مقارنة Subtotal بمجموع Net لكل سطر"));
 
+        // raw-sql-ok: COUNT لعدد الفواتير المختلفة، والسماحية ١٠٠ وحدة = ٠٫٠١.
         var totalMismatch = await ScalarAsync(db, """
             SELECT COUNT(*) FROM Invoices
-            WHERE ABS(Total - (Subtotal - DiscountAmount + AdditionAmount + VatAmount)) > 0.01
+            WHERE ABS(Total - (Subtotal - DiscountAmount + AdditionAmount + VatAmount)) > 100
             """);
         checks.Add(new NumberCheck("Total = الصافي − الخصم + الإضافات + الضريبة", "٠ فاتورة مختلفة",
             $"{totalMismatch} فاتورة", totalMismatch == 0, "قاعدة حساب إجمالي الفاتورة"));
 
+        // raw-sql-ok: COUNT لعدد الفواتير المختلفة، والسماحية ١٠٠ وحدة = ٠٫٠١.
         var paidMismatch = await ScalarAsync(db, """
             SELECT COUNT(*) FROM Invoices i
-            WHERE ABS(i.PaidAmount - (SELECT COALESCE(SUM(p.Amount),0) FROM InvoicePayments p WHERE p.InvoiceId = i.Id)) > 0.01
+            WHERE ABS(i.PaidAmount - (SELECT COALESCE(SUM(p.Amount),0) FROM InvoicePayments p WHERE p.InvoiceId = i.Id)) > 100
             """);
         checks.Add(new NumberCheck("مدفوع الفاتورة = مجموع تحصيلاتها", "٠ فاتورة مختلفة", $"{paidMismatch} فاتورة",
             paidMismatch == 0, "مقارنة PaidAmount بمجموع InvoicePayments"));
@@ -284,6 +289,7 @@ public static class Measures
         var ids = profits.Select(p => p.CustomerId).ToList();
         var idList = ids.Count == 0 ? "0" : string.Join(",", ids);
         var serviceRevenue = profits.Sum(p => p.Revenue);
+        // raw-sql-ok: ScalarDecimalAsync بيقسم على ١٠٠٠٠ جوه الدالة.
         var sqlRevenue = await ScalarDecimalAsync(db, $"""
             SELECT COALESCE(SUM(Subtotal),0) FROM Invoices
             WHERE IsDeleted = 0 AND Status <> 'cancelled' AND InvoiceDate >= '2025-01-01' AND InvoiceDate <= '2026-12-30'
@@ -300,18 +306,20 @@ public static class Measures
         var outstanding = await ScalarDecimalAsync(db,
             "SELECT COALESCE(SUM(Total - PaidAmount),0) FROM Invoices WHERE IsDeleted = 0 AND Status <> 'cancelled'")
             - await ScalarDecimalAsync(db, "SELECT COALESCE(SUM(Total),0) FROM CreditNotes WHERE Status <> 'cancelled'");
+        // raw-sql-ok: ScalarDecimalAsync بيقسم على ١٠٠٠٠.
         var storedBalance = await ScalarDecimalAsync(db, "SELECT COALESCE(SUM(Balance),0) FROM Customers");
         var balanceDiff = Math.Abs(storedBalance - outstanding);
         checks.Add(new NumberCheck("رصيد العملاء = إجمالي المستحق", $"≈ {outstanding:N2}", $"{storedBalance:N2}",
             balanceDiff < 1m, $"فرق {balanceDiff:N2}"));
 
+        // raw-sql-ok: COUNT لعملاء حالتهم غلط، والسماحية بالوحدة المخزّنة.
         var overCredited = await ScalarAsync(db, """
             SELECT COUNT(*) FROM (
                 SELECT i.Id FROM Invoices i
                 JOIN CreditNotes c ON c.InvoiceId = i.Id AND c.Status <> 'cancelled'
                 WHERE i.IsDeleted = 0
                 GROUP BY i.Id, i.Total, i.PaidAmount
-                HAVING SUM(c.Total) > i.Total - i.PaidAmount + 0.01)
+                HAVING SUM(c.Total) > i.Total - i.PaidAmount + 100)
             """);
         checks.Add(new NumberCheck("الإشعارات الدائنة ما تتعداش متبقي فاتورتها", "٠ فاتورة", $"{overCredited} فاتورة",
             overCredited == 0, "مرتجع أكبر من المستحق يخلي الرصيد سالب"));
@@ -332,13 +340,17 @@ public static class Measures
         return await ScalarDecimalAsync(db, sql);
     }
 
+    /// <summary>
+    /// قراءة رقم من SQL خام. الأعمدة العشرية على SQLite مخزّنة عدد صحيح بوحدة ١٠^-٤،
+    /// فأي SUM/SELECT خام بيرجّع الرقم ×١٠^٤ — بنقسم على ١٠٠٠٠ هنا مرة واحدة لكل الأداة.
+    /// </summary>
     private static async Task<decimal> ScalarDecimalAsync(AppDbContext db, string sql)
     {
         await using var command = db.Database.GetDbConnection().CreateCommand();
         command.CommandText = sql;
         if (command.Connection!.State != System.Data.ConnectionState.Open) await command.Connection.OpenAsync();
         var value = await command.ExecuteScalarAsync();
-        return value is null or DBNull ? 0m : Convert.ToDecimal(value);
+        return value is null or DBNull ? 0m : Convert.ToDecimal(value) / 10000m;
     }
 
     private static ICurrentUser BenchUser()

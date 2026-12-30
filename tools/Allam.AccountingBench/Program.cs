@@ -262,14 +262,14 @@ public static class Program
         {
             var income = await services.Financial.IncomeStatementAsync(From, To);
             var sqlRevenue = sql.Scalar($"""
-                SELECT SUM(l.Credit - l.Debit) FROM JournalLines l
+                SELECT SUM(l.Credit - l.Debit) / 10000 FROM JournalLines l
                 JOIN JournalEntries e ON e.Id = l.JournalEntryId
                 JOIN Accounts a ON a.Id = l.AccountId
                 WHERE e.IsPosted = 1 AND a.AccountType = 'revenue'
                   AND e.EntryDate >= '{From:yyyy-MM-dd}' AND e.EntryDate <= '{To:yyyy-MM-dd}'
                 """) ?? 0m;
             var sqlExpenses = sql.Scalar($"""
-                SELECT SUM(l.Debit - l.Credit) FROM JournalLines l
+                SELECT SUM(l.Debit - l.Credit) / 10000 FROM JournalLines l
                 JOIN JournalEntries e ON e.Id = l.JournalEntryId
                 JOIN Accounts a ON a.Id = l.AccountId
                 WHERE e.IsPosted = 1 AND a.AccountType = 'expense'
@@ -300,13 +300,13 @@ public static class Program
             var output = vat.Months.Sum(m => m.OutputVat);
             var input = vat.Months.Sum(m => m.InputVat);
             var sqlOutput = sql.Scalar($"""
-                SELECT SUM(l.Credit - l.Debit) FROM JournalLines l
+                SELECT SUM(l.Credit - l.Debit) / 10000 FROM JournalLines l
                 JOIN JournalEntries e ON e.Id = l.JournalEntryId
                 WHERE e.IsPosted = 1 AND e.EntryDate >= '{To.Year}-01-01' AND e.EntryDate <= '{To.Year}-12-31'
                   AND l.AccountId = (SELECT Id FROM Accounts WHERE Code = (SELECT AccountCode FROM AccountMappings WHERE MappingKey = 'OutputVat'))
                 """) ?? 0m;
             var sqlInput = sql.Scalar($"""
-                SELECT SUM(l.Debit - l.Credit) FROM JournalLines l
+                SELECT SUM(l.Debit - l.Credit) / 10000 FROM JournalLines l
                 JOIN JournalEntries e ON e.Id = l.JournalEntryId
                 WHERE e.IsPosted = 1 AND e.EntryDate >= '{To.Year}-01-01' AND e.EntryDate <= '{To.Year}-12-31'
                   AND l.AccountId = (SELECT Id FROM Accounts WHERE Code = (SELECT AccountCode FROM AccountMappings WHERE MappingKey = 'InputVat'))
