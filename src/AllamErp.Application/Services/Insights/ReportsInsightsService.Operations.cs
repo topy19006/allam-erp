@@ -70,19 +70,29 @@ public sealed partial class ReportsInsightsService
                                 group d by d.ProductionOrderId into g
                                 select new { OrderId = g.Key, Qty = g.Sum(x => x.Qty) }).ToListAsync(cancellationToken);
 
+        // تجميع مرة واحدة في ديكشنري: قبل كده كل أمر كان بيدوّر على سطوره في كل قائمة،
+        // و٦٠ ألف أمر × ٥٠٠ ألف سطر خامات طلّعوا التقرير ١١٤ ثانية (قياس ٣٠ ديسمبر).
+        var materialByOrder = issueLines.GroupBy(i => i.ProductionOrderId)
+            .ToDictionary(g => g.Key, g => g.Sum(i => i.TotalCost));
+        var wageByOrder = wages.GroupBy(w => w.OrderId).ToDictionary(g => g.Key, g => g.Sum(x => x.Wage));
+        var wasteByOrder = waste.GroupBy(w => w.OrderId).ToDictionary(g => g.Key, g => g.Sum(x => x.Value));
+        var deliveredByOrder = deliveries.GroupBy(d => d.OrderId).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
+        var jobsByOrder = jobs.GroupBy(j => j.OrderId).ToDictionary(g => g.Key, g => g.ToList());
+        var costByJob = jobCostLines.GroupBy(c => c.JobId).ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+
         var rows = new List<OrderActualCostRow>();
         foreach (var order in orders)
         {
-            var material = issueLines.Where(i => i.ProductionOrderId == order.Id).Sum(i => i.TotalCost);
-            var labour = wages.FirstOrDefault(w => w.OrderId == order.Id)?.Wage ?? 0m;
-            var orderJobs = jobs.Where(j => j.OrderId == order.Id).ToList();
+            var material = materialByOrder.TryGetValue(order.Id, out var materialValue) ? materialValue : 0m;
+            var labour = wageByOrder.TryGetValue(order.Id, out var wageValue) ? wageValue : 0m;
+            var orderJobs = jobsByOrder.TryGetValue(order.Id, out var orderJobList) ? orderJobList : new();
             var printing = orderJobs.Sum(j => j.MaterialActualCost)
-                           + jobCostLines.Where(c => orderJobs.Any(j => j.Id == c.JobId)).Sum(c => c.Amount);
+                           + orderJobs.Sum(j => costByJob.TryGetValue(j.Id, out var amount) ? amount : 0m);
             if (printing == 0m && order.PrintingCostPerPiece > 0m) printing = order.PrintingCostPerPiece * order.Qty;
-            var wasteCost = waste.FirstOrDefault(w => w.OrderId == order.Id)?.Value ?? 0m;
+            var wasteCost = wasteByOrder.TryGetValue(order.Id, out var wasteValue) ? wasteValue : 0m;
 
             var total = material + labour + printing + wasteCost;
-            var delivered = deliveries.FirstOrDefault(d => d.OrderId == order.Id)?.Qty ?? 0;
+            var delivered = deliveredByOrder.TryGetValue(order.Id, out var deliveredValue) ? deliveredValue : 0;
             var denominator = delivered > 0 ? delivered : order.Qty;
             var perPiece = denominator > 0 ? RoundingPolicy.Money(total / denominator) : 0m;
             var estimated = order.Qty > 0 ? RoundingPolicy.Money(order.EstimatedCost / order.Qty) : 0m;
