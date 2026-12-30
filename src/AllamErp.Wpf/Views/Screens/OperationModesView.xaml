@@ -269,6 +269,10 @@
                             <DataGridTextColumn Header="الفرق للوحدة" Binding="{Binding Difference}" Width="*" />
                         </DataGrid.Columns>
                     </DataGrid>
+                    <ui:EmptyState VerticalAlignment="Center" Margin="8,8,8,8"
+                                   Title="مفيش مكن مسجّل"
+                                   Hint="ضيف مكن القسم من شاشة الطاقة والجدولة عشان مقارنة نوع التشغيل تظهر."
+                                   Visibility="{Binding MachineRows.Count, Converter={StaticResource EmptyCollection}}" />
                 </StackPanel>
             </Border>
 

@@ -70,6 +70,10 @@
                         </DataGrid.Columns>
                     </DataGrid>
                         </Border>
+                    <ctl:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="8,0,8,12"
+                                    Title="مفيش أرصدة في الميزان"
+                                    Hint="سجّل قيود أو أرصدة افتتاحية الأول — الميزان بيتجمع منها."
+                                    Visibility="{Binding Assets.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
             </Border>
 
@@ -94,6 +98,10 @@
                         </DataGrid.Columns>
                     </DataGrid>
                         </Border>
+                    <ctl:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="8,0,8,12"
+                                    Title="مفيش أرصدة في الميزان"
+                                    Hint="سجّل قيود أو أرصدة افتتاحية الأول — الميزان بيتجمع منها."
+                                    Visibility="{Binding Liabilities.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
             </Border>
 
