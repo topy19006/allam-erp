@@ -448,6 +448,7 @@ public sealed class DbSeeder
             (SettingKeys.OvertimeFactor, "1.5", "decimal", 1, 3),
             (SettingKeys.MaxAbsenceDays, "3", "int", 0, 30),
             (SettingKeys.MinMarginPct, "10", "decimal", 0, 100),
+            (SettingKeys.DefaultDiscountLimitPct, "5", "decimal", 0, 100),
             (SettingKeys.PaperSize, "A4", "string", null, null),
             (SettingKeys.BackupFrequency, "daily", "string", null, null),
             (SettingKeys.BackupKeepCount, "14", "int", 1, 365),

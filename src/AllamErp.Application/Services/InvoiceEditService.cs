@@ -10,7 +10,7 @@ namespace AllamErp.Application.Services;
 
 /// <summary>اللي بيتغيّر في فاتورة قائمة: بنودها والخصم وميعاد التسليم والملاحظات.</summary>
 public sealed record InvoiceEditRequest(IReadOnlyList<SalesLineRequest> Lines, DiscountKind DiscountKind,
-    decimal DiscountValue, DateOnly? DueDate, string? AdditionNote);
+    decimal DiscountValue, DateOnly? DueDate, string? AdditionNote, int? DiscountApprovalId = null);
 
 /// <summary>
 /// تعديل فاتورة مبيعات قائمة: مسموح بس للفاتورة اللي عليها حركة ممنوعة (تحصيل، صرف مخزون،
@@ -23,16 +23,18 @@ public sealed class InvoiceEditService
     private readonly IAppDbContext _db;
     private readonly DocumentGuardService _guard;
     private readonly JournalPostingService _posting;
+    private readonly SettingsService _settings;
     private readonly IAuditWriter _audit;
     private readonly ICurrentUser _currentUser;
     private readonly IClock _clock;
 
     public InvoiceEditService(IAppDbContext db, DocumentGuardService guard, JournalPostingService posting,
-        IAuditWriter audit, ICurrentUser currentUser, IClock clock)
+        SettingsService settings, IAuditWriter audit, ICurrentUser currentUser, IClock clock)
     {
         _db = db;
         _guard = guard;
         _posting = posting;
+        _settings = settings;
         _audit = audit;
         _currentUser = currentUser;
         _clock = clock;
@@ -76,6 +78,35 @@ public sealed class InvoiceEditService
         catch (DomainException ex)
         {
             return Result.Failure<Invoice>(new Error("invoice.invalid", ex.Message));
+        }
+
+        // نفس قاعدة الإصدار: الخصم الكلي (بنود + فاتورة) فوق حد الدور لازم موافقة مدير مسجّلة.
+        var discountPct = InvoiceCalculator.TotalDiscountPct(totals);
+        var roleName = _currentUser.RoleName ?? string.Empty;
+        var rule = await _db.SalesDiscountRules.AsNoTracking()
+            .Where(r => r.IsActive && r.RoleName == roleName)
+            .OrderByDescending(r => r.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+        var maxDiscountPct = rule is not null
+            ? rule.MaxDiscountPct
+            : await _settings.GetDecimalAsync(SettingKeys.DefaultDiscountLimitPct, 5m, cancellationToken);
+
+        if (discountPct > maxDiscountPct)
+        {
+            if (request.DiscountApprovalId is null)
+                return Result.Failure<Invoice>(new Error("invoice.discountLimit",
+                    $"الخصم {(discountPct).ToString("N2", CultureInfo.InvariantCulture)}% أكبر من حد دور {roleName} ({(maxDiscountPct).ToString("N2", CultureInfo.InvariantCulture)}%) — " +
+                    "محتاج موافقة مدير مسجّلة"));
+
+            var discountApproval = await _db.ApprovalRecords
+                .FirstOrDefaultAsync(a => a.Id == request.DiscountApprovalId.Value, cancellationToken);
+            if (discountApproval is null)
+                return Result.Failure<Invoice>(new Error("invoice.discountApproval", "موافقة الخصم غير موجودة"));
+            invoice.DiscountApprovalId = discountApproval.Id;
+        }
+        else
+        {
+            invoice.DiscountApprovalId = null;
         }
 
         var fxRate = invoice.FxRate <= 0m ? 1m : invoice.FxRate;
@@ -129,6 +160,14 @@ public sealed class InvoiceEditService
         if (request.DueDate is DateOnly due) invoice.DueDate = due;
         invoice.AdditionNote = request.AdditionNote;
 
+        // العمولة بتتحسب على الصافي بعد الخصم — فأي تعديل في البنود أو الخصم لازم يعيد حسابها.
+        var oldCommission = invoice.CommissionAmount;
+        var newCommission = invoice.CommissionPct > 0m
+            ? RoundingPolicy.Money((totals.Total - totals.VatAmount) * invoice.CommissionPct / 100m)
+            : 0m;
+        var commissionDelta = RoundingPolicy.Money(newCommission - oldCommission);
+        invoice.CommissionAmount = newCommission;
+
         if (deltaTotal != 0m || deltaSubtotal != 0m || deltaVat != 0m)
         {
             var receivableId = await _posting.ResolveAccountIdAsync(AccountKeys.AccountsReceivable, cancellationToken);
@@ -159,6 +198,28 @@ public sealed class InvoiceEditService
             {
                 await transaction.RollbackAsync(cancellationToken);
                 return Result.Failure<Invoice>(posted.Error);
+            }
+        }
+
+        // العمولة المرحّلة بترحّل فرقها بقيد تصحيحي — مش بتسيب رصيد قديم على الدفاتر.
+        if (commissionDelta != 0m && invoice.CommissionPosted)
+        {
+            var commissionExpenseId = await _posting.ResolveAccountIdAsync(AccountKeys.CommissionsExpense, cancellationToken);
+            var commissionPayableId = await _posting.ResolveAccountIdAsync(AccountKeys.CommissionsPayable, cancellationToken);
+            if (commissionExpenseId is not null && commissionPayableId is not null)
+            {
+                var commissionPosted = await _posting.PostAsync(new PostJournalRequest(_clock.Today, new[]
+                {
+                    SignedLine(commissionExpenseId.Value, commissionDelta, $"تعديل عمولة فاتورة {invoice.InvoiceNumber}"),
+                    SignedLine(commissionPayableId.Value, -commissionDelta, "تعديل عمولات مستحقة")
+                }, "system", $"تعديل عمولة فاتورة {invoice.InvoiceNumber}", nameof(Invoice), invoice.Id,
+                    "تعديل عمولة"), cancellationToken);
+
+                if (commissionPosted.IsFailure)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    return Result.Failure<Invoice>(commissionPosted.Error);
+                }
             }
         }
 

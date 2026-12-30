@@ -284,10 +284,7 @@ public sealed partial class SalesService
         // الخصم فوق حد الدور: لازم موافقة مدير مسجّلة.
         // النسبة من إجمالي البنود قبل الخصم، مش من الصافي بعده — وإلا خصم ١٠٪ بيطلع ١١٫١١٪
         // ويوقف تحويل عرض سعر مشروع على حد الدور (٢٧ ديسمبر).
-        var discountBase = totals.Subtotal + totals.InvoiceDiscountAmount;
-        var discountPct = discountBase > 0m
-            ? RoundingPolicy.Percent(totals.InvoiceDiscountAmount / discountBase * 100m)
-            : 0m;
+        var discountPct = InvoiceCalculator.TotalDiscountPct(totals);
         var discountLimit = await DiscountLimitAsync(cancellationToken);
         if (discountPct > discountLimit.MaxPct)
         {

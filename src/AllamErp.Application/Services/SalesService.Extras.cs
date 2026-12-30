@@ -921,7 +921,8 @@ public sealed partial class SalesService
 
         if (rule is not null) return new DiscountLimit(rule.MaxDiscountPct, roleName, true);
 
-        var fallback = await _settings.GetDecimalAsync(SettingKeys.MinMarginPct, 5m, cancellationToken);
+        // مفيش قاعدة للدور: بناخد حد الخصم الافتراضي — إعداد خصم مستقل، مش إعداد الهامش.
+        var fallback = await _settings.GetDecimalAsync(SettingKeys.DefaultDiscountLimitPct, 5m, cancellationToken);
         return new DiscountLimit(fallback, roleName, true);
     }
 

@@ -264,4 +264,20 @@ public static class InvoiceCalculator
         if (ratePct < 0m || ratePct > 100m)
             throw new DomainException($"{label} لازم تكون بين ٠ و١٠٠");
     }
+    /// <summary>
+    /// نسبة الخصم الكلية على الفاتورة: خصم البنود + خصم الفاتورة، من إجمالي البنود قبل أي خصم.
+    /// دي النسبة اللي بتتقارن بحد الدور — الخصم اللي على البنود مش بيتخطّى الفحص.
+    /// </summary>
+    public static decimal TotalDiscountPct(InvoiceResult totals)
+    {
+        var gross = 0m;
+        var discount = totals.InvoiceDiscountAmount;
+        foreach (var line in totals.Lines)
+        {
+            gross += line.Gross;
+            discount += line.LineDiscount;
+        }
+
+        return gross > 0m ? RoundingPolicy.Percent(discount / gross * 100m) : 0m;
+    }
 }
