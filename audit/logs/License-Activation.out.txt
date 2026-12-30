@@ -1,0 +1,247 @@
+17:11:01.242 start
+app log: D:\a\allam-erp\allam-erp\app-logs
+di-check=ok
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'DtfOrder' has a global query filter defined and is the required end of a relationship with the entity 'DtfOrderCostLine'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'DtfOrder' has a global query filter defined and is the required end of a relationship with the entity 'DtfOrderDesign'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'DtfSheet' has a global query filter defined and is the required end of a relationship with the entity 'DtfSheetLog'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'DtfSheet' has a global query filter defined and is the required end of a relationship with the entity 'DtfSheetOrder'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'DtfOrder' has a global query filter defined and is the required end of a relationship with the entity 'DtfStageEvent'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'Invoice' has a global query filter defined and is the required end of a relationship with the entity 'InvoiceInstallment'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'Invoice' has a global query filter defined and is the required end of a relationship with the entity 'InvoiceLine'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'Invoice' has a global query filter defined and is the required end of a relationship with the entity 'InvoicePayment'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'ProductionOrder' has a global query filter defined and is the required end of a relationship with the entity 'OrderCostLine'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'ProductionOrder' has a global query filter defined and is the required end of a relationship with the entity 'OrderStageProgress'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'PrintingJob' has a global query filter defined and is the required end of a relationship with the entity 'PrintingCostLine'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'PrintingJob' has a global query filter defined and is the required end of a relationship with the entity 'PrintingFabricColor'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'PrintingJob' has a global query filter defined and is the required end of a relationship with the entity 'PrintingJobColor'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'PrintingJob' has a global query filter defined and is the required end of a relationship with the entity 'PrintingJobSize'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'PrintingJob' has a global query filter defined and is the required end of a relationship with the entity 'PrintingMaterialIssue'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'PrintingJob' has a global query filter defined and is the required end of a relationship with the entity 'PrintingOrderPayment'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'PrintingJob' has a global query filter defined and is the required end of a relationship with the entity 'PrintingSettlement'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'PurchaseOrder' has a global query filter defined and is the required end of a relationship with the entity 'PurchaseOrderLine'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'Quote' has a global query filter defined and is the required end of a relationship with the entity 'QuoteLine'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'SublimationOrder' has a global query filter defined and is the required end of a relationship with the entity 'SublimationCostLine'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'SublimationOrder' has a global query filter defined and is the required end of a relationship with the entity 'SublimationStageLog'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (6ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\a\allam-erp\allam-erp
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT COUNT(*) FROM "sqlite_master" WHERE "type" = 'table' AND "rootpage" IS NOT NULL;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "Roles" AS "r")
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "AppSettings" AS "a")
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "Accounts" AS "a")
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Code"
+      FROM "Accounts" AS "a"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."MappingKey"
+      FROM "AccountMappings" AS "a"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "c"."Id", "c"."Code", "c"."Department", "c"."IsActive", "c"."NameAr"
+      FROM "CostCenters" AS "c"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "CurrencyRates" AS "c")
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key"
+      FROM "AppSettings" AS "a"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "Warehouses" AS "w"
+          WHERE NOT ("w"."IsDeleted"))
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "ProductionStages" AS "p")
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "Shifts" AS "s")
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "FiscalYears" AS "f"
+          WHERE "f"."YearCode" = @year)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "PayrollTaxBrackets" AS "p")
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key"
+      FROM "AppSettings" AS "a"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = 'Dtf.DefectRatePct'
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "Warehouses" AS "w"
+          WHERE NOT ("w"."IsDeleted") AND "w"."Kind" = 'dtf')
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "Warehouses" AS "w"
+          WHERE NOT ("w"."IsDeleted") AND "w"."Kind" = 'sub')
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "DtfPrinters" AS "d"
+          WHERE NOT ("d"."IsDeleted"))
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "DtfConsumables" AS "d"
+          WHERE NOT ("d"."IsDeleted"))
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "DtfConsumptionRates" AS "d"
+          WHERE NOT ("d"."IsDeleted"))
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "DtfPressProfiles" AS "d"
+          WHERE NOT ("d"."IsDeleted"))
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "w"."Id", "w"."BranchId", "w"."Code", "w"."IsDeleted", "w"."Kind", "w"."NameAr", "w"."ParentWarehouseId", "w"."ResponsibleName"
+      FROM "Warehouses" AS "w"
+      WHERE NOT ("w"."IsDeleted") AND NOT ("w"."IsDeleted") AND "w"."Kind" = 'central'
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@central_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "w"."Id", "w"."BranchId", "w"."Code", "w"."IsDeleted", "w"."Kind", "w"."NameAr", "w"."ParentWarehouseId", "w"."ResponsibleName"
+      FROM "Warehouses" AS "w"
+      WHERE NOT ("w"."IsDeleted") AND NOT ("w"."IsDeleted") AND "w"."ParentWarehouseId" IS NULL AND "w"."Id" <> @central_Id
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "i"."Id", "i"."At", "i"."DangerCount", "i"."DurationMs", "i"."IssueCount", "i"."Scope", "i"."Summary", "i"."TriggerType", "i"."UserName", "i"."WarnCount"
+      FROM "IntegrityCheckRuns" AS "i"
+      WHERE "i"."DangerCount" > 0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "r"."Id", "r"."At", "r"."DurationMs", "r"."FilePath", "r"."Note", "r"."Ok", "r"."RowCount", "r"."SizeBytes", "r"."TableCount", "r"."UserName"
+      FROM "RestoreTestRuns" AS "r"
+      WHERE NOT ("r"."Ok")
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@AddHours='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "IntegrityCheckRuns" AS "i"
+          WHERE "i"."Scope" = 'data' AND "i"."DangerCount" = 0 AND "i"."At" > @AddHours)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@AddHours='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "IntegrityCheckRuns" AS "i"
+          WHERE "i"."Scope" = 'database' AND "i"."DangerCount" = 0 AND "i"."At" > @AddHours)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@AddDays='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "RestoreTestRuns" AS "r"
+          WHERE "r"."Ok" AND "r"."At" > @AddDays)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@AddHours='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "BackupLogs" AS "b"
+          WHERE "b"."IntegrityOk" AND "b"."At" > @AddHours)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "ProductionOrders" AS "p"
+          WHERE NOT ("p"."IsDeleted"))
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "ProductionOrders" AS "p"
+          WHERE NOT ("p"."IsDeleted"))
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = 'license.lastSeenUtc'
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "l"."Id", "l"."CustomerName", "l"."ExpiresAt", "l"."Features", "l"."IssuedAt", "l"."LicenseKey", "l"."MachineId", "l"."SignedPayload", "l"."Status"
+      FROM "Licenses" AS "l"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = 'license.serial'
+      LIMIT 1
+17:11:05.631 rendered Activation 1120x760
+17:11:05.661 done 0
+17:11:05.662 process exit
