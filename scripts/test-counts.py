@@ -13,6 +13,14 @@ import os
 import sys
 import xml.etree.ElementTree as ET
 
+# على ويندوز الكونسول بيبقى cp1252، وطباعة أي حرف عربي بتكسر السكربت بـUnicodeEncodeError
+# فالبوابة تفشل تشغيل كله أخضر. تثبيت الترميز هنا شرط مش تحسين.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 CORE_GROUPS = ["Payroll", "Accounting", "License", "Sales", "Inventory"]
 NS = "{http://microsoft.com/schemas/VisualStudio/TeamTest/2010}"
 
