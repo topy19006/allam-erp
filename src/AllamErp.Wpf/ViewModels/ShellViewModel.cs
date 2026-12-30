@@ -1174,10 +1174,11 @@ public sealed partial class ShellViewModel : ObservableObject
             return;
         }
 
-        // ضغطة على اسم القسم: يفتح (لو مقفول) وينقل لأول شاشة جواه في نفس الكليكة.
-        // السهم لوحده هو اللي بيفتح ويقفل من غير تنقل (ToggleSectionCommand).
+        // ضغطة على اسم القسم: يفتح (لو مقفول)، وبعدين يفتح **شاشة القسم نفسها** لو ليها شاشة مسجّلة
+        // (زي الإعدادات والمبيعات) — بدل ما يفتح أول شاشة جواه. السهم لوحده بيفتح ويقفل من غير تنقل.
         if (!item.IsExpanded) ExpandOnly(item);
-        if (item.Children.Count > 0) ShowScreen(item.Children[0].Key);
+        if (NavigationService.ScreenModuleMap.ContainsKey(item.Key)) ShowScreen(item.Key);
+        else if (item.Children.Count > 0) ShowScreen(item.Children[0].Key);
     }
 
     /// <summary>الإجراء السريع «فاتورة»: بيفتح شاشة الفاتورة اللي زرار «جديد» فيها شغّال.</summary>
