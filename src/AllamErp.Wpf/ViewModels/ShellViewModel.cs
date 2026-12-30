@@ -362,6 +362,8 @@ public sealed partial class ShellViewModel : ObservableObject
         foreach (var group in SidebarItems) group.IsExpanded = ReferenceEquals(group, target);
     }
 
+    /// <summary>قفل القسم من غير ما يفتح قسم تاني (الضغط التاني على اسم القسم).</summary>
+
     /// <summary>بيعلّم بند الشاشة المعروضة في القائمة — البند والقسم اللي جواه.</summary>
     private void MarkCurrent(string? key)
     {
@@ -605,6 +607,29 @@ public sealed partial class ShellViewModel : ObservableObject
     internal static IReadOnlyList<(string Key, string Title)> AllScreenEntries()
     {
         var list = EntriesOf(BuildMenu());
+        foreach (var extra in ContextScreens)
+            if (!list.Any(entry => string.Equals(entry.Key, extra.Key, StringComparison.Ordinal)))
+                list.Add(extra);
+        return list;
+    }
+
+    /// <summary>
+    /// البنود اللي بتفتح شاشة فعلاً: الأوراق بس (اللي مالهاش أبناء). الأقسام زي «الخياطة» بتفتح/تقفل
+    /// ومش شاشات، فمالهاش مدخل في السجل — والاختبار بيفرق بينهم.
+    /// </summary>
+    internal static IReadOnlyList<(string Key, string Title)> ScreenLeafEntries()
+    {
+        var list = new List<(string Key, string Title)>();
+        void Walk(IEnumerable<NavItem> branch)
+        {
+            foreach (var item in branch)
+            {
+                if (item.Children.Count == 0) list.Add((item.Key, item.Title));
+                else Walk(item.Children);
+            }
+        }
+
+        Walk(BuildMenu());
         foreach (var extra in ContextScreens)
             if (!list.Any(entry => string.Equals(entry.Key, extra.Key, StringComparison.Ordinal)))
                 list.Add(extra);
