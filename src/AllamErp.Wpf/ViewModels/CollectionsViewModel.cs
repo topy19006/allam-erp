@@ -84,6 +84,11 @@ public sealed partial class CollectionsViewModel : ObservableObject
     /// <summary>العملاء اللي عليهم متبقي — بيظهروا في جدول التحصيل السريع.</summary>
     public ObservableCollection<DebtorRowItem> Debtors { get; } = new();
 
+    private readonly List<DebtorRowItem> _allDebtors = new();
+
+    /// <summary>فلتر البحث في قايمة المديونين.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
     public ObservableCollection<PartyPick> Customers { get; } = new();
     public ObservableCollection<SilkPickOption> CashBoxes { get; } = new();
     public ObservableCollection<string> Methods { get; } = new() { "cash", "bank", "cheque" };
@@ -124,18 +129,34 @@ public sealed partial class CollectionsViewModel : ObservableObject
             : Math.Round((double)(page.Summary.Collected / page.Summary.Total * 100m), 0);
         PeriodLabel = $"{from:dd/MM} — {to:dd/MM}";
 
-        Debtors.Clear();
+        _allDebtors.Clear();
         foreach (var customer in await _db.Customers.AsNoTracking()
                      .Where(c => !c.IsDeleted && c.Balance > 0m)
                      .OrderByDescending(c => c.Balance)
                      .Take(80)
                      .Select(c => new { c.Id, c.Name, c.Balance })
                      .ToListAsync())
-            Debtors.Add(new DebtorRowItem(customer.Id, customer.Name, customer.Balance));
+            _allDebtors.Add(new DebtorRowItem(customer.Id, customer.Name, customer.Balance));
+
+        ApplyDebtorFilter();
     }
 
     partial void OnFromDateChanged(string value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadPeriodAsync);
     partial void OnToDateChanged(string value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadPeriodAsync);
+
+    partial void OnSearchTextChanged(string value) => ApplyDebtorFilter();
+
+    /// <summary>فلتر بالاسم على قايمة اللي عليهم متبقي — البحث مش بيعيد تحميل الفترة.</summary>
+    private void ApplyDebtorFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Debtors.Clear();
+        foreach (var row in _allDebtors)
+        {
+            if (term.Length == 0 || row.Name.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Debtors.Add(row);
+        }
+    }
 
     /// <summary>تحصيل سريع: بيعبّي العميل والمبلغ المتبقي، وتضغط «تحصيل» في مكانك.</summary>
     [RelayCommand]
