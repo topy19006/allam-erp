@@ -1,4 +1,14 @@
-# استثناءات مؤقتة لبوابة «النص مش رقم في مسار الحفظ».
+# استثناءات مؤقتة لبوابة «النص مش رقم في مسار الحفظ» و«رجوع بدون رسالة».
 # الصيغة: مسار الملف | وصف الاستدعاء
+# كل استثناء لازم يكون مكتوب جنبه السبب — الاستثناء بلا سبب بيتمسح في أول مراجعة.
+#
 # ١) InvoiceEditor: الرقم بيتقرأ من كود العميل المحفوظ في القاعدة (C0007) مش من خانة المستخدم.
 src/AllamErp.Wpf/ViewModels/InvoiceEditorViewModel.cs | TryParse خام (بيرفض الأرقام العربية)
+# ٢) InvoiceEditor.AddLine: رجوع لما مفيش فاتورة محفوظة — الشاشة بتعرض زرار «تعديل» بدل الإضافة.
+src/AllamErp.Wpf/ViewModels/InvoiceEditorViewModel.cs | رجوع بدون رسالة: AddLine
+# ٣) InvoiceEditor.CreateCoreAsync: رجوع لأن المستخدم رد «لأ» على دايلوج التأكيد.
+src/AllamErp.Wpf/ViewModels/InvoiceEditorViewModel.cs | رجوع بدون رسالة: CreateCoreAsync
+# ٤) قيد اليومية: الرجوع عند عدم التوازن، والشاشة فيها تلميح مباشر «القيد مش متوازن — ناقص في الدائن: X».
+src/AllamErp.Wpf/ViewModels/JournalEntryViewModel.cs | رجوع بدون رسالة: SaveAsync
+# ٥) أمر السابليميشن: الرسالة بتتكتب قبل الشرط (السطر اللي قبله) والشرط بيتأكد منها بس.
+src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | رجوع بدون رسالة: SaveAsync
