@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics;
 using AllamErp.Application.Abstractions;
 using AllamErp.Infrastructure.Persistence;
@@ -10,7 +11,7 @@ public sealed record IndexMeasure(string Probe, double BeforeMs, double AfterMs)
 {
     public double SavedMs => Math.Round(BeforeMs - AfterMs, 2);
 
-    public string Summary => $"{Probe}: {BeforeMs:N2}ms ← {AfterMs:N2}ms (توفير {SavedMs:N2}ms)";
+    public string Summary => $"{Probe}: {BeforeMs.ToString("N2", CultureInfo.InvariantCulture)}ms ← {AfterMs.ToString("N2", CultureInfo.InvariantCulture)}ms (توفير {SavedMs.ToString("N2", CultureInfo.InvariantCulture)}ms)";
 }
 
 /// <summary>
