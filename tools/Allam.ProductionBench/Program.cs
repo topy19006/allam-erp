@@ -40,9 +40,9 @@ public static class Program
     public static async Task<int> Main(string[] args)
     {
         var scale = args.ElementAtOrDefault(0) ?? "large";
-        var outPath = args.ElementAtOrDefault(1) ?? $"/tmp/production-bench-{scale}.json";
+        var outPath = args.ElementAtOrDefault(1) ?? Path.Combine(Path.GetTempPath(), $"production-bench-{scale}.json");
         var profile = BenchProfile.Of(scale);
-        var dbPath = $"/tmp/production-bench-{profile.Name}.db";
+        var dbPath = Path.Combine(Path.GetTempPath(), $"production-bench-{profile.Name}.db");
         if (File.Exists(dbPath)) File.Delete(dbPath);
 
         var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={dbPath}").Options;
