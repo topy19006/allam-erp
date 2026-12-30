@@ -9,6 +9,8 @@ public static class OldSystemStages
     public const string Accounts = "accounts";
     public const string Warehouses = "warehouses";
     public const string Treasury = "treasury";
+    public const string Assets = "assets";
+    public const string Hr = "hr";
     public const string Parties = "parties";
     public const string Items = "items";
     public const string Stock = "stock";
@@ -18,7 +20,7 @@ public static class OldSystemStages
 
     public static readonly IReadOnlyList<string> InOrder = new[]
     {
-        Accounts, Warehouses, Treasury, Parties, Items, Stock, Orders, Invoices, Opening
+        Accounts, Warehouses, Treasury, Assets, Hr, Parties, Items, Stock, Orders, Invoices, Opening
     };
 
     public static readonly IReadOnlySet<string> All =
@@ -29,6 +31,8 @@ public static class OldSystemStages
         Accounts => "دليل الحسابات",
         Warehouses => "المخازن",
         Treasury => "الخزائن",
+        Assets => "الأصول الثابتة",
+        Hr => "الموظفون والورديات",
         Parties => "العملاء والموردون",
         Items => "الأصناف والتصنيفات",
         Stock => "أرصدة المخزون",
@@ -71,6 +75,23 @@ public sealed class OldImportStageResult
         Rejections.Add(new OldImportRejection(Stage, table, sourceId, key, reason));
 }
 
+/// <summary>
+/// ملخص لصاحب المطبعة بعد الاستيراد: عدد المستندات والإجماليات اللي تهمه، من غير ما يفتح شاشة.
+/// </summary>
+public sealed record OldImportOwnerSummary(
+    int Invoices,
+    decimal InvoicesTotal,
+    int Orders,
+    int Vouchers,
+    decimal VouchersTotal,
+    int Customers,
+    decimal CustomerBalances,
+    int Suppliers,
+    decimal SupplierBalances,
+    int Items,
+    decimal StockQty,
+    int JournalEntries);
+
 /// <summary>تقرير الاستيراد: أرقام كل مرحلة، الصفوف المرفوضة وأسبابها، والقيد الافتتاحي.</summary>
 public sealed class OldSystemImportReport
 {
@@ -86,6 +107,9 @@ public sealed class OldSystemImportReport
     public decimal OpeningCredit { get; set; }
     public List<OldImportStageResult> Stages { get; } = new();
     public List<string> Warnings { get; } = new();
+
+    /// <summary>ملخص صاحب المطبعة: بيتحسب من القاعدة الجديدة بعد الترحيل (وفي الوضع التجريبي جوه المعاملة).</summary>
+    public OldImportOwnerSummary? OwnerSummary { get; set; }
 
     /// <summary>جداول القاعدة القديمة اللي الاستيراد بيغطيها فعلًا.</summary>
     public List<string> CoveredTables { get; } = new();
@@ -154,6 +178,25 @@ public sealed class OldSystemImportReport
 
                 text.AppendLine();
             }
+        }
+
+        if (OwnerSummary is { } owner)
+        {
+            text.AppendLine("## ملخص لصاحب المطبعة");
+            text.AppendLine();
+            text.AppendLine("| البند | العدد | الإجمالي |");
+            text.AppendLine("| --- | ---: | ---: |");
+            text.AppendLine($"| فواتير مستوردة | {owner.Invoices} | {Money(owner.InvoicesTotal)} |");
+            text.AppendLine($"| سندات قبض/صرف | {owner.Vouchers} | {Money(owner.VouchersTotal)} |");
+            text.AppendLine($"| أوامر تشغيل | {owner.Orders} | — |");
+            text.AppendLine($"| عملاء | {owner.Customers} | {Money(owner.CustomerBalances)} |");
+            text.AppendLine($"| موردون | {owner.Suppliers} | {Money(owner.SupplierBalances)} |");
+            text.AppendLine($"| أصناف | {owner.Items} | كمية بالمخزن: {owner.StockQty.ToString("N3", CultureInfo.InvariantCulture)} |");
+            text.AppendLine($"| قيود محاسبية | {owner.JournalEntries} | — |");
+            text.AppendLine();
+            text.AppendLine($"- صفوف اتقرأت: **{TotalRead}** · اتستوردت: **{TotalImported}** · " +
+                            $"اتعدّت لأنها موجودة: **{TotalSkipped}** · اترفضت: **{TotalRejected}**");
+            text.AppendLine();
         }
 
         if (OpeningPosted)
