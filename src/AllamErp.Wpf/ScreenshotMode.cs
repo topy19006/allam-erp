@@ -99,6 +99,9 @@ public static class ScreenshotMode
         public Task<Result> ImportAsync(string filePath, CancellationToken cancellationToken = default)
             => Task.FromResult(Result.Success());
 
+        public Task<string?> StoredSerialAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<string?>(null);
+
         public Task<Result<LicenseInfo>> ActivateAsync(string code, CancellationToken cancellationToken = default)
             => Task.FromResult(Result.Failure<LicenseInfo>(new Error("stub", "وضع لقطات الشاشات")));
 
