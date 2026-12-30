@@ -326,7 +326,7 @@ public sealed partial class InventoryService
             {
                 new JournalLineRequest(inventoryId.Value, totalValue, 0m, null, $"استلام {number}"),
                 new JournalLineRequest(payableId.Value, 0m, totalValue, null, $"مورد {supplier.Name}")
-            }, "system", $"استلام خامات {po.PoNumber}", nameof(GoodsReceipt)), cancellationToken);
+            }, "system", $"استلام خامات {po.PoNumber}", nameof(GoodsReceipt), receipt.Id), cancellationToken);
 
             if (posted.IsFailure)
             {

@@ -491,7 +491,10 @@ public sealed class DatabaseUpgradeService
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToList());
 
-        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={databasePath}");
+        // بنستخدم نفس نص الاتصال بتاع القاعدة (فيه كلمة السر لو مشفّرة) — الاتصال بالمسار
+        // لوحده بيفتح ملف مشفّر كأنه تالف: «file is not a database».
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+            _db.Database.GetDbConnection().ConnectionString);
         await connection.OpenAsync(cancellationToken);
 
         var factor = ModelConventions.StorageFactor;
@@ -621,7 +624,10 @@ public sealed class DatabaseUpgradeService
         var rebuilt = tableCreate.Replace("CREATE TABLE \"Invoices\"", "CREATE TABLE \"Invoices_rebuild\"", StringComparison.Ordinal);
         var indexes = ExtractStatements(script, "CREATE INDEX", "\"Invoices\"");
 
-        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={databasePath}");
+        // بنستخدم نفس نص الاتصال بتاع القاعدة (فيه كلمة السر لو مشفّرة) — الاتصال بالمسار
+        // لوحده بيفتح ملف مشفّر كأنه تالف: «file is not a database».
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+            _db.Database.GetDbConnection().ConnectionString);
         await connection.OpenAsync(cancellationToken);
         await ExecuteAsync(connection, "PRAGMA foreign_keys=OFF;", cancellationToken);
         await ExecuteAsync(connection, "BEGIN;", cancellationToken);
