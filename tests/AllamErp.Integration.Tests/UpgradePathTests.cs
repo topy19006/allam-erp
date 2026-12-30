@@ -149,8 +149,22 @@ public sealed class UpgradePathTests : IDisposable
                 "الجدول الناقص ما يتضافش في ترقية مقطوعة");
         }
 
-        Directory.GetFiles(backupFolder, "*pre-upgrade*").Should().NotBeEmpty(
-            "نسخة الأمان بتتعمل قبل أي تغيير في المخطط");
+        var backups = Directory.GetFiles(backupFolder, "*pre-upgrade*");
+        backups.Should().NotBeEmpty("نسخة الأمان بتتعمل قبل أي تغيير في المخطط");
+
+        // النسخة نفسها لازم تكون قابلة للفتح وبياناتها سليمة — مش ملف موجود وبس.
+        // ده اللي بيخلي «رجوع للنسخة القديمة» ممكن فعلاً بعد ترقية فشلت.
+        await using (var safety = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+                         .UseSqlite($"Data Source={backups[0]}").Options))
+        {
+            await safety.Database.OpenConnectionAsync();
+            await using var check = safety.Database.GetDbConnection().CreateCommand();
+            check.CommandText = "PRAGMA integrity_check";
+            (await check.ExecuteScalarAsync() as string).Should().Be("ok", "نسخة الأمان لازم تكون سليمة");
+            check.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table'";
+            Convert.ToInt32(await check.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture)
+                .Should().BeGreaterThan(50, "نسخة الأمان فيها المخطط القديم كامل");
+        }
 
         // وبعد كده ترقية كاملة تنجح على نفس الملف
         await using (var complete = NewContext())
