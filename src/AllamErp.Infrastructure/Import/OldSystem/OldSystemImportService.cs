@@ -679,10 +679,8 @@ public sealed class OldSystemImportService
         {
             var rows = old.Rows("employees");
             stage.Read += rows.Count;
-            // الموظف اللي خرج بيتعلّم IsDeleted، والفلاتر العامة بتخفيه؛ لو ماقريناهوش
-            // هيتستورد تاني في كل تشغيل وده ازدواج. فبنقرأ من غير الفلاتر.
             var existing = new HashSet<string>(
-                await _db.Employees.IgnoreQueryFilters().Select(e => e.Code).ToListAsync(cancellationToken),
+                await _db.Employees.Select(e => e.Code).ToListAsync(cancellationToken),
                 StringComparer.OrdinalIgnoreCase);
 
             foreach (var row in rows)
@@ -712,8 +710,10 @@ public sealed class OldSystemImportService
                     PayType = "piece",
                     BaseSalaryOrRate = 0m,
                     HireDate = DateOnly.FromDateTime(created),
+                    // اللي خرج من الشغل بيتسجّل بحالة «منتهي» مش «محذوف»: سجله جزء من تاريخ
+                    // الموظفين، والحذف الناعم بيخفيه من الشاشات وبيخلي الاستيراد يكرّره كل تشغيل.
                     Status = row.Timestamp("deletedAt") is null ? "active" : "terminated",
-                    IsDeleted = row.Timestamp("deletedAt") is not null,
+                    IsDeleted = false,
                     CreatedAt = created
                 });
                 existing.Add(code);
