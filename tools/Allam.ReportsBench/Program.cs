@@ -38,6 +38,7 @@ public static class Program
         _noBaseline = args.Contains("nobaseline");
         _noServices = args.Contains("noservices");
         _noChecks = args.Contains("nochecks");
+        _pageLimit = int.TryParse(args.FirstOrDefault(a => a.StartsWith("pagelimit=", StringComparison.Ordinal))?[10..], out var limit) ? limit : null;
         if (!reuse && File.Exists(dbPath)) File.Delete(dbPath);
 
         var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={dbPath}").Options;
@@ -129,6 +130,7 @@ public static class Program
     private static bool _noBaseline;
     private static bool _noServices;
     private static bool _noChecks;
+    private static int? _pageLimit;
     private static bool _quiet;
 
     private static async Task<ReportMeasure> MeasureReportAsync(BaselineBuilder baseline, ReportBuilder builder,
@@ -165,7 +167,7 @@ public static class Program
         var watch = Stopwatch.StartNew();
         try
         {
-            var sections = await builder.BuildAsync(key, From, To);
+            var sections = await builder.BuildAsync(key, From, To, _pageLimit);
             watch.Stop();
             var rows = sections.Sum(s => s.Rows.Count);
             var emptySections = sections.Count(s => s.Rows.Count == 0);

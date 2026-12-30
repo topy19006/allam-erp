@@ -286,7 +286,7 @@ public sealed partial class ProductionService
     public async Task<KanbanBoard> KanbanAsync(string? department = null, DateOnly? month = null,
         CancellationToken cancellationToken = default)
     {
-        var query = _db.ProductionOrders.AsNoTracking().Include(o => o.StageProgress)
+        var query = _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.Status != "delivered" && o.Status != "cancelled" && o.Status != "closed");
 
         if (!string.IsNullOrWhiteSpace(department) && department != "all")
@@ -301,7 +301,24 @@ public sealed partial class ProductionService
             query = query.Where(o => o.OrderDate >= from && o.OrderDate < to);
         }
 
-        var orders = await query.ToListAsync(cancellationToken);
+        // نفس سبب جدول المراحل: تحميل نحيف للأوامر + التقدم صفوف خفيفة في استعلام واحد.
+        var orders = await query
+            .Select(o => new ProductionOrder
+            {
+                Id = o.Id, OrderNumber = o.OrderNumber, ProductName = o.ProductName,
+                CustomerId = o.CustomerId, Department = o.Department, DueDate = o.DueDate, Qty = o.Qty
+            })
+            .ToListAsync(cancellationToken);
+        var progressRows = await (from progress in _db.OrderStageProgress.AsNoTracking()
+                                  join stage in _db.ProductionStages.AsNoTracking() on progress.StageId equals stage.Id
+                                  join order in query on progress.ProductionOrderId equals order.Id
+                                  where stage.IsActive
+                                  select new StageProgressRow(progress.ProductionOrderId, progress.StageId,
+                                      progress.QtyCompleted, progress.Status, progress.StartDate, progress.EndDate))
+            .ToListAsync(cancellationToken);
+        var progressByOrder = progressRows.GroupBy(p => p.ProductionOrderId)
+            .ToDictionary(g => g.Key, g => g.ToArray());
+
         var stages = await _db.ProductionStages.AsNoTracking().Where(s => s.IsActive)
             .OrderBy(s => s.SortOrder).ToListAsync(cancellationToken);
 
@@ -316,12 +333,29 @@ public sealed partial class ProductionService
 
         foreach (var order in orders)
         {
-            var progress = order.StageProgress.ToDictionary(p => p.StageId);
-            var currentStage = stages.FirstOrDefault(stage =>
-                order.Qty - (progress.TryGetValue(stage.Id, out var row) ? row.QtyCompleted : 0) > 0);
-            var completed = currentStage is null
-                ? order.Qty
-                : progress.TryGetValue(currentStage.Id, out var at) ? at.QtyCompleted : 0;
+            // بحث مباشر في مصفوفة الأمر بدل Dictionary + FirstOrDefault بكلوزر لكل أمر (٦٠ ألف مرة).
+            var orderProgress = progressByOrder.TryGetValue(order.Id, out var orderRows)
+                ? orderRows : Array.Empty<StageProgressRow>();
+
+            // بحث خطي على صفوف الأمر (٥ بالكتير) بدل Dictionary لكل أمر من ٦٠ ألف.
+            ProductionStage? currentStage = null;
+            var completed = order.Qty;
+            for (var s = 0; s < stages.Count; s++)
+            {
+                var stage = stages[s];
+                var doneAtStage = 0;
+                for (var i = 0; i < orderProgress.Length; i++)
+                {
+                    if (orderProgress[i].StageId != stage.Id) continue;
+                    doneAtStage = orderProgress[i].QtyCompleted;
+                    break;
+                }
+
+                if (order.Qty - doneAtStage <= 0) continue;
+                currentStage = stage;
+                completed = doneAtStage;
+                break;
+            }
 
             var card = new KanbanCard(order.Id, order.OrderNumber, order.ProductName,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
@@ -355,9 +389,11 @@ public sealed partial class ProductionService
             ? RoundingPolicy.Money(order.CostLines.Sum(c => c.Estimated))
             : order.EstimatedCost;
 
-        var issued = await _db.MaterialIssueLines
-            .Where(l => _db.MaterialIssues.Any(m => m.Id == l.IssueId && m.ProductionOrderId == orderId))
-            .SumAsync(l => l.TotalCost, cancellationToken);
+        // join بدل Any مترابطة: الـAny كانت بتعمل استعلام فرعي لكل سطر في ٥٠٠ ألف سطر خامات.
+        var issued = await (from line in _db.MaterialIssueLines.AsNoTracking()
+                            join issue in _db.MaterialIssues.AsNoTracking() on line.IssueId equals issue.Id
+                            where issue.ProductionOrderId == orderId
+                            select (decimal?)line.TotalCost).SumAsync(cancellationToken) ?? 0m;
 
         var wages = await _db.ProductionLogs
             .Where(l => l.ProductionOrderId == orderId)

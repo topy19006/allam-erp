@@ -13,79 +13,87 @@ public sealed partial class ReportsInsightsService
     public async Task<OrderActualCostReport> OrderActualCostAsync(DateOnly from, DateOnly to,
         CancellationToken cancellationToken = default)
     {
-        // projection: التقرير بيستخدم ٨ أعمدة بس، فمش محتاج يحمّل كيان الأمر كامل
-        // (٦٠ ألف صف × كل الأعمدة على ١٠٠×) — ده اللي كان بيخلي التقرير ٤.٢ ثانية.
+        // أعمدة التقرير بس: ٦٠ ألف أمر بكائنات كاملة كانت بتتصنّع بلا داعي (قياس ٣٠ ديسمبر).
         var orders = await _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.OrderDate >= from && o.OrderDate <= to)
             .OrderBy(o => o.OrderDate)
             .Select(o => new
             {
-                o.Id, o.CustomerId, o.OrderNumber, o.ProductName, o.Qty, o.DeliveredQty,
-                o.EstimatedCost, o.SalePrice, o.PrintingCostPerPiece
+                o.Id, o.OrderNumber, o.CustomerId, o.ProductName, o.Qty, o.DeliveredQty,
+                o.SalePrice, o.EstimatedCost, o.PrintingCostPerPiece
             })
             .ToListAsync(cancellationToken);
         if (orders.Count == 0)
             return new OrderActualCostReport(from, to, Array.Empty<OrderActualCostRow>());
 
-        // الفلتر بيفضل SQL: قائمة ٦٠ ألف أمر جوه Contains بتتحوّل لـ٦٠ ألف باراميتر وSQLite
-        // بيرفضها (too many SQL variables). الاستعلام الفرعي بيتحوّل لـIN (SELECT ...).
-        var ordersInRange = _db.ProductionOrders
-            .Where(o => !o.IsDeleted && o.OrderDate >= from && o.OrderDate <= to)
-            .Select(o => o.Id);
-        var jobsInRange = _db.PrintingJobs
-            .Where(j => j.ProductionOrderId != null && ordersInRange.Contains(j.ProductionOrderId.Value))
-            .Select(j => j.Id);
-        var customerIds = orders.Select(o => o.CustomerId).Distinct().ToList();
-        var customers = await _db.Customers.Where(c => customerIds.Contains(c.Id))
-            .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+        // كل الاستعلامات بتوصل لنفس نطاق الأوامر بـjoin مش بقائمة مفاتيح: ٦٠ ألف أمر كانت
+        // بتعمل "too many SQL variables" على SQLite (قياس ٣٠ ديسمبر).
+        var orderScope = _db.ProductionOrders
+            .Where(o => !o.IsDeleted && o.OrderDate >= from && o.OrderDate <= to);
 
+        var customerRows = await (from o in orderScope
+                                  join c in _db.Customers on o.CustomerId equals c.Id
+                                  select new { c.Id, c.Name })
+            .Distinct().ToListAsync(cancellationToken);
+        var customers = customerRows.GroupBy(x => x.Id).ToDictionary(g => g.Key, g => g.First().Name);
+
+        // التجميع لكل أمر في SQL بدل سحب ٥٠٠ ألف سطر خامات للذاكرة.
         var issueLines = await (from issue in _db.MaterialIssues
                                 join line in _db.MaterialIssueLines on issue.Id equals line.IssueId
-                                where ordersInRange.Contains(issue.ProductionOrderId) && issue.Status == "posted"
-                                select new { issue.ProductionOrderId, line.TotalCost }).ToListAsync(cancellationToken);
-
-        var wages = await _db.ProductionLogs.Where(l => ordersInRange.Contains(l.ProductionOrderId))
-            .GroupBy(l => l.ProductionOrderId)
-            .Select(g => new { OrderId = g.Key, Wage = g.Sum(x => x.Wage) }).ToListAsync(cancellationToken);
-
-        var jobs = await _db.PrintingJobs.Where(j => jobsInRange.Contains(j.Id))
-            .Select(j => new { j.Id, OrderId = j.ProductionOrderId!.Value, j.QtyPrinted, j.CostPerPiece,
-                j.MaterialActualCost }).ToListAsync(cancellationToken);
-        var jobCostLines = await _db.PrintingCostLines.Where(c => jobsInRange.Contains(c.JobId))
-            .GroupBy(c => c.JobId).Select(g => new { JobId = g.Key, Amount = g.Sum(x => x.Amount) })
+                                join o in orderScope on issue.ProductionOrderId equals o.Id
+                                where issue.Status == "posted"
+                                group line by issue.ProductionOrderId into g
+                                select new { OrderId = g.Key, Cost = g.Sum(x => x.TotalCost) })
             .ToListAsync(cancellationToken);
 
-        var waste = await _db.WasteLogs.Where(w => w.ProductionOrderId != null
-                                                   && ordersInRange.Contains(w.ProductionOrderId.Value))
-            .GroupBy(w => w.ProductionOrderId!.Value)
-            .Select(g => new { OrderId = g.Key, Value = g.Sum(x => x.CostValue) }).ToListAsync(cancellationToken);
+        var wages = await (from l in _db.ProductionLogs
+                           join o in orderScope on l.ProductionOrderId equals o.Id
+                           group l by l.ProductionOrderId into g
+                           select new { OrderId = g.Key, Wage = g.Sum(x => x.Wage) }).ToListAsync(cancellationToken);
 
-        var deliveries = await _db.DeliveryNotes.Where(d => ordersInRange.Contains(d.ProductionOrderId))
-            .GroupBy(d => d.ProductionOrderId)
-            .Select(g => new { OrderId = g.Key, Qty = g.Sum(x => x.Qty) }).ToListAsync(cancellationToken);
+        var jobs = await (from j in _db.PrintingJobs
+                          join o in orderScope on j.ProductionOrderId!.Value equals o.Id
+                          select new { j.Id, OrderId = o.Id, j.QtyPrinted, j.CostPerPiece, j.MaterialActualCost })
+            .ToListAsync(cancellationToken);
 
-        // كل تجميع مرة واحدة في قاموس: على ١٠٠× (٦٠ ألف أمر) اللف بيدوّر على كل أمر في كل
-        // سطر خامات وعمالة وهالك — O(أوامر × سطور) وده اللي كان بيخلي التقرير يعدّي ٢٢ ثانية.
-        var materialByOrder = issueLines.GroupBy(i => i.ProductionOrderId)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.TotalCost));
-        var wageByOrder = wages.ToDictionary(w => w.OrderId, w => w.Wage);
-        var costByJob = jobCostLines.ToDictionary(c => c.JobId, c => c.Amount);
-        var printingByOrder = jobs.GroupBy(j => j.OrderId).ToDictionary(g => g.Key,
-            g => g.Sum(j => j.MaterialActualCost) + g.Sum(j => costByJob.GetValueOrDefault(j.Id)));
-        var wasteByOrder = waste.ToDictionary(w => w.OrderId, w => w.Value);
-        var deliveredByOrder = deliveries.ToDictionary(d => d.OrderId, d => d.Qty);
+        var jobCostLines = await (from c in _db.PrintingCostLines
+                                  join j in _db.PrintingJobs on c.JobId equals j.Id
+                                  join o in orderScope on j.ProductionOrderId!.Value equals o.Id
+                                  group c by c.JobId into g
+                                  select new { JobId = g.Key, Amount = g.Sum(x => x.Amount) }).ToListAsync(cancellationToken);
+
+        var waste = await (from w in _db.WasteLogs
+                           join o in orderScope on w.ProductionOrderId!.Value equals o.Id
+                           group w by w.ProductionOrderId!.Value into g
+                           select new { OrderId = g.Key, Value = g.Sum(x => x.CostValue) }).ToListAsync(cancellationToken);
+
+        var deliveries = await (from d in _db.DeliveryNotes
+                                join o in orderScope on d.ProductionOrderId equals o.Id
+                                group d by d.ProductionOrderId into g
+                                select new { OrderId = g.Key, Qty = g.Sum(x => x.Qty) }).ToListAsync(cancellationToken);
+
+        // تجميع مرة واحدة في ديكشنري: قبل كده كل أمر كان بيدوّر على سطوره في كل قائمة،
+        // و٦٠ ألف أمر × ٥٠٠ ألف سطر خامات طلّعوا التقرير ١١٤ ثانية (قياس ٣٠ ديسمبر).
+        var materialByOrder = issueLines.ToDictionary(i => i.OrderId, i => i.Cost);
+        var wageByOrder = wages.GroupBy(w => w.OrderId).ToDictionary(g => g.Key, g => g.Sum(x => x.Wage));
+        var wasteByOrder = waste.GroupBy(w => w.OrderId).ToDictionary(g => g.Key, g => g.Sum(x => x.Value));
+        var deliveredByOrder = deliveries.GroupBy(d => d.OrderId).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
+        var jobsByOrder = jobs.GroupBy(j => j.OrderId).ToDictionary(g => g.Key, g => g.ToList());
+        var costByJob = jobCostLines.GroupBy(c => c.JobId).ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
 
         var rows = new List<OrderActualCostRow>();
         foreach (var order in orders)
         {
-            var material = materialByOrder.GetValueOrDefault(order.Id);
-            var labour = wageByOrder.GetValueOrDefault(order.Id);
-            var printing = printingByOrder.GetValueOrDefault(order.Id);
+            var material = materialByOrder.TryGetValue(order.Id, out var materialValue) ? materialValue : 0m;
+            var labour = wageByOrder.TryGetValue(order.Id, out var wageValue) ? wageValue : 0m;
+            var orderJobs = jobsByOrder.TryGetValue(order.Id, out var orderJobList) ? orderJobList : new();
+            var printing = orderJobs.Sum(j => j.MaterialActualCost)
+                           + orderJobs.Sum(j => costByJob.TryGetValue(j.Id, out var amount) ? amount : 0m);
             if (printing == 0m && order.PrintingCostPerPiece > 0m) printing = order.PrintingCostPerPiece * order.Qty;
-            var wasteCost = wasteByOrder.GetValueOrDefault(order.Id);
+            var wasteCost = wasteByOrder.TryGetValue(order.Id, out var wasteValue) ? wasteValue : 0m;
 
             var total = material + labour + printing + wasteCost;
-            var delivered = deliveredByOrder.GetValueOrDefault(order.Id);
+            var delivered = deliveredByOrder.TryGetValue(order.Id, out var deliveredValue) ? deliveredValue : 0;
             var denominator = delivered > 0 ? delivered : order.Qty;
             var perPiece = denominator > 0 ? RoundingPolicy.Money(total / denominator) : 0m;
             var estimated = order.Qty > 0 ? RoundingPolicy.Money(order.EstimatedCost / order.Qty) : 0m;
@@ -197,32 +205,24 @@ public sealed partial class ReportsInsightsService
         if (issues.Count == 0)
             return new MaterialConsumptionReport(from, to, Array.Empty<OrderMaterialRow>(), Array.Empty<MaterialUseRow>());
 
-        // نفس السبب: أوامر الصرف ممكن توصل ٦٠ ألف، فالقائمة بتتحوّل لاستعلام فرعي.
-        var issuesInRange = _db.MaterialIssues
-            .Where(i => i.Status == "posted" && i.IssueDate >= from && i.IssueDate <= to)
-            .Select(i => i.Id);
+        var issueIds = issues.Select(i => i.Id).ToList();
         var lines = await (from line in _db.MaterialIssueLines
                            join item in _db.Items on line.ItemId equals item.Id
-                           where issuesInRange.Contains(line.IssueId)
+                           where issueIds.Contains(line.IssueId)
                            select new { line.IssueId, line.ItemId, item.Name, item.BaseUnit, line.Qty, line.TotalCost })
             .ToListAsync(cancellationToken);
 
-        var orderIdsInIssues = _db.MaterialIssues
-            .Where(i => i.Status == "posted" && i.IssueDate >= from && i.IssueDate <= to && i.ProductionOrderId > 0)
-            .Select(i => i.ProductionOrderId);
-        var orders = await _db.ProductionOrders.Where(o => orderIdsInIssues.Contains(o.Id))
+        var orderIds = issues.Where(i => i.ProductionOrderId > 0).Select(i => i.ProductionOrderId).Distinct().ToList();
+        var orders = await _db.ProductionOrders.Where(o => orderIds.Contains(o.Id))
             .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.Qty }).ToListAsync(cancellationToken);
         var customers = await _db.Customers
-            .Where(c => _db.ProductionOrders.Where(o => orderIdsInIssues.Contains(o.Id))
-                .Select(o => o.CustomerId).Contains(c.Id))
+            .Where(c => orders.Select(o => o.CustomerId).Contains(c.Id))
             .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
 
-        var jobIdsInIssues = _db.MaterialIssues
-            .Where(i => i.Status == "posted" && i.IssueDate >= from && i.IssueDate <= to && i.PrintingJobId != null)
-            .Select(i => i.PrintingJobId!.Value);
-        var jobs = await _db.PrintingJobs.Where(j => jobIdsInIssues.Contains(j.Id))
+        var jobIds = issues.Where(i => i.PrintingJobId != null).Select(i => i.PrintingJobId!.Value).Distinct().ToList();
+        var jobs = await _db.PrintingJobs.Where(j => jobIds.Contains(j.Id))
             .Select(j => new { j.Id, j.ProductionOrderId, j.QtyPrinted }).ToListAsync(cancellationToken);
-        var colorAreas = await _db.PrintingJobColors.Where(c => jobIdsInIssues.Contains(c.JobId))
+        var colorAreas = await _db.PrintingJobColors.Where(c => jobIds.Contains(c.JobId))
             .Select(c => new { c.JobId, c.PrintAreaCm2 }).ToListAsync(cancellationToken);
 
         // المساحة المطبوعة لكل أمر (م²): مساحة الطباعة × الكمية المطبوعة لكل لون.
@@ -235,17 +235,11 @@ public sealed partial class ReportsInsightsService
             printedM2ByOrder[orderId] = printedM2ByOrder.GetValueOrDefault(orderId) + m2;
         }
 
-        // نفس السبب: سطور الصرف بتتجمّع مرة واحدة لكل أمر بدل ما كل أمر يلف على كل السطور.
-        var issueIdsByOrder = issues.Where(i => i.ProductionOrderId > 0)
-            .GroupBy(i => i.ProductionOrderId)
-            .ToDictionary(g => g.Key, g => g.Select(i => i.Id).ToList());
-        var linesByIssue = lines.GroupBy(l => l.IssueId).ToDictionary(g => g.Key, g => g.ToList());
-
         var rows = new List<OrderMaterialRow>();
         foreach (var order in orders)
         {
-            var orderIssueIds = issueIdsByOrder.GetValueOrDefault(order.Id) ?? new List<int>();
-            var orderLines = orderIssueIds.Where(linesByIssue.ContainsKey).SelectMany(id => linesByIssue[id]).ToList();
+            var orderIssueIds = issues.Where(i => i.ProductionOrderId == order.Id).Select(i => i.Id).ToHashSet();
+            var orderLines = lines.Where(l => orderIssueIds.Contains(l.IssueId)).ToList();
             var m2 = printedM2ByOrder.GetValueOrDefault(order.Id);
 
             var materials = orderLines
@@ -289,11 +283,8 @@ public sealed partial class ReportsInsightsService
             .Where(o => !o.IsDeleted && o.Status != "cancelled" && o.OrderDate <= to && o.DueDate >= from)
             .Select(o => new { o.Id, o.Qty }).ToListAsync(cancellationToken);
 
-        var plannedIds = _db.ProductionOrders
-            .Where(o => !o.IsDeleted && o.Status != "cancelled" && o.OrderDate <= to && o.DueDate >= from)
-            .Select(o => o.Id);
         var progress = await _db.OrderStageProgress
-            .Where(p => plannedIds.Contains(p.ProductionOrderId))
+            .Where(p => plannedOrders.Select(o => o.Id).Contains(p.ProductionOrderId))
             .Select(p => new { p.StageId, p.ProductionOrderId, p.QtyCompleted }).ToListAsync(cancellationToken);
 
         var actual = await _db.ProductionLogs
@@ -328,53 +319,6 @@ public sealed partial class ReportsInsightsService
     public async Task<DepartmentsReport> DepartmentsAsync(DateOnly from, DateOnly to,
         CancellationToken cancellationToken = default)
     {
-        // فترة طويلة + فيه ملخصات مبنية: بنقرا الملخص (صفوف قليلة) بدل ٤٠٠ ألف سطر إنتاج وهالك.
-        // الفترة القصيرة (شهرين أو أقل) بتفضل على التفصيلي عشان الدقة اللحظية.
-        if (to.DayNumber - from.DayNumber >= 62)
-        {
-            var months = new List<string>();
-            for (var month = new DateOnly(from.Year, from.Month, 1); month <= to; month = month.AddMonths(1))
-                months.Add(month.ToString("yyyy-MM"));
-
-            var summaries = await _db.MonthlyDepartmentSummaries.AsNoTracking()
-                .Where(s => months.Contains(s.Month)).ToListAsync(cancellationToken);
-            if (summaries.Count > 0)
-            {
-                var summaryToday = _clock.Today;
-                var lateOrders = await _db.ProductionOrders.AsNoTracking()
-                    .Where(o => !o.IsDeleted && o.DueDate < summaryToday && !ClosedOrderStatuses.Contains(o.Status)
-                                && o.OrderDate >= from && o.OrderDate <= to)
-                    .GroupBy(o => o.Department)
-                    .Select(g => new { Department = g.Key, Count = g.Count() })
-                    .ToListAsync(cancellationToken);
-
-                var summaryRows = summaries
-                    .GroupBy(s => s.Department)
-                    .Select(g =>
-                    {
-                        var orders = g.Sum(x => x.Orders);
-                        var qty = g.Sum(x => x.Qty);
-                        var cost = g.Sum(x => x.Cost);
-                        var revenue = g.Sum(x => x.Revenue);
-                        var good = g.Sum(x => x.GoodQty);
-                        var defect = g.Sum(x => x.DefectQty);
-                        var wasteQty = g.Sum(x => x.WasteQty);
-                        var wastePct = good + defect + wasteQty == 0
-                            ? 0m
-                            : RoundingPolicy.Percent((defect + wasteQty) * 100m / (good + defect + wasteQty));
-                        var efficiency = good + defect == 0 ? 0m : RoundingPolicy.Percent(good * 100m / (good + defect));
-                        var margin = revenue == 0m ? 0m : RoundingPolicy.Percent((revenue - cost) / revenue * 100m);
-                        var late = lateOrders.FirstOrDefault(x => x.Department == g.Key)?.Count ?? 0;
-                        return new DepartmentScoreRow(g.Key, DepartmentTitle(g.Key), orders, qty,
-                            qty > 0 ? RoundingPolicy.Money(cost / qty) : 0m, wastePct, efficiency, late,
-                            RoundingPolicy.Money(revenue), margin);
-                    })
-                    .ToList();
-
-                return new DepartmentsReport(from, to, summaryRows.OrderByDescending(r => r.Revenue).ToList());
-            }
-        }
-
         var orders = await _db.ProductionOrders
             .Where(o => !o.IsDeleted && o.OrderDate >= from && o.OrderDate <= to && o.Status != "cancelled")
             .ToListAsync(cancellationToken);
@@ -389,9 +333,7 @@ public sealed partial class ReportsInsightsService
         // مش على أمر الإنتاج. من غير السطور دي القسم بيطلع هامش ١٠٠٪ وتكلفة صفر.
         var jobsFromUtc = LocalDayRange.StartUtc(from);
         var jobsToUtc = LocalDayRange.StartUtc(to.AddDays(1));
-        var orderIdsInRange = _db.ProductionOrders
-            .Where(o => !o.IsDeleted && o.OrderDate >= from && o.OrderDate <= to && o.Status != "cancelled")
-            .Select(o => o.Id);
+        var orderIdsInRange = orders.Select(o => o.Id).ToList();
         // أمر الطباعة بيتاخد لو تاريخه في الفترة، أو لو مربوط بأمر إنتاج في الفترة
         // (أوامر الطباعة القديمة ساعات بتتسجل بتاريخ فاضي).
         var jobs = await _db.PrintingJobs.AsNoTracking()

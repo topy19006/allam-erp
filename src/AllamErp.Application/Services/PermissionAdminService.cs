@@ -91,6 +91,13 @@ public sealed class PermissionAdminService
         if (!await _db.Roles.AnyAsync(r => r.Id == roleId, cancellationToken))
             return Result.Failure(new Error("permission.role", "الدور غير موجود"));
 
+        // مايفضلش النظام بلا مدير: شيل «تعديل الإعدادات» من آخر دور مدير ممنوع.
+        var settingsCell = cells.FirstOrDefault(c => c.ModuleKey == Modules.Settings);
+        if (settingsCell is not null && !(settingsCell.CanView && settingsCell.CanEdit)
+            && await IsLastAdminRoleAsync(roleId, cancellationToken))
+            return Result.Failure(new Error("permission.lastAdmin",
+                "الدور ده هو آخر دور فيه صلاحية تعديل الإعدادات. عيّن دور مدير تاني الأول."));
+
         var existing = await _db.RolePermissions.Where(p => p.RoleId == roleId).ToListAsync(cancellationToken);
 
         foreach (var cell in cells)
@@ -111,6 +118,10 @@ public sealed class PermissionAdminService
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+
+        // الكاش بيتلغي فورًا: المستخدمين الشغالين بياخدوا الصلاحيات الجديدة من أول حفظ.
+        PermissionEnforcer.Invalidate();
+
         await _audit.WriteAsync("permission.save", nameof(RolePermission), roleId.ToString(),
             newValueJson: string.Join(",", cells.Select(c =>
                 $"{c.ModuleKey}:{c.CanView}/{c.CanCreate}/{c.CanEdit}/{c.CanDelete}/{c.CanExport}")),
@@ -159,6 +170,21 @@ public sealed class PermissionAdminService
             cancellationToken: cancellationToken);
         return Result.Success(role);
     }
+
+    /// <summary>الدور ده هو الوحيد اللي فيه «تعديل الإعدادات» وفيه مستخدم نشط؟</summary>
+    private async Task<bool> IsLastAdminRoleAsync(int roleId, CancellationToken cancellationToken)
+    {
+        var adminRoleIds = await _db.RolePermissions
+            .Where(p => p.ModuleKey == Modules.Settings && p.CanEdit && p.RoleId != roleId)
+            .Select(p => p.RoleId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        if (adminRoleIds.Count == 0) return true;
+
+        return !await _db.Users.AnyAsync(u => u.IsActive && adminRoleIds.Contains(u.RoleId), cancellationToken);
+    }
+
 }
 
 /// <summary>سجل التدقيق بشاشة: فلترة بالمستخدم والعملية والتاريخ مع القديم والجديد.</summary>

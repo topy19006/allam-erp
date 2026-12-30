@@ -8,7 +8,7 @@ public static class OldSystemCoverage
     {
         "accounts", "account_mapping", "parties", "customers", "suppliers", "inv_categories", "items",
         "stock_locations", "stock_balances", "production_orders", "silkscreen_order_details",
-        "acc_cash_boxes"
+        "acc_cash_boxes", "invoices", "invoice_lines", "invoice_payments", "invoice_tax_details"
     };
 
     public sealed record Group(string Title, string Reason);

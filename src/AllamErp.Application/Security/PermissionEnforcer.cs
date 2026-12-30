@@ -1,3 +1,6 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using System.Collections.Concurrent;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
@@ -149,9 +152,59 @@ public interface IPermissionEnforcer
 /// </summary>
 public sealed class PermissionEnforcer : IPermissionEnforcer
 {
-    private readonly ICurrentUser _currentUser;
+    /// <summary>مدة الكاش: الصلاحيات بتتراجع من القاعدة كل ١٠ ثواني كحد أقصى، وبتتلغي فورًا لو اتغيرت.</summary>
+    public static readonly TimeSpan RefreshTtl = TimeSpan.FromSeconds(10);
 
-    public PermissionEnforcer(ICurrentUser currentUser) => _currentUser = currentUser;
+    private static readonly ConcurrentDictionary<int, DateTime> LastRefresh = new();
+
+    private readonly ICurrentUser _currentUser;
+    private readonly IServiceScopeFactory? _scopes;
+    private readonly IClock? _clock;
+
+    /// <summary>
+    /// الـscope factory اختياري: من غيره (اختبارات) الحاجز بيستخدم صلاحيات الجلسة زي الأول.
+    /// </summary>
+    public PermissionEnforcer(ICurrentUser currentUser, IServiceScopeFactory? scopes = null, IClock? clock = null)
+    {
+        _currentUser = currentUser;
+        _scopes = scopes;
+        _clock = clock;
+    }
+
+    /// <summary>بيلغي كاش الصلاحيات لمستخدم معيّن (أو للكل) بعد أي تغيير في الأدوار.</summary>
+    public static void Invalidate(int? userId = null)
+    {
+        if (userId is { } id) LastRefresh.TryRemove(id, out _);
+        else LastRefresh.Clear();
+    }
+
+    /// <summary>
+    /// بيراجع صلاحيات المستخدم من القاعدة كل ١٠ ثواني، فلو المدير شال صلاحية من مستخدم شغال
+    /// التغيير بيتطبق وهو شغال مش بعد ما يخرج ويدخل.
+    /// </summary>
+    private void RefreshPermissionsIfStale()
+    {
+        if (_scopes is null || _clock is null) return;
+        if (_currentUser.UserId is not { } userId) return;
+        if (_currentUser is not ISessionPermissionSink sink) return;
+
+        var now = _clock.UtcNow;
+        if (LastRefresh.TryGetValue(userId, out var last) && now - last < RefreshTtl) return;
+
+        using var scope = _scopes.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
+        var roleId = db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => (int?)u.RoleId).FirstOrDefault();
+        if (roleId is null) return;
+
+        var permissions = db.RolePermissions.AsNoTracking()
+            .Where(p => p.RoleId == roleId)
+            .ToList()
+            .ToDictionary(p => p.ModuleKey,
+                p => new ModulePermission(p.CanView, p.CanCreate, p.CanEdit, p.CanDelete, p.CanExport));
+
+        sink.ApplyPermissions(permissions);
+        LastRefresh[userId] = now;
+    }
 
     /// <summary>حقول المستخدم اللي بيعدّلها بنفسه (كلمة السر، الـPIN، الطابعات) مش محتاجة صلاحية إعدادات.</summary>
     private static readonly HashSet<string> SelfServiceFields = new(StringComparer.Ordinal)
@@ -165,6 +218,8 @@ public sealed class PermissionEnforcer : IPermissionEnforcer
     {
         // مفيش جلسة = سياق نظام (تهيئة أول تشغيل، ترحيل، اختبارات) — مفيش مستخدم يتفحص.
         if (_currentUser.UserId is null) return;
+
+        RefreshPermissionsIfStale();
 
         foreach (var write in writes)
         {

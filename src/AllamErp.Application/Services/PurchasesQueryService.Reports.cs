@@ -221,7 +221,7 @@ public sealed partial class PurchasesQueryService
                 x.Id, x.Sku, x.Name, Kind = x.MaterialKind!, x.MinQty, x.AvgCost,
                 Qty = _db.StockBalances.Where(b => b.ItemId == x.Id).Sum(b => (decimal?)b.Qty) ?? 0m
             })
-            .OrderBy(x => x.Qty - x.MinQty < 0m && x.MinQty > 0m ? 0 : 1)
+            .OrderBy(x => x.MinQty - x.Qty > 0m && x.MinQty > 0m ? 0 : 1)
             .ThenBy(x => x.Qty)
             .ThenBy(x => x.Id)
             .Take(take)
@@ -245,7 +245,7 @@ public sealed partial class PurchasesQueryService
             Value = (_db.StockBalances.Where(b => b.ItemId == x.Id).Sum(b => (decimal?)b.Qty) ?? 0m) * x.AvgCost
         });
 
-        var low = await rows.CountAsync(x => x.Qty - x.MinQty < 0m && x.MinQty > 0m, cancellationToken);
+        var low = await rows.CountAsync(x => x.MinQty - x.Qty > 0m && x.MinQty > 0m, cancellationToken);
         var value = await rows.SumAsync(x => x.Value, cancellationToken);
         return (low, RoundingPolicy.Money(value));
     }

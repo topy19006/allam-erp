@@ -106,7 +106,10 @@ public sealed class NotificationService
                 _ => await _db.ProductionOrders
                     .Where(o => !o.IsDeleted && o.DueDate == today && o.Status != "delivered" && o.Status != "closed"
                                 && o.Status != "cancelled")
-                    .Select(o => new { Ref = o.OrderNumber, Amount = o.SalePrice * o.Qty }).ToListAsync(cancellationToken)
+                    // الأعمدة العشرية مخزّنة ×١٠^٤، فضرب عمودين في SQL بيطلع ×١٠^٨ — القسمة على 1m
+                    // (بتتترجم /10000) بترجّع القيمة الحقيقية.
+                    .Select(o => new { Ref = o.OrderNumber, Amount = o.SalePrice * o.Qty / 1m })
+                    .ToListAsync(cancellationToken)
             };
 
             if (items.Count == 0)

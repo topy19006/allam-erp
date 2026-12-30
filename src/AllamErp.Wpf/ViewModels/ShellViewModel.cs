@@ -1174,10 +1174,11 @@ public sealed partial class ShellViewModel : ObservableObject
             return;
         }
 
-        // ضغطة على اسم القسم: يفتح (لو مقفول) وينقل لأول شاشة جواه في نفس الكليكة.
-        // السهم لوحده هو اللي بيفتح ويقفل من غير تنقل (ToggleSectionCommand).
+        // ضغطة على اسم القسم: يفتح (لو مقفول)، وبعدين يفتح **شاشة القسم نفسها** لو ليها شاشة مسجّلة
+        // (زي الإعدادات والمبيعات) — بدل ما يفتح أول شاشة جواه. السهم لوحده بيفتح ويقفل من غير تنقل.
         if (!item.IsExpanded) ExpandOnly(item);
-        if (item.Children.Count > 0) ShowScreen(item.Children[0].Key);
+        if (NavigationService.ScreenModuleMap.ContainsKey(item.Key)) ShowScreen(item.Key);
+        else if (item.Children.Count > 0) ShowScreen(item.Children[0].Key);
     }
 
     /// <summary>الإجراء السريع «فاتورة»: بيفتح شاشة الفاتورة اللي زرار «جديد» فيها شغّال.</summary>
@@ -1189,7 +1190,38 @@ public sealed partial class ShellViewModel : ObservableObject
     private void OpenCustomer() => ShowScreen("PartyProfile");
 
     [RelayCommand]
-    private void Logout() => LogoutRequested?.Invoke(this, EventArgs.Empty);
+    private void Logout()
+    {
+        EndActiveSession("تسجيل خروج");
+        LogoutRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// بيقفل جلسة الحساب على القاعدة في الخلفية (مش بيعطّل الخروج)، وبيفضّي التوكن على طول
+    /// عشان أي محاولة تانية ماتقفلش جلسة حد تاني.
+    /// </summary>
+    private void EndActiveSession(string reason)
+    {
+        var token = AllamErp.Application.Security.ActiveSession.Token;
+        if (string.IsNullOrWhiteSpace(token)) return;
+
+        AllamErp.Application.Security.ActiveSession.Clear();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var scope = _scopes.CreateScope();
+                var sessions = scope.ServiceProvider
+                    .GetService(typeof(AllamErp.Application.Security.UserSessionService))
+                    as AllamErp.Application.Security.UserSessionService;
+                if (sessions is not null) await sessions.EndAsync(token, reason);
+            }
+            catch (Exception)
+            {
+                // قفل الجلسة مش حرج للخروج نفسه
+            }
+        });
+    }
 
     [RelayCommand]
     private void ToggleTheme()
