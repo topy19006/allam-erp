@@ -807,6 +807,20 @@ public static class Program
         // عمرها ما بتكبر لـ١٩٢٠ واللقطات بتطلع ١٠٤٤×٧٥٧ والشاشات بتبان مضغوطة ومكسورة.
         // --exact-render بيرسم الشل offscreen بمقاسه المطلوب من غير ما يعتمد على الشاشة.
         var exactRender = args.Contains("--exact-render");
+
+        // لو النافذة عمرها ما وصلت المقاس المطلوب (سطح مكتب الـrunner بيقصّها عند ١١٠٠px)،
+        // بنرسم offscreen بالمقاس الصح بدل ما نطلع لقطة ناقصة. اللقطات العادية كانت
+        // بتطلع ١٩٢٠×١٠٦٩ والمطلوب ١٩٢٠×١٠٨٠ فالفوتر المثبّت كان بيتقص ١١px.
+        if (!exactRender && shellRoot is not null
+            && (Math.Abs(window.ActualWidth - width) > 1
+                || window.ActualHeight + 1 < height + ChromeHeight))
+        {
+            exactRender = true;
+            RenderScale = 1.0;
+            Log($"window stuck at {window.ActualWidth}x{window.ActualHeight} "
+                + $"(requested client {width}x{height}) — falling back to the offscreen exact render");
+        }
+
         if (exactRender) Log($"rendering the shell offscreen at the exact requested size {width}x{height}");
 
         var shell = (ShellViewModel)window.DataContext;
@@ -1620,7 +1634,26 @@ public static class Program
             return 0;
         }
 
-        const int chrome = ChromeHeight;
+        // شريط العنوان مش ٣١px على كل ويندوز/DPI — بنقيسه من فرق ارتفاع النافذة عن ارتفاع
+        // المحتوى بعد ما الليّوت يستقر، ونعيد ضبط ارتفاع النافذة على المقاس الصح.
+        // من غير القياس ده اللقطة كانت بتطلع ١٠٦٩ بدل ١٠٨٠ والفوتر بيتقص ١١px.
+        var chrome = ChromeHeight;
+        if (!exactRender && window.Content is FrameworkElement measuredRoot && measuredRoot.ActualHeight > 0)
+        {
+            var measured = (int)Math.Round(window.ActualHeight - measuredRoot.ActualHeight);
+            if (measured > 0 && measured <= 120)
+            {
+                chrome = measured;
+                if (Math.Abs(window.ActualHeight - (height + chrome)) > 1)
+                {
+                    var forceHandle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+                    SetWindowPos(forceHandle, IntPtr.Zero, 0, 0, width, height + chrome, 0x0004 | 0x0010);
+                    Pump(300);
+                }
+            }
+        }
+        Log($"title bar {chrome}px — window {window.ActualWidth}x{window.ActualHeight}, "
+            + $"content {height}px requested");
         Border? exactHost = null;
 
         BitmapSource Grab(out int contentPercent)
@@ -1755,7 +1788,10 @@ public static class Program
     [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
 
-    private const double RenderScale = 2.0;
+    // ٢.٠ للرسم الـoffscreen الافتراضي (لقطات v6 بتبقى ٣٨٤٠×٢١٦٠). بيتحول لـ١.٠ لما
+    // بنرسم offscreen كبديل للنافذة اللي مقدرتش توصل المقاس، عشان اللقطة تفضل
+    // ١٩٢٠×١٠٨٠ زي ما الـworkflows التانية متوقعة.
+    private static double RenderScale = 2.0;
 
     private const int ChromeHeight = 31;
 

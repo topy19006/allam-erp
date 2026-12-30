@@ -34,24 +34,48 @@ jobs:
           catch { Write-Host "resolution not changed: $($_.Exception.Message)" }
           New-Item -ItemType Directory -Force -Path hr-shots | Out-Null
           $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          # كل شاشات قسم الموظفين (٢٤ شاشة) — أي شاشة ماترندرش بتظهر في التقرير النهائي بالسطر بتاعها.
           $jobs = @(
-            @("PayrollRun", "hr-shots/hr-01-payroll-run.png"),
-            @("Payroll", "hr-shots/hr-02-payroll.png"),
-            @("HrPayslips", "hr-shots/hr-03-payslips.png"),
-            @("Employees", "hr-shots/hr-04-employees.png"),
-            @("EmployeeFile", "hr-shots/hr-05-employee-file.png"),
-            @("Attendance", "hr-shots/hr-06-attendance.png"),
-            @("HrBadgeAttendance", "hr-shots/hr-07-badge-attendance.png"),
-            @("HrLoans", "hr-shots/hr-08-loans.png"),
+            @("Employees", "hr-shots/hr-01-employees.png"),
+            @("EmployeeEditor", "hr-shots/hr-02-employee-editor.png"),
+            @("EmployeeFile", "hr-shots/hr-03-employee-file.png"),
+            @("Attendance", "hr-shots/hr-04-attendance.png"),
+            @("HrBadgeAttendance", "hr-shots/hr-05-badge-attendance.png"),
+            @("PayrollRun", "hr-shots/hr-06-payroll-run.png"),
+            @("Payroll", "hr-shots/hr-07-payroll.png"),
+            @("HrPayslips", "hr-shots/hr-08-payslips.png"),
             @("PieceRates", "hr-shots/hr-09-piece-rates.png"),
-            @("LabourCost", "hr-shots/hr-10-labour-cost.png")
+            @("WorkerDues", "hr-shots/hr-10-worker-dues.png"),
+            @("LabourCost", "hr-shots/hr-11-labour-cost.png"),
+            @("Loans", "hr-shots/hr-12-loans.png"),
+            @("HrLoans", "hr-shots/hr-13-hr-loans.png"),
+            @("Leaves", "hr-shots/hr-14-leaves.png"),
+            @("HrLeaves", "hr-shots/hr-15-hr-leaves.png"),
+            @("HrContracts", "hr-shots/hr-16-contracts.png"),
+            @("HrAdjustmentRules", "hr-shots/hr-17-adjustment-rules.png"),
+            @("Adjustments", "hr-shots/hr-18-adjustments.png"),
+            @("HrEvaluations", "hr-shots/hr-19-evaluations.png"),
+            @("HrTurnover", "hr-shots/hr-20-turnover.png"),
+            @("HrSettlementCalc", "hr-shots/hr-21-settlement-calc.png"),
+            @("Settlement", "hr-shots/hr-22-settlement.png"),
+            @("HrTimeline", "hr-shots/hr-23-timeline.png"),
+            @("HrDailyAlerts", "hr-shots/hr-24-daily-alerts.png")
           )
+          $failed = @()
           foreach ($j in $jobs) {
-            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1])
+            # --strict-bindings: أي Binding error بيفشل الشاشة، عشان «صفر بانر خطأ وصفر Binding error» يبقى مقيس.
+            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1], "--strict-bindings", "--fail-on-error")
             & $snap @a 2>&1 | Tee-Object -FilePath hr-shots/capture.log -Append | Out-Null
-            if (-not (Test-Path $j[1])) { throw "لقطة $($j[1]) ماتعملتش" }
-            Write-Host "captured $($j[1]) $((Get-Item $j[1]).Length) bytes"
+            $code = $LASTEXITCODE
+            if (-not (Test-Path $j[1]) -or $code -ne 0) {
+              $failed += "$($j[0])(exit=$code)"
+              Write-Host "FAILED $($j[0]) exit=$code"
+              continue
+            }
+            Write-Host "captured $($j[0]) -> $($j[1]) $((Get-Item $j[1]).Length) bytes"
           }
+          Write-Host "screens ok: $($jobs.Count - $failed.Count) من $($jobs.Count)"
+          if ($failed.Count -gt 0) { throw "شاشات ماترندرش: $($failed -join ', ')" }
 
       - name: Upload HR screens
         if: always()

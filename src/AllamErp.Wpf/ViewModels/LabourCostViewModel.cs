@@ -56,8 +56,32 @@ public sealed partial class LabourCostViewModel : ObservableObject
     [ObservableProperty] private string totalPreviousLabel = "0.00";
     [ObservableProperty] private string productionCostLabel = "0.00";
     [ObservableProperty] private string shareLabel = "0٪";
+    /// <summary>رسالة الشاشة: خطأ تحميل أو ملاحظة إن مفيش حركة إنتاج الشهر ده.</summary>
+    [ObservableProperty] private string? message;
+    [ObservableProperty] private bool hasMessage;
 
     public async Task LoadAsync()
+    {
+        try
+        {
+            await LoadCoreAsync();
+            Show(Rows.Count == 0
+                ? "مفيش حركة إنتاج الشهر ده — تكلفة العمالة بتتحسب من سجلات الإنتاج وأسعار القطع."
+                : string.Empty);
+        }
+        catch (Exception ex)
+        {
+            Show($"تعذّر تحميل تكلفة العمالة: {ex.Message}");
+        }
+    }
+
+    private void Show(string text)
+    {
+        Message = text;
+        HasMessage = !string.IsNullOrWhiteSpace(text);
+    }
+
+    private async Task LoadCoreAsync()
     {
         var today = _clock.Today;
         var monthStart = new DateOnly(today.Year, today.Month, 1);

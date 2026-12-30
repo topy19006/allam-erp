@@ -22,8 +22,10 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding LoadCommand}" AutomationProperties.Name="تحديث العقود" />
-                <Button Content="عقود الموظف" Style="{StaticResource SecondaryButton}"
+                <Button Content="عقود الموظف" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding LoadEmployeeCommand}" AutomationProperties.Name="عرض عقود الموظف المختار" />
+                <Button Content="طباعة العقد" Style="{StaticResource PrimaryButton}"
+                        Command="{Binding PrintContractCommand}" AutomationProperties.Name="طباعة العقد" />
             </StackPanel>
         </Grid>
 

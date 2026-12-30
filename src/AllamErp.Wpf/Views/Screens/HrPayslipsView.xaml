@@ -19,6 +19,10 @@
                 <TextBlock Text="تفصيل كامل لكل موظف ورصيد إجازاته وسلفه" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="220" Margin="0,0,8,0"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         FlowDirection="RightToLeft" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="بحث" />
                 <Button Content="تحديث المسيرات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding LoadCommand}" />
                 <Button Content="عرض القسايم" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"

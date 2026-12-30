@@ -1,5 +1,6 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.LabourCostView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
@@ -10,6 +11,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0" Margin="0,0,0,12">
@@ -121,6 +123,11 @@
                     </Border>
                 </Grid>
 
+                <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,16"
+                               Title="مفيش تكلفة عمالة للشهر ده"
+                               Hint="التكلفة بتتحسب من سجلات الإنتاج وأسعار القطع — سجّل إنتاج أو راجع أسعار القطع."
+                               Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
+
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,0" MaxHeight="430"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول تكلفة العمالة">
                     <DataGrid.Columns>
@@ -159,6 +166,12 @@
                     </StackPanel>
                 </Border>
             </Grid>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Padding="16,12"
+                Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="{StaticResource FontSmall}"
+                       Foreground="{DynamicResource PrimaryBrush}" />
         </Border>
     </Grid>
 </UserControl>

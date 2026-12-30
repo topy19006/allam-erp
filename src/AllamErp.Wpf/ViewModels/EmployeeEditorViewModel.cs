@@ -63,7 +63,19 @@ public sealed partial class EmployeeEditorViewModel : ObservableObject
             foreach (var name in await _employees.DepartmentsAsync()) Departments.Add(name);
 
             await ReloadListAsync();
-            New();
+
+            // لو الشاشة اتفتحت من صف في قائمة الموظفين، بنفتح نفس الموظف على طول.
+            var requested = Navigation.ScreenRequest.Take("EmployeeEditor");
+            var target = requested is null ? null : Employees.FirstOrDefault(e => e.Id == requested.Value);
+            if (target is not null)
+            {
+                // اختيار الصف هو اللي بيحمّل الموظف (OnSelectedEmployeeChanged) — مش بنحمّله مرتين.
+                SelectedEmployee = target;
+            }
+            else
+            {
+                New();
+            }
         }
         finally
         {
