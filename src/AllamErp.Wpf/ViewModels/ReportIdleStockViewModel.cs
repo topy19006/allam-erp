@@ -17,7 +17,7 @@ public sealed class IdleItemRowItem
     {
         Sku = row.Sku;
         Name = row.Name;
-        Qty = row.Qty.ToString("N2", CultureInfo.InvariantCulture);
+        Qty = QtyFormat.Value(row.Qty);
         UnitCost = MoneyFormat.Amount(row.UnitCost);
         Value = MoneyFormat.Amount(row.Value);
         LastMovement = row.LastMovement;
@@ -39,7 +39,7 @@ public sealed class FastItemRowItem
     {
         Sku = row.Sku;
         Name = row.Name;
-        QtyOut = row.QtyOut.ToString("N2", CultureInfo.InvariantCulture);
+        QtyOut = QtyFormat.Value(row.QtyOut);
         Value = MoneyFormat.Amount(row.Value);
         Movements = row.Movements.ToString("N0", CultureInfo.InvariantCulture);
     }
@@ -135,8 +135,8 @@ public sealed partial class ReportIdleStockViewModel : ReportPageViewModel
             IdleValue = MoneyFormat.Amount(_report.IdleValue);
             Idle60Value = _report.Idle60.Sum(r => r.Value).ToString("N2", CultureInfo.InvariantCulture);
             Idle90Value = _report.Idle90.Sum(r => r.Value).ToString("N2", CultureInfo.InvariantCulture);
-            Idle60QtyTotal = _report.Idle60.Sum(r => r.Qty).ToString("N2", CultureInfo.InvariantCulture);
-            Idle90QtyTotal = _report.Idle90.Sum(r => r.Qty).ToString("N2", CultureInfo.InvariantCulture);
+            Idle60QtyTotal = QtyFormat.Value(_report.Idle60.Sum(r => r.Qty));
+            Idle90QtyTotal = QtyFormat.Value(_report.Idle90.Sum(r => r.Qty));
             Idle60Count = _report.Idle60.Count.ToString("N0", CultureInfo.InvariantCulture);
             Idle90Count = _report.Idle90.Count.ToString("N0", CultureInfo.InvariantCulture);
             Subtitle = $"حتى {_report.Today:dd/MM/yyyy} · الرصيد × متوسط التكلفة";
@@ -162,7 +162,7 @@ public sealed partial class ReportIdleStockViewModel : ReportPageViewModel
         IReadOnlyList<IReadOnlyList<string>> Rows(IReadOnlyList<IdleItemRow> rows) => rows.Select(r =>
             (IReadOnlyList<string>)new[]
             {
-                r.Sku, r.Name, r.Qty.ToString("N2", CultureInfo.InvariantCulture),
+                r.Sku, r.Name, QtyFormat.Value(r.Qty),
                 r.UnitCost.ToString("N2", CultureInfo.InvariantCulture), r.Value.ToString("N2", CultureInfo.InvariantCulture),
                 r.LastMovement, r.DaysIdle >= 999 ? "—" : r.DaysIdle.ToString("N0", CultureInfo.InvariantCulture)
             }).ToList();
@@ -174,7 +174,7 @@ public sealed partial class ReportIdleStockViewModel : ReportPageViewModel
         };
         var fastRows = _report.Fast.Select(f => (IReadOnlyList<string>)new[]
         {
-            f.Sku, f.Name, f.QtyOut.ToString("N2", CultureInfo.InvariantCulture),
+            f.Sku, f.Name, QtyFormat.Value(f.QtyOut),
             f.Value.ToString("N2", CultureInfo.InvariantCulture), f.Movements.ToString("N0", CultureInfo.InvariantCulture)
         }).ToList();
 

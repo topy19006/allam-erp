@@ -50,6 +50,22 @@ public sealed class DatabaseUpgradeService
     public async Task<Result<UpgradeReport>> UpgradeAsync(string? backupFolder = null,
         CancellationToken cancellationToken = default)
     {
+        try
+        {
+            return await UpgradeCoreAsync(backupFolder, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            // إلغاء في النص (المستخدم قفل البرنامج أو الجهاز نام): القاعدة بتفضل على إصدارها
+            // القديم، والترقية مش بتكمل. بنرجع فشل مفهوم بدل ما الاستثناء يطلع للواجهة.
+            return Result.Failure<UpgradeReport>(new Error("upgrade.cancelled",
+                "الترقية اتلغت قبل ما تخلص. القاعدة زي ما هي — شغّل البرنامج تاني عشان تكمّل."));
+        }
+    }
+
+    private async Task<Result<UpgradeReport>> UpgradeCoreAsync(string? backupFolder,
+        CancellationToken cancellationToken)
+    {
         if (!_db.Database.IsSqlite())
             return await UpgradeServerAsync(backupFolder, cancellationToken);
 

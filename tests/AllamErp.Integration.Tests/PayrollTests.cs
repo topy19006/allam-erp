@@ -40,8 +40,10 @@ public class PayrollTests
         await using var db = _fixture.CreateContext();
         var user = Manager();
         var clock = new SystemClock();
-        var month = "2026-09";
-        var workDate = new DateOnly(2026, 9, 15);
+        // شهر خاص بالاختبار ده: قاعدة الاختبارات مشتركة بين ٥ كلاسات، وشهر مستخدم في كلاس تاني
+        // كان بيخلي النتيجة تعتمد على ترتيب التشغيل.
+        var month = "2026-06";
+        var workDate = new DateOnly(2026, 6, 15);
 
         var employee = new Employee
         {
@@ -90,10 +92,18 @@ public class PayrollTests
         second.IsFailure.Should().BeTrue();
         second.Error.Code.Should().Be("payroll.exists");
 
-        var logs = await db.ProductionLogs.Where(l => l.EmployeeId == employee.Id).ToListAsync();
-        logs.Should().OnlyContain(l => l.PayrollLineId != null);
+        // الفحص على السجل اللي الاختبار عمله بنفسه، ومن القاعدة مش من الذاكرة:
+        // أي سجل تاني في القاعدة (بيانات مشتركة أو بذرة) مش من شأنه.
+        db.ChangeTracker.Clear();
+        var storedLog = await db.ProductionLogs.AsNoTracking().SingleAsync(l => l.Id == batch.Value.Accepted[0].Id);
+        var storedLine = await db.PayrollLines.AsNoTracking()
+            .SingleAsync(l => l.EmployeeId == employee.Id && l.PayrollRunId == first.Value.Run.Id);
+        storedLog.PayrollLineId.Should().Be(storedLine.Id, "ربط سجل الإنتاج لازم يتحفظ في القاعدة مش في الذاكرة");
+        storedLine.NetPay.Should().Be(5466.2m);
 
-        var totalPaid = await db.PayrollLines.Where(l => l.EmployeeId == employee.Id).SumAsync(l => l.NetPay);
+        var totalPaid = await db.PayrollLines.AsNoTracking()
+            .Where(l => l.EmployeeId == employee.Id && l.PayrollRunId == first.Value.Run.Id)
+            .SumAsync(l => l.NetPay);
         totalPaid.Should().Be(5466.2m);
     }
 
