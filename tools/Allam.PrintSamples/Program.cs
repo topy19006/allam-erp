@@ -1,4 +1,5 @@
 using AllamErp.Infrastructure.Reporting;
+using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 
 // عيّنات طباعة حقيقية للمراجعة البصرية: كل مولّد بيتنادي ببيانات تجريبية ثابتة
