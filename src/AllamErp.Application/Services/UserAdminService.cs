@@ -137,6 +137,11 @@ public sealed class UserAdminService
         if (!isActive && user.Id == _currentUser.UserId)
             return Result.Failure(new Error("user.self", "مينفعش تعطّل حسابك إنت"));
 
+        // مايفضلش النظام بلا مدير: آخر حساب نشط عنده صلاحية تعديل الإعدادات مايتعطّلش.
+        if (!isActive && user.IsActive && await IsLastActiveAdminAsync(user.Id, cancellationToken))
+            return Result.Failure(new Error("user.lastAdmin",
+                "ده آخر حساب مدير نشط. عيّن مدير تاني الأول قبل ما تعطّله."));
+
         var before = user.IsActive;
         user.IsActive = isActive;
         if (!isActive)
@@ -439,5 +444,22 @@ public sealed class UserAdminService
         buffer[10] = symbols[bytes[10] % symbols.Length];
         buffer[11] = letters[bytes[11] % letters.Length];
         return new string(buffer);
+    }
+
+    /// <summary>آخر حساب نشط عنده صلاحية تعديل الإعدادات (يعني مدير)؟</summary>
+    private async Task<bool> IsLastActiveAdminAsync(int userId, CancellationToken cancellationToken)
+    {
+        var adminRoleIds = await _db.RolePermissions
+            .Where(p => p.ModuleKey == Modules.Settings && p.CanEdit)
+            .Select(p => p.RoleId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        if (adminRoleIds.Count == 0) return false;
+
+        var otherAdmins = await _db.Users
+            .CountAsync(u => u.Id != userId && u.IsActive && adminRoleIds.Contains(u.RoleId), cancellationToken);
+
+        return otherAdmins == 0;
     }
 }
