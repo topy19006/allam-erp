@@ -136,9 +136,11 @@ jobs:
         shell: pwsh
         run: |
           if (-not (Test-Path audit/screen-audit.tsv)) { Write-Host 'مفيش نتيجة للنشر'; exit 0 }
+          # الملخص بيتكتب في try عشان أي صف فيه قيمة غريبة مايمنعش كوميت الـTSV نفسه.
+          if (-not (Test-Path audit/screen-audit.md)) { "ملخص مش متولّد — شوف اللوج" | Set-Content audit/screen-audit.md -Encoding utf8 }
           git config user.name 'Instinct'
           git config user.email 'agent@allam.local'
-          git add audit/screen-audit.tsv audit/screen-audit.md audit/screens.manifest audit/manifest.log
+          git add -A audit
           git commit -m "audit: نتيجة جرد الشاشات ($(Get-Date -Format yyyy-MM-dd HH:mm))"
           git push origin "HEAD:refs/heads/$env:GITHUB_REF_NAME"
 
