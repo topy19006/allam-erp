@@ -101,6 +101,13 @@ public sealed class PaperDataService
                 0m, payment.Amount, running));
         }
 
+        // خصم الفاتورة شامل الضريبة: بنسبة الضريبة الفعلية على الفاتورة (ضريبة ÷ صافي)،
+        // فبيشتغل مع بنود بنسب مختلفة، وبيطلع صفر لفاتورة من غير خصم.
+        var invoiceVatRate = invoice.Subtotal > 0m ? invoice.VatAmount / invoice.Subtotal : 0m;
+        var discountWithVat = invoice.DiscountAmount > 0m
+            ? RoundingPolicy.Money(invoice.DiscountAmount * (1m + invoiceVatRate))
+            : 0m;
+
         return new InvoicePaperModel(
             await _settings.CompanyAsync(cancellationToken),
             invoice.InvoiceNumber,
@@ -130,7 +137,8 @@ public sealed class PaperDataService
             DeliveryRep: customer?.DeliveryContactName,
             Payments: paymentRows,
             Kind: AllamErp.Domain.Entities.InvoiceKinds.Of(invoice, invoice.Lines),
-            IssuedBy: null);
+            IssuedBy: null,
+            DiscountWithVat: discountWithVat);
     }
 
     // ===== ٠٢ — أمر الشغل =====
