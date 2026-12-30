@@ -49,10 +49,10 @@ public class ProfitabilityTests
     /// FIN-02: a printing job linked to a sewing order must never be counted twice.
     /// Its cost lands once inside the order, and its revenue is represented by the order price only.
     /// </summary>
-    [Fact]
+    [SkippableFact]
     public async Task Linked_printing_job_is_never_counted_twice()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var user = Manager();
