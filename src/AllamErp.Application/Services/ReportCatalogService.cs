@@ -101,8 +101,8 @@ public sealed class ReportCatalogService
     {
         var result = new Dictionary<string, (int, string)>(StringComparer.Ordinal);
 
-        var invoices = await _db.Invoices.Where(i => !i.IsDeleted).CountAsync(cancellationToken);
-        var lastInvoice = await _db.Invoices.Where(i => !i.IsDeleted)
+        var invoices = await _db.Invoices.ActiveInvoices().CountAsync(cancellationToken);
+        var lastInvoice = await _db.Invoices.ActiveInvoices()
             .OrderByDescending(i => i.InvoiceDate).Select(i => (DateOnly?)i.InvoiceDate)
             .FirstOrDefaultAsync(cancellationToken);
         result["sales"] = (invoices, LastLabel(lastInvoice));

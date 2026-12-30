@@ -290,7 +290,8 @@ public sealed class FinancialStatementsService
     {
         var (outputVat, inputVat, net) = await _accounting.VatReturnAsync(fromDate, toDate, cancellationToken);
 
-        var invoices = await _db.Invoices.AsNoTracking()
+        // فاتورة ملغية مش مبيعات ومش ضريبة: القاعدة الموحدة بتستثنيها.
+        var invoices = await _db.Invoices.ActiveInvoices().AsNoTracking()
             .Where(i => i.InvoiceDate >= fromDate && i.InvoiceDate <= toDate)
             .Select(i => new { i.Subtotal, i.VatAmount }).ToListAsync(cancellationToken);
 

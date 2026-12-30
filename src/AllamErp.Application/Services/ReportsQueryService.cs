@@ -25,8 +25,8 @@ public sealed class ReportsQueryService
 
     public async Task<ReportsBoard> LoadAsync(CancellationToken cancellationToken = default)
     {
-        var invoices = await _db.Invoices.Where(x => !x.IsDeleted).CountAsync(cancellationToken);
-        var lastInvoice = await _db.Invoices.Where(x => !x.IsDeleted)
+        var invoices = await _db.Invoices.ActiveInvoices().CountAsync(cancellationToken);
+        var lastInvoice = await _db.Invoices.ActiveInvoices()
             .OrderByDescending(x => x.InvoiceDate).Select(x => (DateOnly?)x.InvoiceDate).FirstOrDefaultAsync(cancellationToken);
 
         var movements = await _db.StockMovements.CountAsync(cancellationToken);
