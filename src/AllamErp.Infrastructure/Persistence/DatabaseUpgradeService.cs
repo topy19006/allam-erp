@@ -440,8 +440,13 @@ public sealed class DatabaseUpgradeService
         try
         {
             Directory.CreateDirectory(folder);
-            var name = $"allam_pre-upgrade_v{fromVersion}_{_clock.UtcNow:yyyyMMdd_HHmmss}.db";
-            var path = Path.Combine(folder, name);
+            // الاسم بالثانية كان بيصطدم لو الترقية اتعادت في نفس الثانية (محاولة بعد محاولة،
+            // أو ترقية مقطوعة اتجربت تاني فورًا): VACUUM INTO بيرفض ملف موجود، فالترقية كانت
+            // بتفشل بـ«output file already exists» قبل ما تبدأ. بنختار أول اسم فاضي.
+            var stamp = _clock.UtcNow.ToString("yyyyMMdd_HHmmss");
+            var path = Path.Combine(folder, $"allam_pre-upgrade_v{fromVersion}_{stamp}.db");
+            for (var attempt = 1; File.Exists(path) && attempt <= 99; attempt++)
+                path = Path.Combine(folder, $"allam_pre-upgrade_v{fromVersion}_{stamp}_{attempt}.db");
             var escaped = path.Replace("'", "''");
             await _db.Database.ExecuteSqlRawAsync($"VACUUM INTO '{escaped}'", cancellationToken);
 
