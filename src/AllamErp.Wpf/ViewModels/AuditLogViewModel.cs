@@ -28,7 +28,7 @@ public sealed class AuditItem
     /// </summary>
     private static string BuildEntity(AuditRow row)
     {
-        var label = EntityLabel(row.EntityName);
+        var label = AllamErp.Wpf.Formatting.EntityLabels.Of(row.EntityName);
         if (string.Equals(row.EntityName, "Screen", StringComparison.OrdinalIgnoreCase))
         {
             // LogScreenAsync بيحفظ عنوان الشاشة العربي في القيمة الجديدة — نستعمله لو موجود
@@ -48,25 +48,6 @@ public sealed class AuditItem
 
         return false;
     }
-
-    private static string EntityLabel(string entity) => entity switch
-    {
-        "Screen" => "شاشة",
-        "Customer" => "عميل",
-        "Supplier" => "مورد",
-        "Item" => "صنف",
-        "User" => "مستخدم",
-        "Print" => "طباعة",
-        "Warehouse" => "مخزن",
-        "Employee" => "موظف",
-        "StockTransfer" => "تحويل مخزون",
-        "PurchaseOrder" => "أمر شراء",
-        "ProductionOrder" => "أمر تشغيل",
-        "Invoice" => "فاتورة",
-        "Payment" => "دفعة",
-        "Voucher" => "قيد",
-        _ => entity
-    };
 
     /// <summary>نوع العملية للون الصف: إضافة / تعديل / حذف / غيرها (بند ١٩٤).</summary>
     public string ActionKind { get; }
