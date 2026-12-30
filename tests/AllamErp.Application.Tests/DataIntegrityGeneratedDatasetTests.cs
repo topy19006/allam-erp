@@ -45,6 +45,17 @@ public sealed class DataIntegrityGeneratedDatasetTests : IDisposable
         db.ChangeTracker.Clear();
         dataset.Customers.Should().BePositive();
 
+        // تشخيص: القيمة الخام اللي في العمود مقابل اللي EF بيقراها — لو مختلفين المشكلة في التخزين مش في الفحص.
+        string raw = "?", readBack = "?";
+        using (var command = db.Database.GetDbConnection().CreateCommand())
+        {
+            command.CommandText = "SELECT Total FROM Invoices WHERE Id = 1";
+            raw = Convert.ToString(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) ?? "null";
+        }
+        var firstInvoice = await db.Invoices.AsNoTracking().OrderBy(i => i.Id)
+            .Select(i => i.Total).FirstAsync();
+        readBack = firstInvoice.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
         var report = await scope.ServiceProvider.GetRequiredService<DataIntegrityService>()
             .FullAuditAsync("generated");
 
@@ -52,7 +63,9 @@ public sealed class DataIntegrityGeneratedDatasetTests : IDisposable
             .Where(f => f.Count > 0)
             .Select(f => $"{f.Code}={f.Count} ({f.Impact:0.##} ج.م) أمثلة: {string.Join(" | ", f.Samples.Take(3))}")
             .ToList();
-        offenders.Should().BeEmpty("المولّد الصناعي لازم يطلع بيانات متسقة — كل حالة هنا عيب في المولّد");
+        offenders.Should().BeEmpty(
+            $"المولّد الصناعي لازم يطلع بيانات متسقة — كل حالة هنا عيب في المولّد. " +
+            $"تشخيص: خام في القاعدة = {raw} · EF بيقرا = {readBack}");
         report.TotalCases.Should().Be(0);
     }
 
