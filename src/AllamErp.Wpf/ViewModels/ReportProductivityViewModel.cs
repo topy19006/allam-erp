@@ -128,7 +128,7 @@ public sealed partial class ReportProductivityViewModel : ReportPageViewModel
             PreviousPerDay = _report.PreviousPerDay.ToString("0.0", CultureInfo.InvariantCulture);
             PreviousLabel = _report.PreviousLabel;
             Days = _report.Days.ToString("N0", CultureInfo.InvariantCulture);
-            Subtitle = $"{PeriodLabel} · {_report.Days:N0} يوم · المقارنة بالفترة {_report.PreviousLabel}";
+            Subtitle = $"{PeriodLabel} · {_report.Days.ToString("N0", CultureInfo.InvariantCulture)} يوم · المقارنة بالفترة {_report.PreviousLabel}";
             MarkUpdated();
             SetStatus(string.Empty);
         }
