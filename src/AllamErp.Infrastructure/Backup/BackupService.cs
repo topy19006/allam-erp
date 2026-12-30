@@ -17,12 +17,28 @@ public sealed class BackupService
     private readonly Persistence.AppDbContext _db;
     private readonly IClock _clock;
     private readonly BackupHealthService? _health;
+    private readonly Application.Services.SettingsService? _settings;
 
-    public BackupService(Persistence.AppDbContext db, IClock clock, BackupHealthService? health = null)
+    public BackupService(Persistence.AppDbContext db, IClock clock, BackupHealthService? health = null,
+        Application.Services.SettingsService? settings = null)
     {
         _db = db;
         _clock = clock;
         _health = health;
+        _settings = settings;
+    }
+
+    /// <summary>نسخة على المجلد المضبوط في الإعدادات (أو المجلد الافتراضي جنب القاعدة).</summary>
+    public async Task<Result<string>> BackupToDefaultFolderAsync(string triggerType,
+        CancellationToken cancellationToken = default)
+    {
+        var folder = _settings is null
+            ? string.Empty
+            : (await _settings.GetAsync(SettingKeys.BackupFolder, cancellationToken)) ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(folder))
+            folder = Persistence.DatabaseUpgradeService.DefaultBackupFolder(_db.Database.GetDbConnection().DataSource);
+        Directory.CreateDirectory(folder);
+        return await BackupAsync(folder, triggerType, cancellationToken);
     }
 
     /// <summary>نسخة شغالة الآن (بند ٧٧): الشاشة بتعرض «نسخة احتياطية شغالة» بدل ما تحس إن البرنامج علّق.</summary>

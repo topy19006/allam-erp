@@ -318,6 +318,97 @@ public sealed class YearEndCloseTests : IDisposable
         (await Db.JournalEntries.CountAsync(e => e.EntryDate == closedDay && e.JournalType != "closing")).Should().Be(0);
     }
 
+    [Fact]
+    public async Task Reopening_a_closed_year_reverses_the_closing_entry_and_the_year_closes_again_cleanly()
+    {
+        await Db.Database.EnsureCreatedAsync();
+        await Service<DbSeeder>().SeedAsync();
+        var year = await Db.FiscalYears.Include(y => y.Periods).FirstAsync(y => y.YearCode == Today.Year);
+        await PostExpenseAsync(year.StartDate.AddMonths(1), 400m);
+        await CloseYearAsync(year);
+
+        var retainedId = (await Service<JournalPostingService>().ResolveAccountIdAsync(AccountKeys.RetainedEarnings))!.Value;
+        var retainedAfterClose = (await Db.Accounts.AsNoTracking().FirstAsync(a => a.Id == retainedId)).Balance;
+        retainedAfterClose.Should().Be(400m, "صافي الخسارة ٤٠٠ بتترحّل مدين على الأرباح المحتجزة");
+        (await Db.JournalEntries.CountAsync(e => e.JournalType == "closing")).Should().Be(1);
+
+        // إعادة فتح السنة: سبب إلزامي + تأكيد كلمة المرور + نسخة احتياطية إجبارية
+        Service<ConfirmationTicketStore>().Issue(SensitiveActionService.YearClose, 1, Service<IClock>().UtcNow);
+        var reopen = await Service<PeriodCloseService>().ReopenYearAsync(year.Id, "غلطة إقفال: مصروف اتمسح من الشهر");
+        reopen.IsSuccess.Should().BeTrue(reopen.IsFailure ? reopen.Error.Message : string.Empty);
+        reopen.Value.Should().HaveCount(1, "قيد إقفال واحد بيتعكس بقيد عكسي واحد");
+        reopen.Value[0].JournalType.Should().Be("reversal");
+        reopen.Value[0].ReversedEntryId.Should().NotBeNull("القيد العكسي مربوط بقيد الإقفال الأصلي");
+
+        var retainedAfterReopen = (await Db.Accounts.AsNoTracking().FirstAsync(a => a.Id == retainedId)).Balance;
+        retainedAfterReopen.Should().Be(0m, "الأرباح المحتجزة رجعت لحالتها قبل الإقفال");
+        (await Db.FiscalYears.AsNoTracking().FirstAsync(y => y.Id == year.Id)).Status.Should().Be(FiscalStatus.Open);
+        (await Db.FiscalPeriods.AsNoTracking().Where(p => p.FiscalYearId == year.Id).ToListAsync())
+            .Should().OnlyContain(p => p.Status == FiscalStatus.Closed, "الفترات بتفضل زي ما هي — مش بتتفتح كلها");
+
+        // القيد العكسي اترحّل في السنة المقفولة نفسها، والفترة لسه مقفولة
+        reopen.Value[0].EntryDate.Should().Be(year.EndDate);
+
+        // نفتح الشهر اللي محتاجينه بس، ونرحّل قيد جديد في نفس السنة
+        var postingDate = year.StartDate.AddMonths(1).AddDays(2);
+        var periodId = await Db.FiscalPeriods
+            .Where(p => p.FiscalYearId == year.Id && p.StartDate <= postingDate && p.EndDate >= postingDate)
+            .Select(p => p.Id).FirstAsync();
+        Service<ConfirmationTicketStore>().Issue(SensitiveActionService.PeriodClose, 1, Service<IClock>().UtcNow);
+        var periodReopen = await Service<AccountingService>().ReopenPeriodAsync(periodId, "ترحيل مصروف فايت");
+        periodReopen.IsSuccess.Should().BeTrue(periodReopen.IsFailure ? periodReopen.Error.Message : string.Empty);
+        await PostExpenseAsync(postingDate, 250m);
+
+        // إقفال تاني: المفروض يقفل بالصافي الصح ومش يكرر الأثر
+        Service<ConfirmationTicketStore>().Issue(SensitiveActionService.YearClose, 1, Service<IClock>().UtcNow);
+        var secondClose = await Service<PeriodCloseService>().CloseYearAsync(year.Id, year.EndDate);
+        secondClose.IsSuccess.Should().BeTrue(secondClose.IsFailure ? secondClose.Error.Message : string.Empty);
+
+        var retainedFinal = (await Db.Accounts.AsNoTracking().FirstAsync(a => a.Id == retainedId)).Balance;
+        retainedFinal.Should().Be(650m, "الصافي بعد القيد الجديد ٤٠٠ + ٢٥٠ = ٦٥٠، من غير تكرار");
+        (await Db.JournalEntries.CountAsync(e => e.JournalType == "closing")).Should().Be(2,
+            "إقفال تاني = قيد إقفال جديد واحد بس (الأول اتعكس، مش اتمسح)");
+        (await Db.JournalEntries.CountAsync(e => e.JournalType == "reversal")).Should().Be(1);
+
+        var trial = await Service<FinancialReportsService>().TrialBalanceAsync(
+            year.StartDate, year.EndDate);
+        trial.Lines.Where(l => l.AccountType is "revenue" or "expense").Sum(l => l.Closing).Should().Be(0m,
+            "الإيراد والمصروف مقفولين صح بعد الإقفال التاني");
+        _output.WriteLine($"إعادة فتح سنة: عكس {reopen.Value.Count} قيد، الأرباح المحتجزة {retainedAfterClose} → " +
+                          $"{retainedAfterReopen} → {retainedFinal}");
+    }
+
+    [Fact]
+    public async Task Reopening_a_year_needs_a_reason_and_a_manager()
+    {
+        await Db.Database.EnsureCreatedAsync();
+        await Service<DbSeeder>().SeedAsync();
+        var year = await Db.FiscalYears.FirstAsync(y => y.YearCode == Today.Year);
+        await PostExpenseAsync(year.StartDate.AddMonths(1), 100m);
+        await CloseYearAsync(year);
+
+        Service<ConfirmationTicketStore>().Issue(SensitiveActionService.YearClose, 1, Service<IClock>().UtcNow);
+        var noReason = await Service<PeriodCloseService>().ReopenYearAsync(year.Id, "  ");
+        noReason.IsFailure.Should().BeTrue("السبب إلزامي");
+        noReason.Error.Code.Should().Be("year.reason");
+
+        var clerk = Service<ICurrentUser>();
+        clerk.SignIn(new SessionUser
+        {
+            UserId = 2, UserName = "clerk", FullName = "محاسب", RoleName = "محاسب",
+            Permissions = typeof(Modules).GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(f => f.FieldType == typeof(string))
+                .Select(f => (string)f.GetValue(null)!)
+                .ToDictionary(m => m, _ => new ModulePermission(true, true, false, true))
+        });
+        Service<ConfirmationTicketStore>().Issue(SensitiveActionService.YearClose, 2, Service<IClock>().UtcNow);
+        var notManager = await Service<PeriodCloseService>().ReopenYearAsync(year.Id, "محاولة محاسب");
+        notManager.IsFailure.Should().BeTrue("إعادة فتح سنة مقفولة صلاحية مدير فقط");
+        notManager.Error.Code.Should().Be("year.permission");
+        (await Db.FiscalYears.AsNoTracking().FirstAsync(y => y.Id == year.Id)).Status.Should().Be(FiscalStatus.Closed);
+        _output.WriteLine($"سبب ناقص: {noReason.Error.Code} · محاسب: {notManager.Error.Code}");
+    }
+
     private async Task PostExpenseAsync(DateOnly date, decimal amount)
     {
         var posting = Service<JournalPostingService>();

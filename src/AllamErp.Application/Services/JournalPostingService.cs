@@ -41,7 +41,16 @@ public sealed class JournalPostingService
         _audit = audit;
     }
 
-    public async Task<Result<JournalEntry>> PostAsync(PostJournalRequest request, CancellationToken cancellationToken = default)
+    public Task<Result<JournalEntry>> PostAsync(PostJournalRequest request, CancellationToken cancellationToken = default) =>
+        PostAsync(request, allowClosedPeriod: false, cancellationToken);
+
+    /// <summary>
+    /// allowClosedPeriod مقصورة على القيود العكسية اللي بتعملها الخدمة نفسها (زي إعادة فتح سنة مقفولة):
+    /// القيد العكسي لازم يتسجل في الفترة المقفولة نفسها عشان يلغي أثر قيد الإقفال، والفترات بتفضل مقفولة.
+    /// أي نوع قيد تاني بيتفحص عادي حتى لو طلب السماح.
+    /// </summary>
+    internal async Task<Result<JournalEntry>> PostAsync(PostJournalRequest request, bool allowClosedPeriod,
+        CancellationToken cancellationToken = default)
     {
         var validation = JournalRules.Validate(request.Lines
             .Select(l => new JournalLineInput(l.AccountId, l.Debit, l.Credit, l.CostCenterId, l.Description))
@@ -62,7 +71,12 @@ public sealed class JournalPostingService
         if (period is null)
             return Result.Failure<JournalEntry>(new Error("journal.noPeriod", "لا توجد فترة مالية تغطي تاريخ القيد"));
 
-        if (!string.Equals(period.Status, FiscalStatus.Open, StringComparison.OrdinalIgnoreCase))
+        // القيد العكسي وقيد الإقفال بيكتبوا في السنة اللي بيخصوها حتى لو فتراتها مقفولة:
+        // الاتنين بيتعملوا من خدمة إقفال السنة نفسها، مش من مسار ترحيل عادي.
+        var systemReversal = allowClosedPeriod
+                             && (string.Equals(request.JournalType, "reversal", StringComparison.OrdinalIgnoreCase)
+                                 || string.Equals(request.JournalType, "closing", StringComparison.OrdinalIgnoreCase));
+        if (!systemReversal && !string.Equals(period.Status, FiscalStatus.Open, StringComparison.OrdinalIgnoreCase))
             return Result.Failure<JournalEntry>(new Error("journal.periodClosed",
                 "الفترة المالية مغلقة أو مقفلة، لا يمكن الترحيل فيها"));
 
@@ -122,8 +136,17 @@ public sealed class JournalPostingService
             : Result.Success();
 
     /// <summary>Corrects a posted entry with a linked reversing entry. An entry can be reversed only once.</summary>
-    public async Task<Result<JournalEntry>> ReverseAsync(int entryId, DateOnly reversalDate, string reason,
-        CancellationToken cancellationToken = default)
+    public Task<Result<JournalEntry>> ReverseAsync(int entryId, DateOnly reversalDate, string reason,
+        CancellationToken cancellationToken = default) =>
+        ReverseCoreAsync(entryId, reversalDate, reason, allowClosedPeriod: false, cancellationToken);
+
+    /// <summary>عكس قيد جوه فترة مقفولة — للخدمات الداخلية بس (إعادة فتح سنة مقفولة).</summary>
+    internal Task<Result<JournalEntry>> ReverseInClosedPeriodAsync(int entryId, DateOnly reversalDate, string reason,
+        CancellationToken cancellationToken = default) =>
+        ReverseCoreAsync(entryId, reversalDate, reason, allowClosedPeriod: true, cancellationToken);
+
+    private async Task<Result<JournalEntry>> ReverseCoreAsync(int entryId, DateOnly reversalDate, string reason,
+        bool allowClosedPeriod, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(reason))
             return Result.Failure<JournalEntry>(new Error("journal.reason", "سبب العكس مطلوب"));
@@ -147,7 +170,7 @@ public sealed class JournalPostingService
             "reversal",
             $"عكس القيد {original.EntryNumber}: {reason}",
             original.ReferenceType,
-            original.ReferenceId), cancellationToken);
+            original.ReferenceId), allowClosedPeriod, cancellationToken);
 
         if (result.IsFailure) return result;
 
