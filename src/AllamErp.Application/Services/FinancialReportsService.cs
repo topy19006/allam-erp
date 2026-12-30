@@ -37,31 +37,22 @@ public sealed class FinancialReportsService
     public async Task<TrialBalance> TrialBalanceAsync(DateOnly fromDate, DateOnly toDate,
         CancellationToken cancellationToken = default)
     {
-        var raw = await (
-            from line in _db.JournalLines.AsNoTracking()
-            join entry in _db.JournalEntries.AsNoTracking() on line.JournalEntryId equals entry.Id
-            join account in _db.Accounts.AsNoTracking() on line.AccountId equals account.Id
-            where entry.IsPosted && entry.EntryDate <= toDate && !account.IsHeader
-            select new
-            {
-                account.Code,
-                account.Name,
-                account.AccountType,
-                entry.EntryDate,
-                line.Debit,
-                line.Credit
-            }).ToListAsync(cancellationToken);
+        // تجميع في القاعدة على رقم الحساب، وبعده خريطة الحسابات — بدل تحميل كل سطور الفترة.
+        var aggregated = await LedgerAggregates.ByAccountAsync(_db, fromDate, toDate, cancellationToken);
 
-        var rows = raw
-            .GroupBy(r => new { r.Code, r.Name, r.AccountType })
-            .Select(g => new TrialAccountBalance(g.Key.Code, g.Key.Name, g.Key.AccountType,
-                g.Where(x => x.EntryDate < fromDate).Sum(x => x.Debit - x.Credit),
-                g.Where(x => x.EntryDate >= fromDate).Sum(x => x.Debit),
-                g.Where(x => x.EntryDate >= fromDate).Sum(x => x.Credit)))
+        var accounts = await _db.Accounts.AsNoTracking().Where(a => !a.IsHeader)
+            .Select(a => new { a.Id, a.Code, a.Name, a.AccountType })
+            .ToDictionaryAsync(a => a.Id, cancellationToken);
+
+        var rows = aggregated
+            .Where(pair => accounts.ContainsKey(pair.Key))
+            .Select(pair => new TrialAccountBalance(accounts[pair.Key].Code, accounts[pair.Key].Name,
+                accounts[pair.Key].AccountType, pair.Value.Opening, pair.Value.Debit, pair.Value.Credit))
             .ToList();
 
         return LedgerStatements.BuildTrialBalance(rows);
     }
+
 
     /// <summary>دفتر أستاذ حساب واحد: الرصيد اللي داخل بيه + الحركة سطر بسطر + الرصيد الختامي.</summary>
     public async Task<LedgerStatement> LedgerAsync(int accountId, DateOnly fromDate, DateOnly toDate,
