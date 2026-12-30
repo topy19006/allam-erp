@@ -1,26 +1,28 @@
 # جرد الشاشات — نتيجة التشغيل الفعلي
 
-- شاشات اتفتحت: 177
+- شاشات اتفتحت: 178
 - خرجت بكود 0: 167
-- فشلت: 10
-- من غير ViewModel: 13
+- فشلت: 11
+- من غير ViewModel: 14
 - فيها Binding errors: 164
 - لقطة أصغر من 20KB (شاشة فاضية/مقصوصة): 0
 
 ## اللي فشل
-- Items/StockCount exit=1 banner= exc=20:33:18.581 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
-- Purchases/PurchaseRequest exit=1 banner= exc=20:44:03.607 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
-- Accounting/ManualJournals exit=1 banner= exc=20:46:17.851 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
-- Accounting/PeriodClose exit=1 banner= exc=20:46:33.262 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
-- Employees/PayrollRun exit=1 banner= exc=20:48:07.762 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
-- Employees/HrLeaves exit=1 banner= exc=20:49:02.487 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
-- Settings/Tools exit=1 banner= exc=20:57:21.010 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
-- Separation/SeparationRecovery exit=1 banner= exc=20:57:40.009 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
-- أساسي/Purchases exit=1 banner= exc=20:58:05.492 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
-- أساسي/Accounting exit=1 banner= exc=20:59:00.960 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
+- Items/StockCount exit=1 banner= exc=22:42:35.837 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
+- Sales/CustomerStatement exit=1 banner= exc=22:50:40.538 FAILED: System.Windows.Markup.XamlParseException: Provide value on 'System.Windows.StaticResourceExtension' threw an exception.
+- Purchases/PurchaseRequest exit=1 banner= exc=22:53:13.140 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
+- Accounting/ManualJournals exit=1 banner= exc=22:55:27.069 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
+- Accounting/PeriodClose exit=1 banner= exc=22:55:42.344 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
+- Employees/PayrollRun exit=1 banner= exc=22:57:20.403 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
+- Employees/HrLeaves exit=1 banner= exc=22:58:14.900 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
+- Settings/Tools exit=1 banner= exc=23:06:38.699 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
+- Separation/SeparationRecovery exit=1 banner= exc=23:06:57.605 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
+- أساسي/Purchases exit=1 banner= exc=23:07:23.095 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
+- أساسي/Accounting exit=1 banner= exc=23:08:18.219 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
 
 ## من غير ViewModel
 - Items/StockCount
+- Sales/CustomerStatement
 - Purchases/PurchaseRequest
 - Accounting/ManualJournals
 - Accounting/PeriodClose
@@ -90,7 +92,6 @@
 - Sales/Quotes = 2
 - Sales/CreditNotes = 2
 - Sales/Collections = 2
-- Sales/CustomerStatement = 2
 - Sales/PartyStatement = 2
 - Sales/PartyAging = 2
 - Sales/SalesCredit = 2
@@ -199,5 +200,6 @@
 - أساسي/SilkOrder = 2
 - Sewing/SewingOrders = 2
 - Sewing/PieceRates = 2
+- Settings/SystemStatus = 2
 
 ## لقطات صغيرة

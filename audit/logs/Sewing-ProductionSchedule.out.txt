@@ -1,4 +1,4 @@
-22:28:55.780 start
+22:43:55.651 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (6ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-22:28:57.980 resolving shell window
+22:43:57.763 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-22:28:58.494 shell resolved
+22:43:58.246 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -634,8 +634,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-22:29:01.291 window forced to 1600x931 (client 1600x900), actual 1600x931
-22:29:01.292 shell initialized after 0 ms (completed=True)
+22:44:00.761 window forced to 1600x931 (client 1600x900), actual 1600x931
+22:44:00.761 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -672,10 +672,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT "o"."Id", "o"."EndDate", "o"."ProductionOrderId", "o"."QtyCompleted", "o"."RowVersion", "o"."StageId", "o"."StartDate", "o"."Status"
       FROM "OrderStageProgress" AS "o"
 DATACONTEXT ProductionSchedule view=ProductionScheduleView dc=ProductionScheduleViewModel binding-errors=0
-22:29:04.884 DATACONTEXT ProductionSchedule view=ProductionScheduleView dc=ProductionScheduleViewModel binding-errors=0
-22:29:04.885 window 1600x931 view ProductionScheduleView
-22:29:05.531 title bar 39px — window 1600x939, content 900px requested
-22:29:05.589 captured 1600x900 content 96%
-22:29:05.629 rendered ProductionSchedule
-22:29:05.662 done 0
-22:29:05.664 process exit
+22:44:04.414 DATACONTEXT ProductionSchedule view=ProductionScheduleView dc=ProductionScheduleViewModel binding-errors=0
+22:44:04.415 window 1600x931 view ProductionScheduleView
+22:44:05.048 title bar 39px — window 1600x939, content 900px requested
+22:44:05.100 captured 1600x900 content 96%
+22:44:05.132 rendered ProductionSchedule
+22:44:05.162 done 0
+22:44:05.163 process exit

@@ -1,4 +1,4 @@
-20:38:05.205 start
+22:47:24.291 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (6ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-20:38:07.319 resolving shell window
+22:47:26.332 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -319,11 +319,22 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'Data.SizeLimitMegabytes'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "u"."RoleId"
+      FROM "Users" AS "u"
+      WHERE "u"."Id" = @userId
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@roleId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "r"."Id", "r"."CanCreate", "r"."CanDelete", "r"."CanEdit", "r"."CanExport", "r"."CanView", "r"."ModuleKey", "r"."RoleId"
+      FROM "RolePermissions" AS "r"
+      WHERE "r"."RoleId" = @roleId
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 11), @p1='?' (DbType = DateTime), @p2='?' (Size = 9), @p3='?' (Size = 6), @p4='?' (Size = 13), @p5='?', @p6='?', @p7='?' (Size = 25), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-20:38:07.796 shell resolved
+22:47:26.802 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -387,7 +398,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."PaidAmount" < "i"."Total" AND "i"."Status" <> 'cancelled'
+      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."Total" - "i"."PaidAmount" > 0 AND "i"."Status" <> 'cancelled'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."ItemId", "s"."Qty", "s"."AvgCost"
@@ -452,7 +463,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "i"."CustomerId", COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) AS "Due", MIN("i"."DueDate") AS "OldestDue"
       FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."PaidAmount" < "i"."Total"
+      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."Total" - "i"."PaidAmount" > 0
       GROUP BY "i"."CustomerId"
       HAVING COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) > 0.0
       ORDER BY COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) DESC
@@ -549,7 +560,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           FROM "Items" AS "i"
           WHERE NOT ("i"."IsDeleted")
       ) AS "i0" ON "s"."ItemId" = "i0"."Id"
-      WHERE NOT ("i0"."IsDeleted") AND "i0"."MinQty" > 0
+      WHERE NOT ("i0"."IsDeleted") AND "i0"."MinQty" - 0 > 0
       GROUP BY "i0"."Id", "i0"."Name", "i0"."MinQty"
       HAVING COALESCE(SUM(CAST("s"."Qty" AS REAL)), 0.0) <= 0.0
       ORDER BY "i0"."Name"
@@ -623,30 +634,41 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-20:38:10.458 window forced to 1600x931 (client 1600x900), actual 1600x931
-20:38:10.459 shell initialized after 0 ms (completed=True)
+22:47:29.244 window forced to 1600x931 (client 1600x900), actual 1600x931
+22:47:29.245 shell initialized after 0 ms (completed=True)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "u"."RoleId"
+      FROM "Users" AS "u"
+      WHERE "u"."Id" = @userId
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@roleId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "r"."Id", "r"."CanCreate", "r"."CanDelete", "r"."CanEdit", "r"."CanExport", "r"."CanView", "r"."ModuleKey", "r"."RoleId"
+      FROM "RolePermissions" AS "r"
+      WHERE "r"."RoleId" = @roleId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 11), @p1='?' (DbType = DateTime), @p2='?' (Size = 19), @p3='?' (Size = 6), @p4='?' (Size = 13), @p5='?', @p6='?', @p7='?' (Size = 34), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=0
-20:38:14.116 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=0
-20:38:14.133 separation print width 240 mm
+22:47:32.914 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=0
+22:47:32.930 separation print width 240 mm
 separation print width 240 mm
-20:38:14.134 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+22:47:32.931 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg dpi=300
-20:38:18.225 separation films=2 in 3500 ms: أحمر, أسود
+22:47:37.022 separation films=2 in 3500 ms: أحمر, أسود
 separation films=2 in 3500 ms: أحمر, أسود
 SEP-TILE أحمر shown=19.49٪
 SEP-CHANNEL أحمر ink=#D05754 area=28.68% mean=19.49% flat=True
 SEP-TILE أسود shown=73.29٪
 SEP-CHANNEL أسود ink=#121111 area=91.17% mean=73.29% flat=True
-20:38:18.230 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+22:47:37.026 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
-20:38:18.230 window 1600x931 view SeparationWorkspaceView
-20:38:18.858 title bar 39px — window 1600x939, content 900px requested
-20:38:18.908 captured 1600x900 content 96%
-20:38:18.943 rendered SeparationWorkspace
-20:38:18.968 done 0
-20:38:18.970 process exit
+22:47:37.026 window 1600x931 view SeparationWorkspaceView
+22:47:37.675 title bar 39px — window 1600x939, content 900px requested
+22:47:37.728 captured 1600x900 content 96%
+22:47:37.763 rendered SeparationWorkspace
+22:47:37.790 done 0
+22:47:37.793 process exit

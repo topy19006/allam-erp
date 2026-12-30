@@ -1,4 +1,4 @@
-22:29:37.397 start
+22:44:35.754 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (6ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-22:29:39.598 resolving shell window
+22:44:37.843 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-22:29:40.107 shell resolved
+22:44:38.325 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -634,8 +634,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-22:29:43.142 window forced to 1600x931 (client 1600x900), actual 1600x931
-22:29:43.143 shell initialized after 0 ms (completed=True)
+22:44:40.774 window forced to 1600x931 (client 1600x900), actual 1600x931
+22:44:40.774 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -686,10 +686,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "DeliveryNotes" AS "d"
       GROUP BY "d"."ProductionOrderId"
 DATACONTEXT ProductionDelivery view=ProductionDeliveryView dc=ProductionDeliveryViewModel binding-errors=0
-22:29:46.726 DATACONTEXT ProductionDelivery view=ProductionDeliveryView dc=ProductionDeliveryViewModel binding-errors=0
-22:29:46.727 window 1600x931 view ProductionDeliveryView
-22:29:47.377 title bar 39px — window 1600x939, content 900px requested
-22:29:47.451 captured 1600x900 content 96%
-22:29:47.498 rendered ProductionDelivery
-22:29:47.530 done 0
-22:29:47.532 process exit
+22:44:44.404 DATACONTEXT ProductionDelivery view=ProductionDeliveryView dc=ProductionDeliveryViewModel binding-errors=0
+22:44:44.404 window 1600x931 view ProductionDeliveryView
+22:44:45.044 title bar 39px — window 1600x939, content 900px requested
+22:44:45.095 captured 1600x900 content 96%
+22:44:45.127 rendered ProductionDelivery
+22:44:45.153 done 0
+22:44:45.156 process exit
