@@ -1,0 +1,166 @@
+using AllamErp.Application.Services;
+using AllamErp.Domain.Entities;
+using AllamErp.Infrastructure.Persistence;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace AllamErp.Application.Tests;
+
+/// <summary>
+/// شاشة المخزون وتقاريرها: الترقيم والفلترة في القاعدة، والراكد والسريع على صنف
+/// ليه رصيد في أكتر من مخزن — ده اللي كان بيرمي duplicate key قبل الإصلاح.
+/// </summary>
+public sealed class InventoryQueryServiceTests : IDisposable
+{
+    private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"allam-inv-{Guid.NewGuid():N}.db");
+    private readonly AppDbContext _db;
+    private readonly InventoryQueryService _service;
+
+    public InventoryQueryServiceTests()
+    {
+        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite($"Data Source={_databasePath}")
+            .Options);
+        _db.Database.EnsureCreated();
+        _service = new InventoryQueryService(_db);
+    }
+
+    public void Dispose()
+    {
+        _db.Dispose();
+        if (File.Exists(_databasePath)) File.Delete(_databasePath);
+    }
+
+    private (Warehouse Central, Warehouse Sewing) SeedWarehouses()
+    {
+        var central = new Warehouse { Code = "WH-C", NameAr = "المخزن المركزي", Kind = "raw" };
+        var sewing = new Warehouse { Code = "WH-SEW", NameAr = "مخزن الخياطة", Kind = "raw" };
+        _db.Warehouses.AddRange(central, sewing);
+        _db.SaveChanges();
+        return (central, sewing);
+    }
+
+    private Item SeedItem(string sku, string name, decimal minQty, decimal avgCost = 10m)
+    {
+        var item = new Item
+        {
+            Sku = sku, Name = name, BaseUnit = "قطعة", SalePrice = 20m, AvgCost = avgCost,
+            MinQty = minQty, IsActive = true, IsDeleted = false, CreatedAt = new DateTime(2026, 1, 1)
+        };
+        _db.Items.Add(item);
+        _db.SaveChanges();
+        return item;
+    }
+
+    private void SeedBalance(Item item, Warehouse warehouse, decimal qty, decimal? avgCost = null)
+    {
+        _db.StockBalances.Add(new StockBalance
+        {
+            ItemId = item.Id, WarehouseId = warehouse.Id, Qty = qty, AvgCost = avgCost,
+            UpdatedAt = new DateTime(2026, 6, 1)
+        });
+        _db.SaveChanges();
+    }
+
+    private void SeedMovement(Item item, Warehouse warehouse, decimal qty, DateTime at, decimal unitCost = 10m)
+    {
+        _db.StockMovements.Add(new StockMovement
+        {
+            ItemId = item.Id, WarehouseId = warehouse.Id, MovementType = qty < 0 ? "out" : "in",
+            Qty = qty, UnitCost = unitCost, TotalCost = qty * unitCost, CreatedAt = at
+        });
+        _db.SaveChanges();
+    }
+
+    [Fact]
+    public async Task DeadAndFast_DoesNotThrow_WhenItemHasBalanceInTwoWarehouses()
+    {
+        // الصنف الواحد بيظهر سطر لكل مخزن في شاشة المخزون — التقرير لازم يتحمّل ده.
+        var (central, sewing) = SeedWarehouses();
+        var item = SeedItem("ITM-1", "قماش قطن", minQty: 10m, avgCost: 50m);
+        SeedBalance(item, central, 100m);
+        SeedBalance(item, sewing, 40m);
+        SeedMovement(item, central, 100m, DateTime.UtcNow.AddDays(-200));
+
+        var (dead, fast) = await _service.DeadAndFastAsync(90);
+
+        dead.Should().NotBeEmpty();
+        dead.Should().OnlyContain(row => row.Sku == "ITM-1");
+        fast.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task DeadAndFast_FastMovers_AreItemsWithOutboundMovementInWindow()
+    {
+        var (central, _) = SeedWarehouses();
+        var slow = SeedItem("ITM-SLOW", "صنف راكد", minQty: 5m);
+        var fast = SeedItem("ITM-FAST", "صنف بيتحرك", minQty: 5m);
+        SeedBalance(slow, central, 30m);
+        SeedBalance(fast, central, 30m);
+        SeedMovement(slow, central, 30m, DateTime.UtcNow.AddDays(-200));
+        SeedMovement(fast, central, -25m, DateTime.UtcNow.AddDays(-10));
+
+        var (dead, movers) = await _service.DeadAndFastAsync(90);
+
+        dead.Should().Contain(row => row.Sku == "ITM-SLOW");
+        dead.Should().NotContain(row => row.Sku == "ITM-FAST");
+        movers.Should().Contain(row => row.Sku == "ITM-FAST");
+    }
+
+    [Fact]
+    public async Task LoadAsync_PagesInDatabase_AndReportsTotalCount()
+    {
+        var (central, _) = SeedWarehouses();
+        for (var i = 1; i <= 5; i++)
+        {
+            var item = SeedItem($"ITM-{i:D2}", $"صنف {i}", minQty: 0m);
+            SeedBalance(item, central, i * 10m);
+        }
+
+        var first = await _service.LoadAsync(new InventoryFilter(null, null, null, 1, 2));
+        var third = await _service.LoadAsync(new InventoryFilter(null, null, null, 3, 2));
+
+        first.Rows.Should().HaveCount(2);
+        first.TotalCount.Should().Be(5);
+        third.Rows.Should().HaveCount(1);
+        first.Rows.Select(r => r.Sku).Should().NotIntersectWith(third.Rows.Select(r => r.Sku));
+    }
+
+    [Fact]
+    public async Task LoadAsync_StatusFilter_UsesSameRuleAsStatusOf()
+    {
+        var (central, _) = SeedWarehouses();
+        var outOfStock = SeedItem("ITM-OUT", "منعدم", minQty: 0m);
+        var low = SeedItem("ITM-LOW", "منخفض", minQty: 100m);
+        var ok = SeedItem("ITM-OK", "متاح", minQty: 10m);
+        SeedBalance(outOfStock, central, 0m);
+        SeedBalance(low, central, 5m);
+        SeedBalance(ok, central, 50m);
+
+        var empty = await _service.LoadAsync(new InventoryFilter(null, null, "منعدم", 1, 20));
+        var lowRows = await _service.LoadAsync(new InventoryFilter(null, null, "منخفض", 1, 20));
+        var okRows = await _service.LoadAsync(new InventoryFilter(null, null, "متاح", 1, 20));
+
+        empty.Rows.Should().ContainSingle().Which.Sku.Should().Be("ITM-OUT");
+        lowRows.Rows.Should().ContainSingle().Which.Sku.Should().Be("ITM-LOW");
+        okRows.Rows.Should().ContainSingle().Which.Sku.Should().Be("ITM-OK");
+    }
+
+    [Fact]
+    public async Task LoadAsync_SearchMatchesSkuOrName_AndSummaryUsesFilteredRows()
+    {
+        var (central, _) = SeedWarehouses();
+        var first = SeedItem("FAB-001", "قماش أبيض", minQty: 0m, avgCost: 10m);
+        var second = SeedItem("INK-002", "حبر أسود", minQty: 0m, avgCost: 20m);
+        SeedBalance(first, central, 10m);
+        SeedBalance(second, central, 5m);
+
+        var bySku = await _service.LoadAsync(new InventoryFilter("FAB", null, null, 1, 20));
+
+        bySku.Rows.Should().ContainSingle().Which.Sku.Should().Be("FAB-001");
+        bySku.TotalCount.Should().Be(1);
+        bySku.Summary.ItemCount.Should().Be(1);
+        bySku.Summary.TotalValue.Should().Be(100m);
+    }
+}
