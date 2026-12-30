@@ -19,6 +19,7 @@ namespace AllamErp.DataIntegrityTool;
 /// الاستخدام:
 ///   dotnet run --project tools/Allam.DataIntegrity -- clean docs/data-integrity-clean.json
 ///   dotnet run --project tools/Allam.DataIntegrity -- large docs/data-integrity-large.json items=20000
+///   dotnet run --project tools/Allam.DataIntegrity -- generated docs/data-integrity-generated.json invoices=10000
 ///   dotnet run --project tools/Allam.DataIntegrity -- file "Data Source=/path/allam.db" out.json
 /// </summary>
 public static class Program
@@ -36,6 +37,8 @@ public static class Program
         if (string.IsNullOrWhiteSpace(outPath)) outPath = Path.Combine(Path.GetTempPath(), $"data-integrity-{mode}.json");
         var items = args.Where(a => a.StartsWith("items=", StringComparison.Ordinal))
             .Select(a => int.TryParse(a[6..], out var n) ? n : 0).FirstOrDefault();
+        var invoices = args.Where(a => a.StartsWith("invoices=", StringComparison.Ordinal))
+            .Select(a => int.TryParse(a[9..], out var n) ? n : 0).FirstOrDefault();
 
         var services = new ServiceCollection();
         services.AddAllamErpInfrastructure(connection);
@@ -57,7 +60,15 @@ public static class Program
             var datasetItems = 0;
             if (mode != "clean")
             {
-                var profile = mode == "large" ? BenchProfile.Of("large") : BenchProfile.Of("small");
+                // «generated» = المولّد الصناعي بحجم حقيقي (١٠ آلاف فاتورة افتراضيًا) — بوابه
+                // إن المولّد نفسه بيطلع بيانات متسقة، مش بوابة على المنتج.
+                var profile = mode switch
+                {
+                    "large" => BenchProfile.Of("large"),
+                    "generated" => BenchProfile.Of(FactorForInvoices(invoices > 0 ? invoices : 10_000)
+                        .ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                    _ => BenchProfile.Of("small")
+                };
                 var dataset = new Dataset(db, new SqlSeeder(db.Database.GetDbConnection()), profile);
                 await dataset.SeedAsync();
                 db.ChangeTracker.Clear();
@@ -123,6 +134,9 @@ FROM seq;");
         Console.WriteLine("OK: مفيش مشاكل خطيرة");
         return 0;
     }
+
+    /// <summary>المولّد بيعمل ١٥٠٠ فاتورة لكل وحدة في المعامل — بنحوّل العدد المطلوب لمعامل.</summary>
+    private static int FactorForInvoices(int invoices) => Math.Max(1, (invoices + 1499) / 1500);
 
     private sealed class FixedClock : IClock
     {

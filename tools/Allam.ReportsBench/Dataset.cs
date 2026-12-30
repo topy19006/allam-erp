@@ -11,6 +11,8 @@ public sealed record BenchProfile(string Name, int Factor)
         "small" => new BenchProfile("small", 1),
         "med" => new BenchProfile("med", 20),
         "large" => new BenchProfile("large", 100),
+        // رقم صريح = معامل الحجم (factor) — بيستخدم لما نطلب حجم معيّن، زي ١٠ آلاف فاتورة.
+        _ when int.TryParse(name, out var factor) && factor > 0 => new BenchProfile(name, factor),
         _ => new BenchProfile("small", 1)
     };
 
@@ -64,6 +66,14 @@ public sealed class Dataset
     public int Stages { get; private set; }
     public int Warehouses { get; private set; }
     public List<int> AccountIds { get; private set; } = new();
+
+    /// <summary>مجاميع كل فاتورة محسوبة من سطورها — الترويسة والقيد المحاسبي بيقروا منها.</summary>
+    private decimal[] _invoiceSubtotal = Array.Empty<decimal>();
+    private decimal[] _invoiceVat = Array.Empty<decimal>();
+    private decimal[] _invoiceTotal = Array.Empty<decimal>();
+
+    /// <summary>مجموع حركات المخزون لكل (صنف، مخزن) — الرصيد بيتكتب منه عشان يطابقه بالظبط.</summary>
+    private readonly Dictionary<(int ItemId, int WarehouseId), decimal> _movementTotals = new();
 
     /// <summary>مولّد أرقام ثابت — نفس البذرة كل مرة عشان قبل/بعد يبقوا على نفس الداتا.</summary>
     private static int Mix(int seed, int salt)
@@ -230,71 +240,86 @@ public sealed class Dataset
         });
     }
 
+    /// <summary>
+    /// السطور هي المصدر: الترويسة بتتحسب منها بالظبط (الصافي = مجموع صافي السطور،
+    /// الضريبة = مجموع ضريبة السطور، الإجمالي = مجموعهما)، والسطور نفسها بتتحفظ
+    /// بنفس القيم — عشان المولّد يطلع بيانات سليمة زي اللي البرنامج بيكتبها،
+    /// ويبقى صالح كمرجع في فحص التكامل بدل ما يطلع آلاف الفروق الوهمية.
+    /// </summary>
     private void SeedInvoices(int count)
     {
         var lineCount = count * 4;
-        _sql.Insert("Invoices", count, i =>
-        {
-            var big = i % 997 == 0;
-            // المبالغ بأعداد صحيحة: SQLite بيخزّن الـdecimal كنص والـCHECK بيقارن بـREAL،
-            // فأي كسور عشرية بتخلي الطرح الحسابي يطلع فرق في التقريب ويفشل القيد.
-            var total = big ? 1_000_000_000m : (decimal)(500 + Mix(i, 6) % 900000);
-            var vat = Math.Round(total * 0.14m, 0, MidpointRounding.AwayFromZero);
-            return new Dictionary<string, object?>
-            {
-                ["Id"] = i,
-                ["InvoiceNumber"] = $"INV-{2025 + i % 2}-{i:D6}",
-                ["CustomerId"] = 1 + i % Customers,
-                ["InvoiceDate"] = Day(i, 2025),
-                ["DueDate"] = Day(i, 2025).AddDays(30),
-                ["Status"] = i % 50 == 0 ? "cancelled" : "posted",
-                ["Kind"] = "sale",
-                ["IsDeleted"] = i % 500 == 0,
-                ["Subtotal"] = total,
-                ["BaseTotal"] = total,
-                ["Total"] = total + vat,
-                ["VatAmount"] = vat,
-                ["VatRatePct"] = 14m,
-                ["PaidAmount"] = i % 3 == 0 ? total + vat : Math.Round((total + vat) / 2, 2),
-                ["DiscountAmount"] = 0m,
-                ["DiscountValue"] = 0m,
-                ["DiscountKind"] = "amount",
-                ["AdditionAmount"] = 0m,
-                ["CommissionAmount"] = 0m,
-                ["CommissionPct"] = 0m,
-                ["FxRate"] = 1m,
-                ["CurrencyCode"] = "EGP",
-                ["InstallmentCount"] = 1,
-                ["CogsAmount"] = 0m,
-                ["CogsPosted"] = false,
-                ["CommissionPosted"] = false,
-                ["ProductionOrderId"] = i % 2 == 0 ? 1 + i % _profile.N(600) : null,
-                ["CreatedAt"] = new DateTime(2025, 1, 1)
-            };
-        });
+        var qty = new int[lineCount + 1];
+        var price = new decimal[lineCount + 1];
+        var net = new decimal[lineCount + 1];
+        var vat = new decimal[lineCount + 1];
+        _invoiceSubtotal = new decimal[count + 1];
+        _invoiceVat = new decimal[count + 1];
+        _invoiceTotal = new decimal[count + 1];
 
-        _sql.Insert("InvoiceLines", lineCount, i =>
+        for (var i = 1; i <= lineCount; i++)
         {
             var invoice = 1 + (i - 1) % count;
-            var qty = 1 + Mix(i, 7) % 500;
-            var price = Math.Round(20m + Mix(i, 8) % 900, 2);
-            var total = Math.Round(qty * price, 2);
-            return new Dictionary<string, object?>
-            {
-                ["Id"] = i,
-                ["InvoiceId"] = invoice,
-                ["LineNo"] = 1 + (i - 1) / count,
-                ["ItemId"] = 1 + i % Items,
-                ["Description"] = ItemNames[i % ItemNames.Length],
-                ["Qty"] = (decimal)qty,
-                ["DeliveredQty"] = (decimal)qty,
-                ["UnitPrice"] = price,
-                ["Discount"] = 0m,
-                ["Net"] = total,
-                ["Total"] = total,
-                ["Vat"] = Math.Round(total * 0.14m, 2),
-                ["VatRatePct"] = 14m
-            };
+            var big = invoice % 997 == 0;
+            qty[i] = 1 + Mix(i, 7) % 500;
+            price[i] = big
+                ? Math.Round(2_000_000m + Mix(i, 8) % 3_000_000m, 2)
+                : Math.Round(20m + Mix(i, 8) % 900, 2);
+            net[i] = Math.Round(qty[i] * price[i], 2);
+            vat[i] = Math.Round(net[i] * 0.14m, 2);
+            _invoiceSubtotal[invoice] += net[i];
+            _invoiceVat[invoice] += vat[i];
+            _invoiceTotal[invoice] += net[i] + vat[i];
+        }
+
+        _sql.Insert("Invoices", count, i => new Dictionary<string, object?>
+        {
+            ["Id"] = i,
+            ["InvoiceNumber"] = $"INV-{2025 + i % 2}-{i:D6}",
+            ["CustomerId"] = 1 + i % Customers,
+            ["InvoiceDate"] = Day(i, 2025),
+            ["DueDate"] = Day(i, 2025).AddDays(30),
+            ["Status"] = i % 50 == 0 ? "cancelled" : "posted",
+            ["Kind"] = "sale",
+            ["IsDeleted"] = i % 500 == 0,
+            ["Subtotal"] = _invoiceSubtotal[i],
+            ["BaseTotal"] = _invoiceSubtotal[i],
+            ["Total"] = _invoiceTotal[i],
+            ["VatAmount"] = _invoiceVat[i],
+            ["VatRatePct"] = 14m,
+            ["PaidAmount"] = i % 3 == 0 ? _invoiceTotal[i] : Math.Round(_invoiceTotal[i] / 2, 2),
+            ["DiscountAmount"] = 0m,
+            ["DiscountValue"] = 0m,
+            ["DiscountKind"] = "amount",
+            ["AdditionAmount"] = 0m,
+            ["CommissionAmount"] = 0m,
+            ["CommissionPct"] = 0m,
+            ["FxRate"] = 1m,
+            ["CurrencyCode"] = "EGP",
+            ["InstallmentCount"] = 1,
+            ["CogsAmount"] = 0m,
+            ["CogsPosted"] = false,
+            ["CommissionPosted"] = false,
+            ["ProductionOrderId"] = i % 2 == 0 ? 1 + i % _profile.N(600) : null,
+            ["CreatedAt"] = new DateTime(2025, 1, 1)
+        });
+
+        _sql.Insert("InvoiceLines", lineCount, i => new Dictionary<string, object?>
+        {
+            ["Id"] = i,
+            ["InvoiceId"] = 1 + (i - 1) % count,
+            ["LineNo"] = 1 + (i - 1) / count,
+            ["ItemId"] = 1 + i % Items,
+            ["Description"] = ItemNames[i % ItemNames.Length],
+            ["Qty"] = (decimal)qty[i],
+            ["DeliveredQty"] = (decimal)qty[i],
+            ["UnitPrice"] = price[i],
+            ["Discount"] = 0m,
+            ["Net"] = net[i],
+            // إجمالي السطر = صافيه + ضريبته: ده اللي بيخلي مجموع السطور يساوي إجمالي الفاتورة.
+            ["Total"] = net[i] + vat[i],
+            ["Vat"] = vat[i],
+            ["VatRatePct"] = 14m
         });
     }
 
@@ -306,15 +331,19 @@ public sealed class Dataset
 
     private void SeedStockMovements(int count, List<int> warehouses)
     {
+        _movementTotals.Clear();
         _sql.Insert("StockMovements", count, i =>
         {
             var qty = (decimal)(1 + Mix(i, 10) % 1000);
             var unit = Math.Round(5m + Mix(i, 11) % 500, 2);
+            var item = 1 + i % Items;
+            var warehouse = warehouses.Count == 0 ? 1 : warehouses[i % warehouses.Count];
+            _movementTotals[(item, warehouse)] = _movementTotals.GetValueOrDefault((item, warehouse)) + qty;
             return new Dictionary<string, object?>
             {
                 ["Id"] = i,
-                ["ItemId"] = 1 + i % Items,
-                ["WarehouseId"] = warehouses.Count == 0 ? 1 : warehouses[i % warehouses.Count],
+                ["ItemId"] = item,
+                ["WarehouseId"] = warehouse,
                 ["MovementType"] = i % 2 == 0 ? "in" : "out",
                 ["Qty"] = qty,
                 ["UnitCost"] = unit,
@@ -327,19 +356,24 @@ public sealed class Dataset
         });
     }
 
+    /// <summary>
+    /// الرصيد = مجموع حركات (الصنف، المخزن) بالظبط، وصف الرصيد بيتكتب بس للتركيبات اللي
+    /// ليها حركة — عشان مايبقاش فيه رصيد من غير حركات ولا حركة من غير رصيد.
+    /// </summary>
     private void SeedStockBalances(List<int> warehouses)
     {
-        var rows = Items * Math.Max(1, warehouses.Count);
-        _sql.Insert("StockBalances", rows, i =>
+        var pairs = _movementTotals.Keys
+            .OrderBy(k => k.ItemId).ThenBy(k => k.WarehouseId)
+            .ToList();
+        _sql.Insert("StockBalances", pairs.Count, i =>
         {
-            var item = 1 + (i - 1) / Math.Max(1, warehouses.Count);
-            var warehouse = warehouses.Count == 0 ? 1 : warehouses[(i - 1) % warehouses.Count];
+            var pair = pairs[i - 1];
             return new Dictionary<string, object?>
             {
                 ["Id"] = i,
-                ["ItemId"] = item,
-                ["WarehouseId"] = warehouse,
-                ["Qty"] = (decimal)(Mix(i, 12) % 5000),
+                ["ItemId"] = pair.ItemId,
+                ["WarehouseId"] = pair.WarehouseId,
+                ["Qty"] = _movementTotals[pair],
                 ["AvgCost"] = Math.Round(20m + Mix(i, 13) % 2000, 2),
                 ["UpdatedAt"] = new DateTime(2026, 12, 1)
             };
@@ -662,34 +696,66 @@ public sealed class Dataset
         });
     }
 
+    /// <summary>
+    /// القيود متوازنة دايمًا: قيد لكل فاتورة (مدين عميل = الإجمالي، دائن إيراد = الصافي،
+    /// دائن ضريبة = الضريبة) وكل قيد مرتبط بفاتورته، وبعدهم قيود عامة بسطرين متساويين.
+    /// </summary>
     private void SeedJournal(int count)
     {
-        _sql.Insert("JournalEntries", count, i => new Dictionary<string, object?>
+        var invoiceCount = Math.Max(0, _invoiceTotal.Length - 1);
+        var entryCount = invoiceCount + count;
+        _sql.Insert("JournalEntries", entryCount, i => new Dictionary<string, object?>
         {
             ["Id"] = i,
             ["EntryNumber"] = $"JE-{i:D6}",
             ["EntryDate"] = Day(i, 2025),
-            ["Description"] = i % 4 == 0 ? "Sales entry " + i : "قيد مبيعات " + i,
+            ["Description"] = i <= invoiceCount
+                ? "قيد فاتورة " + i
+                : (i % 4 == 0 ? "Sales entry " + i : "قيد مبيعات " + i),
             ["IsPosted"] = i % 20 != 0,
             ["FiscalYear"] = Day(i, 2025).Year,
             ["JournalType"] = "general",
             ["CreatedAt"] = new DateTime(2025, 1, 1)
         });
 
-        _sql.Insert("JournalLines", count * 2, i =>
+        var lineCount = invoiceCount * 3 + count * 2;
+        _sql.Insert("JournalLines", lineCount, i =>
         {
-            var entry = 1 + (i - 1) / 2;
-            var debit = (i - 1) % 2 == 0;
-            var amount = Math.Round(100m + Mix(i, 45) % 100000, 2);
+            if (i <= invoiceCount * 3)
+            {
+                var entry = (i - 1) / 3 + 1;
+                var slot = (i - 1) % 3;
+                return new Dictionary<string, object?>
+                {
+                    ["Id"] = i,
+                    ["JournalEntryId"] = entry,
+                    ["AccountId"] = AccountIds[slot == 0 ? 0 : 1],
+                    ["Debit"] = slot == 0 ? _invoiceTotal[entry] : 0m,
+                    ["Credit"] = slot == 1 ? _invoiceSubtotal[entry] : slot == 2 ? _invoiceVat[entry] : 0m,
+                    ["Description"] = "قيد فاتورة " + entry
+                };
+            }
+
+            var generic = i - invoiceCount * 3;
+            var genericEntry = invoiceCount + (generic - 1) / 2 + 1;
+            var debit = (generic - 1) % 2 == 0;
+            // نفس المبلغ للسطرين: القيد بيطلع متوازن دايمًا.
+            var amount = Math.Round(100m + Mix(genericEntry, 45) % 100000, 2);
             return new Dictionary<string, object?>
             {
                 ["Id"] = i,
-                ["JournalEntryId"] = entry,
+                ["JournalEntryId"] = genericEntry,
                 ["AccountId"] = AccountIds[debit ? 0 : 1],
                 ["Debit"] = debit ? amount : 0m,
                 ["Credit"] = debit ? 0m : amount,
-                ["Description"] = "قيد " + entry
+                ["Description"] = "قيد " + genericEntry
             };
         });
+
+        if (invoiceCount > 0)
+        {
+            // كل فاتورة مصدرة ليها قيدها — الأرقام متطابقة (قيد الفاتورة رقمه = رقمها).
+            _db.Database.ExecuteSqlRaw($"UPDATE Invoices SET JournalEntryId = Id WHERE Id <= {invoiceCount}");
+        }
     }
 }

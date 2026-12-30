@@ -53,12 +53,22 @@ jobs:
           dotnet run --project tools/Allam.DataIntegrity/Allam.DataIntegrity.csproj -c Release -- large docs/data-integrity-large.json items=20000 2>&1 | Tee-Object -FilePath integrity-large.log
           exit 0
 
+      - name: Audit generated data at real size (10k invoices — must be zero)
+        shell: pwsh
+        run: |
+          dotnet run --project tools/Allam.DataIntegrity/Allam.DataIntegrity.csproj -c Release -- generated docs/data-integrity-generated.json invoices=10000 2>&1 | Tee-Object -FilePath integrity-generated.log
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::المولّد الصناعي بيطلع بيانات غير متسقة — الفحص لقى مشاكل خطيرة على داتا المولّد"
+            exit 1
+          }
+
       - name: Show summary
         if: always()
         shell: pwsh
         run: |
           if (Test-Path integrity-clean.log) { Write-Host "== clean =="; Get-Content integrity-clean.log -Tail 30 }
           if (Test-Path integrity-large.log) { Write-Host "== large =="; Get-Content integrity-large.log -Tail 40 }
+          if (Test-Path integrity-generated.log) { Write-Host "== generated =="; Get-Content integrity-generated.log -Tail 40 }
 
       - name: Upload artifacts
         if: always()
