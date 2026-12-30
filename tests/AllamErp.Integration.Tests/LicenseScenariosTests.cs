@@ -354,6 +354,45 @@ public sealed class LicenseScenariosTests : IDisposable
         Gate.BlockReason.Should().BeNull();
     }
 
+    // ===== ٥ب) تصحيح الساعة بعد الرجوع: القفل لازم يتفكّ لوحده =====
+
+    [Fact]
+    public async Task Scenario5b_correcting_the_clock_after_a_rollback_restores_writes()
+    {
+        await ActivateAsync(termDays: 300);
+
+        _clock.UtcNow = _clock.UtcNow.AddDays(-20);
+        await Service.GetStoredLicenseAsync();
+        Service.ReadOnlyReason.Should().Contain("رجعت لورا");
+
+        // العميل ظبط تاريخ الجهاز تاني (سفر أو توقيت) وأعاد تشغيل البرنامج.
+        _clock.UtcNow = _clock.UtcNow.AddDays(20).AddMinutes(1);
+        await Service.GetStoredLicenseAsync();
+
+        Service.ReadOnlyReason.Should().BeNull("تصحيح الساعة لازم يفكّ القفل من غير تدخّل دعم");
+        Gate.BlockReason.Should().BeNull();
+        await SeedCustomerAsync();
+        (await Db.Customers.CountAsync()).Should().Be(1, "الكتابة لازم ترجع بعد تصحيح الساعة");
+    }
+
+    // ===== ٧ب) إعادة التفعيل بعد مسح ملفات الترخيص =====
+
+    [Fact]
+    public async Task Scenario7b_reactivating_after_deleting_the_files_restores_writes_at_once()
+    {
+        await ActivateAsync();
+        Store.Delete();
+        (await Service.GetStoredLicenseAsync()).Should().BeNull();
+        Service.ReadOnlyReason.Should().Contain("مش موجودة");
+
+        await ActivateAsync();
+
+        Service.ReadOnlyReason.Should().BeNull("التفعيل التاني بنفس السيريال لازم يفكّ القفل فورًا");
+        Gate.BlockReason.Should().BeNull();
+        await SeedCustomerAsync();
+        (await Db.Customers.CountAsync()).Should().Be(1, "الكتابة لازم ترجع بعد إعادة التفعيل");
+    }
+
     private sealed class FakeCloud : ICloudLicenseClient
     {
         public bool IsConfigured => true;

@@ -248,7 +248,7 @@ public sealed partial class ReportsViewModel : ObservableObject
         try
         {
             var today = DateTime.Today;
-            MonthLabel = new DateOnly(today.Year, today.Month, 1).ToString("MMMM yyyy", new CultureInfo("ar-EG"));
+            MonthLabel = new DateOnly(today.Year, today.Month, 1).ToString("MMMM yyyy", CultureInfo.InvariantCulture);
 
             var schedules = await _catalog.LoadSchedulesAsync();
             Schedules.Clear();

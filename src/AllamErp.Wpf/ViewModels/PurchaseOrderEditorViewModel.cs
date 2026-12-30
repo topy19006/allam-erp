@@ -30,7 +30,7 @@ public sealed partial class PoLineItem : CommunityToolkit.Mvvm.ComponentModel.Ob
     public decimal Qty { get; }
     public decimal UnitPrice { get; }
     public decimal VatRatePct { get; }
-    public string QtyLabel => Qty.ToString("N2", CultureInfo.InvariantCulture);
+    public string QtyLabel => QtyFormat.Value(Qty);
     public string PriceLabel => UnitPrice.ToString("N2", CultureInfo.InvariantCulture);
     public string TotalLabel => (Qty * UnitPrice).ToString("N2", CultureInfo.InvariantCulture);
 
@@ -302,7 +302,7 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
         SubtotalLabel = MoneyFormat.Amount(subtotal);
         VatLabel = MoneyFormat.Amount(vat);
         NetLabel = (subtotal + vat).ToString("N2", CultureInfo.InvariantCulture);
-        QtyTotalLabel = Lines.Sum(l => l.Qty).ToString("N2", CultureInfo.InvariantCulture);
+        QtyTotalLabel = QtyFormat.Value(Lines.Sum(l => l.Qty));
         LineCountLabel = Lines.Count.ToString("N0", CultureInfo.InvariantCulture) + " بند";
     }
 
@@ -341,7 +341,7 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
             lines.Select(l => (IReadOnlyList<string>)new[]
             {
                 l.Sku, l.Name,
-                l.Qty.ToString("N2", CultureInfo.InvariantCulture),
+                QtyFormat.Value(l.Qty),
                 l.UnitPrice.ToString("N2", CultureInfo.InvariantCulture),
                 l.VatRatePct.ToString("0.##", CultureInfo.InvariantCulture),
                 (l.Qty * l.UnitPrice).ToString("N2", CultureInfo.InvariantCulture)

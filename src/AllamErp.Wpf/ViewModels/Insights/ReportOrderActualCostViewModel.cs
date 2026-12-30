@@ -28,7 +28,7 @@ public sealed class ReportOrderActualCostViewModel : InsightTableViewModel
         _data = await _service.OrderActualCostAsync(From, To);
         var rows = _data.Rows.Select(r => new[]
         {
-            r.OrderNumber, r.Customer, r.Product ?? "—", Number(r.Qty), Number(r.DeliveredQty), Money(r.MaterialCost),
+            r.OrderNumber, r.Customer, r.Product ?? "—", Quantity(r.Qty), Quantity(r.DeliveredQty), Money(r.MaterialCost),
             Money(r.LabourCost), Money(r.PrintingCost), Money(r.WasteCost), Money(r.ActualPerPiece),
             Money(r.EstimatedPerPiece), Percent(r.VariancePct), Money(r.SalePerPiece), Percent(r.MarginPct)
         }).ToList();

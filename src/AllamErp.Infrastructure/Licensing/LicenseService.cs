@@ -44,6 +44,13 @@ public sealed class LicenseService : ILicenseService
     /// <summary>بعد ما السيرفر يقول «موقوف»: كام يوم سماح قبل المنع (مشكلة دفع غالبًا).</summary>
     public static readonly TimeSpan SuspensionGrace = TimeSpan.FromDays(3);
 
+    /// <summary>
+    /// سبب القفل اللي بيتشال لوحده لما الساعة ترجع طبيعية: رجوع الساعة مش تلاعب دايم،
+    /// سفر أو بطارية ساعة أو تصحيح توقيت بيحصلوا لناس شغالة. القفل بيفضل شغال طول ما
+    /// الساعة لورا، وبيفك لوحده أول ما تتظبط. التلاعب في الملفات أو العدّاد مش بيتمسح.
+    /// </summary>
+    private const string ClockRollbackReason = "ساعة الجهاز رجعت لورا";
+
     /// <summary>العلامة بتتحدث كل ٦ ساعات بس — مش كل قراءة، عشان مايبقاش كل فتح شاشة كتابة.</summary>
     private static readonly TimeSpan MarkerRefresh = TimeSpan.FromHours(6);
 
@@ -654,11 +661,20 @@ public sealed class LicenseService : ILicenseService
             if (wall < -ClockRollbackTolerance)
             {
                 tampered = true;
-                record.TamperReason = "ساعة الجهاز رجعت لورا";
+                record.TamperReason = ClockRollbackReason;
             }
-            else if (wall > TimeSpan.Zero)
+            else
             {
-                consumed += wall.TotalSeconds;
+                // الساعة رجعت طبيعية: القفل اللي سببه الوحيد رجوع الساعة بيتشال لوحده،
+                // عشان العميل مايتعلّقش للأبد ويحتاج دعم عشان يفتح برنامجه.
+                // المدة نفسها مش بتتمدّد: تاريخ الانتهاء جوه الموقّع وبيتقارن بالوقت الحقيقي.
+                if (record.Tampered && record.TamperReason == ClockRollbackReason)
+                {
+                    record.Tampered = false;
+                    record.TamperReason = null;
+                }
+
+                if (wall > TimeSpan.Zero) consumed += wall.TotalSeconds;
             }
         }
 

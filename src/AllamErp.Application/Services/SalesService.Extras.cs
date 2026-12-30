@@ -69,7 +69,13 @@ public sealed record SalesCustomerRow(int CustomerId, string Code, string Name, 
 
 public sealed record ThermalReceiptData(string CompanyName, string? TaxNumber, string? Phone, string InvoiceNumber,
     DateOnly Date, string CustomerName, IReadOnlyList<InvoiceLineRow> Lines, decimal Total, decimal Paid,
-    decimal Remaining, decimal Discount, string? Terms, string? DeliveryAddress);
+    decimal Remaining, decimal Discount, string? Terms, string? DeliveryAddress,
+    /// <summary>
+    /// الإجمالي قبل الخصم بالضريبة = الإجمالي بعد الخصم + الخصم × (١ + نسبة الضريبة الفعلية).
+    /// نسبة الضريبة الفعلية = ضريبة الفاتورة ÷ صافي الفاتورة، فبتشتغل صح مع بنود بنسب مختلفة،
+    /// وبتساوي صفر لفاتورة من غير ضريبة فيرجع نفس الإجمالي.
+    /// </summary>
+    decimal PreDiscountTotal = 0m);
 
 /// <summary>
 /// الجزء الثاني من المبيعات: عروض الأسعار وتحويلها، المرتجعات بالقيد والمخزون، كشف الحساب،
@@ -1070,11 +1076,17 @@ public sealed partial class SalesService
         var taxNumber = await _settings.GetAsync(SettingKeys.CompanyTaxNo, cancellationToken);
         var phone = await _settings.GetAsync(SettingKeys.CompanyPhone, cancellationToken);
 
+        var discount = RoundingPolicy.Money(invoice.DiscountAmount);
+        // نسبة الضريبة الفعلية على الفاتورة (ضريبة ÷ صافي) — بتشتغل مع بنود بنسب مختلفة،
+        // وبتساوي صفر لو مفيش ضريبة فسطر «قبل الخصم» يرجع نفس الإجمالي.
+        var effectiveVatRate = invoice.Subtotal > 0m ? invoice.VatAmount / invoice.Subtotal : 0m;
+        var preDiscountTotal = RoundingPolicy.Money(invoice.Total + discount * (1m + effectiveVatRate));
+
         return new ThermalReceiptData(companyName, taxNumber, phone, invoice.InvoiceNumber, invoice.InvoiceDate,
             customer?.Name ?? "—", lines, RoundingPolicy.Money(invoice.Total),
             RoundingPolicy.Money(invoice.PaidAmount),
             RoundingPolicy.Money(invoice.Total - invoice.PaidAmount),
-            RoundingPolicy.Money(invoice.DiscountAmount), customer?.PaymentTermsText, customer?.DeliveryAddress);
+            discount, customer?.PaymentTermsText, customer?.DeliveryAddress, preDiscountTotal);
     }
 
     /// <summary>
