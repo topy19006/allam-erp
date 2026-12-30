@@ -1,9 +1,13 @@
+using System;
+using System.IO;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Application.Services.Insights;
+using AllamErp.Infrastructure.Services;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Infrastructure.Security;
@@ -227,14 +231,14 @@ public static class Program
         {
             var view = new System.Collections.ObjectModel.ObservableCollection<SearchRow>();
             LocalSearch.Apply(view, searchRows, "PO-2025-01");
-            return view.Count;
+            return Task.FromResult(view.Count);
         });
 
         await MeasureAsync(result, "search-local-empty", "البحث المحلي على نفس الجدول بكلمة مالهاش نتيجة", () =>
         {
             var view = new System.Collections.ObjectModel.ObservableCollection<SearchRow>();
             LocalSearch.Apply(view, searchRows, "ZZZ-لا-يوجد");
-            return view.Count;
+            return Task.FromResult(view.Count);
         });
 
         // ===== صحّة الأرقام =====

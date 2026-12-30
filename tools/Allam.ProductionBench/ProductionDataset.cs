@@ -1,3 +1,5 @@
+using System;
+using Microsoft.EntityFrameworkCore;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Persistence;
 
@@ -50,7 +52,7 @@ public sealed class ProductionDataset
 
     private static int Mix(int i, int salt) => Math.Abs((i * 2654435761L + salt * 40503L).GetHashCode());
 
-    private static DateOnly Day(int i, int year) => new(year, 1, 1).AddDays(Mix(i, 1) % 700);
+    private static DateOnly Day(int i, int year) => new DateOnly(year, 1, 1).AddDays(Mix(i, 1) % 700);
 
     public async Task SeedAsync()
     {
