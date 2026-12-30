@@ -70,6 +70,51 @@ public sealed class SensitiveOperationsAuditTests
     }
 
     [Fact]
+    public async Task Adjusting_stock_is_audited()
+    {
+        await using var db = Context(nameof(Adjusting_stock_is_audited));
+        var clock = new FixedClock();
+        db.Warehouses.Add(new Warehouse { Code = "WH-9", NameAr = "مخزن", Kind = "raw" });
+        db.Items.Add(new Item
+        {
+            Sku = "SKU-9", Name = "صنف", BaseUnit = "قطعة", SalePrice = 10m, AvgCost = 6m,
+            IsActive = true, CreatedAt = new DateTime(2026, 1, 1)
+        });
+        await db.SaveChangesAsync();
+
+        var service = new InventoryService(db,
+            new JournalPostingService(db, new DocumentSequenceService(db), clock),
+            new DocumentSequenceService(db), new SettingsService(db), Writer(db), new Manager(), clock,
+            new ApprovalService(db, new Manager(), Writer(db), clock));
+
+        var result = await service.AdjustAsync(1, 1, 5m, "count", "تسوية جرد");
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+
+        var row = await db.AuditLogs.AsNoTracking().SingleAsync(a => a.Action == "stock.adjust");
+        row.EntityName.Should().Be(nameof(StockAdjustment));
+        row.UserId.Should().Be(3, "تسوية المخزون لازم تتسجل باسم اللي عملها");
+    }
+
+    [Fact]
+    public async Task Creating_a_user_is_audited()
+    {
+        await using var db = Context(nameof(Creating_a_user_is_audited));
+        var clock = new FixedClock();
+        db.Roles.Add(new Role { Id = 11, Name = "cashier", NameAr = "كاشير" });
+        await db.SaveChangesAsync();
+
+        var service = new UserAdminService(db, new Pbkdf2PasswordHasher(), new SettingsService(db),
+            new ApprovalService(db, new Manager(), Writer(db), clock), Writer(db), new Manager(), clock);
+
+        var result = await service.CreateAsync("newuser", "مستخدم جديد", 11, "Passw0rd!2026", true, null);
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+
+        var row = await db.AuditLogs.AsNoTracking().SingleAsync(a => a.Action == "user.create");
+        row.EntityName.Should().Be(nameof(User));
+        row.UserId.Should().Be(3, "إنشاء مستخدم لازم يتسجل باسم اللي عمله");
+    }
+
+    [Fact]
     public async Task Creating_a_customer_is_audited()
     {
         await using var db = Context(nameof(Creating_a_customer_is_audited));
