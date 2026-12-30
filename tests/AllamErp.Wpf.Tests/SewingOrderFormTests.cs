@@ -21,6 +21,33 @@ namespace AllamErp.Wpf.Tests;
 /// </summary>
 public sealed class SewingOrderFormTests
 {
+    /// <summary>
+    /// دليل مباشر إن فتح الفورم نفسه مش بيعمل deadlock: بيتنادى من ثريد pool من غير أي
+    /// Dispatcher خالص، ولازم يخلص في ثواني (مش يستنى دقيقة).
+    /// </summary>
+    [Fact]
+    public async Task OpenNewAsync_CompletesWithoutAnyDispatcher()
+    {
+        using var host = new ScreenHost();
+        using (var seedScope = host.CreateScope())
+        {
+            var seedDb = seedScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            seedDb.Customers.Add(new Customer { Code = "SEW-T2", Name = "مصنع الشروق للملابس" });
+            seedDb.SaveChanges();
+        }
+
+        using var scope = host.CreateScope();
+        var vm = scope.ServiceProvider.GetRequiredService<SewingOrderFormViewModel>();
+
+        var open = vm.OpenNewAsync();
+        var finished = await Task.WhenAny(open, Task.Delay(TimeSpan.FromSeconds(20)));
+
+        finished.Should().BeSameAs(open, "فتح أمر خياطة جديد مايعلّقش حتى من غير Dispatcher");
+        await open;
+        vm.IsOpen.Should().BeTrue();
+        vm.Customers.Should().NotBeEmpty();
+    }
+
     [Fact]
     public void OpenNew_ThenSave_PersistsTheOrder()
     {

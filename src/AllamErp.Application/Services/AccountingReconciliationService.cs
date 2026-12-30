@@ -66,16 +66,30 @@ public sealed class AccountingReconciliationService
         var items = await _db.Items.AsNoTracking().Where(i => !i.IsDeleted)
             .Select(i => new { i.Id, i.Sku, i.Name, i.AvgCost }).ToListAsync(cancellationToken);
 
-        var quantities = await _db.StockBalances.AsNoTracking()
-            .GroupBy(b => b.ItemId)
-            .Select(g => new { ItemId = g.Key, Qty = g.Sum(x => x.Qty) })
+        // القيمة بتتجمع على مستوى صف المخزن: كل مخزن بمتوسطه هو، والصف القديم اللي متوسطه فاضي
+        // بيرجع لمتوسط الصنف. قبل كده كانت الكمية بتتجمع للصنف وتتقيّم بمتوسط الصنف مرة واحدة،
+        // فمخزن استلم بسعر عالي ومخزن تاني بسعر رخيص كانوا يطلعوا بنفس القيمة.
+        var balances = await _db.StockBalances.AsNoTracking()
+            .Select(b => new { b.ItemId, b.Qty, b.AvgCost })
             .ToListAsync(cancellationToken);
+
+        var itemCost = items.ToDictionary(i => i.Id, i => i.AvgCost);
+        var byItem = balances
+            .GroupBy(b => b.ItemId)
+            .ToDictionary(g => g.Key, g => new
+            {
+                Qty = g.Sum(x => x.Qty),
+                Value = g.Sum(x => x.Qty * (x.AvgCost ?? (itemCost.TryGetValue(x.ItemId, out var cost) ? cost : 0m)))
+            });
 
         var rows = items.Select(item =>
         {
-            var qty = RoundingPolicy.Quantity(quantities.FirstOrDefault(q => q.ItemId == item.Id)?.Qty ?? 0m);
-            return new InventoryValueRow(item.Id, item.Sku, item.Name, qty, item.AvgCost,
-                WacCalculator.StockValue(qty, item.AvgCost));
+            var aggregate = byItem.TryGetValue(item.Id, out var found) ? found : null;
+            var qty = RoundingPolicy.Quantity(aggregate?.Qty ?? 0m);
+            var value = RoundingPolicy.Money(aggregate?.Value ?? 0m);
+            // المتوسط المعروض = قيمة الأرصدة ÷ الكمية (ولو الكمية صفر نعرض متوسط الصنف).
+            var average = qty != 0m ? RoundingPolicy.Money(value / qty) : item.AvgCost;
+            return new InventoryValueRow(item.Id, item.Sku, item.Name, qty, average, value);
         }).Where(r => r.Qty != 0m || r.Value != 0m).OrderBy(r => r.Sku).ToList();
 
         var stockValue = RoundingPolicy.Money(rows.Sum(r => r.Value));

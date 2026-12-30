@@ -18,6 +18,11 @@ public static class PaperArtwork
     /// <summary>عتبة الفيلم: كل بكسل أغمق من ٥٠٪ يبقى أسود، والفاتح يبقى أبيض.</summary>
     public const byte DefaultThreshold = 128;
 
+    /// <summary>
+    /// Nearest مقصود: الفيلم 1-bit أسود/أبيض، وأي تنعيم بيضيّع الحروف الرفيعة.
+    /// </summary>
+    private static readonly SKSamplingOptions FilmSampling = new(SKFilterMode.Nearest, SKMipmapMode.None);
+
     /// <summary>أقصى عرض بالبكسل بعد التقطيع — يحمي الذاكرة في التصاميم الكبيرة.</summary>
     private const int MaxTilePixels = 12_000;
 
@@ -38,7 +43,8 @@ public static class PaperArtwork
         {
             canvas.Clear(SKColors.White);
             using var paint = new SKPaint { Color = SKColors.White };
-            canvas.DrawBitmap(bitmap, 0, 0, paint);
+            using var image = SKImage.FromBitmap(bitmap);
+            canvas.DrawImage(image, 0f, 0f, FilmSampling, paint);
         }
 
         var pixels = flat.Pixels;
@@ -75,6 +81,8 @@ public static class PaperArtwork
         var columns = Math.Max(1, (int)Math.Ceiling((double)(bitmap.Width - overlapX) / stepX));
         var rows = Math.Max(1, (int)Math.Ceiling((double)(bitmap.Height - overlapY) / stepY));
 
+        // SKImage مرة واحدة للصورة كلها — DrawImage هي الـAPI البديل لـDrawBitmap.
+        using var sourceImage = SKImage.FromBitmap(bitmap);
         var tiles = new List<ArtworkTile>();
         for (var row = 0; row < rows; row++)
         {
@@ -90,8 +98,8 @@ public static class PaperArtwork
                 using (var canvas = new SKCanvas(tile))
                 {
                     canvas.Clear(SKColors.White);
-                    canvas.DrawBitmap(bitmap, new SKRect(x, y, x + width, y + height),
-                        new SKRect(0, 0, width, height));
+                    canvas.DrawImage(sourceImage, new SKRect(x, y, x + width, y + height),
+                        new SKRect(0, 0, width, height), FilmSampling);
                 }
 
                 // الجزء كمان بيتصدّر 1-bit — الفيلم بيفضل أسود/أبيض من الأول للآخر.
