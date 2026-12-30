@@ -58,7 +58,7 @@ public sealed class SqliteDecimalStorageProof : IDisposable
 
         var negative = _db.CashBoxes.Where(b => b.Balance < 0).Select(b => b.Code).ToList();
 
-        negative.Should().Equal("B-NEG", "المقارنة على عمود decimal على SQLite لازم تكون رقمية مش نصية");
+        negative.Should().Equal(new[] { "B-NEG" }, "المقارنة على عمود decimal على SQLite لازم تكون رقمية مش نصية");
     }
 
     [Fact]
