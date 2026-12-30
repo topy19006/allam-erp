@@ -580,8 +580,15 @@ public sealed partial class SalesService
         };
         if (vatShare > 0m) lines.Add(new JournalLineRequest(outputVatId.Value, vatShare, 0m, null, "ضريبة مخرجات"));
 
-        // المستند الأول وخد رقمه، وبعدين القيد مربوط بيه — كله في نفس الترانساكشن.
-        // قبل كده القيد كان بيتسجل بـReferenceId فاضي، فمفيش ربط بين القيد والإشعار.
+        var posted = await _posting.PostAsync(new PostJournalRequest(date, lines, "system",
+            $"إشعار دائن {number}", nameof(CreditNote)), cancellationToken);
+
+        if (posted.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<CreditNote>(posted.Error);
+        }
+
         var note = new CreditNote
         {
             NoteNumber = number,
@@ -593,27 +600,16 @@ public sealed partial class SalesService
             VatAmount = vatShare,
             Total = amount,
             Status = "issued",
+            JournalEntryId = posted.Value.Id,
             CreatedAt = _clock.UtcNow
         };
         note.Lines.Add(new CreditNoteLine { Description = reason, Amount = netShare });
-        _db.CreditNotes.Add(note);
-        await _db.SaveChangesAsync(cancellationToken);
-
-        var posted = await _posting.PostAsync(new PostJournalRequest(date, lines, "system",
-            $"إشعار دائن {number}", nameof(CreditNote), note.Id), cancellationToken);
-
-        if (posted.IsFailure)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return Result.Failure<CreditNote>(posted.Error);
-        }
-
-        note.JournalEntryId = posted.Value.Id;
 
         invoice.Status = InvoiceStatus.Issued;
         var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == invoice.CustomerId, cancellationToken);
         if (customer is not null) customer.Balance = RoundingPolicy.Money(customer.Balance - amount);
 
+        _db.CreditNotes.Add(note);
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
@@ -732,18 +728,18 @@ public sealed partial class SalesService
         // بند ٧٢: الملخص كان بيتحسب بعد تحميل كل الصفوف في الذاكرة؛ دلوقتي بيتحسب في SQL
         // على كل الصفوف المفلترة — يعني الأرقام صح مهما كان عدد الفواتير.
         var summaryRow = await filtered
+            .Join(_db.Customers, i => i.CustomerId, c => c.Id,
+                (i, c) => new { Invoice = i, DueDate = i.DueDate ?? i.InvoiceDate.AddDays(c.PaymentTermsDays) })
             .GroupBy(_ => 1)
             .Select(g => new
             {
-                Total = g.Sum(i => i.Total),
-                Paid = g.Sum(i => i.PaidAmount),
+                Total = g.Sum(x => x.Invoice.Total),
+                Paid = g.Sum(x => x.Invoice.PaidAmount),
                 Count = g.Count(),
-                Open = g.Count(i => i.Total - i.PaidAmount > 0m),
-                Overdue = g.Count(i => i.Total - i.PaidAmount > 0m
-                                       && i.DueDate != null && i.DueDate < today),
-                OverdueAmount = g.Sum(i => i.Total - i.PaidAmount > 0m
-                                           && i.DueDate != null && i.DueDate < today
-                    ? i.Total - i.PaidAmount
+                Open = g.Count(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m),
+                Overdue = g.Count(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m && x.DueDate < today),
+                OverdueAmount = g.Sum(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m && x.DueDate < today
+                    ? x.Invoice.Total - x.Invoice.PaidAmount
                     : 0m)
             })
             .FirstOrDefaultAsync(cancellationToken);

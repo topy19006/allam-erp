@@ -207,9 +207,11 @@ public sealed class HomeInsightsService
             .Select(g => $"out-of-stock:{g.Key}"));
 
         var openInvoices = await _db.Invoices
-            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.DueDate != null && i.DueDate < today
-                        && i.Total - i.PaidAmount > 0m)
-            .Select(i => new { i.CustomerId, i.Total, i.PaidAmount })
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total - i.PaidAmount > 0m)
+            .Join(_db.Customers, i => i.CustomerId, c => c.Id,
+                (i, c) => new { Invoice = i, DueDate = i.DueDate ?? i.InvoiceDate.AddDays(c.PaymentTermsDays) })
+            .Where(x => x.DueDate < today)
+            .Select(x => new { x.Invoice.CustomerId, x.Invoice.Total, x.Invoice.PaidAmount })
             .ToListAsync(cancellationToken);
         keys.AddRange(openInvoices
             .GroupBy(i => i.CustomerId)
@@ -303,14 +305,16 @@ public sealed class HomeInsightsService
         // التجميع في القاعدة: الشاشة بتعرض أعلى ٥ عملاء بس، وكان بيتم تحميل كل الفواتير
         // المفتوحة المتأخرة (مئات الآلاف على قاعدة كبيرة) عشان نطلع ٥ صفوف.
         var top = await _db.Invoices
-            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.DueDate != null && i.DueDate < today
-                        && i.Total - i.PaidAmount > 0m)
-            .GroupBy(i => i.CustomerId)
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total - i.PaidAmount > 0m)
+            .Join(_db.Customers, i => i.CustomerId, c => c.Id,
+                (i, c) => new { Invoice = i, DueDate = i.DueDate ?? i.InvoiceDate.AddDays(c.PaymentTermsDays) })
+            .Where(x => x.DueDate < today)
+            .GroupBy(x => x.Invoice.CustomerId)
             .Select(g => new
             {
                 CustomerId = g.Key,
-                Due = g.Sum(i => (double)i.Total - (double)i.PaidAmount),
-                OldestDue = g.Min(i => i.DueDate)
+                Due = g.Sum(x => (double)x.Invoice.Total - (double)x.Invoice.PaidAmount),
+                OldestDue = g.Min(x => x.DueDate)
             })
             .Where(x => x.Due > 0)
             .OrderByDescending(x => x.Due)
@@ -326,9 +330,12 @@ public sealed class HomeInsightsService
 
         // رقم أقدم فاتورة للخمسة بس (مش لكل العملاء).
         var oldestInvoices = await _db.Invoices
-            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.DueDate != null && i.DueDate < today
-                        && i.Total - i.PaidAmount > 0m && customerIds.Contains(i.CustomerId))
-            .Select(i => new { i.CustomerId, i.InvoiceNumber, Due = i.DueDate!.Value })
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total - i.PaidAmount > 0m
+                        && customerIds.Contains(i.CustomerId))
+            .Join(_db.Customers, i => i.CustomerId, c => c.Id,
+                (i, c) => new { Invoice = i, DueDate = i.DueDate ?? i.InvoiceDate.AddDays(c.PaymentTermsDays) })
+            .Where(x => x.DueDate < today)
+            .Select(x => new { x.Invoice.CustomerId, x.Invoice.InvoiceNumber, Due = x.DueDate })
             .ToListAsync(cancellationToken);
 
         return top.Select(x =>
