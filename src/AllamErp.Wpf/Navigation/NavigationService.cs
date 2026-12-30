@@ -318,6 +318,19 @@ public sealed class NavigationService
     {
         if (!Screens.TryGetValue(key, out var type)) return null;
 
+        // الصلاحيات بتتحدّث مع كل تنقّل: المدير اللي شال صلاحية من مستخدم شغّال بتتطبق
+        // على أول شاشة يفتحها، مش بعد ما يخرج ويدخل.
+        try
+        {
+            using var refreshScope = _services.GetRequiredService<IServiceScopeFactory>().CreateScope();
+            (refreshScope.ServiceProvider.GetService(typeof(AllamErp.Application.Security.IPermissionEnforcer))
+                as AllamErp.Application.Security.IPermissionEnforcer)?.Refresh();
+        }
+        catch (Exception)
+        {
+            // تحديث الصلاحيات مش حرج لفتح الشاشة
+        }
+
         // الصلاحية بتتفحص قبل ما الشاشة تتعمل — الشاشة الممنوعة بتفتح شاشة توضيح مش فاضية.
         var currentUser = _services.GetService(typeof(AllamErp.Application.Abstractions.ICurrentUser))
             as AllamErp.Application.Abstractions.ICurrentUser;
