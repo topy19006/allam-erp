@@ -472,6 +472,8 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("PurchaseMatch", "المطابقة الثلاثية"),
                 Screen("PrintingMaterials", "خامات الطباعة")),
             Group("Accounting", "الحسابات", "\uE8EF",
+                // مدخل قسم الحسابات: مركز الحسابات (دفتر الأستاذ/شجرة الحسابات/إقرار الضريبة/أعمار الديون)
+                Screen("AccountingHub", "مركز الحسابات"),
                 Screen("Vouchers", "السندات"),
                 Screen("JournalEntry", "قيد يومية"),
                 Screen("CashBoxes", "الخزائن"),

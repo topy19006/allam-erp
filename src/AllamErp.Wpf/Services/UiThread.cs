@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -36,11 +37,22 @@ public static class UiThread
         return dispatcher.InvokeAsync(() => WithDispatcherContextAsync(work, dispatcher)).Task.Unwrap();
     }
 
-    /// <summary>الـDispatcher بتاع التطبيق لو لسه شغال — بعد الإغلاق مفيش لازمة نستناه.</summary>
+    /// <summary>
+    /// الـDispatcher اللي بيتنفذ عليه الشغل: اللي مالك الثريد الحالي الأول (الشاشة والتطبيق
+    /// وأي مضيف بيمشي على ثريد واجهة)، وبعده اللي مالك التطبيق. مايصحش نروح لـDispatcher
+    /// ثريد تاني حتى لو Application.Current بيشاور عليه — الشغل بيتحط في طابوره ومحدش بيلفّه.
+    /// </summary>
     private static Dispatcher? UsableDispatcher()
     {
-        var dispatcher = System.Windows.Application.Current?.Dispatcher;
-        return dispatcher is { HasShutdownStarted: false, HasShutdownFinished: false } ? dispatcher : null;
+        var current = Dispatcher.FromThread(Thread.CurrentThread);
+        if (current is { HasShutdownStarted: false, HasShutdownFinished: false }) return current;
+
+        var application = System.Windows.Application.Current?.Dispatcher;
+        // الـDispatcher اللي ثريده خلص خلاص (زي مضيف اختبار قفل تطبيقه) مش هيشتغل أبدًا،
+        // والشغل اللي بيتحط في طابوره بيعلّق للأبد — فمش بنروح له.
+        return application is { HasShutdownStarted: false, HasShutdownFinished: false } && application.Thread.IsAlive
+            ? application
+            : null;
     }
 
     private static async Task WithDispatcherContextAsync(Func<Task> work, Dispatcher dispatcher)

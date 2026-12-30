@@ -48,6 +48,10 @@ public partial class App : System.Windows.Application
                 if (s is Window w) Theme.MotionEngine.WindowIn(w);
             }));
 
+        // حركة ضمنية على كل عنصر تفاعلي (أزرار/صفوف/عناصر قوائم) — نفس الفكرة،
+        // من غير ما أي شاشة تتعدّل ومن غير ستايل ضمني يطير ستايلات Controls.xaml.
+        Theme.ImplicitMotion.Install();
+
         // وضع لقطات الشاشات: بيرسم الشاشات على طول من غير قاعدة بيانات ولا تسجيل دخول.
         if (ScreenshotMode.TryRun(e.Args))
         {
