@@ -77,7 +77,10 @@ public partial class ShellWindow : Window
         }
         else if (e.Key == System.Windows.Input.Key.K && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control)
         {
-            OpenCommandPalette();
+            // Ctrl+K بيركّز على خانة البحث في القائمة الجانبية (الوعد المكتوب على الخانة).
+            // لو القائمة مطوية بنفتحها الأول، وبعدها الفوكس على الخانة.
+            if (_viewModel.IsCompact) _viewModel.ToggleSidebarCommand.Execute(null);
+            Sidebar.FocusSearch();
             e.Handled = true;
         }
         else if (e.Key == System.Windows.Input.Key.Escape && _isFullScreen)
