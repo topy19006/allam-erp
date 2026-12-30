@@ -107,9 +107,15 @@ public sealed class DatabaseUpgradeService
         }
         catch (Exception ex)
         {
+            // رسالة للعميل مش للمبرمج: إيه اللي حصل، بياناتك فين، وإيه اللي تعمله بالظبط.
+            var safetyFolder = Path.GetDirectoryName(backupPath.Value) ?? ".";
             return Result.Failure<UpgradeReport>(new Error("upgrade.failed",
-                $"الترقية فشلت والقاعدة زي ما هي. نسخة الأمان: {backupPath.Value}. " +
-                $"خطوات الرجوع: اقفل البرنامج، انسخ الملف ده مكان القاعدة، وشغّل البرنامج تاني. التفاصيل: {ex.Message}"));
+                "التحديث وقف قبل ما يكمّل، وبياناتك زي ما هي — مفيش حاجة اتغيرت أو ضاعت. " +
+                $"خدنا نسخة أمان كاملة قبل ما نبدأ وهي محفوظة في: {safetyFolder} " +
+                $"(الملف: {Path.GetFileName(backupPath.Value)}). " +
+                "اللي تعمله: اقفل البرنامج وافتحه تاني — لو التحديث نجح المرة الجاية هتلاقي كل حاجة زي ما هي. " +
+                "ولو وقف تاني، ابعت الرسالة دي للدعم ومعاها اسم الملف اللي فوق، وهم هيرجّعوا النسخة مكانها. " +
+                $"تفاصيل تقنية للدعم: {ex.GetType().Name}: {ex.Message}"));
         }
 
         var check = await QuickIntegrityAsync(cancellationToken);
