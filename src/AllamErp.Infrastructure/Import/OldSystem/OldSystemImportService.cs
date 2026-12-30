@@ -59,6 +59,7 @@ public sealed class OldSystemImportService
     private readonly IAuditWriter _audit;
 
     private readonly Dictionary<long, Item> _itemsByOldId = new();
+    private readonly Dictionary<long, decimal> _lastPurchasePriceByOldItemId = new();
     private readonly Dictionary<long, Warehouse> _warehousesByOldId = new();
     private readonly Dictionary<long, Customer> _customersByOldCustomerId = new();
     private readonly Dictionary<long, Customer> _customersByOldPartyId = new();
@@ -153,6 +154,7 @@ public sealed class OldSystemImportService
         ResetState();
         await LoadOldAccountMappingAsync(old, cancellationToken);
         await ResolveNewAccountsAsync(cancellationToken);
+        LoadLastPurchasePrices(old);
 
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
         try
@@ -186,7 +188,8 @@ public sealed class OldSystemImportService
             await _db.SaveChangesAsync(cancellationToken);
             // ملخص صاحب المطبعة: بيتقرأ من القاعدة الجديدة جوه نفس المعاملة، فالوضع التجريبي
             // بيعرض نفس الأرقام اللي هتتكتب فعلًا لو اتشغّل من غير dry-run.
-            report.OwnerSummary = await BuildOwnerSummaryAsync(cancellationToken);
+            report.OpeningInventoryValue = _openingInventory;
+            report.OwnerSummary = await BuildOwnerSummaryAsync(report, cancellationToken);
 
             if (options.DryRun) await transaction.RollbackAsync(cancellationToken);
             else await transaction.CommitAsync(cancellationToken);
@@ -210,7 +213,8 @@ public sealed class OldSystemImportService
     }
 
     /// <summary>أرقام صاحب المطبعة: المستندات والإجماليات اللي بتتطبع في آخر التقرير.</summary>
-    private async Task<OldImportOwnerSummary> BuildOwnerSummaryAsync(CancellationToken cancellationToken)
+    private async Task<OldImportOwnerSummary> BuildOwnerSummaryAsync(OldSystemImportReport report,
+        CancellationToken cancellationToken)
     {
         var invoices = await _db.Invoices.AsNoTracking().ToListAsync(cancellationToken);
         var vouchers = await _db.Vouchers.AsNoTracking().ToListAsync(cancellationToken);
@@ -233,11 +237,14 @@ public sealed class OldSystemImportService
             suppliers.Sum(s => s.Balance),
             items,
             stockQty,
+            report.InventoryValue,
+            report.UnvaluedItems.Count,
             entries);
     }
 
     private void ResetState()
     {
+        _lastPurchasePriceByOldItemId.Clear();
         _itemsByOldId.Clear();
         _warehousesByOldId.Clear();
         _customersByOldCustomerId.Clear();
@@ -459,6 +466,57 @@ public sealed class OldSystemImportService
         }
 
         foreach (var (oldId, warehouse) in created) _warehousesByOldId[oldId] = warehouse;
+    }
+
+    /// <summary>
+    /// آخر سعر شراء من القديم (price_history لو موجود، لآخر تغيير على سعر الصنف)، وإلا متوسط
+    /// تكلفة الصنف. بيرجع صفر لما يبقى مفيش أي تكلفة — وساعتها الصنف بيتعلَّم «محتاج تقييم».
+    /// </summary>
+    private decimal ResolveOpeningCost(long oldItemId, Item item, out string source)
+    {
+        if (_lastPurchasePriceByOldItemId.TryGetValue(oldItemId, out var last) && last > 0m)
+        {
+            source = "last-purchase";
+            return RoundingPolicy.Money(last);
+        }
+
+        if (item.AvgCost > 0m)
+        {
+            source = "avg-cost";
+            return RoundingPolicy.Money(item.AvgCost);
+        }
+
+        source = "none";
+        return 0m;
+    }
+
+    /// <summary>
+    /// أسعار الشراء الأخيرة من القديم: price_history بتسجّل تغييرات أسعار الأصناف (entityType=item).
+    /// بناخد آخر سعر لكل صنف. لو الجدول مش موجود أو شكله مختلف، بنرجع فاضي — مش بنفشّل الاستيراد.
+    /// </summary>
+    private void LoadLastPurchasePrices(OldDatabase old)
+    {
+        _lastPurchasePriceByOldItemId.Clear();
+        if (!old.HasTable("price_history")) return;
+        if (!old.HasColumn("price_history", "entityType") || !old.HasColumn("price_history", "entityId")
+            || !old.HasColumn("price_history", "newValueInt")) return;
+
+        var byItem = new Dictionary<long, (DateTime At, decimal Value)>();
+        foreach (var row in old.Rows("price_history"))
+        {
+            var entityType = (row.Text("entityType") ?? string.Empty).Trim().ToLowerInvariant();
+            if (entityType is not ("item" or "items" or "inv_item")) continue;
+            var field = (row.Text("fieldName") ?? string.Empty).Trim().ToLowerInvariant();
+            if (field is not ("purchase_price" or "purchaseprice" or "cost" or "avg_cost" or "price")) continue;
+            var itemId = row.Long("entityId");
+            var value = row.Money("newValueInt");
+            if (itemId is null || value <= 0m) continue;
+            var at = row.Timestamp("changedAt") ?? DateTime.MinValue;
+            if (byItem.TryGetValue(itemId.Value, out var current) && current.At >= at) continue;
+            byItem[itemId.Value] = (at, value);
+        }
+
+        foreach (var (id, entry) in byItem) _lastPurchasePriceByOldItemId[id] = entry.Value;
     }
 
     /// <summary>نوع المخزن الجديد من قسم القديم؛ null = قسم مش معروف (بيترفض).</summary>
@@ -1217,6 +1275,8 @@ public sealed class OldSystemImportService
             .ToDictionary(g => g.Key, g => g.First());
 
         var custody = 0;
+        var unvalued = 0;
+        var fromLastPurchase = 0;
         foreach (var row in rows)
         {
             var key = $"item={row.Long("item_id")}/loc={row.Long("location_id")}";
@@ -1257,22 +1317,44 @@ public sealed class OldSystemImportService
                 continue;
             }
 
+            // التكلفة بالترتيب: آخر سعر شراء من القديم → متوسط تكلفة الصنف في القديم → صفر ومعلَّم
+            // «محتاج تقييم». المخزون مايتقيّمش بصفر في السكوت: الصفر معناه بضاعة بقيمة صفر في الميزانية.
+            var cost = ResolveOpeningCost(oldItemId.Value, item, out var costSource);
             var balance = new StockBalance
             {
                 ItemId = item.Id,
                 WarehouseId = warehouse.Id,
                 Qty = qty,
-                AvgCost = item.AvgCost,
+                AvgCost = cost,
                 UpdatedAt = _clock.UtcNow
             };
             _db.StockBalances.Add(balance);
             existing[(item.Id, warehouse.Id)] = balance;
-            _openingInventory += RoundingPolicy.Money(qty * item.AvgCost);
+            _openingInventory += RoundingPolicy.Money(qty * cost);
+            if (cost <= 0m)
+            {
+                report.UnvaluedItems.Add(new OldImportUnvaluedItem(item.Sku, item.Name, qty,
+                    "مفيش سعر شراء ولا متوسط تكلفة في القديم — محتاج تقييم من صاحب المطبعة"));
+                unvalued++;
+            }
+            else if (costSource == "last-purchase")
+            {
+                fromLastPurchase++;
+            }
+
             stage.Imported++;
         }
 
         if (custody > 0)
             stage.Notes.Add($"{custody} صف بضاعة أمانة عملاء ما اتنقلش — البضاعة دي ملك العميل ومحتاجة قسم أمانة العملاء");
+        if (fromLastPurchase > 0)
+            stage.Notes.Add($"{fromLastPurchase} رصيد اتقيّم بآخر سعر شراء من القديم");
+        if (unvalued > 0)
+        {
+            stage.Notes.Add($"{unvalued} رصيد كميته موجودة وتكلفته مش معروفة — معلَّم «محتاج تقييم» ومش داخل قيمة المخزون");
+            report.Warnings.Add($"المخزون فيه {unvalued} صنف محتاج تقييم — قيمة المخزون مش محسوبة، " +
+                                "ومتحسبش بصفر في الميزانية");
+        }
 
         await _db.SaveChangesAsync(cancellationToken);
     }

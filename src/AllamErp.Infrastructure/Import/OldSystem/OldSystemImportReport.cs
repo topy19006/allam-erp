@@ -75,6 +75,9 @@ public sealed class OldImportStageResult
         Rejections.Add(new OldImportRejection(Stage, table, sourceId, key, reason));
 }
 
+/// <summary>صنف اتنقلت كميته من غير تكلفة: محتاج صاحب المطبعة يدخل تكلفته قبل ما قيمة المخزون تتحسب.</summary>
+public sealed record OldImportUnvaluedItem(string ItemCode, string ItemName, decimal Qty, string Note);
+
 /// <summary>
 /// ملخص لصاحب المطبعة بعد الاستيراد: عدد المستندات والإجماليات اللي تهمه، من غير ما يفتح شاشة.
 /// </summary>
@@ -90,6 +93,9 @@ public sealed record OldImportOwnerSummary(
     decimal SupplierBalances,
     int Items,
     decimal StockQty,
+    /// <summary>قيمة المخزون بعد التقييم؛ null معناها فيه أصناف لسه محتاجة تقييم.</summary>
+    decimal? InventoryValue,
+    int UnvaluedItems,
     int JournalEntries);
 
 /// <summary>تقرير الاستيراد: أرقام كل مرحلة، الصفوف المرفوضة وأسبابها، والقيد الافتتاحي.</summary>
@@ -110,6 +116,15 @@ public sealed class OldSystemImportReport
 
     /// <summary>ملخص صاحب المطبعة: بيتحسب من القاعدة الجديدة بعد الترحيل (وفي الوضع التجريبي جوه المعاملة).</summary>
     public OldImportOwnerSummary? OwnerSummary { get; set; }
+
+    /// <summary>أصناف اتنقلت كميتها من غير تكلفة — قيمة المخزون مش بتتحسب غير لما كلهم يتقيّموا.</summary>
+    public List<OldImportUnvaluedItem> UnvaluedItems { get; } = new();
+
+    /// <summary>قيمة المخزون الافتتاحي بعد التقييم؛ null = لسه فيه أصناف محتاجة تقييم.</summary>
+    public decimal? InventoryValue => UnvaluedItems.Count > 0 ? null : OpeningInventoryValue;
+
+    /// <summary>قيمة المخزون اللي اتحسبت من التكاليف المتاحة (بتتحسب كاملة بس لو مفيش أصناف محتاجة تقييم).</summary>
+    public decimal OpeningInventoryValue { get; set; }
 
     /// <summary>جداول القاعدة القديمة اللي الاستيراد بيغطيها فعلًا.</summary>
     public List<string> CoveredTables { get; } = new();
@@ -180,6 +195,33 @@ public sealed class OldSystemImportReport
             }
         }
 
+        // تقييم المخزون: الرقم مايتعرضش على إنه قيمة المخزون لو فيه أصناف لسه محتاجة تقييم.
+        if (InventoryValue is { } inventoryValue)
+        {
+            text.AppendLine("## تقييم المخزون الافتتاحي");
+            text.AppendLine();
+            text.AppendLine($"- **قيمة المخزون بعد التقييم: {Money(inventoryValue)}**");
+            text.AppendLine();
+        }
+        else
+        {
+            text.AppendLine("## تقييم المخزون الافتتاحي");
+            text.AppendLine();
+            text.AppendLine($"- **قيمة المخزون مش محسوبة:** {UnvaluedItems.Count} صنف محتاج تقييم.");
+            text.AppendLine("- المخزون مش داخل في قيمة القيد الافتتاحي، ومش بيتعرض بصفر — الأصناف دي محتاجة " +
+                            "تكلفة من صاحب المطبعة (الكمية × التكلفة اللي هيدخلها) وبعدها يتشغّل الاستيراد تاني.");
+            text.AppendLine();
+            text.AppendLine("| كود الصنف | الصنف | الكمية | ملاحظة |");
+            text.AppendLine("| --- | --- | ---: | --- |");
+            foreach (var item in UnvaluedItems)
+            {
+                text.AppendLine($"| {Escape(item.ItemCode)} | {Escape(item.ItemName)} | " +
+                                $"{item.Qty.ToString("N3", CultureInfo.InvariantCulture)} | {Escape(item.Note)} |");
+            }
+
+            text.AppendLine();
+        }
+
         if (OwnerSummary is { } owner)
         {
             text.AppendLine("## ملخص لصاحب المطبعة");
@@ -192,6 +234,9 @@ public sealed class OldSystemImportReport
             text.AppendLine($"| عملاء | {owner.Customers} | {Money(owner.CustomerBalances)} |");
             text.AppendLine($"| موردون | {owner.Suppliers} | {Money(owner.SupplierBalances)} |");
             text.AppendLine($"| أصناف | {owner.Items} | كمية بالمخزن: {owner.StockQty.ToString("N3", CultureInfo.InvariantCulture)} |");
+            text.AppendLine(owner.InventoryValue is { } value
+                ? $"| قيمة المخزون بعد التقييم | — | {Money(value)} |"
+                : $"| قيمة المخزون | — | **مش محسوبة — {owner.UnvaluedItems} صنف محتاج تقييم** |");
             text.AppendLine($"| قيود محاسبية | {owner.JournalEntries} | — |");
             text.AppendLine();
             text.AppendLine($"- صفوف اتقرأت: **{TotalRead}** · اتستوردت: **{TotalImported}** · " +
