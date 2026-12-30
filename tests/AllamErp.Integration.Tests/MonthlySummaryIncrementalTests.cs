@@ -91,7 +91,6 @@ public sealed class MonthlySummaryIncrementalTests : IDisposable
             Status = "issued",
             Subtotal = 100m + i % 500,
             Total = 100m + i % 500,
-            PaidAmount = (i % 4) * 25m,
             CreatedAt = clock.UtcNow
         }).ToList();
 
@@ -101,6 +100,28 @@ public sealed class MonthlySummaryIncrementalTests : IDisposable
             await db.SaveChangesAsync();
             db.ChangeTracker.Clear();
         }
+
+        // التحصيل من سندات القبض — نفس مصدر كشف الحساب.
+        var cashBox = new CashBox { Code = "SUM-BOX", Name = "خزنة الملخص" };
+        db.CashBoxes.Add(cashBox);
+        await db.SaveChangesAsync();
+
+        var receipts = Enumerable.Range(0, 2_000).Select(i => new Voucher
+        {
+            VoucherNumber = $"RC-SUM-{i:00000}",
+            VoucherType = "receipt",
+            CashBoxId = cashBox.Id,
+            PartyType = "customer",
+            PartyId = invoices[i].CustomerId,
+            Amount = 20m + i % 90,
+            BaseAmount = 20m + i % 90,
+            VoucherDate = invoices[i].InvoiceDate,
+            Status = "posted"
+        }).ToList();
+
+        db.Vouchers.AddRange(receipts);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
 
         var creditNotes = Enumerable.Range(0, 500).Select(i => new CreditNote
         {
@@ -149,16 +170,21 @@ public sealed class MonthlySummaryIncrementalTests : IDisposable
         }
 
         var expectedBalance = (await db.Invoices.AsNoTracking()
-                .Select(i => new { i.InvoiceDate, i.CustomerId, i.Total, i.PaidAmount }).ToListAsync())
+                .Select(i => new { i.InvoiceDate, i.CustomerId, i.Total }).ToListAsync())
             .GroupBy(i => (Month: i.InvoiceDate.ToString("yyyy-MM"), i.CustomerId))
             .Select(g => new
             {
                 g.Key.Month, g.Key.CustomerId,
                 Invoiced = g.Sum(x => x.Total),
-                Collected = g.Sum(x => x.PaidAmount),
                 Documents = g.Count()
             })
             .ToList();
+
+        var collected = (await db.Vouchers.AsNoTracking()
+                .Where(v => v.VoucherType == "receipt" && v.PartyType == "customer" && v.Status != "cancelled")
+                .Select(v => new { v.VoucherDate, v.PartyId, v.BaseAmount }).ToListAsync())
+            .GroupBy(v => (Month: v.VoucherDate.ToString("yyyy-MM"), CustomerId: v.PartyId!.Value))
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.BaseAmount));
 
         var credits = (await db.CreditNotes.AsNoTracking()
                 .Select(n => new { n.IssueDate, n.CustomerId, n.Total }).ToListAsync())
@@ -173,10 +199,10 @@ public sealed class MonthlySummaryIncrementalTests : IDisposable
             var row = actualBalance.SingleOrDefault(x => x.Month == expected.Month && x.CustomerId == expected.CustomerId);
             row.Should().NotBeNull($"لازم يكون فيه صف لشهر {expected.Month} والعميل {expected.CustomerId}");
             row!.Invoiced.Should().Be(expected.Invoiced);
-            row.Collected.Should().Be(expected.Collected);
+            row.Collected.Should().Be(collected.TryGetValue((expected.Month, expected.CustomerId), out var paid) ? paid : 0m);
             row.Documents.Should().Be(expected.Documents);
             row.Credited.Should().Be(credits.TryGetValue((expected.Month, expected.CustomerId), out var credit) ? credit : 0m);
-            row.Remaining.Should().Be(expected.Invoiced - expected.Collected - row.Credited);
+            row.Remaining.Should().Be(row.Invoiced - row.Collected - row.Credited);
         }
     }
 
@@ -260,5 +286,74 @@ public sealed class MonthlySummaryIncrementalTests : IDisposable
 
         watch.ElapsedMilliseconds.Should().BeLessThan(100,
             "حفظ فاتورة عادية لازم يفضل تحت ١٠٠ مللي حتى والملخص كبير — لو عدّى، الملخص يتحدّث بالـrebuild الدوري بدل كل حفظ");
+    }
+
+    [Fact]
+    public async Task كشف_الحساب_بيعرض_رصيد_أول_وآخر_كل_شهر_مطابق_للملخص_وللتفصيلي()
+    {
+        var db = Db();
+        await db.Database.EnsureCreatedAsync();
+        var clock = _scope.ServiceProvider.GetRequiredService<IClock>();
+
+        var customer = new Customer { Code = "STMT-C", Name = "عميل الكشف", OpeningBalance = 500m, CreatedAt = clock.UtcNow };
+        var cashBox = new CashBox { Code = "STMT-BOX", Name = "خزنة الكشف" };
+        db.Customers.Add(customer);
+        db.CashBoxes.Add(cashBox);
+        await db.SaveChangesAsync();
+
+        // ٣ شهور: فاتورة وتحصيل في كل شهر.
+        var months = new[] { new DateOnly(2026, 1, 10), new DateOnly(2026, 2, 12), new DateOnly(2026, 3, 15) };
+        for (var i = 0; i < months.Length; i++)
+        {
+            db.Invoices.Add(new Invoice
+            {
+                InvoiceNumber = $"INV-STMT-{i}",
+                CustomerId = customer.Id,
+                InvoiceDate = months[i],
+                Status = "issued",
+                Subtotal = 1_000m * (i + 1),
+                Total = 1_000m * (i + 1),
+                CreatedAt = clock.UtcNow
+            });
+            db.Vouchers.Add(new Voucher
+            {
+                VoucherNumber = $"RC-STMT-{i}",
+                VoucherType = "receipt",
+                CashBoxId = cashBox.Id,
+                PartyType = "customer",
+                PartyId = customer.Id,
+                Amount = 400m,
+                BaseAmount = 400m,
+                VoucherDate = months[i],
+                Status = "posted"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var service = new AllamErp.Application.Services.ReportsAnalyticsService(db, clock);
+        var balances = await service.MonthlyBalancesAsync(customer.Id, new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
+
+        balances.SummaryBuilt.Should().BeTrue("الملخص بيتحدّث مع كل فاتورة وسند");
+        balances.Rows.Should().HaveCount(3);
+
+        // ٥٠٠ افتتاحي + ١٠٠٠ − ٤٠٠ = ١١٠٠ آخر يناير، + ٢٠٠٠ − ٤٠٠ = ٢٧٠٠ آخر فبراير، + ٣٠٠٠ − ٤٠٠ = ٥٣٠٠ آخر مارس.
+        balances.Rows[0].Opening.Should().Be(500m);
+        balances.Rows[0].Closing.Should().Be(1_100m);
+        balances.Rows[1].Opening.Should().Be(1_100m);
+        balances.Rows[1].Closing.Should().Be(2_700m);
+        balances.Rows[2].Opening.Should().Be(2_700m);
+        balances.Rows[2].Closing.Should().Be(5_300m);
+        balances.Rows[2].Change.Should().Be(2_600m);
+
+        // كشف الحساب نفسه لازم يوصل لنفس الرقم.
+        var statement = await service.StatementAsync(customer.Id, new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
+        statement!.Balance.Should().Be(5_300m);
+
+        // لو الملخص اتمسح: نفس الأرقام لكن الشاشة بتقول «الملخص مش مبني».
+        await db.MonthlyCustomerBalanceSummaries.ExecuteDeleteAsync();
+        var fromDetail = await service.MonthlyBalancesAsync(customer.Id, new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31));
+
+        fromDetail.SummaryBuilt.Should().BeFalse("مفيش صفوف ملخص — الشاشة بتقول اضغط إعادة البناء");
+        fromDetail.Rows.Select(r => r.Closing).Should().Equal(balances.Rows.Select(r => r.Closing));
     }
 }

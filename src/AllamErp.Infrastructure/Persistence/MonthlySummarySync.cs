@@ -92,6 +92,22 @@ public partial class AppDbContext
             AddBalance(deltas, entry.CurrentValues, entry.State == EntityState.Added ? 1m : -1m);
         }
 
+        // التحصيل بيتسجل في سندات القبض مش في PaidAmount، فالسند هو اللي بيحرّك «المحصّل»
+        // عشان كشف الحساب والملخص يقولوا نفس الرقم.
+        foreach (var entry in ChangeTracker.Entries<Voucher>())
+        {
+            if (entry.State == EntityState.Unchanged || entry.State == EntityState.Detached) continue;
+
+            if (entry.State == EntityState.Modified)
+            {
+                AddReceipt(deltas, entry.OriginalValues, -1m);
+                AddReceipt(deltas, entry.CurrentValues, 1m);
+                continue;
+            }
+
+            AddReceipt(deltas, entry.CurrentValues, entry.State == EntityState.Added ? 1m : -1m);
+        }
+
         foreach (var entry in ChangeTracker.Entries<CreditNote>())
         {
             if (entry.State == EntityState.Unchanged || entry.State == EntityState.Detached) continue;
@@ -179,8 +195,25 @@ public partial class AppDbContext
 
         var delta = Delta(deltas, invoiceDate, customerId);
         delta.Invoiced += total * sign;
-        delta.Collected += (values[nameof(Invoice.PaidAmount)] is decimal paid ? paid : 0m) * sign;
         delta.Documents += sign > 0 ? 1 : -1;
+    }
+
+    private static void AddReceipt(Dictionary<(string, int), BalanceDelta> deltas,
+        PropertyValues values, decimal sign)
+    {
+        if (values[nameof(Voucher.VoucherType)] as string != "receipt") return;
+        if (values[nameof(Voucher.PartyType)] as string != "customer") return;
+        if (values[nameof(Voucher.Status)] as string == "cancelled") return;
+
+        if (values[nameof(Voucher.VoucherDate)] is not DateOnly date) return;
+        var partyId = values[nameof(Voucher.PartyId)] is int party ? party : 0;
+        if (partyId <= 0) return;
+
+        var amount = values[nameof(Voucher.BaseAmount)] is decimal baseAmount && baseAmount != 0m
+            ? baseAmount
+            : values[nameof(Voucher.Amount)] is decimal raw ? raw : 0m;
+
+        Delta(deltas, date, partyId).Collected += amount * sign;
     }
 
     private static void AddCredit(Dictionary<(string, int), BalanceDelta> deltas,

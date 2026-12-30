@@ -14,4 +14,5 @@ public interface IInsightsDbContext : IAppDbContext
     DbSet<DashboardCardPreference> DashboardCardPreferences { get; }
     DbSet<ScheduledReport> ScheduledReports { get; }
     DbSet<ReportRun> ReportRuns { get; }
+    DbSet<MonthlyCustomerBalanceSummary> MonthlyCustomerBalanceSummaries { get; }
 }

@@ -126,7 +126,15 @@ public sealed class MonthlySummaryService
 
         // ملخص العملاء: نفس فكرة الملخصات — إجمالي الفواتير والمحصّل والمرتجعات لكل شهر/عميل.
         var invoices = await _db.Invoices.AsNoTracking()
-            .Select(i => new { i.InvoiceDate, i.CustomerId, i.Total, i.BaseTotal, i.PaidAmount })
+            .Where(i => !i.IsDeleted && i.Status != "cancelled")
+            .Select(i => new { i.InvoiceDate, i.CustomerId, i.Total, i.BaseTotal })
+            .ToListAsync(cancellationToken);
+
+        // التحصيل من سندات القبض — نفس مصدر كشف الحساب.
+        var receipts = await _db.Vouchers.AsNoTracking()
+            .Where(v => v.PartyType == "customer" && v.PartyId != null
+                        && v.VoucherType == "receipt" && v.Status != "cancelled")
+            .Select(v => new { v.VoucherDate, v.PartyId, v.Amount, v.BaseAmount })
             .ToListAsync(cancellationToken);
 
         var creditNotes = await _db.CreditNotes.AsNoTracking()
@@ -150,8 +158,13 @@ public sealed class MonthlySummaryService
         {
             var row = BalanceRow(invoice.InvoiceDate, invoice.CustomerId);
             row.Invoiced += invoice.BaseTotal != 0m ? invoice.BaseTotal : invoice.Total;
-            row.Collected += invoice.PaidAmount;
             row.Documents++;
+        }
+
+        foreach (var receipt in receipts)
+        {
+            var amount = receipt.BaseAmount != 0m ? receipt.BaseAmount : receipt.Amount;
+            BalanceRow(receipt.VoucherDate, receipt.PartyId!.Value).Collected += amount;
         }
 
         foreach (var note in creditNotes)
