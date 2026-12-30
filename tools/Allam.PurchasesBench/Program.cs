@@ -71,9 +71,9 @@ public static class Program
         {
             var integrity = new PurchasesIntegrityService(db, audit, clock);
             var report = await integrity.CheckAsync();
-            Console.WriteLine($"orders mismatched: {report.OrdersMismatched}/{report.OrdersChecked} ({report.OrdersMismatchPct}%)");
-            Console.WriteLine($"bills mismatched: {report.BillsMismatched}/{report.BillsChecked} ({report.BillsMismatchPct}%)");
-            Console.WriteLine($"returns mismatched: {report.ReturnsMismatched}/{report.ReturnsChecked} ({report.ReturnsMismatchPct}%)");
+            Console.WriteLine($"orders mismatched: {report.OrdersMismatched}/{report.OrdersChecked} ({report.OrdersMismatchPct}%) — impact {report.OrdersDifference:N2}");
+            Console.WriteLine($"bills mismatched: {report.BillsMismatched}/{report.BillsChecked} ({report.BillsMismatchPct}%) — impact {report.BillsDifference:N2}");
+            Console.WriteLine($"returns mismatched: {report.ReturnsMismatched}/{report.ReturnsChecked} ({report.ReturnsMismatchPct}%) — excess qty {report.ReturnsExcessQty:N2}");
             foreach (var sample in report.Samples.Take(10))
             {
                 Console.WriteLine($"  {sample.Kind} {sample.Number}: header {sample.HeaderValue:N2} vs lines {sample.LinesValue:N2} (diff {sample.Difference:N2})");

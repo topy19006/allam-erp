@@ -190,6 +190,8 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
+                <ui:ListCapNote Grid.Row="2" Text="{Binding CapNote}" Command="{Binding ExportAllCommand}" />
+
                 <ui:EmptyState Grid.Row="1" MinHeight="200" ui:FilterEmpty.Source="{Binding}" Title="مفيش خامات مطابقة"
                                Hint="غيّر الفلتر أو البحث — أو ابدأ بتصنيف خامات الطباعة من المخزون."
                                Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />

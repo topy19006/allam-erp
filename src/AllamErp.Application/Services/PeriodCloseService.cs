@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Security;
 using AllamErp.Domain.Common;
@@ -122,7 +123,7 @@ public sealed class PeriodCloseService
         var vat = await _tax.ReconcileAsync(period.StartDate, period.EndDate, cancellationToken);
         items.Add(new ChecklistItem("vat.reconciled", "ضريبة القيمة المضافة مطابقة", vat.IsClean,
             vat.IsClean ? "الضريبة مطابقة للدفاتر"
-                : $"فرق مخرجات {vat.OutputDifference:N2} ومدخلات {vat.InputDifference:N2} في {vat.Differences.Count} مستند"));
+                : $"فرق مخرجات {(vat.OutputDifference).ToString("N2", CultureInfo.InvariantCulture)} ومدخلات {(vat.InputDifference).ToString("N2", CultureInfo.InvariantCulture)} في {vat.Differences.Count} مستند"));
 
         var missingCost = await _costing.MissingCostInvoicesAsync(period.StartDate, period.EndDate, cancellationToken);
         items.Add(new ChecklistItem("cogs.missing", "تكلفة مبيعات غير مرحّلة", missingCost.Count == 0,
@@ -285,6 +286,7 @@ public sealed class PeriodCloseService
 
         var posted = await _posting.PostAsync(new PostJournalRequest(closingDate, lines, "closing",
             $"قيد إقفال السنة المالية {year.YearCode}", nameof(FiscalYear), year.Id, "إقفال السنة المالية"),
+            allowClosedPeriod: true,
             cancellationToken);
         if (posted.IsFailure)
         {
@@ -301,6 +303,94 @@ public sealed class PeriodCloseService
         await _audit.WriteAsync("year.close", nameof(FiscalYear), year.Id.ToString(),
             newValueJson: $"profit={profit}", reason: "إقفال السنة المالية", cancellationToken: cancellationToken);
         return Result.Success(posted.Value);
+    }
+
+    /// <summary>
+    /// إعادة فتح سنة مقفولة. عملية مالهاش رجوع، فشروطها: صلاحية مدير، نسخة احتياطية جديدة إجبارية
+    /// (لو النسخة فشلت العملية تتوقف)، قيد عكسي لكل قيد إقفال (مش حذف)، سبب مكتوب، وسجل تدقيق
+    /// بالأرقام قبل وبعد. الفترات بتفضل مقفولة زي ما هي — اللي محتاج يفتح شهر يفتحه بعد كده لوحده.
+    /// </summary>
+    public async Task<Result<IReadOnlyList<JournalEntry>>> ReopenYearAsync(int fiscalYearId, string reason,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            return Result.Failure<IReadOnlyList<JournalEntry>>(new Error("year.reason", "سبب إعادة فتح السنة المالية مطلوب"));
+
+        if (!_currentUser.HasPermission(Modules.Settings, PermissionAction.Edit))
+            return Result.Failure<IReadOnlyList<JournalEntry>>(new Error("year.permission",
+                "إعادة فتح سنة مقفولة صلاحية مدير فقط"));
+
+        if (_sensitive is not null)
+        {
+            var gate = _sensitive.Require(SensitiveActionService.YearClose);
+            if (gate.IsFailure) return Result.Failure<IReadOnlyList<JournalEntry>>(gate.Error);
+        }
+
+        var year = await _db.FiscalYears.FirstOrDefaultAsync(y => y.Id == fiscalYearId, cancellationToken);
+        if (year is null)
+            return Result.Failure<IReadOnlyList<JournalEntry>>(new Error("year.missing", "السنة المالية غير موجودة"));
+        if (!string.Equals(year.Status, FiscalStatus.Closed, StringComparison.OrdinalIgnoreCase))
+            return Result.Failure<IReadOnlyList<JournalEntry>>(new Error("year.open",
+                $"السنة المالية {year.YearCode} مش مقفولة — مفيش إقفال تتراجع عنه"));
+
+        // النسخة الإجبارية: فحص «فيه نسخة حديثة» مش كفاية، لازم نسخة جديدة دلوقتي.
+        if (_backups is null)
+            return Result.Failure<IReadOnlyList<JournalEntry>>(new Error("year.backup",
+                "إعادة فتح سنة مقفولة محتاجة نسخة احتياطية إجبارية — خدمة النسخ غير متاحة"));
+        var backup = await _backups.CreateAsync("pre-year-reopen", cancellationToken);
+        if (backup.IsFailure)
+            return Result.Failure<IReadOnlyList<JournalEntry>>(new Error("year.backup",
+                $"النسخة الاحتياطية فشلت — إعادة فتح السنة اتوقفت: {backup.Error.Message}"));
+
+        var retainedId = await _posting.ResolveAccountIdAsync(AccountKeys.RetainedEarnings, cancellationToken);
+        var retainedBefore = retainedId is null
+            ? 0m
+            : await _db.Accounts.Where(a => a.Id == retainedId.Value).Select(a => a.Balance)
+                .FirstOrDefaultAsync(cancellationToken);
+
+        var closings = await _db.JournalEntries.AsNoTracking()
+            .Where(e => e.JournalType == "closing"
+                        && e.ReferenceType == nameof(FiscalYear) && e.ReferenceId == year.Id)
+            .OrderBy(e => e.Id)
+            .Select(e => e.Id)
+            .ToListAsync(cancellationToken);
+
+        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+        var reversals = new List<JournalEntry>();
+        foreach (var closingId in closings)
+        {
+            var alreadyReversed = await _db.JournalEntries
+                .AnyAsync(e => e.ReversedEntryId == closingId, cancellationToken);
+            if (alreadyReversed) continue;
+
+            var reversed = await _posting.ReverseInClosedPeriodAsync(closingId, year.EndDate,
+                $"إعادة فتح السنة المالية {year.YearCode}: {reason}", cancellationToken);
+            if (reversed.IsFailure)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result.Failure<IReadOnlyList<JournalEntry>>(new Error("year.reversal",
+                    $"قيد الإقفال {closingId} مش اتلغى: {reversed.Error.Message}"));
+            }
+            reversals.Add(reversed.Value);
+        }
+
+        var previousStatus = year.Status;
+        year.Status = FiscalStatus.Open;
+        await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        var retainedAfter = retainedId is null
+            ? 0m
+            : await _db.Accounts.AsNoTracking().Where(a => a.Id == retainedId.Value).Select(a => a.Balance)
+                .FirstOrDefaultAsync(cancellationToken);
+
+        await _audit.WriteAsync("year.reopen", nameof(FiscalYear), year.Id.ToString(),
+            oldValueJson: $"status={previousStatus}; closingEntries={closings.Count}; retainedEarnings={retainedBefore}",
+            newValueJson: $"status={year.Status}; reversedEntries={reversals.Count}; retainedEarnings={retainedAfter}; " +
+                          $"backup={backup.Value}; by={_currentUser.UserName}",
+            reason: reason, cancellationToken: cancellationToken);
+
+        return Result.Success<IReadOnlyList<JournalEntry>>(reversals);
     }
 
     private async Task EnsureNextYearAsync(FiscalYear year, CancellationToken cancellationToken)
@@ -428,7 +518,7 @@ public sealed class PeriodCloseService
         var debit = RoundingPolicy.Money(journalLines.Sum(l => l.Debit));
         var credit = RoundingPolicy.Money(journalLines.Sum(l => l.Credit));
         if (journalLines.Count > 0 && debit != credit)
-            errors.Add($"القيد غير متوازن: مدين {debit:N2} مقابل دائن {credit:N2}");
+            errors.Add($"القيد غير متوازن: مدين {(debit).ToString("N2", CultureInfo.InvariantCulture)} مقابل دائن {(credit).ToString("N2", CultureInfo.InvariantCulture)}");
 
         return new OpeningBalancePreview(journalLines, debit, credit, errors);
     }
@@ -506,7 +596,7 @@ public sealed class PeriodCloseService
             {
                 await transaction.RollbackAsync(cancellationToken);
                 return Result.Failure<JournalEntry>(new Error("opening.stockMismatch",
-                    $"قيمة سطور المخزون في القيد {journalStockValue:N2} ومجموع الكميات × التكلفة {stock.Value:N2} — " +
+                    $"قيمة سطور المخزون في القيد {(journalStockValue).ToString("N2", CultureInfo.InvariantCulture)} ومجموع الكميات × التكلفة {(stock.Value).ToString("N2", CultureInfo.InvariantCulture)} — " +
                     "الفرق لازم يتصلّح قبل الترحيل"));
             }
         }

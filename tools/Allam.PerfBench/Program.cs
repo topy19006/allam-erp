@@ -1,0 +1,729 @@
+using System.Data.Common;
+using System.Diagnostics;
+using System.Globalization;
+using System.Reflection;
+using System.Text;
+using System.Text.Json;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Security;
+using AllamErp.Application.Services;
+using AllamErp.Infrastructure;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace AllamErp.PerfBench;
+
+/// <summary>
+/// قياس أداء طبقة البيانات اللي البرنامج بيعتمد عليها في الإقلاع وفتح الشاشات:
+/// بناء حاوية الخدمات، فتح قاعدة جديدة، فحص الترقية، التهيئة (DbSeeder)،
+/// واستعلامات الشاشات الحقيقية على قاعدة كبيرة (افتراضيًا ٥٠٠ ميجا).
+///
+/// بيشتغل على ويندوز ولينكس (net10.0) — نفس كود البنية التحتية اللي التطبيق بيستخدمه،
+/// من غير واجهة. القياس بالمللي ثانية + الذاكرة (Managed Heap و RSS/Working Set).
+///
+/// الاستخدام:
+///   dotnet run --project tools/Allam.PerfBench -- --target-mb 500 --out perf.json
+///   dotnet run --project tools/Allam.PerfBench -- --reuse --db /tmp/perf.db --probes-only
+/// </summary>
+public static class Program
+{
+    private sealed record Phase(string Name, double Ms, string Note);
+    private sealed record Probe(string Name, double ColdMs, double WarmMs, int Rows);
+    private sealed record MemoryPoint(string Name, double ManagedMb, double WorkingSetMb);
+
+    private static readonly List<Phase> Phases = new();
+    private static readonly List<Probe> Probes = new();
+    private static readonly List<MemoryPoint> Memory = new();
+
+    public static async Task<int> Main(string[] args)
+    {
+        try { Console.OutputEncoding = Encoding.UTF8; } catch { }
+
+        var dbPath = Arg(args, "--db") ?? Path.Combine(Path.GetTempPath(), "allam-perf", "perf.db");
+        var targetMb = int.TryParse(Arg(args, "--target-mb"), out var mb) ? mb : 500;
+        var outJson = Arg(args, "--out");
+        var reuse = args.Contains("--reuse");
+        var probesOnly = args.Contains("--probes-only");
+        var sections = args.Contains("--sections");
+        var experiment = args.Contains("--exp");
+        var invoices = int.TryParse(Arg(args, "--invoices"), out var inv) ? inv : 120_000;
+
+        var full = Path.GetFullPath(dbPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        if (!reuse)
+        {
+            DeleteDb(full);
+            Console.WriteLine($"قاعدة جديدة: {full}");
+        }
+        else
+        {
+            Console.WriteLine($"قاعدة موجودة: {full} ({SizeMb(full):N0} ميجا)");
+        }
+
+        var connectionString = $"Data Source={full}";
+
+        // ===== ١) حاوية الخدمات =====
+        // التطبيق بيبني الحاوية بـ ValidateOnBuild + ValidateScopes؛ القياس ده بيوري تكلفة الفحص نفسه.
+        var noValidate = TimeSync("بناء الحاوية بدون فحص", () => Build(connectionString, false).Dispose());
+        var withValidate = TimeSync("بناء الحاوية بفحص النطاقات (زي التطبيق)", () => Build(connectionString, true).Dispose());
+        Console.WriteLine($"  حاوية بدون فحص: {noValidate:N0}ms · بفحص: {withValidate:N0}ms");
+
+        Memory.Add(Point("بعد بناء الحاوية"));
+
+        if (!probesOnly)
+        {
+            // ===== ٢) أول تشغيل: إنشاء المخطط + التهيئة =====
+            await WithScopeAsync(connectionString, async sp =>
+            {
+                var db = sp.GetRequiredService<AppDbContext>();
+                var upgrader = sp.GetRequiredService<DatabaseUpgradeService>();
+                var seeder = sp.GetRequiredService<DbSeeder>();
+
+                var upgrade = await TimedAsync("إنشاء/فحص المخطط", async () =>
+                {
+                    var result = await upgrader.UpgradeAsync(DatabaseUpgradeService.DefaultBackupFolder(full));
+                    return result.IsSuccess ? string.Join(" · ", result.Value.Steps) : "فشل: " + result.Error.Message;
+                });
+
+                var seed = await TimedAsync("التهيئة (DbSeeder) — أول تشغيل", async () =>
+                {
+                    await seeder.SeedAsync();
+                    return $"{await db.Items.CountAsync()} صنف · {await db.Customers.CountAsync()} عميل";
+                });
+
+                Console.WriteLine($"  مخطط: {upgrade:N0}ms · تهيئة أولى: {seed:N0}ms");
+            });
+
+            Memory.Add(Point("بعد أول تشغيل"));
+
+            // ===== ٣) إعادة تشغيل: نفس اللي بيحصل مع كل فتح للبرنامج =====
+            ClearPools();
+            var restart = await MeasureRestartAsync(connectionString, full);
+            Console.WriteLine($"  إعادة فتح القاعدة: فحص ترقية {restart.upgrade:N0}ms · تهيئة {restart.seed:N0}ms");
+
+            Memory.Add(Point("بعد إعادة الفتح"));
+
+            // ===== ٤) توليد بيانات الحجم المطلوب =====
+            if (!reuse || SizeMb(full) < targetMb * 0.9)
+            {
+                await WithScopeAsync(connectionString, async sp =>
+                {
+                    var db = sp.GetRequiredService<AppDbContext>();
+                    await FillAsync(db, full, targetMb, invoices, args);
+                });
+                Memory.Add(Point("بعد توليد البيانات"));
+            }
+        }
+
+        // ===== ٥) استعلامات الشاشات الحقيقية =====
+        if (experiment) await WithScopeAsync(connectionString, ExperimentAsync);
+        await WithScopeAsync(connectionString, async sp => await RunProbesAsync(sp, sections));
+
+        Memory.Add(Point("بعد فتح الشاشات"));
+        ClearPools();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Memory.Add(Point("بعد تفريغ الذاكرة"));
+
+        Report(full, outJson);
+        return 0;
+    }
+
+    // ================= القياسات =================
+
+    /// <summary>تجارب استعلامات مجمّعة في القاعدة — بنقيس الترجمة والسرعة قبل ما نغيّر الخدمة.</summary>
+    private static async Task ExperimentAsync(IServiceProvider sp)
+    {
+        var db = sp.GetRequiredService<AppDbContext>();
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        await TryAsync("SUM قيمة المخزون (double في SQL)", async () =>
+        {
+            var value = await db.StockBalances
+                .Join(db.Items, b => b.ItemId, i => i.Id,
+                    (b, i) => new { b.Qty, WarehouseCost = b.AvgCost, ItemCost = i.AvgCost })
+                .Select(x => (double)x.Qty * (double)(x.WarehouseCost ?? x.ItemCost))
+                .SumAsync();
+            return value;
+        });
+
+        await TryAsync("عدد الأصناف تحت الحد الأدنى (SQL)", async () =>
+        {
+            var count = await db.StockBalances
+                .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Qty, i.MinQty })
+                .CountAsync(x => x.MinQty > 0 && (double)x.Qty < (double)x.MinQty);
+            return count;
+        });
+
+        await TryAsync("متأخرات مجمّعة بالعميل (SQL)", async () =>
+        {
+            var rows = await db.Invoices
+                .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.DueDate != null && i.DueDate < today)
+                .GroupBy(i => i.CustomerId)
+                .Select(g => new
+                {
+                    CustomerId = g.Key,
+                    Outstanding = g.Sum(i => (double)i.Total - (double)i.PaidAmount),
+                    Count = g.Count()
+                })
+                .OrderByDescending(x => x.Outstanding)
+                .Take(20)
+                .ToListAsync();
+            return rows.Count;
+        });
+
+        await TryAsync("صافي حركة المخزن (SQL)", async () =>
+        {
+            var from = LocalDayRange.StartUtc(today.AddMonths(-1));
+            var to = LocalDayRange.EndUtcInclusive(today);
+            var value = await db.StockMovements
+                .Where(m => m.CreatedAt >= from && m.CreatedAt <= to)
+                .Select(m => (double)m.TotalCost * (m.MovementType == "out" ? -1 : 1))
+                .SumAsync();
+            return value;
+        });
+
+        await TryAsync("إجمالي المخزون: SUM(Qty*COALESCE) في SQL", async () =>
+        {
+            var value = await db.StockBalances
+                .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Qty, WarehouseCost = b.AvgCost, ItemCost = i.AvgCost })
+                .Select(x => (double)x.Qty * (double)(x.WarehouseCost ?? x.ItemCost))
+                .SumAsync();
+            return value;
+        });
+
+        await TryAsync("إجمالي المخزون: أرصدة ليها تكلفة بس (بدون join)", async () =>
+        {
+            var value = await db.StockBalances
+                .Where(b => b.AvgCost != null)
+                .Select(b => (double)b.Qty * (double)b.AvgCost!)
+                .SumAsync();
+            return value;
+        });
+
+        await TryAsync("إجمالي المخزون: أرصدة بدون تكلفة (join)", async () =>
+        {
+            var value = await db.StockBalances
+                .Where(b => b.AvgCost == null)
+                .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Qty, i.AvgCost })
+                .Select(x => (double)x.Qty * (double)x.AvgCost)
+                .SumAsync();
+            return value;
+        });
+
+        await TryAsync("إجمالي المخزون بنفس كود الشاشة (decimal)", async () =>
+        {
+            var q = db.StockBalances
+                .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Qty, WarehouseAvgCost = b.AvgCost, ItemAvgCost = i.AvgCost, i.MinQty, i.IsDeleted, i.Sku, i.Name, i.Id })
+                .Where(x => !x.IsDeleted);
+            var total = await q.SumAsync(x => (decimal?)(x.Qty * (x.WarehouseAvgCost ?? x.ItemAvgCost)));
+            var notAvailable = await q.CountAsync(x => x.Qty <= 0m || (x.MinQty > 0m && x.Qty < x.MinQty));
+            return total;
+        });
+
+        await TryAsync("صفحة المخزون: join + OrderBy(Sku) + Take(50)", async () =>
+        {
+            var rows = await db.StockBalances
+                .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.ItemId, i.Sku, i.Name, b.Qty, i.AvgCost })
+                .OrderBy(x => x.Sku).Skip(0).Take(50).ToListAsync();
+            return rows.Count;
+        });
+
+        await TryAsync("صفحة المخزون: join بدون ترتيب + Take(50)", async () =>
+        {
+            var rows = await db.StockBalances
+                .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.ItemId, i.Sku, i.Name, b.Qty, i.AvgCost })
+                .Take(50).ToListAsync();
+            return rows.Count;
+        });
+
+        await TryAsync("صفحة المخزون: OrderBy(Sku) على الأصناف لوحدها", async () =>
+        {
+            var rows = await db.Items.OrderBy(i => i.Sku).Skip(0).Take(50).Select(i => new { i.Id, i.Sku }).ToListAsync();
+            return rows.Count;
+        });
+
+        await TryAsync("COUNT(*) StockBalances (بدون join)", async () =>
+            await db.StockBalances.CountAsync());
+
+        await TryAsync("SUM(Qty as double) StockBalances (بدون join)", async () =>
+            await db.StockBalances.Select(b => (double)b.Qty).SumAsync());
+
+        await TryAsync("JOIN + COUNT فقط (بدون cast)", async () =>
+            await db.StockBalances.Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Id }).CountAsync());
+
+        await TryAsync("JOIN + COUNT على MinQty>0", async () =>
+            await db.StockBalances.Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Qty, i.MinQty })
+                .CountAsync(x => x.MinQty > 0));
+
+        await TryAsync("خامات حرجة: فلتر الاسم في SQL", async () =>
+        {
+            var rows = await db.StockBalances
+                .Join(db.Items, b => b.ItemId, i => i.Id,
+                    (b, i) => new { i.Id, i.Name, b.Qty, b.WarehouseId })
+                .Where(x => x.Name.Contains("قماش") || x.Name.Contains("حبر") || x.Name.Contains("ورق"))
+                .GroupBy(x => x.Id)
+                .Select(g => new { Id = g.Key, Qty = g.Sum(x => (double)x.Qty) })
+                .ToListAsync();
+            return rows.Count;
+        });
+    }
+
+    private static async Task TryAsync<T>(string name, Func<Task<T>> run)
+    {
+        var watch = Stopwatch.StartNew();
+        try
+        {
+            var value = await run();
+            watch.Stop();
+            Console.WriteLine($"  {name}: {watch.Elapsed.TotalMilliseconds:N0}ms · {value}");
+        }
+        catch (Exception ex)
+        {
+            watch.Stop();
+            Console.WriteLine($"  {name}: فشل — {ex.GetType().Name}: {ex.Message.Split('\n')[0]}");
+        }
+    }
+
+    private static async Task RunProbesAsync(IServiceProvider root, bool sections)
+    {
+        var inventory = root.GetRequiredService<InventoryQueryService>();
+        var parties = root.GetRequiredService<PartiesQueryService>();
+        var sales = root.GetRequiredService<SalesService>();
+        var dashboard = root.GetRequiredService<DashboardService>();
+        var insights = root.GetRequiredService<HomeInsightsService>();
+        var clock = root.GetRequiredService<IClock>();
+
+        var today = clock.Today;
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        var yearStart = new DateOnly(today.Year, 1, 1);
+
+        await ProbeAsync("المخزون/الأصناف (٥٠ صف)", async () =>
+            (await inventory.LoadAsync(new InventoryFilter(null, null, null, 1, 50))).Rows.Count);
+
+        await ProbeAsync("المخزون — بحث نصي", async () =>
+            (await inventory.LoadAsync(new InventoryFilter("صنف 1", null, null, 1, 50))).Rows.Count);
+
+        await ProbeAsync("العملاء (٥٠ صف)", async () =>
+            (await parties.LoadAsync(new PartiesFilter("customer", null, false, 1, 50))).Rows.Count);
+
+        await ProbeAsync("الموردون (٥٠ صف)", async () =>
+            (await parties.LoadAsync(new PartiesFilter("supplier", null, false, 1, 50))).Rows.Count);
+
+        await ProbeAsync("فواتير الشهر (٥٠ صف)", async () =>
+            (await sales.SalesOverviewAsync(monthStart, today, null, null, 1, 50)).Rows.Count);
+
+        await ProbeAsync("فواتير السنة (٥٠ صف)", async () =>
+            (await sales.SalesOverviewAsync(yearStart, today, null, null, 1, 50)).Rows.Count);
+
+        await ProbeAsync("الرئيسية (DashboardService)", async () =>
+        {
+            var snapshot = await dashboard.LoadAsync();
+            return snapshot.Orders.Count + snapshot.ProductionWeek.Count + snapshot.Shortages.Count;
+        });
+
+        await ProbeAsync("ملخص الرئيسية (HomeInsights)", async () =>
+        {
+            var overview = await insights.LoadOverviewAsync();
+            return overview.Kpis is null ? 0 : 1;
+        });
+
+        await ProbeAsync("أعمار ديون العملاء", async () =>
+            (await sales.AgingAsync("customer", today)).Rows.Count);
+
+        if (!sections) return;
+
+        // تفصيل أجزاء شاشة الرئيسية: أي جزء واخد الوقت الحقيقي (القياس قبل التحسين).
+        await SectionAsync("Home · KPIs", async () => (await insights.LoadKpisAsync(today, monthStart, default)) is null ? 0 : 1);
+        await SectionAsync("Home · متأخرات", async () => (await insights.LoadOverdueAsync(today)).Count);
+        await SectionAsync("Home · الخزينة", async () => (await insights.LoadTreasuryAsync(today)) is null ? 0 : 1);
+        await SectionAsync("Home · الهدف", async () => (await insights.LoadGoalAsync(today)) is null ? 0 : 1);
+        await SectionAsync("Home · العمليات", async () => (await insights.LoadOperationsAsync()).Count);
+        await SectionAsync("Home · خامات حرجة", async () => (await insights.LoadCriticalMaterialsAsync(today)).Count);
+        await SectionAsync("Home · التنبيهات", async () => (await insights.LoadAlertsAsync()).Count);
+        await SectionAsync("Home · كروت", async () => (await insights.LoadCardPreferencesAsync()).Count);
+        await SectionAsync("Home · الملخص كامل", async () => (await insights.LoadOverviewAsync()) is null ? 0 : 1);
+    }
+
+    private static async Task SectionAsync(string name, Func<Task<int>> run)
+    {
+        var cold = await OnceAsync(run);
+        var warm = await OnceAsync(run);
+        Probes.Add(new Probe(name, cold.ms, warm.ms, warm.rows));
+        Console.WriteLine($"  {name}: بارد {cold.ms:N0}ms · دافي {warm.ms:N0}ms · {warm.rows}");
+    }
+
+    private static async Task ProbeAsync(string name, Func<Task<int>> run)
+    {
+        var cold = await OnceAsync(run);
+        var warm = await OnceAsync(run);
+        Probes.Add(new Probe(name, cold.ms, warm.ms, warm.rows));
+        Console.WriteLine($"  {name}: بارد {cold.ms:N0}ms · دافي {warm.ms:N0}ms · {warm.rows} صف");
+    }
+
+    private static async Task<(double ms, int rows)> OnceAsync(Func<Task<int>> run)
+    {
+        GC.Collect();
+        var watch = Stopwatch.StartNew();
+        var rows = await run();
+        watch.Stop();
+        return (watch.Elapsed.TotalMilliseconds, rows);
+    }
+
+    private static async Task WithScopeAsync(string connectionString, Func<IServiceProvider, Task> body)
+    {
+        using var provider = Build(connectionString, validate: false);
+        using var scope = provider.CreateScope();
+        SignIn(scope.ServiceProvider);
+        await body(scope.ServiceProvider);
+        ClearPools();
+    }
+
+    private static async Task<(double upgrade, double seed)> MeasureRestartAsync(string connectionString, string dbPath)
+    {
+        using var provider = Build(connectionString, validate: false);
+        using var scope = provider.CreateScope();
+        SignIn(scope.ServiceProvider);
+        var upgrader = scope.ServiceProvider.GetRequiredService<DatabaseUpgradeService>();
+        var seeder = scope.ServiceProvider.GetRequiredService<DbSeeder>();
+
+        var upgrade = await TimedAsync("فحص الترقية (قاعدة موجودة)", async () =>
+        {
+            var result = await upgrader.UpgradeAsync(DatabaseUpgradeService.DefaultBackupFolder(dbPath));
+            return result.IsSuccess ? (result.Value.Skipped ? "محدثة" : "اترقّت") : "فشل";
+        });
+
+        var seed = await TimedAsync("التهيئة (DbSeeder) — كل فتح", async () =>
+        {
+            await seeder.SeedAsync();
+            return "تم";
+        });
+
+        return (upgrade, seed);
+    }
+
+    private static ServiceProvider Build(string connectionString, bool validate)
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAllamErpInfrastructure(connectionString);
+        // الشل بيوفّر IActivityTrail (AddAllamErpUi) — هنا بديل بسيط عشان الحاوية تتقفل.
+        services.AddSingleton<IActivityTrail, NullTrail>();
+        services.AddScoped<HomeInsightsService>();
+        services.AddScoped<AllamErp.Application.Abstractions.IInsightsDbContext>(
+            sp => sp.GetRequiredService<AppDbContext>());
+        return services.BuildServiceProvider(new ServiceProviderOptions
+        {
+            ValidateScopes = validate,
+            ValidateOnBuild = validate
+        });
+    }
+
+    private sealed class NullTrail : IActivityTrail
+    {
+        private readonly List<string> _steps = new();
+
+        public void Record(string step)
+        {
+            lock (_steps)
+            {
+                _steps.Add(step);
+                if (_steps.Count > 50) _steps.RemoveAt(0);
+            }
+        }
+
+        public IReadOnlyList<string> Recent(int count = 20)
+        {
+            lock (_steps) return _steps.TakeLast(count).ToList();
+        }
+
+        public void Clear()
+        {
+            lock (_steps) _steps.Clear();
+        }
+    }
+
+    private static void SignIn(IServiceProvider sp)
+    {
+        var user = sp.GetRequiredService<ICurrentUser>();
+        user.SignIn(new SessionUser
+        {
+            UserId = 1,
+            UserName = "admin",
+            FullName = "قياس الأداء",
+            RoleName = "مدير النظام",
+            CanViewCost = true,
+            Permissions = typeof(Modules).GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(f => f.FieldType == typeof(string))
+                .Select(f => (string)f.GetValue(null)!)
+                .ToDictionary(m => m, _ => new ModulePermission(true, true, true, true))
+        });
+    }
+
+    // ================= توليد البيانات =================
+
+    private static async Task FillAsync(AppDbContext db, string dbPath, int targetMb, int invoiceCount, string[] args)
+    {
+        Console.WriteLine($"  توليد بيانات لحد {targetMb} ميجا…");
+
+        var customerCount = int.TryParse(Arg(args, "--customers"), out var cu) ? cu : 5_000;
+        var itemCount = int.TryParse(Arg(args, "--items"), out var it) ? it : 20_000;
+
+        var customers = await BulkAsync(db, "Customers", customerCount, new Dictionary<string, int>());
+        var suppliers = await BulkAsync(db, "Suppliers", 400, new Dictionary<string, int>());
+        var items = await BulkAsync(db, "Items", itemCount, new Dictionary<string, int>());
+
+        var warehouses = await db.Warehouses.CountAsync(w => !w.IsDeleted);
+        var ranges = new Dictionary<string, int>
+        {
+            ["Customers"] = customers,
+            ["Suppliers"] = suppliers,
+            ["Items"] = items,
+            ["Warehouses"] = warehouses
+        };
+
+        var invoices = await BulkAsync(db, "Invoices", invoiceCount, ranges);
+        await BulkAsync(db, "InvoiceLines", invoiceCount * 3, new Dictionary<string, int>(ranges) { ["Invoices"] = invoices });
+
+        // أرصدة المخزون: كل صنف في كل مخزن — دي اللي شاشة المخزون بتقراها.
+        await BulkAsync(db, "StockBalances", items * Math.Max(1, warehouses), ranges);
+        await BulkAsync(db, "StockMovements", 50_000, ranges);
+
+        Console.WriteLine($"  بعد الفواتير: {SizeMb(dbPath):N0} ميجا");
+
+        var total = 50_000;
+        while (SizeMb(dbPath) < targetMb)
+        {
+            await BulkAsync(db, "StockMovements", 100_000, ranges);
+            total += 100_000;
+            Console.WriteLine($"  حركات مخزون: {total:N0} · الحجم {SizeMb(dbPath):N0} ميجا");
+            if (total > 20_000_000) break;
+        }
+
+        var counts = $"أصناف {items:N0} · عملاء {customers:N0} · فواتير {invoices:N0} · حركات {total:N0} · مخازن {warehouses}";
+        Phases.Add(new Phase("توليد البيانات", 0, counts + $" · {SizeMb(dbPath):N0} ميجا"));
+        Console.WriteLine($"  {counts} · {SizeMb(dbPath):N0} ميجا");
+    }
+
+    /// <summary>
+    /// إدخال صفوف بـSQL واحد (WITH RECURSIVE) — أسرع بكتير من تمرير باراميتر لكل صف،
+    /// وبيستخدم نفس أعمدة الموديل فمفيش أسماء مكتوبة بإيد.
+    /// </summary>
+    private static async Task<int> BulkAsync(AppDbContext db, string table, int rows, Dictionary<string, int> ranges)
+    {
+        if (rows <= 0) return 0;
+
+        var entity = db.Model.GetEntityTypes().FirstOrDefault(e => e.GetTableName() == table)
+                     ?? throw new InvalidOperationException($"مفيش جدول اسمه {table}");
+
+        var fkByProperty = entity.GetForeignKeys()
+            .SelectMany(fk => fk.Properties.Select(p => (Property: p, Principal: fk.PrincipalEntityType)))
+            .ToDictionary(x => x.Property.Name, x => x.Principal);
+
+        var columns = entity.GetProperties()
+            .Where(p => !(p.IsPrimaryKey() && p.ValueGenerated == ValueGenerated.OnAdd))
+            .Where(p => p.GetColumnName() is not null)
+            .ToList();
+
+        if (columns.Count == 0) return 0;
+
+        var expressions = columns.Select(c => ExprFor(c, fkByProperty, ranges)).ToList();
+
+        if (table == "StockBalances" && ranges.TryGetValue("Warehouses", out var warehouseCount) && warehouseCount > 0)
+        {
+            // مفتاح فريد (ItemId, WarehouseId): كل صنف مرة واحدة في كل مخزن.
+            var itemIndex = columns.FindIndex(c => c.Name == "ItemId");
+            var warehouseIndex = columns.FindIndex(c => c.Name == "WarehouseId");
+            if (itemIndex >= 0) expressions[itemIndex] = $"((i / {warehouseCount}) + 1)";
+            if (warehouseIndex >= 0) expressions[warehouseIndex] = $"((i % {warehouseCount}) + 1)";
+        }
+
+        if (table == "Invoices")
+        {
+            // القيد CK_Invoices_Total: Total = Subtotal + AdditionAmount + VatAmount.
+            var subtotal = columns.FindIndex(c => c.Name == "Subtotal");
+            var total = columns.FindIndex(c => c.Name == "Total");
+            var addition = columns.FindIndex(c => c.Name == "AdditionAmount");
+            var vat = columns.FindIndex(c => c.Name == "VatAmount");
+            var paid = columns.FindIndex(c => c.Name == "PaidAmount");
+            if (subtotal >= 0 && total >= 0)
+            {
+                expressions[subtotal] = "((i % 900000) + 500)";
+                if (addition >= 0) expressions[addition] = "0";
+                if (vat >= 0) expressions[vat] = "0";
+                expressions[total] = expressions[subtotal];
+                if (paid >= 0) expressions[paid] = "CASE WHEN i % 3 = 0 THEN " + expressions[subtotal] + " ELSE 0 END";
+            }
+        }
+
+        var columnList = string.Join(", ", columns.Select(c => Quote(c.GetColumnName()!)));
+        var sql = $"WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM seq WHERE i < {rows}) " +
+                  $"INSERT INTO {Quote(table)} ({columnList}) SELECT {string.Join(", ", expressions)} FROM seq";
+
+        await db.Database.ExecuteSqlRawAsync(sql);
+        db.ChangeTracker.Clear();
+        return rows;
+    }
+
+    private static string ExprFor(IProperty property, IReadOnlyDictionary<string, IEntityType> fkByProperty,
+        IReadOnlyDictionary<string, int> ranges)
+    {
+        if (fkByProperty.TryGetValue(property.Name, out var principal))
+        {
+            var parent = principal.GetTableName() ?? "Warehouses";
+            var max = ranges.TryGetValue(parent, out var known) ? known : 8;
+            return $"((i % {Math.Max(1, max)}) + 1)";
+        }
+
+        var name = property.Name;
+        var type = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
+
+        if (type == typeof(string))
+        {
+            if (name.Contains("Status", StringComparison.Ordinal))
+                return "CASE WHEN i % 5 = 0 THEN 'partially_paid' WHEN i % 7 = 0 THEN 'draft' ELSE 'posted' END";
+            if (name.Contains("MovementType", StringComparison.Ordinal)) return "CASE WHEN i % 2 = 0 THEN 'in' ELSE 'out' END";
+            if (name.Contains("Kind", StringComparison.Ordinal)) return "'customer'";
+            if (name.Contains("Unit", StringComparison.Ordinal)) return "'قطعة'";
+            if (name.Contains("Number", StringComparison.Ordinal) || name.Contains("Code", StringComparison.Ordinal)
+                || name.Contains("Sku", StringComparison.Ordinal))
+                return "('B-' || printf('%07d', i))";
+            if (name.Contains("Phone", StringComparison.Ordinal)) return "('0100' || printf('%07d', i))";
+            if (name.Contains("Name", StringComparison.Ordinal)) return "('اسم تجريبي ' || i)";
+            if (name.Contains("Reason", StringComparison.Ordinal) || name.Contains("Description", StringComparison.Ordinal))
+                return "'بيانات قياس'";
+            return "'قيمة'";
+        }
+
+        if (type == typeof(decimal)) return "((i % 900000) + 0.25)";
+        if (type == typeof(double)) return "((i % 900000) + 0.5)";
+        if (type == typeof(int)) return "((i % 1000) + 1)";
+        if (type == typeof(long)) return "(i * 7)";
+        if (type == typeof(bool)) return "0";
+        if (type == typeof(DateOnly)) return "date('now', '-' || (i % 730) || ' days')";
+        if (type == typeof(DateTime)) return "datetime('now', '-' || (i % 730) || ' days')";
+        if (type == typeof(TimeOnly)) return "'09:00:00'";
+        if (type == typeof(Guid)) return "lower(hex(randomblob(16)))";
+        if (type == typeof(byte[])) return property.IsNullable ? "NULL" : "X'00'";
+        return "NULL";
+    }
+
+    private static string Quote(string identifier) => "\"" + identifier.Replace("\"", "\"\"") + "\"";
+
+    // ================= أدوات =================
+
+    private static double TimeSync(string name, Action action)
+    {
+        var watch = Stopwatch.StartNew();
+        action();
+        watch.Stop();
+        Phases.Add(new Phase(name, Math.Round(watch.Elapsed.TotalMilliseconds, 1), ""));
+        return watch.Elapsed.TotalMilliseconds;
+    }
+
+    private static async Task<double> TimedAsync(string name, Func<Task<string>> action)
+    {
+        var watch = Stopwatch.StartNew();
+        var note = await action();
+        watch.Stop();
+        Phases.Add(new Phase(name, Math.Round(watch.Elapsed.TotalMilliseconds, 1), note));
+        return watch.Elapsed.TotalMilliseconds;
+    }
+
+    private static MemoryPoint Point(string name)
+    {
+        var process = Process.GetCurrentProcess();
+        return new MemoryPoint(name, Math.Round(GC.GetTotalMemory(false) / 1048576.0, 1),
+            Math.Round(process.WorkingSet64 / 1048576.0, 1));
+    }
+
+    private static void ClearPools()
+    {
+        try { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); } catch { }
+    }
+
+    private static double SizeMb(string path)
+    {
+        try
+        {
+            var file = new FileInfo(path);
+            if (!file.Exists) return 0;
+            // WAL جنب القاعدة بيحسب ضمن الحجم الحقيقي
+            var wal = new FileInfo(path + "-wal");
+            return (file.Length + (wal.Exists ? wal.Length : 0)) / 1048576.0;
+        }
+        catch { return 0; }
+    }
+
+    private static void DeleteDb(string path)
+    {
+        ClearPools();
+        foreach (var file in new[] { path, path + "-wal", path + "-shm" })
+        {
+            try { if (File.Exists(file)) File.Delete(file); } catch { }
+        }
+    }
+
+    private static string? Arg(string[] args, string name)
+    {
+        var index = Array.IndexOf(args, name);
+        return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
+    }
+
+    private static void Report(string dbPath, string? outJson)
+    {
+        var lines = new List<string>
+        {
+            $"# قياس أداء طبقة البيانات — {DateTime.Now:yyyy-MM-dd HH:mm}",
+            "",
+            $"القاعدة: {dbPath} · الحجم: {SizeMb(dbPath):N0} ميجا · {Environment.OSVersion} · {Environment.ProcessorCount} معالج",
+            "",
+            "## مراحل الإقلاع",
+            "",
+            "| المرحلة | الزمن (ms) | ملاحظات |",
+            "|---|---:|---|"
+        };
+
+        foreach (var phase in Phases)
+            lines.Add($"| {phase.Name} | {phase.Ms:N0} | {phase.Note} |");
+
+        lines.Add("");
+        lines.Add("## استعلامات الشاشات (بارد = أول فتح · دافي = فتح تاني)");
+        lines.Add("");
+        lines.Add("| الشاشة | بارد (ms) | دافي (ms) | صفوف |");
+        lines.Add("|---|---:|---:|---:|");
+        foreach (var probe in Probes)
+            lines.Add($"| {probe.Name} | {probe.ColdMs:N0} | {probe.WarmMs:N0} | {probe.Rows} |");
+
+        lines.Add("");
+        lines.Add("## الذاكرة");
+        lines.Add("");
+        lines.Add("| اللحظة | Managed (MB) | Working Set (MB) |");
+        lines.Add("|---|---:|---:|");
+        foreach (var point in Memory)
+            lines.Add($"| {point.Name} | {point.ManagedMb:N1} | {point.WorkingSetMb:N1} |");
+
+        var table = string.Join(Environment.NewLine, lines);
+        Console.WriteLine();
+        Console.WriteLine(table);
+
+        if (string.IsNullOrWhiteSpace(outJson)) return;
+        var payload = JsonSerializer.Serialize(new
+        {
+            at = DateTimeOffset.Now,
+            database = dbPath,
+            sizeMb = Math.Round(SizeMb(dbPath), 1),
+            machine = new { os = Environment.OSVersion.ToString(), cpus = Environment.ProcessorCount },
+            phases = Phases.Select(p => new { p.Name, ms = p.Ms, p.Note }),
+            probes = Probes.Select(p => new { p.Name, coldMs = p.ColdMs, warmMs = p.WarmMs, p.Rows }),
+            memory = Memory.Select(m => new { m.Name, managedMb = m.ManagedMb, workingSetMb = m.WorkingSetMb })
+        }, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+
+        File.WriteAllText(outJson, payload, Encoding.UTF8);
+        Console.WriteLine($"كتب: {outJson}");
+    }
+}

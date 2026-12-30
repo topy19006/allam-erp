@@ -199,8 +199,8 @@ public sealed partial class InventoryViewModel : ObservableObject
         var max = ParseQty(MaxQtyText);
         HasAdvanced = min is not null || max is not null || BelowMinimumOnly;
         AdvancedSummary = HasAdvanced
-            ? $"مفلتر متقدم: {(min is decimal from ? $"رصيد من {from:N0} " : string.Empty)}" +
-              $"{(max is decimal to ? $"لـ {to:N0} " : string.Empty)}" +
+            ? $"مفلتر متقدم: {(min is decimal from ? $"رصيد من {(from).ToString("N0", CultureInfo.InvariantCulture)} " : string.Empty)}" +
+              $"{(max is decimal to ? $"لـ {(to).ToString("N0", CultureInfo.InvariantCulture)} " : string.Empty)}" +
               $"{(BelowMinimumOnly ? "· تحت الحد الأدنى" : string.Empty)}"
             : string.Empty;
 
@@ -296,6 +296,14 @@ public sealed partial class InventoryViewModel : ObservableObject
             $"قيمة المخزون: {page.Summary.TotalValue.ToString("N2", CultureInfo.InvariantCulture)} ج.م",
             $"تحت الحد الأدنى: {page.Summary.BelowMinimum.ToString("N0", CultureInfo.InvariantCulture)}"
         };
+
+        // عمود التكلفة وقيمة المخزون مش بيتصدروا لمستخدم مش عنده صلاحية «يشوف التكلفة».
+        if (!AllamErp.Wpf.Services.ScreenExporter.CanSeeCost())
+        {
+            (columns, rows) = AllamErp.Wpf.Services.ScreenExporter.WithoutCostColumns(columns, rows,
+                "متوسط التكلفة", "القيمة");
+            summary = summary.Where(line => !line.StartsWith("قيمة المخزون", StringComparison.Ordinal)).ToArray();
+        }
 
         var result = AllamErp.Wpf.Services.ScreenExporter.ExportAll("أصناف المخزون", columns, rows, summary);
         ExportMessage = (result.All(r => r.Ok) ? "اتحفظت ٣ ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);

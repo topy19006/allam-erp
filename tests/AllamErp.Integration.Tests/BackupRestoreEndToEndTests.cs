@@ -19,7 +19,7 @@ namespace AllamErp.Integration.Tests;
 /// سيناريو النسخ والاستعادة من الأول للآخر على قاعدة SQLite حقيقية مشفّرة بكلمة سر:
 /// بيانات → نسخة من نفس كود الواجهة → مسح القاعدة → استعادة → مقارنة كل الأرقام.
 /// </summary>
-[Collection("backup-serial")]
+[Collection(BackupCryptoStaticsCollection.Name)]
 public sealed class BackupRestoreEndToEndTests : IDisposable
 {
     private const string Passphrase = "Allam-2026-Strong";
@@ -364,7 +364,7 @@ public sealed class BackupRestoreEndToEndTests : IDisposable
 /// النسخ المجدول: بيتنفذ لما الميعاد يجي، بيتخزن في المجلد اللي المستخدم اختاره،
 /// والنسخ القديمة بتتقلم — بس بالكامل (قاعدة + ملفات + بيان) مش ملف ملف.
 /// </summary>
-[Collection("backup-serial")]
+[Collection(BackupCryptoStaticsCollection.Name)]
 public sealed class ScheduledBackupTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"allam-sched-{Guid.NewGuid():N}");
@@ -572,7 +572,7 @@ public sealed class ScheduledBackupTests : IDisposable
 /// البيانات والرسومات ترجع، والترخيص **مش** بيرجع مع القاعدة لأنه مربوط بالجهاز ومخزّن في ملف
 /// مستقل — لازم يتفعّل على الجهاز الجديد.
 /// </summary>
-[Collection("backup-serial")]
+[Collection(BackupCryptoStaticsCollection.Name)]
 public sealed class NewDeviceRestoreTests : IDisposable
 {
     private const string DbPassword = "NewDevice-DB-2026";

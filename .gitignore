@@ -21,3 +21,6 @@ cloud/node_modules/
 cloud/.dev.vars
 cloud/.wrangler/
 license-keys/
+
+# مخرجات جرد الشاشات (screen-audit): لوجات ولقطات بتتكتب على الفرع اللي بيشغّل الـworkflow
+audit/

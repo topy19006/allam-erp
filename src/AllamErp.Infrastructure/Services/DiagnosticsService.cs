@@ -133,7 +133,7 @@ public sealed class DiagnosticsService
                     parsed.ToString("dd/MM/yyyy HH:mm:ss"), status,
                     Math.Abs(skew) < 1
                         ? "الساعتان متطابقتان"
-                        : $"فرق {skew:N1} دقيقة — {(skew > 0 ? "ساعة الجهاز متقدمة" : "ساعة الجهاز متأخرة")}"));
+                        : $"فرق {(skew).ToString("N1", CultureInfo.InvariantCulture)} دقيقة — {(skew > 0 ? "ساعة الجهاز متقدمة" : "ساعة الجهاز متأخرة")}"));
             }
             else
             {

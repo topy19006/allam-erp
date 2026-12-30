@@ -130,7 +130,7 @@ public sealed partial class GeneralLedgerViewModel : ReportPageViewModel
             ClosingLabel = MoneyFormat.Amount(Math.Abs(statement.Closing));
             ClosingSide = statement.Closing > 0m ? "مدين" : statement.Closing < 0m ? "دائن" : string.Empty;
             AccountNature = statement.NormalSide == "debit" ? "طبيعة الحساب: مدين" : "طبيعة الحساب: دائن";
-            Subtitle = $"{statement.AccountCode} · {statement.AccountName} · {statement.Lines.Count:N0} حركة في {PeriodLabel}";
+            Subtitle = $"{statement.AccountCode} · {statement.AccountName} · {(statement.Lines.Count).ToString("N0", CultureInfo.InvariantCulture)} حركة في {PeriodLabel}";
             IsEmpty = statement.Lines.Count == 0;
             MarkUpdated();
         }
@@ -265,7 +265,7 @@ public sealed partial class VatReturnViewModel : ReportPageViewModel
             PayableSide = report.Payable > 0m ? "مستحق للمصلحة" : report.Payable < 0m ? "رصيد دائن لصالحنا" : string.Empty;
             SalesLabel = MoneyFormat.Amount(report.SalesBase);
             PurchasesLabel = MoneyFormat.Amount(report.PurchasesBase);
-            DocumentsLabel = $"{report.InvoiceCount:N0} فاتورة · {report.BillCount:N0} فاتورة مورد";
+            DocumentsLabel = $"{(report.InvoiceCount).ToString("N0", CultureInfo.InvariantCulture)} فاتورة · {(report.BillCount).ToString("N0", CultureInfo.InvariantCulture)} فاتورة مورد";
             Subtitle = $"سنة {SelectedYear} — الأرقام من الدفاتر، والمستندات للمطابقة";
             IsEmpty = report.OutputVat == 0m && report.InputVat == 0m;
             MarkUpdated();
@@ -427,7 +427,7 @@ public sealed partial class DebtAgingViewModel : ReportPageViewModel
             OverdueLabel = MoneyFormat.Amount(report.OverdueTotal);
             WorstLabel = MoneyFormat.Amount(report.Totals.Over90);
             OverdueCountLabel = report.OverdueCount.ToString("N0", CultureInfo.InvariantCulture);
-            Subtitle = $"أرصدة {report.KindLabel} في {asOf:dd/MM/yyyy} — {report.Rows.Count:N0} طرف";
+            Subtitle = $"أرصدة {report.KindLabel} في {asOf:dd/MM/yyyy} — {(report.Rows.Count).ToString("N0", CultureInfo.InvariantCulture)} طرف";
             IsEmpty = report.Rows.Count == 0;
             MarkUpdated();
         }

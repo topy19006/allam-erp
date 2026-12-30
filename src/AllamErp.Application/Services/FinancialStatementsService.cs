@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -132,7 +133,7 @@ public sealed class FinancialStatementsService
             if (amount >= 0m) continue;
             var side = row.NormalSide == "credit" ? "دائن" : "مدين";
             issues.Add(new BalanceSheetIssue(row.Code, row.Name, RoundingPolicy.Money(amount),
-                $"{row.Code} {row.Name}: رصيده عكس طبيعته ({side}) بمقدار {Math.Abs(amount):N2} — البند ده محتاج مراجعة"));
+                $"{row.Code} {row.Name}: رصيده عكس طبيعته ({side}) بمقدار {(Math.Abs(amount)).ToString("N2", CultureInfo.InvariantCulture)} — البند ده محتاج مراجعة"));
         }
 
         var revenue = RoundingPolicy.Money(included.Where(r => r.AccountType == "revenue").Sum(r => -r.Closing));
@@ -152,14 +153,14 @@ public sealed class FinancialStatementsService
             var suspects = excluded
                 .OrderByDescending(r => Math.Abs(r.Closing))
                 .Take(3)
-                .Select(r => $"{r.Code} {r.Name} ({r.Closing:N2})")
+                .Select(r => $"{r.Code} {r.Name} ({(r.Closing).ToString("N2", CultureInfo.InvariantCulture)})")
                 .ToList();
             var why = suspects.Count > 0
                 ? "البند المسؤول: " + string.Join(" · ", suspects)
                 : ledgerGap != 0m
-                    ? $"الدفاتر نفسها مش متوازنة: مدين {ledgerDebit:N2} مقابل دائن {ledgerCredit:N2} (فرق {ledgerGap:N2})"
+                    ? $"الدفاتر نفسها مش متوازنة: مدين {(ledgerDebit).ToString("N2", CultureInfo.InvariantCulture)} مقابل دائن {(ledgerCredit).ToString("N2", CultureInfo.InvariantCulture)} (فرق {(ledgerGap).ToString("N2", CultureInfo.InvariantCulture)})"
                     : "مفيش بند واحد مسؤول — راجع القيود اليدوية";
-            message = $"الميزانية مش متوازنة — الفرق {Math.Abs(difference):N2} — {why}";
+            message = $"الميزانية مش متوازنة — الفرق {(Math.Abs(difference)).ToString("N2", CultureInfo.InvariantCulture)} — {why}";
         }
         else if (issues.Count > 0)
         {

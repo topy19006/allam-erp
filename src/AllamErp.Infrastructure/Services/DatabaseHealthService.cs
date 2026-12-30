@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Entities;
@@ -124,7 +125,7 @@ public sealed class DatabaseHealthService
         var biggest = tables.OrderByDescending(t => t.Bytes).FirstOrDefault();
         var suggestion = biggest is null || biggest.Rows == 0
             ? null
-            : $"أكبر جدول هو {biggest.Table} ({biggest.Rows:N0} صف). لو المستندات القديمة كتير، " +
+            : $"أكبر جدول هو {biggest.Table} ({(biggest.Rows).ToString("N0", CultureInfo.InvariantCulture)} صف). لو المستندات القديمة كتير، " +
               "أرشفها من شاشة الأدوات (أرشفة المرفقات) وبعدها اعمل VACUUM.";
 
         return new DatabaseSizeReport(fileBytes, pageCount, freePages, totalRows,
@@ -211,8 +212,12 @@ public sealed class DatabaseHealthService
         }
         catch (Exception ex)
         {
+            // الرسالة العامة كانت بتخفي السبب الحقيقي (قفل ملف، كلمة سر، ملف ناقص)، فالتست
+            // والتشخيص عند العميل كانوا بيقفوا عند «مش قابلة للاستعادة» من غير أي دليل.
             ok = false;
-            message = "النسخة مش قابلة للاستعادة — جرّب نسخة تانية أو اعمل نسخة جديدة";
+            // السبب الحقيقي (قفل ملف، كلمة سر، ملف تالف) بيتسجل مع الرسالة العربية —
+            // من غير كده كل فشل بيبان «النسخة مش قابلة للاستعادة» ومحدش يعرف ليه.
+            message = "النسخة مش قابلة للاستعادة — جرّب نسخة تانية أو اعمل نسخة جديدة (" + ex.GetType().Name + ": " + ex.Message + ")";
         }
         finally
         {

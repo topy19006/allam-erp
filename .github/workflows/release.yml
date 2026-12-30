@@ -49,11 +49,14 @@ jobs:
         run: dotnet test AllamErp.sln -c Release --no-build --verbosity normal
 
       - name: Publish the desktop app (self-contained, win-x64)
+        # من غير رموز تصحيح: publish كان بيرمي libSkiaSharp.pdb (٩٦ ميجا) وlibHarfBuzzSharp.pdb (٢٩ ميجا)
+        # وAllamErp.pdb جوه حزمة العميل — ١٢٩ ميجا من ٢١٨ ميجا مفكوكة كانت ملفات PDB مش شغل.
         run: >
           dotnet publish src/AllamErp.Wpf/AllamErp.Wpf.csproj
           -c Release -r win-x64 --self-contained true
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
           -p:EnableCompressionInSingleFile=true
+          -p:DebugType=None -p:DebugSymbols=false
           -o publish\desktop
 
       - name: Publish the licence web panel (self-contained single file, win-x64)
@@ -78,6 +81,13 @@ jobs:
           # مفيش لوحة ومفيش أي مفتاح جوه حزمة العميل
           if (Test-Path publish\client\license-panel) { throw "حزمة العميل فيها لوحة" }
           Get-ChildItem publish\client -Filter *.pem | ForEach-Object { throw "حزمة العميل فيها مفتاح: $($_.Name)" }
+          # شبكة أمان: أي PDB وصل من مرجع مكتبة بيتشال قبل الضغط — العميل مش محتاج رموز تصحيح.
+          $pdb = Get-ChildItem publish\client -Filter *.pdb -Recurse -File
+          if ($pdb) {
+            $pdbMb = [math]::Round((($pdb | Measure-Object -Property Length -Sum).Sum) / 1MB, 1)
+            Write-Host "removing $($pdb.Count) pdb file(s), $pdbMb MB"
+            $pdb | Remove-Item -Force
+          }
           $zip = "allam-erp-client-$($env:APP_VERSION)-win-x64.zip"
           if (Test-Path $zip) { Remove-Item $zip -Force }
           Compress-Archive -Path "publish\client\*" -DestinationPath $zip -CompressionLevel Optimal

@@ -338,6 +338,7 @@ public sealed partial class PartiesQueryService
             return Result.Failure(new Error("party.merge.reason", "سبب الدمج مطلوب"));
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+        var duplicateLabel = $"duplicate={duplicateId}";
 
         if (kind == "supplier")
         {
@@ -371,6 +372,7 @@ public sealed partial class PartiesQueryService
             duplicate.Balance = 0m;
             duplicate.IsDeleted = true;
             duplicate.DeletedAt = Clock.UtcNow;
+            duplicateLabel = $"duplicate={duplicateId};name={duplicate.Name};code={duplicate.Code}";
         }
         else
         {
@@ -399,6 +401,7 @@ public sealed partial class PartiesQueryService
             duplicate.Balance = 0m;
             duplicate.IsDeleted = true;
             duplicate.DeletedAt = Clock.UtcNow;
+            duplicateLabel = $"duplicate={duplicateId};name={duplicate.Name};code={duplicate.Code}";
         }
 
         foreach (var contact in await _db.PartyContacts
@@ -414,8 +417,9 @@ public sealed partial class PartiesQueryService
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
+        // السجل بيحمل اسم وكود الطرف المكرر، مش المعرّف بس: بعد الحذف الناعم محدش يقدر يترجم الرقم.
         await Audit.WriteAsync("party.merge", kind == "supplier" ? nameof(Supplier) : nameof(Customer),
-            primaryId.ToString(), oldValueJson: $"duplicate={duplicateId}", newValueJson: $"merged_into={primaryId}",
+            primaryId.ToString(), oldValueJson: duplicateLabel, newValueJson: $"merged_into={primaryId}",
             reason: reason, cancellationToken: cancellationToken);
 
         return Result.Success();

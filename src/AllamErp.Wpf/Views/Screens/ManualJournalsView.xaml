@@ -2,6 +2,7 @@
              x:Class="AllamErp.Wpf.Views.Screens.ManualJournalsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <StackPanel Margin="{StaticResource StackGap}">
 
@@ -54,9 +55,11 @@
                                      AutomationProperties.Name="بحث في القيود"
                                      ToolTip="اكتب رقم القيد أو السبب أو الحالة" />
                             <Button Content="اعتماد المحدد" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
-                                    Command="{Binding ApproveCommand}" AutomationProperties.Name="اعتماد القيد المحدد" />
+                                    Command="{Binding ApproveCommand}"
+                                        controls:PermissionGate.Module="Accounting" controls:PermissionGate.Action="Edit" AutomationProperties.Name="اعتماد القيد المحدد" />
                             <Button Content="حذف المسودة" Style="{StaticResource GhostButton}"
-                                    Command="{Binding DeleteCommand}" AutomationProperties.Name="حذف المسودة المحددة" />
+                                    Command="{Binding DeleteCommand}"
+                                        controls:PermissionGate.Module="Accounting" controls:PermissionGate.Action="Delete" AutomationProperties.Name="حذف المسودة المحددة" />
                         </StackPanel>
                     </Grid>
 

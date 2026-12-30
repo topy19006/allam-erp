@@ -144,7 +144,7 @@ public sealed class CsvImportTests : IDisposable
         File.Exists(report).Should().BeTrue("تقرير الصفوف الغلط بيتكتب جنب الملف");
         var reportText = await File.ReadAllTextAsync(report);
         reportText.Should().Contain("الصف").And.Contain("السبب");
-        (await File.ReadAllBytesAsync(report)).Take(3).Should().Equal(CsvCodec.Bom);
+        (await TestFiles.ReadAllBytesAsync(report)).Take(3).Should().Equal(CsvCodec.Bom);
 
         var commit = await import.CommitAsync(ExcelImportService.KindCustomers, path);
         commit.IsFailure.Should().BeTrue("ملف فيه أخطاء ما بيسجلش ولا صف");

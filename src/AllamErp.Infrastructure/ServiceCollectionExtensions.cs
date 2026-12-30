@@ -85,6 +85,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<VoucherService>();
         services.AddScoped<SalesService>();
         services.AddScoped<InventoryService>();
+        services.AddScoped<AllamErp.Application.Services.PurchasesIntegrityService>();
         services.AddScoped<ItemService>();
         services.AddScoped<SupplierService>();
         services.AddScoped<CustomerService>();
@@ -192,7 +193,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ScheduledBackupService>();
         services.AddScoped<DatabaseUpgradeService>();
         services.AddScoped<BackupHealthService>();
-        services.AddScoped<IBackupGuard>(sp => sp.GetRequiredService<BackupHealthService>());
+        services.AddScoped<BackupGuardAdapter>();
+        services.AddScoped<IBackupGuard>(sp => sp.GetRequiredService<BackupGuardAdapter>());
         services.AddScoped<DatabaseHealthService>();
         services.AddScoped<DataSafetyMonitor>();
         services.AddScoped<HardDeleteService>();

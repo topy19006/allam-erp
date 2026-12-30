@@ -79,7 +79,7 @@ public sealed class SupportBundleService
         report.AppendLine();
         report.AppendLine("== أبطأ الاستعلامات ==");
         foreach (var query in snapshot.SlowestQueries)
-            report.AppendLine($"- {query.Milliseconds:N1}ms · {query.Sql}");
+            report.AppendLine($"- {(query.Milliseconds).ToString("N1", CultureInfo.InvariantCulture)}ms · {query.Sql}");
         report.AppendLine();
         report.AppendLine("== آخر ٥٠ خطأ ==");
         foreach (var error in errors)
