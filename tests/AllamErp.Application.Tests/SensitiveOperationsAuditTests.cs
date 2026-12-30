@@ -7,6 +7,7 @@ using AllamErp.Application.Security;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Services;
 using AllamErp.Infrastructure.Security;
 using AllamErp.Shared;
 using FluentAssertions;
@@ -66,6 +67,54 @@ public sealed class SensitiveOperationsAuditTests
         row.OldValueJson.Should().Contain("100");
         row.NewValueJson.Should().Contain("120");
         row.Reason.Should().Be("زيادة خامات");
+    }
+
+    [Fact]
+    public async Task Registering_a_cheque_is_audited()
+    {
+        await using var db = Context(nameof(Registering_a_cheque_is_audited));
+        var clock = new FixedClock();
+        var service = new ChequeService(db,
+            new JournalPostingService(db, new DocumentSequenceService(db), clock), Writer(db), new Manager(), clock);
+
+        var result = await service.RegisterAsync("CH-9", "in", "بنك مصر", clock.Today.AddDays(30), 1250.50m,
+            "customer", null, null, null);
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+
+        var row = await db.AuditLogs.AsNoTracking().SingleAsync(a => a.Action == "cheque.register");
+        row.EntityName.Should().Be(nameof(Cheque));
+        row.UserId.Should().Be(3, "تسجيل شيك لازم يتسجل باسم اللي عمله");
+    }
+
+    [Fact]
+    public async Task Creating_a_fixed_asset_is_audited_with_its_cost()
+    {
+        await using var db = Context(nameof(Creating_a_fixed_asset_is_audited_with_its_cost));
+        var clock = new FixedClock();
+        // الأصل الثابت بيتسجل بقيد، فمحتاج حسابات الأصول مربوطة قبل الإنشاء.
+        var mappings = new[]
+        {
+            AccountKeys.FixedAssets, AccountKeys.AccumulatedDepreciation, AccountKeys.DepreciationExpense
+        };
+        var nextCode = 9100;
+        foreach (var key in mappings)
+        {
+            var accountCode = (nextCode++).ToString();
+            db.Accounts.Add(new Account { Code = accountCode, Name = key, AccountType = "asset" });
+            db.AccountMappings.Add(new AccountMapping { MappingKey = key, AccountCode = accountCode });
+        }
+        await db.SaveChangesAsync();
+
+        var service = new FixedAssetService(db,
+            new JournalPostingService(db, new DocumentSequenceService(db), clock), Writer(db), new Manager(), clock);
+
+        var result = await service.CreateAsync("A-9", "ماكينة طباعة", "معدات", 50000m, 500m, 60,
+            clock.Today.AddMonths(-3), null);
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+
+        var row = await db.AuditLogs.AsNoTracking().SingleAsync(a => a.Action == "asset.create");
+        row.EntityName.Should().Be(nameof(FixedAsset));
+        row.NewValueJson.Should().Contain("50000");
     }
 
     [Fact]
