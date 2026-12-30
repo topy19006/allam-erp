@@ -304,7 +304,25 @@
                 </ItemsControl>
             </ScrollViewer>
 
-            <ui:ListCapNote Grid.Row="1" Text="{Binding CapNote}" />
+            <Grid Grid.Row="1" Margin="8,0,8,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="0" Content="السابق" Style="{StaticResource SecondaryButton}"
+                        Command="{Binding PreviousPageCommand}" IsEnabled="{Binding HasPrevious}"
+                        AutomationProperties.Name="الصفحة السابقة" />
+
+                <TextBlock Grid.Column="1" Text="{Binding PageNote}" HorizontalAlignment="Center"
+                           VerticalAlignment="Center" FontSize="{StaticResource FontSmall}"
+                           Foreground="{DynamicResource SecondaryInkBrush}" />
+
+                <Button Grid.Column="2" Content="التالي" Style="{StaticResource SecondaryButton}"
+                        Command="{Binding NextPageCommand}" IsEnabled="{Binding HasNext}"
+                        AutomationProperties.Name="الصفحة التالية" />
+            </Grid>
         </Grid>
     </Grid>
 </UserControl>

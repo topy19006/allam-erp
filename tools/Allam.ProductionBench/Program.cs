@@ -114,6 +114,13 @@ public static class Program
             return board.Orders.Count;
         });
 
+        // «كل الأوامر» بصفوف على صفحات من القاعدة: صفحة واحدة بس بتتحمّل والرأس بيتحسب في SQL.
+        await MeasureAsync(result, "stages-board-all-paged", "جدول المراحل (كل الأوامر، صفحة واحدة)", async () =>
+        {
+            var page = await production.StagesBoardPageAsync(null, null, null, null, 1, ListCap.DefaultLimit);
+            return page.Board.Orders.Count;
+        });
+
         await MeasureAsync(result, "order-flow", "تدفق أمر (٥٠ أمر)", async () =>
         {
             var rows = 0;
