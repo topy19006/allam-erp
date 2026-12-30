@@ -319,4 +319,14 @@ public sealed partial class SettingsViewModel : ObservableObject
             IsRestoring = false;
         }
     }
+
+    /// <summary>
+    /// فتح قسم إعدادات من جوه الشاشة نفسها — بيستخدم شل التنقل عشان ما الشاشة تحتاجش تعرف الشل.
+    /// </summary>
+    [RelayCommand]
+    private void OpenSection(string? key)
+    {
+        if (!string.IsNullOrWhiteSpace(key))
+            AllamErp.Wpf.Navigation.ShellNavigation.Show(key);
+    }
 }
