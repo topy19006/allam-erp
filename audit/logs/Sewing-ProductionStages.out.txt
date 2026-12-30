@@ -1,4 +1,4 @@
-20:34:47.743 start
+22:29:06.113 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (8ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-20:34:49.784 resolving shell window
+22:29:08.310 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -319,11 +319,22 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'Data.SizeLimitMegabytes'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "u"."RoleId"
+      FROM "Users" AS "u"
+      WHERE "u"."Id" = @userId
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@roleId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "r"."Id", "r"."CanCreate", "r"."CanDelete", "r"."CanEdit", "r"."CanExport", "r"."CanView", "r"."ModuleKey", "r"."RoleId"
+      FROM "RolePermissions" AS "r"
+      WHERE "r"."RoleId" = @roleId
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 11), @p1='?' (DbType = DateTime), @p2='?' (Size = 9), @p3='?' (Size = 6), @p4='?' (Size = 13), @p5='?', @p6='?', @p7='?' (Size = 25), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-20:34:50.265 shell resolved
+22:29:08.822 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -387,7 +398,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."PaidAmount" < "i"."Total" AND "i"."Status" <> 'cancelled'
+      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."Total" - "i"."PaidAmount" > 0 AND "i"."Status" <> 'cancelled'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."ItemId", "s"."Qty", "s"."AvgCost"
@@ -452,7 +463,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "i"."CustomerId", COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) AS "Due", MIN("i"."DueDate") AS "OldestDue"
       FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."PaidAmount" < "i"."Total"
+      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."Total" - "i"."PaidAmount" > 0
       GROUP BY "i"."CustomerId"
       HAVING COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) > 0.0
       ORDER BY COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) DESC
@@ -549,7 +560,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           FROM "Items" AS "i"
           WHERE NOT ("i"."IsDeleted")
       ) AS "i0" ON "s"."ItemId" = "i0"."Id"
-      WHERE NOT ("i0"."IsDeleted") AND "i0"."MinQty" > 0
+      WHERE NOT ("i0"."IsDeleted") AND "i0"."MinQty" - 0 > 0
       GROUP BY "i0"."Id", "i0"."Name", "i0"."MinQty"
       HAVING COALESCE(SUM(CAST("s"."Qty" AS REAL)), 0.0) <= 0.0
       ORDER BY "i0"."Name"
@@ -623,8 +634,19 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-20:34:52.749 window forced to 1600x931 (client 1600x900), actual 1600x931
-20:34:52.750 shell initialized after 0 ms (completed=True)
+22:29:11.885 window forced to 1600x931 (client 1600x900), actual 1600x931
+22:29:11.886 shell initialized after 0 ms (completed=True)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "u"."RoleId"
+      FROM "Users" AS "u"
+      WHERE "u"."Id" = @userId
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@roleId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "r"."Id", "r"."CanCreate", "r"."CanDelete", "r"."CanEdit", "r"."CanExport", "r"."CanView", "r"."ModuleKey", "r"."RoleId"
+      FROM "RolePermissions" AS "r"
+      WHERE "r"."RoleId" = @roleId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 11), @p1='?' (DbType = DateTime), @p2='?' (Size = 16), @p3='?' (Size = 6), @p4='?' (Size = 13), @p5='?', @p6='?', @p7='?' (Size = 33), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
@@ -632,22 +654,170 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       RETURNING "Id";
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
-      SELECT "p"."Id", "p"."ActualCost", "p"."ClosedAt", "p"."CreatedAt", "p"."CustomerGoodsPerUnit", "p"."CustomerId", "p"."DelayNotifiedAt", "p"."DeliveredQty", "p"."DeliveryDate", "p"."Department", "p"."DueDate", "p"."EstimatedCost", "p"."IsDeleted", "p"."MachineDepreciationPerUnit", "p"."MachineOutsourcePerUnit", "p"."MachineOwned", "p"."MarginPct", "p"."Mode", "p"."OrderDate", "p"."OrderNumber", "p"."PaymentTermsNote", "p"."PrintingCostPerPiece", "p"."ProductName", "p"."ProductionMode", "p"."Profit", "p"."Qty", "p"."RowVersion", "p"."SalePrice", "p"."Status", "p"."SuggestedRescheduleDate", "p"."TargetMarginPct", "p"."Variance", "p"."VariancePct", "p"."WastePercent", "p"."WorkCardToken", "o"."Id", "o"."EndDate", "o"."ProductionOrderId", "o"."QtyCompleted", "o"."RowVersion", "o"."StageId", "o"."StartDate", "o"."Status"
-      FROM "ProductionOrders" AS "p"
-      LEFT JOIN "OrderStageProgress" AS "o" ON "p"."Id" = "o"."ProductionOrderId"
-      WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" <> 'delivered' AND "p"."Status" <> 'cancelled' AND "p"."Status" <> 'closed'
-      ORDER BY "p"."Id"
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "p"."Id", "p"."DefaultPieceRate", "p"."DepartmentKey", "p"."IsActive", "p"."Name", "p"."SortOrder"
       FROM "ProductionStages" AS "p"
       WHERE "p"."IsActive"
       ORDER BY "p"."SortOrder"
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@lastStageId='?' (DbType = Int32), @monthFrom='?' (DbType = Date), @monthTo='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      SELECT COUNT(*)
+      FROM "ProductionOrders" AS "p"
+      LEFT JOIN (
+          SELECT "o"."ProductionOrderId"
+          FROM "OrderStageProgress" AS "o"
+          WHERE "o"."StageId" = @lastStageId
+      ) AS "o0" ON "p"."Id" = "o0"."ProductionOrderId"
+      WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" <> 'delivered' AND "p"."Status" <> 'cancelled' AND "p"."Status" <> 'closed' AND "p"."OrderDate" >= @monthFrom AND "p"."OrderDate" < @monthTo
+warn: Microsoft.EntityFrameworkCore.Query[10103]
+      The query uses the 'First'/'FirstOrDefault' operator without 'OrderBy' and filter operators. This may lead to unpredictable results.
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @lastStageId='?' (DbType = Int32), @monthFrom='?' (DbType = Date), @monthTo='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      SELECT COUNT(*) AS "Count", COALESCE(SUM("s"."Qty"), 0) AS "Pieces", COUNT(CASE
+          WHEN "s"."DueDate" < @today AND "s"."Qty" - CASE
+              WHEN "s"."Id0" IS NULL THEN 0
+              ELSE "s"."QtyCompleted"
+          END > 0 THEN 1
+      END) AS "Late", AVG(CASE
+          WHEN "s"."Qty" > 0 THEN (CAST(CASE
+              WHEN "s"."Id0" IS NULL THEN 0
+              ELSE "s"."QtyCompleted"
+          END AS REAL) * 100.0) / CAST("s"."Qty" AS REAL)
+          ELSE 0.0
+      END) AS "AveragePct"
+      FROM (
+          SELECT "p"."DueDate", "p"."Qty", "o0"."Id" AS "Id0", "o0"."QtyCompleted", 1 AS "Key"
+          FROM "ProductionOrders" AS "p"
+          LEFT JOIN (
+              SELECT "o"."Id", "o"."ProductionOrderId", "o"."QtyCompleted"
+              FROM "OrderStageProgress" AS "o"
+              WHERE "o"."StageId" = @lastStageId
+          ) AS "o0" ON "p"."Id" = "o0"."ProductionOrderId"
+          WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" <> 'delivered' AND "p"."Status" <> 'cancelled' AND "p"."Status" <> 'closed' AND "p"."OrderDate" >= @monthFrom AND "p"."OrderDate" < @monthTo
+      ) AS "s"
+      GROUP BY "s"."Key"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @lastStageId='?' (DbType = Int32), @monthFrom='?' (DbType = Date), @monthTo='?' (DbType = Date), @p5='?' (DbType = Int32), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "p"."Id", "p"."OrderNumber", "p"."ProductName", "p"."CustomerId", "p"."Department", "p"."OrderDate", "p"."DueDate", "p"."Qty", "p"."Status", CASE
+          WHEN "o0"."Id" IS NULL THEN 0
+          ELSE "o0"."QtyCompleted"
+      END AS "Completed", "p"."Qty" - CASE
+          WHEN "o0"."Id" IS NULL THEN 0
+          ELSE "o0"."QtyCompleted"
+      END AS "Remaining", "p"."DueDate" < @today AND CASE
+          WHEN "p"."Qty" - CASE
+              WHEN "o0"."Id" IS NULL THEN 0
+              ELSE "o0"."QtyCompleted"
+          END > 0 THEN 1
+          ELSE 0
+      END AS "IsLate"
+      FROM "ProductionOrders" AS "p"
+      LEFT JOIN (
+          SELECT "o"."Id", "o"."ProductionOrderId", "o"."QtyCompleted"
+          FROM "OrderStageProgress" AS "o"
+          WHERE "o"."StageId" = @lastStageId
+      ) AS "o0" ON "p"."Id" = "o0"."ProductionOrderId"
+      WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" <> 'delivered' AND "p"."Status" <> 'cancelled' AND "p"."Status" <> 'closed' AND "p"."OrderDate" >= @monthFrom AND "p"."OrderDate" < @monthTo
+      ORDER BY "p"."DueDate" < @today AND CASE
+          WHEN "p"."Qty" - CASE
+              WHEN "o0"."Id" IS NULL THEN 0
+              ELSE "o0"."QtyCompleted"
+          END > 0 THEN 1
+          ELSE 0
+      END DESC, "p"."DueDate", "p"."OrderNumber"
+      LIMIT @p5 OFFSET @p
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@orderIds1='?' (DbType = Int32), @orderIds2='?' (DbType = Int32), @orderIds3='?' (DbType = Int32), @orderIds4='?' (DbType = Int32), @orderIds5='?' (DbType = Int32), @orderIds6='?' (DbType = Int32), @orderIds7='?' (DbType = Int32), @orderIds8='?' (DbType = Int32), @orderIds9='?' (DbType = Int32), @orderIds10='?' (DbType = Int32), @orderIds11='?' (DbType = Int32), @orderIds12='?' (DbType = Int32), @orderIds13='?' (DbType = Int32), @orderIds14='?' (DbType = Int32), @orderIds15='?' (DbType = Int32), @orderIds16='?' (DbType = Int32), @orderIds17='?' (DbType = Int32), @orderIds18='?' (DbType = Int32), @orderIds19='?' (DbType = Int32), @orderIds20='?' (DbType = Int32), @stageIds1='?' (DbType = Int32), @stageIds2='?' (DbType = Int32), @stageIds3='?' (DbType = Int32), @stageIds4='?' (DbType = Int32), @stageIds5='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "o"."ProductionOrderId", "o"."StageId", "o"."QtyCompleted", "o"."Status", "o"."StartDate", "o"."EndDate"
+      FROM "OrderStageProgress" AS "o"
+      WHERE "o"."ProductionOrderId" IN (@orderIds1, @orderIds2, @orderIds3, @orderIds4, @orderIds5, @orderIds6, @orderIds7, @orderIds8, @orderIds9, @orderIds10, @orderIds11, @orderIds12, @orderIds13, @orderIds14, @orderIds15, @orderIds16, @orderIds17, @orderIds18, @orderIds19, @orderIds20) AND "o"."StageId" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@customerIds1='?' (DbType = Int32), @customerIds2='?' (DbType = Int32), @customerIds3='?' (DbType = Int32), @customerIds4='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "c"."Id", "c"."Address", "c"."Balance", "c"."Category", "c"."Code", "c"."CommRegNo", "c"."CreatedAt", "c"."CreditBalance", "c"."CreditLimit", "c"."CreditWarningPct", "c"."DefaultVatTreatment", "c"."DeletedAt", "c"."DeliveryAddress", "c"."DeliveryContactName", "c"."DeliveryContactPhone", "c"."GraceDays", "c"."HoldReason", "c"."HoldSince", "c"."IsDeleted", "c"."IsOnHold", "c"."Name", "c"."Notes", "c"."OpeningBalance", "c"."PaymentTermsDays", "c"."PaymentTermsText", "c"."Phone", "c"."RowVersion", "c"."TaxRegNo"
       FROM "Customers" AS "c"
       WHERE NOT ("c"."IsDeleted") AND "c"."Id" IN (@customerIds1, @customerIds2, @customerIds3, @customerIds4)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@monthFrom='?' (DbType = Date), @monthTo='?' (DbType = Date), @stageValue='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT COALESCE(SUM("p0"."Qty" - "o"."QtyCompleted"), 0)
+      FROM "OrderStageProgress" AS "o"
+      INNER JOIN (
+          SELECT "p"."Id", "p"."Qty"
+          FROM "ProductionOrders" AS "p"
+          WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" <> 'delivered' AND "p"."Status" <> 'cancelled' AND "p"."Status" <> 'closed' AND "p"."OrderDate" >= @monthFrom AND "p"."OrderDate" < @monthTo
+      ) AS "p0" ON "o"."ProductionOrderId" = "p0"."Id"
+      WHERE "o"."StageId" = @stageValue AND "o"."QtyCompleted" < "p0"."Qty"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@monthFrom='?' (DbType = Date), @monthTo='?' (DbType = Date), @previousStageId='?' (DbType = Int32), @stageValue='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT COALESCE(SUM(CASE
+          WHEN "o1"."Id" IS NULL THEN "p0"."Qty"
+          ELSE "o1"."QtyCompleted"
+      END - "o"."QtyCompleted"), 0)
+      FROM "OrderStageProgress" AS "o"
+      INNER JOIN (
+          SELECT "p"."Id", "p"."Qty"
+          FROM "ProductionOrders" AS "p"
+          WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" <> 'delivered' AND "p"."Status" <> 'cancelled' AND "p"."Status" <> 'closed' AND "p"."OrderDate" >= @monthFrom AND "p"."OrderDate" < @monthTo
+      ) AS "p0" ON "o"."ProductionOrderId" = "p0"."Id"
+      LEFT JOIN (
+          SELECT "o0"."Id", "o0"."ProductionOrderId", "o0"."QtyCompleted"
+          FROM "OrderStageProgress" AS "o0"
+          WHERE "o0"."StageId" = @previousStageId
+      ) AS "o1" ON "o"."ProductionOrderId" = "o1"."ProductionOrderId"
+      WHERE "o"."StageId" = @stageValue AND "o"."QtyCompleted" < "p0"."Qty"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@monthFrom='?' (DbType = Date), @monthTo='?' (DbType = Date), @previousStageId='?' (DbType = Int32), @stageValue='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT COALESCE(SUM(CASE
+          WHEN "o1"."Id" IS NULL THEN "p0"."Qty"
+          ELSE "o1"."QtyCompleted"
+      END - "o"."QtyCompleted"), 0)
+      FROM "OrderStageProgress" AS "o"
+      INNER JOIN (
+          SELECT "p"."Id", "p"."Qty"
+          FROM "ProductionOrders" AS "p"
+          WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" <> 'delivered' AND "p"."Status" <> 'cancelled' AND "p"."Status" <> 'closed' AND "p"."OrderDate" >= @monthFrom AND "p"."OrderDate" < @monthTo
+      ) AS "p0" ON "o"."ProductionOrderId" = "p0"."Id"
+      LEFT JOIN (
+          SELECT "o0"."Id", "o0"."ProductionOrderId", "o0"."QtyCompleted"
+          FROM "OrderStageProgress" AS "o0"
+          WHERE "o0"."StageId" = @previousStageId
+      ) AS "o1" ON "o"."ProductionOrderId" = "o1"."ProductionOrderId"
+      WHERE "o"."StageId" = @stageValue AND "o"."QtyCompleted" < "p0"."Qty"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@monthFrom='?' (DbType = Date), @monthTo='?' (DbType = Date), @previousStageId='?' (DbType = Int32), @stageValue='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT COALESCE(SUM(CASE
+          WHEN "o1"."Id" IS NULL THEN "p0"."Qty"
+          ELSE "o1"."QtyCompleted"
+      END - "o"."QtyCompleted"), 0)
+      FROM "OrderStageProgress" AS "o"
+      INNER JOIN (
+          SELECT "p"."Id", "p"."Qty"
+          FROM "ProductionOrders" AS "p"
+          WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" <> 'delivered' AND "p"."Status" <> 'cancelled' AND "p"."Status" <> 'closed' AND "p"."OrderDate" >= @monthFrom AND "p"."OrderDate" < @monthTo
+      ) AS "p0" ON "o"."ProductionOrderId" = "p0"."Id"
+      LEFT JOIN (
+          SELECT "o0"."Id", "o0"."ProductionOrderId", "o0"."QtyCompleted"
+          FROM "OrderStageProgress" AS "o0"
+          WHERE "o0"."StageId" = @previousStageId
+      ) AS "o1" ON "o"."ProductionOrderId" = "o1"."ProductionOrderId"
+      WHERE "o"."StageId" = @stageValue AND "o"."QtyCompleted" < "p0"."Qty"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@monthFrom='?' (DbType = Date), @monthTo='?' (DbType = Date), @previousStageId='?' (DbType = Int32), @stageValue='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT COALESCE(SUM(CASE
+          WHEN "o1"."Id" IS NULL THEN "p0"."Qty"
+          ELSE "o1"."QtyCompleted"
+      END - "o"."QtyCompleted"), 0)
+      FROM "OrderStageProgress" AS "o"
+      INNER JOIN (
+          SELECT "p"."Id", "p"."Qty"
+          FROM "ProductionOrders" AS "p"
+          WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" <> 'delivered' AND "p"."Status" <> 'cancelled' AND "p"."Status" <> 'closed' AND "p"."OrderDate" >= @monthFrom AND "p"."OrderDate" < @monthTo
+      ) AS "p0" ON "o"."ProductionOrderId" = "p0"."Id"
+      LEFT JOIN (
+          SELECT "o0"."Id", "o0"."ProductionOrderId", "o0"."QtyCompleted"
+          FROM "OrderStageProgress" AS "o0"
+          WHERE "o0"."StageId" = @previousStageId
+      ) AS "o1" ON "o"."ProductionOrderId" = "o1"."ProductionOrderId"
+      WHERE "o"."StageId" = @stageValue AND "o"."QtyCompleted" < "p0"."Qty"
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "p"."Name"
@@ -655,10 +825,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "p"."IsActive"
       ORDER BY "p"."SortOrder"
 DATACONTEXT ProductionStages view=ProductionStagesView dc=ProductionStagesViewModel binding-errors=0
-20:34:56.379 DATACONTEXT ProductionStages view=ProductionStagesView dc=ProductionStagesViewModel binding-errors=0
-20:34:56.380 window 1600x931 view ProductionStagesView
-20:34:57.012 title bar 39px — window 1600x939, content 900px requested
-20:34:57.063 captured 1600x900 content 96%
-20:34:57.097 rendered ProductionStages
-20:34:57.127 done 0
-20:34:57.129 process exit
+22:29:15.493 DATACONTEXT ProductionStages view=ProductionStagesView dc=ProductionStagesViewModel binding-errors=0
+22:29:15.494 window 1600x931 view ProductionStagesView
+22:29:16.139 title bar 39px — window 1600x939, content 900px requested
+22:29:16.214 captured 1600x900 content 96%
+22:29:16.258 rendered ProductionStages
+22:29:16.294 done 0
+22:29:16.296 process exit

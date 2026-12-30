@@ -1,4 +1,4 @@
-20:34:57.563 start
+22:29:16.752 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-20:34:59.631 resolving shell window
+22:29:18.960 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -319,11 +319,22 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'Data.SizeLimitMegabytes'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "u"."RoleId"
+      FROM "Users" AS "u"
+      WHERE "u"."Id" = @userId
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@roleId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "r"."Id", "r"."CanCreate", "r"."CanDelete", "r"."CanEdit", "r"."CanExport", "r"."CanView", "r"."ModuleKey", "r"."RoleId"
+      FROM "RolePermissions" AS "r"
+      WHERE "r"."RoleId" = @roleId
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 11), @p1='?' (DbType = DateTime), @p2='?' (Size = 9), @p3='?' (Size = 6), @p4='?' (Size = 13), @p5='?', @p6='?', @p7='?' (Size = 25), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-20:35:00.110 shell resolved
+22:29:19.475 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -387,7 +398,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."PaidAmount" < "i"."Total" AND "i"."Status" <> 'cancelled'
+      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."Total" - "i"."PaidAmount" > 0 AND "i"."Status" <> 'cancelled'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."ItemId", "s"."Qty", "s"."AvgCost"
@@ -452,7 +463,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "i"."CustomerId", COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) AS "Due", MIN("i"."DueDate") AS "OldestDue"
       FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."PaidAmount" < "i"."Total"
+      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."Total" - "i"."PaidAmount" > 0
       GROUP BY "i"."CustomerId"
       HAVING COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) > 0.0
       ORDER BY COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) DESC
@@ -549,7 +560,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           FROM "Items" AS "i"
           WHERE NOT ("i"."IsDeleted")
       ) AS "i0" ON "s"."ItemId" = "i0"."Id"
-      WHERE NOT ("i0"."IsDeleted") AND "i0"."MinQty" > 0
+      WHERE NOT ("i0"."IsDeleted") AND "i0"."MinQty" - 0 > 0
       GROUP BY "i0"."Id", "i0"."Name", "i0"."MinQty"
       HAVING COALESCE(SUM(CAST("s"."Qty" AS REAL)), 0.0) <= 0.0
       ORDER BY "i0"."Name"
@@ -623,8 +634,19 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-20:35:02.644 window forced to 1600x931 (client 1600x900), actual 1600x931
-20:35:02.645 shell initialized after 0 ms (completed=True)
+22:29:22.223 window forced to 1600x931 (client 1600x900), actual 1600x931
+22:29:22.224 shell initialized after 0 ms (completed=True)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "u"."RoleId"
+      FROM "Users" AS "u"
+      WHERE "u"."Id" = @userId
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@roleId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "r"."Id", "r"."CanCreate", "r"."CanDelete", "r"."CanEdit", "r"."CanExport", "r"."CanView", "r"."ModuleKey", "r"."RoleId"
+      FROM "RolePermissions" AS "r"
+      WHERE "r"."RoleId" = @roleId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 11), @p1='?' (DbType = DateTime), @p2='?' (Size = 18), @p3='?' (Size = 6), @p4='?' (Size = 13), @p5='?', @p6='?', @p7='?' (Size = 35), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
@@ -648,11 +670,20 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "p"."WorkDate" >= @fromDate AND "p"."WorkDate" <= @toDate AND "p"."Status" <> 'cancelled'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT "p"."Id", "p"."ActualCost", "p"."ClosedAt", "p"."CreatedAt", "p"."CustomerGoodsPerUnit", "p"."CustomerId", "p"."DelayNotifiedAt", "p"."DeliveredQty", "p"."DeliveryDate", "p"."Department", "p"."DueDate", "p"."EstimatedCost", "p"."IsDeleted", "p"."MachineDepreciationPerUnit", "p"."MachineOutsourcePerUnit", "p"."MachineOwned", "p"."MarginPct", "p"."Mode", "p"."OrderDate", "p"."OrderNumber", "p"."PaymentTermsNote", "p"."PrintingCostPerPiece", "p"."ProductName", "p"."ProductionMode", "p"."Profit", "p"."Qty", "p"."RowVersion", "p"."SalePrice", "p"."Status", "p"."SuggestedRescheduleDate", "p"."TargetMarginPct", "p"."Variance", "p"."VariancePct", "p"."WastePercent", "p"."WorkCardToken", "o"."Id", "o"."EndDate", "o"."ProductionOrderId", "o"."QtyCompleted", "o"."RowVersion", "o"."StageId", "o"."StartDate", "o"."Status"
+      SELECT "p"."Id", "p"."OrderNumber", "p"."CustomerId", "p"."Department", "p"."DueDate", "p"."Qty"
       FROM "ProductionOrders" AS "p"
-      LEFT JOIN "OrderStageProgress" AS "o" ON "p"."Id" = "o"."ProductionOrderId"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" < @today AND "p"."Status" <> 'delivered' AND "p"."Status" <> 'cancelled' AND "p"."Status" <> 'closed'
-      ORDER BY "p"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      SELECT "o"."ProductionOrderId", "o"."StageId", "o"."QtyCompleted", "o"."Status", "o"."StartDate", "o"."EndDate"
+      FROM "OrderStageProgress" AS "o"
+      INNER JOIN "ProductionStages" AS "p" ON "o"."StageId" = "p"."Id"
+      INNER JOIN (
+          SELECT "p0"."Id"
+          FROM "ProductionOrders" AS "p0"
+          WHERE NOT ("p0"."IsDeleted") AND NOT ("p0"."IsDeleted") AND "p0"."DueDate" < @today AND "p0"."Status" <> 'delivered' AND "p0"."Status" <> 'cancelled' AND "p0"."Status" <> 'closed'
+      ) AS "p1" ON "o"."ProductionOrderId" = "p1"."Id"
+      WHERE "p"."IsActive"
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "c"."Id", "c"."Address", "c"."Balance", "c"."Category", "c"."Code", "c"."CommRegNo", "c"."CreatedAt", "c"."CreditBalance", "c"."CreditLimit", "c"."CreditWarningPct", "c"."DefaultVatTreatment", "c"."DeletedAt", "c"."DeliveryAddress", "c"."DeliveryContactName", "c"."DeliveryContactPhone", "c"."GraceDays", "c"."HoldReason", "c"."HoldSince", "c"."IsDeleted", "c"."IsOnHold", "c"."Name", "c"."Notes", "c"."OpeningBalance", "c"."PaymentTermsDays", "c"."PaymentTermsText", "c"."Phone", "c"."RowVersion", "c"."TaxRegNo"
@@ -665,33 +696,21 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "p"."IsActive"
       ORDER BY "p"."SortOrder"
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@orderId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
-      SELECT "p0"."Id", "p0"."ActualCost", "p0"."ClosedAt", "p0"."CreatedAt", "p0"."CustomerGoodsPerUnit", "p0"."CustomerId", "p0"."DelayNotifiedAt", "p0"."DeliveredQty", "p0"."DeliveryDate", "p0"."Department", "p0"."DueDate", "p0"."EstimatedCost", "p0"."IsDeleted", "p0"."MachineDepreciationPerUnit", "p0"."MachineOutsourcePerUnit", "p0"."MachineOwned", "p0"."MarginPct", "p0"."Mode", "p0"."OrderDate", "p0"."OrderNumber", "p0"."PaymentTermsNote", "p0"."PrintingCostPerPiece", "p0"."ProductName", "p0"."ProductionMode", "p0"."Profit", "p0"."Qty", "p0"."RowVersion", "p0"."SalePrice", "p0"."Status", "p0"."SuggestedRescheduleDate", "p0"."TargetMarginPct", "p0"."Variance", "p0"."VariancePct", "p0"."WastePercent", "p0"."WorkCardToken", "o"."Id", "o"."EndDate", "o"."ProductionOrderId", "o"."QtyCompleted", "o"."RowVersion", "o"."StageId", "o"."StartDate", "o"."Status"
-      FROM (
-          SELECT "p"."Id", "p"."ActualCost", "p"."ClosedAt", "p"."CreatedAt", "p"."CustomerGoodsPerUnit", "p"."CustomerId", "p"."DelayNotifiedAt", "p"."DeliveredQty", "p"."DeliveryDate", "p"."Department", "p"."DueDate", "p"."EstimatedCost", "p"."IsDeleted", "p"."MachineDepreciationPerUnit", "p"."MachineOutsourcePerUnit", "p"."MachineOwned", "p"."MarginPct", "p"."Mode", "p"."OrderDate", "p"."OrderNumber", "p"."PaymentTermsNote", "p"."PrintingCostPerPiece", "p"."ProductName", "p"."ProductionMode", "p"."Profit", "p"."Qty", "p"."RowVersion", "p"."SalePrice", "p"."Status", "p"."SuggestedRescheduleDate", "p"."TargetMarginPct", "p"."Variance", "p"."VariancePct", "p"."WastePercent", "p"."WorkCardToken"
-          FROM "ProductionOrders" AS "p"
-          WHERE NOT ("p"."IsDeleted") AND "p"."Id" = @orderId
-          LIMIT 1
-      ) AS "p0"
-      LEFT JOIN "OrderStageProgress" AS "o" ON "p0"."Id" = "o"."ProductionOrderId"
-      ORDER BY "p0"."Id"
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
-      SELECT "p"."Id", "p"."DefaultPieceRate", "p"."DepartmentKey", "p"."IsActive", "p"."Name", "p"."SortOrder"
-      FROM "ProductionStages" AS "p"
-      WHERE "p"."IsActive"
-      ORDER BY "p"."SortOrder"
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@current_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Id", "s"."CreatedAt", "s"."DailyMinutes", "s"."DailyQty", "s"."IsActive", "s"."StageId", "s"."StandardMinutesPerPiece"
       FROM "StageCapacities" AS "s"
-      WHERE "s"."StageId" = @current_Id AND "s"."IsActive"
-      LIMIT 1
+      WHERE "s"."IsActive"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @horizon='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      SELECT "p"."StageId", "p"."WorkDate", "p"."QtyPlanned"
+      FROM "ProductionScheduleSlots" AS "p"
+      WHERE "p"."WorkDate" >= @today AND "p"."WorkDate" <= @horizon AND "p"."Status" <> 'cancelled'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
-      SELECT "s"."StageId", "s"."Minutes", "s"."QtyCompleted"
+      SELECT "s"."StageId", COALESCE(SUM("s"."Minutes"), 0) AS "Minutes", COALESCE(SUM(COALESCE("s"."QtyCompleted", 0)), 0) AS "Qty"
       FROM "StageTimeEntries" AS "s"
       WHERE NOT ("s"."IsRunning")
+      GROUP BY "s"."StageId"
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "p"."Id", "p"."DefaultPieceRate", "p"."DepartmentKey", "p"."IsActive", "p"."Name", "p"."SortOrder"
@@ -721,10 +740,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ORDER BY "p"."Id" DESC
       LIMIT @p
 DATACONTEXT ProductionCapacity view=ProductionCapacityView dc=ProductionCapacityViewModel binding-errors=0
-20:35:06.269 DATACONTEXT ProductionCapacity view=ProductionCapacityView dc=ProductionCapacityViewModel binding-errors=0
-20:35:06.270 window 1600x931 view ProductionCapacityView
-20:35:06.902 title bar 39px — window 1600x939, content 900px requested
-20:35:06.953 captured 1600x900 content 96%
-20:35:06.987 rendered ProductionCapacity
-20:35:07.012 done 0
-20:35:07.015 process exit
+22:29:25.809 DATACONTEXT ProductionCapacity view=ProductionCapacityView dc=ProductionCapacityViewModel binding-errors=0
+22:29:25.810 window 1600x931 view ProductionCapacityView
+22:29:26.458 title bar 39px — window 1600x939, content 900px requested
+22:29:26.529 captured 1600x900 content 96%
+22:29:26.567 rendered ProductionCapacity
+22:29:26.601 done 0
+22:29:26.603 process exit
