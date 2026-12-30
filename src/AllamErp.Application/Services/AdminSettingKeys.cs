@@ -77,6 +77,12 @@ public static class AdminSettingKeys
     public const string EndOfServiceAfterFiveYearsMonths = "Payroll.EndOfServiceAfterFiveMonths";
     /// <summary>جدول حدود أجر الاشتراك التأميني «سنة:حد أدنى:حد أقصى» — بيتعدل سنويًا من الإعدادات.</summary>
     public const string InsuranceWageLimitsSpec = "Payroll.InsuranceWageLimits";
+    /// <summary>زيادة سنوية لأجر الاشتراك التأميني: مفتاح تشغيل (مقفول افتراضيًا عشان مفيش مسير يتغيّر من غير علم المحاسب).</summary>
+    public const string InsuranceAnnualIncreaseEnabled = "Payroll.InsuranceAnnualIncreaseEnabled";
+    /// <summary>نسبة الزيادة السنوية لأجر الاشتراك التأميني (٪) — الافتراضي ٣.</summary>
+    public const string InsuranceAnnualIncreaseRate = "Payroll.InsuranceAnnualIncreaseRate";
+    /// <summary>الشهر اللي بتتطبق فيه الزيادة مرة واحدة في السنة (١ = يناير).</summary>
+    public const string InsuranceIncreaseMonth = "Payroll.InsuranceIncreaseMonth";
     public const string EndOfServiceMaxMonths = "Payroll.EndOfServiceMaxMonths";
 }
 
