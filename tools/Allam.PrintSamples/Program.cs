@@ -96,4 +96,9 @@ Save("08-شهادة-خصم.pdf", AdminPdfDocuments.WhtCertificate(new WhtCertifi
     GrossAmount: 12750.00m, RatePct: 1.00m, WhtAmount: 127.50m, VoucherNumber: "PV-2026-0148",
     Notes: "خصم وإضافة 1٪ طبقًا للقانون")));
 
+// ٩) فاتورة ضريبية A4 فيها خصم فاتورة — سلّم قبل الضريبة + ضريبة = قبل الخصم ← ناقص الخصم = الإجمالي
+Save("09-فاتورة-ضريبية-بخصم.pdf",
+    AllamErp.Infrastructure.Reporting.Paper.PaperDocuments.Invoice(
+        AllamErp.Infrastructure.Reporting.Paper.PaperSamples.Invoice(withDiscount: true)));
+
 Console.WriteLine("done");
