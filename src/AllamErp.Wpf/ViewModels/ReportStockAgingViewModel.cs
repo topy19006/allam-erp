@@ -71,7 +71,7 @@ public sealed partial class ReportStockAgingViewModel : ReportPageViewModel
             foreach (var row in aging.Take(300))
             {
                 _allAging.Add(new StockAgingRowItem(row.Sku, row.Name, row.Warehouse,
-                    row.Qty.ToString("N2", CultureInfo.InvariantCulture), MoneyFormat.Amount(row.Value),
+                    QtyFormat.Value(row.Qty), MoneyFormat.Amount(row.Value),
                     row.DaysSinceLastIssue >= 999 ? "ماصرفش" : row.DaysSinceLastIssue.ToString("N0", CultureInfo.InvariantCulture),
                     row.Bucket));
             }
@@ -87,9 +87,9 @@ public sealed partial class ReportStockAgingViewModel : ReportPageViewModel
             foreach (var row in cover)
             {
                 _allCover.Add(new CoverRowItem(row.Sku, row.Name,
-                    row.Available.ToString("N2", CultureInfo.InvariantCulture),
-                    row.MinQty.ToString("N2", CultureInfo.InvariantCulture),
-                    row.DailyIssue.ToString("N2", CultureInfo.InvariantCulture),
+                    QtyFormat.Value(row.Available),
+                    QtyFormat.Value(row.MinQty),
+                    QtyFormat.Value(row.DailyIssue),
                     row.DaysOfCover >= 999 ? "—" : row.DaysOfCover.ToString("N0", CultureInfo.InvariantCulture),
                     row.NeedsReorder ? "تحت الحد" : "قرب النفاد"));
             }

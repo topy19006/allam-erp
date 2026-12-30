@@ -6,6 +6,7 @@ using System.Windows.Media.Imaging;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Reporting;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -150,7 +151,7 @@ public sealed partial class ItemCardViewModel : ObservableObject
         ItemSku = card.Header.Sku;
         ItemName = card.Header.Name;
         ItemUnit = card.Header.Unit;
-        OnHand = Money(card.Header.Qty);
+        OnHand = QtyFormat.Value(card.Header.Qty);
         AvgCost = Money(card.Header.AvgCost);
         StockValue = Money(card.Header.Value);
         LastPrice = card.LastPurchasePrice is { } price ? Money(price) : "—";
@@ -161,16 +162,16 @@ public sealed partial class ItemCardViewModel : ObservableObject
         foreach (var movement in card.Movements.OrderByDescending(m => m.At).Take(120))
         {
             var direction = movement.InQty > 0m ? "in" : movement.OutQty > 0m ? "out" : "adjust";
-            var delta = movement.InQty > 0m ? "+" + Money(movement.InQty)
-                : movement.OutQty > 0m ? "−" + Money(movement.OutQty)
+            var delta = movement.InQty > 0m ? "+" + QtyFormat.Value(movement.InQty)
+                : movement.OutQty > 0m ? "−" + QtyFormat.Value(movement.OutQty)
                 : "—";
 
             _allMovements.Add(new CardMovementItem(
                 movement.At.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture),
                 movement.TypeLabel,
-                movement.InQty > 0m ? Money(movement.InQty) : "—",
-                movement.OutQty > 0m ? Money(movement.OutQty) : "—",
-                Money(movement.Balance),
+                movement.InQty > 0m ? QtyFormat.Value(movement.InQty) : "—",
+                movement.OutQty > 0m ? QtyFormat.Value(movement.OutQty) : "—",
+                QtyFormat.Value(movement.Balance),
                 Money(movement.UnitCost),
                 movement.Reference,
                 direction,

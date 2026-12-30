@@ -48,7 +48,7 @@ public sealed class CountLineItem : ObservableObject
         OnPropertyChanged(nameof(AutomationName));
     }
 
-    public string SystemLabel => _hideSystem ? "—" : SystemQty.ToString("N2", CultureInfo.InvariantCulture);
+    public string SystemLabel => _hideSystem ? "—" : QtyFormat.Value(SystemQty);
 
     public string Counted
     {
@@ -77,12 +77,12 @@ public sealed class CountLineItem : ObservableObject
     public string Direction => Variance > 0m ? "up" : Variance < 0m ? "down" : "none";
 
     public string DeltaLabel => Variance > 0m
-        ? "▲ " + Variance.ToString("N2", CultureInfo.InvariantCulture)
+        ? "▲ " + QtyFormat.Value(Variance)
         : Variance < 0m
-            ? "▼ " + Math.Abs(Variance).ToString("N2", CultureInfo.InvariantCulture)
+            ? "▼ " + QtyFormat.Value(Math.Abs(Variance))
             : "—";
 
-    public string VarianceLabel => Variance.ToString("N2", CultureInfo.InvariantCulture);
+    public string VarianceLabel => QtyFormat.Value(Variance);
 
     public string VarianceValueLabel => VarianceValue.ToString("N2", CultureInfo.InvariantCulture);
 
@@ -345,7 +345,7 @@ public sealed partial class StockCountViewModel : ObservableObject
         {
             var next = line.CountedQty + 1m;
             line.Counted = next.ToString("0.###", CultureInfo.InvariantCulture);
-            ScanFeedback = $"{line.Name} — العدّاد {next.ToString("N2", CultureInfo.InvariantCulture)}";
+            ScanFeedback = $"{line.Name} — العدّاد {QtyFormat.Value(next)}";
             try
             {
                 System.Media.SystemSounds.Asterisk.Play();
@@ -391,6 +391,31 @@ public sealed partial class StockCountViewModel : ObservableObject
         if (SelectedWarehouse is null)
         {
             Message = "اختر المخزن الأول.";
+            HasMessage = true;
+            return;
+        }
+
+        // نص مش رقم في الكمية المعدودة كان بيبقى صفر، فالجرد يسجل عجز وهمي بالتكلفة.
+        foreach (var line in _all)
+        {
+            if (string.IsNullOrWhiteSpace(line.Counted))
+            {
+                continue;
+            }
+
+            if (!AllamErp.Shared.ArabicInput.TryNumber(line.Counted, out var countedQty) || countedQty < 0m)
+            {
+                Message = $"«{line.Name}»: الكمية المعدودة لازم تكون رقم صفر أو أكتر.";
+                HasMessage = true;
+                SelectedLine = line;
+                return;
+            }
+        }
+
+        // تاريخ الجرد مش مفهوم كان بيبقى تاريخ النهاردة بصمت.
+        if (!string.IsNullOrWhiteSpace(CountDate) && !AppDate.TryParse(CountDate, out DateOnly _))
+        {
+            Message = "تاريخ الجرد لازم يكون تاريخ صحيح (يوم/شهر/سنة).";
             HasMessage = true;
             return;
         }
