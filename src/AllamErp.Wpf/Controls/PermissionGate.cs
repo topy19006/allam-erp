@@ -49,11 +49,15 @@ public static class PermissionGate
         var allowed = Resolver(module!, action);
         if (GetDisableOnly(element))
         {
+            // معطّل بس ظاهر: الشاشة متتهزش، والمستخدم يشوف الزرار ومش قادر يدوسه.
             element.IsEnabled = allowed;
+            element.SetCurrentValue(UIElement.VisibilityProperty, Visibility.Visible);
             return;
         }
 
-        element.Visibility = allowed ? Visibility.Visible : Visibility.Collapsed;
+        // SetCurrentValue عشان لو العنصر مربوط بـVisibility في XAML مبنكسرش الـbinding.
+        element.SetCurrentValue(UIElement.VisibilityProperty,
+            allowed ? Visibility.Visible : Visibility.Collapsed);
     }
 
     private static bool FromHost(string module, PermissionAction action)
