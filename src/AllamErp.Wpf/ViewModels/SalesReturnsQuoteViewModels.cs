@@ -145,7 +145,7 @@ public sealed partial class SalesReturnsQualityViewModel : ObservableObject
             return;
         }
 
-        Show($"اتعمل مرتجع {result.Value.NoteNumber} — مخزون {result.Value.RestockedCost:N2} · تالف {result.Value.ScrapCost:N2}");
+        Show($"اتعمل مرتجع {result.Value.NoteNumber} — مخزون {result.Value.RestockedCost.ToString("N2", CultureInfo.InvariantCulture)} · تالف {result.Value.ScrapCost.ToString("N2", CultureInfo.InvariantCulture)}");
         await LoadAsync();
     }
 
@@ -302,7 +302,7 @@ public sealed partial class SalesQuoteFollowUpViewModel : ObservableObject
                 line.Qty.ToString("0.###", CultureInfo.InvariantCulture), Money(line.UnitPrice), Money(line.Total)));
         }
 
-        Show($"عرض إنجليزي: {data.QuoteNumber} — الإجمالي {data.Total:N2} (قالب LTR جاهز للطباعة)");
+        Show($"عرض إنجليزي: {data.QuoteNumber} — الإجمالي {data.Total.ToString("N2", CultureInfo.InvariantCulture)} (قالب LTR جاهز للطباعة)");
     }
 
     private void Show(string text)
