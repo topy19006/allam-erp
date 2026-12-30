@@ -231,9 +231,12 @@ public sealed partial class DataIntegrityService
     // ١١) مبالغ سالبة في فواتير (المفروض المرتجع هو اللي بالسالب).
     private async Task<IntegrityFinding> NegativeInvoiceAmountAsync(CancellationToken cancellationToken)
     {
-        var rows = await _db.Invoices.AsNoTracking()
-            .Where(i => i.Total < 0m && i.Kind != "return" && i.Kind != "credit")
+        // المقارنة على عمود decimal جوّه SQL بتقارن نص بنص على SQLite («٩» > «١٠»)،
+        // فبنستثني الأنواع في القاعدة وبنقارن المبلغ في الذاكرة.
+        var all = await _db.Invoices.AsNoTracking()
+            .Where(i => i.Kind != "return" && i.Kind != "credit")
             .Select(i => new { i.InvoiceNumber, i.Total, i.Kind }).ToListAsync(cancellationToken);
+        var rows = all.Where(i => i.Total < 0m).ToList();
         return new IntegrityFinding("amount.negativeInvoice", "warn", "فاتورة بمبلغ سالب",
             "فاتورة بيع/ضريبة بإجمالي سالب — غالبًا تعديل اتسجل كفاتورة",
             rows.Count, rows.Sum(r => Math.Abs(r.Total)),
