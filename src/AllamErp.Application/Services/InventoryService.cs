@@ -234,6 +234,16 @@ public sealed partial class InventoryService
             return Result.Failure<MaterialIssue>(new Error("issue.target",
                 "حدد أمر الإنتاج أو أمر الطباعة أو أمر السبليميشن أو أمر DTF"));
 
+        if (productionOrderId is not null)
+        {
+            var closed = await _db.ProductionOrders.AsNoTracking()
+                .AnyAsync(o => o.Id == productionOrderId.Value
+                               && o.Status == ProductionService.ClosedStatus, cancellationToken);
+            if (closed)
+                return Result.Failure<MaterialIssue>(new Error("issue.orderClosed",
+                    "أمر التشغيل مقفول — مينفعش يتصرف عليه خامات"));
+        }
+
         if (await IsWarehouseLockedAsync(warehouseId, cancellationToken))
             return Result.Failure<MaterialIssue>(new Error("issue.locked",
                 "المخزن مقفول لجرد جاري — اعتمد الجرد أو اقفله قبل الصرف"));
