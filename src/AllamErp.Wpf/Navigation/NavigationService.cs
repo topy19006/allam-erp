@@ -97,7 +97,6 @@ public sealed class NavigationService
         ["ProductionReopen"] = AllamErp.Shared.Modules.Production,
         ["ProductionDistribution"] = AllamErp.Shared.Modules.Production,
         ["StagePayments"] = AllamErp.Shared.Modules.Production,
-        ["Sublimation"] = AllamErp.Shared.Modules.Printing,
         ["SublimationBoard"] = AllamErp.Shared.Modules.Printing,
         ["SublimationOrder"] = AllamErp.Shared.Modules.Printing,
         ["SublimationRolls"] = AllamErp.Shared.Modules.Printing,
