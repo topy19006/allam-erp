@@ -12,6 +12,12 @@ public sealed class SqlSeeder
 
     private readonly Dictionary<string, Dictionary<string, string>> _clr = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// SQLite بيخزن decimal كعدد صحيح ×١٠^٤ (ModelConventions.SqliteScale). الإدخال هنا بـSQL
+    /// خام فبيتخطى المحوّل، فلازم نضرب بنفس المعامل وإحنا بنكتب، ونقسم عليه وإحنا بنقارن.
+    /// </summary>
+    private const decimal StorageFactor = 10000m;
+
     public SqlSeeder(DbConnection connection) => _connection = connection;
 
     /// <summary>أنواع الأعمدة من موديل EF — عشان العمود الناقص ياخد صفر/تاريخ صح مش نص فاضي.</summary>
@@ -45,6 +51,13 @@ public sealed class SqlSeeder
         command.CommandText = $"SELECT SUM({column}) FROM {from} {where}";
         var value = command.ExecuteScalar();
         return value is null || value is DBNull ? null : Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>جمع/قيمة عمود decimal مخزّن بعدد صحيح ×١٠^٤ — بيرجعها decimal زي ما الكود شايفها.</summary>
+    public decimal? ScaledScalar(string sql)
+    {
+        var raw = Scalar(sql);
+        return raw is null ? null : raw.Value / StorageFactor;
     }
 
     /// <summary>أي استعلام بيرجع رقم واحد — للمراجع المستقلة.</summary>
@@ -107,6 +120,12 @@ public sealed class SqlSeeder
                 var column = write[c];
                 object? value;
                 if (!values.TryGetValue(column.Name, out value)) value = Default(table, column);
+                // decimal بيتكتب مخزّن بعدد صحيح ×١٠^٤ — نفس اللي المحوّل بيعمله على مسار EF.
+                if (value is decimal decimalValue)
+                {
+                    value = (long)Math.Round(decimalValue * StorageFactor, MidpointRounding.AwayFromZero);
+                }
+
                 holders[c].Value = value ?? DBNull.Value;
             }
 

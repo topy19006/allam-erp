@@ -288,7 +288,7 @@ public static class Program
         var sample = await db.ProductionOrders.AsNoTracking().Where(o => !o.IsDeleted)
             .OrderBy(o => o.Id).Select(o => o.Id).FirstAsync();
         var cost = await production.CostVarianceAsync(sample);
-        var sqlEstimated = sql.Scalar($"SELECT COALESCE(SUM(Estimated),0) FROM OrderCostLines WHERE ProductionOrderId = {sample}");
+        var sqlEstimated = sql.ScaledScalar($"SELECT COALESCE(SUM(Estimated),0) FROM OrderCostLines WHERE ProductionOrderId = {sample}");
         result.Checks.Add(new Check("order-cost = sum(cost lines)", $"{sqlEstimated}",
             $"{cost?.EstimatedTotal}", cost is not null && cost.EstimatedTotal == sqlEstimated,
             $"أمر {sample}"));
@@ -301,7 +301,7 @@ public static class Program
 
         // ٣) الهالك محسوب: مجموع القيمة = مجموع (الكمية × التكلفة) ومفيش كمية سالبة
         var negative = sql.Scalar("SELECT COUNT(*) FROM WasteLogs WHERE Qty <= 0 OR CostValue < 0");
-        var wasteSum = sql.Scalar("SELECT COALESCE(SUM(CostValue),0) FROM WasteLogs");
+        var wasteSum = sql.ScaledScalar("SELECT COALESCE(SUM(CostValue),0) FROM WasteLogs");
         result.Checks.Add(new Check("هالك بكمية/قيمة سالبة", "0", $"{negative}", negative == 0,
             $"إجمالي قيمة الهالك {wasteSum}"));
 
