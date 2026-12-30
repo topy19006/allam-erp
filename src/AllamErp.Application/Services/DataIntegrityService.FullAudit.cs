@@ -56,7 +56,12 @@ public sealed partial class DataIntegrityService
             await NegativeInvoiceAmountAsync(cancellationToken),
             await FractionalAmountAsync(cancellationToken),
             await OrphanLineAsync(cancellationToken),
-            await DocumentWithoutPartyAsync(cancellationToken)
+            await DocumentWithoutPartyAsync(cancellationToken),
+            await PurchaseSubtotalVsLinesAsync(cancellationToken),
+            await PurchaseTotalVsComponentsAsync(cancellationToken),
+            await ReturnSubtotalVsLinesAsync(cancellationToken),
+            await ReturnTotalVsComponentsAsync(cancellationToken),
+            await PayrollHeaderVsLinesAsync(cancellationToken)
         };
 
         return new IntegrityReport(scope, _clock.UtcNow, findings);
@@ -279,5 +284,93 @@ public sealed partial class DataIntegrityService
         return new IntegrityFinding("document.withoutParty", "danger", "مستندات بلا طرف",
             "فاتورة على عميل مش موجود — كشف الحساب وأعمار الديون مش هيلاقوها",
             invoices, 0m, Array.Empty<string>());
+    }
+
+    // ١٥) أمر شراء: الصافي ≠ مجموع سطوره.
+    private async Task<IntegrityFinding> PurchaseSubtotalVsLinesAsync(CancellationToken cancellationToken)
+    {
+        var orders = await _db.PurchaseOrders.AsNoTracking()
+            .Select(o => new
+            {
+                o.PoNumber,
+                o.Subtotal,
+                Lines = o.Lines.Select(l => new { l.Qty, l.UnitPrice }).ToList()
+            })
+            .ToListAsync(cancellationToken);
+
+        // وقت الحفظ كل سطر بيتقرّب لوحده (RoundingPolicy.Money) — بنعمل نفس الحساب في الذاكرة.
+        var rows = orders
+            .Select(o => new
+            {
+                o.PoNumber,
+                o.Subtotal,
+                Lines = o.Lines.Sum(l => Math.Round(l.Qty * l.UnitPrice, 2, MidpointRounding.AwayFromZero))
+            })
+            .Where(o => o.Lines > 0m && Math.Abs(o.Subtotal - o.Lines) > 0.009m)
+            .ToList();
+
+        return new IntegrityFinding("purchase.subtotalVsLines", "danger", "صافي أمر شراء ≠ مجموع سطوره",
+            "أمر الشراء بيقول رقم والسطور بتقول رقم تاني — استلام البضاعة والمطابقة مع المورد بيختلفوا",
+            rows.Count, rows.Sum(r => Math.Abs(r.Subtotal - r.Lines)),
+            rows.Take(SampleSize).Select(r => $"{r.PoNumber}: صافي {Money(r.Subtotal)} / سطور {Money(r.Lines)}").ToList());
+    }
+
+    // ١٦) أمر شراء: الإجمالي ≠ الصافي + الضريبة.
+    private async Task<IntegrityFinding> PurchaseTotalVsComponentsAsync(CancellationToken cancellationToken)
+    {
+        var rows = await _db.PurchaseOrders.AsNoTracking()
+            .Where(o => o.Total != o.Subtotal + o.VatAmount)
+            .Select(o => new { o.PoNumber, o.Total, Sum = o.Subtotal + o.VatAmount })
+            .ToListAsync(cancellationToken);
+        return new IntegrityFinding("purchase.totalVsComponents", "danger", "إجمالي أمر شراء مش مطابق لمكوّناته",
+            "الإجمالي ≠ الصافي + الضريبة — المورد هيفوتر برقم غير اللي في الأمر",
+            rows.Count, rows.Sum(r => Math.Abs(r.Total - r.Sum)),
+            rows.Take(SampleSize).Select(r => $"{r.PoNumber}: {Money(r.Total)} ≠ {Money(r.Sum)}").ToList());
+    }
+
+    // ١٧) إشعار دائن (مرتجع): الصافي ≠ مجموع سطوره.
+    private async Task<IntegrityFinding> ReturnSubtotalVsLinesAsync(CancellationToken cancellationToken)
+    {
+        var rows = await (
+            from note in _db.CreditNotes.AsNoTracking()
+            let lines = note.Lines.Sum(l => l.Amount)
+            let diff = note.Subtotal - lines
+            where note.Lines.Any() && (diff > 0.009m || diff < -0.009m)
+            select new { note.NoteNumber, note.Subtotal, Lines = lines }).ToListAsync(cancellationToken);
+        return new IntegrityFinding("return.subtotalVsLines", "danger", "صافي إشعار دائن ≠ مجموع سطوره",
+            "المرتجع بيخصم رقم من العميل غير اللي في سطوره — رصيد العميل والمخزون بيختلفوا",
+            rows.Count, rows.Sum(r => Math.Abs(r.Subtotal - r.Lines)),
+            rows.Take(SampleSize).Select(r => $"{r.NoteNumber}: صافي {Money(r.Subtotal)} / سطور {Money(r.Lines)}").ToList());
+    }
+
+    // ١٨) إشعار دائن: الإجمالي ≠ الصافي + الضريبة.
+    private async Task<IntegrityFinding> ReturnTotalVsComponentsAsync(CancellationToken cancellationToken)
+    {
+        var rows = await _db.CreditNotes.AsNoTracking()
+            .Where(n => n.Total != n.Subtotal + n.VatAmount)
+            .Select(n => new { n.NoteNumber, n.Total, Sum = n.Subtotal + n.VatAmount })
+            .ToListAsync(cancellationToken);
+        return new IntegrityFinding("return.totalVsComponents", "danger", "إجمالي إشعار دائن مش مطابق لمكوّناته",
+            "الإجمالي ≠ الصافي + الضريبة — الخصم من العميل والضريبة المرتجعة بيطلعوا غلط",
+            rows.Count, rows.Sum(r => Math.Abs(r.Total - r.Sum)),
+            rows.Take(SampleSize).Select(r => $"{r.NoteNumber}: {Money(r.Total)} ≠ {Money(r.Sum)}").ToList());
+    }
+
+    // ١٩) مسير رواتب: إجمالي/صافي المسير ≠ مجموع سطور الموظفين.
+    private async Task<IntegrityFinding> PayrollHeaderVsLinesAsync(CancellationToken cancellationToken)
+    {
+        var rows = await (
+            from run in _db.PayrollRuns.AsNoTracking()
+            let gross = run.Lines.Sum(l => l.GrossAmount)
+            let net = run.Lines.Sum(l => l.NetPay)
+            let grossDiff = run.TotalGross - gross
+            let netDiff = run.TotalNet - net
+            where run.Lines.Any() && (grossDiff > 0.009m || grossDiff < -0.009m || netDiff > 0.009m || netDiff < -0.009m)
+            select new { run.Month, run.TotalGross, Gross = gross, run.TotalNet, Net = net }).ToListAsync(cancellationToken);
+        return new IntegrityFinding("payroll.headerVsLines", "danger", "إجمالي المسير ≠ مجموع سطور الموظفين",
+            "المسير بيقول رقم والسطور بتقول رقم تاني — المرتبات اللي بتتصرف غير اللي اتحسب",
+            rows.Count, rows.Sum(r => Math.Abs(r.TotalGross - r.Gross) + Math.Abs(r.TotalNet - r.Net)),
+            rows.Take(SampleSize).Select(r =>
+                $"{r.Month}: إجمالي {Money(r.TotalGross)}/{Money(r.Gross)} · صافي {Money(r.TotalNet)}/{Money(r.Net)}").ToList());
     }
 }
