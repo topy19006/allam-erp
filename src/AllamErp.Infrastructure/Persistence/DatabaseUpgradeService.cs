@@ -29,7 +29,7 @@ public sealed record UpgradeReport(
 public sealed class DatabaseUpgradeService
 {
     /// <summary>إصدار المخطط اللي الكود الحالي بيتوقعه. أي جدول/فهرس جديد لازم يرفع الرقم ده.</summary>
-    public const int CurrentVersion = 8;
+    public const int CurrentVersion = 9;
 
     private readonly AppDbContext _db;
     private readonly IClock _clock;
@@ -100,6 +100,10 @@ public sealed class DatabaseUpgradeService
             steps.AddRange(fixedNames);
 
             await transaction.CommitAsync(cancellationToken);
+
+            // قيد إجمالي الفاتورة لازم يتصلح على القواعد الموجودة (بعد الكوميت: إعادة بناء الجدول
+            // في SQLite محتاجة اتصال من غير معاملة مفتوحة).
+            steps.AddRange(await FixInvoiceTotalConstraintAsync(cancellationToken));
         }
         catch (Exception ex)
         {
@@ -433,6 +437,102 @@ public sealed class DatabaseUpgradeService
         ("Warehouses", "IX_Warehouses_Code", "Code"),
         ("Employees", "IX_Employees_Code", "Code")
     };
+
+    /// <summary>
+    /// القيد القديم كان بيقارن إجمالي الفاتورة بالمساواة بعد CAST لـREAL، وكان بيرفض فواتير
+    /// سليمة (REAL مش بيمثل الكسور العشرية بالظبط). القيد الجديد بسماحية قرش. SQLite مش بتعدّل
+    /// قيد في مكانه، فبنعمل إعادة بناء للجدول بنفس تعريف الموديل الجديد وننسخ الصفوف زي ما هي.
+    /// </summary>
+    private async Task<List<string>> FixInvoiceTotalConstraintAsync(CancellationToken cancellationToken)
+    {
+        var steps = new List<string>();
+        var tableSql = await ScalarAsync(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='Invoices'", cancellationToken);
+        if (string.IsNullOrWhiteSpace(tableSql)) return steps;
+        // الشكل القديم: مساواة صارمة (CAST) من غير سماحية. الشكل الجديد بيستخدم ABS(...) <= 0.01.
+        if (!tableSql.Contains("CK_Invoices_Total", StringComparison.OrdinalIgnoreCase)) return steps;
+        if (tableSql.Contains("ABS(", StringComparison.OrdinalIgnoreCase)) return steps;
+
+        var databasePath = _db.Database.GetDbConnection().DataSource;
+        var script = _db.Database.GenerateCreateScript();
+        var tableCreate = ExtractStatement(script, "CREATE TABLE \"Invoices\"");
+        if (tableCreate is null) return steps;
+
+        var rebuilt = tableCreate.Replace("CREATE TABLE \"Invoices\"", "CREATE TABLE \"Invoices_rebuild\"", StringComparison.Ordinal);
+        var indexes = ExtractStatements(script, "CREATE INDEX", "\"Invoices\"");
+
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={databasePath}");
+        await connection.OpenAsync(cancellationToken);
+        await ExecuteAsync(connection, "PRAGMA foreign_keys=OFF;", cancellationToken);
+        await ExecuteAsync(connection, "BEGIN;", cancellationToken);
+        try
+        {
+            await ExecuteAsync(connection, "DROP TABLE IF EXISTS \"Invoices_rebuild\";", cancellationToken);
+            await ExecuteAsync(connection, rebuilt + ";", cancellationToken);
+            var columns = await ColumnNamesAsync(connection, "Invoices", cancellationToken);
+            var columnList = string.Join(", ", columns.Select(c => "\"" + c + "\""));
+            await ExecuteAsync(connection,
+                $"INSERT INTO \"Invoices_rebuild\" ({columnList}) SELECT {columnList} FROM \"Invoices\";", cancellationToken);
+            await ExecuteAsync(connection, "DROP TABLE \"Invoices\";", cancellationToken);
+            await ExecuteAsync(connection, "ALTER TABLE \"Invoices_rebuild\" RENAME TO \"Invoices\";", cancellationToken);
+            foreach (var index in indexes) await ExecuteAsync(connection, index + ";", cancellationToken);
+            await ExecuteAsync(connection, "COMMIT;", cancellationToken);
+            steps.Add("تصحيح قيد إجمالي الفاتورة (سماحية قرش بدل مساواة REAL)");
+        }
+        catch
+        {
+            await ExecuteAsync(connection, "ROLLBACK;", cancellationToken);
+            throw;
+        }
+        finally
+        {
+            await ExecuteAsync(connection, "PRAGMA foreign_keys=ON;", cancellationToken);
+        }
+
+        return steps;
+    }
+
+    private static async Task ExecuteAsync(Microsoft.Data.Sqlite.SqliteConnection connection, string sql,
+        CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static async Task<List<string>> ColumnNamesAsync(Microsoft.Data.Sqlite.SqliteConnection connection,
+        string table, CancellationToken cancellationToken)
+    {
+        var names = new List<string>();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT name FROM pragma_table_info($table);";
+        command.Parameters.AddWithValue("$table", table);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken)) names.Add(reader.GetString(0));
+        return names;
+    }
+
+    private static string? ExtractStatement(string script, string header)
+    {
+        var start = script.IndexOf(header, StringComparison.Ordinal);
+        if (start < 0) return null;
+        var end = script.IndexOf(");", start, StringComparison.Ordinal);
+        return end < 0 ? null : script[start..(end + 2)];
+    }
+
+    private static List<string> ExtractStatements(string script, string prefix, string contains)
+    {
+        var statements = new List<string>();
+        foreach (var line in script.Split('\n'))
+        {
+            var trimmed = line.Trim();
+            if (!trimmed.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!trimmed.Contains(contains, StringComparison.Ordinal)) continue;
+            statements.Add(trimmed.TrimEnd(';'));
+        }
+
+        return statements;
+    }
 
     private async Task<Result<string>> SafetyBackupAsync(string databasePath, string folder, int fromVersion,
         CancellationToken cancellationToken)

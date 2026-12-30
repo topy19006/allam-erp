@@ -297,6 +297,23 @@ public sealed class NavigationService
         _ => module
     };
 
+    /// <summary>
+    /// سبب منع المستخدم من فتح الشاشة، أو null لو مسموح. الدالة دي هي نفس الحكم اللي
+    /// <see cref="Create"/> بيستخدمه، بس من غير ما تنشئ أي شاشة — فالاختبارات بتفحص
+    /// الصلاحية من غير ما تحتاج موارد ثيم أو خيط واجهة.
+    /// </summary>
+    public static string? DenialReason(string key, AllamErp.Application.Abstractions.ICurrentUser currentUser)
+    {
+        // الافتراضي الآمن: الشاشة اللي مش مربوطة بقسم ممنوعة، مش مفتوحة.
+        if (!ScreenModules.TryGetValue(key, out var module)) return "شاشة غير مربوطة بقسم";
+
+        if (!currentUser.HasPermission(module, AllamErp.Shared.PermissionAction.View)) return ModuleTitle(module);
+
+        if (CostOnlyScreens.Contains(key) && !currentUser.CanViewCost) return "التكلفة والأرباح والرواتب";
+
+        return null;
+    }
+
     public FrameworkElement? Create(string key)
     {
         if (!Screens.TryGetValue(key, out var type)) return null;
@@ -306,24 +323,14 @@ public sealed class NavigationService
             as AllamErp.Application.Abstractions.ICurrentUser;
         if (currentUser is not null)
         {
-            // الافتراضي الآمن: الشاشة اللي مش مربوطة بقسم ممنوعة، مش مفتوحة.
-            if (!ScreenModules.TryGetValue(key, out var module))
+            var denial = DenialReason(key, currentUser);
+            if (denial is not null)
             {
-                LogScreenOpen(key, null, allowed: false);
-                return new AllamErp.Wpf.Views.Screens.NotAllowedView("شاشة غير مربوطة بقسم");
+                var moduleForLog = ScreenModules.TryGetValue(key, out var mappedModule) ? mappedModule : null;
+                var isCostDenial = moduleForLog is not null && CostOnlyScreens.Contains(key) && !currentUser.CanViewCost;
+                LogScreenOpen(key, isCostDenial ? "Cost" : moduleForLog, allowed: false);
+                return new AllamErp.Wpf.Views.Screens.NotAllowedView(denial);
             }
-
-            if (!currentUser.HasPermission(module, AllamErp.Shared.PermissionAction.View))
-            {
-                LogScreenOpen(key, module, allowed: false);
-                return new AllamErp.Wpf.Views.Screens.NotAllowedView(ModuleTitle(module));
-            }
-        }
-
-        if (currentUser is not null && CostOnlyScreens.Contains(key) && !currentUser.CanViewCost)
-        {
-            LogScreenOpen(key, "Cost", allowed: false);
-            return new AllamErp.Wpf.Views.Screens.NotAllowedView("التكلفة والأرباح والرواتب");
         }
 
         CurrentScreenKey = key;
