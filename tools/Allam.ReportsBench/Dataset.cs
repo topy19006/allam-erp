@@ -72,9 +72,6 @@ public sealed class Dataset
     private decimal[] _invoiceVat = Array.Empty<decimal>();
     private decimal[] _invoiceTotal = Array.Empty<decimal>();
 
-    /// <summary>مجموع حركات المخزون لكل (صنف، مخزن) — الرصيد بيتكتب منه عشان يطابقه بالظبط.</summary>
-    private readonly Dictionary<(int ItemId, int WarehouseId), decimal> _movementTotals = new();
-
     /// <summary>مولّد أرقام ثابت — نفس البذرة كل مرة عشان قبل/بعد يبقوا على نفس الداتا.</summary>
     private static int Mix(int seed, int salt)
     {
@@ -266,7 +263,9 @@ public sealed class Dataset
                 ? Math.Round(2_000_000m + Mix(i, 8) % 3_000_000m, 2)
                 : Math.Round(20m + Mix(i, 8) % 900, 2);
             net[i] = Math.Round(qty[i] * price[i], 2);
-            vat[i] = Math.Round(net[i] * 0.14m, 2);
+            // الضريبة بأعداد صحيحة: قاعدة البيانات بتقارن الـdecimal كـREAL في قيد
+            // CK_Invoices_Total، فأي كسور بتخلّي الإجمالي يطلع مش مطابق ويترفض الإدخال.
+            vat[i] = Math.Round(net[i] * 0.14m, 0, MidpointRounding.AwayFromZero);
             _invoiceSubtotal[invoice] += net[i];
             _invoiceVat[invoice] += vat[i];
             _invoiceTotal[invoice] += net[i] + vat[i];
@@ -331,14 +330,12 @@ public sealed class Dataset
 
     private void SeedStockMovements(int count, List<int> warehouses)
     {
-        _movementTotals.Clear();
         _sql.Insert("StockMovements", count, i =>
         {
             var qty = (decimal)(1 + Mix(i, 10) % 1000);
             var unit = Math.Round(5m + Mix(i, 11) % 500, 2);
             var item = 1 + i % Items;
             var warehouse = warehouses.Count == 0 ? 1 : warehouses[i % warehouses.Count];
-            _movementTotals[(item, warehouse)] = _movementTotals.GetValueOrDefault((item, warehouse)) + qty;
             return new Dictionary<string, object?>
             {
                 ["Id"] = i,
@@ -357,23 +354,59 @@ public sealed class Dataset
     }
 
     /// <summary>
-    /// الرصيد = مجموع حركات (الصنف، المخزن) بالظبط، وصف الرصيد بيتكتب بس للتركيبات اللي
-    /// ليها حركة — عشان مايبقاش فيه رصيد من غير حركات ولا حركة من غير رصيد.
+    /// الرصيد = مجموع **كل** حركات (الصنف، المخزن) اللي في القاعدة — بما فيها اللي البذرة
+    /// الرسمية كتبتها — عشان الرصيد يطابق الحركات بالظبط مهما كان مصدرها، ومايبقاش فيه
+    /// رصيد من غير حركة ولا حركة من غير رصيد.
     /// </summary>
     private void SeedStockBalances(List<int> warehouses)
     {
-        var pairs = _movementTotals.Keys
-            .OrderBy(k => k.ItemId).ThenBy(k => k.WarehouseId)
-            .ToList();
-        _sql.Insert("StockBalances", pairs.Count, i =>
+        var totals = new List<(int ItemId, int WarehouseId, decimal Qty)>();
+        using (var command = _db.Database.GetDbConnection().CreateCommand())
         {
-            var pair = pairs[i - 1];
+            command.CommandText =
+                "SELECT ItemId, WarehouseId, SUM(Qty) FROM StockMovements " +
+                "GROUP BY ItemId, WarehouseId ORDER BY ItemId, WarehouseId";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                totals.Add((reader.GetInt32(0), reader.GetInt32(1),
+                    Convert.ToDecimal(reader.GetValue(2), System.Globalization.CultureInfo.InvariantCulture)));
+            }
+        }
+
+        var existing = new Dictionary<(int ItemId, int WarehouseId), int>();
+        using (var command = _db.Database.GetDbConnection().CreateCommand())
+        {
+            command.CommandText = "SELECT Id, ItemId, WarehouseId FROM StockBalances";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+                existing[(reader.GetInt32(1), reader.GetInt32(2))] = reader.GetInt32(0);
+        }
+
+        var fresh = new List<(int ItemId, int WarehouseId, decimal Qty)>();
+        foreach (var total in totals)
+        {
+            if (existing.TryGetValue((total.ItemId, total.WarehouseId), out var id))
+            {
+                _db.Database.ExecuteSqlRaw("UPDATE StockBalances SET Qty = {0} WHERE Id = {1}",
+                    total.Qty.ToString(System.Globalization.CultureInfo.InvariantCulture), id);
+            }
+            else
+            {
+                fresh.Add(total);
+            }
+        }
+
+        var nextId = existing.Count == 0 ? 1 : existing.Values.Max() + 1;
+        _sql.Insert("StockBalances", fresh.Count, i =>
+        {
+            var pair = fresh[i - 1];
             return new Dictionary<string, object?>
             {
-                ["Id"] = i,
+                ["Id"] = nextId + i - 1,
                 ["ItemId"] = pair.ItemId,
                 ["WarehouseId"] = pair.WarehouseId,
-                ["Qty"] = _movementTotals[pair],
+                ["Qty"] = pair.Qty,
                 ["AvgCost"] = Math.Round(20m + Mix(i, 13) % 2000, 2),
                 ["UpdatedAt"] = new DateTime(2026, 12, 1)
             };
