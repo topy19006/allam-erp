@@ -199,13 +199,15 @@ public sealed class EvaluationService
         var from = DateOnly.FromDateTime(start);
         var to = from.AddMonths(1).AddDays(-1);
 
-        var employees = await _db.Employees.Where(e => !e.IsDeleted && e.Status == "active")
+        var employees = await _db.Employees.AsNoTracking().Where(e => !e.IsDeleted && e.Status == "active")
             .ToListAsync(cancellationToken);
         var logs = await _db.ProductionLogs.AsNoTracking()
             .Where(l => l.EmployeeId != null && l.WorkDate >= from && l.WorkDate <= to)
             .ToListAsync(cancellationToken);
         var attendance = await _db.Attendance.AsNoTracking()
             .Where(a => a.WorkDate >= from && a.WorkDate <= to).ToListAsync(cancellationToken);
+        var logsByEmployee = logs.Where(l => l.EmployeeId is not null).ToLookup(l => l.EmployeeId!.Value);
+        var attendanceByEmployee = attendance.ToLookup(a => a.EmployeeId);
 
         // تقييمات الشهر الموجودة باستعلام واحد بدل استعلام لكل موظف.
         var existingEvaluations = (await _db.EmployeeEvaluations
@@ -213,11 +215,15 @@ public sealed class EvaluationService
             .GroupBy(e => e.EmployeeId)
             .ToDictionary(g => g.Key, g => g.First());
 
+        var changeTracker = (_db as Microsoft.EntityFrameworkCore.DbContext)?.ChangeTracker;
+        var autoDetect = changeTracker?.AutoDetectChangesEnabled;
+        if (changeTracker is not null) changeTracker.AutoDetectChangesEnabled = false;
+
         var rows = new List<EvaluationRow>();
         foreach (var employee in employees)
         {
-            var ownLogs = logs.Where(l => l.EmployeeId == employee.Id).ToList();
-            var ownAttendance = attendance.Where(a => a.EmployeeId == employee.Id).ToList();
+            var ownLogs = logsByEmployee[employee.Id].ToList();
+            var ownAttendance = attendanceByEmployee[employee.Id].ToList();
 
             var good = ownLogs.Sum(l => l.QtyGood);
             var defect = ownLogs.Sum(l => l.QtyDefect);
@@ -248,6 +254,8 @@ public sealed class EvaluationService
                 existing.Notes));
         }
 
+        if (changeTracker is not null && autoDetect is not null)
+            changeTracker.AutoDetectChangesEnabled = autoDetect.Value;
         await _db.SaveChangesAsync(cancellationToken);
         await _audit.WriteAsync("hr.evaluation.month", nameof(EmployeeEvaluation), month,
             newValueJson: $"count={rows.Count}", cancellationToken: cancellationToken);

@@ -267,10 +267,20 @@ public sealed class HrAdjustmentService
 
         var basisDays = await AbsenceBasisDaysAsync(from, to, cancellationToken);
 
+        // فهرسة الحضور والجزاءات الموجودة مرة واحدة: قبل كده كان سطر لكل موظف + استعلام لكل قاعدة
+        // لكل موظف (٥٠٠٠ × ٣ استعلامات) — ٧.٢ ثانية على ٥٠٠٠ موظف.
+        var attendanceByEmployee = attendance.ToLookup(a => a.EmployeeId);
+        var existingKeys = (await _db.EmployeeAdjustments.AsNoTracking()
+                .Where(a => a.Status != "rejected" && a.EffectiveDate >= from && a.EffectiveDate <= to)
+                .Select(a => new { a.EmployeeId, a.Reason })
+                .ToListAsync(cancellationToken))
+            .Select(a => (a.EmployeeId, a.Reason))
+            .ToHashSet();
+
         var proposals = new List<ProposedAdjustment>();
         foreach (var employee in employees)
         {
-            var rows = attendance.Where(a => a.EmployeeId == employee.Id).ToList();
+            var rows = attendanceByEmployee[employee.Id].ToList();
             var lateCount = rows.Count(r => r.LateMinutes > 0);
             var absenceCount = rows.Count(r => r.Status == "absent");
 
@@ -295,10 +305,7 @@ public sealed class HrAdjustmentService
                     ? RoundingPolicy.Money(dayRate * rule.Amount * times)
                     : RoundingPolicy.Money(rule.Amount * times);
 
-                var already = await _db.EmployeeAdjustments.AnyAsync(a =>
-                    a.EmployeeId == employee.Id && a.Reason == rule.Name && a.Status != "rejected"
-                    && a.EffectiveDate >= from && a.EffectiveDate <= to, cancellationToken);
-                if (already) continue;
+                if (existingKeys.Contains((employee.Id, rule.Name))) continue;
 
                 proposals.Add(new ProposedAdjustment(employee.Id, employee.FullName, rule.Name, rule.Kind, amount,
                     rule.TriggerKind == "late_count"
