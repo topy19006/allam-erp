@@ -98,6 +98,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool isBackingUp;
     [ObservableProperty] private string backupStateLabel = "لا توجد نسخة بعد";
     [ObservableProperty] private string backupStateGlyph = "\uE783";
+    [ObservableProperty] private string backupFolderPath = string.Empty;
     [ObservableProperty] private bool isRestoring;
     [ObservableProperty] private string restoreStatus = string.Empty;
 
@@ -137,6 +138,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             ValuationMethod = await _settings.GetAsync(SettingKeys.InventoryValuationMethod) ?? "متوسط التكلفة المرجح";
             VatRate = (await _settings.DefaultVatRateAsync()).ToString("N0", CultureInfo.InvariantCulture);
             BackupFolder = await _settings.GetAsync(SettingKeys.BackupFolder) ?? string.Empty;
+            BackupFolderPath = EffectiveBackupFolder();
 
             var users = await (
                 from user in _db.Users
@@ -220,13 +222,16 @@ public sealed partial class SettingsViewModel : ObservableObject
         BackupStateGlyph = "\uE895";
         try
         {
-            var folder = string.IsNullOrWhiteSpace(BackupFolder) ? AppContext.BaseDirectory : BackupFolder;
+            var folder = EffectiveBackupFolder();
+            BackupFolderPath = folder;
             var result = await _backups.BackupAsync(folder, "manual");
-            StatusMessage = result.IsSuccess ? "تم إنشاء نسخة احتياطية" : result.Error?.Message ?? "تعذر إنشاء النسخة";
+            StatusMessage = result.IsSuccess
+                ? $"تم إنشاء النسخة الاحتياطية في: {result.Value}"
+                : $"فشلت النسخة الاحتياطية في المجلد «{folder}»: {result.Error?.Message ?? "سبب غير معروف"}";
             BackupStateGlyph = result.IsSuccess ? "\uE73E" : "\uE711";
             BackupStateLabel = result.IsSuccess
                 ? $"آخر نسخة {DateTime.Now:HH:mm} — تمت بنجاح"
-                : "فشلت النسخة — راجع الرسالة فوق";
+                : $"فشلت النسخة — {result.Error?.Message ?? "راجع الرسالة"}";
         }
         finally
         {
@@ -328,5 +333,48 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         if (!string.IsNullOrWhiteSpace(key))
             AllamErp.Wpf.Navigation.ShellNavigation.Show(key);
+    }
+
+    /// <summary>مجلد النسخ الافتراضي: Documents\AllamERP\backups — قابل للكتابة دايمًا للمستخدم.</summary>
+    public static string DefaultBackupFolder() =>
+        System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+            "AllamERP", "backups");
+
+    /// <summary>
+    /// المجلد اللي النسخة بتتحفظ فيه فعلًا: اللي المستخدم كتبه، أو الافتراضي لو فاضي.
+    /// بيتعمل لو مش موجود، ولو مش قابل للكتابة الرسالة بتظهر للمستخدم بدل فشل صامت.
+    /// </summary>
+    private string EffectiveBackupFolder()
+    {
+        var folder = string.IsNullOrWhiteSpace(BackupFolder) ? DefaultBackupFolder() : BackupFolder;
+        try
+        {
+            System.IO.Directory.CreateDirectory(folder);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"مجلد النسخ «{folder}» مش قابل للكتابة: {ex.Message}";
+        }
+        return folder;
+    }
+
+    /// <summary>فتح مجلد النسخ في المستكشف عشان المستخدم يشوف الملفات بنفسه.</summary>
+    [RelayCommand]
+    private void OpenBackupFolder()
+    {
+        var folder = EffectiveBackupFolder();
+        BackupFolderPath = folder;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = folder,
+                UseShellExecute = true,
+            });
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"مش قادر أفتح المجلد «{folder}»: {ex.Message}";
+        }
     }
 }

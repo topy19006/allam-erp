@@ -156,6 +156,17 @@
                                 </StackPanel>
                             </Button>
                         </Grid>
+                        <StackPanel Orientation="Horizontal" Margin="{StaticResource GapTight}">
+                            <TextBlock Text="المسار الفعلي:" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding BackupFolderPath}" Style="{StaticResource Meta}"
+                                       FlowDirection="LeftToRight" VerticalAlignment="Center" Margin="{StaticResource GapInline}"
+                                       TextWrapping="Wrap" />
+                            <Button Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding OpenBackupFolderCommand}"
+                                    AutomationProperties.Name="افتح مجلد النسخ الاحتياطي">
+                                <TextBlock Text="افتح المجلد" VerticalAlignment="Center" />
+                            </Button>
+                        </StackPanel>
                         <TextBlock Text="{Binding RestoreStatus}" Style="{StaticResource Meta}"
                                    TextWrapping="Wrap" Margin="{StaticResource GapTight}" />
                     </StackPanel>
