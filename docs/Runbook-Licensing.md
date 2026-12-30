@@ -101,3 +101,101 @@ or a chat message.
 
 `ALLAM_LICENSE_NO_BLOCK=1` in the machine's environment disables the write block entirely
 (banners stay). Use it for support when a customer is stuck, then remove it.
+
+## النشر على Cloudflare (Worker الترخيص)
+
+الفصل ده يتضاف في آخر `docs/Runbook-Licensing.md` تحت قسم «الترخيص السحابي».
+
+### مرة واحدة: التوكن
+
+توكين Cloudflare بصلاحية **Account → Workers Scripts: Edit** (ولو هتشغّل migration من السطر: **D1: Edit** كمان).
+يتحفظ في متغير بيئة، مش في الملفات ولا في الشات:
+
+```bash
+export CLOUDFLARE_API_TOKEN=...   # صلاحية Workers Scripts: Edit
+```
+
+### خطوات النشر
+
+1. تأكد إنك على `main` محدث: `git checkout main && git pull`.
+2. تجربة جافة (بتتأكد إن الـbindings والمتغيرات موجودة قبل أي تغيير حقيقي):
+
+   ```bash
+   cd cloud
+   npx wrangler deploy --dry-run --outdir dist
+   ```
+
+   لازم تشوف في المخرجات: D1 binding `DB`، و`ENVIRONMENT`، و`LICENSE_PUBLIC_KEY_ECDSA`.
+   لو أي واحد ناقص، **متكملش** — ده معناه إن `wrangler.toml` اتغيّر أو السر مش مضبوط.
+
+3. انشر:
+
+   ```bash
+   npx wrangler deploy
+   ```
+
+   سجّل الـ**Version ID** اللي بيطبعه في آخر السطور.
+
+4. تأكد إن الحي بقى هو اللي نشرته:
+
+   ```bash
+   npx wrangler deployments list
+   curl -sS -o /dev/null -w '%{http_code}\n' https://allam-license.allamtextile.workers.dev/
+   ```
+
+   أول سطر في القائمة لازم يكون نفس الـVersion ID، والـcurl يرجّع `200`.
+
+5. الـmigrations (لو الكوميت فيه migration جديد):
+
+   ```bash
+   npx wrangler d1 execute allam-license --remote --file migrations/0008_api_log_serial.sql
+   npx wrangler d1 execute allam-license --remote --command "SELECT id, name FROM d1_migrations ORDER BY id DESC LIMIT 3;"
+   ```
+
+6. شغّل الـsmoke (تحت) — لازم يطلع **PASS** قبل ما تقول لأي عميل إن النشر خلص.
+
+7. رجوع لنسخة قديمة لو حصل عطل: `npx wrangler rollback` (بيرجّع آخر نسخة قبل الحالية) أو
+   `npx wrangler deploy` من الكوميت القديم. الـD1 مالوش rollback — أي migration بتتكتب بحيث تشتغل مع النسختين.
+
+### سكربت الـsmoke الإنتاجي
+
+`cloud/scripts/smoke-licensing.ps1` (PowerShell 7) بيتشغّل من أي جهاز بعد النشر:
+
+```powershell
+$env:ALLAM_API_KEY  = '<API_KEY اللي في إعدادات التطبيق>'
+$env:ALLAM_ADMIN_PW = '<كلمة سر /admin>'
+pwsh ./cloud/scripts/smoke-licensing.ps1 -Serial ALLAM-SMOKE-0001
+```
+
+بيعمل ٨ خطوات: رد الـWorker، دخول اللوحة، وجود السيريال التجريبي، تنشيط جهاز اختبار
+والتحقق من توقيع المظروف بالمفتاح اللي جوه البرنامج، تنشيط نفس الجهاز تاني (والعدّاد بيزيد)،
+رفض جهاز تاني برسالة `device_limit` فيها رقم السيريال، تسجيل `api_log.serial`، وفكّ ربط
+أجهزة الاختبار في الآخر. بيكتب تقرير `smoke-<timestamp>.txt` و`.json` في `smoke-out/`،
+وبيرجّع exit code = 1 لو فيه أي FAIL.
+
+### إيه اللي يتأكد منه بعد النشر
+
+- [ ] الـVersion الحي في `wrangler deployments list` = آخر كوميت على `main`.
+- [ ] `GET /v1/admin/signing` بيرجّع `ok: true` (المفتاح موجود ومطابق للمفتاح اللي جوه البرنامج).
+- [ ] تنشيط سيريال تجريبي ناجح، والمظروف بيتحقق بالمفتاح العام المدمج في البرنامج.
+- [ ] محاولة جهاز تاني بترجّع `device_limit` والرسالة فيها **رقم السيريال** وعدد الأجهزة المسموح والمستخدم.
+- [ ] `api_log` بيسجّل عمود `serial` في الطلبات الجديدة (`/v1/admin/log` أو D1 console).
+- [ ] `/admin` بتفتح، وبينعرض فيها الأجهزة والسجل.
+
+### لو التفعيل فشل عند عميل
+
+| اللي العميل شايفه | المعنى | أول حاجة تعملها |
+|---|---|---|
+| `401` «مفتاح غير صالح» | `API_KEY` على الـWorker مش زي اللي في إصدار العميل | اتأكد من السر على الـWorker. متغيّرش المفتاح من غير إصدار جديد، وإلا كل العملاء القدام هيقفوا |
+| `404` «السيريال غير موجود» | السيريال متكتبش صح أو مش موجود | دوّر عليه في اللوحة بالكود/الاسم؛ لو مش موجود أعد إصداره |
+| `403 device_limit` | الأجهزة استهلكت `max_devices` | اللوحة → السيريال → فكّ ربط الجهاز القديم، أو زوّد عدد الأجهزة |
+| `403 fingerprint_mismatch` | السيريال مقفول على بصمة جهاز معيّنة | اللوحة → السيريال → `fingerprint` → امسح القفل (أو حطّ بصمة الجهاز الجديد) |
+| `403 expired` / `suspended` / `revoked` | حالة السيريال | اللوحة → `extend` للتمديد، أو `status` للتفعيل |
+| `503` «الخدمة مش جاهزة» | الـsecret `LICENSE_PRIVATE_KEY_ECDSA` ناقص أو غلط | `npx wrangler secret put LICENSE_PRIVATE_KEY_ECDSA` وبعدها أعد النشر |
+| `429` «طلبات كثيرة» | rate limit | استنى دقيقة وجرّب تاني |
+| مفيش شبكة خالص | البرنامج شغال أوفلاين بالمهلة الموقّعة (١٠ أيام افتراضي) | مش عطل. لو استمر، شوف DNS/بروكسي عند العميل |
+| البرنامج فاتح والكتابة مقفولة والعميل مستعجل | وضع القراءة | `ALLAM_LICENSE_NO_BLOCK=1` في بيئة الجهاز (البانرات بتفضل)، وبعدها صلّح الترخيص وامسح المتغير |
+
+قبل أي رد للعميل: خد `serial` + `fingerprint` من شاشة التفعيل، ودوّر بيهم في `/v1/admin/log`
+— كل محاولة فاشلة بتتسجل بسببها (`invalid_code`، `device_limit:1/1`، `fingerprint_mismatch`…)،
+فمش محتاج تخمّن.

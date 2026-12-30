@@ -91,6 +91,7 @@ public sealed partial class UsersViewModel : ObservableObject
     private readonly IClock _clock;
     private readonly RoleAdminService? _roleAdmin;
     private readonly SecurityAuditService? _security;
+    private readonly AllamErp.Application.Security.UserSessionService? _sessions;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string statusMessage = string.Empty;
@@ -115,8 +116,10 @@ public sealed partial class UsersViewModel : ObservableObject
     [ObservableProperty] private string reviewReportText = string.Empty;
 
     public UsersViewModel(UserAdminService users, PermissionAdminService roles, ICurrentUser currentUser, IClock clock,
-        RoleAdminService? roleAdmin = null, SecurityAuditService? security = null)
+        RoleAdminService? roleAdmin = null, SecurityAuditService? security = null,
+        AllamErp.Application.Security.UserSessionService? sessions = null)
     {
+        _sessions = sessions;
         _users = users;
         _roles = roles;
         _currentUser = currentUser;
@@ -131,6 +134,9 @@ public sealed partial class UsersViewModel : ObservableObject
     public ObservableCollection<UserItem> Users { get; } = new();
     public ObservableCollection<OptionItem> Roles { get; } = new();
     public ObservableCollection<AttemptItem> Attempts { get; } = new();
+
+    /// <summary>الجلسات المفتوحة دلوقتي على الأجهزة — المدير بيقفل منها أي جلسة مش عليها صاحبها.</summary>
+    public ObservableCollection<SessionRowItem> Sessions { get; } = new();
 
     private readonly List<UserItem> _allUsers = new();
 
@@ -170,6 +176,12 @@ public sealed partial class UsersViewModel : ObservableObject
             foreach (var attempt in await _users.AttemptsAsync(_clock.Today.AddDays(-7), _clock.Today, OnlyFailed))
             {
                 Attempts.Add(new AttemptItem(attempt));
+            }
+
+            Sessions.Clear();
+            if (_sessions is not null)
+            {
+                foreach (var session in await _sessions.ActiveAsync()) Sessions.Add(new SessionRowItem(session));
             }
 
             // بند ٥: أجهزة بتفشل في الدخول كتير — تنبيه للمدير.
@@ -327,6 +339,19 @@ public sealed partial class UsersViewModel : ObservableObject
         _currentUser.SignIn(result.Value);
         StatusMessage = $"دخول ورشة لـ {result.Value.FullName} — صلاحيات يومية بس وبدون تكلفة أو أرباح";
         WorkshopPin = string.Empty;
+    }
+
+    /// <summary>قفل جلسة مستخدم من جدول الجلسات المفتوحة — الفحص والتدقيق في الخدمة.</summary>
+    [RelayCommand]
+    private async Task CloseSessionAsync(SessionRowItem? row)
+    {
+        if (row is null || _sessions is null) return;
+
+        var result = await _sessions.AdminEndAsync(row.Id);
+        StatusMessage = result.IsSuccess
+            ? $"اتقفلت جلسة {row.UserName} على {row.Where}"
+            : result.Error.Message;
+        await LoadAsync();
     }
 
     [RelayCommand]

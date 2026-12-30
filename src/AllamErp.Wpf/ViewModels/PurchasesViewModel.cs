@@ -308,7 +308,7 @@ public sealed partial class PurchasesViewModel : ObservableObject
                     new ExportColumn("الإجمالي", 1.2f, true) },
                 lines.Select(l => (IReadOnlyList<string>)new[]
                 {
-                    l.Sku, l.Name, l.Qty.ToString("N2", CultureInfo.InvariantCulture),
+                    l.Sku, l.Name, QtyFormat.Value(l.Qty),
                     l.UnitPrice.ToString("N2", CultureInfo.InvariantCulture),
                     l.Total.ToString("N2", CultureInfo.InvariantCulture)
                 }).ToList(),

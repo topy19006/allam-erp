@@ -215,7 +215,7 @@ public sealed partial class ReportBuilder
     {
         var open = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate <= asOf
-                        && i.Total > i.PaidAmount)
+                        && i.Total - i.PaidAmount > 0m)
             .Select(i => new { i.CustomerId, i.InvoiceDate, i.DueDate, Outstanding = i.Total - i.PaidAmount })
             .ToListAsync(ct);
         var customers = await _db.Customers.AsNoTracking()

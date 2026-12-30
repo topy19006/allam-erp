@@ -29,8 +29,10 @@ public sealed partial class PayrollService
         var insuranceEnabled = await settings.GetBoolAsync(SettingKeys.SocialInsuranceEnabled, false, cancellationToken);
 
         var brackets = taxEnabled
-            ? (await _db.PayrollTaxBrackets.AsNoTracking().Where(b => b.IsActive).OrderBy(b => b.FromAmount)
-                    .ToListAsync(cancellationToken))
+            // الترتيب في الذاكرة: SQLite بيخزّن decimal كنص، فـOrderBy في SQL بيرتّب نص
+            // («١٠٠٠» قبل «٩٠٠») وده بيقلب شرائح الضريبة التصاعدية.
+            ? (await _db.PayrollTaxBrackets.AsNoTracking().Where(b => b.IsActive).ToListAsync(cancellationToken))
+                .OrderBy(b => b.FromAmount)
                 .Select(b => new PayrollIncomeTaxBracket(b.FromAmount, b.ToAmount, b.RatePct)).ToList()
             : new List<PayrollIncomeTaxBracket>();
 
@@ -83,7 +85,8 @@ public sealed partial class PayrollService
     // ===== شرائح الضريبة من الإعدادات =====
 
     public async Task<IReadOnlyList<TaxBracketRow>> TaxBracketsAsync(CancellationToken cancellationToken = default) =>
-        (await _db.PayrollTaxBrackets.AsNoTracking().OrderBy(b => b.FromAmount).ToListAsync(cancellationToken))
+        (await _db.PayrollTaxBrackets.AsNoTracking().ToListAsync(cancellationToken))
+        .OrderBy(b => b.FromAmount)
         .Select(b => new TaxBracketRow(b.Id, b.Seq, b.FromAmount, b.ToAmount, b.RatePct, b.IsActive))
         .ToList();
 
@@ -172,10 +175,12 @@ public sealed partial class PayrollService
     private async Task SyncTaxBracketSettingsAsync(CancellationToken cancellationToken)
     {
         var culture = System.Globalization.CultureInfo.InvariantCulture;
-        var brackets = await _db.PayrollTaxBrackets.AsNoTracking()
-            .Where(b => b.IsActive)
+        // الترتيب في الذاكرة: decimal مخزّن نص على SQLite فترتيب SQL بيقلب الشرائح.
+        var brackets = (await _db.PayrollTaxBrackets.AsNoTracking()
+                .Where(b => b.IsActive)
+                .ToListAsync(cancellationToken))
             .OrderBy(b => b.FromAmount)
-            .ToListAsync(cancellationToken);
+            .ToList();
 
         var parts = new List<string>(brackets.Count);
         for (var i = 0; i < brackets.Count; i++)

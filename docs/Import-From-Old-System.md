@@ -230,14 +230,14 @@ dotnet test tests\AllamErp.Integration.Tests -c Release --filter "FullyQualified
 
 ## ١٠) تغطية جداول القديم — القايمة الكاملة
 
-القديم فيه **١٧٨ جدول**. الاستيراد الحالي بيغطي **١٠** منهم. الباقي **١٦٨** مش مغطى، وده
+القديم فيه **١٧٨ جدول**. الاستيراد الحالي بيغطي **١١** منهم. الباقي **١٦٧** مش مغطى، وده
 توزيعهم عشان القرار يبقى واضح: كل مجموعة وليه مش داخلة في النسخة دي، وهل محتاجة مرحلة جديدة.
 
 ### مغطى ✅
 
 `accounts` · `account_mapping` · `parties` · `items` · `inv_categories` · `stock_locations` ·
-`stock_balances` · `production_orders` · `silkscreen_order_details` · (وكذلك `customers` و`suppliers`
-للنسخ الأقدم اللي لسه مفيهاش `parties`).
+`stock_balances` · `production_orders` · `silkscreen_order_details` · `acc_cash_boxes` · (وكذلك
+`customers` و`suppliers` للنسخ الأقدم اللي لسه مفيهاش `parties`).
 
 ### مش مغطى — محتاج قرار (الأقرب للاستخدام اليومي)
 
