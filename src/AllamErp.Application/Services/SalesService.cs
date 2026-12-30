@@ -728,18 +728,18 @@ public sealed partial class SalesService
         // بند ٧٢: الملخص كان بيتحسب بعد تحميل كل الصفوف في الذاكرة؛ دلوقتي بيتحسب في SQL
         // على كل الصفوف المفلترة — يعني الأرقام صح مهما كان عدد الفواتير.
         var summaryRow = await filtered
+            .Join(_db.Customers, i => i.CustomerId, c => c.Id,
+                (i, c) => new { Invoice = i, DueDate = i.DueDate ?? i.InvoiceDate.AddDays(c.PaymentTermsDays) })
             .GroupBy(_ => 1)
             .Select(g => new
             {
-                Total = g.Sum(i => i.Total),
-                Paid = g.Sum(i => i.PaidAmount),
+                Total = g.Sum(x => x.Invoice.Total),
+                Paid = g.Sum(x => x.Invoice.PaidAmount),
                 Count = g.Count(),
-                Open = g.Count(i => i.Total - i.PaidAmount > 0m),
-                Overdue = g.Count(i => i.Total - i.PaidAmount > 0m
-                                       && i.DueDate != null && i.DueDate < today),
-                OverdueAmount = g.Sum(i => i.Total - i.PaidAmount > 0m
-                                           && i.DueDate != null && i.DueDate < today
-                    ? i.Total - i.PaidAmount
+                Open = g.Count(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m),
+                Overdue = g.Count(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m && x.DueDate < today),
+                OverdueAmount = g.Sum(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m && x.DueDate < today
+                    ? x.Invoice.Total - x.Invoice.PaidAmount
                     : 0m)
             })
             .FirstOrDefaultAsync(cancellationToken);

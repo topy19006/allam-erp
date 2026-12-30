@@ -208,7 +208,8 @@ public sealed class HomeInsightsService
 
         var openInvoices = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total - i.PaidAmount > 0m)
-            .WithEffectiveDueDate(_db.Customers)
+            .Join(_db.Customers, i => i.CustomerId, c => c.Id,
+                (i, c) => new { Invoice = i, DueDate = i.DueDate ?? i.InvoiceDate.AddDays(c.PaymentTermsDays) })
             .Where(x => x.DueDate < today)
             .Select(x => new { x.Invoice.CustomerId, x.Invoice.Total, x.Invoice.PaidAmount })
             .ToListAsync(cancellationToken);
@@ -305,7 +306,8 @@ public sealed class HomeInsightsService
         // المفتوحة المتأخرة (مئات الآلاف على قاعدة كبيرة) عشان نطلع ٥ صفوف.
         var top = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total - i.PaidAmount > 0m)
-            .WithEffectiveDueDate(_db.Customers)
+            .Join(_db.Customers, i => i.CustomerId, c => c.Id,
+                (i, c) => new { Invoice = i, DueDate = i.DueDate ?? i.InvoiceDate.AddDays(c.PaymentTermsDays) })
             .Where(x => x.DueDate < today)
             .GroupBy(x => x.Invoice.CustomerId)
             .Select(g => new
@@ -330,7 +332,8 @@ public sealed class HomeInsightsService
         var oldestInvoices = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total - i.PaidAmount > 0m
                         && customerIds.Contains(i.CustomerId))
-            .WithEffectiveDueDate(_db.Customers)
+            .Join(_db.Customers, i => i.CustomerId, c => c.Id,
+                (i, c) => new { Invoice = i, DueDate = i.DueDate ?? i.InvoiceDate.AddDays(c.PaymentTermsDays) })
             .Where(x => x.DueDate < today)
             .Select(x => new { x.Invoice.CustomerId, x.Invoice.InvoiceNumber, Due = x.DueDate })
             .ToListAsync(cancellationToken);

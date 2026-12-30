@@ -140,7 +140,8 @@ public sealed class DashboardService
         var attentionTotal = lateOrders + belowMinimum
             + await _db.Invoices
                 .Where(i => !i.IsDeleted && i.Total - i.PaidAmount > 0m && i.Status != "cancelled")
-                .WithEffectiveDueDate(_db.Customers)
+.Join(_db.Customers, i => i.CustomerId, c => c.Id,
+                    (i, c) => new { DueDate = i.DueDate ?? i.InvoiceDate.AddDays(c.PaymentTermsDays) })
                 .CountAsync(x => x.DueDate < today, cancellationToken);
 
         var kpis = new DashboardKpis(stockValue, RoundingPolicy.Money(monthSales), lateOrders, openOrders,
