@@ -11,6 +11,8 @@ on:
     branches: ["integrity/*", "data-integrity-*", "integrity-tool"]
     paths:
       - "tools/Allam.DataIntegrity/**"
+      # المولّد نفسه جزء من البوابة: أي تغيير فيه لازم يعيد الفحص (وإلا تعديل المولّد بيمشي من غير بوابة).
+      - "tools/Allam.ReportsBench/**"
       - "src/AllamErp.Application/Services/DataIntegrityService*.cs"
       - ".github/workflows/data-integrity.yml"
 
