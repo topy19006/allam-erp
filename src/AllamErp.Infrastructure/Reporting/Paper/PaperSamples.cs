@@ -118,7 +118,7 @@ public static class PaperSamples
             new DateOnly(2026, 12, 24), new DateOnly(2027, 1, 7),
             "حمزة وير", "312-445-908", "01098765432", "شارع الجيش — طنطا",
             "SO-2026-1460", lines, subtotal, 14m, vat, subtotal + vat, 2000m,
-            "سبعة آلاف واثنان وعشرون جنيهًا وأربعون قرشًا فقط",
+            Tafqeet.Amount(subtotal + vat),
             "السداد خلال ١٤ يومًا من تاريخ الفاتورة. البضاعة المباعة لا ترد بعد القص أو الطباعة. الأسعار لا تشمل الشحن الخارجي.",
             Signatures, Footer,
             CustomerCode: "C1139",
