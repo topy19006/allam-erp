@@ -1,3 +1,4 @@
+using System.Globalization;
 using Allam.Separation.Core;
 
 namespace Allam.Separation.Separation;
@@ -58,12 +59,12 @@ public static class ProcessSeparator
         var paperIsGarment = Rgb.Distance(paper, options.GarmentColor) <= 60;
         long clearedPixels = 0;
         var paperNote = paperIsGarment
-            ? $"الأرضية: {paper.Hex} — اتشالت {clearedPixels:N0} بكسل قبل الفصل."
+            ? $"الأرضية: {paper.Hex} — اتشالت {clearedPixels.ToString("N0", CultureInfo.InvariantCulture)} بكسل قبل الفصل."
             : $"التصميم ملاصق للحواف (حدوده {paper.Hex}) — مفيش أرضية اتشالت.";
         if (paperIsGarment)
         {
             image = PaperDetector.ClearPaper(image, paper, PaperTolerance, out clearedPixels);
-            paperNote = $"الأرضية: {paper.Hex} — اتشالت {clearedPixels:N0} بكسل قبل الفصل.";
+            paperNote = $"الأرضية: {paper.Hex} — اتشالت {clearedPixels.ToString("N0", CultureInfo.InvariantCulture)} بكسل قبل الفصل.";
         }
 
         // تصميم مفتوح كطبقات (PSD): كل طبقة حبر باسمها، مفيش فصل ألوان — المصمم سمّى الأحبار.
@@ -231,7 +232,7 @@ public static class ProcessSeparator
                 Array.Copy(thickened.Data, channel.Coverage.Data, channel.Coverage.Data.Length);
                 inkAfter += channel.InkedPixels;
             }
-            log.Add($"حد أدنى لعرض الخط {options.Cleanup.MinStrokeMm:0.00} مم: حبر {inkBefore:N0} ← {inkAfter:N0} بكسل "
+            log.Add($"حد أدنى لعرض الخط {options.Cleanup.MinStrokeMm:0.00} مم: حبر {inkBefore.ToString("N0", CultureInfo.InvariantCulture)} ← {inkAfter.ToString("N0", CultureInfo.InvariantCulture)} بكسل "
                 + $"(+{(inkAfter - inkBefore) * 100.0 / Math.Max(1, inkBefore):0.0}٪).");
         }
 
@@ -269,9 +270,9 @@ public static class ProcessSeparator
                     IsFlat = true,
                 });
                 log.Add($"أرضية بيضا من الشفافية: {Share(autoUnderbase):0.00}٪ — سيلويت "
-                    + $"{underbaseReport.SilhouettePixels:N0} بكسل، بعد شوك {underbaseReport.ShrinkMm:0.0#} مم "
-                    + $"({underbaseReport.ShrinkPx} بكسل على {autoDpi:0} DPI) {underbaseReport.ShrunkPixels:N0} بكسل "
-                    + $"(اتشال {underbaseReport.ShrinkRemovedPixels:N0} من الحد"
+                    + $"{underbaseReport.SilhouettePixels.ToString("N0", CultureInfo.InvariantCulture)} بكسل، بعد شوك {underbaseReport.ShrinkMm:0.0#} مم "
+                    + $"({underbaseReport.ShrinkPx} بكسل على {autoDpi:0} DPI) {underbaseReport.ShrunkPixels.ToString("N0", CultureInfo.InvariantCulture)} بكسل "
+                    + $"(اتشال {underbaseReport.ShrinkRemovedPixels.ToString("N0", CultureInfo.InvariantCulture)} من الحد"
                     + (underbaseReport.EffectiveShrinkPx != underbaseReport.ShrinkPx
                         ? $"، الشوك الفعلي {underbaseReport.EffectiveShrinkPx} بكسل عشان حد المساحة {underbaseReport.FloorPercent}٪"
                         : "")
@@ -414,7 +415,7 @@ public static class ProcessSeparator
                 IsFlat = true,
                 PressOrder = channels.Count,
             });
-            log.Add($"طبقة «{layer.Name}» → حبر {ink.Hex} ({mask.CountNonZero():N0} بكسل).");
+            log.Add($"طبقة «{layer.Name}» → حبر {ink.Hex} ({mask.CountNonZero().ToString("N0", CultureInfo.InvariantCulture)} بكسل).");
         }
 
         log.Add($"طبقات PSD: {channels.Count} حبر من {layers.Count} طبقة — اسم الطبقة هو اسم الحبر.");
@@ -530,7 +531,7 @@ public static class ProcessSeparator
                 masks[3].Data[i] = (byte)(masks[3].Data[i] * scale);
                 clamped++;
             }
-            log.Add($"CMYK: Max Ink {options.Cmyk.MaxTotalInkPercent:0}٪ — اتقصّ {clamped:N0} بكسل.");
+            log.Add($"CMYK: Max Ink {options.Cmyk.MaxTotalInkPercent:0}٪ — اتقصّ {clamped.ToString("N0", CultureInfo.InvariantCulture)} بكسل.");
         }
 
         var minDot = (byte)Math.Max(1, Math.Round(options.Halftone.MinDotPercent * 255 / 100.0));
