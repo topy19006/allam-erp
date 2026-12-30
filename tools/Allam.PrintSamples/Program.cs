@@ -93,6 +93,6 @@ Save("07-سند-صرف.pdf", AdminPdfDocuments.Voucher(new VoucherPrintModel(
 Save("08-شهادة-خصم.pdf", AdminPdfDocuments.WhtCertificate(new WhtCertificatePrintModel(
     company, "WHT-2026-0021", today, "مؤسسة الشرق للخيوط", "512-345-678",
     GrossAmount: 12750.00m, RatePct: 1.00m, WhtAmount: 127.50m, VoucherNumber: "PV-2026-0148",
-    Notes: "خصم وإضافة ١٪ طبقًا للقانون")));
+    Notes: "خصم وإضافة 1٪ طبقًا للقانون")));
 
 Console.WriteLine("done");

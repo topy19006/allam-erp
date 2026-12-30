@@ -190,7 +190,7 @@ public static class SalesDocuments
                     column.Item().Row(row =>
                     {
                         row.RelativeItem().Text(label).FontFamily(ArabicFont).FontSize(size);
-                        row.ConstantItem(45).AlignLeft().Text(value).FontFamily(ArabicFont).FontSize(size);
+                        row.ConstantItem(58).AlignLeft().Text(value).FontFamily(ArabicFont).FontSize(size);
                     });
                 }
             });
