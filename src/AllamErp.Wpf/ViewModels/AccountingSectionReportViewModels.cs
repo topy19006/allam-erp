@@ -189,7 +189,9 @@ public sealed class VatMonthItem
         Payable = MoneyFormat.Amount(Math.Abs(row.Payable));
         IsCredit = row.IsCredit;
         PayableLabel = row.Payable == 0m ? "—" : row.IsCredit ? $"دائن {MoneyFormat.Amount(Math.Abs(row.Payable))}" : $"مستحق {MoneyFormat.Amount(row.Payable)}";
-        Documents = $"{row.InvoiceCount:N0} / {row.BillCount:N0}";
+        // عزل اتجاه عشان «بيع/شراء» مايتقلبوش في RTL، وأرقام لاتينية زي باقي الشاشة
+        Documents = MoneyFormat.Ltr($"{row.InvoiceCount.ToString("N0", CultureInfo.InvariantCulture)} / " +
+                                    $"{row.BillCount.ToString("N0", CultureInfo.InvariantCulture)}");
         HasActivity = row.OutputVat != 0m || row.InputVat != 0m || row.InvoiceCount > 0 || row.BillCount > 0;
         IsCurrent = row.Month == currentMonth;
     }
