@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
@@ -185,8 +186,8 @@ public sealed class SettlementService
         var lines = new List<SettlementLine>
         {
             new("راتب آخر شهر", lastWage, true),
-            new($"بدل إجازات غير مستخدمة ({leaveDays:N1} يوم)", leaveValue, true),
-            new($"مكافأة نهاية الخدمة ({years:N2} سنة)", award, true),
+            new($"بدل إجازات غير مستخدمة ({(leaveDays).ToString("N1", CultureInfo.InvariantCulture)} يوم)", leaveValue, true),
+            new($"مكافأة نهاية الخدمة ({(years).ToString("N2", CultureInfo.InvariantCulture)} سنة)", award, true),
             new("مكافآت معتمدة", bonuses, true),
             new("جزاءات معتمدة", penalties, false),
             new("سلف متبقية", loanRemaining, false),
@@ -234,7 +235,7 @@ public sealed class SettlementService
             if (box is null) return Result.Failure(new Error("hr.settlement.cashbox", "الخزنة غير موجودة"));
             if (box.Balance < settlement.NetSettlement)
                 return Result.Failure(new Error("hr.settlement.cashbox",
-                    $"رصيد الخزنة {box.Balance:N2} أقل من صافي المخالصة {settlement.NetSettlement:N2}"));
+                    $"رصيد الخزنة {(box.Balance).ToString("N2", CultureInfo.InvariantCulture)} أقل من صافي المخالصة {(settlement.NetSettlement).ToString("N2", CultureInfo.InvariantCulture)}"));
         }
 
         var cashAccount = box is null
@@ -305,7 +306,7 @@ public sealed class SettlementService
             EventDate = date,
             Title = employee.JobTitle,
             Department = employee.Department,
-            Note = $"{exitReason} — صافي المخالصة {settlement.NetSettlement:N2}",
+            Note = $"{exitReason} — صافي المخالصة {(settlement.NetSettlement).ToString("N2", CultureInfo.InvariantCulture)}",
             CreatedAt = _clock.UtcNow
         });
 

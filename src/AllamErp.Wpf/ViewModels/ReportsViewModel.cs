@@ -66,7 +66,7 @@ public sealed class ReportGroupItem
     {
         Name = name;
         Items = items;
-        CountLabel = $"{items.Count:N0} تقرير";
+        CountLabel = $"{(items.Count).ToString("N0", CultureInfo.InvariantCulture)} تقرير";
     }
 
     public string Name { get; }
@@ -270,7 +270,7 @@ public sealed partial class ReportsViewModel : ObservableObject
             ApplyFilter();
 
             var total = _allGroups.Sum(g => g.Items.Count);
-            Subtitle = $"{total:N0} تقرير في {_allGroups.Count:N0} أقسام · صيغة معروفة لكل تقرير";
+            Subtitle = $"{(total).ToString("N0", CultureInfo.InvariantCulture)} تقرير في {(_allGroups.Count).ToString("N0", CultureInfo.InvariantCulture)} أقسام · صيغة معروفة لكل تقرير";
             SetStatus(string.Empty);
         }
         finally
@@ -500,7 +500,7 @@ public sealed partial class ReportsViewModel : ObservableObject
                 return ReportExporter.Pdf(schedule.Title, PeriodLabel, sections, header);
             });
 
-            if (runs.Count > 0) SetStatus($"اتولد {runs.Count:N0} تقرير مجدول لوحده.");
+            if (runs.Count > 0) SetStatus($"اتولد {(runs.Count).ToString("N0", CultureInfo.InvariantCulture)} تقرير مجدول لوحده.");
         }
         catch (Exception ex)
         {

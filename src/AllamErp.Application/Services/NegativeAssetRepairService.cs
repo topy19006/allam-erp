@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -10,9 +11,9 @@ namespace AllamErp.Application.Services;
 public sealed record NegativeAssetFinding(int AccountId, string Code, string Name, decimal Balance, decimal SuggestedValue)
 {
     public string Message => SuggestedValue > 0m
-        ? $"حساب «{Name}» ({Code}) رصيده سالب {Math.Abs(Balance):N2} — غالبًا مخزون اتزرع قبل ما يتسجل له قيد افتتاحي. " +
-          $"تقدر تسجل قيد مخزون افتتاحي بقيمة {SuggestedValue:N2} بضغطة واحدة."
-        : $"حساب «{Name}» ({Code}) رصيده سالب {Math.Abs(Balance):N2} — راجع قيوده.";
+        ? $"حساب «{Name}» ({Code}) رصيده سالب {(Math.Abs(Balance)).ToString("N2", CultureInfo.InvariantCulture)} — غالبًا مخزون اتزرع قبل ما يتسجل له قيد افتتاحي. " +
+          $"تقدر تسجل قيد مخزون افتتاحي بقيمة {(SuggestedValue).ToString("N2", CultureInfo.InvariantCulture)} بضغطة واحدة."
+        : $"حساب «{Name}» ({Code}) رصيده سالب {(Math.Abs(Balance)).ToString("N2", CultureInfo.InvariantCulture)} — راجع قيوده.";
 }
 
 public sealed record NegativeAssetReport(IReadOnlyList<NegativeAssetFinding> Findings, decimal StockValue)
@@ -134,7 +135,7 @@ public sealed class NegativeAssetRepairService
         if (posted.IsFailure) return Result.Failure<JournalEntry>(posted.Error);
 
         await _audit.WriteAsync("accounting.openingStock.post", nameof(JournalEntry), posted.Value.Id.ToString(),
-            newValueJson: $"value={value:N2}", reason: "تصليح مخزون سالب بقيد افتتاحي", cancellationToken: cancellationToken);
+            newValueJson: $"value={(value).ToString("N2", CultureInfo.InvariantCulture)}", reason: "تصليح مخزون سالب بقيد افتتاحي", cancellationToken: cancellationToken);
 
         return Result.Success(posted.Value);
     }
