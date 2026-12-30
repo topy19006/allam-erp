@@ -24,6 +24,41 @@ public sealed partial class WarehouseTreeSetupViewModel : ObservableObject
     public ObservableCollection<WarehouseSetupRowVm> Rows { get; } = new();
     public ObservableCollection<CustodyPickOption> Parents { get; } = new();
 
+    private readonly List<WarehouseSetupRowVm> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    public bool HasSearch => !string.IsNullOrWhiteSpace(SearchText);
+
+    // حالة الفاضي بتفرّق بين «مفيش مخازن» و«البحث مالقاش حاجة».
+    public string EmptyTitle => HasSearch ? "مفيش نتائج للبحث" : "مفيش مخازن معرّفة";
+    public string EmptyHint => HasSearch
+        ? "جرّب كود أو اسم مخزن تاني، أو امسح البحث."
+        : "ابدأ بإضافة مخزن مركزي، وبعدها مخازن الأقسام تحته.";
+
+    partial void OnSearchTextChanged(string value)
+    {
+        ApplyFilter();
+        OnPropertyChanged(nameof(HasSearch));
+        OnPropertyChanged(nameof(EmptyTitle));
+        OnPropertyChanged(nameof(EmptyHint));
+    }
+
+    /// <summary>بحث محلي في مخازن الشجرة بالكود أو الاسم — من غير إعادة تحميل من القاعدة.</summary>
+    private void ApplyFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.Code.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.ParentName.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
     [ObservableProperty] private WarehouseSetupRowVm? selectedRow;
     [ObservableProperty] private CustodyPickOption? selectedParent;
     [ObservableProperty] private string summary = string.Empty;
@@ -33,13 +68,14 @@ public sealed partial class WarehouseTreeSetupViewModel : ObservableObject
     public async Task LoadAsync()
     {
         var rows = await _tree.RowsAsync();
-        Rows.Clear();
+        _allRows.Clear();
         foreach (var row in rows)
         {
-            Rows.Add(new WarehouseSetupRowVm(row.Id, row.Code, row.Name, row.KindLabel, row.RoleLabel,
+            _allRows.Add(new WarehouseSetupRowVm(row.Id, row.Code, row.Name, row.KindLabel, row.RoleLabel,
                 row.ParentWarehouseId, row.ParentName ?? "—",
                 row.ChildCount.ToString("N0", CultureInfo.InvariantCulture)));
         }
+        ApplyFilter();
 
         var previous = SelectedParent?.Id;
         Parents.Clear();

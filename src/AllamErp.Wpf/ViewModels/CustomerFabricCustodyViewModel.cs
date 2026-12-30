@@ -102,6 +102,61 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
     [ObservableProperty] private CustodyPickOption? selectedCustody;
     [ObservableProperty] private CustodyPickOption? selectedOrder;
 
+    private readonly List<CustodyStatementRowVm> _allStatement = new();
+    private readonly List<CustodyVoucherRowVm> _allVouchers = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    public bool HasSearch => !string.IsNullOrWhiteSpace(SearchText);
+
+    // حالة الفاضي بتفرّق بين «مفيش حركة» و«البحث مالقاش حاجة».
+    public string StatementEmptyTitle => HasSearch ? "مفيش نتائج للبحث" : "مفيش حركة أمانة على العميل ده";
+    public string StatementEmptyHint => HasSearch
+        ? "جرّب رقم سند أو نوع حركة تاني، أو امسح البحث."
+        : "سجّل استلام قماش من العميل أو صرف للتشغيل أو تسليم من الفورم تحت، والحركة هتظهر هنا بالرصيد بعدها.";
+
+    public string VouchersEmptyTitle => HasSearch ? "مفيش نتائج للبحث" : "مفيش سندات أمانة للعميل ده";
+    public string VouchersEmptyHint => HasSearch
+        ? "جرّب رقم سند أو نوع تاني، أو امسح البحث."
+        : "كل استلام أو صرف أو تسليم بيتسجل كسند هنا — ابدأ من «سند جديد» تحت.";
+
+    partial void OnSearchTextChanged(string value)
+    {
+        ApplyFilter();
+        OnPropertyChanged(nameof(HasSearch));
+        OnPropertyChanged(nameof(StatementEmptyTitle));
+        OnPropertyChanged(nameof(StatementEmptyHint));
+        OnPropertyChanged(nameof(VouchersEmptyTitle));
+        OnPropertyChanged(nameof(VouchersEmptyHint));
+    }
+
+    /// <summary>بحث محلي في كشف الحساب وسندات العميل بالرقم أو النوع — من غير إعادة تحميل.</summary>
+    private void ApplyFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+
+        Statement.Clear();
+        foreach (var row in _allStatement)
+        {
+            if (term.Length == 0
+                || row.Number.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.KindLabel.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Order.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Date.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Statement.Add(row);
+        }
+
+        Vouchers.Clear();
+        foreach (var row in _allVouchers)
+        {
+            if (term.Length == 0
+                || row.Number.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.KindLabel.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Date.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Vouchers.Add(row);
+        }
+    }
+
     [ObservableProperty] private string balance = "0";
     [ObservableProperty] private string metresIn = "0";
     [ObservableProperty] private string metresOut = "0";
@@ -201,6 +256,8 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
     {
         Statement.Clear();
         Vouchers.Clear();
+        _allStatement.Clear();
+        _allVouchers.Clear();
         Custodies.Clear();
         Orders.Clear();
 
@@ -215,7 +272,7 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
 
         foreach (var row in await _custody.StatementAsync(customerId))
         {
-            Statement.Add(new CustodyStatementRowVm(
+            _allStatement.Add(new CustodyStatementRowVm(
                 row.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), row.Number, row.KindLabel,
                 row.Metres.ToString("N2", CultureInfo.InvariantCulture),
                 row.RunningBalance.ToString("N2", CultureInfo.InvariantCulture),
@@ -224,13 +281,15 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
 
         foreach (var voucher in await _custody.VouchersAsync(customerId))
         {
-            Vouchers.Add(new CustodyVoucherRowVm(voucher.VoucherNumber,
+            _allVouchers.Add(new CustodyVoucherRowVm(voucher.VoucherNumber,
                 voucher.VoucherDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 CustodyVoucherKind.Label(voucher.Kind),
                 voucher.Metres.ToString("N2", CultureInfo.InvariantCulture),
                 voucher.ProductionOrderId?.ToString(CultureInfo.InvariantCulture) ?? "—",
                 voucher.Notes ?? "—"));
         }
+
+        ApplyFilter();
 
         var records = await _custody.TableAsync(customerId: customerId);
         foreach (var record in records)
@@ -246,8 +305,8 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
         Balance = totals.Balance.ToString("N2", CultureInfo.InvariantCulture);
         MetresIn = totals.MetresIn.ToString("N2", CultureInfo.InvariantCulture);
         MetresOut = totals.MetresOut.ToString("N2", CultureInfo.InvariantCulture);
-        StatementTotal = $"آخر رصيد: {totals.Balance:N2} م · {Statement.Count:N0} حركة";
-        VouchersTotal = $"{Vouchers.Count:N0} سند · مصروف {totals.MetresOut:N2} م · رصيد {totals.Balance:N2} م";
+        StatementTotal = $"آخر رصيد: {totals.Balance:N2} م · {_allStatement.Count:N0} حركة";
+        VouchersTotal = $"{_allVouchers.Count:N0} سند · مصروف {totals.MetresOut:N2} م · رصيد {totals.Balance:N2} م";
 
         Orders.Add(new CustodyPickOption(0, "بدون أمر مرتبط"));
         foreach (var order in await _custody.RunningOrdersAsync(customerId))
