@@ -390,6 +390,62 @@ public sealed class OldSystemImportTests : IDisposable
     }
 
     [Fact]
+    public void Inventory_is_valued_from_the_last_purchase_price_and_unvalued_items_block_the_total()
+    {
+        var (scope, db) = BuildApp("new-valuation");
+        var oldPath = CreateOldDatabase();
+
+        // صنفين زيادة: واحد له آخر سعر شراء في price_history، وواحد مالوش أي تكلفة.
+        using (var connection = new SqliteConnection($"Data Source={oldPath}"))
+        {
+            connection.Open();
+            void Exec(string sql)
+            {
+                using var command = connection.CreateCommand();
+                command.CommandText = sql;
+                command.ExecuteNonQuery();
+            }
+
+            Exec("""
+                 CREATE TABLE price_history (id INTEGER PRIMARY KEY AUTOINCREMENT, entityType TEXT,
+                     entityId INTEGER, fieldName TEXT, oldValueInt INTEGER, newValueInt INTEGER,
+                     reason TEXT, changedByUserId INTEGER, changedAt TEXT);
+                 """);
+            Exec($"INSERT INTO items (sku, name, unit, category, avg_cost_int, min_qty_int, created_at) VALUES ('SKU-3','ورق تغليف','رول','خامات',0,0,'2026-01-01T00:00:00.000Z');");
+            Exec($"INSERT INTO items (sku, name, unit, category, avg_cost_int, min_qty_int, created_at) VALUES ('SKU-4','خامة بلا سعر','كجم','خامات',0,0,'2026-01-01T00:00:00.000Z');");
+            Exec($"INSERT INTO stock_balances (item_id, location_id, owner_type, qty_int, updated_at) VALUES (3,1,'own',{Qty(20m)},'2026-01-01T00:00:00.000Z');");
+            Exec($"INSERT INTO stock_balances (item_id, location_id, owner_type, qty_int, updated_at) VALUES (4,1,'own',{Qty(7m)},'2026-01-01T00:00:00.000Z');");
+            Exec($"INSERT INTO price_history (entityType, entityId, fieldName, oldValueInt, newValueInt, changedAt) VALUES ('item',3,'purchase_price',{Money(9m)},{Money(12m)},'2026-01-20T00:00:00.000Z');");
+        }
+
+        var result = Service(scope).RunAsync(new OldSystemImportOptions { OldDatabasePath = oldPath })
+            .GetAwaiter().GetResult();
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+        var report = result.Value;
+
+        // اللي له آخر سعر شراء اتقيّم بيه (12.00)، مش بصفر ومش بمتوسط 0.
+        var valued = db.Items.Single(i => i.Sku == "SKU-3");
+        db.StockBalances.Single(b => b.ItemId == valued.Id).AvgCost.Should().Be(12.00m);
+
+        // اللي مالوش أي تكلفة بيتعلَّم محتاج تقييم، وقيمة المخزون كلها ماتتحسبش.
+        report.UnvaluedItems.Should().ContainSingle(i => i.ItemCode == "SKU-4");
+        report.InventoryValue.Should().BeNull();
+
+        var markdown = report.ToMarkdown();
+        markdown.Should().Contain("قيمة المخزون مش محسوبة");
+        markdown.Should().Contain("SKU-4");
+        report.OwnerSummary!.InventoryValue.Should().BeNull();
+        report.OwnerSummary.UnvaluedItems.Should().Be(1);
+
+        // والقيد الافتتاحي مافيهوش بند مخزون بقيمة صفر pretending إن مفيش مخزون.
+        var inventoryKey = db.AccountMappings.Single(m => m.MappingKey == "Inventory").AccountCode;
+        var inventoryAccount = db.Accounts.Single(a => a.Code == inventoryKey);
+        var entry = db.JournalEntries.Include(e => e.Lines).Single(e => e.EntryNumber == report.OpeningEntryNumber);
+        var inventoryLines = entry.Lines.Where(l => l.AccountId == inventoryAccount.Id).ToList();
+        inventoryLines.Sum(l => l.Debit - l.Credit).Should().Be(report.OpeningInventoryValue);
+    }
+
+    [Fact]
     public void Post_import_report_gives_the_owner_the_counts_the_totals_and_the_skipped_reasons()
     {
         var (scope, db) = BuildApp("new-report");
