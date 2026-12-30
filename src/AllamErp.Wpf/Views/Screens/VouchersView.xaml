@@ -182,12 +182,19 @@
                             <TextBlock Text="مرتبة من الأحدث، والطباعة من نفس الصف" Style="{StaticResource Caption}"
                                        Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,4" VerticalAlignment="Center"
-                                Background="{DynamicResource PrimarySoftBrush}">
-                            <TextBlock Text="{Binding Rows.Count, StringFormat=سندات: {0}}"
-                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
-                        </Border>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBox Width="220" Margin="0,0,8,0" VerticalAlignment="Center"
+                                     Style="{StaticResource AppTextBox}"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="بحث في السندات"
+                                     ToolTip="اكتب رقم السند أو الطرف أو الخزينة أو النوع" />
+                            <Border CornerRadius="999" Padding="10,4" VerticalAlignment="Center"
+                                    Background="{DynamicResource PrimarySoftBrush}">
+                                <TextBlock Text="{Binding Rows.Count, StringFormat=سندات: {0}}"
+                                           FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                            </Border>
+                        </StackPanel>
                     </Grid>
 
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,8" MaxHeight="400"
@@ -215,6 +222,8 @@
 
                     <ui:EmptyState Grid.Row="1" MinHeight="180" Title="مفيش سندات في الفترة"
                                    Hint="اعمل سند قبض أو صرف من الفورم فوق — الحفظ بيطبع السند ويثبت رقمه."
+                                   ActionCommand="{Binding ClearSearchCommand}"
+                                   Filtered="{Binding HasSearchFilter}"
                                    Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
             </Border>

@@ -65,6 +65,40 @@ public sealed partial class ManualJournalsViewModel : ObservableObject
 
     public ObservableCollection<ManualJournalRowItem> Rows { get; } = new();
 
+    /// <summary>كل القيود المحمّلة — البحث بيفلتر منها من غير إعادة تحميل.</summary>
+    private readonly List<ManualJournalRowItem> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش قيود».</summary>
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplyFilter();
+    }
+
+    /// <summary>بحث محلي في القيود بالرقم أو السبب أو الحالة — من غير إعادة تحميل.</summary>
+    private void ApplyFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.Number.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Reason.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Date.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Status.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
+    /// <summary>زر «امسح البحث» جوه حالة «مفيش نتائج».</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
     public async Task LoadAsync()
     {
         var accounts = await _db.Accounts.AsNoTracking()
@@ -80,8 +114,9 @@ public sealed partial class ManualJournalsViewModel : ObservableObject
 
         var today = _clock.Today;
         var rows = await _service.ListAsync(today.AddMonths(-3), today, false);
-        Rows.Clear();
-        foreach (var row in rows) Rows.Add(new ManualJournalRowItem(row));
+        _allRows.Clear();
+        foreach (var row in rows) _allRows.Add(new ManualJournalRowItem(row));
+        ApplyFilter();
     }
 
     [RelayCommand]

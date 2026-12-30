@@ -114,6 +114,45 @@ public sealed partial class ChequesViewModel : ObservableObject
     }
 
     public ObservableCollection<ChequeItem> Rows { get; } = new();
+
+    /// <summary>كل الشيكات المحمّلة — البحث بيفلتر منها من غير إعادة تحميل.</summary>
+    private readonly List<ChequeItem> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش شيكات».</summary>
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplyFilter();
+    }
+
+    /// <summary>بحث محلي في الشيكات بالرقم أو البنك أو الطرف أو الحالة — من غير إعادة تحميل.</summary>
+    private void ApplyFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.Number.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Bank.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Party.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Box.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Direction.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Status.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Due.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Amount.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
+    /// <summary>زر «امسح البحث» جوه حالة «مفيش نتائج».</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
     /// <summary>بند ١٣٦: تقويم صغير للاستحقاقات (١٤ يوم جاي).</summary>
     public ObservableCollection<ChequeDayItem> DueCalendar { get; } = new();
     public ObservableCollection<OptionItem> Boxes { get; } = new();
@@ -136,8 +175,9 @@ public sealed partial class ChequesViewModel : ObservableObject
                 string.IsNullOrWhiteSpace(StatusFilter) ? null : StatusFilter,
                 _clock.Today.AddMonths(-6), _clock.Today.AddMonths(6));
 
-            Rows.Clear();
-            foreach (var row in rows) Rows.Add(new ChequeItem(row));
+            _allRows.Clear();
+            foreach (var row in rows) _allRows.Add(new ChequeItem(row));
+            ApplyFilter();
 
             DueSoonLabel = (await _cheques.DueSoonAsync(7)).Count.ToString(CultureInfo.InvariantCulture);
 
@@ -147,7 +187,7 @@ public sealed partial class ChequesViewModel : ObservableObject
             for (var offset = 0; offset < 14; offset++)
             {
                 var day = start.AddDays(offset);
-                var count = Rows.Count(r => r.IsPending && r.DueDate == day);
+                var count = _allRows.Count(r => r.IsPending && r.DueDate == day);
                 DueCalendar.Add(new ChequeDayItem(day, count, offset == 0));
             }
         }

@@ -8,6 +8,7 @@ using AllamErp.Infrastructure.Reporting;
 using AllamErp.Shared;
 using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -52,6 +53,39 @@ public sealed partial class GeneralLedgerViewModel : ReportPageViewModel
     public ObservableCollection<AccountRef> Accounts { get; } = new();
     public ObservableCollection<LedgerLineItem> Rows { get; } = new();
 
+    /// <summary>كل حركات الحساب المحمّلة — البحث بيفلتر منها من غير إعادة تحميل.</summary>
+    private readonly List<LedgerLineItem> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش حركة على الحساب».</summary>
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplyFilter();
+    }
+
+    /// <summary>بحث محلي في حركة الحساب بالبيان أو رقم القيد أو التاريخ — من غير إعادة تحميل.</summary>
+    private void ApplyFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.Description.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Number.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Date.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
+    /// <summary>زر «امسح البحث» جوه حالة «مفيش نتائج».</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
     [ObservableProperty] private AccountRef? selectedAccount;
     [ObservableProperty] private string subtitle = "اختار حساب لعرض حركته";
     [ObservableProperty] private string openingLabel = "0.00";
@@ -86,8 +120,9 @@ public sealed partial class GeneralLedgerViewModel : ReportPageViewModel
                 return;
             }
 
-            Rows.Clear();
-            foreach (var row in statement.Lines) Rows.Add(new LedgerLineItem(row));
+            _allRows.Clear();
+            foreach (var row in statement.Lines) _allRows.Add(new LedgerLineItem(row));
+            ApplyFilter();
 
             OpeningLabel = MoneyFormat.Amount(statement.Opening);
             DebitLabel = MoneyFormat.Amount(statement.TotalDebit);
@@ -331,6 +366,39 @@ public sealed partial class DebtAgingViewModel : ReportPageViewModel
 
     public ObservableCollection<DebtAgingItem> Rows { get; } = new();
 
+    /// <summary>كل الأطراف المحمّلة — البحث بيفلتر منها من غير إعادة تحميل.</summary>
+    private readonly List<DebtAgingItem> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش أرصدة».</summary>
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplyFilter();
+    }
+
+    /// <summary>بحث محلي في الأطراف بالكود أو الاسم أو الهاتف — من غير إعادة تحميل.</summary>
+    private void ApplyFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.Code.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Phone.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
+    /// <summary>زر «امسح البحث» جوه حالة «مفيش نتائج».</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
     [ObservableProperty] private bool showSuppliers;
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private string totalLabel = "0.00";
@@ -348,8 +416,9 @@ public sealed partial class DebtAgingViewModel : ReportPageViewModel
             var asOf = _clock.Today;
             var report = await _section.DebtAgingAsync(ShowSuppliers ? "supplier" : "customer", asOf);
 
-            Rows.Clear();
-            foreach (var row in report.Rows) Rows.Add(new DebtAgingItem(row));
+            _allRows.Clear();
+            foreach (var row in report.Rows) _allRows.Add(new DebtAgingItem(row));
+            ApplyFilter();
 
             TotalLabel = MoneyFormat.Amount(report.Totals.Total);
             CurrentLabel = MoneyFormat.Amount(report.Totals.Current);

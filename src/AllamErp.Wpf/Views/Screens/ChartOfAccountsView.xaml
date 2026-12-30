@@ -65,7 +65,9 @@
                         <StackPanel>
                             <TextBlock Text="ابحث بالكود أو الاسم" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,8"
-                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="بحث في دليل الحسابات"
+                                     ToolTip="اكتب كود الحساب أو اسمه — الشجرة بتفتح على أول نتيجة" />
                             <Grid Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="96" />

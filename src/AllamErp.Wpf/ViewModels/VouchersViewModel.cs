@@ -76,6 +76,43 @@ public sealed partial class VouchersViewModel : ObservableObject
     public ObservableCollection<OptionItem> Parties { get; } = new();
     public ObservableCollection<VoucherRowItem> Rows { get; } = new();
 
+    /// <summary>كل السندات المحمّلة — البحث بيفلتر منها من غير إعادة تحميل.</summary>
+    private readonly List<VoucherRowItem> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش سندات».</summary>
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplyFilter();
+    }
+
+    /// <summary>بحث محلي في السندات بالرقم أو الطرف أو الخزينة أو النوع — من غير إعادة تحميل.</summary>
+    private void ApplyFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.Number.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.PartyName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.BoxName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Kind.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Date.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Amount.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Notes.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
+    /// <summary>زر «امسح البحث» جوه حالة «مفيش نتائج».</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
     public async Task LoadAsync()
     {
         IsLoading = true;
@@ -142,7 +179,7 @@ public sealed partial class VouchersViewModel : ObservableObject
                     .Select(s => new { s.Id, s.Name }).ToListAsync())
                 .ToDictionary(s => s.Id, s => s.Name);
 
-        Rows.Clear();
+        _allRows.Clear();
         foreach (var voucher in vouchers)
         {
             var boxName = boxes.FirstOrDefault(b => b.Id == voucher.CashBoxId)?.Name ?? "—";
@@ -151,8 +188,10 @@ public sealed partial class VouchersViewModel : ObservableObject
                 : voucher.PartyType == "supplier"
                     ? (supplierNames.TryGetValue(partyId, out var supplierName) ? supplierName : "—")
                     : (customerNames.TryGetValue(partyId, out var customerName) ? customerName : "—");
-            Rows.Add(new VoucherRowItem(voucher, boxName, partyName));
+            _allRows.Add(new VoucherRowItem(voucher, boxName, partyName));
         }
+
+        ApplyFilter();
 
         TotalReceipts = vouchers.Where(v => v.VoucherType == "receipt").Sum(v => v.Amount)
             .ToString("N2", CultureInfo.InvariantCulture);

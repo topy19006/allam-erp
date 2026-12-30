@@ -62,6 +62,39 @@ public sealed partial class CashCountViewModel : ObservableObject
 
     public ObservableCollection<CashCountRowItem> Rows { get; } = new();
 
+    /// <summary>كل عمليات الجرد المحمّلة — البحث بيفلتر منها من غير إعادة تحميل.</summary>
+    private readonly List<CashCountRowItem> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش عمليات جرد».</summary>
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplyFilter();
+    }
+
+    /// <summary>بحث محلي في عمليات الجرد بالخزينة أو التاريخ أو الحالة — من غير إعادة تحميل.</summary>
+    private void ApplyFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.Box.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Date.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Status.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
+    /// <summary>زر «امسح البحث» جوه حالة «مفيش نتائج».</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
     partial void OnSelectedBoxChanged(CashBoxOption? value) => BookBalance = value?.BalanceLabel ?? "0.00";
 
     public async Task LoadAsync()
@@ -77,8 +110,9 @@ public sealed partial class CashCountViewModel : ObservableObject
 
             var today = _clock.Today;
             var rows = await _service.ListAsync(today.AddMonths(-3), today, null);
-            Rows.Clear();
-            foreach (var row in rows) Rows.Add(new CashCountRowItem(row));
+            _allRows.Clear();
+            foreach (var row in rows) _allRows.Add(new CashCountRowItem(row));
+            ApplyFilter();
         }
         finally
         {

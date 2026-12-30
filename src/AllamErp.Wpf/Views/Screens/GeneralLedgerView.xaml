@@ -103,11 +103,18 @@
                             <TextBlock Text="كل سطر بالرصيد الجاري بعد الحركة"
                                        Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" Style="{StaticResource PillNeutral}"
-                                Background="{DynamicResource PrimarySoftBrush}" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Rows.Count, StringFormat=حركات: {0}}"
-                                       Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
-                        </Border>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBox Width="200" Margin="0,0,8,0" VerticalAlignment="Center"
+                                     Style="{StaticResource AppTextBox}"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="بحث في حركة الحساب"
+                                     ToolTip="اكتب البيان أو رقم القيد أو التاريخ" />
+                            <Border Style="{StaticResource PillNeutral}"
+                                    Background="{DynamicResource PrimarySoftBrush}" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Rows.Count, StringFormat=حركات: {0}}"
+                                           Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
+                            </Border>
+                        </StackPanel>
                     </Grid>
 
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" RowStyle="{StaticResource MotionRow}"
@@ -131,7 +138,9 @@
 
             <ui:EmptyState Title="مفيش حركة على الحساب" Hint="مفيش حركة على الحساب في الفترة دي — غيّر الفترة أو اختار حساب تاني."
                            Margin="{StaticResource StackGap}"
-                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
+                           ActionCommand="{Binding ClearSearchCommand}"
+                           Filtered="{Binding HasSearchFilter}"
+                           Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
         </StackPanel>
     </Grid>
 </UserControl>

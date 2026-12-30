@@ -47,12 +47,19 @@
                             <TextBlock Text="الفرق = المعدود − الدفتري، والترحيل بيعمل قيد تسوية مستقبل"
                                        Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,4" VerticalAlignment="Center"
-                                Background="{DynamicResource PrimarySoftBrush}">
-                            <TextBlock Text="{Binding Rows.Count, StringFormat=عمليات: {0}}"
-                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
-                        </Border>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBox Width="200" Margin="0,0,8,0" VerticalAlignment="Center"
+                                     Style="{StaticResource AppTextBox}"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="بحث في عمليات الجرد"
+                                     ToolTip="اكتب اسم الخزينة أو التاريخ" />
+                            <Border CornerRadius="999" Padding="10,4" VerticalAlignment="Center"
+                                    Background="{DynamicResource PrimarySoftBrush}">
+                                <TextBlock Text="{Binding Rows.Count, StringFormat=عمليات: {0}}"
+                                           FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                            </Border>
+                        </StackPanel>
                     </Grid>
 
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,0" MaxHeight="430"
@@ -78,6 +85,8 @@
                     <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="14,0,14,10"
                                    Title="مفيش عمليات جرد لسه"
                                    Hint="اختار الخزينة من الفورم اللي على الشمال، اكتب المبلغ المعدود فعليًا، واضغط «ترحيل الجرد»."
+                                   ActionCommand="{Binding ClearSearchCommand}"
+                                   Filtered="{Binding HasSearchFilter}"
                                    Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
 
                     <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,12"

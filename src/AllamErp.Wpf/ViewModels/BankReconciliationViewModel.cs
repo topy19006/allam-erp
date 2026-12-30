@@ -84,6 +84,47 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
     }
 
     public ObservableCollection<ReconciliationItem> Items { get; } = new();
+
+    /// <summary>كل التسويات المحمّلة — البحث بيفلتر منها من غير إعادة تحميل.</summary>
+    private readonly List<ReconciliationItem> _allItems = new();
+    /// <summary>أثناء التحميل مش بنغيّر الاختيار من جوّه الفلتر — التحميل نفسه بيعيّن المحدد.</summary>
+    private bool _suppressReselect;
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش تسويات».</summary>
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplyFilter();
+    }
+
+    /// <summary>بحث محلي في التسويات بالحساب أو التاريخ أو الحالة — من غير إعادة تحميل.</summary>
+    private void ApplyFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Items.Clear();
+        foreach (var row in _allItems)
+        {
+            if (term.Length == 0
+                || row.Account.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Date.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Status.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Statement.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Ledger.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Items.Add(row);
+        }
+
+        if (_suppressReselect) return;
+        if (Selected is null || !Items.Contains(Selected)) Selected = Items.FirstOrDefault();
+    }
+
+    /// <summary>زر «امسح البحث» جوه حالة «مفيش نتائج».</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
     public ObservableCollection<StatementLineItem> Lines { get; } = new();
     /// <summary>بند ١٣٩: جانب البنك (لسه مش مطابقة) وجانب الدفاتر (مطابقة) جنب بعض.</summary>
     public ObservableCollection<StatementLineItem> BankSide { get; } = new();
@@ -94,10 +135,20 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            var rows = await _reconciliation.ListAsync();
-            Items.Clear();
-            foreach (var row in rows) Items.Add(new ReconciliationItem(row));
-            Selected = Items.FirstOrDefault();
+            _suppressReselect = true;
+            try
+            {
+                var rows = await _reconciliation.ListAsync();
+                _allItems.Clear();
+                foreach (var row in rows) _allItems.Add(new ReconciliationItem(row));
+                ApplyFilter();
+                Selected = Items.FirstOrDefault();
+            }
+            finally
+            {
+                _suppressReselect = false;
+            }
+
             await LoadLinesAsync();
         }
         finally
