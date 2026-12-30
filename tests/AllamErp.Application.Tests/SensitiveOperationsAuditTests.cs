@@ -84,7 +84,7 @@ public sealed class SensitiveOperationsAuditTests
         result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
 
         var row = await db.AuditLogs.AsNoTracking().SingleAsync(a => a.Action == "permission.save");
-        row.EntityName.Should().Be(nameof(Role));
+        row.EntityName.Should().Be(nameof(RolePermission));
         row.UserId.Should().Be(3, "تغيير صلاحيات دور لازم يتسجل باسم اللي عمله");
     }
 
