@@ -134,6 +134,19 @@ public sealed class OldSystemImportService
             DryRun = options.DryRun
         };
 
+        // تغطية الجداول: كل جدول في القديم يا إما بينتقل يا إما بيظهر في التقرير بسببه.
+        foreach (var table in old.Tables.OrderBy(t => t, StringComparer.OrdinalIgnoreCase))
+        {
+            if (OldSystemCoverage.Covered.Contains(table))
+            {
+                report.CoveredTables.Add(table);
+                continue;
+            }
+
+            var group = OldSystemCoverage.Describe(table);
+            report.UncoveredTables.Add((table, group.Title, group.Reason));
+        }
+
         ResetState();
         await LoadOldAccountMappingAsync(old, cancellationToken);
         await ResolveNewAccountsAsync(cancellationToken);
@@ -542,7 +555,9 @@ public sealed class OldSystemImportService
                         TaxRegNo = row.Text("tax_reg_no"),
                         CommRegNo = row.Text("comm_reg_no"),
                         PaymentTermsDays = (int)(row.Long("payment_terms_days") ?? 0L),
-                        Balance = balance,
+                        // الطرف المزدوج (عميل ومورد) له رصيد واحد في القديم — بيتنقل على جانب العميل
+                        // مرة واحدة، والمورد بيبدأ بصفر بدل ما الرصيد يتكرر في الذمم والدائنين.
+                        Balance = role == "both" ? 0m : balance,
                         Category = MapCustomerCategory(row.Text("party_type")),
                         Notes = row.Text("source_notes"),
                         IsActive = status is "active" or "on_hold",
@@ -568,6 +583,10 @@ public sealed class OldSystemImportService
 
         if (rows.Count > 0)
             stage.Notes.Add($"اتنقل {customers.Count} عميل و{suppliers.Count} مورد من جدول parties");
+
+        var dual = rows.Count(r => string.Equals(r.Text("party_role"), "both", StringComparison.OrdinalIgnoreCase));
+        if (dual > 0)
+            stage.Notes.Add($"{dual} طرف مزدوج (عميل ومورد): رصيده اتنقل على جانب العميل فقط، والمورد بدأ بصفر — راجعه في شاشة العملاء");
     }
 
     /// <summary>نسخ القديم اللي لسه على customers/suppliers من غير جدول parties.</summary>
