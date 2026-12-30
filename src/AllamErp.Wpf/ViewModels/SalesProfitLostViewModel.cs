@@ -35,6 +35,16 @@ public sealed partial class SalesInstallmentsViewModel : ObservableObject
     public ObservableCollection<InstallmentUiItem> Overdue { get; } = new();
     public ObservableCollection<InstallmentUiItem> SelectedSchedule { get; } = new();
 
+    private readonly List<InstallmentUiItem> _allUpcoming = new();
+    private readonly List<InstallmentUiItem> _allOverdue = new();
+    private readonly List<InstallmentUiItem> _allSchedule = new();
+
+    /// <summary>بحث محلي في الأقساط — مش بيروح للداتابيز ولا بيعيد التحميل.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش داتا».</summary>
+    [ObservableProperty] private bool isSearching;
+
     [ObservableProperty] private KeyValuePair<int, string> selectedInvoice;
     [ObservableProperty] private string count = "3";
     [ObservableProperty] private string firstDue = string.Empty;
@@ -66,26 +76,56 @@ public sealed partial class SalesInstallmentsViewModel : ObservableObject
         }
 
         var upcoming = await _sales.UpcomingInstallmentsAsync(30);
-        Upcoming.Clear();
+        _allUpcoming.Clear();
         foreach (var row in upcoming)
         {
-            Upcoming.Add(new InstallmentUiItem(0, "—", "—", row.Seq, row.DueDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
+            _allUpcoming.Add(new InstallmentUiItem(0, "—", "—", row.Seq, row.DueDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
                 Money(row.Remaining), row.DaysLate.ToString(CultureInfo.InvariantCulture)));
         }
 
         UpcomingTotalLabel = Money(upcoming.Sum(r => r.Remaining));
 
         var overdue = await _sales.OverdueInstallmentsAsync();
-        Overdue.Clear();
+        _allOverdue.Clear();
         foreach (var row in overdue)
         {
-            Overdue.Add(new InstallmentUiItem(row.InvoiceId, row.InvoiceNumber, row.Customer, row.Seq,
+            _allOverdue.Add(new InstallmentUiItem(row.InvoiceId, row.InvoiceNumber, row.Customer, row.Seq,
                 row.DueDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture), Money(row.Remaining),
                 row.DaysLate.ToString(CultureInfo.InvariantCulture)));
         }
 
         OverdueTotalLabel = Money(overdue.Sum(r => r.Remaining));
+        ApplySearch();
     }
+
+    partial void OnSearchTextChanged(string value) => ApplySearch();
+
+    /// <summary>بحث محلي في الأقساط بالفاتورة أو العميل أو تاريخ الاستحقاق — من غير إعادة تحميل.</summary>
+    private void ApplySearch()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        IsSearching = term.Length > 0;
+        FillFiltered(Upcoming, _allUpcoming, term);
+        FillFiltered(Overdue, _allOverdue, term);
+        FillFiltered(SelectedSchedule, _allSchedule, term);
+    }
+
+    private static void FillFiltered(ObservableCollection<InstallmentUiItem> target, List<InstallmentUiItem> source,
+        string term)
+    {
+        target.Clear();
+        foreach (var row in source)
+        {
+            if (term.Length == 0
+                || row.Invoice.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Customer.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.DueDate.Contains(term, StringComparison.OrdinalIgnoreCase))
+                target.Add(row);
+        }
+    }
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
 
     [RelayCommand]
     private async Task CreateScheduleAsync()
@@ -116,13 +156,15 @@ public sealed partial class SalesInstallmentsViewModel : ObservableObject
         if (SelectedInvoice.Key == 0) return;
 
         var rows = await _sales.InstallmentScheduleAsync(SelectedInvoice.Key);
-        SelectedSchedule.Clear();
+        _allSchedule.Clear();
         foreach (var row in rows)
         {
-            SelectedSchedule.Add(new InstallmentUiItem(SelectedInvoice.Key, SelectedInvoice.Value, "—", row.Seq,
+            _allSchedule.Add(new InstallmentUiItem(SelectedInvoice.Key, SelectedInvoice.Value, "—", row.Seq,
                 row.DueDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture), Money(row.Remaining),
                 row.DaysLate.ToString(CultureInfo.InvariantCulture)));
         }
+
+        ApplySearch();
     }
 
     private void Show(string text)
@@ -158,6 +200,15 @@ public sealed partial class SalesProfitLostViewModel : ObservableObject
     public ObservableCollection<LostItemUiRow> LostItems { get; } = new();
     public ObservableCollection<string> Reasons { get; } = new();
 
+    private readonly List<ProfitCustomerUiRow> _allCustomers = new();
+    private readonly List<LostItemUiRow> _allLostItems = new();
+
+    /// <summary>بحث محلي في العملاء والأصناف — مش بيروح للداتابيز ولا بيعيد التحميل.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش داتا».</summary>
+    [ObservableProperty] private bool isSearching;
+
     [ObservableProperty] private string fromDate = string.Empty;
     [ObservableProperty] private string toDate = string.Empty;
     [ObservableProperty] private string lostValueLabel = "0.00";
@@ -175,10 +226,10 @@ public sealed partial class SalesProfitLostViewModel : ObservableObject
         if (!DateOnly.TryParse(FromDate, out var from) || !DateOnly.TryParse(ToDate, out var to)) return;
 
         var profits = await _sales.CustomerProfitabilityAsync(from, to);
-        Customers.Clear();
+        _allCustomers.Clear();
         foreach (var row in profits)
         {
-            Customers.Add(new ProfitCustomerUiRow(row.Name, Money(row.Revenue), Money(row.Returns),
+            _allCustomers.Add(new ProfitCustomerUiRow(row.Name, Money(row.Revenue), Money(row.Returns),
                 Money(row.Cost), Money(row.Profit), $"{row.MarginPct:0.##}%",
                 row.InvoiceCount.ToString(CultureInfo.InvariantCulture)));
         }
@@ -191,10 +242,10 @@ public sealed partial class SalesProfitLostViewModel : ObservableObject
                 Money(row.Total), row.Reason ?? "بدون سبب"));
         }
 
-        LostItems.Clear();
+        _allLostItems.Clear();
         foreach (var row in lost.LostItems)
         {
-            LostItems.Add(new LostItemUiRow(row.Description,
+            _allLostItems.Add(new LostItemUiRow(row.Description,
                 row.Qty.ToString("0.###", CultureInfo.InvariantCulture), Money(row.Value)));
         }
 
@@ -203,5 +254,32 @@ public sealed partial class SalesProfitLostViewModel : ObservableObject
 
         LostValueLabel = Money(lost.RejectedValue);
         CancelledValueLabel = Money(lost.CancelledInvoicesValue);
+        ApplySearch();
     }
+
+    partial void OnSearchTextChanged(string value) => ApplySearch();
+
+    /// <summary>بحث محلي باسم العميل أو الصنف — من غير إعادة تحميل.</summary>
+    private void ApplySearch()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        IsSearching = term.Length > 0;
+
+        Customers.Clear();
+        foreach (var row in _allCustomers)
+        {
+            if (term.Length == 0 || row.Name.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Customers.Add(row);
+        }
+
+        LostItems.Clear();
+        foreach (var row in _allLostItems)
+        {
+            if (term.Length == 0 || row.Description.Contains(term, StringComparison.OrdinalIgnoreCase))
+                LostItems.Add(row);
+        }
+    }
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
 }

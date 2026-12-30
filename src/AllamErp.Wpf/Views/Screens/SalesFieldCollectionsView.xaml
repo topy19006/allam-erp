@@ -77,6 +77,10 @@
                         <TextBlock Text="وصولات المندوب" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="كل وصل قبضه المندوب النهارده، وحالة توريـده للخزنة" Style="{StaticResource Caption}"
                                    Margin="0,4,0,0" />
+                        <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                                 Style="{StaticResource AppTextBox}"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="بحث في وصولات المندوب بالرقم أو العميل أو الحالة" />
                     </StackPanel>
                     <Border Grid.Column="1" CornerRadius="999" Padding="12,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
@@ -106,6 +110,8 @@
                 <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="8,0,8,0"
                                Title="مفيش وصولات في اليوم ده"
                                Hint="اختار مندوب وتاريخ تاني، أو سجّل قبض من شاشة المبيعات الأول."
+                               Filtered="{Binding IsSearching}"
+                               ActionCommand="{Binding ClearSearchCommand}"
                                Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
 
                 <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,12"

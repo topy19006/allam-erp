@@ -27,6 +27,14 @@ public sealed partial class TopCustomersViewModel : ObservableObject
 
     public ObservableCollection<SalesCustomerRowItem> Rows { get; } = new();
 
+    private readonly List<SalesCustomerRowItem> _allRows = new();
+
+    /// <summary>بحث محلي في أسماء العملاء وتصنيفاتهم — مش بيروح للداتابيز ولا بيعيد التحميل.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش داتا».</summary>
+    [ObservableProperty] private bool isSearching;
+
     public async Task LoadAsync()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -36,14 +44,14 @@ public sealed partial class TopCustomersViewModel : ObservableObject
             out var parsedTo) ? parsedTo : today;
         var count = AllamErp.Shared.ArabicInput.TryInt(Top, out var parsedTop) ? Math.Max(1, parsedTop) : 20;
 
-        Rows.Clear();
+        _allRows.Clear();
         foreach (var row in await _sales.SalesByCustomerAsync(from, to, count))
-            Rows.Add(new SalesCustomerRowItem(row));
+            _allRows.Add(new SalesCustomerRowItem(row));
 
         // ترتيب واضح ونصيب كل عميل من إجمالي المبيعات (بند ١١٣)
-        var totalRevenue = Rows.Sum(r => r.Revenue);
+        var totalRevenue = _allRows.Sum(r => r.Revenue);
         var rank = 1;
-        foreach (var row in Rows)
+        foreach (var row in _allRows)
         {
             row.Rank = rank++;
             row.SharePct = totalRevenue <= 0m ? 0d : Math.Round((double)(r0(row) / totalRevenue * 100m), 1);
@@ -51,8 +59,30 @@ public sealed partial class TopCustomersViewModel : ObservableObject
 
         // الأرقام بتتجمّع من القيم نفسها مش من النص المعروض: المبلغ السالب معروض بين قوسين
         // «(1,234.00)»، وdecimal.Parse عليه بيرمي FormatException ويفصل الشاشة.
-        Totals = $"إيراد {Rows.Sum(r => r.Revenue):N2} · ربح {Rows.Sum(r => r.Profit):N2}";
+        Totals = $"إيراد {_allRows.Sum(r => r.Revenue):N2} · ربح {_allRows.Sum(r => r.Profit):N2}";
+
+        ApplySearch();
     }
+
+    partial void OnSearchTextChanged(string value) => ApplySearch();
+
+    /// <summary>بحث محلي باسم العميل أو تصنيفه — الترتيب والنصيب بيفضلوا زي ما اتحسبوا.</summary>
+    private void ApplySearch()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        IsSearching = term.Length > 0;
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Category.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
 
     private static decimal r0(SalesCustomerRowItem row) =>
         AllamErp.Shared.ArabicInput.TryNumber(row.RevenueLabel, out var value) ? value : 0m;
