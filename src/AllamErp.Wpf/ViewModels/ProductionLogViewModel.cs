@@ -300,8 +300,29 @@ public sealed partial class ProductionLogViewModel : ObservableObject
             return;
         }
 
-        var good = ParseQty(QtyGood);
-        var defect = ParseQty(QtyDefect);
+        // النص اللي مش رقم كان بيتحوّل صفر والكمية السالبة كانت بتتقص لصفر بهدوء،
+        // فالسطر يتسجل بناقص من غير ما حد ياخد باله. دلوقتي بيوقف برسالة واضحة.
+        if (!AllamErp.Shared.ArabicInput.TryInt(QtyGood, out var good))
+        {
+            Message = "الكمية السليمة مش رقم — اكتبها بالأرقام.";
+            HasMessage = true;
+            return;
+        }
+
+        if (!AllamErp.Shared.ArabicInput.TryInt(QtyDefect, out var defect))
+        {
+            Message = "كمية التالف مش رقم — اكتبها بالأرقام.";
+            HasMessage = true;
+            return;
+        }
+
+        if (good < 0 || defect < 0)
+        {
+            Message = "الكمية مايكونش بالسالب.";
+            HasMessage = true;
+            return;
+        }
+
         if (good <= 0 && defect <= 0)
         {
             Message = "الكمية لازم تكون أكبر من صفر.";
@@ -415,9 +436,6 @@ public sealed partial class ProductionLogViewModel : ObservableObject
 
     [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();
-
-    private static int ParseQty(string text) =>
-        int.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) ? Math.Max(0, value) : 0;
 
     private static string Num(int value) => value.ToString("N0", CultureInfo.InvariantCulture);
 

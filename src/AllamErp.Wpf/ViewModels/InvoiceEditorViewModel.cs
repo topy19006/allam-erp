@@ -545,6 +545,8 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
             else if (qty <= 0m) error = "الكمية لازم أكبر من صفر";
             else if (!priceOk) error = "السعر مش رقم";
             else if (price < 0m) error = "السعر ميقدرش يكون سالب";
+            else if (!ArabicInput.TryNumber(line.VatPct, out var lineVat)) error = "نسبة الضريبة مش رقم";
+            else if (lineVat is < 0m or > 100m) error = "نسبة الضريبة بين ٠ و١٠٠";
 
             line.Error = error;
             line.HasError = error.Length > 0;
@@ -556,6 +558,28 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         {
             Message = "اختار العميل الأول";
             MessageTone = "danger";
+        }
+
+        // الخصم: قبل كده نص في خانة الخصم كان بيتحوّل صفر والفاتورة تتحفظ بخصم صفر بصمت.
+        if (!ArabicInput.TryNumber(DiscountValue, out var discount))
+        {
+            Message = "قيمة الخصم مش رقم — اكتبها بالأرقام";
+            MessageTone = "danger";
+            return false;
+        }
+
+        if (discount < 0m)
+        {
+            Message = "الخصم ميقدرش يكون سالب";
+            MessageTone = "danger";
+            return false;
+        }
+
+        if (string.Equals(DiscountKind, "percent", StringComparison.OrdinalIgnoreCase) && discount > 100m)
+        {
+            Message = "نسبة الخصم لازم تكون بين ٠ و١٠٠";
+            MessageTone = "danger";
+            return false;
         }
 
         if (firstBadLine >= 0) FocusLineRequested?.Invoke(this, firstBadLine);

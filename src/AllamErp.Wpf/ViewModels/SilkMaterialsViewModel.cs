@@ -279,6 +279,31 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
             return;
         }
 
+        // قبل كده أي نص في الكمية كان بيتحوّل صفر ويتصرف سند بكمية صفر، وأي تاريخ غلط
+        // كان بيتحوّل لتاريخ النهاردة بهدوء. الاتنين بقوا بيوقفوا الصرف برسالة واضحة.
+        if (!AllamErp.Shared.ArabicInput.TryNumber(Quantity, out var quantity))
+        {
+            Message = "الكمية مش رقم — اكتبها بالأرقام";
+            MessageTone = "danger";
+            return;
+        }
+
+        if (quantity <= 0m)
+        {
+            Message = "الكمية لازم تكون أكبر من صفر";
+            MessageTone = "danger";
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(Date) &&
+            !DateOnly.TryParseExact(Date, AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out _))
+        {
+            Message = "التاريخ مش تاريخ صحيح — اكتبه 2026-12-31 أو ٣١/١٢/٢٠٢٦.";
+            MessageTone = "danger";
+            return;
+        }
+
         var result = await _silk.IssueMaterialsAsync(SelectedJob.Id, SelectedWarehouse.Id, ParseDate(),
             new[] { (SelectedItem.Id, ParseQty()) }, Notes);
         Message = result.IsSuccess ? $"اتصرف — إجمالي {result.Value.TotalCost:N2}" : result.Error?.Message ?? "خطأ";

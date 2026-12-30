@@ -50,9 +50,37 @@ public sealed partial class OpeningBalanceRowModel : ObservableObject
     partial void OnQtyChanged(string value) => OnPropertyChanged(nameof(DebitValue));
     partial void OnUnitCostChanged(string value) => OnPropertyChanged(nameof(DebitValue));
 
+    // نفس قارئ الأرقام اللي باقي البرنامج بيستخدمه: «٥٠» و«50» و«1,200.5» كلهم أرقام.
     private static decimal Parse(string? raw) =>
-        decimal.TryParse((raw ?? string.Empty).Replace(",", string.Empty).Trim(), NumberStyles.Number,
-            CultureInfo.InvariantCulture, out var value) ? value : 0m;
+        AllamErp.Shared.ArabicInput.TryNumber(raw ?? string.Empty, out var value) ? value : 0m;
+
+    /// <summary>
+    /// سبب رفض السطر أو null. قبل كده أي نص مش رقم كان بيتحوّل صفر والترحيل يعدي،
+    /// فقيد افتتاحي بأرقام ناقصة يقدر يترحّل لو الطرفين طلعوا صفر.
+    /// </summary>
+    public string? Validate()
+    {
+        if (!IsStock && string.IsNullOrWhiteSpace(Name)) return "اكتب اسم الحساب أو العميل";
+
+        if (IsStock)
+        {
+            if (ItemId <= 0) return "اختار الصنف";
+            if (WarehouseId <= 0) return "اختار المخزن";
+            if (!AllamErp.Shared.ArabicInput.TryNumber(Qty, out var qty)) return "الكمية مش رقم";
+            if (qty <= 0m) return "الكمية لازم تكون أكبر من صفر";
+            if (!AllamErp.Shared.ArabicInput.TryNumber(UnitCost, out var cost)) return "التكلفة مش رقم";
+            if (cost < 0m) return "التكلفة مايكونش بالسالب";
+            return null;
+        }
+
+        if (!AllamErp.Shared.ArabicInput.TryNumber(Debit, out var debit)) return "المدين مش رقم";
+        if (!AllamErp.Shared.ArabicInput.TryNumber(Credit, out var credit)) return "الدائن مش رقم";
+        if (debit < 0m) return "المدين مايكونش بالسالب";
+        if (credit < 0m) return "الدائن مايكونش بالسالب";
+        if (debit > 0m && credit > 0m) return "السطر فيه مدين ودائن مع بعض — واحد بس";
+        if (debit == 0m && credit == 0m) return "اكتب مبلغ في المدين أو الدائن";
+        return null;
+    }
 }
 
 /// <summary>خيار صنف أو مخزن في سطور المخزون الافتتاحية.</summary>
@@ -173,6 +201,16 @@ public sealed partial class OpeningBalancesViewModel : ObservableObject
     [RelayCommand]
     private async Task PostAsync()
     {
+        // أي خلية فيها نص مش رقم أو مبلغ سالب بتوقف الترحيل برسالة بتقول رقم السطر،
+        // بدل ما تتحوّل صفر والقيد يترحّل بأرقام ناقصة.
+        for (var i = 0; i < Rows.Count; i++)
+        {
+            var problem = Rows[i].Validate();
+            if (problem is null) continue;
+            SetStatus($"السطر {i + 1}: {problem}");
+            return;
+        }
+
         var preview = await _service.PreviewOpeningAsync(BuildLines());
         if (!preview.IsBalanced)
         {

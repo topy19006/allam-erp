@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""فحص «النص مش رقم بيتحوّل صفر بصمت» في مسارات الحفظ.
+
+القاعدة: أي دالة تحويل بترجّع صفر بديل (`TryNumber(...) ? x : 0m`) ممنوع تُستخدم على خانة
+من غير تحقق (`TryNumber`/`TryInt`/`TryDate`/`TryParse`) على نفس الخانة في نفس الملف.
+لأن النص الغلط بيتحوّل صفر، والسطر/المستند بيتحفظ بأرقام ناقصة من غير رسالة.
+
+الاستثناءات في scripts/save-validation-baseline.txt بنفس صيغة dead-controls.
+"""
+import pathlib
+import re
+import sys
+from collections import Counter
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SRC = ROOT / 'src'
+BASELINE = ROOT / 'scripts' / 'save-validation-baseline.txt'
+
+PARSE_DEF = re.compile(r'(\w+)\s*\((?:string\??\s+\w+|string\??\s*\w+)\)\s*=>[^;]*?:\s*0(?:m|d)?\s*;', re.S)
+PARSE_USE = re.compile(r'\b(\w+)\s*\(\s*([A-Za-z_][\w\.]*)\s*\)')
+SAVE_METHOD = re.compile(
+    r'(?:public|private|protected|internal)?\s*(?:async\s+)?(?:Task<?[^>]*>?|void)\s+'
+    r'(Save\w*|Create\w*|Add\w*|Post\w*|Submit\w*|Register\w*|Issue\w*|Approve\w*|Update\w*)\s*\([^)]*\)\s*(?:\{|=>)',
+    re.S)
+
+
+def save_method_bodies(text):
+    out = []
+    for m in SAVE_METHOD.finditer(text):
+        i = text.find('{', m.end() - 1)
+        if i < 0:
+            continue
+        depth = 0
+        for j in range(i, len(text)):
+            if text[j] == '{':
+                depth += 1
+            elif text[j] == '}':
+                depth -= 1
+                if depth == 0:
+                    out.append((m.group(1), i + 1, j, text[i + 1:j]))
+                    break
+    return out
+TRY_USE = re.compile(r'\bTry(?:Number|Int|Date|Parse\w*)\s*\(\s*([A-Za-z_][\w\.]*)')
+SKIP_NAMES = {'if', 'for', 'while', 'switch', 'catch', 'return', 'new', 'nameof', 'Math', 'Result'}
+
+
+def load_baseline():
+    rows = []
+    if BASELINE.exists():
+        for line in BASELINE.read_text(encoding='utf-8').splitlines():
+            line = line.strip()
+            if not line or line.startswith('#'):
+                continue
+            parts = [p.strip() for p in line.split('|')]
+            if len(parts) >= 2:
+                rows.append((parts[0], parts[1]))
+    return rows
+
+
+def main():
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
+
+    baseline = load_baseline()
+    findings = []
+    scanned = 0
+
+    for cs in sorted(SRC.rglob('*.cs')):
+        if 'Calculator' in cs.name or 'Calc' in cs.name:
+            continue  # شاشة حاسبة بتعيد الحساب لحظيًا — مش مسار حفظ
+        text = cs.read_text(encoding='utf-8')
+        helpers = {m.group(1) for m in PARSE_DEF.finditer(text)}
+        if not helpers:
+            continue
+        scanned += 1
+        validated = {m.group(1).split('.')[-1] for m in TRY_USE.finditer(text)}
+        rel = str(cs.relative_to(ROOT))
+        # الفحص على مسارات الحفظ بس: الأوامر اللي بتحفظ (ونص الدوال اللي بينادوها في نفس الملف).
+        spans = [(start, end) for _, start, end, _ in save_method_bodies(text)]
+        for _, start, end, _ in save_method_bodies(text):
+            for call in re.finditer(r'\b(\w+)\s*\(', text[start:end]):
+                if call.group(1) not in [x for x in re.findall(r'(?:private|public)\s+[\w<>\?]+\s+(\w+)\s*\(', text)]:
+                    continue
+            # نضمّن الدوال المساعدة اللي بيناديها الأمر عشان التحقق اللي جواها يتحسب
+            for name in re.findall(r'\b(\w+)\s*\(', text[start:end]):
+                for m2 in re.finditer(r'(?:private|public|internal)\s+[\w<>\?\[\], ]+\s+' + re.escape(name) + r'\s*\([^)]*\)\s*\{', text):
+                    b = text.find('{', m2.end() - 1)
+                    depth = 0
+                    for j in range(b, len(text)):
+                        if text[j] == '{':
+                            depth += 1
+                        elif text[j] == '}':
+                            depth -= 1
+                            if depth == 0:
+                                spans.append((b + 1, j))
+                                break
+        for m in PARSE_USE.finditer(text):
+            fn, arg = m.group(1), m.group(2)
+            if fn not in helpers or fn in SKIP_NAMES:
+                continue
+            if not any(s <= m.start() < e for s, e in spans):
+                continue
+            field = arg.split('.')[-1]
+            if field in validated:
+                continue
+            if field in ('value', 'text', 'raw', 's', 'v'):
+                continue  # باراميتر محلي مش خانة على الشاشة
+            line = text[:m.start()].count('\n') + 1
+            findings.append((rel, line, f'{fn}({arg})', field))
+
+    excused = [f for f in findings if any(b[0] in f[0] and b[1] in f[2] for b in baseline)]
+    errors = [f for f in findings if f not in excused]
+
+    print(f'files with a zero-fallback parser: {scanned}')
+    for rel, line, call, field in errors:
+        print(f'  صفر-بديل من غير تحقق: {rel}:{line} · {call} · الخانة «{field}» مش متفحصة')
+    print(f'errors: {len(errors)} · excused: {len(excused)}')
+    return 1 if errors else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

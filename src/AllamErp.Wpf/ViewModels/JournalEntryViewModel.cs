@@ -39,6 +39,24 @@ public sealed partial class JournalEntryLine : ObservableObject
 
     private static decimal Parse(string text) =>
         ArabicInput.TryNumber(text, out var value) ? value : 0m;
+
+    /// <summary>
+    /// سبب رفض السطر، أو null لو سليم. قبل كده كان أي نص مش رقم بيتحوّل صفر، والسطر بيتشال
+    /// من القيد بصمت — يعني قيد يترحّل ناقص سطر والمستخدم مش واخد باله.
+    /// </summary>
+    public string? Validate()
+    {
+        var hasDebit = !string.IsNullOrWhiteSpace(DebitText);
+        var hasCredit = !string.IsNullOrWhiteSpace(CreditText);
+
+        if (hasDebit && !ArabicInput.TryNumber(DebitText, out _)) return "المبلغ في المدين مش رقم";
+        if (hasCredit && !ArabicInput.TryNumber(CreditText, out _)) return "المبلغ في الدائن مش رقم";
+        if (hasDebit && Debit < 0m) return "المدين مايكونش بالسالب";
+        if (hasCredit && Credit < 0m) return "الدائن مايكونش بالسالب";
+        if (hasDebit && hasCredit && Debit > 0m && Credit > 0m) return "السطر فيه مدين ودائن مع بعض — واحد بس";
+        if (HasValue && !HasAccount) return "اختار الحساب";
+        return null;
+    }
 }
 
 /// <summary>
@@ -151,6 +169,17 @@ public sealed partial class JournalEntryViewModel : ObservableObject
         if (!ArabicInput.TryDate(DateText, out var date))
         {
             StatusMessage = "التاريخ بصيغة يوم/شهر/سنة.";
+            HasMessage = true;
+            return;
+        }
+
+        // أي سطر فيه نص مش رقم أو مبلغ سالب بيوقف الحفظ برسالة بتقول رقم السطر،
+        // بدل ما يتحوّل صفر ويتشال من القيد بصمت.
+        for (var i = 0; i < Lines.Count; i++)
+        {
+            var problem = Lines[i].Validate();
+            if (problem is null) continue;
+            StatusMessage = $"السطر {i + 1}: {problem}";
             HasMessage = true;
             return;
         }
