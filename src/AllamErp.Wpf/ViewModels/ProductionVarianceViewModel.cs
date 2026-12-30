@@ -82,10 +82,10 @@ public sealed partial class ProductionVarianceViewModel : ObservableObject
 
         TotalEstimatedLabel = Money(totalEstimated);
         TotalActualLabel = Money(totalActual);
-        var variance = OrderSheetMath.Variance(totalActual, totalEstimated);
-        TotalVarianceLabel = Money(variance);
+        var totalVariance = OrderSheetMath.Variance(totalActual, totalEstimated);
+        TotalVarianceLabel = Money(totalVariance);
         // الفرق مش دايمًا خسارة: أحمر لما الفعلي يزيد عن المقدر، أخضر لما يقل، محايد لما يتساوى
-        TotalVarianceBrush = variance > 0m ? "#B42318" : variance < 0m ? "#0B4A38" : "#1F1B16";
+        TotalVarianceBrush = totalVariance > 0m ? "#B42318" : totalVariance < 0m ? "#0B4A38" : "#1F1B16";
         OverCountLabel = over.ToString("N0", CultureInfo.InvariantCulture);
     }
 
