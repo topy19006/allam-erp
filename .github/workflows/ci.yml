@@ -84,6 +84,13 @@ jobs:
           dotnet test AllamErp.sln -c Release --no-build --logger "trx;LogFileName=test-results.trx" 2>&1 | Tee-Object -FilePath test.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      - name: Test counts gate (no silent skips)
+        if: always()
+        shell: pwsh
+        run: |
+          python scripts/test-counts.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: Publish desktop app
         shell: pwsh
         run: |
