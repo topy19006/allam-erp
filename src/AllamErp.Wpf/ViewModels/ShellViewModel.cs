@@ -1085,13 +1085,16 @@ public sealed partial class ShellViewModel : ObservableObject
     private void ClickNavItem(NavItem? item)
     {
         if (item is null) return;
-        if (item.HasChildren)
+        if (!item.HasChildren)
         {
-            ToggleSection(item);
+            ShowScreen(item.Key);
             return;
         }
 
-        ShowScreen(item.Key);
+        // ضغطة على اسم القسم: يفتح (لو مقفول) وينقل لأول شاشة جواه في نفس الكليكة.
+        // السهم لوحده هو اللي بيفتح ويقفل من غير تنقل (ToggleSectionCommand).
+        if (!item.IsExpanded) ExpandOnly(item);
+        if (item.Children.Count > 0) ShowScreen(item.Children[0].Key);
     }
 
     /// <summary>الإجراء السريع «فاتورة»: بيفتح شاشة الفاتورة اللي زرار «جديد» فيها شغّال.</summary>
