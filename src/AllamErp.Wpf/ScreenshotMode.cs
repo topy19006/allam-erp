@@ -17,6 +17,10 @@ namespace AllamErp.Wpf;
 /// </summary>
 public static class ScreenshotMode
 {
+    /// <summary>مزوّد فاضي لوضع اللقطات: النافذة بتاخده بالحقن ومش بتستخدمه في العرض.</summary>
+    private static readonly IServiceProvider PreviewServices =
+        new Microsoft.Extensions.DependencyInjection.ServiceCollection().BuildServiceProvider();
+
     public static bool TryRun(string[] args)
     {
         var at = Array.IndexOf(args, "--screenshots");
@@ -28,7 +32,9 @@ public static class ScreenshotMode
         var license = new StubLicense();
 
         Capture(new PricingWindow(new PricingViewModel()), Path.Combine(folder, "pricing.png"));
-        Capture(new ActivationWindow(new ActivationViewModel(license)), Path.Combine(folder, "activation.png"));
+        // وضع اللقطات مابيفتحش نوافذ فرعية (أسعار/دعم)، فالمزوّد فاضي مش محتاج حاجة.
+        Capture(new ActivationWindow(new ActivationViewModel(license), PreviewServices),
+            Path.Combine(folder, "activation.png"));
         Capture(new SupportWindow(new SupportViewModel(license, new StubScopes())), Path.Combine(folder, "support.png"));
 
         // شاشة كود الاسترجاع — أول حاجة العميل يشوفها بعد التثبيت، وبتظهر في فيديو البيع.
