@@ -7,10 +7,10 @@ name: screen-audit
 
 on:
   workflow_dispatch:
-  push:
-    branches: ["audit/screens-coverage"]
-    paths-ignore:
-      - "audit/**"
+  # جرد تقيل (~٣٠ دقيقة) — مش بوابة على كل دفعة. مرة واحدة كل يوم بالليل،
+  # والتشغيل اليدوي لما نحتاجه. (الجدولة والـdispatch بيشتغلوا من الفرع الافتراضي.)
+  schedule:
+    - cron: "0 3 * * *"
 
 concurrency:
   group: screen-audit-${{ github.ref }}
