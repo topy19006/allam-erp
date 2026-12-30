@@ -187,6 +187,66 @@ public static class Program
             return value;
         });
 
+        await TryAsync("إجمالي المخزون: SUM(Qty*COALESCE) في SQL", async () =>
+        {
+            var value = await db.StockBalances
+                .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Qty, WarehouseCost = b.AvgCost, ItemCost = i.AvgCost })
+                .Select(x => (double)x.Qty * (double)(x.WarehouseCost ?? x.ItemCost))
+                .SumAsync();
+            return value;
+        });
+
+        await TryAsync("إجمالي المخزون: أرصدة ليها تكلفة بس (بدون join)", async () =>
+        {
+            var value = await db.StockBalances
+                .Where(b => b.AvgCost != null)
+                .Select(b => (double)b.Qty * (double)b.AvgCost!)
+                .SumAsync();
+            return value;
+        });
+
+        await TryAsync("إجمالي المخزون: أرصدة بدون تكلفة (join)", async () =>
+        {
+            var value = await db.StockBalances
+                .Where(b => b.AvgCost == null)
+                .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Qty, i.AvgCost })
+                .Select(x => (double)x.Qty * (double)x.AvgCost)
+                .SumAsync();
+            return value;
+        });
+
+        await TryAsync("إجمالي المخزون بنفس كود الشاشة (decimal)", async () =>
+        {
+            var q = db.StockBalances
+                .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Qty, WarehouseAvgCost = b.AvgCost, ItemAvgCost = i.AvgCost, i.MinQty, i.IsDeleted, i.Sku, i.Name, i.Id })
+                .Where(x => !x.IsDeleted);
+            var total = await q.SumAsync(x => (decimal?)(x.Qty * (x.WarehouseAvgCost ?? x.ItemAvgCost)));
+            var notAvailable = await q.CountAsync(x => x.Qty <= 0m || (x.MinQty > 0m && x.Qty < x.MinQty));
+            return total;
+        });
+
+        await TryAsync("صفحة المخزون: join + OrderBy(Sku) + Take(50)", async () =>
+        {
+            var rows = await db.StockBalances
+                .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.ItemId, i.Sku, i.Name, b.Qty, i.AvgCost })
+                .OrderBy(x => x.Sku).Skip(0).Take(50).ToListAsync();
+            return rows.Count;
+        });
+
+        await TryAsync("صفحة المخزون: join بدون ترتيب + Take(50)", async () =>
+        {
+            var rows = await db.StockBalances
+                .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.ItemId, i.Sku, i.Name, b.Qty, i.AvgCost })
+                .Take(50).ToListAsync();
+            return rows.Count;
+        });
+
+        await TryAsync("صفحة المخزون: OrderBy(Sku) على الأصناف لوحدها", async () =>
+        {
+            var rows = await db.Items.OrderBy(i => i.Sku).Skip(0).Take(50).Select(i => new { i.Id, i.Sku }).ToListAsync();
+            return rows.Count;
+        });
+
         await TryAsync("COUNT(*) StockBalances (بدون join)", async () =>
             await db.StockBalances.CountAsync());
 

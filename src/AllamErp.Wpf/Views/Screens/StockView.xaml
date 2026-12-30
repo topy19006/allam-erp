@@ -9,16 +9,20 @@
 
         <!-- ١) الهيدر -->
         <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0">
+            <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2">
                 <TextBlock Text="حركات المخزون والجرد" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="أرصدة بالمتوسط المرجح وحدود الدنيا" Style="{StaticResource CardDescription}"
                            Margin="0,8,0,0" />
             </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,12,0,0">
                 <Border Width="220" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
                         CornerRadius="{StaticResource ControlRadius}"
                         Background="{DynamicResource Surface2Brush}"
@@ -203,7 +207,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="المتوسط" Binding="{Binding AvgCost}" Width="1*"
+                            <DataGridTextColumn Header="المتوسط" controls:CostGate.Enabled="True" Binding="{Binding AvgCost}" Width="1*"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.1*"
                                                 ElementStyle="{StaticResource NumericCell}" />

@@ -445,8 +445,17 @@ public sealed partial class ItemCardViewModel : ObservableObject
             m.At, m.Type, m.InQty, m.OutQty, m.Balance, m.UnitCost, m.Reference
         }).ToList();
 
-        var result = AllamErp.Wpf.Services.ScreenExporter.ExportAll($"كارت الصنف — {ItemSku}", columns, rows,
-            new[] { $"الصنف: {ItemName}", $"الرصيد: {OnHand} {ItemUnit}", $"القيمة: {StockValue} ج.م" });
+        var summary = new List<string> { $"الصنف: {ItemName}", $"الرصيد: {OnHand} {ItemUnit}" };
+        if (AllamErp.Wpf.Services.ScreenExporter.CanSeeCost())
+        {
+            summary.Add($"القيمة: {StockValue} ج.م");
+        }
+        else
+        {
+            (columns, rows) = AllamErp.Wpf.Services.ScreenExporter.WithoutCostColumns(columns, rows, "التكلفة");
+        }
+
+        var result = AllamErp.Wpf.Services.ScreenExporter.ExportAll($"كارت الصنف — {ItemSku}", columns, rows, summary);
         ExportMessage = (result.All(r => r.Ok) ? "اتحفظت ٣ ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
         HasExportMessage = true;
     }

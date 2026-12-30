@@ -12,16 +12,20 @@
                 <controls:ReportPrintHeader Margin="{StaticResource StackGap}" CompanyName="علام تكستايل"
                                             ReportTitle="مركز التقارير" />
                 <Grid Margin="{StaticResource StackGap}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
+                    <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2">
                         <TextBlock Text="التقارير" Style="{StaticResource PageTitle}" />
                         <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="0,4,0,0"
                                    VerticalAlignment="Center" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,12,0,0">
                         <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Width="200"
                                  Style="{StaticResource SearchBox}" Margin="0,0,8,0"
                                  AutomationProperties.Name="بحث في التقارير" />

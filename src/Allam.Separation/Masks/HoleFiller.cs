@@ -1,3 +1,4 @@
+using System.Globalization;
 using Allam.Separation.Core;
 
 namespace Allam.Separation.Masks;
@@ -15,7 +16,7 @@ public sealed record HoleReport(
     bool LettersAtRisk)
 {
     public string Summary =>
-        $"فتحات: {HolesFilled:N0} اتسدت من {HolesFound:N0} · {PixelsFilled:N0} بكسل · "
+        $"فتحات: {(HolesFilled).ToString("N0", CultureInfo.InvariantCulture)} اتسدت من {(HolesFound).ToString("N0", CultureInfo.InvariantCulture)} · {(PixelsFilled).ToString("N0", CultureInfo.InvariantCulture)} بكسل · "
         + $"أكبر فتحة اتسدت {LargestFilledMm:0.00} مم (الحد {ThresholdMm:0.00} مم)";
 }
 
@@ -31,8 +32,8 @@ public sealed record HoleFillTotals(
     bool LettersAtRisk)
 {
     public string Summary =>
-        $"سد الفتحات الصغيرة {ThresholdMm:0.00} مم: {HolesFilled:N0} فتحة اتسدت من {HolesFound:N0} "
-        + $"على {Channels} شبلونة · {PixelsFilled:N0} بكسل · أكبر فتحة اتسدت {LargestFilledMm:0.00} مم";
+        $"سد الفتحات الصغيرة {ThresholdMm:0.00} مم: {(HolesFilled).ToString("N0", CultureInfo.InvariantCulture)} فتحة اتسدت من {(HolesFound).ToString("N0", CultureInfo.InvariantCulture)} "
+        + $"على {Channels} شبلونة · {(PixelsFilled).ToString("N0", CultureInfo.InvariantCulture)} بكسل · أكبر فتحة اتسدت {LargestFilledMm:0.00} مم";
 }
 
 /// <summary>
