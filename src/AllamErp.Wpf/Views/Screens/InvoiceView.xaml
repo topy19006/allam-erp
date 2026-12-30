@@ -65,7 +65,7 @@
                                Margin="16,0,0,0" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
-                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,12,12,0">
                     <TextBlock Text="الفاتورة" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                Margin="0,0,8,0" />
                     <ComboBox Width="260" Style="{StaticResource AppComboBox}"
