@@ -98,10 +98,30 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
         await RefreshAsync();
     }
 
+    private readonly List<CustodyRow> _allCustodies = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyCustodyFilter();
+
+    /// <summary>بحث في العُهد برقم الإذن أو اسم العهدة — من غير إعادة تحميل.</summary>
+    private void ApplyCustodyFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Custodies.Clear();
+        foreach (var row in _allCustodies)
+        {
+            if (term.Length == 0
+                || row.Number.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Custodian.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Custodies.Add(row);
+        }
+    }
+
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        Custodies.Clear();
+        _allCustodies.Clear();
         var rows = await _db.WorkshopCustodies.AsNoTracking().Include(c => c.Lines)
             .OrderByDescending(c => c.Id).Take(100).ToListAsync();
 
@@ -127,8 +147,9 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
         // المتأخر الأول، وبعده الأحدث.
         foreach (var row in mapped.OrderByDescending(r => r.OverdueDays).ThenByDescending(r => r.Id))
         {
-            Custodies.Add(row);
+            _allCustodies.Add(row);
         }
+        ApplyCustodyFilter();
 
         OverdueCount = mapped.Count(r => r.IsOverdue).ToString("N0", CultureInfo.InvariantCulture);
 
