@@ -84,12 +84,21 @@ jobs:
           dotnet test AllamErp.sln -c Release --no-build --logger "trx;LogFileName=test-results.trx" 2>&1 | Tee-Object -FilePath test.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      - name: Test counts gate (no silent skips)
+      # بوابة مانعة: أي مجموعة أساسية (Payroll/Accounting/License/Sales/Inventory) ما اتنفذتش
+      # خالص على الرانر = الـjob يفشل. مفيش «skip مسموح» في CI.
+      - name: Test counts gate (blocking: a core group with zero executed tests fails the job)
         if: always()
         shell: pwsh
         run: |
-          python scripts/test-counts.py
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $output = python scripts/test-counts.py 2>&1
+          $code = $LASTEXITCODE
+          $output | ForEach-Object { Write-Host $_ }
+          "### Test counts" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          $output | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          if ($code -ne 0) {
+            Write-Host "::error::مجموعة أساسية ما اتنفذتش على الرانر — البوابة مانعة الفشل"
+            exit 1
+          }
 
       - name: Publish desktop app
         shell: pwsh
