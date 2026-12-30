@@ -152,6 +152,8 @@ public sealed partial class EtaInvoicingService
             {
                 startedAt = _clock.UtcNow;
                 response = await _client.SubmitAsync(setup.Endpoints, refreshed.AccessToken!, envelope, cancellationToken);
+                // المحاولة التانية رفع فعلي كمان — بتتحسب عشان السجل يقول الحقيقة عن عدد المرات اللي المستند اترفع فيها.
+                record.Attempts++;
                 await LogAttemptAsync(record, "submit", response.HttpStatus, response.Ok, "إعادة بعد تجديد التوكن: " + response.Summary,
                     (int)(_clock.UtcNow - startedAt).TotalMilliseconds, cancellationToken);
             }
