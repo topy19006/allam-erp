@@ -54,10 +54,28 @@ public sealed class ProductionDataset
 
     private static DateOnly Day(int i, int year) => new DateOnly(year, 1, 1).AddDays(Mix(i, 1) % 700);
 
+
+    /// <summary>
+    /// بيرجع مفاتيح الجدول المطلوبة: اللي موجود بالفعل (زي المخازن والمراحل الافتراضية) + اللي ناقص بإدخال جديد.
+    /// كده إدخال القياس عمره ما يصطدم بمفتاح موجود.
+    /// </summary>
+    private async Task<List<int>> EnsureIdsAsync<TEntity>(int wanted,
+        Func<int, IReadOnlyDictionary<string, object?>> row) where TEntity : class
+    {
+        var ids = await _db.Set<TEntity>().AsNoTracking().Select(e => EF.Property<int>(e, "Id")).ToListAsync();
+        if (ids.Count >= wanted) return ids.Take(wanted).ToList();
+
+        var start = ids.Count == 0 ? 1 : ids.Max() + 1;
+        var add = wanted - ids.Count;
+        var fresh = Enumerable.Range(start, add).ToList();
+        _sql.Insert(T<TEntity>(), add, i => row(fresh[i - 1]));
+        ids.AddRange(fresh);
+        return ids;
+    }
+
     public async Task SeedAsync()
     {
-        var customers = Enumerable.Range(1, _p.Customers).ToList();
-        _sql.Insert(T<Customer>(), _p.Customers, i => new Dictionary<string, object?>
+        var customers = await EnsureIdsAsync<Customer>(_p.Customers, i => new Dictionary<string, object?>
         {
             ["Id"] = i,
             ["Code"] = $"C-{i:D6}",
@@ -67,7 +85,7 @@ public sealed class ProductionDataset
             ["CreatedAt"] = new DateTime(2024, 1, 1)
         });
 
-        _sql.Insert(T<Item>(), _p.Items, i => new Dictionary<string, object?>
+        var items = await EnsureIdsAsync<Item>(_p.Items, i => new Dictionary<string, object?>
         {
             ["Id"] = i,
             ["Sku"] = $"SKU-{i:D6}",
@@ -78,8 +96,7 @@ public sealed class ProductionDataset
             ["CreatedAt"] = new DateTime(2024, 1, 1)
         });
 
-        var stages = Enumerable.Range(1, _p.Stages).ToList();
-        _sql.Insert(T<ProductionStage>(), _p.Stages, i => new Dictionary<string, object?>
+        var stages = await EnsureIdsAsync<ProductionStage>(_p.Stages, i => new Dictionary<string, object?>
         {
             ["Id"] = i,
             ["Name"] = i <= 4 ? $"خياطة {i}" : i <= 8 ? $"طباعة {i}" : $"تجهيز {i}",
@@ -88,8 +105,7 @@ public sealed class ProductionDataset
             ["DepartmentKey"] = i <= 4 ? "sewing" : i <= 8 ? "printing" : null
         });
 
-        var employees = Enumerable.Range(1, _p.Employees).ToList();
-        _sql.Insert(T<Employee>(), _p.Employees, i => new Dictionary<string, object?>
+        var employees = await EnsureIdsAsync<Employee>(_p.Employees, i => new Dictionary<string, object?>
         {
             ["Id"] = i,
             ["Code"] = $"E-{i:D4}",
@@ -103,7 +119,7 @@ public sealed class ProductionDataset
         {
             ["Id"] = i,
             ["OrderNumber"] = $"PO-{2025 + i % 2}-{i:D6}",
-            ["CustomerId"] = 1 + i % _p.Customers,
+            ["CustomerId"] = customers[i % customers.Count],
             ["OrderDate"] = Day(i, 2025),
             ["DueDate"] = Day(i, 2025).AddDays(21),
             ["DeliveryDate"] = i % 3 == 0 ? Day(i, 2025).AddDays(18) : null,
@@ -204,7 +220,7 @@ public sealed class ProductionDataset
                 ["ProductionOrderId"] = orderId,
                 ["Category"] = material ? "material" : "labour",
                 ["Description"] = material ? "خامة" : "أجر تشغيل",
-                ["ItemId"] = material ? 1 + i % _p.Items : null,
+                ["ItemId"] = material ? items[i % items.Count] : null,
                 ["Qty"] = qty,
                 ["Estimated"] = estimated,
                 ["Actual"] = Math.Round(estimated * (1m + (Mix(i, 18) % 20 - 10) / 100m), 2)
@@ -230,7 +246,7 @@ public sealed class ProductionDataset
             {
                 ["Id"] = i,
                 ["IssueId"] = issue,
-                ["ItemId"] = 1 + i % _p.Items,
+                ["ItemId"] = items[i % items.Count],
                 ["Qty"] = qty,
                 ["UnitCost"] = unit,
                 ["TotalCost"] = Math.Round(qty * unit, 2),
@@ -244,7 +260,7 @@ public sealed class ProductionDataset
             ["Id"] = i,
             ["JobNumber"] = $"PJ-{i:D6}",
             ["Title"] = $"طباعة {i}",
-            ["CustomerId"] = 1 + i % _p.Customers,
+            ["CustomerId"] = customers[i % customers.Count],
             ["Status"] = i % 5 == 0 ? "done" : "in_progress",
             ["QtyRequired"] = 100 + Mix(i, 21) % 5000,
             ["QtyPrinted"] = Mix(i, 22) % 5000,
@@ -274,7 +290,7 @@ public sealed class ProductionDataset
             ["Id"] = i,
             ["Code"] = $"D-{i:D6}",
             ["Name"] = i % 3 == 0 ? $"Design {i}" : $"تصميم {i}",
-            ["CustomerId"] = 1 + i % _p.Customers,
+            ["CustomerId"] = customers[i % customers.Count],
             ["Version"] = 1,
             ["WidthCm"] = 20m + Mix(i, 28) % 30,
             ["HeightCm"] = 20m + Mix(i, 29) % 30,
@@ -313,7 +329,7 @@ public sealed class ProductionDataset
         {
             ["Id"] = i,
             ["OrderNumber"] = $"SB-{i:D6}",
-            ["CustomerId"] = 1 + i % _p.Customers,
+            ["CustomerId"] = customers[i % customers.Count],
             ["Status"] = statuses[i % statuses.Length],
             ["OrderDate"] = Day(i, 2025),
             ["DueDate"] = Day(i, 2025).AddDays(10),
