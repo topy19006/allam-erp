@@ -108,7 +108,7 @@ public sealed class AuthService
             MustChangePassword = user.MustChangePassword,
             Permissions = permissions.ToDictionary(
                 p => p.ModuleKey,
-                p => new ModulePermission(p.CanView, p.CanCreate, p.CanEdit, p.CanDelete))
+                p => new ModulePermission(p.CanView, p.CanCreate, p.CanEdit, p.CanDelete, p.CanExport))
         };
 
         return Result.Success(session);
