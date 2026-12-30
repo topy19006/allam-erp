@@ -89,15 +89,20 @@ public sealed partial class InventoryQueryService
         {
             InQty = g.Sum(x => x.Qty > 0m ? x.Qty : 0m),
             OutQty = g.Sum(x => x.Qty < 0m && x.MovementType != "custody_consume" ? -x.Qty : 0m),
-            InValue = g.Sum(x => x.Qty > 0m ? x.Qty * x.UnitCost : 0m),
-            OutValue = g.Sum(x => x.Qty < 0m && x.MovementType != "custody_consume" ? -x.Qty * x.UnitCost : 0m),
+            // ضرب عمودين عشريين في SQL: كل عامل ÷١٠^٤ الأول (شوف RoundingPolicy.SqlStorageScale).
+            InValue = g.Sum(x => x.Qty > 0m
+                ? ((double)x.Qty / RoundingPolicy.SqlStorageScale) * ((double)x.UnitCost / RoundingPolicy.SqlStorageScale)
+                : 0.0),
+            OutValue = g.Sum(x => x.Qty < 0m && x.MovementType != "custody_consume"
+                ? -((double)x.Qty / RoundingPolicy.SqlStorageScale) * ((double)x.UnitCost / RoundingPolicy.SqlStorageScale)
+                : 0.0),
             Count = g.Count()
         }).FirstOrDefaultAsync(cancellationToken);
 
         var summary = totals is null
             ? new MovementTotals(0m, 0m, 0m, 0m, 0)
             : new MovementTotals(RoundingPolicy.Quantity(totals.InQty), RoundingPolicy.Quantity(totals.OutQty),
-                RoundingPolicy.Money(totals.InValue), RoundingPolicy.Money(totals.OutValue), totals.Count);
+                RoundingPolicy.Money((decimal)totals.InValue), RoundingPolicy.Money((decimal)totals.OutValue), totals.Count);
 
         return new MovementsPage(rows, summary);
     }

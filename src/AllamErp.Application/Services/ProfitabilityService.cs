@@ -15,9 +15,18 @@ public sealed record StandaloneFinancial(decimal Revenue, decimal Cost, int JobC
 public sealed record PrintingProfit(int JobId, string JobNumber, bool LinkedToOrder, decimal Revenue,
     decimal Cost, decimal Profit);
 
+/// <summary>
+/// ملخص ربحية الفترة. التكلفة مقسومة بند واضح الاسم: خياطة الأوامر لوحدها، الطباعة المربوطة
+/// بالأوامر لوحدها، والطباعة المستقلة لوحدها — عشان محدش يقرأ رقم واحد ويفتكر إنه التكلفة كلها.
+/// </summary>
 public sealed record DepartmentSummary(DateOnly FromDate, DateOnly ToDate, decimal SewingRevenue,
     decimal PrintingRevenue, decimal InvoicedRevenue, decimal SewingCost, decimal PrintingCost,
-    decimal Profit, IReadOnlyList<OrderProfit> Orders, IReadOnlyList<PrintingProfit> Jobs);
+    decimal Profit, IReadOnlyList<OrderProfit> Orders, IReadOnlyList<PrintingProfit> Jobs,
+    decimal LinkedPrintingCost = 0m)
+{
+    /// <summary>إجمالي التكلفة: خياطة + طباعة مربوطة + طباعة مستقلة.</summary>
+    public decimal TotalCost => RoundingPolicy.Money(SewingCost + LinkedPrintingCost + PrintingCost);
+}
 
 /// <summary>
 /// Profitability with the no-double-counting rule (FIN-02):
@@ -44,7 +53,11 @@ public sealed class ProfitabilityService
             .SumAsync(d => d.Qty, cancellationToken);
         var billedQty = delivered > 0 ? delivered : order.Qty;
         var revenue = RoundingPolicy.Money(billedQty * order.SalePrice);
-        var totalCost = RoundingPolicy.Money(sewingCost + linkedPrintingCost);
+        // الأمر المقفول تكلفته الفعلية مثبّتة وقت الإغلاق — التقرير مايعيدش حسابها بأثر رجعي.
+        var closed = string.Equals(order.Status, ProductionService.ClosedStatus, StringComparison.OrdinalIgnoreCase);
+        var totalCost = closed && order.ActualCost > 0m
+            ? order.ActualCost
+            : RoundingPolicy.Money(sewingCost + linkedPrintingCost);
         var profit = RoundingPolicy.Money(revenue - totalCost);
         var margin = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
 
@@ -185,7 +198,10 @@ public sealed class ProfitabilityService
             var delivered = deliveredByOrder.GetValueOrDefault(order.Id);
             var billedQty = delivered > 0 ? delivered : order.Qty;
             var revenue = RoundingPolicy.Money(billedQty * order.SalePrice);
-            var totalCost = RoundingPolicy.Money(orderSewingCost + linkedPrintingCost);
+            var closed = string.Equals(order.Status, ProductionService.ClosedStatus, StringComparison.OrdinalIgnoreCase);
+            var totalCost = closed && order.ActualCost > 0m
+                ? order.ActualCost
+                : RoundingPolicy.Money(orderSewingCost + linkedPrintingCost);
             var orderProfit = RoundingPolicy.Money(revenue - totalCost);
             var margin = revenue > 0m ? RoundingPolicy.Percent(orderProfit / revenue * 100m) : 0m;
 
@@ -204,7 +220,8 @@ public sealed class ProfitabilityService
 
         var sewingRevenue = RoundingPolicy.Money(orderProfits.Sum(o => o.Revenue));
         var printingRevenue = RoundingPolicy.Money(jobProfits.Where(j => !j.LinkedToOrder).Sum(j => j.Revenue));
-        var sewingCost = RoundingPolicy.Money(orderProfits.Sum(o => o.TotalCost));
+        var sewingCost = RoundingPolicy.Money(orderProfits.Sum(o => o.SewingCost));
+        var linkedPrintingTotal = RoundingPolicy.Money(orderProfits.Sum(o => o.LinkedPrintingCost));
         var printingCost = RoundingPolicy.Money(jobProfits.Where(j => !j.LinkedToOrder).Sum(j => j.Cost));
 
         var invoiced = await _db.Invoices.AsNoTracking()
@@ -212,10 +229,12 @@ public sealed class ProfitabilityService
                         && i.Status != "cancelled")
             .SumAsync(i => i.Total, cancellationToken);
 
-        var profit = RoundingPolicy.Money(sewingRevenue + printingRevenue - sewingCost - printingCost);
+        var profit = RoundingPolicy.Money(sewingRevenue + printingRevenue - sewingCost - linkedPrintingTotal
+                                          - printingCost);
 
         return new DepartmentSummary(fromDate, toDate, sewingRevenue, printingRevenue,
-            RoundingPolicy.Money(invoiced), sewingCost, printingCost, profit, orderProfits, jobProfits);
+            RoundingPolicy.Money(invoiced), sewingCost, printingCost, profit, orderProfits, jobProfits,
+            linkedPrintingTotal);
     }
 
     /// <summary>

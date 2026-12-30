@@ -526,6 +526,100 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
+                    <!-- تكلفة اللون (حبر + فيلم) وتكلفة الشبلونة (شبلونة + إيمولشن + سنسيتايزر) -->
+                    <StackPanel Margin="0,14,0,0" Visibility="{Binding HasColorCosts, Converter={StaticResource BoolToVis}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="تكلفة اللون (حبر + فيلم)" Style="{StaticResource Label}" />
+                            <TextBlock Grid.Column="1" Text="للقطعة" Style="{StaticResource Label}" Width="70"
+                                       TextAlignment="Left" Margin="0,0,8,0" />
+                            <TextBlock Grid.Column="2" Text="الإجمالي" Style="{StaticResource Label}" Width="86"
+                                       TextAlignment="Left" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding ColorCosts}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,0,0,1"
+                                            Padding="0,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding Title}" Style="{StaticResource Cell}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="1" Text="{Binding PerPiece}" Style="{StaticResource MoneyText}"
+                                                       Width="70" Margin="0,0,8,0" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Total}" Style="{StaticResource MoneyText}"
+                                                       Width="86" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" MinWidth="86" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="إجمالي الألوان" Style="{StaticResource Caption}" />
+                            <TextBlock Grid.Column="1" Text="{Binding ColorsCostTotal}" Style="{StaticResource MoneyText}" />
+                        </Grid>
+                    </StackPanel>
+
+                    <StackPanel Margin="0,14,0,0" Visibility="{Binding HasScreenCosts, Converter={StaticResource BoolToVis}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="تكلفة الشبلونة (شبلونة + إيمولشن + سنسيتايزر)"
+                                       Style="{StaticResource Label}" />
+                            <TextBlock Grid.Column="1" Text="للقطعة" Style="{StaticResource Label}" Width="70"
+                                       TextAlignment="Left" Margin="0,0,8,0" />
+                            <TextBlock Grid.Column="2" Text="الإجمالي" Style="{StaticResource Label}" Width="86"
+                                       TextAlignment="Left" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding ScreenCosts}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,0,0,1"
+                                            Padding="0,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="{Binding Title}" Style="{StaticResource Cell}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="1" Text="{Binding PerPiece}" Style="{StaticResource MoneyText}"
+                                                       Width="70" Margin="0,0,8,0" />
+                                            <TextBlock Grid.Column="2" Text="{Binding Total}" Style="{StaticResource MoneyText}"
+                                                       Width="86" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" MinWidth="86" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="إجمالي الشبلونات" Style="{StaticResource Caption}" />
+                            <TextBlock Grid.Column="1" Text="{Binding ScreensCostTotal}" Style="{StaticResource MoneyText}" />
+                        </Grid>
+                        <TextBlock Text="{Binding BreakdownNote}" Style="{StaticResource Caption}" Margin="0,6,0,0"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+
                     <Grid Margin="0,16,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />

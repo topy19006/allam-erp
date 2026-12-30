@@ -50,6 +50,8 @@ public sealed partial class ApprovalsViewModel : ObservableObject
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private string backupFile = string.Empty;
     [ObservableProperty] private string canRestoreLabel = "—";
+    [ObservableProperty] private string searchText = string.Empty;
+    [ObservableProperty] private bool isEmptySearch;
 
     public ApprovalsViewModel(ApprovalService approvals, RestoreService restore, IClock clock)
     {
@@ -66,14 +68,32 @@ public sealed partial class ApprovalsViewModel : ObservableObject
         try
         {
             Rows.Clear();
-            foreach (var row in await _approvals.ListAsync(null)) Rows.Add(new ApprovalItem(row));
+            foreach (var row in await _approvals.ListAsync(null, SearchText)) Rows.Add(new ApprovalItem(row));
 
+            IsEmptySearch = Rows.Count == 0 && !string.IsNullOrWhiteSpace(SearchText);
             CanRestoreLabel = await _restore.CanRestoreAsync() ? "مسموح (مدير)" : "للمدير فقط";
         }
         finally
         {
             IsLoading = false;
         }
+    }
+
+    // البحث بيتبعت للقاعدة بعد وقفة قصيرة عشان مايتنفذش مع كل حرف.
+    private CancellationTokenSource? _searchCts;
+
+    partial void OnSearchTextChanged(string value) => DebouncedSearch();
+
+    private void DebouncedSearch()
+    {
+        _searchCts?.Cancel();
+        _searchCts = new CancellationTokenSource();
+        var token = _searchCts.Token;
+        _ = Task.Delay(200, token).ContinueWith(task =>
+        {
+            if (!task.IsCanceled) _ = LoadAsync();
+        }, CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion,
+            TaskScheduler.FromCurrentSynchronizationContext());
     }
 
     [RelayCommand]

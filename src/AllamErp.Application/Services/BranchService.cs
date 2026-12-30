@@ -1,4 +1,5 @@
 using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -125,11 +126,13 @@ public sealed class BranchService
 
         var stockValue = warehouseIds.Count == 0
             ? 0m
-            : await _db.StockBalances.AsNoTracking()
+            : RoundingPolicy.Money((decimal)await _db.StockBalances.AsNoTracking()
                 .Where(b => warehouseIds.Contains(b.WarehouseId))
                 .Join(_db.Items.AsNoTracking(), b => b.ItemId, i => i.Id,
                     (b, i) => new { b.Qty, ItemAvgCost = i.AvgCost, WarehouseAvgCost = b.AvgCost })
-                .SumAsync(x => x.Qty * (x.WarehouseAvgCost ?? x.ItemAvgCost), cancellationToken);
+                .SumAsync(x => ((double)x.Qty / RoundingPolicy.SqlStorageScale) *
+                               ((double)(x.WarehouseAvgCost ?? x.ItemAvgCost) / RoundingPolicy.SqlStorageScale),
+                    cancellationToken));
 
         var cash = await cashBoxes.SumAsync(c => (decimal?)c.Balance, cancellationToken) ?? 0m;
 
