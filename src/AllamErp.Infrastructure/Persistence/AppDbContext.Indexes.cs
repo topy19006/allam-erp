@@ -24,6 +24,7 @@ public static class AppDbContextIndexes
         ("IX_QuoteLines_ItemId", "QuoteLines", new[] { "ItemId" }),
         ("IX_CreditNoteLines_ItemId", "CreditNoteLines", new[] { "ItemId" }),
         ("IX_MaterialIssueLines_ItemId", "MaterialIssueLines", new[] { "ItemId" }),
+        ("IX_MaterialIssueLines_IssueId", "MaterialIssueLines", new[] { "IssueId" }),
         ("IX_OrderCostLines_ItemId", "OrderCostLines", new[] { "ItemId" }),
         ("IX_SupplierBillLines_BillId", "SupplierBillLines", new[] { "BillId" }),
         ("IX_SupplierBillLines_ItemId", "SupplierBillLines", new[] { "ItemId" }),
@@ -47,6 +48,10 @@ public static class AppDbContextIndexes
         ("IX_StockBalances_ItemId_WarehouseId", "StockBalances", new[] { "ItemId", "WarehouseId" }),
         ("IX_StockMovements_ItemId_CreatedAt", "StockMovements", new[] { "ItemId", "CreatedAt" }),
         ("IX_StockMovements_WarehouseId_CreatedAt", "StockMovements", new[] { "WarehouseId", "CreatedAt" }),
+        // محرك الإنتاج: كل استعلام لتكلفة أمر أو هالكه كان بيمسح ٥٠٠ ألف سطر (قياس ٣٠ ديسمبر).
+        ("IX_OrderCostLines_ProductionOrderId", "OrderCostLines", new[] { "ProductionOrderId" }),
+        ("IX_WasteLogs_ProductionOrderId", "WasteLogs", new[] { "ProductionOrderId" }),
+        ("IX_PrintingQualityIssues_JobId_IssueDate", "PrintingQualityIssues", new[] { "JobId", "IssueDate" }),
     };
 
     public static void ApplyHotPathIndexes(ModelBuilder modelBuilder)
@@ -79,5 +84,6 @@ public static class AppDbContextIndexes
         modelBuilder.Entity<StockBalance>().HasIndex(x => new { x.ItemId, x.WarehouseId });
         modelBuilder.Entity<StockMovement>().HasIndex(x => new { x.ItemId, x.CreatedAt });
         modelBuilder.Entity<StockMovement>().HasIndex(x => new { x.WarehouseId, x.CreatedAt });
+        modelBuilder.Entity<OrderCostLine>().HasIndex(x => x.ProductionOrderId);
     }
 }

@@ -18,6 +18,10 @@ public sealed record OrderStagesRow(int OrderId, string OrderNumber, string? Pro
 public sealed record StagesBoard(IReadOnlyList<OrderStagesRow> Orders, int ActiveOrders, int ActivePieces,
     int LateOrders, string? TopBottleneck, decimal AverageCompletionPct);
 
+/// <summary>تقدم مرحلة كصف خفيف (مش كائن EF) — ٣٠٠ ألف صف بيتقروا مرة واحدة للوحة كلها.</summary>
+internal readonly record struct StageProgressRow(int ProductionOrderId, int StageId, int QtyCompleted,
+    string Status, DateOnly? StartDate, DateOnly? EndDate);
+
 /// <summary>
 /// جدول المراحل: نفس منطق المشروع القديم (خطوط سير الأوردرات ونسب إنجاز المراحل)،
 /// يعني المتاح للمرحلة = منجز المرحلة اللي قبلها ناقص منجزها، وعنق الزجاجة = أكبر كمية
@@ -28,7 +32,7 @@ public sealed partial class ProductionService
     public async Task<StagesBoard> StagesBoardAsync(string? department = null, int? stageId = null,
         string? period = null, CancellationToken cancellationToken = default)
     {
-        var query = _db.ProductionOrders.AsNoTracking().Include(o => o.StageProgress)
+        var query = _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.Status != "delivered" && o.Status != "cancelled" && o.Status != "closed");
 
         if (!string.IsNullOrWhiteSpace(department) && department is not ("all" or "كل الأقسام"))
@@ -36,7 +40,27 @@ public sealed partial class ProductionService
             query = query.Where(o => o.Department == department);
         }
 
-        var orders = await query.ToListAsync(cancellationToken);
+        // تحميل نحيف: أعمدة الجدول اللي بيتعرض بس (٣٠ عمود × ٦٠ ألف أمر كانت بتتصنّع ككائنات كاملة)،
+        // والتقدم كصفوف خفيفة في استعلام واحد بدل Include بكائنات كاملة (كان ٥.٩ ثانية).
+        var orders = await query
+            .Select(o => new ProductionOrder
+            {
+                Id = o.Id, OrderNumber = o.OrderNumber, ProductName = o.ProductName,
+                CustomerId = o.CustomerId, Department = o.Department, OrderDate = o.OrderDate,
+                DueDate = o.DueDate, Qty = o.Qty, Status = o.Status
+            })
+            .ToListAsync(cancellationToken);
+        // المراحل غير النشطة مالها خلية في الجدول، فسطورها بتتفلتر في SQL قبل ما تتحمّل.
+        var progressRows = await (from progress in _db.OrderStageProgress.AsNoTracking()
+                                  join stage in _db.ProductionStages.AsNoTracking() on progress.StageId equals stage.Id
+                                  join order in query on progress.ProductionOrderId equals order.Id
+                                  where stage.IsActive
+                                  select new StageProgressRow(progress.ProductionOrderId, progress.StageId,
+                                      progress.QtyCompleted, progress.Status, progress.StartDate, progress.EndDate))
+            .ToListAsync(cancellationToken);
+        var progressByOrder = progressRows.GroupBy(p => p.ProductionOrderId)
+            .ToDictionary(g => g.Key, g => g.ToArray());
+
         var stages = await _db.ProductionStages.AsNoTracking()
             .Where(s => s.IsActive).OrderBy(s => s.SortOrder).ToListAsync(cancellationToken);
 
@@ -50,7 +74,8 @@ public sealed partial class ProductionService
 
         foreach (var order in orders)
         {
-            var cells = BuildStageCells(order, stages);
+            var cells = BuildStageCells(order, stages,
+                progressByOrder.TryGetValue(order.Id, out var orderProgress) ? orderProgress : Array.Empty<StageProgressRow>());
             if (cells.Count == 0) continue;
 
             // فلتر المرحلة: الأمر بيظهر بس لو المرحلة المختارة لسه عليها شغل (مش مكتملة).
@@ -128,38 +153,54 @@ public sealed partial class ProductionService
     /// وعنق الزجاجة بيتعلّم بس بعد ما الإنتاج يبدأ وعلى مرحلة لسه ما خلصتش.
     /// </summary>
     internal static IReadOnlyList<StageScheduleCell> BuildStageCells(ProductionOrder order,
-        IReadOnlyList<ProductionStage> stages)
+        IReadOnlyList<ProductionStage> stages, IReadOnlyList<StageProgressRow> progressRows)
     {
-        var progress = order.StageProgress.ToDictionary(p => p.StageId);
+        // صف واحد لكل مرحلة، وبحث خطي على صفوف الأمر (٥ بالكتير) بدل Dictionary لكل أمر:
+        // ٦٠ ألف أمر × ٥ مراحل كانت بتعمل ٣٠٠ ألف عنصر قاموس زيادة على كل نداء.
+        var cells = new List<StageScheduleCell>(stages.Count);
         var previous = order.Qty;
-        var raw = new List<(int StageId, string Name, int SortOrder, int Completed, int Available,
-            int Remaining, decimal Pct, string Status, DateOnly? Start, DateOnly? End, bool Complete)>();
+        var totalCompleted = 0;
+        var maxAvailable = 0;
 
         foreach (var stage in stages)
         {
-            progress.TryGetValue(stage.Id, out var row);
-            var completed = row?.QtyCompleted ?? 0;
+            var hasRow = false;
+            var row = default(StageProgressRow);
+            for (var i = 0; i < progressRows.Count; i++)
+            {
+                if (progressRows[i].StageId != stage.Id) continue;
+                row = progressRows[i];
+                hasRow = true;
+                break;
+            }
+
+            var completed = hasRow ? row.QtyCompleted : 0;
             var available = Math.Max(0, previous - completed);
             var remaining = Math.Max(0, order.Qty - completed);
             var pct = order.Qty > 0
                 ? Math.Round(completed * 100m / order.Qty, 1, MidpointRounding.AwayFromZero)
                 : 0m;
+            var complete = order.Qty > 0 && completed >= order.Qty;
 
-            raw.Add((stage.Id, stage.Name, stage.SortOrder, completed, available, remaining, pct,
-                row?.Status ?? "pending", row?.StartDate, row?.EndDate,
-                order.Qty > 0 && completed >= order.Qty));
+            cells.Add(new StageScheduleCell(stage.Id, stage.Name, stage.SortOrder, completed, available,
+                remaining, pct, hasRow ? row.Status : "pending", hasRow ? row.StartDate : null,
+                hasRow ? row.EndDate : null, complete, false));
 
             previous = completed;
+            totalCompleted += completed;
+            if (!complete && available > maxAvailable) maxAvailable = available;
         }
 
-        var totalCompleted = raw.Sum(r => r.Completed);
-        var maxAvailable = raw.Where(r => !r.Complete).Select(r => r.Available).DefaultIfEmpty(0).Max();
         var bottleneckId = totalCompleted > 0 && maxAvailable > 0
-            ? raw.FirstOrDefault(r => !r.Complete && r.Available == maxAvailable).StageId
+            ? cells.FirstOrDefault(c => !c.IsComplete && c.QtyAvailable == maxAvailable)?.StageId ?? 0
             : 0;
+        if (bottleneckId == 0) return cells;
 
-        return raw.Select(r => new StageScheduleCell(r.StageId, r.Name, r.SortOrder, r.Completed,
-            r.Available, r.Remaining, r.Pct, r.Status, r.Start, r.End, r.Complete,
-            bottleneckId != 0 && r.StageId == bottleneckId)).ToList();
+        for (var i = 0; i < cells.Count; i++)
+        {
+            if (cells[i].StageId == bottleneckId) cells[i] = cells[i] with { IsBottleneck = true };
+        }
+
+        return cells;
     }
 }
