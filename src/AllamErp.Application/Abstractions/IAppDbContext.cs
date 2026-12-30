@@ -62,6 +62,10 @@ public interface IAppDbContext
     DbSet<ProductionStage> ProductionStages { get; }
     DbSet<OrderStageProgress> OrderStageProgress { get; }
     DbSet<ProductionLog> ProductionLogs { get; }
+
+    /// <summary>ملخصات شهرية جاهزة للتقارير التجميعية (بدل قراءة التفصيلي كل مرة).</summary>
+    DbSet<MonthlyDepartmentSummary> MonthlyDepartmentSummaries { get; }
+    DbSet<MonthlyItemFlowSummary> MonthlyItemFlowSummaries { get; }
     DbSet<MaterialIssue> MaterialIssues { get; }
     DbSet<MaterialIssueLine> MaterialIssueLines { get; }
     DbSet<DeliveryNote> DeliveryNotes { get; }

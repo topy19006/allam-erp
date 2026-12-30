@@ -275,6 +275,10 @@ public partial class AppDbContext : DbContext, IAppDbContext
         ApplySoftDeleteFilters(modelBuilder);
 
         // Composite and unique keys required by the ERD.
+        // الملخصات الشهرية: صف واحد لكل شهر/قسم ولكل شهر/صنف/مخزن.
+        modelBuilder.Entity<MonthlyDepartmentSummary>().HasIndex(x => new { x.Month, x.Department }).IsUnique();
+        modelBuilder.Entity<MonthlyItemFlowSummary>().HasIndex(x => new { x.Month, x.ItemId, x.WarehouseId }).IsUnique();
+
         modelBuilder.Entity<Role>().HasIndex(x => x.Name).IsUnique();
         modelBuilder.Entity<User>().HasIndex(x => x.UserName).IsUnique();
         modelBuilder.Entity<RolePermission>().HasIndex(x => new { x.RoleId, x.ModuleKey }).IsUnique();

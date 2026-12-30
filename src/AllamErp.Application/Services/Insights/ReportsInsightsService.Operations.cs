@@ -321,6 +321,53 @@ public sealed partial class ReportsInsightsService
     public async Task<DepartmentsReport> DepartmentsAsync(DateOnly from, DateOnly to,
         CancellationToken cancellationToken = default)
     {
+        // فترة طويلة + فيه ملخصات مبنية: بنقرا الملخص (صفوف قليلة) بدل ٤٠٠ ألف سطر إنتاج وهالك.
+        // الفترة القصيرة (شهرين أو أقل) بتفضل على التفصيلي عشان الدقة اللحظية.
+        if (to.DayNumber - from.DayNumber >= 62)
+        {
+            var months = new List<string>();
+            for (var month = new DateOnly(from.Year, from.Month, 1); month <= to; month = month.AddMonths(1))
+                months.Add(month.ToString("yyyy-MM"));
+
+            var summaries = await _db.MonthlyDepartmentSummaries.AsNoTracking()
+                .Where(s => months.Contains(s.Month)).ToListAsync(cancellationToken);
+            if (summaries.Count > 0)
+            {
+                var summaryToday = _clock.Today;
+                var lateOrders = await _db.ProductionOrders.AsNoTracking()
+                    .Where(o => !o.IsDeleted && o.DueDate < summaryToday && !ClosedOrderStatuses.Contains(o.Status)
+                                && o.OrderDate >= from && o.OrderDate <= to)
+                    .GroupBy(o => o.Department)
+                    .Select(g => new { Department = g.Key, Count = g.Count() })
+                    .ToListAsync(cancellationToken);
+
+                var summaryRows = summaries
+                    .GroupBy(s => s.Department)
+                    .Select(g =>
+                    {
+                        var orders = g.Sum(x => x.Orders);
+                        var qty = g.Sum(x => x.Qty);
+                        var cost = g.Sum(x => x.Cost);
+                        var revenue = g.Sum(x => x.Revenue);
+                        var good = g.Sum(x => x.GoodQty);
+                        var defect = g.Sum(x => x.DefectQty);
+                        var wasteQty = g.Sum(x => x.WasteQty);
+                        var wastePct = good + defect + wasteQty == 0
+                            ? 0m
+                            : RoundingPolicy.Percent((defect + wasteQty) * 100m / (good + defect + wasteQty));
+                        var efficiency = good + defect == 0 ? 0m : RoundingPolicy.Percent(good * 100m / (good + defect));
+                        var margin = revenue == 0m ? 0m : RoundingPolicy.Percent((revenue - cost) / revenue * 100m);
+                        var late = lateOrders.FirstOrDefault(x => x.Department == g.Key)?.Count ?? 0;
+                        return new DepartmentScoreRow(g.Key, DepartmentTitle(g.Key), orders, qty,
+                            qty > 0 ? RoundingPolicy.Money(cost / qty) : 0m, wastePct, efficiency, late,
+                            RoundingPolicy.Money(revenue), margin);
+                    })
+                    .ToList();
+
+                return new DepartmentsReport(from, to, summaryRows.OrderByDescending(r => r.Revenue).ToList());
+            }
+        }
+
         var orders = await _db.ProductionOrders
             .Where(o => !o.IsDeleted && o.OrderDate >= from && o.OrderDate <= to && o.Status != "cancelled")
             .ToListAsync(cancellationToken);

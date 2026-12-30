@@ -62,6 +62,15 @@ public static class Program
 
         Console.WriteLine($"seed {profile.Name}: {seedWatch.ElapsedMilliseconds} ms — db {new FileInfo(dbPath).Length / 1024 / 1024} MB");
 
+        // الملخصات الشهرية: بتتبني مرة، والتقارير التجميعية بتقرا منها.
+        if (args.Contains("summaries"))
+        {
+            var rebuildWatch = Stopwatch.StartNew();
+            var rebuilt = await new MonthlySummaryService(db, new FixedClock()).RebuildAsync();
+            rebuildWatch.Stop();
+            Console.WriteLine($"summaries: {rebuildWatch.ElapsedMilliseconds} ms — {rebuilt.DepartmentRows} قسم / {rebuilt.ItemFlowRows} صنف×مخزن");
+        }
+
         var result = new BenchResult(profile.Name, seedWatch.ElapsedMilliseconds, new FileInfo(dbPath).Length,
             new List<ReportMeasure>(), new List<CheckResult>(), new List<ServiceMeasure>());
 
