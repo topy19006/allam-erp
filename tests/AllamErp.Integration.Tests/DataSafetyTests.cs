@@ -22,14 +22,16 @@ namespace AllamErp.Integration.Tests;
 /// </summary>
 public sealed class DataSafetyTests : IDisposable
 {
-    private readonly string _path = Path.Combine(Path.GetTempPath(), $"allam-erp-safety-{Guid.NewGuid():N}.db");
+    // مجلد فريد لكل تست، والقاعدة جواه — مش ملف قاعدة في جذر الـtemp يتشاركه كل التشغيلات.
     private readonly string _folder = Path.Combine(Path.GetTempPath(), $"allam-erp-safety-{Guid.NewGuid():N}");
+    private readonly string _path;
     private readonly ServiceProvider _provider;
     private readonly IServiceScope _scope;
 
     public DataSafetyTests()
     {
         Directory.CreateDirectory(_folder);
+        _path = Path.Combine(_folder, "allam.db");
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddAllamErpInfrastructure($"Data Source={_path}");
