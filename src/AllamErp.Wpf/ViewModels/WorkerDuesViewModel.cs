@@ -201,11 +201,11 @@ public sealed partial class WorkerDuesViewModel : ObservableObject
 
         var model = new WorkerDuesPrintModel(CompanyHeader.Default, SelectedEmployee.Label, from, to,
             Rows.Select(r => new DuesPrintRow(r.Date, r.OrderNumber, r.Stage,
-                int.TryParse(r.QtyGood, NumberStyles.Any, CultureInfo.InvariantCulture, out var qty) ? qty : 0,
-                decimal.TryParse(r.Rate, NumberStyles.Any, CultureInfo.InvariantCulture, out var rate) ? rate : 0m,
-                decimal.TryParse(r.Wage, NumberStyles.Any, CultureInfo.InvariantCulture, out var wage) ? wage : 0m))
+                AllamErp.Shared.ArabicInput.TryInt(r.QtyGood, out var qty) ? qty : 0,
+                AllamErp.Shared.ArabicInput.TryNumber(r.Rate, out var rate) ? rate : 0m,
+                AllamErp.Shared.ArabicInput.TryNumber(r.Wage, out var wage) ? wage : 0m))
                 .ToList(),
-            decimal.TryParse(TotalLabel, NumberStyles.Any, CultureInfo.InvariantCulture, out var total) ? total : 0m,
+            AllamErp.Shared.ArabicInput.TryNumber(TotalLabel, out var total) ? total : 0m,
             PeriodLabel);
 
         ProductionPrints.WorkerDues(model).GeneratePdf(path);

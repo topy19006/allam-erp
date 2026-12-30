@@ -210,7 +210,7 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
             var parts = line.Split(';', StringSplitOptions.TrimEntries);
             if (parts.Length < 4) continue;
             if (!DateOnly.TryParseExact(parts[0], AppDate.AcceptedFormats, out var date)) continue;
-            if (!decimal.TryParse(parts[3], NumberStyles.Number, CultureInfo.InvariantCulture, out var amount)) continue;
+            if (!AllamErp.Shared.ArabicInput.TryNumber(parts[3], out var amount)) continue;
             parsed.Add(new StatementLineInput(date, parts[1], parts[2], amount));
         }
 
