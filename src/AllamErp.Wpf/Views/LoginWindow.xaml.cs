@@ -12,14 +12,15 @@ public partial class LoginWindow : Window
     private readonly LoginViewModel _viewModel;
     // الاعتماديات بتيجي بالحقن بدل الـservice locator الـstatic: الشاشة دي أول حاجة بتفتح
     // في البرنامج، وأي اعتماد على الـstatic كان بيخليها تتقفل في أي مضيف مش هو التطبيق.
-    private readonly IServiceProvider _services;
+    private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _scopes;
     private readonly ICurrentUser _currentUser;
 
-    public LoginWindow(LoginViewModel viewModel, IServiceProvider services, ICurrentUser currentUser)
+    public LoginWindow(LoginViewModel viewModel,
+        Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes, ICurrentUser currentUser)
     {
         InitializeComponent();
         _viewModel = viewModel;
-        _services = services;
+        _scopes = scopes;
         _currentUser = currentUser;
         DataContext = viewModel;
         _viewModel.LoggedIn += OnLoggedIn;
@@ -88,7 +89,7 @@ public partial class LoginWindow : Window
 
     private void OnActivationClick(object sender, RoutedEventArgs e)
     {
-        var window = _services.GetRequiredService<ActivationWindow>();
+        var window = AllamErp.Wpf.Services.ScopedWindow.Open<ActivationWindow>(_scopes);
         window.Owner = this;
         window.ShowDialog();
     }
@@ -99,12 +100,12 @@ public partial class LoginWindow : Window
 
         if (session.MustChangePassword)
         {
-            var change = _services.GetRequiredService<ChangePasswordWindow>();
+            var change = AllamErp.Wpf.Services.ScopedWindow.Open<ChangePasswordWindow>(_scopes);
             change.Owner = this;
             change.ShowDialog();
         }
 
-        var shell = _services.GetRequiredService<ShellWindow>();
+        var shell = AllamErp.Wpf.Services.ScopedWindow.Open<ShellWindow>(_scopes);
         System.Windows.Application.Current.MainWindow = shell;
         shell.Show();
         Close();

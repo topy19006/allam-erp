@@ -17,9 +17,10 @@ namespace AllamErp.Wpf;
 /// </summary>
 public static class ScreenshotMode
 {
-    /// <summary>مزوّد فاضي لوضع اللقطات: النافذة بتاخده بالحقن ومش بتستخدمه في العرض.</summary>
-    private static readonly IServiceProvider PreviewServices =
-        new Microsoft.Extensions.DependencyInjection.ServiceCollection().BuildServiceProvider();
+    /// <summary>مزوّد نطاقات فاضي لوضع اللقطات: النافذة بتاخده بالحقن ومش بتستخدمه في العرض.</summary>
+    private static readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory PreviewScopes =
+        new Microsoft.Extensions.DependencyInjection.ServiceCollection().BuildServiceProvider()
+            .GetRequiredService<Microsoft.Extensions.DependencyInjection.IServiceScopeFactory>();
 
     public static bool TryRun(string[] args)
     {
@@ -33,7 +34,7 @@ public static class ScreenshotMode
 
         Capture(new PricingWindow(new PricingViewModel()), Path.Combine(folder, "pricing.png"));
         // وضع اللقطات مابيفتحش نوافذ فرعية (أسعار/دعم)، فالمزوّد فاضي مش محتاج حاجة.
-        Capture(new ActivationWindow(new ActivationViewModel(license), PreviewServices),
+        Capture(new ActivationWindow(new ActivationViewModel(license), PreviewScopes),
             Path.Combine(folder, "activation.png"));
         Capture(new SupportWindow(new SupportViewModel(license, new StubScopes())), Path.Combine(folder, "support.png"));
 
