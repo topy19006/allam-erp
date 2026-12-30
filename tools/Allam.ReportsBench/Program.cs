@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using AllamErp.Application.Abstractions;
@@ -25,12 +25,15 @@ public static class Program
 
     public static async Task<int> Main(string[] args)
     {
+        if (args.ElementAtOrDefault(0) == "print30k") return PrintCeilingBench.Run(args);
+
         var scale = args.ElementAtOrDefault(0) ?? "small";
         var outPath = args.ElementAtOrDefault(1) ?? $"/tmp/reports-bench-{scale}.json";
         var profile = BenchProfile.Of(scale);
         var dbPath = $"/tmp/reports-bench-{profile.Name}.db";
         var reuse = args.Contains("reuse") && File.Exists(dbPath);
         _noPdf = args.Contains("nopdf");
+        _forcePdf = args.Contains("pdf");
         if (!reuse && File.Exists(dbPath)) File.Delete(dbPath);
 
         var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={dbPath}").Options;
@@ -88,6 +91,7 @@ public static class Program
     }
 
     private static bool _noPdf;
+    private static bool _forcePdf;
     private static bool _quiet;
 
     private static async Task<ReportMeasure> MeasureReportAsync(BaselineBuilder baseline, ReportBuilder builder,
@@ -139,13 +143,16 @@ public static class Program
             var pdfError = string.Empty;
             var pdfPages = 0;
             var pdfBytes = 0L;
+            var fullPages = 0;
+            var fullBytes = 0L;
+            var fullMs = 0L;
             var excelError = string.Empty;
             var excelRows = 0;
             var excelBytes = 0L;
             var pdfWatch = Stopwatch.StartNew();
             // تقرير بآلاف الصفوف = مئات صفحات PDF وذاكرة كبيرة: بنقيس PDF للتقارير اللي بتتطبع
             // فعلاً، وبنعدّ الباقي «أكبر من حد الطباعة» بدل ما العملية تتقتل.
-            if (_noPdf || rows > 5000)
+            if (_noPdf || (rows > 5000 && !_forcePdf))
             {
                 pdfError = _noPdf ? "nopdf" : "rows>" + rows + " (تخطّي قياس PDF)";
                 excelError = string.Empty;
@@ -167,11 +174,13 @@ public static class Program
                 return new ReportMeasure(key, title, format, watch.ElapsedMilliseconds, sections.Count, rows, emptySections,
                     columns, emptyColumns, blankCells, 0, 0, 0, pdfError, excelRows, excelBytes,
                     xlsxWatch.ElapsedMilliseconds, excelError, 0, string.Empty,
-                    baselineMs, baselineSections, baselineRows, baselineEmptySections, baselineColumns, baselineEmptyColumns);
+                    baselineMs, baselineSections, baselineRows, baselineEmptySections, baselineColumns, baselineEmptyColumns,
+                    fullPages, fullBytes, fullMs);
             }
 
             try
             {
+                // بعد: سقف الطباعة الافتراضي (ملخص + أول صفوف).
                 ReportExporter.Pdf(title, "قياس", sections, header, pdfPath);
                 pdfWatch.Stop();
                 pdfBytes = new FileInfo(pdfPath).Length;
@@ -182,6 +191,26 @@ public static class Program
             {
                 pdfWatch.Stop();
                 pdfError = ex.GetType().Name + ": " + ex.Message;
+            }
+
+            if (_forcePdf)
+            {
+                // قبل: نفس الـPDF بكل الصفوف — ده اللي كان بيطلع مئات الصفحات.
+                try
+                {
+                    var fullPath = $"/tmp/bench-pdf/{key}-full.pdf";
+                    var fullWatch = Stopwatch.StartNew();
+                    ReportExporter.Pdf(title, "قياس", sections, header, fullPath, maxRows: null);
+                    fullWatch.Stop();
+                    fullMs = fullWatch.ElapsedMilliseconds;
+                    fullBytes = new FileInfo(fullPath).Length;
+                    using var full = UglyToad.PdfPig.PdfDocument.Open(fullPath);
+                    fullPages = full.NumberOfPages;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"full pdf {key}: {ex.GetType().Name} {ex.Message}");
+                }
             }
 
             var excelWatch = Stopwatch.StartNew();
@@ -218,7 +247,8 @@ public static class Program
             return new ReportMeasure(key, title, format, watch.ElapsedMilliseconds, sections.Count, rows, emptySections,
                 columns, emptyColumns, blankCells, pdfPages, pdfBytes, pdfWatch.ElapsedMilliseconds, pdfError,
                 excelRows, excelBytes, excelWatch.ElapsedMilliseconds, excelError, wordBytes, wordError,
-                baselineMs, baselineSections, baselineRows, baselineEmptySections, baselineColumns, baselineEmptyColumns);
+                baselineMs, baselineSections, baselineRows, baselineEmptySections, baselineColumns, baselineEmptyColumns,
+                fullPages, fullBytes, fullMs);
         }
         catch (Exception ex)
         {
@@ -385,6 +415,14 @@ public static class Program
             Console.WriteLine($"{report.Key,-19} | {report.BaselineMs,6} | {report.Ms,6} | {report.BaselineRows}/{report.Rows,-6} | {report.BaselineEmptySections}/{report.EmptySections,-8} | {report.BaselineEmptyColumns}/{report.EmptyColumns,-8} | {report.PdfPages,4} | {Short(report.PdfError + report.ExcelError + report.WordError)}");
         }
 
+        Console.WriteLine("print ceiling       | PDF قبل (كل الصفوف) | PDF بعد (سقف الطباعة) | Excel");
+        foreach (var report in result.Reports.Where(r => r.FullPdfPages > 0 || r.PdfPages > 0))
+        {
+            Console.WriteLine($"{report.Key,-19} | {report.FullPdfPages} صفحة / {report.FullPdfBytes / 1024} KB / {report.FullPdfMs} ms" +
+                $" | {report.PdfPages} صفحة / {report.PdfBytes / 1024} KB / {report.PdfMs} ms" +
+                $" | {report.ExcelRows} صف / {report.ExcelBytes / 1024} KB / {report.ExcelMs} ms");
+        }
+
         Console.WriteLine("service             | قبل ms | بعد ms | صفوف قبل/بعد");
         foreach (var service in result.ServiceRows)
             Console.WriteLine($"{service.Name,-19} | {service.OldMs,6} | {service.NewMs,6} | {service.OldRows}/{service.NewRows}");
@@ -427,7 +465,7 @@ public sealed record ReportMeasure(string Key, string Title, string Format, long
     int EmptySections, int Columns, int EmptyColumns, int BlankCells, int PdfPages, long PdfBytes, long PdfMs,
     string PdfError, int ExcelRows, long ExcelBytes, long ExcelMs, string ExcelError, long WordBytes, string WordError,
     long BaselineMs, int BaselineSections, int BaselineRows, int BaselineEmptySections, int BaselineColumns,
-    int BaselineEmptyColumns);
+    int BaselineEmptyColumns, int FullPdfPages = 0, long FullPdfBytes = 0, long FullPdfMs = 0);
 
 public sealed record ServiceMeasure(string Name, long OldMs, long NewMs, int OldRows, int NewRows);
 

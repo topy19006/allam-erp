@@ -70,14 +70,21 @@ public static class ReportExporter
     // ---------------- PDF ----------------
 
     public static string Pdf(string title, string subtitle, IReadOnlyList<ExportSection> sections,
-        ExportHeader company, string? filePath = null, bool landscape = false)
+        ExportHeader company, string? filePath = null, bool landscape = false,
+        int? maxRows = PrintCeiling.DefaultMaxRows)
     {
         Prepare();
         filePath ??= PathFor(title, "pdf");
 
+        // سقف الطباعة: تقرير بآلاف الصفوف بيطلع مئات صفحات — بنطبع ملخص كل قسم وأول صفوفه،
+        // والصفوف الباقية سطرها بيقول «الباقي كذا صف — استخدم التصدير إلى Excel».
+        // maxRows: null معناها PDF كامل بكل الصفوف (تقارير صغيرة أو طلب صريح).
+        var plan = PrintCeiling.Plan(sections, maxRows ?? int.MaxValue);
+        var printed = plan.PrintableSections;
+
         // بند ١٨٧: الجداول العريضة (أكتر من ٦ أعمدة) تتطبع أفقي، والخط بيصغر لوحده كل ما الأعمدة تزيد
         // عشان الجدول يدخل في الصفحة من غير ما الأعمدة تتقص.
-        var widest = sections.Count == 0 ? 0 : sections.Max(section => section.Columns.Count);
+        var widest = printed.Count == 0 ? 0 : printed.Max(section => section.Columns.Count);
         // العميل ممكن يطلب عرضي، وإلا القرار بيتاخد من عدد الأعمدة.
         var wide = landscape || widest > 6;
         var bodySize = widest >= 11 ? 7.5f : widest >= 9 ? 8f : 9f;
@@ -95,7 +102,16 @@ public static class ReportExporter
                 page.Content().PaddingVertical(8).Column(column =>
                 {
                     column.Spacing(12);
-                    foreach (var section in sections) AddSection(column, section, title, bodySize);
+                    if (plan.Notice is not null) column.Item().Element(box => Notice(box, plan.Notice));
+
+                    for (var i = 0; i < printed.Count; i++)
+                    {
+                        var printedSection = plan.Sections[i];
+                        var note = printedSection.IsTrimmed
+                            ? PrintCeiling.SectionNoticeText(printedSection.KeptRows, printedSection.TotalRows)
+                            : null;
+                        AddSection(column, printedSection.Section, title, bodySize, note);
+                    }
                 });
 
                 page.Footer().Row(row =>
@@ -158,7 +174,8 @@ public static class ReportExporter
     /// </summary>
     private static string Ltr(string value) => "\u202A" + value + "\u202C";
 
-    private static void AddSection(ColumnDescriptor column, ExportSection section, string title, float bodySize = 9f)
+    private static void AddSection(ColumnDescriptor column, ExportSection section, string title, float bodySize = 9f,
+        string? note = null)
     {
         var cellSize = Math.Max(6.5f, bodySize - 1f);
         if (!string.Equals(section.Title?.Trim(), title.Trim(), StringComparison.Ordinal))
@@ -171,7 +188,6 @@ public static class ReportExporter
                 .DirectionFromRightToLeft();
             return;
         }
-
         column.Item().Table(table =>
         {
             table.ColumnsDefinition(columns =>
@@ -238,6 +254,29 @@ public static class ReportExporter
                 }
             });
         }
+
+        // القسم اللي اتقصّ: سطر تحته بيقول كام صف اتطبع وكام فاضل والفلوس فين (Excel).
+        if (!string.IsNullOrWhiteSpace(note))
+        {
+            column.Item().PaddingTop(2).Text(text =>
+            {
+                text.DefaultTextStyle(style => style.FontSize(Math.Max(7f, cellSize)).FontColor(Colors.Black));
+                text.Span(note).DirectionFromRightToLeft();
+            });
+        }
+    }
+
+    /// <summary>
+    /// صندوق التنبيه اللي فوق التقرير المختصر: أسود على أبيض بحدود بس (توفير حبر)،
+    /// ونفس نص السطر اللي بيتطبع تحت كل جدول.
+    /// </summary>
+    private static void Notice(IContainer container, string text)
+    {
+        container.Border(0.8f).BorderColor(Colors.Black).Padding(8).Text(line =>
+        {
+            line.DefaultTextStyle(style => style.FontSize(9).Bold().FontColor(Colors.Black));
+            line.Span(text).DirectionFromRightToLeft();
+        });
     }
 
     // ---------------- Excel ----------------
@@ -245,6 +284,7 @@ public static class ReportExporter
     public static string Excel(string title, string subtitle, IReadOnlyList<ExportSection> sections,
         ExportHeader company, string? filePath = null)
     {
+        // Excel هو مخرج الصفوف الكاملة: مفيش سقف هنا خالص، عشان التقارير الكبيرة تتفتح كلها وتتفلتر.
         filePath ??= PathFor(title, "xlsx");
 
         using var workbook = new XLWorkbook();

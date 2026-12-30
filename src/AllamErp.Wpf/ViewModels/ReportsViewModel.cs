@@ -1,10 +1,11 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Application.Services.Insights;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Infrastructure.Reporting;
+using AllamErp.Wpf.Services;
 using AllamErp.Shared;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -366,6 +367,15 @@ public sealed partial class ReportsViewModel : ObservableObject
         try
         {
             var sections = await _builder.BuildAsync(row.Key, MonthStart, Today);
+
+            // سقف الطباعة: تقرير كبير بيتطبع ملخص، والمستخدم بيختار ملخص ولا Excel قبلها.
+            if (format == "pdf")
+            {
+                var choice = await PrintSizePrompt.AskAsync(row.Title, sections);
+                if (choice == PrintSizeChoice.Cancel) return;
+                if (choice == PrintSizeChoice.Excel) format = "xlsx";
+            }
+
             var header = await BuildHeaderAsync();
             var subtitle = $"{PeriodLabel} · {row.Group}";
             var path = format switch
@@ -400,8 +410,14 @@ public sealed partial class ReportsViewModel : ObservableObject
             foreach (var key in keys)
                 sections.AddRange(await _builder.BuildAsync(key, MonthStart, Today));
 
+            // الحزمة بتجمع ست تقارير — ممكن تعدّي سقف الطباعة، فبنسأل قبل ما تطلع PDF كبير.
+            var choice = await PrintSizePrompt.AskAsync($"حزمة الشهر {MonthLabel}", sections);
+            if (choice == PrintSizeChoice.Cancel) return;
+
             var header = await BuildHeaderAsync();
-            var path = ReportExporter.Pdf($"حزمة الشهر {MonthLabel}", PeriodLabel, sections, header);
+            var path = choice == PrintSizeChoice.Excel
+                ? ReportExporter.Excel($"حزمة الشهر {MonthLabel}", PeriodLabel, sections, header)
+                : ReportExporter.Pdf($"حزمة الشهر {MonthLabel}", PeriodLabel, sections, header);
             await _catalog.RecordRunAsync("bundle", $"حزمة الشهر {MonthLabel}", "pdf", path, PeriodLabel, "manual");
             SetStatus($"حزمة الشهر اتحفظت: {path}");
             OpenFile(path);
