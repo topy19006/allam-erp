@@ -168,7 +168,7 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
             ? $"لو بعت بالمتر بـ {MoneyFormat.Amount(value.SellingPricePerMetre!.Value)} → الهامش الفعلي {actual:0.##}٪"
             : "اكتب سعر بيع للمتر (اختياري) وشوف الهامش الفعلي.";
 
-        Message = $"التكلفة {CostPerMetre} ج.م/متر · {value.Metres:0.###} متر · {value.Quantity:N0} قطعة";
+        Message = $"التكلفة {CostPerMetre} ج.م/متر · {value.Metres:0.###} متر · {value.Quantity.ToString("N0", CultureInfo.InvariantCulture)} قطعة";
         MessageTone = "neutral";
 
         // العيوب لو مش صفر بقت مقولة برقمها: الهالك هو اللي في الخانة، ونسبة القسم بتزوّد الخامات
