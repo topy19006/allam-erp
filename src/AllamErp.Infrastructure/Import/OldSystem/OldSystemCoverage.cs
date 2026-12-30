@@ -8,7 +8,7 @@ public static class OldSystemCoverage
     {
         "accounts", "account_mapping", "parties", "customers", "suppliers", "inv_categories", "items",
         "stock_locations", "stock_balances", "production_orders", "silkscreen_order_details",
-        "acc_cash_boxes", "invoices", "invoice_lines", "invoice_payments", "invoice_tax_details"
+        "acc_cash_boxes", "acc_fixed_assets", "employees", "hr_shifts", "invoices", "invoice_lines", "invoice_payments", "invoice_tax_details"
     };
 
     public sealed record Group(string Title, string Reason);
@@ -18,7 +18,9 @@ public static class OldSystemCoverage
     private static readonly Group Ledger = new("الفواتير والدفتر التاريخي",
         "الأرصدة بتتنقل كقيد افتتاحي واحد؛ ترحيل دفتر كامل محتاج مطابقة سنة/فترة ضريبية");
     private static readonly Group Inventory = new("المخزون التفصيلي",
-        "الرصيد الحالي اتنقل؛ الحركات واللوطات والفيفو مش بتتنقل");
+        "الرصيد الحالي اتنقل. اللوطات (inv_lots) فيها كمية وتاريخ من غير تكلفة وحدة، فتحويلها لطبقات "
+        + "فيفو هيسجّل تكلفة صفر ويغلط تقييم المخزون؛ والقديم مافيهوش جدول حركات مخزون أصلًا "
+        + "(الجدول المسمّى stock_movements فيه بيانات سلك سكرين)");
     private static readonly Group Silk = new("تفاصيل السلك سكرين",
         "رأس الأمر اتنقل؛ مصفوفة المقاسات والألوان والخلطات وسجلات المراحل لسه");
     private static readonly Group Sewing = new("تفاصيل الخياطة",
@@ -28,7 +30,7 @@ public static class OldSystemCoverage
     private static readonly Group Parties = new("تفاصيل العملاء والموردين",
         "رأس الطرف اتنقل؛ جهات الاتصال والعناوين وتعديلات الأسعار لسه");
     private static readonly Group Hr = new("الموارد البشرية",
-        "عقود ومرتبات وحضور — بيانات حساسة ومحتاجة مراجعة قبل النقل");
+        "الموظفون والورديات اتنقلوا؛ الحضور والمرتبات والسلف والبدلات لسه (محتاجة ربط بالحسابات)");
     private static readonly Group Expenses = new("المصروفات", "أرصدتها داخلة في القيد الافتتاحي؛ السندات نفسها لأ");
     private static readonly Group Security = new("المستخدمون والصلاحيات",
         "صلاحيات القديم مش متوافقة مع نموذج الجديد، والباسوردات مش بتتنقل");
