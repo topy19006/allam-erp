@@ -125,7 +125,11 @@ public sealed partial class SettingsViewModel : ObservableObject
             Manager = await _settings.GetAsync(SettingKeys.CompanyManager) ?? string.Empty;
             Currency = await _settings.GetAsync(SettingKeys.CurrencySymbol) ?? "ج.م";
             var startMonth = await _settings.GetAsync(SettingKeys.FiscalYearStartMonth);
-            FiscalStart = string.IsNullOrWhiteSpace(startMonth) ? "01/01" : $"01/{int.Parse(startMonth, CultureInfo.InvariantCulture):00}";
+            // إعداد مخزون تالف (نص مش رقم) كان بيفصل الشاشة عند التحميل.
+            FiscalStart = int.TryParse(startMonth, NumberStyles.Integer, CultureInfo.InvariantCulture, out var startMonthNo)
+                && startMonthNo is >= 1 and <= 12
+                    ? $"01/{startMonthNo:00}"
+                    : "01/01";
             ValuationMethod = await _settings.GetAsync(SettingKeys.InventoryValuationMethod) ?? "متوسط التكلفة المرجح";
             VatRate = (await _settings.DefaultVatRateAsync()).ToString("N0", CultureInfo.InvariantCulture);
             BackupFolder = await _settings.GetAsync(SettingKeys.BackupFolder) ?? string.Empty;
