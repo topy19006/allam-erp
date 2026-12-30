@@ -338,9 +338,12 @@ public partial class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<JournalLine>().ToTable(t => t.HasCheckConstraint(
             "CK_JournalLines_DebitCredit",
             $"{C("[Debit]")} >= 0 AND {C("[Credit]")} >= 0 AND (({C("[Debit]")} > 0 AND {C("[Credit]")} = 0) OR ({C("[Credit]")} > 0 AND {C("[Debit]")} = 0))"));
+        // قيد الإجمالي كان بيقارن بالمساواة بعد CAST لـREAL، والـREAL مش بيمثل الكسور العشرية
+        // بالظبط (0.1 + 0.2 != 0.3) — فكان بيرفض ~٢٣٪ من الفواتير السليمة. بقى بمقارنة بسماحية
+        // قرش واحد، والفحص الدقيق (decimal) بيتم في الكود قبل الحفظ.
         modelBuilder.Entity<Invoice>().ToTable(t => t.HasCheckConstraint(
             "CK_Invoices_Total",
-            $"{C("[Total]")} = {C("[Subtotal]")} + {C("[AdditionAmount]")} + {C("[VatAmount]")}"));
+            $"ABS({C("[Total]")} - ({C("[Subtotal]")} + {C("[AdditionAmount]")} + {C("[VatAmount]")})) <= 0.01"));
         modelBuilder.Entity<StockMovement>().ToTable(t => t.HasCheckConstraint("CK_StockMovements_Qty", $"{C("[Qty]")} <> 0"));
         modelBuilder.Entity<CostLayer>().ToTable(t => t.HasCheckConstraint("CK_CostLayers_QtyRemaining", $"{C("[QtyRemaining]")} >= 0"));
 
