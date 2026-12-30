@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Security;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Shared;
