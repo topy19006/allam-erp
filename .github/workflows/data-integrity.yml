@@ -83,21 +83,6 @@ jobs:
             integrity-*.log
           if-no-files-found: warn
 
-      - name: Commit results to branch
-        if: always()
-        shell: pwsh
-        run: |
-          if (-not (Test-Path docs)) { New-Item -ItemType Directory docs | Out-Null }
-          $files = Get-ChildItem docs -Filter "data-integrity-*" -ErrorAction SilentlyContinue
-          if (-not $files) { Write-Host "no result files to commit"; exit 0 }
-          git config user.name "ci-bot"
-          git config user.email "ci-bot@users.noreply.github.com"
-          git add docs/data-integrity-*.json docs/data-integrity-*.md
-          git commit -m "integrity: نتائج فحص تكامل البيانات ($env:GITHUB_RUN_ID)" 2>$null
-          if ($LASTEXITCODE -ne 0) { Write-Host "nothing to commit"; exit 0 }
-          for ($i = 1; $i -le 3; $i++) {
-            git pull --rebase origin $env:GITHUB_REF_NAME 2>$null
-            git push origin HEAD:$env:GITHUB_REF_NAME 2>$null
-            if ($LASTEXITCODE -eq 0) { break }
-            Start-Sleep -Seconds 3
-          }
+      # النتائج بتطلع كـartifact (data-integrity-results) بدل ما تتكتب على الفرع:
+      # كوميت من البوت على فرع PR بيحرّك رأس الـPR لكوميت من غير فحوصات، فبيخلي
+      # الـPR عالق على «pending» للأبد. الملفات اللي في docs/ هي لقطة مرجعية من آخر تشغيل.
