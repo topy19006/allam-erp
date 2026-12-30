@@ -1,5 +1,5 @@
-16:45:34.547 start
-16:45:35.233 manifest: 188 entries
+20:31:43.518 start
+20:31:43.989 manifest: 188 entries
 Accounting|ui-accounting-sqlite.png|
 AccountingHub|ui-accountinghub-sqlite.png|
 AccountingReports|ui-accountingreports-sqlite.png|
@@ -188,5 +188,5 @@ Expenses|ui-expenses-quick-sqlite.png|--quick-expense
 Permissions|ui-permissions-savestate-sqlite.png|--save-state
 Items|ui-items-skeleton-sqlite.png|--loading
 StockTransfer|ui-stocktransfer-undo-sqlite.png|--toast-undo
-16:45:35.235 done 0
-16:45:35.236 process exit
+20:31:43.991 done 0
+20:31:43.992 process exit
