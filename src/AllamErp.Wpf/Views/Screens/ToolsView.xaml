@@ -27,12 +27,12 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="أدوات" Style="{StaticResource PageTitle}" />
                         <TextBlock Text="سلامة البيانات والنسخ والاستيراد والتشخيص" Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
-                        <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
-                                 Style="{StaticResource AppTextBox}"
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBox Width="220" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                                 VerticalAlignment="Center" Style="{StaticResource AppTextBox}"
                                  Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="بحث في سجل الأخطاء وفحص السلامة" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
                         <Button Content="فحص سلامة البيانات" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
                                 Command="{Binding CheckIntegrityCommand}"
                                 AutomationProperties.Name="فحص سلامة البيانات" />

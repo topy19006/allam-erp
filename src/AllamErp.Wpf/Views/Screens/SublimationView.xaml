@@ -67,12 +67,12 @@
                     <TextBlock Text="قسم السبليميشن" Style="{StaticResource PageTitle}" />
                     <TextBlock Text="بالمتر وعرض الرول · أربع مراحل · ربح القسم من أول يوم"
                                Style="{StaticResource Sub}" Margin="0,8,0,0" />
-                    <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
-                             Style="{StaticResource AppTextBox}"
-                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="بحث في أوامر السبليميشن بالرقم أو العميل أو التصميم" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                    <TextBox Width="220" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                             VerticalAlignment="Center" Style="{StaticResource AppTextBox}"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="بحث في أوامر السبليميشن بالرقم أو العميل أو التصميم" />
                     <Button Content="مخزن الرولات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Command="{Binding OpenRollsCommand}" AutomationProperties.Name="فتح مخزن رولات السبليميشن" />
                     <Button Content="حاسبة الربحية" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -515,7 +515,7 @@
                     </DockPanel>
                 </Border>
 
-                <ui:EmptyState Grid.ColumnSpan="4" VerticalAlignment="Top" Margin="16,24,16,0"
+                <ui:EmptyState Grid.ColumnSpan="4" VerticalAlignment="Top" Margin="16,72,16,0" MinHeight="160"
                                Title="مفيش أوامر شغالة في الفترة دي"
                                Hint="غيّر الفترة من فوق، أو امسح البحث، أو ابدأ أمر جديد."
                                Filtered="{Binding IsSearching}"
