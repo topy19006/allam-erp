@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Collections.ObjectModel;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
@@ -120,7 +121,7 @@ public sealed partial class AccountingHubViewModel : ObservableObject
             AccountsLabel = snapshot.AccountCount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
             PostedLabel = snapshot.PostedThisMonth.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
             DraftsLabel = snapshot.DraftCount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
-            Subtitle = $"أرصدة الدفاتر لحد {today:dd/MM/yyyy} · {snapshot.LeafAccountCount:N0} حساب فرعي";
+            Subtitle = $"أرصدة الدفاتر لحد {today:dd/MM/yyyy} · {(snapshot.LeafAccountCount).ToString("N0", CultureInfo.InvariantCulture)} حساب فرعي";
             PeriodLabel = $"شهر {today:MM/yyyy}";
 
             RecentEntries.Clear();

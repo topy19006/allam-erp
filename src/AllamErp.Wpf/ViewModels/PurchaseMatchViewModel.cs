@@ -60,7 +60,7 @@ public sealed partial class PurchaseMatchViewModel : ObservableObject
 
             Orders.Clear();
             foreach (var order in orders)
-                Orders.Add(new MatchOrderOption(order.Id, $"{order.PoNumber} — {order.Total:N2}"));
+                Orders.Add(new MatchOrderOption(order.Id, $"{order.PoNumber} — {(order.Total).ToString("N2", CultureInfo.InvariantCulture)}"));
 
             if (SelectedOrder is null && Orders.Count > 0)
             {

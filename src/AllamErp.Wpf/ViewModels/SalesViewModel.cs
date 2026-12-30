@@ -325,8 +325,8 @@ public sealed partial class SalesViewModel : ObservableObject
         var max = ParseAmount(MaxTotalText);
         HasAdvanced = min is not null || max is not null || RemainingOnly;
         AdvancedSummary = HasAdvanced
-            ? $"مفلتر متقدم: {(min is decimal from ? $"من {from:N0} " : string.Empty)}" +
-              $"{(max is decimal to ? $"لـ {to:N0} " : string.Empty)}" +
+            ? $"مفلتر متقدم: {(min is decimal from ? $"من {(from).ToString("N0", CultureInfo.InvariantCulture)} " : string.Empty)}" +
+              $"{(max is decimal to ? $"لـ {(to).ToString("N0", CultureInfo.InvariantCulture)} " : string.Empty)}" +
               $"{(RemainingOnly ? "· عليه متبقي" : string.Empty)}"
             : string.Empty;
 

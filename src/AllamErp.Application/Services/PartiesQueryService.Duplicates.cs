@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -107,7 +108,7 @@ public sealed partial class PartiesQueryService
             return new MergePreview(kind, primary.Id, primary.Name, duplicate.Id, duplicate.Name, duplicate.Balance,
                 bills, returns, 0, 0, orders, vouchers,
                 $"هتنتقل {bills} فاتورة مورد و{returns} مرتجع و{orders} أمر شراء و{vouchers} سند، " +
-                $"ورصيد {duplicate.Balance:N2} — والمكرر «{duplicate.Name}» بيتقفل.");
+                $"ورصيد {(duplicate.Balance).ToString("N2", CultureInfo.InvariantCulture)} — والمكرر «{duplicate.Name}» بيتقفل.");
         }
 
         var primaryCustomer = await _db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == primaryId,
@@ -128,7 +129,7 @@ public sealed partial class PartiesQueryService
             duplicateCustomer.Name, duplicateCustomer.Balance, invoiceCount, quoteCount, noteCount, jobCount,
             orderCount, voucherCount,
             $"هتنتقل {invoiceCount} فاتورة و{quoteCount} عرض سعر و{noteCount} إشعار دائن و{jobCount} أمر طباعة " +
-            $"و{orderCount} أمر إنتاج و{voucherCount} سند، ورصيد {duplicateCustomer.Balance:N2} — " +
+            $"و{orderCount} أمر إنتاج و{voucherCount} سند، ورصيد {(duplicateCustomer.Balance).ToString("N2", CultureInfo.InvariantCulture)} — " +
             $"والمكرر «{duplicateCustomer.Name}» بيتقفل.");
     }
 }

@@ -433,7 +433,7 @@ public sealed partial class ToolsViewModel : ObservableObject
         var health = scope.ServiceProvider.GetRequiredService<DatabaseHealthService>();
         var result = await health.RunMonthlyTestIfDueAsync();
         StatusMessage = result.IsSuccess
-            ? $"النسخة سليمة: {result.Value.TableCount} جدول و{result.Value.RowCount:N0} صف في {result.Value.DurationMs} مللي"
+            ? $"النسخة سليمة: {result.Value.TableCount} جدول و{(result.Value.RowCount).ToString("N0", CultureInfo.InvariantCulture)} صف في {result.Value.DurationMs} مللي"
             : result.Error.Message;
     }
 
@@ -441,7 +441,7 @@ public sealed partial class ToolsViewModel : ObservableObject
     private async Task ScanAttachmentsAsync()
     {
         var scan = await _attachments.ScanAsync();
-        StatusMessage = $"ملفات مش مربوطة: {scan.OrphanFiles.Count} ({scan.OrphanBytes / 1024:N0} ك.ب) · " +
+        StatusMessage = $"ملفات مش مربوطة: {scan.OrphanFiles.Count} ({(scan.OrphanBytes / 1024).ToString("N0", CultureInfo.InvariantCulture)} ك.ب) · " +
                         $"مرفقات مفقودة: {scan.MissingFiles.Count}";
         if (scan.OrphanFiles.Count > 0)
         {
@@ -469,8 +469,8 @@ public sealed partial class ToolsViewModel : ObservableObject
         var health = scope.ServiceProvider.GetRequiredService<DatabaseHealthService>();
         var size = await health.SizeAsync();
         var biggest = size.Tables.FirstOrDefault();
-        StatusMessage = $"حجم القاعدة {size.FileMegabytes:N0} ميجا · {size.RowCount:N0} صف" +
-                        (biggest is null ? string.Empty : $" · أكبر جدول {biggest.Table} ({biggest.Rows:N0} صف)") +
+        StatusMessage = $"حجم القاعدة {(size.FileMegabytes).ToString("N0", CultureInfo.InvariantCulture)} ميجا · {(size.RowCount).ToString("N0", CultureInfo.InvariantCulture)} صف" +
+                        (biggest is null ? string.Empty : $" · أكبر جدول {biggest.Table} ({(biggest.Rows).ToString("N0", CultureInfo.InvariantCulture)} صف)") +
                         (size.OverLimit ? $" · عدّى الحد {size.LimitMegabytes} ميجا" : string.Empty);
     }
 
