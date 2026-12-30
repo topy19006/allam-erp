@@ -200,7 +200,7 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
         if (lastPrice is not > 0m) return;
 
         SellingPricePerPiece = lastPrice.Value.ToString("0.##", CultureInfo.InvariantCulture);
-        LastPriceLabel = $"آخر سعر للعميل: {lastPrice.Value:N2} ج/قطعة — تقدر تعدّله";
+        LastPriceLabel = $"آخر سعر للعميل: {lastPrice.Value.ToString("N2", CultureInfo.InvariantCulture)} ج/قطعة — تقدر تعدّله";
     }
 
     /// <summary>سطر صغير يقول منين السعر اتعبّى.</summary>
@@ -259,7 +259,7 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
             if (result.IsSuccess)
             {
                 LastQuoteNumber = result.Value.QuoteNumber;
-                QuoteMessage = $"اتحفظ عرض سعر {result.Value.QuoteNumber} بسعر {price:N2} للقطعة";
+                QuoteMessage = $"اتحفظ عرض سعر {result.Value.QuoteNumber} بسعر {price.ToString("N2", CultureInfo.InvariantCulture)} للقطعة";
                 QuoteMessageTone = "success";
             }
             else
