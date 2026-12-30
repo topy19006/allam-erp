@@ -130,12 +130,14 @@ public sealed partial class CollectionsViewModel : ObservableObject
         PeriodLabel = $"{from:dd/MM} — {to:dd/MM}";
 
         _allDebtors.Clear();
-        foreach (var customer in await _db.Customers.AsNoTracking()
-                     .Where(c => !c.IsDeleted && c.Balance > 0m)
-                     .OrderByDescending(c => c.Balance)
-                     .Take(80)
+        // الترتيب في الذاكرة: الرصيد مخزّن نص على SQLite، فترتيب SQL بيطلع أبجدي
+        // («٩٠٠» قبل «١٠٠٠») وبالتالي «أكبر ٨٠ مديونية» تطلع غلط.
+        foreach (var customer in (await _db.Customers.AsNoTracking()
+                     .Where(c => !c.IsDeleted && c.Balance - 0m > 0m)
                      .Select(c => new { c.Id, c.Name, c.Balance })
                      .ToListAsync())
+                 .OrderByDescending(c => c.Balance)
+                 .Take(80))
             _allDebtors.Add(new DebtorRowItem(customer.Id, customer.Name, customer.Balance));
 
         ApplyDebtorFilter();

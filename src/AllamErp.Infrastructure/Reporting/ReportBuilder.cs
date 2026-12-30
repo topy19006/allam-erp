@@ -43,12 +43,21 @@ public sealed partial class ReportBuilder
     private static string Pct(decimal value) =>
         Math.Abs(value) > 999m ? "—" : value.ToString("0.0", Culture) + "٪";
 
+    /// <summary>أقسام التقرير كاملة — للتصدير والطباعة.</summary>
+    public Task<IReadOnlyList<ExportSection>> BuildAsync(string reportKey, DateOnly from, DateOnly to,
+        CancellationToken cancellationToken = default) =>
+        BuildAsync(reportKey, from, to, null, cancellationToken);
+
+    /// <summary>
+    /// نفس الأقسام لكن الشاشة بتطلب أول <paramref name="rowLimit"/> صف بس: الاستعلام بيسحب صفحة
+    /// واحدة والعدّ لوحده، بدل ما الشاشة تحمّل ١٥٥ ألف فاتورة عشان تعرض ٥٠٠.
+    /// </summary>
     public async Task<IReadOnlyList<ExportSection>> BuildAsync(string reportKey, DateOnly from, DateOnly to,
-        CancellationToken cancellationToken = default)
+        int? rowLimit, CancellationToken cancellationToken = default)
     {
         switch (reportKey)
         {
-            case "sales": return await SalesAsync(from, to, cancellationToken);
+            case "sales": return await SalesAsync(from, to, rowLimit, cancellationToken);
             case "profit": return await ProfitAsync(from, to, cancellationToken);
             case "statement": return await StatementsAsync(from, to, cancellationToken);
             case "quality": return await QualityAsync(from, to, cancellationToken);
@@ -173,12 +182,15 @@ public sealed partial class ReportBuilder
             safeRows, summary);
     }
 
-    private async Task<IReadOnlyList<ExportSection>> SalesAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    private async Task<IReadOnlyList<ExportSection>> SalesAsync(DateOnly from, DateOnly to, int? rowLimit,
+        CancellationToken ct)
     {
-        var invoices = await _db.Invoices.AsNoTracking()
-            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to)
-            .Select(i => new { i.InvoiceNumber, i.InvoiceDate, i.CustomerId, i.Total, i.PaidAmount })
-            .ToListAsync(ct);
+        var period = _db.Invoices.AsNoTracking()
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to);
+        var invoiceCount = await period.CountAsync(ct);
+        var invoiceQuery = period.OrderBy(i => i.InvoiceDate)
+            .Select(i => new { i.InvoiceNumber, i.InvoiceDate, i.CustomerId, i.Total, i.PaidAmount });
+        var invoices = await (rowLimit is { } limit ? invoiceQuery.Take(limit) : invoiceQuery).ToListAsync(ct);
         var customers = await _db.Customers.AsNoTracking()
             .ToDictionaryAsync(c => c.Id, c => c.Name, ct);
 
@@ -198,7 +210,9 @@ public sealed partial class ReportBuilder
             Section("فواتير الفترة",
                 new[] { ("التاريخ", 1f, false), ("الفاتورة", 1.2f, false), ("العميل", 2f, false), ("الإجمالي", 1.2f, true), ("المدفوع", 1.2f, true), ("الباقي", 1.2f, true) },
                 rows,
-                $"{Count(invoices.Count)} فاتورة",
+                rowLimit is { } shown && invoiceCount > shown
+                    ? $"عرض أول {Count(shown)} من {Count(invoiceCount)} فاتورة — الباقي في التصدير"
+                    : $"{Count(invoiceCount)} فاتورة",
                 $"الإجمالي {Money(invoices.Sum(i => i.Total))}",
                 $"المتبقي {Money(invoices.Sum(i => i.Total - i.PaidAmount))}"),
             Section("أعمار الديون لكل عميل",
@@ -213,30 +227,61 @@ public sealed partial class ReportBuilder
     /// <summary>أعمار ديون العملاء: كل فاتورة غير مسددة بالكامل بتتحسب على شريحة تأخرها.</summary>
     private async Task<AgingTable> AgingRowsAsync(DateOnly asOf, CancellationToken ct)
     {
-        var open = await _db.Invoices.AsNoTracking()
-            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate <= asOf
-                        && i.Total > i.PaidAmount)
-            .Select(i => new { i.CustomerId, i.InvoiceDate, i.DueDate, Outstanding = i.Total - i.PaidAmount })
+        // أعمار الديون بتتجمّع في SQL لكل عميل: قبل كده كان بيحمّل كل الفواتير المفتوحة
+        // (١٥٠ ألف على ١٠٠×) ويجمّعها في الذاكرة — وده كان أكبر جزء من زمن تقرير المبيعات.
+        var d30 = asOf.AddDays(-30);
+        var d60 = asOf.AddDays(-60);
+        var d90 = asOf.AddDays(-90);
+        var openQuery = _db.Invoices.AsNoTracking()
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate <= asOf && i.Total > i.PaidAmount);
+
+        var withDue = await openQuery
+            .Where(i => i.DueDate != null)
+            .GroupBy(i => i.CustomerId)
+            .Select(g => new
+            {
+                CustomerId = g.Key,
+                Current = g.Sum(i => i.DueDate >= asOf ? i.Total - i.PaidAmount : 0m),
+                D30 = g.Sum(i => i.DueDate < asOf && i.DueDate >= d30 ? i.Total - i.PaidAmount : 0m),
+                D60 = g.Sum(i => i.DueDate < d30 && i.DueDate >= d60 ? i.Total - i.PaidAmount : 0m),
+                D90 = g.Sum(i => i.DueDate < d60 && i.DueDate >= d90 ? i.Total - i.PaidAmount : 0m),
+                Over = g.Sum(i => i.DueDate < d90 ? i.Total - i.PaidAmount : 0m)
+            })
             .ToListAsync(ct);
+
+        // الفواتير اللي مالهاش تاريخ استحقاق (قليلة): استحقاقها = تاريخ الفاتورة + ٣٠ يوم.
+        var withoutDue = await openQuery.Where(i => i.DueDate == null)
+            .Select(i => new { i.CustomerId, i.InvoiceDate, Outstanding = i.Total - i.PaidAmount })
+            .ToListAsync(ct);
+
         var customers = await _db.Customers.AsNoTracking()
             .ToDictionaryAsync(c => c.Id, c => c.Name, ct);
 
-        var buckets = open
-            .GroupBy(i => i.CustomerId)
-            .Select(g =>
+        var buckets = withDue
+            .Select(x => (CustomerId: x.CustomerId, Current: x.Current, D30: x.D30, D60: x.D60, D90: x.D90, Over: x.Over))
+            .Concat(withoutDue.GroupBy(i => i.CustomerId).Select(g =>
             {
-                decimal current = 0m, d30 = 0m, d60 = 0m, d90 = 0m, over = 0m;
+                decimal current = 0m, b30 = 0m, b60 = 0m, b90 = 0m, over = 0m;
                 foreach (var invoice in g)
                 {
-                    var due = invoice.DueDate ?? invoice.InvoiceDate.AddDays(30);
-                    var late = asOf.DayNumber - due.DayNumber;
+                    var late = asOf.DayNumber - invoice.InvoiceDate.AddDays(30).DayNumber;
                     if (late <= 0) current += invoice.Outstanding;
-                    else if (late <= 30) d30 += invoice.Outstanding;
-                    else if (late <= 60) d60 += invoice.Outstanding;
-                    else if (late <= 90) d90 += invoice.Outstanding;
+                    else if (late <= 30) b30 += invoice.Outstanding;
+                    else if (late <= 60) b60 += invoice.Outstanding;
+                    else if (late <= 90) b90 += invoice.Outstanding;
                     else over += invoice.Outstanding;
                 }
 
+                return (CustomerId: g.Key, Current: current, D30: b30, D60: b60, D90: b90, Over: over);
+            }))
+            .GroupBy(x => x.CustomerId)
+            .Select(g =>
+            {
+                var current = g.Sum(x => x.Current);
+                var d30 = g.Sum(x => x.D30);
+                var d60 = g.Sum(x => x.D60);
+                var d90 = g.Sum(x => x.D90);
+                var over = g.Sum(x => x.Over);
                 var total = current + d30 + d60 + d90 + over;
                 var row = (IReadOnlyList<string>)new[]
                 {

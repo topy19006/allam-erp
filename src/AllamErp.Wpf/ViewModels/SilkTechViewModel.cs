@@ -249,6 +249,38 @@ public sealed partial class SilkTechViewModel : ObservableObject
     {
         if (SelectedJob is null) return;
 
+        // مقاسات فيها نص مش رقم كانت بتتحفظ بصفر من غير ما حد ياخد باله.
+        foreach (var size in Sizes.Where(x => !string.IsNullOrWhiteSpace(x.SizeName)))
+        {
+            if (!AllamErp.Shared.ArabicInput.TryInt(size.Qty, out var sizeQty) || sizeQty < 0)
+            {
+                Message = $"مقاس «{size.SizeName}»: الكمية لازم تكون رقم صفر أو أكتر.";
+                MessageTone = "danger";
+                return;
+            }
+
+            if (!AllamErp.Shared.ArabicInput.TryNumber(size.DropNeck, out var neck) || neck < 0m ||
+                !AllamErp.Shared.ArabicInput.TryNumber(size.DropSleeve, out var sleeve) || sleeve < 0m ||
+                !AllamErp.Shared.ArabicInput.TryNumber(size.DropWidth, out var width) || width < 0m)
+            {
+                Message = $"مقاس «{size.SizeName}»: أطوال الرقبة/الكم/العرض لازم تكون أرقام.";
+                MessageTone = "danger";
+                return;
+            }
+        }
+
+        // ترتيب الطباعة ورقم اللون في الخلطة نفس القاعدة.
+        foreach (var ink in Mix.Where(m => !string.IsNullOrWhiteSpace(m.ColorName)))
+        {
+            if (!AllamErp.Shared.ArabicInput.TryInt(ink.PrintOrder, out var order) || order < 1 ||
+                !AllamErp.Shared.ArabicInput.TryInt(ink.ColorNo, out var colorNo) || colorNo < 1)
+            {
+                Message = $"خلطة «{ink.ColorName}»: رقم اللون وترتيب الطباعة لازم يكونوا أرقام من ١ وأكثر.";
+                MessageTone = "danger";
+                return;
+            }
+        }
+
         var mix = Mix.Where(m => !string.IsNullOrWhiteSpace(m.ColorName))
             .Select(m => new SilkMixLine(m.ColorNoValue, m.ColorName.Trim(),
                 string.IsNullOrWhiteSpace(m.InkType) ? null : m.InkType,
@@ -282,10 +314,24 @@ public sealed partial class SilkTechViewModel : ObservableObject
             j => j.Id == SelectedJob.Id);
         if (job is null) return;
 
-        var qty = AllamErp.Shared.ArabicInput.TryInt(EditQty, out var parsedQty) ? parsedQty : job.QtyRequired;
-        var price = AllamErp.Shared.ArabicInput.TryNumber(EditPrice, out var parsedPrice)
-            ? parsedPrice
-            : job.SalePricePerPiece;
+        // نص غلط في الكمية أو السعر كان بيرجع للقيمة القديمة بصمت، والمستخدم فاكر إنه عدّل.
+        var qty = job.QtyRequired;
+        if (!string.IsNullOrWhiteSpace(EditQty) &&
+            (!AllamErp.Shared.ArabicInput.TryInt(EditQty, out qty) || qty <= 0))
+        {
+            Message = "الكمية لازم تكون رقم أكبر من صفر — أو سيبها فاضية تفضل زي ما هي.";
+            MessageTone = "danger";
+            return;
+        }
+
+        var price = job.SalePricePerPiece;
+        if (!string.IsNullOrWhiteSpace(EditPrice) &&
+            (!AllamErp.Shared.ArabicInput.TryNumber(EditPrice, out price) || price < 0m))
+        {
+            Message = "سعر القطعة لازم يكون رقم صفر أو أكتر — أو سيبه فاضي يفضل زي ما هو.";
+            MessageTone = "danger";
+            return;
+        }
 
         var request = new SilkJobRequest(job.ProductionOrderId, job.CustomerId, job.DesignName ?? string.Empty,
             qty, job.ColorsCount, job.ScreensCount, job.InkType ?? string.Empty, job.PrintLocation ?? string.Empty,

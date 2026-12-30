@@ -69,4 +69,29 @@ public sealed class PrintCeilingPdfTests
             try { Directory.Delete(directory, true); } catch (IOException) { }
         }
     }
+
+    [Fact]
+    public void التقدير_المطبوع_يطابق_عدد_صفحات_PDF_الفعلية()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"allam-print-estimate-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        var fullPath = Path.Combine(directory, "full.pdf");
+        var sections = new[] { Section(2_000) };
+
+        try
+        {
+            // PDF كامل بكل الصفوف — ده اللي سطر التنبيه بيوصف عدد صفحاته.
+            ReportExporter.Pdf("حركة المخزن", "ديسمبر ٢٠٢٦", sections, ExportHeader.Default, fullPath, maxRows: null);
+            using var full = PdfDocument.Open(fullPath);
+
+            var estimate = PrintCeiling.Plan(sections, int.MaxValue).EstimatedPages;
+
+            estimate.Should().BeInRange(full.NumberOfPages - 1, full.NumberOfPages + 1,
+                "التقدير لازم يطابق الصفحات الفعلية ±١ — لو الخط أو الهامش اتغير، الاختبار ده هو اللي هيمسك الفرق");
+        }
+        finally
+        {
+            try { Directory.Delete(directory, true); } catch (IOException) { }
+        }
+    }
 }

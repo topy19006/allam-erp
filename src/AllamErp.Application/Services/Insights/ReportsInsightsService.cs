@@ -89,7 +89,8 @@ public sealed partial class ReportsInsightsService
         if (receivables > 0m && collections < receivables * 0.1m)
             alerts.Add(new OwnerAlertRow("cash", "تحصيل ضعيف", "التحصيل الشهر ده أقل من ١٠٪ من المستحق"));
 
-        var culture = new System.Globalization.CultureInfo("ar-EG");
+        // أسماء الشهور باللاتيني زي الأرقام — الـWPF بيعمل NumberSubstitution على ar-EG فيقلب السنة لأرقام عربية.
+        var culture = System.Globalization.CultureInfo.InvariantCulture;
         return new OwnerDashboard(today, monthStart.ToString("MMMM yyyy", culture),
             prevMonthStart.ToString("MMMM yyyy", culture), numbers, lateRows, alerts);
     }
@@ -176,7 +177,7 @@ public sealed partial class ReportsInsightsService
         var start = today ?? _clock.Today;
 
         var openInvoices = await _db.Invoices
-            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total > i.PaidAmount)
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total - i.PaidAmount > 0m)
             .Select(i => new { i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount })
             .ToListAsync(cancellationToken);
 

@@ -5,6 +5,7 @@ using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -177,7 +178,7 @@ public sealed partial class SystemStatusViewModel : ObservableObject
                            " من " + report.ReturnsChecked.ToString("N0", CultureInfo.InvariantCulture);
         IntegrityImpact = "الأثر المالي: فرق الأوامر " + report.OrdersDifference.ToString("N2", CultureInfo.InvariantCulture) +
                           " ج.م · فرق الفواتير " + report.BillsDifference.ToString("N2", CultureInfo.InvariantCulture) +
-                          " ج.م · كمية مرتجعة زيادة " + report.ReturnsExcessQty.ToString("N2", CultureInfo.InvariantCulture);
+                          " ج.م · كمية مرتجعة زيادة " + QtyFormat.Value(report.ReturnsExcessQty);
         HasIntegrityReport = true;
         IntegrityMessage = report.IsClean
             ? "البيانات سليمة — مفيش اختلافات."

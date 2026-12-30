@@ -326,6 +326,81 @@ public sealed class OldSystemImportTests : IDisposable
         report.CoveredTables.Should().Contain("parties").And.Contain("stock_balances");
     }
 
+    private static (decimal Debit, decimal Credit) OldTrialBalance(OldDatabase old)
+    {
+        decimal debit = 0m, credit = 0m;
+        foreach (var row in old.Rows("accounts"))
+        {
+            var type = row.Text("account_type")?.ToLowerInvariant();
+            var balance = row.Money("balance_int");
+            var signed = type is "asset" or "expense" ? balance : -balance;
+            if (signed > 0m) debit += signed; else credit += -signed;
+        }
+
+        return (debit, credit);
+    }
+
+    [Theory]
+    [InlineData(80)]
+    [InlineData(0)]
+    public void Trial_balance_in_the_new_database_equals_the_old_one_with_or_without_invoices(int invoices)
+    {
+        var (scope, db) = BuildApp($"new-tb-{invoices}");
+        var samplePath = OldSampleFactory.Create(Path.Combine(_folder, $"old-tb-{invoices}.db"),
+            new OldSampleFactory.SampleOptions
+            {
+                Customers = 60, Suppliers = 30, Items = 100, Orders = 40, Invoices = invoices, Seed = 11
+            });
+
+        var result = Service(scope).RunAsync(new OldSystemImportOptions { OldDatabasePath = samplePath })
+            .GetAwaiter().GetResult();
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+        var report = result.Value;
+        report.TotalRejected.Should().Be(0);
+
+        using var old = OldDatabase.Open(samplePath).Value!;
+        var newDebit = db.JournalLines.Sum(l => l.Debit);
+        var newCredit = db.JournalLines.Sum(l => l.Credit);
+
+        // القيد لازم يفضل متوازن.
+        newDebit.Should().Be(newCredit);
+
+        // ورصيد كل حساب في الجديد = رصيده في القديم (الذمم والخزينة والموردين والمخزون).
+        decimal OldBalance(string code)
+        {
+            var row = old.Rows("accounts").FirstOrDefault(r => r.Text("code") == code);
+            if (row is null) return 0m;
+            var type = row.Text("account_type")?.ToLowerInvariant();
+            var balance = row.Money("balance_int");
+            return type is "asset" or "expense" ? balance : -balance;
+        }
+
+        decimal NewBalance(string accountCode)
+        {
+            var accountId = db.Accounts.Single(a => a.Code == accountCode).Id;
+            var lines = db.JournalLines.Where(l => l.AccountId == accountId);
+            return lines.Sum(l => l.Debit) - lines.Sum(l => l.Credit);
+        }
+
+        Math.Abs(NewBalance("1110") - OldBalance("1100")).Should().BeLessThan(0.01m);  // الخزينة
+        Math.Abs(NewBalance("1210") - OldBalance("1200")).Should().BeLessThan(0.01m);  // ذمم العملاء
+        Math.Abs(NewBalance("2110") - OldBalance("2100")).Should().BeLessThan(0.01m); // ذمم الموردين (دائن = سالب)
+        Math.Abs(NewBalance("1310") - OldBalance("1300")).Should().BeLessThan(0.01m);  // المخزون
+
+        if (invoices > 0)
+        {
+            db.Invoices.Count(i => i.InvoiceNumber.StartsWith("INV-")).Should().Be(invoices);
+            db.Invoices.Where(i => i.InvoiceNumber.StartsWith("INV-")).Should()
+                .OnlyContain(i => i.JournalEntryId != null);
+            report.Stage(OldSystemStages.Invoices).Imported.Should().Be(invoices);
+        }
+        else
+        {
+            db.Invoices.Count(i => i.InvoiceNumber.StartsWith("INV-")).Should().Be(0);
+            report.Stage(OldSystemStages.Opening).Ran.Should().BeTrue();
+        }
+    }
+
     [Fact]
     public void Refuses_a_file_that_is_not_the_old_database()
     {

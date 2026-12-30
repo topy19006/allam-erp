@@ -2846,6 +2846,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<decimal>("DeductedAmount")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<DateOnly>("EffectiveDate")
                         .HasColumnType("date");
 

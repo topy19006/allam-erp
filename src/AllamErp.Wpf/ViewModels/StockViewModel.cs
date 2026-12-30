@@ -7,6 +7,7 @@ using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -116,9 +117,9 @@ public sealed partial class StockViewModel : ObservableObject
                     ? "near"
                     : "ok";
 
-            Rows.Add(new StockRowItem(row.Sku, row.Name, row.Warehouse, row.Unit, Num(row.Qty),
-                Money(row.AvgCost), Money(row.Value), Num(row.MinQty), row.Status, level,
-                $"الرصيد {Num(row.Qty)} — الحد الأدنى {Num(row.MinQty)}"));
+            Rows.Add(new StockRowItem(row.Sku, row.Name, row.Warehouse, row.Unit, QtyFormat.Value(row.Qty),
+                Money(row.AvgCost), Money(row.Value), QtyFormat.Value(row.MinQty), row.Status, level,
+                $"الرصيد {QtyFormat.Value(row.Qty)} — الحد الأدنى {QtyFormat.Value(row.MinQty)}"));
         }
 
         ItemCountLabel = page.Summary.ItemCount.ToString("N0", CultureInfo.InvariantCulture);
@@ -173,14 +174,14 @@ public sealed partial class StockViewModel : ObservableObject
             Movements.Add(new StockMovementRow(
                 row.At.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), row.TypeLabel, row.Sku, row.Name,
                 row.Warehouse,
-                row.InQty > 0m ? Num(row.InQty) : "—",
-                row.OutQty > 0m ? Num(row.OutQty) : "—",
+                row.InQty > 0m ? QtyFormat.Value(row.InQty) : "—",
+                row.OutQty > 0m ? QtyFormat.Value(row.OutQty) : "—",
                 Money(row.Value), row.Reference, row.IsIn));
         }
 
-        TotalIn = Num(page.Totals.InQty);
-        TotalOut = Num(page.Totals.OutQty);
-        NetMovement = Num(page.Totals.NetQty);
+        TotalIn = QtyFormat.Value(page.Totals.InQty);
+        TotalOut = QtyFormat.Value(page.Totals.OutQty);
+        NetMovement = QtyFormat.Value(page.Totals.NetQty);
         PeriodLabel = $"{from:dd/MM/yyyy} — {to:dd/MM/yyyy}";
         TotalsHint = $"{page.Totals.Count.ToString("N0", CultureInfo.InvariantCulture)} حركة · " +
                      $"وارد {Money(page.Totals.InValue)} ج.م · صادر {Money(page.Totals.OutValue)} ج.م";
@@ -297,7 +298,7 @@ public sealed partial class StockViewModel : ObservableObject
             return;
         }
 
-        Message = $"اتصرف {qty.ToString("N2", CultureInfo.InvariantCulture)} من {SelectedItem.Label} لأمر {SelectedOrder.Label}.";
+        Message = $"اتصرف {QtyFormat.Value(qty)} من {SelectedItem.Label} لأمر {SelectedOrder.Label}.";
         HasMessage = true;
         IssueQty = "0";
         await RefreshAsync();

@@ -431,9 +431,9 @@ public sealed class ReportsAnalyticsService
                 Value = g.Sum(x => x.TotalCost),
                 Count = g.Count()
             })
-            .OrderByDescending(g => g.Qty)
-            .Take(10)
+            // الترتيب في الذاكرة: مجموع الكميات decimal بيتخزّن نص على SQLite.
             .ToListAsync(cancellationToken);
+        fastRows = fastRows.OrderByDescending(g => g.Qty).Take(10).ToList();
 
         var byId = items.ToDictionary(i => i.Id);
         var fast = fastRows.Select(row =>

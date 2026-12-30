@@ -12,12 +12,13 @@ public static class OldSystemStages
     public const string Parties = "parties";
     public const string Items = "items";
     public const string Stock = "stock";
+    public const string Invoices = "invoices";
     public const string Opening = "opening";
     public const string Orders = "orders";
 
     public static readonly IReadOnlyList<string> InOrder = new[]
     {
-        Accounts, Warehouses, Treasury, Parties, Items, Stock, Opening, Orders
+        Accounts, Warehouses, Treasury, Parties, Items, Stock, Orders, Invoices, Opening
     };
 
     public static readonly IReadOnlySet<string> All =
@@ -31,6 +32,7 @@ public static class OldSystemStages
         Parties => "العملاء والموردون",
         Items => "الأصناف والتصنيفات",
         Stock => "أرصدة المخزون",
+        Invoices => "الفواتير التاريخية",
         Opening => "القيد الافتتاحي",
         Orders => "أوامر التشغيل",
         _ => stage
