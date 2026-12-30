@@ -31,28 +31,49 @@ public sealed class EditorDialogTests
     private sealed class FakeSupplierEditor : ISupplierEditorDialog
     {
         public List<int?> Calls { get; } = new();
+        public List<string> Kinds { get; } = new();
         public bool? Result { get; set; }
 
-        public bool? Show(int? supplierId)
+        public bool? Show(int? partyId, string kind = "supplier")
         {
-            Calls.Add(supplierId);
+            Calls.Add(partyId);
+            Kinds.Add(kind);
             return Result;
         }
     }
 
     [Fact]
-    public async Task NewSupplierCommand_OpensTheEditorForANewSupplier()
+    public async Task NewPartyCommand_OnTheCustomersTab_OpensTheCustomerEditor()
     {
         using var host = new ScreenHost();
         var editor = new FakeSupplierEditor { Result = true };
         using var scope = host.CreateScope();
 
         var vm = new PartiesViewModel(scope.ServiceProvider.GetRequiredService<PartiesQueryService>(), editor);
-        await vm.LoadAsync();
+        await vm.SetKindAsync("customer");
 
-        await vm.NewSupplierCommand.ExecuteAsync(null);
+        await vm.NewPartyCommand.ExecuteAsync(null);
 
+        // العيب اللي اتصلح: الزر كان بيفتح محرر المورد في تاب العملاء، فالعميل كان بيتسجل مورد.
         editor.Calls.Should().ContainSingle().Which.Should().BeNull();
+        editor.Kinds.Should().ContainSingle().Which.Should().Be("customer");
+        vm.NewPartyLabel.Should().Be("عميل جديد");
+    }
+
+    [Fact]
+    public async Task NewPartyCommand_OnTheSuppliersTab_OpensTheSupplierEditor()
+    {
+        using var host = new ScreenHost();
+        var editor = new FakeSupplierEditor { Result = true };
+        using var scope = host.CreateScope();
+
+        var vm = new PartiesViewModel(scope.ServiceProvider.GetRequiredService<PartiesQueryService>(), editor);
+        await vm.SetKindAsync("supplier");
+
+        await vm.NewPartyCommand.ExecuteAsync(null);
+
+        editor.Kinds.Should().ContainSingle().Which.Should().Be("supplier");
+        vm.NewPartyLabel.Should().Be("مورد جديد");
     }
 
     [Fact]
@@ -78,6 +99,7 @@ public sealed class EditorDialogTests
         await vm.EditPartyCommand.ExecuteAsync(partyId);
 
         editor.Calls.Should().ContainSingle().Which.Should().Be(partyId);
+        editor.Kinds.Should().ContainSingle().Which.Should().Be("supplier");
     }
 
     [Fact]
@@ -119,5 +141,27 @@ public sealed class EditorDialogTests
         vm.Message.Should().BeNullOrEmpty();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         (await db.Suppliers.AnyAsync(s => s.Code == "SUP-TEST-1")).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task CustomerEditor_Save_CreatesTheCustomer()
+    {
+        using var host = new ScreenHost();
+        using var scope = host.CreateScope();
+
+        var vm = scope.ServiceProvider.GetRequiredService<SupplierEditorViewModel>();
+        await vm.LoadAsync(null, "customer");
+        vm.Title.Should().Be("عميل جديد");
+        vm.CodeLabel.Should().Be("كود العميل");
+        vm.Code = "CUS-TEST-1";
+        vm.Name = "عميل اختبار";
+        vm.Phone = "01000000000";
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        vm.Message.Should().BeNullOrEmpty();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        (await db.Customers.AnyAsync(c => c.Code == "CUS-TEST-1")).Should().BeTrue();
+        (await db.Suppliers.AnyAsync(s => s.Code == "CUS-TEST-1")).Should().BeFalse();
     }
 }

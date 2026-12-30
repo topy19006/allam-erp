@@ -81,6 +81,7 @@ public sealed partial class PartiesViewModel : ObservableObject
     [ObservableProperty] private string totalLabel = "0";
     [ObservableProperty] private string withBalanceLabel = "0";
     [ObservableProperty] private string balanceLabel = "0";
+    [ObservableProperty] private string newPartyLabel = "عميل جديد";
     [ObservableProperty] private string customersTabLabel = "العملاء";
     [ObservableProperty] private string suppliersTabLabel = "الموردون";
 
@@ -109,6 +110,7 @@ public sealed partial class PartiesViewModel : ObservableObject
 
             _total = page.TotalCount;
             Title = Kind == "supplier" ? "الموردون" : "العملاء";
+            NewPartyLabel = Kind == "supplier" ? "مورد جديد" : "عميل جديد";
             TotalLabel = page.Summary.Total.ToString("N0", CultureInfo.InvariantCulture);
             WithBalanceLabel = page.Summary.WithBalance.ToString("N0", CultureInfo.InvariantCulture);
             BalanceLabel = page.Summary.TotalBalance.ToString("N0", CultureInfo.InvariantCulture);
@@ -152,20 +154,22 @@ public sealed partial class PartiesViewModel : ObservableObject
         await LoadAsync();
     }
 
-    /// <summary>تعديل المورد المختار من صف الجدول.</summary>
+    /// <summary>تعديل الطرف المختار من صف الجدول — بيفتح محرر المورد أو العميل حسب التاب.</summary>
     [RelayCommand]
     private async Task EditPartyAsync(int partyId)
     {
-        if (Kind != "supplier") return;
-        var saved = _supplierEditor.Show(partyId);
+        var saved = _supplierEditor.Show(partyId, Kind);
         if (saved == true) await LoadAsync();
     }
 
-    /// <summary>إضافة مورد من الشاشة — الموردين كانوا بيتضافوا باستيراد Excel بس.</summary>
+    /// <summary>
+    /// إضافة طرف من الشاشة. كان الزر بيفتح محرر المورد في كل التابات، فاللي عايز يضيف
+    /// عميل من تاب العملاء كان بيضيف مورد بالغلط.
+    /// </summary>
     [RelayCommand]
-    private async Task NewSupplierAsync()
+    private async Task NewPartyAsync()
     {
-        var saved = _supplierEditor.Show(null);
+        var saved = _supplierEditor.Show(null, Kind);
         if (saved == true) await LoadAsync();
     }
 

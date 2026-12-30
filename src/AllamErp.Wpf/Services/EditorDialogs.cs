@@ -15,11 +15,11 @@ public interface IItemEditorDialog
     bool? Show(int? itemId);
 }
 
-/// <summary>محرر المورد — نفس الفكرة: عقد بدل الاعتماد على الـApp static.</summary>
+/// <summary>محرر الطرف (مورد أو عميل) — نفس الفكرة: عقد بدل الاعتماد على الـApp static.</summary>
 public interface ISupplierEditorDialog
 {
-    /// <summary>true = المورد اتحفظ. supplierId فاضي = مورد جديد.</summary>
-    bool? Show(int? supplierId);
+    /// <summary>true = الطرف اتحفظ. partyId فاضي = طرف جديد. kind = supplier أو customer.</summary>
+    bool? Show(int? partyId, string kind = "supplier");
 }
 
 /// <summary>
@@ -46,10 +46,10 @@ public sealed class SupplierEditorDialog : ISupplierEditorDialog
 
     public SupplierEditorDialog(IServiceScopeFactory scopes) => _scopes = scopes;
 
-    public bool? Show(int? supplierId)
+    public bool? Show(int? partyId, string kind = "supplier")
     {
         using var scope = _scopes.CreateScope();
         return SupplierEditorWindow.ShowEditor(
-            scope.ServiceProvider.GetRequiredService<SupplierEditorViewModel>(), supplierId);
+            scope.ServiceProvider.GetRequiredService<SupplierEditorViewModel>(), partyId, kind);
     }
 }

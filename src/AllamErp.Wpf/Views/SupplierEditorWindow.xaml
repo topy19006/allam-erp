@@ -9,7 +9,7 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" />
-                <TextBlock Text="بيانات المورد اللي بتظهر في أوامر الشراء وفواتير الموردين."
+                <TextBlock Text="{Binding Hint}"
                            Style="{StaticResource CardDescription}" Margin="0,8,0,16" TextWrapping="Wrap" />
 
                 <Grid>
@@ -18,11 +18,11 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                        <TextBlock Text="كود المورد" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                        <TextBlock Text="{Binding CodeLabel}" Style="{StaticResource Label}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
                     </StackPanel>
                     <StackPanel Grid.Column="1">
-                        <TextBlock Text="اسم المورد" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                        <TextBlock Text="{Binding NameLabel}" Style="{StaticResource Label}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                 </Grid>
@@ -36,7 +36,7 @@
                         <TextBlock Text="التليفون" Style="{StaticResource Label}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
                     </StackPanel>
-                    <StackPanel Grid.Column="1">
+                    <StackPanel Grid.Column="1" Visibility="{Binding IsSupplier, Converter={StaticResource BoolToVis}}">
                         <TextBlock Text="نوع التوريد" Style="{StaticResource Label}" Margin="0,0,0,8" />
                         <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Category, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
@@ -77,7 +77,8 @@
                     </StackPanel>
                 </Grid>
 
-                <CheckBox Content="مورد مفعّل (الموقوف مايظهرش في اختيار الموردين)" IsChecked="{Binding IsActive}" Margin="0,14,0,0" />
+                <CheckBox Content="{Binding ActiveLabel}" IsChecked="{Binding IsActive}" Margin="0,14,0,0"
+                          Visibility="{Binding IsSupplier, Converter={StaticResource BoolToVis}}" />
 
                 <TextBlock Text="{Binding Message}" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource Body}"
                            Margin="0,12,0,0" TextWrapping="Wrap" />

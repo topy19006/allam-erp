@@ -29,10 +29,11 @@ public partial class SupplierEditorWindow : Window
         Close();
     }
 
-    public static bool? ShowEditor(SupplierEditorViewModel viewModel, int? supplierId)
+    public static bool? ShowEditor(SupplierEditorViewModel viewModel, int? partyId, string kind = "supplier")
     {
         var window = new SupplierEditorWindow(viewModel) { Owner = System.Windows.Application.Current?.MainWindow };
-        AllamErp.Wpf.Services.UiTask.Run(async () => await viewModel.LoadAsync(supplierId), nameof(SupplierEditorWindow));
+        AllamErp.Wpf.Services.UiTask.Run(async () => await viewModel.LoadAsync(partyId, kind),
+            nameof(SupplierEditorWindow));
         return window.ShowDialog();
     }
 }
