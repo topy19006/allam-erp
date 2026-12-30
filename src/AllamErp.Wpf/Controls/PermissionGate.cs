@@ -62,6 +62,15 @@ public static class PermissionGate
 
     private static bool FromHost(string module, PermissionAction action)
     {
+        // أي مضيف مش التطبيق (أداة اللقطات، الاختبارات، design-time) بيحط Application.Current
+        // من نوع تاني، والـcast المباشر كان بيرمي InvalidCastException جوه XAML parsing
+        // فالشاشة كلها تقع. هنا بنعدّي بأمان من غير ما نمسك أي استثناء تاني:
+        // لو التطبيق نفسه موجود ورمى حاجة، لازم تبان.
+        // System.Windows.Application بالكامل: جوه AllamErp.Wpf.Controls الاسم Application
+        // بيتحل على namespace AllamErp.Application مش على كلاس WPF.
+        if (System.Windows.Application.Current is not App)
+            return true;
+
         try
         {
             var user = App.Services.GetService(typeof(ICurrentUser)) as ICurrentUser;
@@ -69,7 +78,7 @@ public static class PermissionGate
         }
         catch (InvalidOperationException)
         {
-            return true; // مفيش host (تصميم أو اختبار): منعرضش زرار غلط
+            return true; // الـhost لسه مابدأش (اختبار/تصميم): مفيش مستخدم، فمنمنعش الشاشة
         }
     }
 }
