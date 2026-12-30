@@ -16,6 +16,9 @@ public sealed record MessageLogRow(string When, string Channel, string Kind, str
 
 public sealed record ApiKeyRow(int Id, string Name, string Prefix, string Scope, bool IsActive, string LastUsed);
 
+/// <summary>قناة التنبيه: القيمة المخزّنة إنجليزي (email/whatsapp/sms) والعرض عربي.</summary>
+public sealed record ChannelOption(string Value, string Label);
+
 /// <summary>صف تنبيه قابل للتعديل من الشاشة (الخانة والمستقبِل).</summary>
 public sealed class NotificationRow
 {
@@ -84,6 +87,17 @@ public sealed partial class IntegrationsViewModel : ObservableObject
     public ObservableCollection<NotificationRow> Notifications { get; } = new();
 
     public IReadOnlyList<string> Scopes { get; } = new[] { "read", "write" };
+
+    /// <summary>
+    /// قايمة قناة التنبيه. القيم المخزّنة زي ما هي (email/whatsapp/sms) عشان الإعدادات
+    /// القديمة تفضل شغالة — اللي اتغيّر إن المستخدم بيشوف عربي بدل الكود.
+    /// </summary>
+    public IReadOnlyList<ChannelOption> ChannelOptions { get; } = new[]
+    {
+        new ChannelOption("email", "إيميل"),
+        new ChannelOption("whatsapp", "واتساب"),
+        new ChannelOption("sms", "رسالة نصية")
+    };
 
     public async Task LoadAsync()
     {

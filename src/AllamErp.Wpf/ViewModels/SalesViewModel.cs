@@ -133,7 +133,8 @@ public sealed partial class SalesViewModel : ObservableObject
             CollectedHint = $"{rate}% من الإجمالي";
             OutstandingHint = $"{s.OpenCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة مفتوحة";
             OverdueHint = $"{s.OverdueCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة تجاوزت المهلة";
-            Subtitle = $"فواتير البيع · {today:MMMM yyyy} · {s.InvoiceCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة";
+            Subtitle = $"فواتير البيع · {today.ToString("MMMM yyyy", new CultureInfo("ar-EG"))} · " +
+                       $"{s.InvoiceCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة";
 
             var pages = Math.Max(1, (int)Math.Ceiling(_total / (double)PageSize));
             PageLabel = _page.ToString("N0", CultureInfo.InvariantCulture);

@@ -233,8 +233,8 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject
             ActualLabel = Money(actual);
             var variance = OrderSheetMath.Variance(actual, estimated);
             VarianceLabel = Money(variance);
-            VariancePercentLabel = OrderSheetMath.VariancePercent(actual, estimated)
-                .ToString("0.##", CultureInfo.InvariantCulture) + "٪";
+            VariancePercentLabel = AllamErp.Wpf.Formatting.MoneyFormat.Percent(
+                OrderSheetMath.VariancePercent(actual, estimated));
             VarianceBrush = variance > 0m ? "#B42318" : variance < 0m ? "#0B4A38" : "#1F1B16";
         }
         finally
@@ -383,7 +383,11 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject
         }
     }
 
-    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+    /// <summary>
+    /// المبالغ والفروق بتتلف في عزل LTR — من غيره الفرق السالب «-3.40» كان بيطلع
+    /// «40.3-» أو «؛.40» في الكارت، والنسبة «-100٪» كانت بتتقلب.
+    /// </summary>
+    private static string Money(decimal value) => AllamErp.Wpf.Formatting.MoneyFormat.Amount(value);
 
     private static string StatusArabic(string status) => status switch
     {
