@@ -47,6 +47,9 @@ public sealed record MarginStepRow(string Margin, string UnitPrice, string Order
 /// <summary>سطر في ورقة التكلفة المعروضة.</summary>
 public sealed record SilkCostLineItem(string Title, string Total, string PerPiece, string Kind, bool IsFixed);
 
+/// <summary>سطر في أعمدة التكلفة الجديدة: تكلفة اللون (حبر + فيلم) أو الشبلونة (شبلونة + إيمولشن + سنسيتايزر).</summary>
+public sealed record SilkBreakdownItem(string Title, string PerPiece, string Total);
+
 /// <summary>
 /// نموذج أمر السلك سكرين جوه القسم — القسم متعبّي ومعطّل، وكل مدخلات التكلفة من الشاشة.
 /// الحساب كله من `SilkOrderCosting` في الـDomain (مفيش حساب هنا)، والحفظ بيمشي على
@@ -106,6 +109,17 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
 
     // ورقة التكلفة
     [ObservableProperty] private string materialsTotal = "0.00";
+
+    /// <summary>إجمالي عمود تكلفة الألوان (حبر + فيلم) — لازم يساوي حبر + فيلم في بنود الورقة.</summary>
+    [ObservableProperty] private string colorsCostTotal = "0.00";
+
+    /// <summary>إجمالي عمود تكلفة الشبلونات (شبلونة + إيمولشن + سنسيتايزر).</summary>
+    [ObservableProperty] private string screensCostTotal = "0.00";
+
+    [ObservableProperty] private bool hasColorCosts;
+    [ObservableProperty] private bool hasScreenCosts;
+    [ObservableProperty] private bool breakdownMatches;
+    [ObservableProperty] private string breakdownNote = string.Empty;
     [ObservableProperty] private string labourTotal = "0.00";
     [ObservableProperty] private string overheadTotal = "0.00";
     [ObservableProperty] private string wasteTotal = "0.00";
@@ -143,6 +157,12 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
     public ObservableCollection<SilkColorRow> Colors { get; } = new();
     public ObservableCollection<SilkSizeRow> Sizes { get; } = new();
     public ObservableCollection<SilkCostLineItem> Lines { get; } = new();
+
+    /// <summary>تكلفة كل لون على حدة (حبره + فيلمه) — عمود عرض، مش تكلفة زيادة.</summary>
+    public ObservableCollection<SilkBreakdownItem> ColorCosts { get; } = new();
+
+    /// <summary>تكلفة كل شبلونة (شبلونة + إيمولشن + سنسيتايزر) — عمود عرض، مش تكلفة زيادة.</summary>
+    public ObservableCollection<SilkBreakdownItem> ScreenCosts { get; } = new();
     public ObservableCollection<MarginStepRow> Ladder { get; } = new();
 
     private int _jobId;
@@ -340,6 +360,21 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
             Lines.Add(new SilkCostLineItem(line.TitleAr, Money(line.Total), Money(line.PerPiece),
                 KindOf(line.Kind), line.IsFixed));
         }
+
+        ColorCosts.Clear();
+        foreach (var color in sheet.Colors ?? Array.Empty<SilkColorCost>())
+            ColorCosts.Add(new SilkBreakdownItem("لون " + color.Name, Money(color.PerPiece), Money(color.Total)));
+        ScreenCosts.Clear();
+        foreach (var screen in sheet.Screens ?? Array.Empty<SilkScreenCost>())
+            ScreenCosts.Add(new SilkBreakdownItem("شبلونة " + screen.ScreenNo, Money(screen.PerPiece), Money(screen.Total)));
+        ColorsCostTotal = Money(sheet.ColorsCost);
+        ScreensCostTotal = Money(sheet.ScreensCost);
+        HasColorCosts = ColorCosts.Count > 0;
+        HasScreenCosts = ScreenCosts.Count > 0;
+        BreakdownMatches = sheet.BreakdownMatchesTotal;
+        BreakdownNote = sheet.BreakdownMatchesTotal
+            ? "أعمدة الألوان والشبلونات مجموعها = إجمالي التكلفة"
+            : "فرق بين الأعمدة والإجمالي — راجع بنود التكلفة";
 
         MaterialsTotal = Money(sheet.Materials);
         LabourTotal = Money(sheet.Labour);

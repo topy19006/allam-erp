@@ -134,14 +134,14 @@ public sealed partial class PurchasesQueryService
         var remaining = ids.Count > 900
             ? await _db.PurchaseOrderLines.AsNoTracking()
                 .GroupBy(l => l.PoId)
-                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice) })
+                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice / 1m) })
                 .ToDictionaryAsync(x => x.PoId, x => x.Value, cancellationToken)
             : ids.Count == 0
             ? new Dictionary<int, decimal>()
             : await _db.PurchaseOrderLines.AsNoTracking()
                 .Where(l => ids.Contains(l.PoId))
                 .GroupBy(l => l.PoId)
-                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice) })
+                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice / 1m) })
                 .ToDictionaryAsync(x => x.PoId, x => x.Value, cancellationToken);
 
         var rows = orders.Select(po => new DeliveryFollowUpRow(po.PoNumber, po.Supplier, po.OrderDate, po.ExpectedDate,
@@ -169,6 +169,11 @@ public sealed partial class PurchasesQueryService
             .Where(v => v.PartyType == "supplier" && v.PartyId == supplierId && v.VoucherType == "payment")
             .Select(v => new { v.VoucherNumber, v.VoucherDate, v.Amount }).ToListAsync(cancellationToken);
 
+        // مرتجعات المورد بتقلّل اللي علينا له — من غيرها رصيد الكشف كان بيطلع أكبر من رصيد المورد نفسه.
+        var returns = await _db.SupplierReturns.AsNoTracking()
+            .Where(r => r.SupplierId == supplierId)
+            .Select(r => new { r.ReturnNumber, r.ReturnDate, r.Qty, r.UnitCost }).ToListAsync(cancellationToken);
+
         var rows = new List<SupplierStatementRow>();
         foreach (var order in orders)
             rows.Add(new SupplierStatementRow(order.OrderDate, order.PoNumber, "أمر شراء", 0m, 0m, 0m));
@@ -176,6 +181,9 @@ public sealed partial class PurchasesQueryService
             rows.Add(new SupplierStatementRow(bill.BillDate, bill.BillNumber, "فاتورة مورد", 0m, bill.Total, 0m));
         foreach (var payment in payments)
             rows.Add(new SupplierStatementRow(payment.VoucherDate, payment.VoucherNumber, "سداد", payment.Amount, 0m, 0m));
+        foreach (var supplierReturn in returns)
+            rows.Add(new SupplierStatementRow(supplierReturn.ReturnDate, supplierReturn.ReturnNumber, "مرتجع",
+                RoundingPolicy.Money(supplierReturn.Qty * supplierReturn.UnitCost), 0m, 0m));
 
         var ordered = rows.OrderBy(r => r.Date).ToList();
         var running = 0m;
@@ -209,28 +217,59 @@ public sealed partial class PurchasesQueryService
             supplier?.Balance ?? 0m);
     }
 
-    /// <summary>Items classified as printing materials, with their minimum level and value.</summary>
-    public async Task<IReadOnlyList<PrintingMaterialRow>> PrintingMaterialsAsync(string? kind,
-        CancellationToken cancellationToken = default)
+    /// <summary>
+    /// خامات الطباعة: الفلترة والبحث والتجميع كله في القاعدة (مش تحميل كل الأصناف والأرصدة في الذاكرة)،
+    /// والليستة بترجع بسقف العرض — والإجماليات بتيجي من <see cref="PrintingMaterialsSummaryAsync"/>.
+    /// </summary>
+    public async Task<CappedList<PrintingMaterialRow>> PrintingMaterialsAsync(string? kind, string? search = null,
+        int take = ListCap.DefaultLimit, CancellationToken cancellationToken = default)
     {
-        var items = await _db.Items.AsNoTracking()
-            .Where(i => !i.IsDeleted && i.MaterialKind != null && i.MaterialKind != "")
-            .Select(i => new { i.Id, i.Sku, i.Name, i.MaterialKind, i.MinQty, i.AvgCost }).ToListAsync(cancellationToken);
-        var balances = await _db.StockBalances.AsNoTracking()
-            .Select(b => new { b.ItemId, b.Qty }).ToListAsync(cancellationToken);
+        if (take <= 0) take = ListCap.DefaultLimit;
 
-        var rows = items
-            .Where(i => string.IsNullOrWhiteSpace(kind) || kind == "all" || i.MaterialKind == kind)
-            .Select(i =>
+        var rows = await PrintingMaterialsQuery(kind, search)
+            .Select(x => new
             {
-                var qty = RoundingPolicy.Quantity(balances.Where(b => b.ItemId == i.Id).Sum(b => b.Qty));
-                return new PrintingMaterialRow(i.Id, i.Sku, i.Name, i.MaterialKind!, qty, i.MinQty, i.AvgCost,
-                    RoundingPolicy.Money(qty * i.AvgCost));
+                x.Id, x.Sku, x.Name, Kind = x.MaterialKind!, x.MinQty, x.AvgCost,
+                Qty = _db.StockBalances.Where(b => b.ItemId == x.Id).Sum(b => (decimal?)b.Qty) ?? 0m
             })
-            .OrderBy(r => r.Kind).ThenBy(r => r.Name).ToList();
+            .OrderBy(x => x.MinQty - x.Qty > 0m && x.MinQty > 0m ? 0 : 1)
+            .ThenBy(x => x.Qty)
+            .ThenBy(x => x.Id)
+            .Take(take)
+            .ToListAsync(cancellationToken);
 
-        return rows;
+        var page = rows.Select(x => new PrintingMaterialRow(x.Id, x.Sku, x.Name, x.Kind,
+            RoundingPolicy.Quantity(x.Qty), x.MinQty, x.AvgCost, RoundingPolicy.Money(x.Qty * x.AvgCost))).ToList();
+
+        var total = await PrintingMaterialsQuery(kind, search).CountAsync(cancellationToken);
+        return new CappedList<PrintingMaterialRow>(page, total, take);
     }
+
+    /// <summary>إجماليات خامات الطباعة على كل المطابق للفلتر والبحث: عدد اللي تحت الحد والقيمة.</summary>
+    public async Task<(int LowCount, decimal TotalValue)> PrintingMaterialsSummaryAsync(string? kind,
+        string? search = null, CancellationToken cancellationToken = default)
+    {
+        var rows = PrintingMaterialsQuery(kind, search).Select(x => new
+        {
+            x.MinQty,
+            Qty = _db.StockBalances.Where(b => b.ItemId == x.Id).Sum(b => (decimal?)b.Qty) ?? 0m,
+            Value = (_db.StockBalances.Where(b => b.ItemId == x.Id).Sum(b => (decimal?)b.Qty) ?? 0m) * x.AvgCost
+        });
+
+        var low = await rows.CountAsync(x => x.MinQty - x.Qty > 0m && x.MinQty > 0m, cancellationToken);
+        var value = await rows.SumAsync(x => x.Value, cancellationToken);
+        return (low, RoundingPolicy.Money(value));
+    }
+
+    /// <summary>الاستعلام المشترك: الأصناف المصنّفة بعد فلتر النوع والبحث — التجميع بيحصل في القاعدة.</summary>
+    private IQueryable<AllamErp.Domain.Entities.Item> PrintingMaterialsQuery(string? kind, string? search) =>
+        from i in _db.Items.AsNoTracking()
+        where !i.IsDeleted && i.MaterialKind != null && i.MaterialKind != ""
+        where string.IsNullOrWhiteSpace(kind) || kind == "all" || i.MaterialKind == kind
+        where string.IsNullOrWhiteSpace(search)
+              || i.Sku.Contains(search!)
+              || i.Name.Contains(search!)
+        select i;
 
     /// <summary>
     /// Orders that still expect goods, for the receiving screen: أقرب تواريخ التوريد الأول،
@@ -268,14 +307,14 @@ public sealed partial class PurchasesQueryService
         var remaining = ids.Count > 900
             ? await _db.PurchaseOrderLines.AsNoTracking()
                 .GroupBy(l => l.PoId)
-                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice) })
+                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice / 1m) })
                 .ToDictionaryAsync(x => x.PoId, x => x.Value, cancellationToken)
             : ids.Count == 0
             ? new Dictionary<int, decimal>()
             : await _db.PurchaseOrderLines.AsNoTracking()
                 .Where(l => ids.Contains(l.PoId))
                 .GroupBy(l => l.PoId)
-                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice) })
+                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice / 1m) })
                 .ToDictionaryAsync(x => x.PoId, x => x.Value, cancellationToken);
 
         return orders.Select(po => new OpenPurchaseOrderRow(po.Id, po.PoNumber, po.Supplier, po.OrderDate,

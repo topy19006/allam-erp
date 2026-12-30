@@ -26,7 +26,7 @@ public sealed class PaperDataService
     private static string D(DateOnly? date) => date is { } value ? D(value) : "—";
     private static string M(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
     private static string Q(decimal value) => value.ToString("0.###", CultureInfo.InvariantCulture);
-    private static string P(decimal pct) => pct.ToString("0.#", CultureInfo.InvariantCulture) + "%";
+    private static string P(decimal pct) => pct.ToString("0.#", CultureInfo.InvariantCulture) + "٪";
 
     private static PaperTable Table(PaperColumn[] columns, params string[][] rows) =>
         new(columns, rows.Select(r => (IReadOnlyList<string>)r).ToList());
@@ -831,7 +831,7 @@ public sealed class PaperDataService
         // ===== المستحقات: كل الفواتير المفتوحة (مش الفترة) — جاري مقابل متأخر =====
         var today = DateOnly.FromDateTime(DateTime.Today);
         var open = await _db.Invoices.AsNoTracking()
-            .Where(i => !i.IsDeleted && i.Total > i.PaidAmount)
+            .Where(i => !i.IsDeleted && i.Total - i.PaidAmount > 0m)
             .Select(i => new { i.Total, i.PaidAmount, i.DueDate })
             .ToListAsync(cancellationToken);
 
@@ -903,7 +903,7 @@ public sealed class PaperDataService
             : $"{from.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} – {to.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}";
 
     /// <summary>نسبة بمنزلة عشرية واحدة — زي التصميم (36.4%).</summary>
-    private static string Percent(decimal value) => value.ToString("0.0", CultureInfo.InvariantCulture) + "%";
+    private static string Percent(decimal value) => value.ToString("0.0", CultureInfo.InvariantCulture) + "٪";
 
     private async Task<PaperTable> ChecksTableAsync(string key, string[] fallback, CancellationToken cancellationToken)
     {

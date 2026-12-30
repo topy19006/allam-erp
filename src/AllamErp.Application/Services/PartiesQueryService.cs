@@ -51,9 +51,9 @@ public sealed partial class PartiesQueryService
 
             if (filter.OnlyWithBalance) suppliers = suppliers.Where(s => s.Balance != 0);
             if (filter.MinBalance is decimal minSupplierBalance)
-                suppliers = suppliers.Where(s => s.Balance >= minSupplierBalance);
+                suppliers = suppliers.Where(s => s.Balance - minSupplierBalance >= 0m);
             if (filter.MaxBalance is decimal maxSupplierBalance)
-                suppliers = suppliers.Where(s => s.Balance <= maxSupplierBalance);
+                suppliers = suppliers.Where(s => s.Balance - maxSupplierBalance <= 0m);
             if (filter.WithoutPhone)
                 suppliers = suppliers.Where(s => s.Phone == null || s.Phone == "");
 
@@ -80,9 +80,9 @@ public sealed partial class PartiesQueryService
 
         if (filter.OnlyWithBalance) customers = customers.Where(c => c.Balance != 0);
         if (filter.MinBalance is decimal minCustomerBalance)
-            customers = customers.Where(c => c.Balance >= minCustomerBalance);
+            customers = customers.Where(c => c.Balance - minCustomerBalance >= 0m);
         if (filter.MaxBalance is decimal maxCustomerBalance)
-            customers = customers.Where(c => c.Balance <= maxCustomerBalance);
+            customers = customers.Where(c => c.Balance - maxCustomerBalance <= 0m);
         if (filter.WithoutPhone)
             customers = customers.Where(c => c.Phone == null || c.Phone == "");
 

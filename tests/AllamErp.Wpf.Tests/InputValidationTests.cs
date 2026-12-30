@@ -195,4 +195,47 @@ public sealed class InputValidationTests
         AllamErp.Shared.ArabicInput.TryNumber("abc", out _).Should().BeFalse();
         AllamErp.Shared.ArabicInput.TryNumber("١٢x", out _).Should().BeFalse();
     }
+
+    // ===== الفواتير: الكمية والسعر والضريبة بالأرقام العربية =====
+    [Fact]
+    public void Invoice_line_reads_arabic_digits_for_quantity_price_and_vat()
+    {
+        var line = new InvoiceLineEdit(1, "قماش", 1m, 0m, 14m)
+        {
+            Qty = "١٢٠",
+            UnitPrice = "٢٥٫٥",
+            VatPct = "١٤"
+        };
+
+        line.TryRead(out var qty, out var price, out var vat).Should().BeTrue();
+        qty.Should().Be(120m);
+        price.Should().Be(25.5m);
+        vat.Should().Be(14m);
+    }
+
+    [Fact]
+    public void Invoice_line_rejects_letters_and_empty_quantity()
+    {
+        var line = new InvoiceLineEdit(1, "قماش", 1m, 0m, 14m) { Qty = "abc" };
+        line.TryRead(out _, out _, out _).Should().BeFalse();
+        line.Error.Should().Contain("الكمية");
+
+        line.Qty = string.Empty;
+        line.TryRead(out _, out _, out _).Should().BeFalse();
+    }
+
+    // ===== جرد أمانة العميل: المعدود بالأرقام العربية =====
+    [Fact]
+    public void Custody_count_line_reads_arabic_metres_and_rejects_letters()
+    {
+        var line = new CustodyCountLineVm(1, "عميل", "قماش", 100m, 0m) { CountedMetres = "١٢٫٥" };
+        line.TryReadCounted(out var counted).Should().BeTrue();
+        counted.Should().Be(12.5m);
+
+        line.CountedMetres = "abc";
+        line.TryReadCounted(out _).Should().BeFalse();
+
+        line.CountedMetres = string.Empty;
+        line.TryReadCounted(out _).Should().BeFalse();
+    }
 }

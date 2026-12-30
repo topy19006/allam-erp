@@ -67,6 +67,12 @@ public static class ModelConventions
                         property.SetPrecision(18);
                         property.SetScale(4);
                     }
+
+                    // SQLite مابيعرفش decimal: بيخزنه نص، وكل جمع/مقارنة بتحتاج تحويل لنص→رقم
+                    // (قياس: ١٤٠ ألف صف = ~٢٧٠ms لمجرد جمع عمود). بنخزنه عدد صحيح بالقروش
+                    // (١٠^scale) — الموديل والكود بيفضلوا decimal زي ما هما، والتغيير في التخزين بس.
+                    // SQL Server بيخزن decimal أصلاً وبسرعة، فمش محتاج التحويل ده.
+                    if (isSqlite) property.SetValueConverter(DecimalScaleConverter());
                 }
                 else if (clr == typeof(string))
                 {
@@ -110,6 +116,42 @@ public static class ModelConventions
 
         modelBuilder.ApplySoftDeleteFilters();
     }
+
+    /// <summary>
+    /// عدد خانات التخزين لكل الأعمدة العشرية على SQLite: ٤ (١٠^٤). رقم واحد لكل الأعمدة —
+    /// كده أي ضرب بين عمودين في SQL بيتحوّل بنفس المعامل، والقاعدة بتبقى واحدة مش معادلة
+    /// لكل عمود. الأعمدة نفسها على SQL Server محتفظة بدقتها المعلنة (٤ للفلوس، ٣ للكميات، ٢ للنسب).
+    /// </summary>
+    public const int SqliteScale = 4;
+
+    /// <summary>
+    /// محوّل decimal → عدد صحيح بوحدة ١٠^-٤: ١٢٣٫٤٥٦٧ بيتخزن ١٢٣٤٥٦٧. الرجوع بيقسم على نفس
+    /// الرقم فالدورة ذهاب وعودة دقيقة. القيمة اللي مش داخلة في ٦٤ بت أصلًا (أكبر من ~٩٢٢
+    /// تريليون) بترمي رسالة واضحة باسم العمود بدل OverflowException مبهمة.
+    /// </summary>
+    private static Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter DecimalScaleConverter()
+    {
+        var factor = StorageFactor;
+        return new Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<decimal, long>(
+            value => ToScaled(value, factor),
+            stored => stored / factor);
+    }
+
+    private static long ToScaled(decimal value, decimal factor)
+    {
+        var scaled = value * factor;
+        if (scaled > long.MaxValue || scaled < long.MinValue)
+        {
+            throw new InvalidOperationException(
+                $"القيمة {value} أكبر من أقصى رقم يقدر النظام يخزنه ({long.MaxValue / factor}). " +
+                "راجع الكمية أو السعر في السطر ده.");
+        }
+
+        return (long)Math.Round(scaled, MidpointRounding.AwayFromZero);
+    }
+
+    /// <summary>معامل التخزين الفعلي على SQLite (١٠^٤).</summary>
+    public static decimal StorageFactor => (decimal)Math.Pow(10, SqliteScale);
 
     private static int MaxLengthFor(string name) => name switch
     {
