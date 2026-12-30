@@ -693,24 +693,23 @@ public sealed class Dataset
     }
 
     /// <summary>
-    /// أمر الشراء من سطوره: الصافي = مجموع صافي السطور (كل سطر مقرّب لوحده زي وقت الحفظ)،
-    /// والضريبة = مجموع ضريبة السطور، والإجمالي = الصافي + الضريبة.
+    /// أمر الشراء من سطوره: بنكتب السطور الأول، بنقراها بالـEF (اللي بيعرف يحوّل التخزين
+    /// لأرقام صحيحة مضروبة في 10^scale)، وبنكتب الترويسة من المجموع — عشان الصافي والضريبة
+    /// والإجمالي يطابقوا السطور بالظبط.
     /// </summary>
     private void SeedPurchases(int count)
     {
         var lineCount = count * 3;
-        var qty = new decimal[lineCount + 1];
-        var price = new decimal[lineCount + 1];
-        var subtotal = new decimal[count + 1];
-        var vat = new decimal[count + 1];
-        for (var i = 1; i <= lineCount; i++)
+        _sql.Insert("PurchaseOrderLines", lineCount, i => new Dictionary<string, object?>
         {
-            var po = 1 + (i - 1) % count;
-            qty[i] = 1 + Mix(i, 42) % 1000;
-            price[i] = Math.Round(5m + Mix(i, 43) % 400, 2);
-            subtotal[po] += Math.Round(qty[i] * price[i], 2, MidpointRounding.AwayFromZero);
-            vat[po] += Math.Round(qty[i] * price[i] * 14m / 100m, 2, MidpointRounding.AwayFromZero);
-        }
+            ["Id"] = i,
+            ["PoId"] = 1 + (i - 1) % count,
+            ["ItemId"] = 1 + i % Items,
+            ["Qty"] = (decimal)(1 + Mix(i, 42) % 1000),
+            ["ReceivedQty"] = i % 3 == 0 ? (decimal)(1 + Mix(i, 42) % 1000) : 0m,
+            ["UnitPrice"] = Math.Round(5m + Mix(i, 43) % 400, 2),
+            ["VatRatePct"] = 14m
+        });
 
         _sql.Insert("PurchaseOrders", count, i => new Dictionary<string, object?>
         {
@@ -720,27 +719,33 @@ public sealed class Dataset
             ["OrderDate"] = Day(i, 2025),
             ["ExpectedDate"] = i % 2 == 0 ? Day(i, 2025).AddDays(14) : null,
             ["Status"] = i % 5 == 0 ? "received" : "open",
-            ["Subtotal"] = subtotal[i],
-            ["VatAmount"] = vat[i],
-            ["Total"] = subtotal[i] + vat[i],
+            ["Subtotal"] = 0m,
+            ["VatAmount"] = 0m,
+            ["Total"] = 0m,
             ["IsDeleted"] = false,
             ["CreatedAt"] = new DateTime(2025, 1, 1)
         });
 
-        _sql.Insert("PurchaseOrderLines", lineCount, i =>
+        var lines = _db.PurchaseOrderLines.AsNoTracking()
+            .Select(l => new { l.PoId, l.Qty, l.UnitPrice })
+            .ToList();
+        var subtotal = new decimal[count + 1];
+        foreach (var line in lines)
         {
-            var po = 1 + (i - 1) % count;
-            return new Dictionary<string, object?>
-            {
-                ["Id"] = i,
-                ["PoId"] = po,
-                ["ItemId"] = 1 + i % Items,
-                ["Qty"] = qty[i],
-                ["ReceivedQty"] = i % 3 == 0 ? qty[i] : 0m,
-                ["UnitPrice"] = price[i],
-                ["VatRatePct"] = 14m
-            };
-        });
+            if (line.PoId < 1 || line.PoId > count) continue;
+            subtotal[line.PoId] += Math.Round(line.Qty * line.UnitPrice, 2, MidpointRounding.AwayFromZero);
+        }
+
+        var moneyScale = _scales.TryGetValue(("PurchaseOrders", "Subtotal"), out var known) && known > 0 ? known : 4;
+        var factor = Pow10(moneyScale);
+        long Stored(decimal value) => (long)Math.Round(value * factor, MidpointRounding.AwayFromZero);
+        for (var i = 1; i <= count; i++)
+        {
+            var vat = Math.Round(subtotal[i] * 14m / 100m, 2, MidpointRounding.AwayFromZero);
+            _db.Database.ExecuteSqlRaw(
+                "UPDATE PurchaseOrders SET Subtotal = {0}, VatAmount = {1}, Total = {2} WHERE Id = {3}",
+                Stored(subtotal[i]), Stored(vat), Stored(subtotal[i] + vat), i);
+        }
     }
 
     private void SeedPayroll(int runs)
