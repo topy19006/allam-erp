@@ -18,10 +18,10 @@ public class JournalPostingTests
     private JournalPostingService CreateService(Infrastructure.Persistence.AppDbContext db) =>
         new(db, new DocumentSequenceService(db), new SystemClock());
 
-    [Fact]
+    [SkippableFact]
     public async Task Seeder_creates_admin_chart_and_fiscal_year()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
 
@@ -32,10 +32,10 @@ public class JournalPostingTests
         (await db.FiscalPeriods.CountAsync()).Should().Be(12);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Balanced_entry_posts_and_moves_account_balances()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var cash = await db.Accounts.SingleAsync(a => a.Code == "1110");
@@ -62,10 +62,10 @@ public class JournalPostingTests
         (refreshed.Single(a => a.Id == revenue.Id).Balance - revenueBefore).Should().Be(-1140m);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Unbalanced_entry_is_rejected()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var cash = await db.Accounts.SingleAsync(a => a.Code == "1110");
@@ -82,10 +82,10 @@ public class JournalPostingTests
         result.IsFailure.Should().BeTrue();
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Posting_into_a_closed_period_is_rejected()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var period = await db.FiscalPeriods.SingleAsync(p => p.PeriodNo == 4);
@@ -111,10 +111,10 @@ public class JournalPostingTests
         await db.SaveChangesAsync();
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task An_entry_can_be_reversed_only_once()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var cash = await db.Accounts.SingleAsync(a => a.Code == "1110");
@@ -137,10 +137,10 @@ public class JournalPostingTests
         second.Error.Code.Should().Be("journal.reversed");
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Document_numbers_never_repeat_under_concurrency()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         var numbers = new List<string>();
         var tasks = Enumerable.Range(0, 20).Select(async _ =>
@@ -155,10 +155,10 @@ public class JournalPostingTests
         numbers.Distinct().Count().Should().Be(numbers.Count);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task RowVersion_rejects_a_stale_update_from_another_device()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var dbA = _fixture.CreateContext();
         await using var dbB = _fixture.CreateContext();

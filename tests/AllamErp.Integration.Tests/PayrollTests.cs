@@ -32,10 +32,10 @@ public class PayrollTests
         return user;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Production_log_is_paid_only_once()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var user = Manager();
@@ -107,10 +107,10 @@ public class PayrollTests
         totalPaid.Should().Be(5466.2m);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Approved_bonus_and_penalty_change_the_payroll_run()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var user = Manager();

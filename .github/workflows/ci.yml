@@ -96,6 +96,26 @@ jobs:
           dotnet test AllamErp.sln -c Release --no-build --logger "trx;LogFileName=test-results.trx" 2>&1 | Tee-Object -FilePath test.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      - name: Test counts gate - blocking, a core group with zero executed tests fails the job
+        if: always()
+        shell: pwsh
+        run: |
+          $output = python scripts/test-counts.py 2>&1
+          $code = $LASTEXITCODE
+          $output | ForEach-Object { Write-Host $_ }
+          "### Test counts" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          $output | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          if ($code -ne 0) {
+            # رسالة الأنوتيشن لازم تفرّق بين الحالتين: البوابة بتفشل كمان لما الاختبارات
+            # ما اشتغلتش أصلاً (خطوة قبلها فشلت، فخطوة Tests اتخطّت ومفيش trx خالص).
+            $trx = @(Get-ChildItem -Recurse -Filter *.trx -File -ErrorAction SilentlyContinue)
+            if ($trx.Count -eq 0) {
+              Write-Host "::error::الاختبارات ما اشتغلتش على الرانر — مفيش ولا ملف trx، يعني خطوة قبل البوابة فشلت وخطوة Tests اتخطّت (شوف الخطوة الحمرا فوق)"
+            } else {
+              Write-Host "::error::مجموعة أساسية ما اتنفذتش على الرانر — البوابة مانعة الفشل"
+            }
+            exit 1
+          }
       - name: Publish desktop app
         shell: pwsh
         run: |

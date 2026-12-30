@@ -51,10 +51,10 @@ public class AccountingTests
         return user;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Trial_balance_stays_balanced_after_two_hundred_entries()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var cash = await db.Accounts.SingleAsync(a => a.Code == "1110");
@@ -85,10 +85,10 @@ public class AccountingTests
         trial.Sum(r => r.Balance).Should().Be(0m);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Reopening_a_period_needs_a_manager_and_a_reason()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var posting = new JournalPostingService(db, new DocumentSequenceService(db), new SystemClock());
@@ -113,10 +113,10 @@ public class AccountingTests
         audit.Reason.Should().Be("تصحيح قيد مرتجل");
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Receipt_cannot_collect_more_than_the_invoice_balance()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var customer = new Customer { Code = $"C-{Guid.NewGuid():N}", Name = "عميل تجريبي", CreatedAt = DateTime.UtcNow };
@@ -156,10 +156,10 @@ public class AccountingTests
         refreshed.Status.Should().Be(InvoiceStatus.PartiallyPaid);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Excess_receipt_becomes_an_unallocated_customer_credit()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var customer = new Customer { Code = $"C-{Guid.NewGuid():N}", Name = "عميل ائتمان", CreatedAt = DateTime.UtcNow };

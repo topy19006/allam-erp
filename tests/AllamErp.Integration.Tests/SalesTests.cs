@@ -53,10 +53,10 @@ public class SalesTests
         return customer;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Invoice_total_equals_net_plus_addition_plus_vat()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var customer = await NewCustomerAsync(db);
@@ -81,10 +81,10 @@ public class SalesTests
         invoice.JournalEntryId.Should().NotBeNull();
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Invoice_detail_carries_each_line_vat_rate()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var customer = await NewCustomerAsync(db);
@@ -109,10 +109,10 @@ public class SalesTests
         detail.Lines.Single(l => l.LineNo == 2).VatRatePct.Should().Be(0m);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Converting_a_quote_to_an_invoice_keeps_the_quoted_price()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var customer = await NewCustomerAsync(db);
@@ -142,10 +142,10 @@ public class SalesTests
         refreshedQuote.Status.Should().Be("invoiced");
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Invoice_payment_cannot_exceed_the_remaining_balance()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var customer = await NewCustomerAsync(db);
@@ -168,10 +168,10 @@ public class SalesTests
         refreshed.Status.Should().Be(InvoiceStatus.PartiallyPaid);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Credit_note_cannot_exceed_the_invoice_and_reduces_receivables()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var customer = await NewCustomerAsync(db);
