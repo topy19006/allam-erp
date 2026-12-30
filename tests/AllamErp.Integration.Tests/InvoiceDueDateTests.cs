@@ -1,3 +1,4 @@
+using System.Reflection;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
@@ -32,6 +33,8 @@ public sealed class InvoiceDueDateTests : IDisposable
         _provider = services.BuildServiceProvider();
         _scope = _provider.CreateScope();
 
+        // البذور نفسها بتكتب إعدادات وصلاحيات، فالمستخدم لازم يكون مدير نظام بكل الصلاحيات
+        // قبل SeedAsync — وإلا DbSeeder يرمي PermissionDenied.
         var user = _scope.ServiceProvider.GetRequiredService<ICurrentUser>();
         user.SignIn(new SessionUser
         {
@@ -39,10 +42,10 @@ public sealed class InvoiceDueDateTests : IDisposable
             UserName = "admin",
             RoleName = "مدير النظام",
             CanViewCost = true,
-            Permissions = new Dictionary<string, ModulePermission>
-            {
-                [Modules.Sales] = new(true, true, true, true)
-            }
+            Permissions = typeof(Modules).GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(f => f.FieldType == typeof(string))
+                .Select(f => (string)f.GetValue(null)!)
+                .ToDictionary(m => m, _ => new ModulePermission(true, true, true, true))
         });
     }
 
