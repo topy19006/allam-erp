@@ -146,6 +146,8 @@ public sealed class NavigationService
         ["Permissions"] = AllamErp.Shared.Modules.Settings,
         // بند ٢: كل شاشة مسجّلة ليها قسم — مفيش شاشة بتفتح لأي مستخدم لمجرد إنها مش في الجدول.
         ["Accounting"] = AllamErp.Shared.Modules.Accounting,
+        // مركز الحسابات: مدخل الشاشات المحاسبية (دفتر الأستاذ/شجرة الحسابات/إقرار الضريبة/أعمار الديون).
+        ["AccountingHub"] = AllamErp.Shared.Modules.Accounting,
         ["Vouchers"] = AllamErp.Shared.Modules.Accounting,
         ["CashBoxes"] = AllamErp.Shared.Modules.Accounting,
         ["Cheques"] = AllamErp.Shared.Modules.Accounting,

@@ -75,6 +75,9 @@
     <Color x:Key="SidebarActiveBorderColor">#33FBF9F4</Color>
     <Color x:Key="SidebarBadgeColor">#2E2A1D</Color>
     <Color x:Key="SidebarHoverColor">#14FBF9F4</Color>
+    <!-- أزرار الشريط الأساسية (الإجراء السريع + العلامة): نفس التدرّج في الفاتح والغامق حسب مواصفة القائمة v3 -->
+    <Color x:Key="SidebarActionStartColor">#2F8A6A</Color>
+    <Color x:Key="SidebarActionEndColor">#0A5940</Color>
 
     <!-- ===== ٨. الكارت الداكن (البطل) ===== -->
     <Color x:Key="DarkCardColor">#131109</Color>
@@ -251,6 +254,9 @@
     <sys:Double x:Key="FontXs">10.5</sys:Double>
     <sys:Double x:Key="FontMicro">10</sys:Double>
     <sys:Double x:Key="FontNavGroup">9.5</sys:Double>
+    <!-- مستويين القائمة الجانبية v3: الفرع 12 والنص الدقيق 9 (سلّم المصمم 13/12/10/9) -->
+    <sys:Double x:Key="FontNavChild">12</sys:Double>
+    <sys:Double x:Key="FontNano">9</sys:Double>
 
     <sys:Double x:Key="LineHeightDisplay">44</sys:Double>
     <sys:Double x:Key="LineHeightHeading">40</sys:Double>

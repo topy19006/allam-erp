@@ -111,8 +111,13 @@ public sealed class DatabaseUpgradeService
         var check = await QuickIntegrityAsync(cancellationToken);
         if (!check.IsSuccess)
         {
+            // الترقية كتبت حاجات الملف مش مستحملها: بنرجّع نسخة الأمان تلقائيًا بدل ما
+            // نسيب المستخدم يشتغل على قاعدة مش نضيفة.
+            var rolled = await RestoreSafetyAsync(backupPath.Value, databasePath, cancellationToken);
             return Result.Failure<UpgradeReport>(new Error("upgrade.integrity",
-                $"الترقية اتمت بس فحص الملف مش نضيف. رجّع نسخة الأمان {backupPath.Value} وكلّم الدعم. {check.Error.Message}"));
+                rolled
+                    ? "الترقية اتمت بس فحص الملف طلع مش نضيف، فرجّعنا نسخة الأمان تلقائيًا والقاعدة زي ما كانت. " + check.Error.Message
+                    : $"الترقية اتمت بس فحص الملف مش نضيف، والرجوع التلقائي فشل — رجّع نسخة الأمان {backupPath.Value} بإيدك. " + check.Error.Message));
         }
 
         await WriteVersionAsync(CurrentVersion, cancellationToken);
@@ -456,6 +461,29 @@ public sealed class DatabaseUpgradeService
         catch (Exception ex)
         {
             return Result.Failure<string>(new Error("backup.failed", ex.Message));
+        }
+    }
+
+    /// <summary>نسخة الأمان بتتحط مكان القاعدة تاني بعد فشل الترقية. بترجع true لو نجح الرجوع.</summary>
+    private async Task<bool> RestoreSafetyAsync(string safetyPath, string databasePath,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            await _db.Database.CloseConnectionAsync();
+            foreach (var sidecar in new[] { databasePath + "-wal", databasePath + "-shm", databasePath + "-journal" })
+            {
+                try { if (File.Exists(sidecar)) File.Delete(sidecar); } catch (IOException) { }
+            }
+
+            File.Copy(safetyPath, databasePath, overwrite: true);
+            _db.ChangeTracker.Clear();
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
         }
     }
 

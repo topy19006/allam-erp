@@ -66,6 +66,10 @@
                          MouseDoubleClick="OnResultActivated">
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">
+                            <!-- اسم/id واضح لكل نتيجة: UIA كان بيقرا اسم النوع CommandPaletteWindow+Entry -->
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+                            <Setter Property="AutomationProperties.HelpText" Value="{Binding GroupTitle}" />
+                            <Setter Property="AutomationProperties.AutomationId" Value="{Binding Key, StringFormat=PaletteEntry_{0}}" />
                             <Setter Property="Padding" Value="12,9" />
                             <Setter Property="Cursor" Value="Hand" />
                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />

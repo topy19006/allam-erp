@@ -59,6 +59,10 @@
                                 <TextBlock Text="عقود قربت تنتهي" Style="{StaticResource SectionTitle}" />
                                 <TextBlock Text="اختار عقد من هنا بعدين اكتب التجديد على الشمال"
                                            Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                                         Style="{StaticResource AppTextBox}"
+                                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="بحث في العقود" />
                             </StackPanel>
                             <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                                     Background="{DynamicResource WarningSoftBrush}">

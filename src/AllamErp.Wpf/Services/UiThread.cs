@@ -1,3 +1,4 @@
+using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
 
@@ -18,7 +19,7 @@ public static class UiThread
     public static Task RunAsync(Func<Task> work)
     {
         ArgumentNullException.ThrowIfNull(work);
-        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        var dispatcher = UsableDispatcher();
         if (dispatcher is null) return work();
         if (dispatcher.CheckAccess()) return WithDispatcherContextAsync(work, dispatcher);
 
@@ -29,11 +30,29 @@ public static class UiThread
     public static Task<T> RunAsync<T>(Func<Task<T>> work)
     {
         ArgumentNullException.ThrowIfNull(work);
-        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        var dispatcher = UsableDispatcher();
         if (dispatcher is null) return work();
         if (dispatcher.CheckAccess()) return WithDispatcherContextAsync(work, dispatcher);
 
         return dispatcher.InvokeAsync(() => WithDispatcherContextAsync(work, dispatcher)).Task.Unwrap();
+    }
+
+    /// <summary>
+    /// الـDispatcher اللي بيتنفذ عليه الشغل: اللي مالك الثريد الحالي الأول (الشاشة والتطبيق
+    /// وأي مضيف بيمشي على ثريد واجهة)، وبعده اللي مالك التطبيق. مايصحش نروح لـDispatcher
+    /// ثريد تاني حتى لو Application.Current بيشاور عليه — الشغل بيتحط في طابوره ومحدش بيلفّه.
+    /// </summary>
+    private static Dispatcher? UsableDispatcher()
+    {
+        var current = Dispatcher.FromThread(Thread.CurrentThread);
+        if (current is { HasShutdownStarted: false, HasShutdownFinished: false }) return current;
+
+        var application = System.Windows.Application.Current?.Dispatcher;
+        // الـDispatcher اللي ثريده خلص خلاص (زي مضيف اختبار قفل تطبيقه) مش هيشتغل أبدًا،
+        // والشغل اللي بيتحط في طابوره بيعلّق للأبد — فمش بنروح له.
+        return application is { HasShutdownStarted: false, HasShutdownFinished: false } && application.Thread.IsAlive
+            ? application
+            : null;
     }
 
     private static async Task WithDispatcherContextAsync(Func<Task> work, Dispatcher dispatcher)

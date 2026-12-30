@@ -12,10 +12,12 @@ namespace AllamErp.Wpf.Views;
 public partial class LockWindow : Window
 {
     private readonly Action? _onSignOut;
+    private readonly IServiceScopeFactory _scopes;
 
-    public LockWindow(Action? onSignOut = null)
+    public LockWindow(IServiceScopeFactory scopes, Action? onSignOut = null)
     {
         InitializeComponent();
+        _scopes = scopes;
         _onSignOut = onSignOut;
         Loaded += (_, _) => PasswordInput.Focus();
     }
@@ -24,7 +26,7 @@ public partial class LockWindow : Window
     {
         try
         {
-            using var scope = App.Services.CreateScope();
+            using var scope = _scopes.CreateScope();
             var locker = scope.ServiceProvider.GetRequiredService<SessionLockService>();
             var result = await locker.UnlockAsync(PasswordInput.Password);
 

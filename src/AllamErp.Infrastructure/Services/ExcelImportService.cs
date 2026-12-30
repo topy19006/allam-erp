@@ -106,6 +106,10 @@ public sealed class ExcelImportService
         var (headers, rows) = read.Value;
         var errors = await ValidateAsync(kind, rows, cancellationToken);
 
+        // الصفوف الغلط بتتكتب في ملف تقرير جنب ملف الاستيراد: المستخدم بيصلح منه
+        // بدل ما يقرأ رسالة واحدة ويخمّن الباقي.
+        if (errors.Count > 0) await WriteErrorReportAsync(filePath, errors, cancellationToken);
+
         var sample = rows.Take(10).Select(row => row.Values.Values.ToArray()).ToList();
         return Result.Success(new ImportPreview(kind, Path.GetFileName(filePath), rows.Count, errors, headers, sample));
     }
@@ -122,6 +126,15 @@ public sealed class ExcelImportService
         if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
             return Result.Failure<(List<string>, List<RawRow>)>(new Error("import.file", "الملف غير موجود"));
 
+        // CSV بنفس القواعد: أول صف عناوين، والباقي بيانات — بترميز UTF-8 مع BOM.
+        if (string.Equals(Path.GetExtension(filePath), ".csv", StringComparison.OrdinalIgnoreCase))
+        {
+            var csvRows = await CsvCodec.ReadAsync(filePath, cancellationToken);
+            if (csvRows.Count == 0)
+                return Result.Failure<(List<string>, List<RawRow>)>(new Error("import.empty", "الملف فاضي"));
+            return MapRows(kind, expected, csvRows);
+        }
+
         using var workbook = new XLWorkbook(filePath);
         var sheet = workbook.Worksheets.FirstOrDefault();
         if (sheet is null)
@@ -132,18 +145,44 @@ public sealed class ExcelImportService
             return Result.Failure<(List<string>, List<RawRow>)>(new Error("import.empty", "الملف فاضي"));
 
         var lastColumn = used.LastColumn().ColumnNumber();
+        var lastRow = used.LastRow().RowNumber();
+        var table = new List<string[]>();
+        for (var rowNumber = 1; rowNumber <= lastRow; rowNumber++)
+        {
+            var cells = new string[lastColumn];
+            for (var column = 1; column <= lastColumn; column++)
+                cells[column - 1] = sheet.Cell(rowNumber, column).GetString();
+            table.Add(cells);
+        }
+
+        var mapped = MapRows(kind, expected, table);
+        if (mapped.IsFailure) return mapped;
+        var (_, rows) = mapped.Value;
+
+        return Result.Success((expected.ToList(), rows));
+    }
+
+    /// <summary>
+    /// تحويل جدول نصي (من Excel أو CSV) لصفوف بأسماء الأعمدة الثابتة. الأعمدة الناقصة
+    /// بترجع خطأ بالاسم، والأعمدة الزيادة بتتجاهل بهدوء.
+    /// </summary>
+    private static Result<(List<string> Headers, List<RawRow> Rows)> MapRows(string kind,
+        string[] expected, List<string[]> table)
+    {
+        if (table.Count == 0)
+            return Result.Failure<(List<string>, List<RawRow>)>(new Error("import.empty", "الملف فاضي"));
+
+        var headerRow = table[0];
         var columnMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-        for (var column = 1; column <= lastColumn; column++)
+        for (var column = 0; column < headerRow.Length; column++)
         {
-            var header = sheet.Cell(1, column).GetString().Trim();
+            var header = headerRow[column].Trim();
             if (string.IsNullOrWhiteSpace(header)) continue;
 
             var index = Array.FindIndex(expected, h => string.Equals(h, header, StringComparison.OrdinalIgnoreCase));
             if (index < 0)
-            {
                 index = Array.FindIndex(ArabicHeaders[kind], h => string.Equals(h, header, StringComparison.Ordinal));
-            }
 
             if (index >= 0) columnMap[expected[index]] = column;
         }
@@ -154,22 +193,41 @@ public sealed class ExcelImportService
                 $"أعمدة ناقصة: {string.Join(", ", missing)}"));
 
         var rows = new List<RawRow>();
-        var lastRow = used.LastRow().RowNumber();
-        for (var rowNumber = 2; rowNumber <= lastRow; rowNumber++)
+        for (var index = 1; index < table.Count; index++)
         {
+            var cells = table[index];
             var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var empty = true;
             foreach (var (key, column) in columnMap)
             {
-                var text = sheet.Cell(rowNumber, column).GetString().Trim();
+                var text = column < cells.Length ? (cells[column] ?? string.Empty).Trim() : string.Empty;
                 values[key] = text;
                 if (!string.IsNullOrWhiteSpace(text)) empty = false;
             }
 
-            if (!empty) rows.Add(new RawRow(rowNumber, values));
+            if (!empty) rows.Add(new RawRow(index + 1, values));
         }
 
         return Result.Success((expected.ToList(), rows));
+    }
+
+    /// <summary>
+    /// تقرير الصفوف الغلط: ملف CSV بترميز UTF-8 مع BOM (يفتح في إكسل بعربي سليم)،
+    /// عمود للصف وعمود للسبب. بيتكتب جنب ملف الاستيراد.
+    /// </summary>
+    public static async Task<string> WriteErrorReportAsync(string sourcePath, IReadOnlyList<ImportIssue> errors,
+        CancellationToken cancellationToken = default)
+    {
+        var folder = Path.GetDirectoryName(Path.GetFullPath(sourcePath)) ?? ".";
+        var name = Path.GetFileNameWithoutExtension(sourcePath);
+        var path = Path.Combine(folder, $"{name}-errors.csv");
+
+        var rows = errors
+            .OrderBy(e => e.Row)
+            .Select(e => (IReadOnlyList<string>)new[] { e.Row.ToString(CultureInfo.InvariantCulture), e.Message })
+            .ToList();
+        await CsvCodec.WriteAsync(path, new[] { "الصف", "السبب" }, rows, cancellationToken);
+        return path;
     }
 
     private async Task<List<ImportIssue>> ValidateAsync(string kind, List<RawRow> rows,
@@ -250,8 +308,12 @@ public sealed class ExcelImportService
         var (_, rows) = read.Value;
         var errors = await ValidateAsync(kind, rows, cancellationToken);
         if (errors.Count > 0)
+        {
+            var report = await WriteErrorReportAsync(filePath, errors, cancellationToken);
             return Result.Failure<int>(new Error("import.invalid",
-                $"الملف فيه {errors.Count} خطأ — صلحها الأول: {errors[0].Message} (صف {errors[0].Row})"));
+                $"الملف فيه {errors.Count} خطأ — مفيش صف اتسجل. التقرير الكامل: {report}. " +
+                $"أول خطأ: {errors[0].Message} (صف {errors[0].Row})"));
+        }
 
         // قيد الأرصدة الافتتاحية بيرحّل قيده بنفسه، فمفيش معاملة خارجية حواليه (SQLite مايقبلش تداخل).
         await using var transaction = kind == KindOpening
@@ -486,17 +548,12 @@ public sealed class ExcelImportService
 
     private static string? NullIfEmpty(string value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
-    private static bool IsNumber(string text, out decimal value)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            value = 0m;
-            return true;
-        }
-
-        return decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out value)
-               || decimal.TryParse(text, NumberStyles.Number, new CultureInfo("ar-EG"), out value);
-    }
+    /// <summary>
+    /// رقم من الخلية: بيفهم العربي-الهندي (٠١٢٣)، الفاصلة العشرية العربية، الفاصلة الألفية،
+    /// والسالبة بين قوسين. الأرقام الكبيرة بتتقرأ decimal كامل مش double، فمفيش فقدان دقة.
+    /// </summary>
+    private static bool IsNumber(string text, out decimal value) =>
+        CsvCodec.TryParseDecimal(text, out value);
 
     private static decimal Number(string text) => IsNumber(text, out var value) ? value : 0m;
 }

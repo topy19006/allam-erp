@@ -23,6 +23,9 @@ public sealed record EtaInvoiceGridRow(int InvoiceId, string InvoiceNumber, stri
 /// <summary>سطر في سجل المحاولات.</summary>
 public sealed record EtaAttemptRow(string When, string Kind, string Http, string Result, string Note);
 
+/// <summary>فلتر حالة في الشاشة: المفتاح اللي بيتفلتر بيه والاسم اللي بيتعرض.</summary>
+public sealed record EtaStatusFilter(string Key, string Label);
+
 /// <summary>كود صنف عند ETA — قابل للتعديل من الشاشة.</summary>
 public sealed class EtaItemRow
 {
@@ -79,6 +82,14 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject
     [ObservableProperty] private string defaultUnitType = "EA";
     [ObservableProperty] private string zeroVatSubType = "V004";
     [ObservableProperty] private string nationalIdThreshold = "0";
+    [ObservableProperty] private string postalCode = string.Empty;
+    [ObservableProperty] private string receiverGovernate = string.Empty;
+    [ObservableProperty] private string receiverCity = string.Empty;
+    [ObservableProperty] private string receiverBuilding = string.Empty;
+    [ObservableProperty] private string identityBaseUrl = string.Empty;
+    [ObservableProperty] private string apiBaseUrl = string.Empty;
+    [ObservableProperty] private string statusFilter = string.Empty;
+    [ObservableProperty] private string filterSummary = string.Empty;
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private string certificateSummary = "مفيش شهادة مقروءة";
     [ObservableProperty] private string problemsText = string.Empty;
@@ -98,6 +109,30 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject
 
     public IReadOnlyList<string> Environments { get; } = new[] { EtaEnvironments.PreProduction, EtaEnvironments.Production };
     public IReadOnlyList<string> ItemTypes { get; } = new[] { "EGS", "GS1" };
+
+    /// <summary>فلاتر حالة المستند زي ما ETA بتقسّمها: مقبولة / مرسلة / مرفوضة / معلقة.</summary>
+    public IReadOnlyList<EtaStatusFilter> StatusFilters { get; } = new[]
+    {
+        new EtaStatusFilter(string.Empty, "كل الفواتير"),
+        new EtaStatusFilter("valid", "مقبولة (سليمة)"),
+        new EtaStatusFilter("submitted", "مرسلة — تحت الفحص"),
+        new EtaStatusFilter("rejected", "مرفوضة / فيها مشكلة"),
+        new EtaStatusFilter("pending", "معلقة — لسه ما اترفعتش")
+    };
+
+    /// <summary>اسم البيئة المختارة بالعربي — البطاقة والشاشة بيوروا الاختبار ولا الإنتاج.</summary>
+    public string EnvironmentLabel => EtaEnvironments.Label(Environment);
+
+    /// <summary>إنتاج = بيانات حقيقية؛ الشاشة بتحذّر قبل أي إرسال.</summary>
+    public bool IsProduction => EtaEnvironments.IsProduction(Environment);
+
+    partial void OnEnvironmentChanged(string value)
+    {
+        OnPropertyChanged(nameof(EnvironmentLabel));
+        OnPropertyChanged(nameof(IsProduction));
+    }
+
+    partial void OnStatusFilterChanged(string value) => _ = RefreshAsync();
 
     [ObservableProperty] private EtaInvoiceGridRow? selectedRow;
 
@@ -134,6 +169,12 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject
         DefaultUnitType = setup.DefaultUnitType;
         ZeroVatSubType = setup.ZeroVatSubType;
         NationalIdThreshold = setup.NationalIdThreshold.ToString("0.##");
+        PostalCode = setup.PostalCode ?? string.Empty;
+        ReceiverGovernate = setup.ReceiverGovernate;
+        ReceiverCity = setup.ReceiverCity;
+        ReceiverBuilding = setup.ReceiverBuilding;
+        IdentityBaseUrl = setup.IdentityBaseUrl ?? string.Empty;
+        ApiBaseUrl = setup.ApiBaseUrl ?? string.Empty;
         ProblemsText = string.Join(" · ", setup.Problems);
 
         var certificate = _service.DescribeCertificate(setup);
@@ -156,6 +197,7 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject
         Rows.Clear();
         foreach (var row in rows)
         {
+            if (!MatchesStatus(row)) continue;
             if (!MatchesFilter(row)) continue;
             Rows.Add(new EtaInvoiceGridRow(row.InvoiceId, row.InvoiceNumber, row.CustomerName,
                 row.InvoiceDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture), row.Total, row.Status, row.StatusLabel, row.Tone,
@@ -163,10 +205,27 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject
         }
 
         if (selectedId is not null) SelectedRow = Rows.FirstOrDefault(r => r.InvoiceId == selectedId);
-        StatusMessage = $"{Rows.Count} فاتورة — {Rows.Count(r => r.Status == EtaDocumentStatus.Valid)} سليمة · " +
-                        $"{Rows.Count(r => r.Status is EtaDocumentStatus.Submitted or EtaDocumentStatus.Prepared)} مستنية · " +
-                        $"{Rows.Count(r => r.Status is EtaDocumentStatus.Invalid or EtaDocumentStatus.Rejected or EtaDocumentStatus.Failed)} فيها مشكلة";
+
+        var valid = rows.Count(r => r.Status == EtaDocumentStatus.Valid);
+        var submitted = rows.Count(r => r.Status == EtaDocumentStatus.Submitted);
+        var rejected = rows.Count(r => r.Status is EtaDocumentStatus.Invalid or EtaDocumentStatus.Rejected or EtaDocumentStatus.Failed);
+        var pending = rows.Count(r => r.Status is "" or EtaDocumentStatus.Draft or EtaDocumentStatus.Prepared or EtaDocumentStatus.Cancelled);
+        FilterSummary = $"الكل {rows.Count} · مقبولة {valid} · مرسلة {submitted} · مرفوضة {rejected} · معلقة {pending}";
+
+        StatusMessage = $"{Rows.Count} فاتورة — {valid} سليمة · " +
+                        $"{rows.Count(r => r.Status is EtaDocumentStatus.Submitted or EtaDocumentStatus.Prepared)} مستنية · " +
+                        $"{rejected} فيها مشكلة";
     }
+
+    /// <summary>فلتر الحالة: معلقة = لسه ما اترفعتش أو مسودة أو ملغاة.</summary>
+    private bool MatchesStatus(EtaInvoiceRow row) => StatusFilter switch
+    {
+        "valid" => row.Status == EtaDocumentStatus.Valid,
+        "submitted" => row.Status == EtaDocumentStatus.Submitted,
+        "rejected" => row.Status is EtaDocumentStatus.Invalid or EtaDocumentStatus.Rejected or EtaDocumentStatus.Failed,
+        "pending" => row.Status is "" or EtaDocumentStatus.Draft or EtaDocumentStatus.Prepared or EtaDocumentStatus.Cancelled,
+        _ => true
+    };
 
     private bool MatchesFilter(EtaInvoiceRow row)
     {
@@ -214,9 +273,12 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject
             System.Globalization.CultureInfo.InvariantCulture, out var threshold);
         var setup = new EtaSetup(Enabled, Environment, ClientId.Trim(), ClientSecret, CertificatePath.Trim(),
             CertificatePassword, CertificateThumbprint.Trim(), Rin.Trim(), IssuerName.Trim(), ActivityCode.Trim(),
-            BranchId.Trim(), Governate.Trim(), City.Trim(), Street.Trim(), BuildingNumber.Trim(), null,
+            BranchId.Trim(), Governate.Trim(), City.Trim(), Street.Trim(), BuildingNumber.Trim(),
+            string.IsNullOrWhiteSpace(PostalCode) ? null : PostalCode.Trim(),
             DefaultItemType, DefaultItemCode.Trim(), DefaultUnitType, ZeroVatSubType, threshold,
-            Governate.Trim(), City.Trim(), "0", null, null);
+            ReceiverGovernate.Trim(), ReceiverCity.Trim(), ReceiverBuilding.Trim(),
+            string.IsNullOrWhiteSpace(IdentityBaseUrl) ? null : IdentityBaseUrl.Trim(),
+            string.IsNullOrWhiteSpace(ApiBaseUrl) ? null : ApiBaseUrl.Trim());
 
         await _service.SaveSetupAsync(setup);
         EtaApiClient.ClearTokenCache();

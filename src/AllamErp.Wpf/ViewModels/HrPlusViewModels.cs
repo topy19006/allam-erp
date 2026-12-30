@@ -146,6 +146,11 @@ public sealed partial class HrContractsViewModel : ObservableObject
     public ObservableCollection<ContractUiRow> Expiring { get; } = new();
     public ObservableCollection<ContractUiRow> EmployeeContracts { get; } = new();
 
+    private readonly List<ContractUiRow> _allExpiring = new();
+
+    /// <summary>فلتر البحث في العقود القريبة من الانتهاء.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
     [ObservableProperty] private ContractUiRow? selectedContract;
     [ObservableProperty] private string newStart = string.Empty;
     [ObservableProperty] private string newEnd = string.Empty;
@@ -158,19 +163,37 @@ public sealed partial class HrContractsViewModel : ObservableObject
     public async Task LoadAsync()
     {
         var rows = await _contracts.ExpiringAsync();
-        Expiring.Clear();
+        _allExpiring.Clear();
         foreach (var row in rows)
         {
-            Expiring.Add(new ContractUiRow(row.Id, row.EmployeeId, row.EmployeeName, TypeLabel(row.ContractType),
+            _allExpiring.Add(new ContractUiRow(row.Id, row.EmployeeId, row.EmployeeName, TypeLabel(row.ContractType),
                 row.StartDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture), row.EndDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—",
                 StatusLabel(row.Status), row.DaysToExpiry?.ToString(CultureInfo.InvariantCulture) ?? "—",
                 row.Salary is null ? "—" : Money(row.Salary.Value)));
         }
 
-        ExpiringCountLabel = rows.Count.ToString(CultureInfo.InvariantCulture);
+        ApplyContractFilter();
 
         if (NewStart.Length == 0) NewStart = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         if (NewEnd.Length == 0) NewEnd = _clock.Today.AddYears(1).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+    }
+
+    partial void OnSearchTextChanged(string value) => ApplyContractFilter();
+
+    /// <summary>فلتر بالاسم أو نوع العقد، والعدّاد بيعكس نتيجة الفلتر.</summary>
+    private void ApplyContractFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Expiring.Clear();
+        foreach (var row in _allExpiring)
+        {
+            if (term.Length == 0
+                || row.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Type.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Expiring.Add(row);
+        }
+
+        ExpiringCountLabel = Expiring.Count.ToString(CultureInfo.InvariantCulture);
     }
 
     [RelayCommand]

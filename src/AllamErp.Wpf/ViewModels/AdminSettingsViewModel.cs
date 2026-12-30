@@ -364,6 +364,8 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
         }
     }
 
+    /// <summary>زر «حفظ جدول النسخ» بينادي SaveBackupCommand — الأمر كان ناقص فالزر ميت.</summary>
+    [RelayCommand]
     private async Task SaveBackupAsync()
     {
         if (!int.TryParse(BackupKeep, out var keep))

@@ -182,6 +182,10 @@
                             <TextBlock Text="عليهم متبقي" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="تحصيل سريع من الصف — بيعبّي المبلغ المتبقي في الفورم فوق"
                                        Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                            <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                                     Style="{StaticResource AppTextBox}"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="بحث في اللي عليهم متبقي" />
                         </StackPanel>
                     </Grid>
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Debtors}" Margin="8,0,8,8" MaxHeight="360"

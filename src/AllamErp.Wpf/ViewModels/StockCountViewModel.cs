@@ -103,10 +103,13 @@ public sealed partial class StockCountViewModel : ObservableObject
 
     private readonly List<CountLineItem> _all = new();
 
-    public StockCountViewModel(InventoryService inventory, IAppDbContext db)
+    private readonly ICurrentUser _currentUser;
+
+    public StockCountViewModel(InventoryService inventory, IAppDbContext db, ICurrentUser currentUser)
     {
         _inventory = inventory;
         _db = db;
+        _currentUser = currentUser;
         quickCount = UiState.GetBool("stockcount.quick");
         search = UiState.Get("stockcount.search");
     }
@@ -270,9 +273,9 @@ public sealed partial class StockCountViewModel : ObservableObject
             return;
         }
 
-        var user = App.Services.GetService(typeof(ICurrentUser)) as ICurrentUser;
-        if (user is null || (!user.HasPermission(Modules.Stock, PermissionAction.Edit)
-                             && !user.HasPermission(Modules.Stock, PermissionAction.Delete)))
+        var user = _currentUser;
+        if (!user.HasPermission(Modules.Stock, PermissionAction.Edit)
+            && !user.HasPermission(Modules.Stock, PermissionAction.Delete))
         {
             Message = "فتح المخزن المقفول محتاج صلاحية تعديل أو حذف في المخزون.";
             HasMessage = true;

@@ -1,5 +1,6 @@
 using System.Globalization;
 using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
 
@@ -516,19 +517,17 @@ public sealed class PaperDataService
 
         var variable = costLines.Where(c => c.Qty > 0).Sum(c => c.Actual > 0 ? c.Actual : c.Estimated) / qty;
         var fixedCost = totalCost - variable * qty;
-        var breakEven = revenue - variable > 0 ? fixedCost / (revenue - variable) : 0m;
+        var breakEven = CostSheetScenarios.BreakEvenPieces(fixedCost, revenue, variable);
 
+        // السيناريوهات بتحسب في Domain: زيادة الخام بتحرّك المتغير بس، ونزول الكمية بيوزّع الثابت على كمية أقل.
         var scenarios = Table(new[]
         {
             new PaperColumn("السيناريو", 170),
             new PaperColumn("تكلفة القطعة", 90, true),
             new PaperColumn("الهامش", 80, true),
             new PaperColumn("الفرق", 90, true)
-        },
-            new[] { "الوضع الحالي", M(perPiece), P(margin), "—" },
-            new[] { "لو الخام زاد ١٠٪", M(perPiece * 1.10m), P(Margin(revenue, perPiece * 1.10m)), M(perPiece * 0.10m) },
-            new[] { "لو الكمية نزلت ٢٠٪", M(totalCost / (qty * 0.8m)), P(Margin(revenue, totalCost / (qty * 0.8m))), M(totalCost / (qty * 0.8m) - perPiece) },
-            new[] { "لو السعر نزل ٥٪", M(perPiece), P(Margin(revenue * 0.95m, perPiece)), M(revenue * 0.05m) });
+        }, CostSheetScenarios.Build(totalCost, qty, variable, revenue)
+            .Select(s => new[] { s.Label, M(s.PerPiece), P(s.MarginPercent), s.Difference == 0m ? "—" : M(s.Difference) }));
 
         return new CostSheetPaperModel(
             await _settings.CompanyAsync(cancellationToken),
@@ -551,8 +550,6 @@ public sealed class PaperDataService
             perPiece);
     }
 
-    private static decimal Margin(decimal revenue, decimal perPiece) =>
-        revenue <= 0 ? 0m : (revenue - perPiece) / revenue * 100m;
 
     // ===== ٠٥ — إذن صرف المخزن =====
 

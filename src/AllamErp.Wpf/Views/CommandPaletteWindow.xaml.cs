@@ -20,6 +20,12 @@ public partial class CommandPaletteWindow : Window
         public string Title { get; init; } = string.Empty;
         public string Icon { get; init; } = "\uE8A5";
         public string GroupTitle { get; init; } = string.Empty;
+
+        /// <summary>بند قسم: بيفتح أول شاشة جواه (نفس سلوك الضغط على اسم القسم في القائمة).</summary>
+        public bool IsSection { get; init; }
+
+        /// <summary>ترتيب الظهور داخل القسم — بيكسر التعادل في نفس درجة المطابقة.</summary>
+        public int Order { get; init; }
     }
 
     private readonly List<Entry> _all = new();
@@ -32,14 +38,46 @@ public partial class CommandPaletteWindow : Window
     {
         InitializeComponent();
 
-        foreach (var group in groups)
+        foreach (var section in groups)
         {
-            foreach (var child in group.Children)
-                _all.Add(new Entry { Key = child.Key, Title = child.Title, Icon = child.Icon, GroupTitle = group.Title });
-
             // الشاشات اللي مالهاش أبناء (زي الرئيسية) بتظهر بنفسها
-            if (group.Children.Count == 0)
-                _all.Add(new Entry { Key = group.Key, Title = group.Title, Icon = group.Icon, GroupTitle = "الرئيسية" });
+            if (section.Children.Count == 0)
+            {
+                _all.Add(new Entry
+                {
+                    Key = section.Key,
+                    Title = section.Title,
+                    Icon = section.Icon,
+                    GroupTitle = "الرئيسية",
+                    Order = 0
+                });
+                continue;
+            }
+
+            // اسم القسم نفسه نتيجة: بيفتح أول شاشة جواه — عشان كتابة «المخزون» توصل لحاجة
+            // بدل ما تطلع كل شاشات القسم بترتيب عشوائي.
+            _all.Add(new Entry
+            {
+                Key = section.Children[0].Key,
+                Title = section.Title,
+                Icon = section.Icon,
+                GroupTitle = "قسم — أول شاشة جواه",
+                IsSection = true,
+                Order = 0
+            });
+
+            var order = 1;
+            foreach (var child in section.Children)
+            {
+                _all.Add(new Entry
+                {
+                    Key = child.Key,
+                    Title = child.Title,
+                    Icon = child.Icon,
+                    GroupTitle = section.Title,
+                    Order = order++
+                });
+            }
         }
 
         Results.ItemsSource = _filtered;
@@ -72,10 +110,22 @@ public partial class CommandPaletteWindow : Window
     {
         _filtered.Clear();
         var text = query.Trim();
-        var matches = string.IsNullOrEmpty(text)
-            ? _all
-            : _all.Where(e => e.Title.Contains(text, StringComparison.OrdinalIgnoreCase)
-                              || e.GroupTitle.Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        IEnumerable<Entry> matches;
+        if (string.IsNullOrEmpty(text))
+        {
+            matches = _all;
+        }
+        else
+        {
+            // الترتيب: اسم مطابق بالظبط ← بيبدأ بالكلمة ← فيها الكلمة ← اسم قسمها فيه الكلمة.
+            matches = _all
+                .Select(entry => (Entry: entry, Score: Score(entry, text)))
+                .Where(pair => pair.Score >= 0)
+                .OrderBy(pair => pair.Score)
+                .ThenBy(pair => pair.Entry.Order)
+                .Select(pair => pair.Entry);
+        }
 
         foreach (var entry in matches.Take(200)) _filtered.Add(entry);
 
@@ -116,14 +166,32 @@ public partial class CommandPaletteWindow : Window
 
     private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
+        switch (e.Key)
         {
-            Close();
-            e.Handled = true;
+            case Key.Escape:
+                Close();
+                e.Handled = true;
+                break;
+            // Enter من أي مكان في اللوحة (مش من خانة البحث بس) يفتح الشاشة المحددة.
+            // أدوات الفحص وقارئات الشاشة بتبعت Enter على النتيجة نفسها، وكانت بتضيع.
+            case Key.Enter:
+                Commit();
+                e.Handled = true;
+                break;
         }
     }
 
     private void OnResultActivated(object sender, MouseButtonEventArgs e) => Commit();
+
+    /// <summary>درجة المطابقة: ٠ بالظبط، ١ بيبدأ، ٢ فيه، ٣ اسم القسم فيه، ‏-١ مفيش.</summary>
+    private static int Score(Entry entry, string text)
+    {
+        if (entry.Title.Equals(text, StringComparison.OrdinalIgnoreCase)) return 0;
+        if (entry.Title.StartsWith(text, StringComparison.OrdinalIgnoreCase)) return 1;
+        if (entry.Title.Contains(text, StringComparison.OrdinalIgnoreCase)) return 2;
+        if (entry.GroupTitle.Contains(text, StringComparison.OrdinalIgnoreCase)) return 3;
+        return -1;
+    }
 
     private void Commit()
     {

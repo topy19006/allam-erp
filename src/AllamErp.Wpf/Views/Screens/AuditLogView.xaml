@@ -163,6 +163,10 @@
                             <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="150" />
                         </DataGrid.Columns>
                     </DataGrid>
+                    <controls:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="8,0,8,8"
+                                         Title="مفيش تغييرات مسجّلة"
+                                         Hint="أي إضافة أو تعديل أو حذف بيتسجل هنا بالوقت والمستخدم — غيّر الفلتر أو التاريخ."
+                                         Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
                     <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="{StaticResource StripPadding}"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                         <StackPanel Orientation="Horizontal">
