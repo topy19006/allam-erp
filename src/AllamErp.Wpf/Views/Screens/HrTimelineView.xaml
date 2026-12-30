@@ -15,6 +15,10 @@
             <StackPanel Grid.Column="0" >
                 <TextBlock Text="ملف الموظف — التايم لاين" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="كل حدث بتاريخه: تعيين، ترقية، راتب، جزاء، إجازة، عقد، تقييم، سلفة" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في أحداث الموظف بالنوع أو العنوان أو التفاصيل" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <ComboBox Style="{StaticResource AppComboBox}" Width="220" Height="34" Margin="0,0,8,0"
@@ -70,6 +74,8 @@
 
                     <ui:EmptyState Grid.Row="1" MinHeight="200" Title="مفيش أحداث للموظف"
                                    Hint="اختار موظف واضغط «عرض التايم لاين» — الأحداث بتيجي من العقود والرواتب والجزاءات والإجازات والتقييمات والسلف."
+                                   Filtered="{Binding IsSearching}"
+                                   ActionCommand="{Binding ClearSearchCommand}"
                                    Visibility="{Binding Events.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
             </Border>

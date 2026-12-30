@@ -15,6 +15,10 @@
                 <StackPanel Grid.Column="0" >
                     <TextBlock Text="دوران العمالة" Style="{StaticResource PageTitle}" />
                     <TextBlock Text="{Binding YearLabel}" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                    <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                             Style="{StaticResource AppTextBox}"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="بحث في الشهور وأسباب الخروج" />
                 </StackPanel>
                 <Button Grid.Column="1" Content="تحديث" Style="{StaticResource SecondaryButton}"
                         Command="{Binding LoadCommand}" />
@@ -72,6 +76,8 @@
                         <ui:EmptyState VerticalAlignment="Center" Margin="14,30,14,0"
                                        Title="مفيش بيانات دوران للسنة دي"
                                        Hint="اضغط «تحديث» — الأرقام بتتحسب من ملفات الموظفين وتواريخ الدخول والخروج."
+                                       Filtered="{Binding IsSearching}"
+                                       ActionCommand="{Binding ClearSearchCommand}"
                                        Visibility="{Binding Months.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
                 </Grid>

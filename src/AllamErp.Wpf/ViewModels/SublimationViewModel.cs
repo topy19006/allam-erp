@@ -28,6 +28,21 @@ public sealed partial class SublimationViewModel : ObservableObject
     public ObservableCollection<SublimationOrderRow> InFinishing { get; } = new();
     public ObservableCollection<SublimationOrderRow> Recent { get; } = new();
 
+    private readonly List<SublimationOrderRow> _allDesign = new();
+    private readonly List<SublimationOrderRow> _allPrinting = new();
+    private readonly List<SublimationOrderRow> _allPressing = new();
+    private readonly List<SublimationOrderRow> _allFinishing = new();
+    private readonly List<SublimationOrderRow> _allRecent = new();
+
+    /// <summary>بحث محلي في أوامر اللوحة — مش بيروح للداتابيز ولا بيعيد التحميل.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش داتا».</summary>
+    [ObservableProperty] private bool isSearching;
+
+    /// <summary>المراحل الأربعة كلها فاضية — بعد البحث أو أصلًا.</summary>
+    [ObservableProperty] private bool hasNoBoardResults;
+
     [ObservableProperty] private string designCount = "0";
     [ObservableProperty] private string printingCount = "0";
     [ObservableProperty] private string pressingCount = "0";
@@ -60,13 +75,15 @@ public sealed partial class SublimationViewModel : ObservableObject
     {
         var board = await _service.LoadBoardAsync(DateOnly.FromDateTime(FromDate), DateOnly.FromDateTime(ToDate));
 
-        Fill(InDesign, board.Running, SublimationStatus.Design);
-        Fill(InPrinting, board.Running, SublimationStatus.Printing);
-        Fill(InPressing, board.Running, SublimationStatus.Pressing);
-        Fill(InFinishing, board.Running, SublimationStatus.Finishing);
+        Fill(_allDesign, board.Running, SublimationStatus.Design);
+        Fill(_allPrinting, board.Running, SublimationStatus.Printing);
+        Fill(_allPressing, board.Running, SublimationStatus.Pressing);
+        Fill(_allFinishing, board.Running, SublimationStatus.Finishing);
 
-        Recent.Clear();
-        foreach (var row in board.Recent) Recent.Add(row);
+        _allRecent.Clear();
+        foreach (var row in board.Recent) _allRecent.Add(row);
+
+        ApplySearch();
 
         DesignCount = board.InDesign.ToString("N0", CultureInfo.InvariantCulture);
         PrintingCount = board.InPrinting.ToString("N0", CultureInfo.InvariantCulture);
@@ -83,12 +100,44 @@ public sealed partial class SublimationViewModel : ObservableObject
             await ShowPressCardAsync(InPrinting[0].Id);
     }
 
-    private static void Fill(ObservableCollection<SublimationOrderRow> target, IReadOnlyList<SublimationOrderRow> rows,
+    private static void Fill(List<SublimationOrderRow> target, IReadOnlyList<SublimationOrderRow> rows,
         string status)
     {
         target.Clear();
         foreach (var row in rows.Where(r => r.Status == status)) target.Add(row);
     }
+
+    partial void OnSearchTextChanged(string value) => ApplySearch();
+
+    /// <summary>بحث محلي برقم الأمر أو العميل أو التصميم على المراحل الأربعة والمنتهية — من غير إعادة تحميل.</summary>
+    private void ApplySearch()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        IsSearching = term.Length > 0;
+        FilterInto(InDesign, _allDesign, term);
+        FilterInto(InPrinting, _allPrinting, term);
+        FilterInto(InPressing, _allPressing, term);
+        FilterInto(InFinishing, _allFinishing, term);
+        FilterInto(Recent, _allRecent, term);
+        HasNoBoardResults = InDesign.Count == 0 && InPrinting.Count == 0 && InPressing.Count == 0 && InFinishing.Count == 0;
+    }
+
+    private static void FilterInto(ObservableCollection<SublimationOrderRow> target, List<SublimationOrderRow> source,
+        string term)
+    {
+        target.Clear();
+        foreach (var row in source)
+        {
+            if (term.Length == 0
+                || row.OrderNumber.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.CustomerName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.DesignName.Contains(term, StringComparison.OrdinalIgnoreCase))
+                target.Add(row);
+        }
+    }
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
 
     /// <summary>كارت المكبس بيتقرا من الأمر نفسه — حرارة وزمن وضغط وبروفايل.</summary>
     public async Task ShowPressCardAsync(int orderId)

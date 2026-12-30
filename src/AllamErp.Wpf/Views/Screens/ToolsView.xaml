@@ -27,6 +27,10 @@
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="أدوات" Style="{StaticResource PageTitle}" />
                         <TextBlock Text="سلامة البيانات والنسخ والاستيراد والتشخيص" Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
+                        <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                                 Style="{StaticResource AppTextBox}"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="بحث في سجل الأخطاء وفحص السلامة" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
                         <Button Content="فحص سلامة البيانات" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
@@ -126,6 +130,8 @@
                             <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
                                            Title="مفيش بيانات معروضة"
                                            Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
+                                           Filtered="{Binding IsSearching}"
+                                           ActionCommand="{Binding ClearSearchCommand}"
                                            Visibility="{Binding Issues.Count, Converter={StaticResource EmptyCollection}}" />
                         </Grid>
                     </Grid>
@@ -326,6 +332,8 @@
                             <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
                                            Title="مفيش بيانات معروضة"
                                            Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
+                                           Filtered="{Binding IsSearching}"
+                                           ActionCommand="{Binding ClearSearchCommand}"
                                            Visibility="{Binding Errors.Count, Converter={StaticResource EmptyCollection}}" />
                         </Grid>
                     </Grid>
