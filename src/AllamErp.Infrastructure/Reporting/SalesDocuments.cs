@@ -171,13 +171,19 @@ public static class SalesDocuments
                 }
 
                 column.Item().PaddingVertical(2).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
-                // الخصم بيتطبع قبل الإجمالي: الإجمالي في النظام صافي بعد الخصم
-                // (الخصم بيتوزّع على صافي البنود في InvoiceCalculator)، فطبعه تحته
-                // كان بيوحي إنه لسه ما نزلش من الرقم.
+                // الإجمالي في النظام صافي بعد الخصم (الخصم بيتوزّع على صافي البنود في
+                // InvoiceCalculator). عشان الحساب يقفل بالعين، بنطبع التلات سطور صريحة:
+                // قبل الخصم − الخصم = بعد الخصم. من غير خصم بيطلع سطر واحد بس.
                 if (model.Discount > 0m)
+                {
+                    TotalLine("الإجمالي قبل الخصم", Money(model.Subtotal), 7);
                     TotalLine("الخصم", Money(model.Discount), 7);
-                TotalLine(model.Discount > 0m ? "الإجمالي بعد الخصم" : "الإجمالي",
-                    $"{Money(model.Total)} {model.CurrencySymbol}", 9, bold: true);
+                    TotalLine("الإجمالي بعد الخصم", $"{Money(model.Total)} {model.CurrencySymbol}", 9, bold: true);
+                }
+                else
+                {
+                    TotalLine("الإجمالي", $"{Money(model.Total)} {model.CurrencySymbol}", 9, bold: true);
+                }
                 TotalLine("المدفوع", Money(model.Paid), 7);
                 TotalLine("المتبقي", Money(model.Remaining), 7);
 
