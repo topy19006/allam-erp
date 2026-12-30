@@ -18,6 +18,10 @@
                     <TextBlock Style="{StaticResource CardDescription}" Margin="0,4,0,0" VerticalAlignment="Center">
                         <Run Text="إجمالي الأرصدة " /><Run Text="{Binding TotalBalance, Mode=OneWay}" /><Run Text=" ج.م" />
                     </TextBlock>
+                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                         Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في الخزائن" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"

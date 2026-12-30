@@ -48,6 +48,27 @@ public sealed partial class SalesRepsViewModel : ObservableObject
 
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
+    private readonly List<RepUiRow> _allReps = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyRepFilter();
+
+    /// <summary>بحث في المندوبين بالاسم أو الكود أو التليفون — من غير إعادة تحميل.</summary>
+    private void ApplyRepFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Reps.Clear();
+        foreach (var row in _allReps)
+        {
+            if (term.Length == 0
+                || row.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Code.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Phone.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Reps.Add(row);
+        }
+    }
+
     [RelayCommand]
     public async Task LoadAsync()
     {
@@ -55,12 +76,13 @@ public sealed partial class SalesRepsViewModel : ObservableObject
         MonthLabel = $"{today.Year}-{today.Month:00}";
 
         var reps = await _sales.ListRepsAsync();
-        Reps.Clear();
+        _allReps.Clear();
         foreach (var rep in reps)
         {
-            Reps.Add(new RepUiRow(rep.Id, rep.Code, rep.Name, rep.Phone ?? "—", $"{rep.CommissionPct:0.##}%",
+            _allReps.Add(new RepUiRow(rep.Id, rep.Code, rep.Name, rep.Phone ?? "—", $"{rep.CommissionPct:0.##}%",
                 rep.IsActive ? "نشط" : "موقوف"));
         }
+        ApplyRepFilter();
 
         var report = await _sales.CommissionReportAsync(today.Year, today.Month);
         Commissions.Clear();
