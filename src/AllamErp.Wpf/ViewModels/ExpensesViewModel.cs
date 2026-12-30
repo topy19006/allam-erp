@@ -201,6 +201,12 @@ public sealed partial class ExpensesViewModel : ObservableObject
     partial void OnAttachmentPathChanged(string value) =>
         AttachmentImage = !string.IsNullOrWhiteSpace(value) && System.IO.File.Exists(value) ? value : string.Empty;
 
+    /// <summary>المعاينة كصورة: Image.Source مش بيقبل نص فاضي أو null، وكان بيرمي خطأ تحويل في اللوج.</summary>
+    public System.Windows.Media.ImageSource? AttachmentPreview =>
+        AllamErp.Wpf.Controls.ImageSourceHelper.FromPath(AttachmentImage);
+
+    partial void OnAttachmentImageChanged(string value) => OnPropertyChanged(nameof(AttachmentPreview));
+
     /// <summary>بند ١٣٧: استقبال ملف بالسحب والإفلات.</summary>
     public void SetAttachment(string path)
     {

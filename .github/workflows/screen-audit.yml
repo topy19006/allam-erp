@@ -1,0 +1,166 @@
+name: screen-audit
+
+# جرد كامل: بيفتح كل شاشة مسجّلة في البرنامج لوحدها ويسجّل نتيجتها بالأرقام —
+# بتفتح ولا لأ، الـDataContext متوصل ولا لأ، فيه Binding errors، فيه بانر خطأ،
+# فيه استثناء، وحجم اللقطة. المخرجات: audit/screen-audit.tsv + audit/screen-audit.md،
+# والصور على فرع shots/audit عشان تتراجع من غير تسجيل دخول.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["audit/screens-coverage"]
+    paths-ignore:
+      - "audit/**"
+
+concurrency:
+  group: screen-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  audit:
+    runs-on: windows-latest
+    env:
+      ALLAM_ERP_CONNECTION: 'Data Source=${{ github.workspace }}\audit.db'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish the snapshot tool
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          if (-not (Test-Path publish-snapshot\AllamErp.UiSnapshot.exe)) { throw 'أداة اللقطات ما اتبنتش' }
+
+      - name: List every screen the app registers
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path audit, audit/logs, audit/shots | Out-Null
+          & publish-snapshot\AllamErp.UiSnapshot.exe --manifest --manifest-file audit/screens.manifest 2>&1 |
+            Tee-Object -FilePath audit/manifest.log | Out-Null
+          $lines = @(Get-Content audit/screens.manifest -ErrorAction SilentlyContinue)
+          Write-Host "registered screens in manifest: $($lines.Count)"
+
+      - name: Open every screen and record what happened
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop; Write-Host 'display 1920x1080' }
+          catch { Write-Host "resolution not changed: $($_.Exception.Message)" }
+
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $list = "tools/AllamErp.UiSnapshot/screens.list"
+          $rows = @(Get-Content $list | Where-Object { $_.Trim() -ne '' })
+          $results = New-Object System.Collections.Generic.List[string]
+          $results.Add("section`tkey`targ`texit`tview`tdc`tbindingErrors`tbanner`texception`tpng`tpngBytes`tseconds")
+          $n = 0
+          foreach ($row in $rows) {
+            $p = $row.Split('|')
+            $section = $p[0]; $key = $p[1]
+            $arg = if ($p.Count -gt 3) { $p[3].Trim() } else { '' }
+            $suffix = if ($arg -ne '') { "-$arg" } else { '' }
+            $name = "$section-$key$suffix"
+            $png = "audit/shots/$name.png"
+            $a = @('--screen', $key, '--width', '1600', '--height', '900', '--out', $png, '--datacontext-check', '--fail-on-error')
+            if ($arg -ne '') { $a += @('--arg', $arg) }
+            $so = "audit/logs/$name.out.txt"
+            $se = "audit/logs/$name.err.txt"
+            $sw = [System.Diagnostics.Stopwatch]::StartNew()
+            $proc = Start-Process -FilePath $snap -ArgumentList $a -NoNewWindow -PassThru -RedirectStandardOutput $so -RedirectStandardError $se
+            if ($proc.WaitForExit(180000)) { $code = $proc.ExitCode } else { $proc.Kill(); $code = 'TIMEOUT' }
+            $sw.Stop()
+            $log = @()
+            if (Test-Path $so) { $log += Get-Content $so }
+            if (Test-Path $se) { $log += Get-Content $se }
+            $view = ''
+            $line = @($log | Where-Object { $_ -match 'view \w+$' }) | Select-Object -Last 1
+            if ($line) { $view = ($line -replace '.*view ', '').Trim() }
+            $dcLine = @($log | Where-Object { $_ -match 'DATACONTEXT ' }) | Select-Object -Last 1
+            $dc = 'missing'
+            if ($dcLine -match 'dc=(\w+)') { $dc = $Matches[1] }
+            elseif (@($log | Where-Object { $_ -match 'NO_DATACONTEXT' }).Count -gt 0) { $dc = 'null' }
+            $bind = @($log | Where-Object { $_ -match 'BINDING-ERROR' }).Count
+            $banner = @($log | Where-Object { $_ -match 'screen error banner:' }) | Select-Object -Last 1
+            if (-not $banner) { $banner = '' }
+            $banner = ($banner -replace '\s+', ' ').Trim()
+            if ($banner.Length -gt 220) { $banner = $banner.Substring(0, 220) }
+            $exc = @($log | Where-Object { $_ -match 'Exception|Unhandled|Stack trace' }) | Select-Object -First 1
+            if (-not $exc) { $exc = '' }
+            $exc = ($exc -replace '\s+', ' ').Trim()
+            if ($exc.Length -gt 220) { $exc = $exc.Substring(0, 220) }
+            $bytes = 0
+            if (Test-Path $png) { $bytes = (Get-Item $png).Length }
+            $results.Add("$section`t$key`t$arg`t$code`t$view`t$dc`t$bind`t$banner`t$exc`t$png`t$bytes`t$([int]$sw.Elapsed.TotalSeconds)")
+            $n++
+            Write-Host "$name -> exit=$code dc=$dc bind=$bind png=$bytes ($([int]$sw.Elapsed.TotalSeconds)s)"
+          }
+          $results | Set-Content -Path audit/screen-audit.tsv -Encoding utf8
+
+          # ملخص مقروء + قايمة الفشل مرتّبة
+          $data = Import-Csv audit/screen-audit.tsv -Delimiter "`t"
+          $failed = @($data | Where-Object { $_.exit -ne '0' })
+          $noDc = @($data | Where-Object { $_.dc -eq 'null' -or $_.dc -eq 'missing' })
+          $bindFail = @($data | Where-Object { [int]$_.bindingErrors -gt 0 })
+          $small = @($data | Where-Object { [int]$_.pngBytes -lt 20000 })
+          $md = New-Object System.Collections.Generic.List[string]
+          $md.Add('# جرد الشاشات — نتيجة التشغيل الفعلي')
+          $md.Add('')
+          $md.Add("- شاشات اتفتحت: $($data.Count)")
+          $md.Add("- خرجت بكود 0: $(@($data | Where-Object { $_.exit -eq '0' }).Count)")
+          $md.Add("- فشلت: $($failed.Count)")
+          $md.Add("- من غير ViewModel: $($noDc.Count)")
+          $md.Add("- فيها Binding errors: $($bindFail.Count)")
+          $md.Add("- لقطة أصغر من 20KB (شاشة فاضية/مقصوصة): $($small.Count)")
+          $md.Add('')
+          $md.Add('## اللي فشل')
+          foreach ($r in $failed) { $md.Add("- $($r.section)/$($r.key) exit=$($r.exit) banner=$($r.banner) exc=$($r.exception)") }
+          $md.Add('')
+          $md.Add('## من غير ViewModel')
+          foreach ($r in $noDc) { $md.Add("- $($r.section)/$($r.key)") }
+          $md.Add('')
+          $md.Add('## Binding errors')
+          foreach ($r in $bindFail) { $md.Add("- $($r.section)/$($r.key) = $($r.bindingErrors)") }
+          $md.Add('')
+          $md.Add('## لقطات صغيرة')
+          foreach ($r in $small) { $md.Add("- $($r.section)/$($r.key) = $($r.pngBytes) bytes") }
+          $md | Set-Content -Path audit/screen-audit.md -Encoding utf8
+          Write-Host "audit done: $($data.Count) screens, $($failed.Count) failed, $($noDc.Count) without view model"
+
+      - name: Commit the audit result on this branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path audit/screen-audit.tsv)) { Write-Host 'مفيش نتيجة للنشر'; exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          git add audit/screen-audit.tsv audit/screen-audit.md audit/screens.manifest audit/manifest.log
+          git commit -m "audit: نتيجة جرد الشاشات ($(Get-Date -Format yyyy-MM-dd HH:mm))"
+          git push origin "HEAD:refs/heads/$env:GITHUB_REF_NAME"
+
+      - name: Publish the screenshots on shots/audit
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path audit/shots)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          git fetch origin shots/audit --depth=1 2>$null
+          if ($LASTEXITCODE -eq 0) { git checkout -B shots/audit FETCH_HEAD } else { git checkout --orphan shots/audit; git rm -rf . --quiet }
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          Copy-Item 'audit\shots\*.png' shots -Force
+          git add shots
+          git commit -m "audit: لقطات كل الشاشات ($(Get-Date -Format yyyy-MM-dd HH:mm))"
+          git push origin shots/audit --force
+
+      - name: Upload the audit folder
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screen-audit
+          path: audit
+          if-no-files-found: warn

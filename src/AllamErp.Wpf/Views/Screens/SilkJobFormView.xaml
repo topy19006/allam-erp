@@ -623,7 +623,7 @@
                                             <TextBlock Text="PNG · JPG" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource MutedBrush}"
                                                        HorizontalAlignment="Center" />
                                         </StackPanel>
-                                        <Image Source="{Binding ImagePreviewPath}" Stretch="UniformToFill"
+                                        <Image Source="{Binding ImagePreview}" Stretch="UniformToFill"
                                                Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}" />
                                         <Button Content="&#xE71E;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontBody}"
                                                 Style="{StaticResource IconButton}" HorizontalAlignment="Left"

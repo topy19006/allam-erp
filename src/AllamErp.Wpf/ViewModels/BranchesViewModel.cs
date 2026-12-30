@@ -152,6 +152,10 @@ public sealed partial class BranchesViewModel : ObservableObject
         await RefreshReportAsync();
     }
 
+    /// <summary>زر «تحديث الفروع» في الهيدر: الـXAML بينادي LoadCommand، فبنعرّفه هنا.</summary>
+    [RelayCommand]
+    private Task Load() => LoadAsync();
+
     [RelayCommand]
     private async Task RefreshReportAsync()
     {

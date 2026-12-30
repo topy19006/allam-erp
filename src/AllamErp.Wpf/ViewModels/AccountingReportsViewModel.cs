@@ -119,6 +119,9 @@ public sealed class FxRowItem
 /// </summary>
 public sealed partial class AccountingReportsViewModel : ReportPageViewModel
 {
+    /// <summary>السطر التوضيحي تحت عنوان الشاشة — الـXAML كان بيبعت Binding على خاصية مش موجودة.</summary>
+    public string Subtitle => "تقارير المحاسبة الجاهزة — فروق الضريبة، مراجعة السنة، وفجوات الترقيم.";
+
     private readonly TaxReconciliationService _tax;
     private readonly PriceChangeService _prices;
     private readonly NumberGapService _gaps;
