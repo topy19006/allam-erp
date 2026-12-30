@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows;
 using AllamErp.Application.Abstractions;
 using AllamErp.Shared;
 using AllamErp.Wpf.Navigation;
@@ -40,6 +41,7 @@ public sealed class RoleIsolationTests
 
         UiTestThread.Run(() =>
         {
+            using var theme = new TestTheme();
             using var scope = host.CreateScope();
             scope.ServiceProvider.GetRequiredService<ICurrentUser>().SignIn(SalesUser());
             var navigation = scope.ServiceProvider.GetRequiredService<NavigationService>();
@@ -67,6 +69,7 @@ public sealed class RoleIsolationTests
 
         UiTestThread.Run(() =>
         {
+            using var theme = new TestTheme();
             using var scope = host.CreateScope();
             scope.ServiceProvider.GetRequiredService<ICurrentUser>().SignIn(SalesUser());
             var navigation = scope.ServiceProvider.GetRequiredService<NavigationService>();
@@ -81,5 +84,28 @@ public sealed class RoleIsolationTests
 
             leaks.Should().BeEmpty("أي شاشة خارج أقسام الدور لازم ترجع NotAllowedView");
         });
+    }
+
+    /// <summary>
+    /// الشاشات بتقرا موارد الثيم (AppFont وغيره) وقت التحميل، فلازم تتسجل زي التطبيق.
+    /// لو فيه Application موجود بنستخدمه زي ما هو، وإلا بنعمل واحد ونقفله بعد الاختبار.
+    /// </summary>
+    private sealed class TestTheme : IDisposable
+    {
+        private readonly Application? _created;
+
+        public TestTheme()
+        {
+            if (Application.Current is null)
+            {
+                _created = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                WpfThemeResources.Merge(_created);
+            }
+        }
+
+        public void Dispose()
+        {
+            _created?.Shutdown();
+        }
     }
 }
