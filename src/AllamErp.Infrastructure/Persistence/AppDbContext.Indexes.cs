@@ -53,7 +53,6 @@ public static class AppDbContextIndexes
         ("IX_WasteLogs_ProductionOrderId", "WasteLogs", new[] { "ProductionOrderId" }),
         ("IX_PrintingQualityIssues_JobId_IssueDate", "PrintingQualityIssues", new[] { "JobId", "IssueDate" }),
         ("IX_ProductionOrders_DueDate_Status", "ProductionOrders", new[] { "DueDate", "Status" }),
-3c014b4 (أداء: فهارس مسارات الإنتاج، إزالة N+1 من المتأخرات، وjoins بدل قوائم مفاتيح في تقارير التكلفة والأقسام)
     };
 
     public static void ApplyHotPathIndexes(ModelBuilder modelBuilder)
@@ -90,6 +89,5 @@ public static class AppDbContextIndexes
         modelBuilder.Entity<WasteLog>().HasIndex(x => x.ProductionOrderId);
         modelBuilder.Entity<PrintingQualityIssue>().HasIndex(x => new { x.JobId, x.IssueDate });
         modelBuilder.Entity<ProductionOrder>().HasIndex(x => new { x.DueDate, x.Status });
-3c014b4 (أداء: فهارس مسارات الإنتاج، إزالة N+1 من المتأخرات، وjoins بدل قوائم مفاتيح في تقارير التكلفة والأقسام)
     }
 }
