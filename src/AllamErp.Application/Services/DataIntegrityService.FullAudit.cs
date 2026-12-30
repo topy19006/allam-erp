@@ -104,7 +104,8 @@ public sealed partial class DataIntegrityService
             from invoice in _db.Invoices.AsNoTracking()
             let linesTotal = invoice.Lines.Sum(l => l.Total)
             let expected = linesTotal + invoice.AdditionAmount
-            where invoice.Lines.Any() && Math.Abs(invoice.Total - expected) > 0.009m
+            let diff = invoice.Total - expected
+            where invoice.Lines.Any() && (diff > 0.009m || diff < -0.009m)
             select new { invoice.InvoiceNumber, invoice.Total, Expected = expected }).ToListAsync(cancellationToken);
         return new IntegrityFinding("invoice.headerVsLines", "danger", "إجمالي الفاتورة ≠ مجموع سطورها",
             "الترويسة بتقول رقم والسطور بتقول رقم تاني — ده اللي بيطلع في الشكاوى من العملاء",
@@ -118,7 +119,8 @@ public sealed partial class DataIntegrityService
         var rows = await (
             from invoice in _db.Invoices.AsNoTracking()
             let net = invoice.Lines.Sum(l => l.Net)
-            where invoice.Lines.Any() && Math.Abs(invoice.Subtotal - net) > 0.009m
+            let diff = invoice.Subtotal - net
+            where invoice.Lines.Any() && (diff > 0.009m || diff < -0.009m)
             select new { invoice.InvoiceNumber, invoice.Subtotal, Net = net }).ToListAsync(cancellationToken);
         return new IntegrityFinding("invoice.subtotalVsLines", "warn", "صافي الفاتورة ≠ مجموع صافي السطور",
             "الضريبة بتتحسب على الصافي، ففرق هنا معناه ضريبة غلط",
