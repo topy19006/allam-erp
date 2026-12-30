@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Allam.DataIntegrity</AssemblyName>
+    <RootNamespace>AllamErp.DataIntegrityTool</RootNamespace>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- نفس مولّد البيانات: قاعدة «نظيفة» تتفحص في CI، وقاعدة كبيرة للتقرير. -->
+    <Compile Include="..\Allam.ReportsBench\Dataset.cs" Link="Shared\Dataset.cs" />
+    <Compile Include="..\Allam.ReportsBench\SqlSeeder.cs" Link="Shared\SqlSeeder.cs" />
+  </ItemGroup>
+</Project>

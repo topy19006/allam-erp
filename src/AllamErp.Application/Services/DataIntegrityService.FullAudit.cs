@@ -1,0 +1,283 @@
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Application.Services;
+
+/// <summary>
+/// نتيجة فحص واحد: نوع المشكلة، عدد الحالات الحقيقي (مش عيّنة)، أثرها المالي،
+/// أمثلة للمراجعة، ومفتاح الإصلاح لو فيه إصلاح آمن.
+/// </summary>
+public sealed record IntegrityFinding(string Code, string Severity, string Title, string What,
+    int Count, decimal Impact, IReadOnlyList<string> Samples, string? FixKey = null)
+{
+    public bool HasFix => !string.IsNullOrWhiteSpace(FixKey);
+    public bool Passed => Count == 0;
+}
+
+/// <summary>تقرير فحص كامل: كل النتائج + إجمالي الحالات + إجمالي الأثر المالي.</summary>
+public sealed record IntegrityReport(string Scope, DateTime At, IReadOnlyList<IntegrityFinding> Findings)
+{
+    public int TotalCases => Findings.Sum(f => f.Count);
+    public decimal TotalImpact => Findings.Sum(f => f.Impact);
+    public int FailedChecks => Findings.Count(f => f.Count > 0);
+    public bool Clean => FailedChecks == 0;
+}
+
+/// <summary>
+/// الفحص الشامل لتكامل بيانات المشروع — اللي بيتشغّل على قاعدة عميل قديمة قبل ما نبيعله البرنامج.
+/// كل فحص بيرجع **عدد الحالات كامل** (مش أول ٥٠ زي فحص الشاشة) و**أثر مالي** بالجنيه،
+/// وأمثلة قليلة للمراجعة. الفحوصات هنا بتقرا بس — مفيش أي كتابة.
+/// </summary>
+public sealed partial class DataIntegrityService
+{
+    private const int SampleSize = 5;
+
+    // الأرقام بتتطبع لاتيني دايمًا: الثقافة الافتراضية على ويندوز عربي بتطلع أرقام هندية،
+    // والتقرير بيتقارن بأرقام الشاشات والفواتير.
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+    private static string Quantity(decimal value) => value.ToString("N3", CultureInfo.InvariantCulture);
+
+    public async Task<IntegrityReport> FullAuditAsync(string scope = "current",
+        CancellationToken cancellationToken = default)
+    {
+        var findings = new List<IntegrityFinding>
+        {
+            await JournalUnbalancedAsync(cancellationToken),
+            await JournalEmptyAsync(cancellationToken),
+            await InvoiceTotalVsComponentsAsync(cancellationToken),
+            await InvoiceHeaderVsLinesAsync(cancellationToken),
+            await InvoiceSubtotalVsLinesAsync(cancellationToken),
+            await InvoiceNoEntryAsync(cancellationToken),
+            await StockNegativeAsync(cancellationToken),
+            await StockBalanceVsMovementsAsync(cancellationToken),
+            await StockMovementWithoutItemAsync(cancellationToken),
+            await MissingWarehouseReferenceAsync(cancellationToken),
+            await NegativeInvoiceAmountAsync(cancellationToken),
+            await FractionalAmountAsync(cancellationToken),
+            await OrphanLineAsync(cancellationToken),
+            await DocumentWithoutPartyAsync(cancellationToken)
+        };
+
+        return new IntegrityReport(scope, _clock.UtcNow, findings);
+    }
+
+    // ١) قيود غير متوازنة — الأثر = مجموع فرق المدين عن الدائن.
+    private async Task<IntegrityFinding> JournalUnbalancedAsync(CancellationToken cancellationToken)
+    {
+        var rows = await (
+            from entry in _db.JournalEntries.AsNoTracking()
+            where entry.IsPosted
+            let debit = entry.Lines.Sum(l => l.Debit)
+            let credit = entry.Lines.Sum(l => l.Credit)
+            where debit != credit
+            select new { entry.EntryNumber, Debit = debit, Credit = credit }).ToListAsync(cancellationToken);
+
+        return new IntegrityFinding("journal.unbalanced", "danger", "قيود غير متوازنة",
+            "المدين مش مساوي للدائن — أي تقرير مالي بيقرا القيد ده هيطلع غلط",
+            rows.Count, rows.Sum(r => Math.Abs(r.Debit - r.Credit)),
+            rows.Take(SampleSize).Select(r => $"{r.EntryNumber}: مدين {Money(r.Debit)} / دائن {Money(r.Credit)}").ToList());
+    }
+
+    // ٢) قيود بدون سطور.
+    private async Task<IntegrityFinding> JournalEmptyAsync(CancellationToken cancellationToken)
+    {
+        var numbers = await _db.JournalEntries.AsNoTracking()
+            .Where(e => !e.Lines.Any()).Select(e => e.EntryNumber).ToListAsync(cancellationToken);
+        return new IntegrityFinding("journal.empty", "danger", "قيود بدون سطور",
+            "قيد مرحّل مالوش أي طرف — مش بيأثر على الأرصدة بس بيوسّخ الدفاتر",
+            numbers.Count, 0m, numbers.Take(SampleSize).ToList());
+    }
+
+    // ٣) إجمالي الفاتورة ≠ (الصافي + الإضافات + الضريبة).
+    private async Task<IntegrityFinding> InvoiceTotalVsComponentsAsync(CancellationToken cancellationToken)
+    {
+        var rows = await _db.Invoices.AsNoTracking()
+            .Where(i => i.Total != i.Subtotal + i.AdditionAmount + i.VatAmount)
+            .Select(i => new { i.InvoiceNumber, i.Total, Sum = i.Subtotal + i.AdditionAmount + i.VatAmount })
+            .ToListAsync(cancellationToken);
+        return new IntegrityFinding("invoice.totalVsComponents", "danger", "إجمالي فاتورة مش مطابق لمكوّناته",
+            "الإجمالي ≠ الصافي + الإضافات + الضريبة — العميل بيدفع رقم غير اللي في السطور",
+            rows.Count, rows.Sum(r => Math.Abs(r.Total - r.Sum)),
+            rows.Take(SampleSize).Select(r => $"{r.InvoiceNumber}: {Money(r.Total)} ≠ {Money(r.Sum)}").ToList(),
+            FixKeys.InvoiceTotal);
+    }
+
+    // ٤) إجمالي الفاتورة ≠ مجموع سطورها (أهم فحص للتكامل).
+    private async Task<IntegrityFinding> InvoiceHeaderVsLinesAsync(CancellationToken cancellationToken)
+    {
+        var rows = await (
+            from invoice in _db.Invoices.AsNoTracking()
+            let linesTotal = invoice.Lines.Sum(l => l.Total)
+            let expected = linesTotal + invoice.AdditionAmount
+            let diff = invoice.Total - expected
+            where invoice.Lines.Any() && (diff > 0.009m || diff < -0.009m)
+            select new { invoice.InvoiceNumber, invoice.Total, Expected = expected }).ToListAsync(cancellationToken);
+        return new IntegrityFinding("invoice.headerVsLines", "danger", "إجمالي الفاتورة ≠ مجموع سطورها",
+            "الترويسة بتقول رقم والسطور بتقول رقم تاني — ده اللي بيطلع في الشكاوى من العملاء",
+            rows.Count, rows.Sum(r => Math.Abs(r.Total - r.Expected)),
+            rows.Take(SampleSize).Select(r => $"{r.InvoiceNumber}: ترويسة {Money(r.Total)} / سطور {Money(r.Expected)}").ToList());
+    }
+
+    // ٥) صافي الفاتورة ≠ مجموع صافي سطورها.
+    private async Task<IntegrityFinding> InvoiceSubtotalVsLinesAsync(CancellationToken cancellationToken)
+    {
+        var rows = await (
+            from invoice in _db.Invoices.AsNoTracking()
+            let net = invoice.Lines.Sum(l => l.Net)
+            let diff = invoice.Subtotal - net
+            where invoice.Lines.Any() && (diff > 0.009m || diff < -0.009m)
+            select new { invoice.InvoiceNumber, invoice.Subtotal, Net = net }).ToListAsync(cancellationToken);
+        return new IntegrityFinding("invoice.subtotalVsLines", "warn", "صافي الفاتورة ≠ مجموع صافي السطور",
+            "الضريبة بتتحسب على الصافي، ففرق هنا معناه ضريبة غلط",
+            rows.Count, rows.Sum(r => Math.Abs(r.Subtotal - r.Net)),
+            rows.Take(SampleSize).Select(r => $"{r.InvoiceNumber}: صافي {Money(r.Subtotal)} / سطور {Money(r.Net)}").ToList());
+    }
+
+    // ٦) فواتير مصدرة من غير قيد محاسبي.
+    private async Task<IntegrityFinding> InvoiceNoEntryAsync(CancellationToken cancellationToken)
+    {
+        var rows = await _db.Invoices.AsNoTracking()
+            .Where(i => i.Status != "draft" && i.JournalEntryId == null)
+            .Select(i => new { i.InvoiceNumber, i.Total }).ToListAsync(cancellationToken);
+        return new IntegrityFinding("invoice.noEntry", "danger", "فاتورة من غير قيد محاسبي",
+            "فاتورة مصدرة ومش مرحّلة على الدفاتر — الإيراد ناقص في الميزانية",
+            rows.Count, rows.Sum(r => r.Total),
+            rows.Take(SampleSize).Select(r => $"{r.InvoiceNumber}: {Money(r.Total)}").ToList());
+    }
+
+    // ٧) أرصدة مخزون سالبة.
+    private async Task<IntegrityFinding> StockNegativeAsync(CancellationToken cancellationToken)
+    {
+        var rows = await (
+            from balance in _db.StockBalances.AsNoTracking()
+            join item in _db.Items.AsNoTracking() on balance.ItemId equals item.Id
+            where balance.Qty < 0m
+            select new { item.Sku, balance.Qty, balance.AvgCost }).ToListAsync(cancellationToken);
+        return new IntegrityFinding("stock.negative", "danger", "أرصدة مخزون سالبة",
+            "رصيد بالسالب معناه صرف أكتر من اللي دخل — تكلفة الصنف وقيمة المخزن غلط",
+            rows.Count, rows.Sum(r => Math.Abs(r.Qty) * (r.AvgCost ?? 0m)),
+            rows.Take(SampleSize).Select(r => $"{r.Sku}: {Quantity(r.Qty)}").ToList());
+    }
+
+    // ٨) رصيد المخزن ≠ مجموع حركاته (لكل صنف في كل مخزن).
+    private async Task<IntegrityFinding> StockBalanceVsMovementsAsync(CancellationToken cancellationToken)
+    {
+        var movements = await _db.StockMovements.AsNoTracking()
+            .GroupBy(m => new { m.ItemId, m.WarehouseId })
+            .Select(g => new { g.Key.ItemId, g.Key.WarehouseId, Qty = g.Sum(m => m.Qty) })
+            .ToListAsync(cancellationToken);
+        var movementMap = movements.ToDictionary(m => (m.ItemId, m.WarehouseId), m => m.Qty);
+
+        var balances = await _db.StockBalances.AsNoTracking()
+            .Select(b => new { b.ItemId, b.WarehouseId, b.Qty, b.AvgCost }).ToListAsync(cancellationToken);
+
+        var mismatches = new List<(string Label, decimal Diff, decimal Value)>();
+        var skus = await _db.Items.AsNoTracking().Select(i => new { i.Id, i.Sku }).ToDictionaryAsync(i => i.Id, i => i.Sku,
+            cancellationToken);
+        foreach (var balance in balances)
+        {
+            var moved = movementMap.GetValueOrDefault((balance.ItemId, balance.WarehouseId), 0m);
+            if (Math.Abs(balance.Qty - moved) <= 0.0005m) continue;
+            var sku = skus.GetValueOrDefault(balance.ItemId, $"#{balance.ItemId}");
+            mismatches.Add(($"{sku} (مخزن {balance.WarehouseId}): رصيد {Quantity(balance.Qty)} / حركات {Quantity(moved)}",
+                balance.Qty - moved, Math.Abs(balance.Qty - moved) * (balance.AvgCost ?? 0m)));
+        }
+
+        // حركات على أصناف/مخازن ليها رصيد مسجل بس — نفس الفحص من الناحية التانية.
+        foreach (var movement in movements.Where(m => !balances.Any(b => b.ItemId == m.ItemId && b.WarehouseId == m.WarehouseId)))
+        {
+            var sku = skus.GetValueOrDefault(movement.ItemId, $"#{movement.ItemId}");
+            mismatches.Add(($"{sku} (مخزن {movement.WarehouseId}): مفيش سطر رصيد، حركات {Quantity(movement.Qty)}",
+                -movement.Qty, 0m));
+        }
+
+        return new IntegrityFinding("stock.balanceVsMovements", "danger", "رصيد المخزن ≠ مجموع حركاته",
+            "الرصيد اللي الشاشة بتعرضه مش ناتج من الحركات المسجلة — جرد فعلي هيكشف فرق",
+            mismatches.Count, mismatches.Sum(m => m.Value),
+            mismatches.Take(SampleSize).Select(m => m.Label).ToList());
+    }
+
+    // ٩) حركات مخزون على أصناف مش موجودة.
+    private async Task<IntegrityFinding> StockMovementWithoutItemAsync(CancellationToken cancellationToken)
+    {
+        var count = await _db.StockMovements.AsNoTracking()
+            .Where(m => !_db.Items.IgnoreQueryFilters().Any(i => i.Id == m.ItemId))
+            .CountAsync(cancellationToken);
+        var samples = await _db.StockMovements.AsNoTracking()
+            .Where(m => !_db.Items.IgnoreQueryFilters().Any(i => i.Id == m.ItemId))
+            .Take(SampleSize).Select(m => $"حركة #{m.Id}: صنف #{m.ItemId}").ToListAsync(cancellationToken);
+        return new IntegrityFinding("stock.movementWithoutItem", "danger", "حركة مخزون على صنف مش موجود",
+            "حركة يتيمة — بتتحسب في التقارير ومش مربوطة بصنف", count, 0m, samples);
+    }
+
+    // ١٠) أرصدة أو حركات على مخزن مش موجود.
+    private async Task<IntegrityFinding> MissingWarehouseReferenceAsync(CancellationToken cancellationToken)
+    {
+        var balanceCount = await _db.StockBalances.AsNoTracking()
+            .Where(b => !_db.Warehouses.IgnoreQueryFilters().Any(w => w.Id == b.WarehouseId))
+            .CountAsync(cancellationToken);
+        var movementCount = await _db.StockMovements.AsNoTracking()
+            .Where(m => !_db.Warehouses.IgnoreQueryFilters().Any(w => w.Id == m.WarehouseId))
+            .CountAsync(cancellationToken);
+        var samples = await _db.StockBalances.AsNoTracking()
+            .Where(b => !_db.Warehouses.IgnoreQueryFilters().Any(w => w.Id == b.WarehouseId))
+            .Take(SampleSize).Select(b => $"رصيد: مخزن #{b.WarehouseId}").ToListAsync(cancellationToken);
+        return new IntegrityFinding("reference.missingWarehouse", "danger", "مراجع مخازن مكسورة",
+            "أرصدة أو حركات على مخزن اتشال — الشجرة والتقييم مش هيشوفوها",
+            balanceCount + movementCount, 0m, samples);
+    }
+
+    // ١١) مبالغ سالبة في فواتير (المفروض المرتجع هو اللي بالسالب).
+    private async Task<IntegrityFinding> NegativeInvoiceAmountAsync(CancellationToken cancellationToken)
+    {
+        // المقارنة على عمود decimal جوّه SQL بتقارن نص بنص على SQLite («٩» > «١٠»)،
+        // فبنستثني الأنواع في القاعدة وبنقارن المبلغ في الذاكرة.
+        var all = await _db.Invoices.AsNoTracking()
+            .Where(i => i.Kind != "return" && i.Kind != "credit")
+            .Select(i => new { i.InvoiceNumber, i.Total, i.Kind }).ToListAsync(cancellationToken);
+        var rows = all.Where(i => i.Total < 0m).ToList();
+        return new IntegrityFinding("amount.negativeInvoice", "warn", "فاتورة بمبلغ سالب",
+            "فاتورة بيع/ضريبة بإجمالي سالب — غالبًا تعديل اتسجل كفاتورة",
+            rows.Count, rows.Sum(r => Math.Abs(r.Total)),
+            rows.Take(SampleSize).Select(r => $"{r.InvoiceNumber}: {Money(r.Total)} ({r.Kind})").ToList());
+    }
+
+    // ١٢) كسور قرش: مبالغ بأكتر من منزلتين عشريتين.
+    private async Task<IntegrityFinding> FractionalAmountAsync(CancellationToken cancellationToken)
+    {
+        // Math.Round مش بتترجم على SQLite — بنسحب الإجماليات (رقمين لكل فاتورة) ونفحص في الذاكرة.
+        var all = await _db.Invoices.AsNoTracking()
+            .Select(i => new { i.InvoiceNumber, i.Total }).ToListAsync(cancellationToken);
+        var rows = all.Where(i => i.Total != Math.Round(i.Total, 2)).ToList();
+        return new IntegrityFinding("amount.fraction", "warn", "مبالغ بكسور قرش",
+            "أكتر من منزلتين عشريتين — بتتراكم فروق في التقارير والتحصيل",
+            rows.Count, rows.Sum(r => Math.Abs(r.Total - Math.Round(r.Total, 2))),
+            rows.Take(SampleSize).Select(r => $"{r.InvoiceNumber}: {r.Total}").ToList());
+    }
+
+    // ١٣) سطور مستندات يتيمة (سطر بلا ترويسة) في الفواتير والقيود.
+    private async Task<IntegrityFinding> OrphanLineAsync(CancellationToken cancellationToken)
+    {
+        var invoiceLines = await _db.InvoiceLines.AsNoTracking()
+            .Where(l => !_db.Invoices.IgnoreQueryFilters().Any(i => i.Id == l.InvoiceId))
+            .CountAsync(cancellationToken);
+        var journalLines = await _db.JournalLines.AsNoTracking()
+            .Where(l => !_db.JournalEntries.IgnoreQueryFilters().Any(e => e.Id == l.JournalEntryId))
+            .CountAsync(cancellationToken);
+        return new IntegrityFinding("line.orphan", "danger", "سطور بلا مستند",
+            "سطر فاتورة أو بند قيد مالوش ترويسة — مش بيظهر في أي شاشة بس بيفضل في القاعدة",
+            invoiceLines + journalLines, 0m, Array.Empty<string>());
+    }
+
+    // ١٤) مستند بلا طرف (عميل/مورد مش موجود).
+    private async Task<IntegrityFinding> DocumentWithoutPartyAsync(CancellationToken cancellationToken)
+    {
+        var invoices = await _db.Invoices.AsNoTracking()
+            .Where(i => !_db.Customers.IgnoreQueryFilters().Any(c => c.Id == i.CustomerId))
+            .CountAsync(cancellationToken);
+        return new IntegrityFinding("document.withoutParty", "danger", "مستندات بلا طرف",
+            "فاتورة على عميل مش موجود — كشف الحساب وأعمار الديون مش هيلاقوها",
+            invoices, 0m, Array.Empty<string>());
+    }
+}

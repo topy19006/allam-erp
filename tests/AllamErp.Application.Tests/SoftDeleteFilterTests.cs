@@ -88,6 +88,7 @@ public sealed class SoftDeleteFilterTests
         var allowed = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["DataIntegrityService.cs"] = "فحص تكامل لازم يشوف المحذوف عشان يلاقي مشاكل",
+            ["DataIntegrityService.FullAudit.cs"] = "الفحص الشامل لازم يشوف المحذوف عشان يعدّ الحالات بدقة",
             ["HardDeleteService.cs"] = "الحذف النهائي بيتعامل مع المحذوف عن قصد",
             ["AppDbContext.cs"] = "تعريف الفلتر نفسه"
         };

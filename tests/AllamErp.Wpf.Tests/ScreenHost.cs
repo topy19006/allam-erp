@@ -68,7 +68,13 @@ public static class UiTestThread
         Exception? failure = null;
         var thread = new Thread(() =>
         {
-            try { action(); }
+            try
+            {
+                // أي XAML فيه {StaticResource AppFont} محتاج موارد الثيم قبل ما يتحمّل،
+                // ومش مضمون إن اختبار تاني حمّلها قبله.
+                WpfThemeResources.Ensure();
+                action();
+            }
             catch (Exception ex) { failure = ex; }
         });
         thread.SetApartmentState(ApartmentState.STA);
