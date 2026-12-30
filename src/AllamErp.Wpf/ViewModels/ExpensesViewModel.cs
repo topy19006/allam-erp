@@ -176,9 +176,9 @@ public sealed partial class ExpensesViewModel : ObservableObject
     [RelayCommand]
     private async Task CreateAsync()
     {
-        if (!decimal.TryParse(AmountText, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount))
+        if ((string.IsNullOrWhiteSpace(AmountText) || !AllamErp.Shared.ArabicInput.TryNumber(AmountText, out var amount)))
         {
-            StatusMessage = "أدخل مبلغ صحيح";
+            StatusMessage = "المبلغ مش رقم صحيح";
             return;
         }
 
@@ -208,10 +208,10 @@ public sealed partial class ExpensesViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveRecurringAsync()
     {
-        if (!decimal.TryParse(RecurringAmount, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount)
-            || !int.TryParse(RecurringDay, out var day))
+        if ((string.IsNullOrWhiteSpace(RecurringAmount) || !AllamErp.Shared.ArabicInput.TryNumber(RecurringAmount, out var amount))
+            || (string.IsNullOrWhiteSpace(RecurringDay) || !AllamErp.Shared.ArabicInput.TryInt(RecurringDay, out var day)))
         {
-            StatusMessage = "أدخل مبلغ ويوم صحيحين للمصروف المتكرر";
+            StatusMessage = "مبلغ ويوم المصروف المتكرر لازم يكونوا أرقام";
             return;
         }
 
