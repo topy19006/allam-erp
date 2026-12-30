@@ -40,8 +40,10 @@ public class PayrollTests
         await using var db = _fixture.CreateContext();
         var user = Manager();
         var clock = new SystemClock();
-        var month = "2026-09";
-        var workDate = new DateOnly(2026, 9, 15);
+        // شهر خاص بالاختبار ده: قاعدة الاختبارات مشتركة بين ٥ كلاسات، وشهر مستخدم في كلاس تاني
+        // كان بيخلي النتيجة تعتمد على ترتيب التشغيل.
+        var month = "2026-06";
+        var workDate = new DateOnly(2026, 6, 15);
 
         var employee = new Employee
         {
@@ -90,10 +92,18 @@ public class PayrollTests
         second.IsFailure.Should().BeTrue();
         second.Error.Code.Should().Be("payroll.exists");
 
-        var logs = await db.ProductionLogs.Where(l => l.EmployeeId == employee.Id).ToListAsync();
-        logs.Should().OnlyContain(l => l.PayrollLineId != null);
+        // الفحص على السجل اللي الاختبار عمله بنفسه، ومن القاعدة مش من الذاكرة:
+        // أي سجل تاني في القاعدة (بيانات مشتركة أو بذرة) مش من شأنه.
+        db.ChangeTracker.Clear();
+        var storedLog = await db.ProductionLogs.AsNoTracking().SingleAsync(l => l.Id == batch.Value.Accepted[0].Id);
+        var storedLine = await db.PayrollLines.AsNoTracking()
+            .SingleAsync(l => l.EmployeeId == employee.Id && l.PayrollRunId == first.Value.Run.Id);
+        storedLog.PayrollLineId.Should().Be(storedLine.Id, "ربط سجل الإنتاج لازم يتحفظ في القاعدة مش في الذاكرة");
+        storedLine.NetPay.Should().Be(5466.2m);
 
-        var totalPaid = await db.PayrollLines.Where(l => l.EmployeeId == employee.Id).SumAsync(l => l.NetPay);
+        var totalPaid = await db.PayrollLines.AsNoTracking()
+            .Where(l => l.EmployeeId == employee.Id && l.PayrollRunId == first.Value.Run.Id)
+            .SumAsync(l => l.NetPay);
         totalPaid.Should().Be(5466.2m);
     }
 
@@ -173,5 +183,154 @@ public class PayrollTests
         // مانسيبش الموظف نشط ورانا عشان ميأثرش على اختبارات تانية
         employee.Status = "inactive";
         await db.SaveChangesAsync();
+    }
+
+    private static Employee NewEmployee(string name) => new()
+    {
+        Code = $"E-{Guid.NewGuid():N}"[..12],
+        FullName = name,
+        Department = "خياطة",
+        PayType = "monthly",
+        BaseSalaryOrRate = 6000m,
+        HireDate = new DateOnly(2026, 1, 1),
+        Status = "active",
+        CreatedAt = DateTime.UtcNow
+    };
+
+    private static PayrollService NewPayroll(AppDbContext db, ICurrentUser user, IClock clock) =>
+        new(db, new JournalPostingService(db, new DocumentSequenceService(db), clock),
+            new AuditWriter(db, user, clock), user, clock);
+
+    /// <summary>زيادة سنوية لأجر الاشتراك التأميني: مفعّلة → بتتطبق في الشهر المحدد بس وبسطر قيد باسمها.</summary>
+    [Fact]
+    public async Task Insurance_annual_increase_applies_only_in_the_chosen_month()
+    {
+        if (_fixture.UnavailableReason is not null) return;
+
+        await using var db = _fixture.CreateContext();
+        var user = Manager();
+        var clock = new SystemClock();
+        var settings = new SettingsService(db);
+        var employee = NewEmployee("عامل زيادة تأمينات");
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+
+        try
+        {
+            await settings.SetAsync(AdminSettingKeys.InsuranceAnnualIncreaseEnabled, "true");
+            await settings.SetAsync(AdminSettingKeys.InsuranceAnnualIncreaseRate, "3");
+            await settings.SetAsync(AdminSettingKeys.InsuranceIncreaseMonth, "1");
+
+            var payroll = NewPayroll(db, user, clock);
+
+            var january = await payroll.ComputeAsync("2028-01");
+            january.IsSuccess.Should().BeTrue(january.IsFailure ? january.Error.Message : string.Empty);
+            var february = await payroll.ComputeAsync("2028-02");
+            february.IsSuccess.Should().BeTrue(february.IsFailure ? february.Error.Message : string.Empty);
+
+            var januaryLine = january.Value.Run.Lines.Single(l => l.EmployeeId == employee.Id);
+            var februaryLine = february.Value.Run.Lines.Single(l => l.EmployeeId == employee.Id);
+
+            // ٦٠٠٠ × ١٫٠٣ = ٦١٨٠ أجر اشتراك → حصة العامل ١١٪ = ٦٧٩٫٨، وحصة الشركة ١٨٫٧٥٪ = ١٬١٥٨٫٧٥
+            januaryLine.EmployeeInsuranceAmount.Should().Be(679.8m, "أساس التأمين اتزود ٣٪ في يناير");
+            februaryLine.EmployeeInsuranceAmount.Should().Be(660m, "فبراير أساس التأمين زي ما هو");
+
+            var januaryEntry = await db.JournalEntries.Include(e => e.Lines)
+                .FirstAsync(e => e.ReferenceType == nameof(PayrollRun) && e.ReferenceId == january.Value.Run.Id);
+            var februaryEntry = await db.JournalEntries.Include(e => e.Lines)
+                .FirstAsync(e => e.ReferenceType == nameof(PayrollRun) && e.ReferenceId == february.Value.Run.Id);
+
+            const string increaseLine = "زيادة سنوية لأجر الاشتراك التأميني";
+            januaryEntry.Lines.Should().Contain(l => l.Description == increaseLine,
+                "الزيادة بتظهر سطر منفصل باسمها في قيد المسير");
+            februaryEntry.Lines.Should().NotContain(l => l.Description == increaseLine);
+
+            // القيد لازم يفضل متوازن بعد تقسيم حصة الشركة على سطرين
+            januaryEntry.Lines.Sum(l => l.Debit).Should().Be(januaryEntry.Lines.Sum(l => l.Credit));
+        }
+        finally
+        {
+            await settings.SetAsync(AdminSettingKeys.InsuranceAnnualIncreaseEnabled, "false");
+            employee.Status = "inactive";
+            await db.SaveChangesAsync();
+        }
+    }
+
+    /// <summary>المفتاح مقفول افتراضيًا: مفيش أي فرق في الأرقام ولا سطر زيادة.</summary>
+    [Fact]
+    public async Task Insurance_annual_increase_is_off_by_default()
+    {
+        if (_fixture.UnavailableReason is not null) return;
+
+        await using var db = _fixture.CreateContext();
+        var user = Manager();
+        var clock = new SystemClock();
+        var employee = NewEmployee("عامل بدون زيادة تأمينات");
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+
+        try
+        {
+            var payroll = NewPayroll(db, user, clock);
+            var run = await payroll.ComputeAsync("2028-03");
+            run.IsSuccess.Should().BeTrue(run.IsFailure ? run.Error.Message : string.Empty);
+
+            var line = run.Value.Run.Lines.Single(l => l.EmployeeId == employee.Id);
+            line.EmployeeInsuranceAmount.Should().Be(660m, "المفتاح مقفول افتراضيًا فمفيش زيادة");
+
+            var entry = await db.JournalEntries.Include(e => e.Lines)
+                .FirstAsync(e => e.ReferenceType == nameof(PayrollRun) && e.ReferenceId == run.Value.Run.Id);
+            entry.Lines.Should().NotContain(l => l.Description == "زيادة سنوية لأجر الاشتراك التأميني");
+        }
+        finally
+        {
+            employee.Status = "inactive";
+            await db.SaveChangesAsync();
+        }
+    }
+
+    /// <summary>تشغيل الشهر مرتين: المسير مش بيتحسب تاني فمفيش تطبيق مكرر للزيادة.</summary>
+    [Fact]
+    public async Task Insurance_annual_increase_is_not_applied_twice()
+    {
+        if (_fixture.UnavailableReason is not null) return;
+
+        await using var db = _fixture.CreateContext();
+        var user = Manager();
+        var clock = new SystemClock();
+        var settings = new SettingsService(db);
+        var employee = NewEmployee("عامل تكرار زيادة");
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+
+        try
+        {
+            await settings.SetAsync(AdminSettingKeys.InsuranceAnnualIncreaseEnabled, "true");
+            // شهر مختلف عن اختبارات الزيادة التانية عشان المسير مش بيتحسب مرتين في نفس القاعدة.
+            await settings.SetAsync(AdminSettingKeys.InsuranceIncreaseMonth, "7");
+
+            var payroll = NewPayroll(db, user, clock);
+            var first = await payroll.ComputeAsync("2028-07");
+            first.IsSuccess.Should().BeTrue(first.IsFailure ? first.Error.Message : string.Empty);
+
+            var second = await payroll.ComputeAsync("2028-07");
+            second.IsFailure.Should().BeTrue("الشهر مش بيتحسب مرتين");
+            second.Error.Code.Should().Be("payroll.exists");
+
+            var runs = await db.PayrollRuns.Where(r => r.Month == "2028-07").ToListAsync();
+            runs.Should().HaveCount(1);
+
+            var entries = await db.JournalEntries.Include(e => e.Lines)
+                .Where(e => e.ReferenceType == nameof(PayrollRun) && e.ReferenceId == runs[0].Id).ToListAsync();
+            entries.SelectMany(e => e.Lines)
+                .Count(l => l.Description == "زيادة سنوية لأجر الاشتراك التأميني")
+                .Should().Be(1, "سطر الزيادة بيتكتب مرة واحدة");
+        }
+        finally
+        {
+            await settings.SetAsync(AdminSettingKeys.InsuranceAnnualIncreaseEnabled, "false");
+            employee.Status = "inactive";
+            await db.SaveChangesAsync();
+        }
     }
 }
