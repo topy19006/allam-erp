@@ -7,6 +7,10 @@ name: screen-audit
 
 on:
   workflow_dispatch:
+  push:
+    branches: ["audit/screens-coverage"]
+    paths-ignore:
+      - "audit/**"
 
 concurrency:
   group: screen-audit-${{ github.ref }}
