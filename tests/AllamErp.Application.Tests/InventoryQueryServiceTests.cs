@@ -28,8 +28,19 @@ public sealed class InventoryQueryServiceTests : IDisposable
 
     public void Dispose()
     {
+        // ملف SQLite بيتقفل لما الـpool يتمسح — من غير كده الحذف بيفشل على ويندوز
+        // بـ«The process cannot access the file because it is being used by another process».
+        _db.Database.CloseConnection();
         _db.Dispose();
-        if (File.Exists(_databasePath)) File.Delete(_databasePath);
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try
+        {
+            if (File.Exists(_databasePath)) File.Delete(_databasePath);
+        }
+        catch (IOException)
+        {
+            // ملف مؤقت في مجلد النظام — لو اتقفل متأخر شوية مش مشكلة الاختبار.
+        }
     }
 
     private (Warehouse Central, Warehouse Sewing) SeedWarehouses()
