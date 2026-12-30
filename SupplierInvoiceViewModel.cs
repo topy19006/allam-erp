@@ -1,0 +1,326 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Wpf.Formatting;
+using AllamErp.Wpf.Navigation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed record BillRow(string Number, string Supplier, string Date, string Value, string Variance, string Status);
+
+public sealed record BillOption(int Id, string Label);
+
+/// <summary>سطر مطابقة ثلاثية: أمر الشراء × المستلم × الفاتورة، والفرق بيتلوّن أحمر.</summary>
+public sealed record MatchRow(string Sku, string Name, string OrderedQty, string OrderedPrice, string ReceivedQty,
+    string ReceivedPrice, string QtyDiff, string PriceDiff, bool HasDiff);
+
+/// <summary>
+/// فاتورة المورد: بتتسجل وبتتطابق بالكمية والسعر مع اللي اتستلم فعلًا على أمر الشراء،
+/// والفرق بس هو اللي بيترحّل للحسابات، والفاتورة بتظهر على مستحق المورد.
+/// </summary>
+public sealed partial class SupplierInvoiceViewModel : ObservableObject
+{
+    private readonly InventoryService _inventory;
+    private readonly IAppDbContext _db;
+
+    public SupplierInvoiceViewModel(InventoryService inventory, IAppDbContext db)
+    {
+        _inventory = inventory;
+        _db = db;
+    }
+
+    public ObservableCollection<BillOption> Suppliers { get; } = new();
+    public ObservableCollection<BillOption> Orders { get; } = new();
+    public ObservableCollection<BillRow> Bills { get; } = new();
+
+    [ObservableProperty] private BillOption? selectedSupplier;
+    [ObservableProperty] private BillOption? selectedOrder;
+    [ObservableProperty] private string billNumber = string.Empty;
+    [ObservableProperty] private string billValue = "0";
+    [ObservableProperty] private string billDate = DateTime.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+    [ObservableProperty] private string dueDate = DateTime.Today.AddDays(30).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+    [ObservableProperty] private string receivedValue = "0";
+    [ObservableProperty] private string varianceLabel = "0";
+    [ObservableProperty] private string openBillsLabel = "0";
+    [ObservableProperty] private string? message;
+    [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private string matchHint = "اختار أمر الشراء وشوف المطابقة جنب بعض";
+    [ObservableProperty] private bool hasMatchRows;
+
+    public ObservableCollection<MatchRow> MatchRows { get; } = new();
+
+    private bool _loading;
+    /// <summary>تحميل واحد بس في المرة — نفس الـDbContext مايستحملش عمليتين مع بعض.</summary>
+    private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
+
+    public async Task LoadAsync()
+    {
+        await _gate.WaitAsync();
+        _loading = true;
+        try
+        {
+            Suppliers.Clear();
+            foreach (var supplier in await _db.Suppliers.AsNoTracking().Where(s => !s.IsDeleted)
+                         .OrderBy(s => s.Name).Take(300).ToListAsync())
+            {
+                Suppliers.Add(new BillOption(supplier.Id, supplier.Name));
+            }
+
+            SelectedSupplier ??= Suppliers.FirstOrDefault();
+
+            await LoadOrdersAsync();
+            await RefreshAsync();
+        }
+        finally
+        {
+            _loading = false;
+            _gate.Release();
+        }
+    }
+
+    partial void OnSelectedSupplierChanged(BillOption? value)
+    {
+        if (!_loading) _ = LoadOrdersAsync();
+    }
+
+    private async Task LoadOrdersAsync()
+    {
+        Orders.Clear();
+        if (SelectedSupplier is null) return;
+
+        var orders = await _db.PurchaseOrders.AsNoTracking()
+            .Where(p => p.SupplierId == SelectedSupplier.Id && !p.IsDeleted)
+            .OrderByDescending(p => p.Id).Take(50)
+            .Select(p => new { p.Id, p.PoNumber, p.Total }).ToListAsync();
+
+        foreach (var order in orders)
+        {
+            Orders.Add(new BillOption(order.Id, $"{order.PoNumber} — {order.Total.ToString("N2", CultureInfo.InvariantCulture)}"));
+        }
+
+        SelectedOrder = Orders.FirstOrDefault();
+    }
+
+    private readonly List<BillRow> _allBills = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplyBillFilter();
+    }
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش فواتير».</summary>
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    /// <summary>زر «امسح البحث» جوه الـEmptyState.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    /// <summary>بحث في فواتير الموردين برقم الفاتورة أو اسم المورد — من غير إعادة تحميل.</summary>
+    private void ApplyBillFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Bills.Clear();
+        foreach (var row in _allBills)
+        {
+            if (term.Length == 0
+                || row.Number.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Supplier.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Bills.Add(row);
+        }
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync()
+    {
+        _allBills.Clear();
+        var rows = await (
+            from bill in _db.SupplierBills.AsNoTracking()
+            join supplier in _db.Suppliers.AsNoTracking() on bill.SupplierId equals supplier.Id
+            orderby bill.Id descending
+            select new
+            {
+                bill.BillNumber,
+                Supplier = supplier.Name,
+                bill.BillDate,
+                bill.Total,
+                bill.PaidAmount,
+                bill.Status
+            }).Take(100).ToListAsync();
+
+        foreach (var row in rows)
+        {
+            _allBills.Add(new BillRow(row.BillNumber, row.Supplier,
+                row.BillDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                row.Total.ToString("N2", CultureInfo.InvariantCulture),
+                (row.Total - row.PaidAmount).ToString("N2", CultureInfo.InvariantCulture),
+                row.Status == "paid" ? "مسددة" : "مفتوحة"));
+        }
+        ApplyBillFilter();
+
+        OpenBillsLabel = rows.Count(r => r.Status != "paid").ToString("N0", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Matches the invoice against what was actually received before it is posted.</summary>
+    [RelayCommand]
+    private async Task MatchAsync()
+    {
+        HasMessage = false;
+        await BuildMatchAsync();
+        if (SelectedOrder is null)
+        {
+            Message = "اختار أمر الشراء المطابق.";
+            HasMessage = true;
+            return;
+        }
+
+        if (!decimal.TryParse(BillValue, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) || value <= 0m)
+        {
+            Message = "قيمة الفاتورة لازم تكون أكبر من صفر.";
+            HasMessage = true;
+            return;
+        }
+
+        var received = await (
+            from line in _db.GoodsReceiptLines.AsNoTracking()
+            join receipt in _db.GoodsReceipts.AsNoTracking() on line.ReceiptId equals receipt.Id
+            where receipt.PoId == SelectedOrder.Id
+            select new { line.AcceptedQty, line.UnitPrice, line.AllocatedLandedCost }).ToListAsync();
+
+        var receivedValue = received.Sum(l => l.AcceptedQty * l.UnitPrice + l.AllocatedLandedCost);
+        ReceivedValue = MoneyFormat.Amount(receivedValue);
+        VarianceLabel = (value - receivedValue).ToString("N2", CultureInfo.InvariantCulture);
+        HasMessage = true;
+        Message = received.Count == 0
+            ? "الأمر ده مفيش عليه استلام — سجّل الاستلام الأول."
+            : "المطابقة: المستلم بقيمة " + ReceivedValue + " والفرق " + VarianceLabel + " ج.م.";
+    }
+
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        HasMessage = false;
+        if (SelectedSupplier is null)
+        {
+            Message = "اختار المورد.";
+            HasMessage = true;
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(BillNumber))
+        {
+            Message = "رقم فاتورة المورد مطلوب.";
+            HasMessage = true;
+            return;
+        }
+
+        if (!decimal.TryParse(BillValue, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) || value <= 0m)
+        {
+            Message = "قيمة الفاتورة لازم تكون أكبر من صفر.";
+            HasMessage = true;
+            return;
+        }
+
+        // تاريخ مش مفهوم كان بيتحوّل لتاريخ النهارده بصمت، والتاريخ بيدخل في عمر الدين والفترة.
+        if (!AppDate.TryParse(BillDate, out DateOnly date))
+        {
+            Message = "تاريخ الفاتورة لازم يكون تاريخ صحيح (يوم/شهر/سنة).";
+            HasMessage = true;
+            return;
+        }
+
+        DateOnly? due = null;
+        if (!string.IsNullOrWhiteSpace(DueDate))
+        {
+            if (!AppDate.TryParse(DueDate, out var parsedDue))
+            {
+                Message = "تاريخ الاستحقاق مش تاريخ صحيح — اكتبه يوم/شهر/سنة أو سيبه فاضي.";
+                HasMessage = true;
+                return;
+            }
+
+            due = parsedDue;
+        }
+
+        var saved = await _inventory.CreateSupplierInvoiceAsync(SelectedSupplier.Id, SelectedOrder?.Id,
+            BillNumber, date, due, value);
+
+        if (saved.IsFailure)
+        {
+            Message = saved.Error.Message;
+            HasMessage = true;
+            return;
+        }
+
+        Message = $"اتسجلت الفاتورة {saved.Value.Bill.BillNumber} والمطابقة فرقها " +
+                  saved.Value.PriceVariance.ToString("N2", CultureInfo.InvariantCulture) + " ج.م واترحّلت للحسابات.";
+        HasMessage = true;
+        await RefreshAsync();
+    }
+
+    /// <summary>
+    /// مطابقة ثلاثية: كل سطر أمر شراء جنبه اللي اتستلم فعلًا، والفرق في الكمية أو السعر بيتلوّن أحمر
+    /// قبل ما الفاتورة تتحفظ.
+    /// </summary>
+    private async Task BuildMatchAsync()
+    {
+        MatchRows.Clear();
+        if (SelectedOrder is null)
+        {
+            HasMatchRows = false;
+            MatchHint = "اختار أمر الشراء وشوف المطابقة جنب بعض";
+            return;
+        }
+
+        var ordered = await (
+            from line in _db.PurchaseOrderLines.AsNoTracking()
+            join item in _db.Items.AsNoTracking() on line.ItemId equals item.Id
+            where line.PoId == SelectedOrder.Id
+            orderby item.Sku
+            select new { line.ItemId, item.Sku, item.Name, line.Qty, line.UnitPrice, line.ReceivedQty }).ToListAsync();
+
+        var received = await (
+            from line in _db.GoodsReceiptLines.AsNoTracking()
+            join receipt in _db.GoodsReceipts.AsNoTracking() on line.ReceiptId equals receipt.Id
+            where receipt.PoId == SelectedOrder.Id
+            select new { line.ItemId, line.AcceptedQty, line.UnitPrice }).ToListAsync();
+
+        var differences = 0;
+        foreach (var row in ordered)
+        {
+            var receivedQty = received.Where(r => r.ItemId == row.ItemId).Sum(r => r.AcceptedQty);
+            var receivedPrice = received.Where(r => r.ItemId == row.ItemId)
+                .Select(r => (decimal?)r.UnitPrice).FirstOrDefault() ?? row.UnitPrice;
+
+            var qtyDiff = receivedQty - row.Qty;
+            var priceDiff = receivedPrice - row.UnitPrice;
+            var hasDiff = Math.Abs(qtyDiff) > 0.0001m || Math.Abs(priceDiff) > 0.0001m;
+            if (hasDiff) differences++;
+
+            MatchRows.Add(new MatchRow(row.Sku, row.Name,
+                row.Qty.ToString("N2", CultureInfo.InvariantCulture),
+                row.UnitPrice.ToString("N2", CultureInfo.InvariantCulture),
+                receivedQty.ToString("N2", CultureInfo.InvariantCulture),
+                receivedPrice.ToString("N2", CultureInfo.InvariantCulture),
+                (qtyDiff == 0m ? "—" : qtyDiff.ToString("+0.00;-0.00", CultureInfo.InvariantCulture)),
+                (priceDiff == 0m ? "—" : priceDiff.ToString("+0.00;-0.00", CultureInfo.InvariantCulture)),
+                hasDiff));
+        }
+
+        HasMatchRows = MatchRows.Count > 0;
+        MatchHint = MatchRows.Count == 0
+            ? "الأمر ده مفيش عليه سطور."
+            : differences == 0
+                ? "المطابقة سليمة — الكميات والأسعار مطابقة."
+                : $"{differences.ToString("N0", CultureInfo.InvariantCulture)} سطر فيه فرق — راجعه قبل الحفظ.";
+    }
+
+    [RelayCommand]
+    private void Back() => ShellNavigation.Show("Purchases");
+}
