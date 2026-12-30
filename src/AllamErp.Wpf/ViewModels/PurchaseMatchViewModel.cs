@@ -85,7 +85,7 @@ public sealed partial class PurchaseMatchViewModel : ObservableObject
 
     private async Task LoadMatchAsync()
     {
-        Lines.Clear();
+        _allLines.Clear();
         Bills.Clear();
         if (SelectedOrder is null) return;
 
@@ -103,6 +103,8 @@ public sealed partial class PurchaseMatchViewModel : ObservableObject
                 line.QtyVariance.ToString("N2", CultureInfo.InvariantCulture),
                 MoneyFormat.Amount(line.PriceVariance), line.HasVariance));
         }
+
+        ApplyLineFilter();
 
         OrderedValue = MoneyFormat.Amount(match.OrderedValue);
         ReceivedValue = MoneyFormat.Amount(match.ReceivedValue);
@@ -124,6 +126,38 @@ public sealed partial class PurchaseMatchViewModel : ObservableObject
                 bill.Status, bill.Status == "pending_match" ? "مستنية اعتماد فرق" : "مسجلة"));
         }
     }
+
+    // ===== بحث محلي في بنود المطابقة =====
+    private readonly List<MatchLineItem> _allLines = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplyLineFilter();
+    }
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش بنود».</summary>
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    /// <summary>بحث محلي بكود الصنف أو اسمه في بنود الأمر المختار — من غير إعادة تحميل.</summary>
+    private void ApplyLineFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Lines.Clear();
+        foreach (var line in _allLines)
+        {
+            if (term.Length == 0
+                || line.Sku.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || line.Name.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Lines.Add(line);
+        }
+    }
+
+    /// <summary>زر «امسح البحث» جوه الـEmptyState.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
 
     [RelayCommand]
     private async Task ApproveVarianceAsync()

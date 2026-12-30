@@ -168,10 +168,44 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
             : $"{Items.Count.ToString("N0", CultureInfo.InvariantCulture)} صنف متاح للإرجاع من الاستلام {SelectedReceipt.Label}";
     }
 
+    // ===== بحث محلي في المرتجعات =====
+    private readonly List<ReturnRow> _allReturns = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplyReturnFilter();
+    }
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش مرتجعات».</summary>
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    /// <summary>بحث محلي برقم المرتجع أو المورد أو السبب أو التاريخ — من غير إعادة تحميل.</summary>
+    private void ApplyReturnFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allReturns)
+        {
+            if (term.Length == 0
+                || row.Number.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Supplier.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Reason.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Date.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
+    /// <summary>زر «امسح البحث» جوه الـEmptyState.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        Rows.Clear();
+        _allReturns.Clear();
         var rows = await (
             from ret in _db.SupplierReturns.AsNoTracking()
             join supplier in _db.Suppliers.AsNoTracking() on ret.SupplierId equals supplier.Id
@@ -189,12 +223,14 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
 
         foreach (var row in rows)
         {
-            Rows.Add(new ReturnRow(row.Id, row.ReturnNumber, row.Supplier,
+            _allReturns.Add(new ReturnRow(row.Id, row.ReturnNumber, row.Supplier,
                 row.ReturnDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 row.Qty.ToString("N2", CultureInfo.InvariantCulture),
                 (row.Qty * row.UnitCost).ToString("N2", CultureInfo.InvariantCulture),
                 row.Reason ?? "—"));
         }
+
+        ApplyReturnFilter();
 
         ReturnsCount = rows.Count.ToString("N0", CultureInfo.InvariantCulture);
         TotalReturned = rows.Sum(r => r.Qty * r.UnitCost).ToString("N2", CultureInfo.InvariantCulture);
