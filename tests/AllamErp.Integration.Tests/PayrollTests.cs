@@ -198,18 +198,43 @@ public class PayrollTests
     };
 
     /// <summary>
-    /// قاعدة الاختبارات مشتركة، واختبارات الإقفال السنوي بتقفل فترات. اختبارات الزيادة بتفتح
-    /// السنة والفترات اللي بتستخدمها عشان النتيجة متعتمدش على ترتيب التشغيل.
+    /// اختبارات الزيادة بتضمن السنة المالية والفترات اللي بتستخدمها بنفسها: قاعدة الاختبارات مشتركة،
+    /// واختبارات الإقفال بتقفل فترات، والترحيل بيرفض أي شهر مش مغطّى بسنة مفتوحة.
     /// </summary>
-    private static async Task OpenFiscalPeriodsAsync(AppDbContext db, params int[] months)
+    private static async Task EnsureFiscalYearAsync(AppDbContext db, int yearCode, params int[] months)
     {
         var year = await db.FiscalYears.Include(y => y.Periods)
-            .FirstOrDefaultAsync(y => y.YearCode == 2026);
-        if (year is null) return;
+            .FirstOrDefaultAsync(y => y.YearCode == yearCode);
+        if (year is null)
+        {
+            year = new FiscalYear
+            {
+                YearCode = yearCode,
+                StartDate = new DateOnly(yearCode, 1, 1),
+                EndDate = new DateOnly(yearCode, 12, 31),
+                Status = FiscalStatus.Open
+            };
+            for (var month = 1; month <= 12; month++)
+            {
+                var start = new DateOnly(yearCode, month, 1);
+                year.Periods.Add(new FiscalPeriod
+                {
+                    PeriodNo = month,
+                    NameAr = start.ToString("MMMM", new System.Globalization.CultureInfo("ar-EG")),
+                    StartDate = start,
+                    EndDate = start.AddMonths(1).AddDays(-1),
+                    Status = FiscalStatus.Open
+                });
+            }
+            db.FiscalYears.Add(year);
+        }
+        else
+        {
+            year.Status = FiscalStatus.Open;
+            foreach (var period in year.Periods.Where(p => months.Contains(p.StartDate.Month)))
+                period.Status = FiscalStatus.Open;
+        }
 
-        year.Status = FiscalStatus.Open;
-        foreach (var period in year.Periods.Where(p => months.Contains(p.StartDate.Month)))
-            period.Status = FiscalStatus.Open;
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
     }
@@ -237,7 +262,7 @@ public class PayrollTests
             await settings.SetAsync(AdminSettingKeys.InsuranceAnnualIncreaseEnabled, "true");
             await settings.SetAsync(AdminSettingKeys.InsuranceAnnualIncreaseRate, "3");
             await settings.SetAsync(AdminSettingKeys.InsuranceIncreaseMonth, "4");
-            await OpenFiscalPeriodsAsync(db, 4, 5);
+            await EnsureFiscalYearAsync(db, 2026, 4, 5);
 
             var payroll = NewPayroll(db, user, clock);
 
@@ -292,7 +317,7 @@ public class PayrollTests
         try
         {
             var payroll = NewPayroll(db, user, clock);
-            await OpenFiscalPeriodsAsync(db, 8);
+            await EnsureFiscalYearAsync(db, 2026, 8);
             var run = await payroll.ComputeAsync("2026-08");
             run.IsSuccess.Should().BeTrue(run.IsFailure ? run.Error.Message : string.Empty);
 
@@ -329,7 +354,7 @@ public class PayrollTests
             await settings.SetAsync(AdminSettingKeys.InsuranceAnnualIncreaseEnabled, "true");
             // شهر مختلف عن اختبارات الزيادة التانية عشان المسير مش بيتحسب مرتين في نفس القاعدة.
             await settings.SetAsync(AdminSettingKeys.InsuranceIncreaseMonth, "3");
-            await OpenFiscalPeriodsAsync(db, 3);
+            await EnsureFiscalYearAsync(db, 2026, 3);
 
             var payroll = NewPayroll(db, user, clock);
             var first = await payroll.ComputeAsync("2026-03");
