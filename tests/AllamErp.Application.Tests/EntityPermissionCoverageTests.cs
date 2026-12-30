@@ -47,7 +47,7 @@ public sealed class EntityPermissionCoverageTests
         "UserNotification", "BackupLog", "RestoreTestRun", "IntegrityCheckRun", "IntegrityCheckIssue",
         "NumberGapLog", "DocSequence", "ApprovalRequest", "ApprovalRecord",
         // ملخصات محسوبة/لقطات بتتولد من الترحيل.
-        "MonthlyDepartmentSummary", "MonthlyItemFlowSummary", "PriceChangeLog",
+        "MonthlyDepartmentSummary", "MonthlyItemFlowSummary", "MonthlyCustomerBalanceSummary", "PriceChangeLog",
         // جداول مساعدة بتتدار من إعدادات القسم نفسه ومش بتتقري كبيانات أعمال.
         "PayrollTaxBracket", "EmployeeAdjustmentRule", "StageCapacity", "SilkConsumptionAverage",
         "ProductionScheduleSlot", "StockCountSchedule", "CustomerCustodyCount", "CustomerCustodyCountLine",

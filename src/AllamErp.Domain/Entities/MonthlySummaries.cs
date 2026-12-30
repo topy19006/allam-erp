@@ -41,3 +41,36 @@ public class MonthlyItemFlowSummary
     public decimal ConsumedValue { get; set; }
     public DateTime UpdatedAt { get; set; }
 }
+
+/// <summary>
+/// ملخص شهري لكل عميل: إجمالي اللي اتعمله فواتير، واللي اتحصّل، والمرتجعات، والمتبقي.
+/// تقرير أعمار الديون بيلف على ١٥٠ ألف فاتورة كل مرة عشان يجمع الأرقام دي لكل عميل؛
+/// من الملخص بيقرا صف واحد لكل عميل في الشهر. الخانات (٠-٣٠ / ٣١-٦٠ / ٦١-٩٠ / أكتر)
+/// بتتحسب وقت القراءة من تاريخ استحقاق كل مستند، لأنها بتتحرك مع الوقت.
+/// </summary>
+public class MonthlyCustomerBalanceSummary
+{
+    public int Id { get; set; }
+
+    /// <summary>شهر الفاتورة بصيغة yyyy-MM.</summary>
+    public string Month { get; set; } = string.Empty;
+
+    public int CustomerId { get; set; }
+
+    /// <summary>إجمالي الفواتير بالعملة الأساسية.</summary>
+    public decimal Invoiced { get; set; }
+
+    /// <summary>المحصّل من العميل.</summary>
+    public decimal Collected { get; set; }
+
+    /// <summary>المرتجعات (إشعارات دائن).</summary>
+    public decimal Credited { get; set; }
+
+    /// <summary>عدد الفواتير في الشهر.</summary>
+    public int Documents { get; set; }
+
+    /// <summary>المتبقي على العميل في الشهر = فواتير − محصّل − مرتجعات.</summary>
+    public decimal Remaining { get; set; }
+
+    public DateTime UpdatedAt { get; set; }
+}

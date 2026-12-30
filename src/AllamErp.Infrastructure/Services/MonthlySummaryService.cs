@@ -124,20 +124,73 @@ public sealed class MonthlySummaryService
             }
         }
 
+        // ملخص العملاء: نفس فكرة الملخصات — إجمالي الفواتير والمحصّل والمرتجعات لكل شهر/عميل.
+        var invoices = await _db.Invoices.AsNoTracking()
+            .Where(i => !i.IsDeleted && i.Status != "cancelled")
+            .Select(i => new { i.InvoiceDate, i.CustomerId, i.Total, i.BaseTotal })
+            .ToListAsync(cancellationToken);
+
+        // التحصيل من سندات القبض — نفس مصدر كشف الحساب.
+        var receipts = await _db.Vouchers.AsNoTracking()
+            .Where(v => v.PartyType == "customer" && v.PartyId != null
+                        && v.VoucherType == "receipt" && v.Status != "cancelled")
+            .Select(v => new { v.VoucherDate, v.PartyId, v.Amount, v.BaseAmount })
+            .ToListAsync(cancellationToken);
+
+        var creditNotes = await _db.CreditNotes.AsNoTracking()
+            .Select(n => new { n.IssueDate, n.CustomerId, n.Total })
+            .ToListAsync(cancellationToken);
+
+        var balances = new Dictionary<(string Month, int CustomerId), MonthlyCustomerBalanceSummary>();
+        MonthlyCustomerBalanceSummary BalanceRow(DateOnly date, int customerId)
+        {
+            var key = (Month(date), customerId);
+            if (!balances.TryGetValue(key, out var row))
+            {
+                row = new MonthlyCustomerBalanceSummary { Month = key.Item1, CustomerId = customerId };
+                balances[key] = row;
+            }
+
+            return row;
+        }
+
+        foreach (var invoice in invoices)
+        {
+            var row = BalanceRow(invoice.InvoiceDate, invoice.CustomerId);
+            row.Invoiced += invoice.BaseTotal != 0m ? invoice.BaseTotal : invoice.Total;
+            row.Documents++;
+        }
+
+        foreach (var receipt in receipts)
+        {
+            var amount = receipt.BaseAmount != 0m ? receipt.BaseAmount : receipt.Amount;
+            BalanceRow(receipt.VoucherDate, receipt.PartyId!.Value).Collected += amount;
+        }
+
+        foreach (var note in creditNotes)
+            BalanceRow(note.IssueDate, note.CustomerId).Credited += note.Total;
+
+        foreach (var row in balances.Values) row.Remaining = row.Invoiced - row.Collected - row.Credited;
+
         await _db.MonthlyDepartmentSummaries.ExecuteDeleteAsync(cancellationToken);
         await _db.MonthlyItemFlowSummaries.ExecuteDeleteAsync(cancellationToken);
+        await _db.MonthlyCustomerBalanceSummaries.ExecuteDeleteAsync(cancellationToken);
 
         foreach (var row in departments.Values) row.UpdatedAt = now;
         foreach (var row in flows.Values) row.UpdatedAt = now;
+        foreach (var row in balances.Values) row.UpdatedAt = now;
 
         _db.MonthlyDepartmentSummaries.AddRange(departments.Values);
         _db.MonthlyItemFlowSummaries.AddRange(flows.Values);
+        _db.MonthlyCustomerBalanceSummaries.AddRange(balances.Values);
         await _db.SaveChangesAsync(cancellationToken);
 
-        return new MonthlySummaryRebuildResult(departments.Count, flows.Count, orders.Count, movements.Count);
+        return new MonthlySummaryRebuildResult(departments.Count, flows.Count, orders.Count, movements.Count,
+            balances.Count);
     }
 
     private static string Month(DateOnly date) => date.ToString("yyyy-MM");
 }
 
-public sealed record MonthlySummaryRebuildResult(int DepartmentRows, int ItemFlowRows, int Orders, int Movements);
+public sealed record MonthlySummaryRebuildResult(int DepartmentRows, int ItemFlowRows, int Orders, int Movements,
+    int CustomerRows = 0);

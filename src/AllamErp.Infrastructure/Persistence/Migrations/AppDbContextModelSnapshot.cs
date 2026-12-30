@@ -5147,6 +5147,52 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.ToTable("MaterialIssueLines");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.MonthlyCustomerBalanceSummary", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Collected")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("Credited")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Documents")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Invoiced")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("Month")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<decimal>("Remaining")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Month", "CustomerId")
+                        .IsUnique();
+
+                    b.ToTable("MonthlyCustomerBalanceSummaries");
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.MonthlyDepartmentSummary", b =>
                 {
                     b.Property<int>("Id")

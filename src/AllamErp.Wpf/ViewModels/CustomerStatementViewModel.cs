@@ -33,6 +33,23 @@ public sealed class StatementRowItem
     public string Balance { get; }
 }
 
+/// <summary>سطر رصيد شهر في كشف العميل.</summary>
+public sealed class MonthlyBalanceItem
+{
+    public MonthlyBalanceItem(CustomerMonthlyBalance row)
+    {
+        Month = row.Month;
+        Opening = MoneyFormat.Amount(row.Opening);
+        Change = MoneyFormat.Amount(row.Change);
+        Closing = MoneyFormat.Amount(row.Closing);
+    }
+
+    public string Month { get; }
+    public string Opening { get; }
+    public string Change { get; }
+    public string Closing { get; }
+}
+
 /// <summary>كشف حساب العميل: الفواتير والتحصيلات والمرتجعات والرصيد الجاري.</summary>
 public sealed partial class CustomerStatementViewModel : ReportPageViewModel
 {
@@ -51,6 +68,9 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
     [ObservableProperty] private string totalCredit = "0.00";
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private CustomerOption? selectedCustomer;
+
+    /// <summary>ملاحظة فوق أرصدة الشهور — بتقول للمستخدم إن الملخص مش مبني فيتعيد بناؤه.</summary>
+    [ObservableProperty] private string summaryNote = string.Empty;
 
     // ملخص أعمار الديون فوق الكشف (بند ١٠٩)
     [ObservableProperty] private string agingCurrent = "0.00";
@@ -74,6 +94,9 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
 
     public ObservableCollection<CustomerOption> Customers { get; } = new();
     public ObservableCollection<StatementRowItem> Rows { get; } = new();
+
+    /// <summary>أرصدة الشهور: أول الشهر، فرق الشهر، آخر الشهر.</summary>
+    public ObservableCollection<MonthlyBalanceItem> MonthlyBalances { get; } = new();
 
     private readonly List<StatementRowItem> _allRows = new();
 
@@ -137,6 +160,7 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
                 foreach (var row in _statement.Rows) _allRows.Add(new StatementRowItem(row));
                 ApplyRowFilter();
 
+                await LoadMonthlyBalancesAsync(SelectedCustomer.Id);
                 await LoadAgingAsync(SelectedCustomer.Id);
 
                 BalanceLabel = $"الرصيد حتى {_statement.To:dd/MM/yyyy}";
@@ -153,6 +177,23 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
         {
             _suppressReload = false;
         }
+    }
+
+    /// <summary>
+    /// أرصدة الشهور من الملخص الشهري (صف لكل شهر). لو الملخص مش مبني للعميل، الأرقام
+    /// بتتحسب من الحركات والشاشة بتقول للمستخدم يعيد بناء الملخصات من حالة النظام.
+    /// </summary>
+    private async Task LoadMonthlyBalancesAsync(int customerId)
+    {
+        MonthlyBalances.Clear();
+        SummaryNote = string.Empty;
+
+        var balances = await _service.MonthlyBalancesAsync(customerId, From, To);
+        foreach (var row in balances.Rows) MonthlyBalances.Add(new MonthlyBalanceItem(row));
+
+        if (!balances.SummaryBuilt)
+            SummaryNote = "الملخص الشهري مش مبني للعميل ده — الأرقام محسوبة من الحركات. " +
+                          "اضغط «إعادة بناء الملخصات» في شاشة حالة النظام.";
     }
 
     partial void OnSelectedCustomerChanged(CustomerOption? value)

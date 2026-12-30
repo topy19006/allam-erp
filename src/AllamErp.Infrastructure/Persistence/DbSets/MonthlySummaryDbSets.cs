@@ -8,4 +8,5 @@ public partial class AppDbContext
 {
     public DbSet<MonthlyDepartmentSummary> MonthlyDepartmentSummaries => Set<MonthlyDepartmentSummary>();
     public DbSet<MonthlyItemFlowSummary> MonthlyItemFlowSummaries => Set<MonthlyItemFlowSummary>();
+    public DbSet<MonthlyCustomerBalanceSummary> MonthlyCustomerBalanceSummaries => Set<MonthlyCustomerBalanceSummary>();
 }

@@ -32,6 +32,7 @@ public sealed partial class SystemStatusViewModel : ObservableObject
     private readonly AllamErp.Application.Abstractions.IPasswordHasher _hasher;
     private readonly DemoDataService _demo;
     private readonly PurchasesIntegrityService _integrity;
+    private readonly MonthlySummaryService _summaries;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string headline = "بيتحمّل…";
@@ -39,6 +40,7 @@ public sealed partial class SystemStatusViewModel : ObservableObject
     [ObservableProperty] private string maintenanceNotes = string.Empty;
     [ObservableProperty] private string rollbackPlan = string.Empty;
     [ObservableProperty] private string bundleMessage = string.Empty;
+    [ObservableProperty] private string summaryMessage = string.Empty;
 
     public ObservableCollection<StatusRow> Rows { get; } = new();
     public ObservableCollection<string> Errors { get; } = new();
@@ -47,7 +49,7 @@ public sealed partial class SystemStatusViewModel : ObservableObject
         VersionHistoryService versions, SupportBundleService bundle, IActivityTrail trail, ICurrentUser user,
         AllamErp.Application.Abstractions.IAppDbContext db,
         AllamErp.Application.Abstractions.IPasswordHasher hasher, DemoDataService demo,
-        PurchasesIntegrityService integrity)
+        PurchasesIntegrityService integrity, MonthlySummaryService summaries)
     {
         _status = status;
         _maintenance = maintenance;
@@ -59,6 +61,7 @@ public sealed partial class SystemStatusViewModel : ObservableObject
         _hasher = hasher;
         _demo = demo;
         _integrity = integrity;
+        _summaries = summaries;
         TrainingState = AllamErp.Wpf.Services.TrainingMode.Describe();
     }
 
@@ -226,6 +229,22 @@ public sealed partial class SystemStatusViewModel : ObservableObject
     {
         var plan = await _versions.RollbackPlanAsync();
         RollbackPlan = plan.IsSuccess ? plan.Value : plan.Error.Message;
+    }
+
+    /// <summary>
+    /// إعادة بناء الملخصات الشهرية من التفصيلي. الملخصات بتتحدّث مع كل حركة/فاتورة،
+    /// والزر ده للاسترجاع أو لو حد شك إن الأرقام بقت مش متسقة.
+    /// </summary>
+    [RelayCommand]
+    private async Task RebuildSummariesAsync()
+    {
+        _trail.Record("إعادة بناء الملخصات الشهرية");
+        var result = await _summaries.RebuildAsync();
+        SummaryMessage =
+            "اتبنى الملخصات: " +
+            result.DepartmentRows.ToString("N0", CultureInfo.InvariantCulture) + " صف أقسام، " +
+            result.ItemFlowRows.ToString("N0", CultureInfo.InvariantCulture) + " صف أصناف، " +
+            result.CustomerRows.ToString("N0", CultureInfo.InvariantCulture) + " صف عملاء.";
     }
 
     /// <summary>ملف «في مشكلة» من نفس الشاشة (بند ١٧٣).</summary>

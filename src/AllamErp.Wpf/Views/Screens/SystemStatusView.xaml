@@ -134,6 +134,22 @@
             <!-- فحص صحة بيانات المشتريات: بيشتغل على قاعدة العميل نفسها -->
             <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="{StaticResource StripPadding}">
                 <StackPanel>
+                    <TextBlock Text="الملخصات الشهرية" Style="{StaticResource CardTitle}" />
+                    <TextBlock Text="التقارير التجميعية (الأقسام، الشراء مقابل الاستهلاك، أعمار الديون) بتقرا من ملخص شهري بيتحدّث مع كل حركة وكل فاتورة. لو الأرقام بقت مش متسقة أو رجّعت نسخة قديمة، الزر ده بيعيد بناءها من التفصيلي."
+                               Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Content="إعادة بناء الملخصات" Style="{StaticResource SecondaryButton}"
+                                Command="{Binding RebuildSummariesCommand}"
+                                AutomationProperties.Name="إعادة بناء الملخصات الشهرية" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding SummaryMessage}" Style="{StaticResource CardDescription}" Margin="0,10,0,0"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding SummaryMessage, Converter={StaticResource EmptyToCollapsed}}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="{StaticResource StripPadding}">
+                <StackPanel>
                     <TextBlock Text="فحص صحة بيانات المشتريات" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="ترويسة أمر الشراء لازم تساوي مجموع سطوره، وإجمالي فاتورة المورد مجموع سطورها، والمرتجع ما يزيدش عن المستلم المقبول."
                                Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
