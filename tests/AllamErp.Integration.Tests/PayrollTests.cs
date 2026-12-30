@@ -86,7 +86,10 @@ public class PayrollTests
         // وعاء الضريبة = الإجمالي − تأمينات العامل: ٦٢٠٠ − ٦٨٢ = ٥٥١٨ شهري × ١٢ = ٦٦٢١٦
         // − ٢٠٠٠٠ إعفاء = ٤٦٢١٦، منها ٦٢١٦ × ١٠٪ = ٦٢١٫٦ ÷ ١٢ = ٥١٫٨.
         // ٦٢٠٠ إجمالي − ٥١٫٨ ضريبة كسب عمل − ٦٨٢ تأمينات (١١٪) = ٥٤٦٦٫٢
-        first.Value.TotalNet.Should().Be(5466.2m, "الإجمالي ناقص الضريبة والتأمينات مرة واحدة");
+        // المسير بيحسب كل الموظفين النشطين في القاعدة المشتركة، فإجمالي المسير بيتأثر باختبارات
+        // تانية بتشتغل بالتوازي. اللي يهمنا هنا سطر الموظف بتاعنا نفسه.
+        var ownLine = first.Value.Run.Lines.Single(l => l.EmployeeId == employee.Id);
+        ownLine.NetPay.Should().Be(5466.2m, "الإجمالي ناقص الضريبة والتأمينات مرة واحدة");
 
         var second = await payroll.ComputeAsync(month);
         second.IsFailure.Should().BeTrue();
