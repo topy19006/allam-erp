@@ -31,6 +31,46 @@ FILTER_METHOD = re.compile(
 RAW_PARSE = re.compile(r'\b(?:decimal|int|double)\.TryParse\s*\(\s*([A-Za-z_][\w\.]*)')
 
 
+ARABIC_TEXT = re.compile(r'"[^"\n]*[\u0600-\u06FF][^"\n]*"')
+ERROR_PROP = re.compile(r'\.Error(Message)?\b|Error\?\.Message')
+MSG_HELPER = re.compile(r'\b(SetStatus|ShowMessage|ShowError|Show|Say|SetInfo|Toast)\s*\(')
+
+
+def rejection_blocks(body):
+    """كل بلوك if جواه return: بيرجع (شرط، نص البلوك)."""
+    out = []
+    for m in re.finditer(r'if\s*\(', body):
+        k = m.end()
+        depth = 1
+        while k < len(body) and depth > 0:
+            if body[k] == '(':
+                depth += 1
+            elif body[k] == ')':
+                depth -= 1
+            k += 1
+        cond = body[m.end():k - 1]
+        j = k
+        while j < len(body) and body[j] in ' \n\r\t':
+            j += 1
+        if j < len(body) and body[j] == '{':
+            d = 0
+            e = j
+            for q in range(j, len(body)):
+                if body[q] == '{':
+                    d += 1
+                elif body[q] == '}':
+                    d -= 1
+                    if d == 0:
+                        e = q
+                        break
+            block = body[j + 1:e]
+        else:
+            e = body.find('\n', j)
+            block = body[j:e]
+        out.append((cond.strip(), block))
+    return out
+
+
 def save_method_bodies(text):
     out = []
     for m in SAVE_METHOD.finditer(text):
@@ -143,6 +183,15 @@ def main():
                     if depth == 0:
                         spans.append((b + 1, j))
                         break
+
+        for cmd_name, cstart, cend, cbody in save_method_bodies(text):
+            for cond, block in rejection_blocks(cbody):
+                if 'return;' not in block:
+                    continue
+                if ARABIC_TEXT.search(block) or ERROR_PROP.search(block) or MSG_HELPER.search(block):
+                    continue
+                line = text[:cstart].count('\n') + 1
+                findings.append((rel, line, f'رجوع بدون رسالة: {cmd_name}', cmd_name))
 
         for m in RAW_PARSE.finditer(text):
             if not in_save_span(m.start()):
