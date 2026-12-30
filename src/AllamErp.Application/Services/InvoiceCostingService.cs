@@ -75,10 +75,12 @@ public sealed class InvoiceCostingService
             total = RoundingPolicy.Money(total + cost);
 
             // خروج البضاعة من المخزن: بيخصم من أول مخزن فيه رصيد كافي، ولو مفيش رصيد بيسجّل التكلفة بس.
-            var balances = await _db.StockBalances
-                .Where(b => b.ItemId == item.Id && b.Qty > 0m)
+            // الترتيب في الذاكرة: Qty مخزّن نص على SQLite فترتيب SQL بيطلع أبجدي.
+            var balances = (await _db.StockBalances
+                    .Where(b => b.ItemId == item.Id && b.Qty > 0m)
+                    .ToListAsync(cancellationToken))
                 .OrderByDescending(b => b.Qty).ThenBy(b => b.Id)
-                .ToListAsync(cancellationToken);
+                .ToList();
 
             var remaining = line.Qty;
             foreach (var balance in balances)

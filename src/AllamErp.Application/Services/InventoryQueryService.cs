@@ -66,8 +66,8 @@ public sealed partial class InventoryQueryService
             query = query.Where(x => x.WarehouseId == filter.WarehouseId);
 
         // التصفية المتقدمة على الرصيد — في القاعدة مش في الذاكرة.
-        if (filter.MinQty is decimal minQty) query = query.Where(x => x.Qty >= minQty);
-        if (filter.MaxQty is decimal maxQty) query = query.Where(x => x.Qty <= maxQty);
+        if (filter.MinQty is decimal minQty) query = query.Where(x => x.Qty - minQty >= 0m);
+        if (filter.MaxQty is decimal maxQty) query = query.Where(x => x.Qty - maxQty <= 0m);
         if (filter.BelowMinimumOnly) query = query.Where(x => x.MinQty > 0m && x.Qty < x.MinQty);
 
         // الحالة محسوبة من الرصيد والحد الأدنى — بنفس تعريف StatusOf بالظبط.
