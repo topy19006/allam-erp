@@ -218,11 +218,15 @@ public sealed partial class SalesService
         var buckets = await ReminderBucketsAsync(cancellationToken);
         var board = await CreditBoardAsync(today, cancellationToken);
 
-        var ids = board.Select(r => r.CustomerId).ToList();
+        // مفيش قايمة معرّفات في الاستعلام: على SQL Server الحد ٢١٠٠ متغير، فكانت القايمة الكبيرة
+        // بتفشل الشاشة. بنقرا متابعات العملاء مرة واحدة ونجمّعها بالعميل في الذاكرة.
         var followUps = await _db.PartyFollowUps.AsNoTracking()
-            .Where(f => f.PartyType == "customer" && ids.Contains(f.PartyId))
+            .Where(f => f.PartyType == "customer")
             .OrderByDescending(f => f.ContactDate).ThenByDescending(f => f.Id)
             .ToListAsync(cancellationToken);
+
+        var lastFollowUp = followUps.GroupBy(f => f.PartyId)
+            .ToDictionary(g => g.Key, g => g.First());
 
         var rows = new List<CollectionReminderRow>();
         foreach (var customer in board.Where(r => r.Overdue > 0m))
@@ -230,7 +234,7 @@ public sealed partial class SalesService
             var bucket = buckets.LastOrDefault(b => customer.WorstOverdueDays >= b);
             if (bucket == 0) continue;
 
-            var last = followUps.FirstOrDefault(f => f.PartyId == customer.CustomerId);
+            lastFollowUp.TryGetValue(customer.CustomerId, out var last);
             var message =
                 $"الأستاذ/ة {customer.Name}، تحية طيبة من علام تكستايل.{Environment.NewLine}" +
                 $"عليه/ا مستحقات بقيمة {customer.Overdue:N2} ج.م، أقدمها متأخرة {customer.WorstOverdueDays} يوم.{Environment.NewLine}" +
