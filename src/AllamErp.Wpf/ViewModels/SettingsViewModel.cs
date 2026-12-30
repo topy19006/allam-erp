@@ -70,6 +70,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly SettingsService _settings;
     private readonly BackupService _backups;
+    private readonly RestoreService _restore;
     private readonly ILicenseService _license;
     private readonly IAppDbContext _db;
 
@@ -97,11 +98,14 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool isBackingUp;
     [ObservableProperty] private string backupStateLabel = "لا توجد نسخة بعد";
     [ObservableProperty] private string backupStateGlyph = "\uE783";
+    [ObservableProperty] private bool isRestoring;
+    [ObservableProperty] private string restoreStatus = string.Empty;
 
-    public SettingsViewModel(SettingsService settings, BackupService backups, ILicenseService license, IAppDbContext db)
+    public SettingsViewModel(SettingsService settings, BackupService backups, RestoreService restore, ILicenseService license, IAppDbContext db)
     {
         _settings = settings;
         _backups = backups;
+        _restore = restore;
         _license = license;
         _db = db;
         IsDarkTheme = ThemeService.IsDark;
@@ -255,5 +259,64 @@ public sealed partial class SettingsViewModel : ObservableObject
         var dark = mode == "dark";
         ThemeService.Apply(dark);
         IsDarkTheme = dark;
+    }
+
+    /// <summary>
+    /// استعادة نسخة احتياطية: بتأكيد صريح، ونسخة أمان تلقائية قبلها (RestoreService بيعملها بنفسه)،
+    /// وبعد النجاح البرنامج بيقفل عشان القاعدة تتفتح من جديد.
+    /// </summary>
+    [RelayCommand]
+    private async Task RestoreNowAsync()
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "اختار ملف النسخة الاحتياطية",
+            Filter = "نسخة احتياطية (*.bak;*.db;*.enc)|*.bak;*.db;*.enc|كل الملفات (*.*)|*.*",
+            CheckFileExists = true,
+        };
+        if (dlg.ShowDialog() != true) return;
+
+        var confirm = System.Windows.MessageBox.Show(
+            "هيتم استبدال كل البيانات الحالية ببيانات النسخة:\n" + dlg.FileName +
+            "\n\nقبل الاستعادة هيتم أخذ نسخة أمان تلقائية.\nبعد الاستعادة البرنامج هيقفل، وتفتحه تاني.\n\nمتأكد؟",
+            "استعادة نسخة احتياطية", System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No);
+        if (confirm != System.Windows.MessageBoxResult.Yes) return;
+
+        IsRestoring = true;
+        RestoreStatus = "جاري الاستعادة...";
+        try
+        {
+            var safety = System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AllamERP", "safety");
+            System.IO.Directory.CreateDirectory(safety);
+
+            var result = await _restore.RestoreAsync(dlg.FileName, safety);
+
+            // النسخة اتاخدت بكلمة سر نسخ مختلفة (جهاز تاني أو كلمة قديمة): بنسأل المستخدم ونجرب تاني.
+            if (result.IsFailure && result.Error.Code == "restore.key")
+            {
+                var prompt = new AllamErp.Wpf.Views.PasswordPromptWindow("كلمة سر النسخة",
+                    "النسخة دي مشفّرة بكلمة سر نسخ مختلفة. اكتب كلمة السر اللي كانت مسجلة وقت ما اتعملت النسخة.");
+                prompt.Owner = System.Windows.Application.Current?.MainWindow;
+                if (prompt.ShowDialog() == true)
+                    result = await _restore.RestoreAsync(dlg.FileName, safety, prompt.Value);
+            }
+
+            if (result.IsFailure)
+            {
+                RestoreStatus = "الاستعادة ما تمتش: " + result.Error.Message;
+                return;
+            }
+
+            RestoreStatus = $"اتعملت الاستعادة. نسخة الأمان: {result.Value}. البرنامج هيقفل الآن — افتحه تاني.";
+            System.Windows.MessageBox.Show(RestoreStatus, "الاستعادة تمت", System.Windows.MessageBoxButton.OK,
+                System.Windows.MessageBoxImage.Information);
+            System.Windows.Application.Current?.Shutdown();
+        }
+        finally
+        {
+            IsRestoring = false;
+        }
     }
 }
