@@ -45,13 +45,22 @@ public sealed class NavigationService
     public static IReadOnlyDictionary<string, Type> Screens { get; } =
         Registrations.ToDictionary(r => r.Key, r => r.ViewType, StringComparer.Ordinal);
 
+    /// <summary>خريطة الشاشة ← القسم، للاختبارات اللي بتمنع شاشة من غير صلاحية.</summary>
+    public static IReadOnlyDictionary<string, string> ScreenModuleMap => ScreenModules;
+
+    /// <summary>الشاشات اللي محتاجة «يشوف التكلفة» — للاختبارات.</summary>
+    public static IReadOnlyCollection<string> CostOnlyScreenKeys => CostOnlyScreens;
+
     /// <summary>
     /// كل شاشة بتتعمل جوه scope لوحدها، فكل شاشة ليها DbContext خاص بيها —
     /// ومن غير كده شاشتين بيحملوا في نفس الوقت بيتخانقوا على نفس الـcontext.
     /// الـscope بيفضل حي مع الشاشة طول ما هي في الكاش، وبيتعمل له dispose عند
     /// الإخلاء من الكاش أو استبدال الشاشة — بشرط مفيش تحميل شغّال عليها.
     /// </summary>
-    /// <summary>الشاشات اللي ليها صلاحية عرض — اللي مش هنا بيتفتح لأي مستخدم مسجل.</summary>
+    /// <summary>
+    /// خريطة الشاشة ← القسم. الشاشة اللي مش هنا **ممنوعة** (fail-closed): مفيش شاشة
+    /// بتفتح لدور مش معرّف لها قسم، واختبار ScreenPermissionCoverageTests بيمنع رجوع الفجوة.
+    /// </summary>
     private static readonly Dictionary<string, string> ScreenModules = new(StringComparer.Ordinal)
     {
         ["Dashboard"] = AllamErp.Shared.Modules.Dashboard,
@@ -195,7 +204,50 @@ public sealed class NavigationService
         ["SilkQuality"] = AllamErp.Shared.Modules.Printing,
         ["SilkProfit"] = AllamErp.Shared.Modules.Printing,
         ["SilkChangeLog"] = AllamErp.Shared.Modules.Printing,
-        ["SystemStatus"] = AllamErp.Shared.Modules.Settings
+        ["SystemStatus"] = AllamErp.Shared.Modules.Settings,
+
+        // ===== الشاشات اللي كانت مسجّلة من غير قسم (كانت بتفتح لأي مستخدم) =====
+        // أساسي/محاسبة
+        ["ChartOfAccounts"] = AllamErp.Shared.Modules.Accounting,
+        ["GeneralLedger"] = AllamErp.Shared.Modules.Accounting,
+        ["DebtAging"] = AllamErp.Shared.Modules.Accounting,
+        ["VatReturn"] = AllamErp.Shared.Modules.Accounting,
+        ["JournalEntry"] = AllamErp.Shared.Modules.Accounting,
+        ["EtaInvoicing"] = AllamErp.Shared.Modules.Accounting,
+        // مبيعات
+        ["SalesCredit"] = AllamErp.Shared.Modules.Sales,
+        ["SalesFieldCollections"] = AllamErp.Shared.Modules.Sales,
+        ["SalesInstallments"] = AllamErp.Shared.Modules.Sales,
+        ["SalesProfitLost"] = AllamErp.Shared.Modules.Sales,
+        ["SalesQuoteFollowUp"] = AllamErp.Shared.Modules.Sales,
+        ["SalesReps"] = AllamErp.Shared.Modules.Sales,
+        ["SalesReturnsQuality"] = AllamErp.Shared.Modules.Sales,
+        ["InvoiceEditor"] = AllamErp.Shared.Modules.Sales,
+        // موظفين ورواتب
+        ["EmployeeEditor"] = AllamErp.Shared.Modules.Employees,
+        ["HrAdjustmentRules"] = AllamErp.Shared.Modules.Employees,
+        ["HrBadgeAttendance"] = AllamErp.Shared.Modules.Employees,
+        ["HrContracts"] = AllamErp.Shared.Modules.Employees,
+        ["HrDailyAlerts"] = AllamErp.Shared.Modules.Employees,
+        ["HrEvaluations"] = AllamErp.Shared.Modules.Employees,
+        ["HrLeaves"] = AllamErp.Shared.Modules.Employees,
+        ["HrTimeline"] = AllamErp.Shared.Modules.Employees,
+        ["HrTurnover"] = AllamErp.Shared.Modules.Employees,
+        ["HrPayslips"] = AllamErp.Shared.Modules.Payroll,
+        ["HrSettlementCalc"] = AllamErp.Shared.Modules.Payroll,
+        ["HrLoans"] = AllamErp.Shared.Modules.Payroll,
+        // مخزون
+        ["Warehouses"] = AllamErp.Shared.Modules.Stock,
+        // أطراف
+        ["PartyDuplicates"] = AllamErp.Shared.Modules.Parties,
+        // طباعة/فصل
+        ["DesignLibrary"] = AllamErp.Shared.Modules.Printing,
+        ["PaperCenter"] = AllamErp.Shared.Modules.Printing,
+        ["SeparationRecovery"] = AllamErp.Shared.Modules.Printing,
+        // إعدادات
+        ["Branches"] = AllamErp.Shared.Modules.Settings,
+        ["DeviceSettings"] = AllamErp.Shared.Modules.Settings,
+        ["FirstRunImport"] = AllamErp.Shared.Modules.Settings
     };
 
     /// <summary>
@@ -205,7 +257,9 @@ public sealed class NavigationService
     private static readonly HashSet<string> CostOnlyScreens = new(StringComparer.Ordinal)
     {
         "Payroll", "PayrollRun", "LabourCost", "SilkProfit", "ReportProfitability", "FinancialReport", "Settlement",
-        "DepartmentProfits", "OperationModes"
+        "DepartmentProfits", "OperationModes",
+        // مرتبات ومخالصات وربحية عملاء: مش بتتفتح لدور من غير «يشوف التكلفة».
+        "HrPayslips", "HrSettlementCalc", "HrLoans", "SalesProfitLost"
     };
 
     /// <summary>القسم اللي الشاشة المفتوحة دلوقتي بتتبعه — التصدير والطباعة بيتفحصوا عليه.</summary>
@@ -248,11 +302,20 @@ public sealed class NavigationService
         // الصلاحية بتتفحص قبل ما الشاشة تتعمل — الشاشة الممنوعة بتفتح شاشة توضيح مش فاضية.
         var currentUser = _services.GetService(typeof(AllamErp.Application.Abstractions.ICurrentUser))
             as AllamErp.Application.Abstractions.ICurrentUser;
-        if (currentUser is not null && ScreenModules.TryGetValue(key, out var module)
-            && !currentUser.HasPermission(module, AllamErp.Shared.PermissionAction.View))
+        if (currentUser is not null)
         {
-            LogScreenOpen(key, module, allowed: false);
-            return new AllamErp.Wpf.Views.Screens.NotAllowedView(ModuleTitle(module));
+            // الافتراضي الآمن: الشاشة اللي مش مربوطة بقسم ممنوعة، مش مفتوحة.
+            if (!ScreenModules.TryGetValue(key, out var module))
+            {
+                LogScreenOpen(key, null, allowed: false);
+                return new AllamErp.Wpf.Views.Screens.NotAllowedView("شاشة غير مربوطة بقسم");
+            }
+
+            if (!currentUser.HasPermission(module, AllamErp.Shared.PermissionAction.View))
+            {
+                LogScreenOpen(key, module, allowed: false);
+                return new AllamErp.Wpf.Views.Screens.NotAllowedView(ModuleTitle(module));
+            }
         }
 
         if (currentUser is not null && CostOnlyScreens.Contains(key) && !currentUser.CanViewCost)
