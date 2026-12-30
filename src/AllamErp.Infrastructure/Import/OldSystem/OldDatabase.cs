@@ -260,5 +260,15 @@ public sealed class OldDatabase : IDisposable
         return rows;
     }
 
+    /// <summary>قيمة واحدة من استعلام تجميعي (SUM/COUNT) — بتستخدم في التحقق بعد الاستيراد.</summary>
+    public decimal Scalar(string sql)
+    {
+        using var command = _connection.CreateCommand();
+        command.CommandText = sql;
+        var value = command.ExecuteScalar();
+        if (value is null or DBNull) return 0m;
+        return Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     public void Dispose() => _connection.Dispose();
 }

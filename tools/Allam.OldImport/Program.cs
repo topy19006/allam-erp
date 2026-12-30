@@ -19,6 +19,11 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
+        if (args.Length > 0 && args[0].Equals("sample", StringComparison.OrdinalIgnoreCase))
+            return RunSample(args.Skip(1).ToArray());
+        if (args.Length > 0 && args[0].Equals("verify", StringComparison.OrdinalIgnoreCase))
+            return RunVerify(args.Skip(1).ToArray());
+
         var options = ParseArgs(args);
         if (options.ShowHelp)
         {
@@ -108,6 +113,85 @@ internal static class Program
         return report.TotalRejected > 0 ? 2 : 0;
     }
 
+    /// <summary>بيطابق أرقام القاعدة القديمة والجديدة بعد الاستيراد.</summary>
+    private static int RunVerify(string[] args)
+    {
+        string? oldPath = null, newPath = null, oldPassword = null, newPassword = null;
+        for (var index = 0; index < args.Length; index++)
+        {
+            string? Next() => index + 1 < args.Length ? args[++index] : null;
+            switch (args[index])
+            {
+                case "--old": oldPath = Next(); break;
+                case "--new": newPath = Next(); break;
+                case "--old-password": oldPassword = Next(); break;
+                case "--password": newPassword = Next(); break;
+                default:
+                    Console.Error.WriteLine($"خيار غير معروف في verify: {args[index]}");
+                    return 1;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(oldPath) || string.IsNullOrWhiteSpace(newPath))
+        {
+            Console.Error.WriteLine("verify محتاج --old و--new");
+            return 1;
+        }
+
+        return Verifier.Run(oldPath, newPath, oldPassword, newPassword);
+    }
+
+    /// <summary>بيولّد قاعدة قديمة تجريبية للتجربة (نفس شكل قاعدة البرنامج القديم).</summary>
+    private static int RunSample(string[] args)
+    {
+        string? output = null;
+        var options = new OldSampleFactory.SampleOptions();
+
+        for (var index = 0; index < args.Length; index++)
+        {
+            string? Next() => index + 1 < args.Length ? args[++index] : null;
+            switch (args[index])
+            {
+                case "--out":
+                    output = Next();
+                    break;
+                case "--customers":
+                    if (int.TryParse(Next(), out var customers)) options = options with { Customers = customers };
+                    break;
+                case "--suppliers":
+                    if (int.TryParse(Next(), out var suppliers)) options = options with { Suppliers = suppliers };
+                    break;
+                case "--items":
+                    if (int.TryParse(Next(), out var items)) options = options with { Items = items };
+                    break;
+                case "--orders":
+                    if (int.TryParse(Next(), out var orders)) options = options with { Orders = orders };
+                    break;
+                case "--seed":
+                    if (int.TryParse(Next(), out var seed)) options = options with { Seed = seed };
+                    break;
+                default:
+                    Console.Error.WriteLine($"خيار غير معروف في sample: {args[index]}");
+                    return 1;
+            }
+        }
+
+        output ??= Path.Combine(Path.GetTempPath(), "allam-old-sample.db");
+        try
+        {
+            var path = OldSampleFactory.Create(output, options);
+            Console.WriteLine($"اتعملت قاعدة قديمة تجريبية: {path}");
+            Console.WriteLine($"عملاء {options.Customers} · موردين {options.Suppliers} · أصناف {options.Items} · أوامر {options.Orders}");
+            Console.WriteLine($"جرّب عليها: Allam.OldImport --old \"{path}\" --dry-run");
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"توليد القاعدة التجريبية فشل: {ex.Message}");
+            return 1;
+        }
+    }
+
     private static string DefaultNewDatabasePath() => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AllamERP", "allam.db");
 
@@ -115,6 +199,11 @@ internal static class Program
     {
         Console.WriteLine("""
             Allam.OldImport — استيراد بيانات البرنامج القديم إلى قاعدة ALLAM ERP الجديدة.
+
+              Allam.OldImport verify --old <old.db> --new <allam.db> [--password X]
+                                      بيطابق أرقام القديم والجديد بعد الاستيراد (أرصدة، مخزون، أوامر، قيد افتتاحي).
+              Allam.OldImport sample --out <path> [--customers 300] [--suppliers 200] [--items 2000] [--orders 1000] [--seed N]
+                                      بيولّد قاعدة قديمة تجريبية للتجربة قبل بيانات محمد الحقيقية.
 
               --old <path>            مسار allam.db بتاع البرنامج القديم (مطلوب)
               --new <path>            مسار قاعدة البرنامج الجديد (افتراضي: %LOCALAPPDATA%\AllamERP\allam.db)

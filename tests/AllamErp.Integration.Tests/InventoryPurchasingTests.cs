@@ -432,10 +432,11 @@ public sealed class InventoryPurchasingTests : IDisposable
         dead.Should().NotContain(r => r.Sku == "INV-1");
 
         var prices = await PurchaseQueries.SupplierPriceComparisonAsync(null);
-        prices.Should().Contain(r => r.Sku == "INV-1" && r.LastPrice == 250m);
+        prices.Items.Should().Contain(r => r.Sku == "INV-1" && r.LastPrice == 250m);
+        prices.Total.Should().BeGreaterThan(0);
 
         var followUp = await PurchaseQueries.DeliveryFollowUpAsync();
-        followUp.Should().NotBeNull();
+        followUp.Items.Should().NotBeNull();
 
         var statement = await PurchaseQueries.SupplierStatementAsync(supplierId);
         statement.Supplier.Should().Be("شركة النصر للأصباغ");

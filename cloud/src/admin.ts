@@ -523,6 +523,14 @@ export async function adminSetFeatures(
  */
 export async function adminAttention(env: Env, limit = 50): Promise<{ status: number; body: ApiResult }> {
   const rows = await listAttentionEvents(env.DB, limit)
+  // السيريالات اللي وصلت الحد الأقصى: أي عميل جديد عليها هيترفض، فالمالك لازم يشوفها من غير ما يدوّر.
+  const atLimit = await env.DB.prepare(
+    `SELECT code, max_devices,
+            (SELECT COUNT(*) FROM devices d WHERE d.license_id = l.id AND d.deactivated_at IS NULL) AS used
+       FROM licenses l
+      WHERE status = 'active'`
+  ).all<{ code: string; max_devices: number; used: number }>()
+  const capped = (atLimit.results ?? []).filter((row) => Number(row.used) >= Number(row.max_devices))
   return {
     status: 200,
     body: {
@@ -533,6 +541,11 @@ export async function adminAttention(env: Env, limit = 50): Promise<{ status: nu
         licenseId: row.license_id,
         fingerprint: row.fingerprint,
         reason: row.reason
+      })),
+      deviceLimit: capped.map((row) => ({
+        code: row.code,
+        maxDevices: Number(row.max_devices),
+        devicesUsed: Number(row.used)
       }))
     }
   }

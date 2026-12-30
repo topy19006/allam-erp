@@ -8,6 +8,7 @@ public static class OldSystemStages
 {
     public const string Accounts = "accounts";
     public const string Warehouses = "warehouses";
+    public const string Treasury = "treasury";
     public const string Parties = "parties";
     public const string Items = "items";
     public const string Stock = "stock";
@@ -16,7 +17,7 @@ public static class OldSystemStages
 
     public static readonly IReadOnlyList<string> InOrder = new[]
     {
-        Accounts, Warehouses, Parties, Items, Stock, Opening, Orders
+        Accounts, Warehouses, Treasury, Parties, Items, Stock, Opening, Orders
     };
 
     public static readonly IReadOnlySet<string> All =
@@ -26,6 +27,7 @@ public static class OldSystemStages
     {
         Accounts => "دليل الحسابات",
         Warehouses => "المخازن",
+        Treasury => "الخزائن",
         Parties => "العملاء والموردون",
         Items => "الأصناف والتصنيفات",
         Stock => "أرصدة المخزون",
@@ -83,6 +85,12 @@ public sealed class OldSystemImportReport
     public List<OldImportStageResult> Stages { get; } = new();
     public List<string> Warnings { get; } = new();
 
+    /// <summary>جداول القاعدة القديمة اللي الاستيراد بيغطيها فعلًا.</summary>
+    public List<string> CoveredTables { get; } = new();
+
+    /// <summary>جداول موجودة في القديم ومش مغطاة — بالمجموعة وسبب الاستبعاد.</summary>
+    public List<(string Table, string Group, string Reason)> UncoveredTables { get; } = new();
+
     public OldImportStageResult Stage(string stage)
     {
         var existing = Stages.FirstOrDefault(s => s.Stage == stage);
@@ -123,6 +131,28 @@ public sealed class OldSystemImportReport
 
         text.AppendLine($"| **الإجمالي** | **{TotalRead}** | **{TotalImported}** | **{TotalSkipped}** | **{TotalRejected}** |");
         text.AppendLine();
+
+        if (CoveredTables.Count > 0 || UncoveredTables.Count > 0)
+        {
+            text.AppendLine("## تغطية جداول القديم");
+            text.AppendLine();
+            text.AppendLine($"- جداول في القاعدة القديمة: **{CoveredTables.Count + UncoveredTables.Count}**");
+            text.AppendLine($"- مغطاة في الاستيراد: **{CoveredTables.Count}**");
+            text.AppendLine($"- مش مغطاة: **{UncoveredTables.Count}**");
+            text.AppendLine();
+            if (UncoveredTables.Count > 0)
+            {
+                text.AppendLine("| المجموعة | عدد الجداول | ليه مش داخلة | الجداول |");
+                text.AppendLine("| --- | ---: | --- | --- |");
+                foreach (var group in UncoveredTables.GroupBy(t => t.Group))
+                {
+                    var tables = string.Join(" · ", group.Select(t => "`" + t.Table + "`"));
+                    text.AppendLine($"| {group.Key} | {group.Count()} | {Escape(group.First().Reason)} | {tables} |");
+                }
+
+                text.AppendLine();
+            }
+        }
 
         if (OpeningPosted)
         {

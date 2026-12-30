@@ -534,13 +534,27 @@ public sealed partial class AttendanceViewModel : ObservableObject
             return;
         }
 
+        if (!AllamErp.Shared.ArabicInput.TryInt(NewShiftGrace, out var grace) || grace < 0)
+        {
+            Message = "دقايق السماح لازم تكون رقم صحيح من غير سالب.";
+            HasMessage = true;
+            return;
+        }
+
+        if (!AllamErp.Shared.ArabicInput.TryNumber(NewShiftPerMinute, out var perMinute) || perMinute < 0m)
+        {
+            Message = "خصم الدقيقة لازم يكون رقم من غير سالب.";
+            HasMessage = true;
+            return;
+        }
+
         _db.Shifts.Add(new Shift
         {
             Name = NewShiftName.Trim(),
             StartTime = start,
             EndTime = end,
-            GraceMinutes = ParseInt(NewShiftGrace),
-            LateDeductionPerMin = ParseDecimal(NewShiftPerMinute),
+            GraceMinutes = grace,
+            LateDeductionPerMin = perMinute,
             IsDefault = false
         });
         await _db.SaveChangesAsync();

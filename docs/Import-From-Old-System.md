@@ -40,6 +40,19 @@
 `AccountsReceivable`، `accounts_payable` → `AccountsPayable`، `inventory` → `Inventory` …)
 **مش بيتكرر بكود تاني**؛ رصيده بيروح على الحساب الجديد المربوط.
 
+### ٢-ب-١) الخزائن
+
+| القديم (`acc_cash_boxes`) | الجديد (`CashBoxes`) | ملاحظات |
+| --- | --- | --- |
+| `code`, `name` | `Code`, `Name` | الكود مفتاح منع التكرار |
+| `box_type` | `BoxType` | `cash` / `bank` |
+| `account_code` | `AccountCode` | بيتحوّل لكود الحساب في الجديد عن طريق `account_mapping` |
+| `balance_int` | `Balance` | ÷10000 |
+| `custodian_name` | `Custodian` | |
+
+**السندات (`acc_vouchers`) مش بتتنقل:** كل سند في الجديد لازم يكون له قيد محاسبي، وده معناه ترحيل
+دفتر القديم كامل — مكتوب كملاحظة في التقرير.
+
 ### ٢-ب) المخازن
 
 | القديم | الجديد |
@@ -111,7 +124,7 @@
 المراحل بتنفّذ بالترتيب ده (كل مرحلة بتعتمد على اللي قبلها):
 
 ```
-accounts ← warehouses ← parties ← items ← stock ← opening ← orders
+accounts ← warehouses ← treasury ← parties ← items ← stock ← opening ← orders
 ```
 
 - **مفيش تكرار:** أي صف موجود بنفس المفتاح (كود الحساب، كود المخزن، كود الطرف، SKU، رقم الأمر)
@@ -125,6 +138,8 @@ accounts ← warehouses ← parties ← items ← stock ← opening ← orders
 - **مطابقة بالأرقام:** لو رصيد حساب الذمم/الموردين في القديم مختلف عن مجموع تفاصيل الأطراف
   المنقولة، الفرق بيظهر في «تنبيهات» التقرير بالجنيه — مش بيتخفي.
 - **التراجع:** `--dry-run` بينفّذ كل حاجة ويرجعها (rollback) — مناسب للتجربة الأولى.
+- **الطرف المزدوج (عميل ومورد):** له رصيد واحد في القديم، فبيتنقل على جانب العميل مرة واحدة
+  والمورد بيبدأ بصفر — عشان الرصيد ما يتكررش في الذمم والدائنين، والملاحظة بتظهر في التقرير.
 
 ## ٤) التشغيل
 
@@ -169,6 +184,9 @@ dotnet run --project tools\Allam.OldImport -c Release -- `
 - `old-import-<timestamp>-rejected.csv` — نفس الصفوف المرفوضة بصيغة تفتح في إكسل (UTF-8 مع BOM).
 
 وكمان بيتسجل صف في `ImportBatches` لكل مرحلة (`old-system:<stage>`) بالعدد والأخطاء والحالة.
+
+التقرير فيه كمان قسم **«تغطية جداول القديم»**: عدد الجداول في القاعدة القديمة، المغطى منها،
+وقايمة كل جدول مش مغطى بالمجموعة وسبب الاستبعاد — يعني أي جدول في قاعدة محمد بيظهر بالاسم.
 
 ## ٦) إيه اللي مش بينتقل (بشكل مقصود)
 
@@ -226,7 +244,7 @@ dotnet test tests\AllamErp.Integration.Tests -c Release --filter "FullyQualified
 | المجموعة | الجداول | ليه مش داخلة | محتاجة |
 | --- | --- | --- | --- |
 | القيود والفواتير التاريخية | `journal_entries` · `journal_lines` · `invoices` · `invoice_lines` · `invoice_payments` · `invoice_tax_details` · `credit_notes` · `credit_note_lines` · `sales_orders` · `sales_order_lines` | الأرصدة بتتنقل كقيد افتتاحي واحد؛ ترحيل دفتر كامل بيحتاج مطابقة سنة/فترة ضريبية | مرحلة «دفتر تاريخي» لو محمد عايز التقارير القديمة بالتفصيل |
-| الخزينة والسندات | `acc_cash_boxes` · `acc_vouchers` · `acc_allocations` · `acc_cheques` · `acc_supplier_bills` · `acc_accruals` · `acc_recurring_templates` · `acc_wht_rates` | أرصدتها داخلة في القيد الافتتاحي على مستوى الحساب، مش على مستوى السند | مرحلة سندات لو محتاج تتبع الشيكات/الاستحقاقات |
+| الخزينة والسندات | `acc_vouchers` · `acc_allocations` · `acc_cheques` · `acc_supplier_bills` · `acc_accruals` · `acc_recurring_templates` · `acc_wht_rates` | أرصدتها داخلة في القيد الافتتاحي على مستوى الحساب، مش على مستوى السند | مرحلة سندات لو محتاج تتبع الشيكات/الاستحقاقات |
 | الأصول والبنوك والموازنات | `acc_fixed_assets` · `acc_bank_reconciliations` · `acc_bank_statement_lines` · `acc_budgets` · `acc_fiscal_years` · `acc_fiscal_periods` · `acc_cost_centers` | بيانات إدارية مش أرصدة؛ الفترات الضريبية بتتظبط في الجديد | تتنقل يدويًا أو مرحلة إعدادات |
 | المخزون التفصيلي | `inv_lots` · `inv_receipts` · `inv_receipt_lines` · `inv_supplier_returns` · `inv_reservations` · `inv_purchase_orders` · `inv_bins` · `inv_count_sessions` · `inv_count_lines` · `inv_offcuts` · `inv_item_units` · `inv_cost_layers` · `stock_movements` · `fabric_rolls` | الرصيد الحالي اتنقل؛ الحركات التاريخية والفيفو مش بتتنقل | مرحلة حركات لو محتاج تاريخ الحركة |
 | السلك سكرين التفصيلي | `silk_ink_types` · `silk_ink_deposits` · `silk_press_rates` · `silk_screens` · `silk_color_recipes` · `silk_color_recipe_items` · `silk_order_matrix` · `silk_order_positions` · `silk_order_colors` · `silk_order_notes` · `silk_stage_logs` · `silk_delivery_notes` · `silk_machine_stops` · `silk_quality_issues` · `silk_machine_maintenance` · `silk_ink_batches` · `silk_calibration_logs` · `silk_order_payments` · `silk_defect_reasons` · `silk_quotation_versions` | أوامر السلك اتنقلت برأسها؛ التفاصيل (مصفوفة المقاسات، الألوان، الخلطات، سجلات المراحل) لسه | مرحلة «تفاصيل السلك» — الأعلى أولوية لو محمد عايز أوامره القديمة كاملة |
@@ -244,3 +262,32 @@ dotnet test tests\AllamErp.Integration.Tests -c Release --filter "FullyQualified
 > الأرقام دي مبنية على `src/main/db/schema.ts` في `github.com/topy19006/erp` (١٧٨ جدول).
 > لو محمد شاف أي جدول مهم في القايمة دي، كل مجموعة بتتحول لمرحلة مستقلة بنفس قواعد الأمان
 > (تحقق، رفض بسباب، ومنع تكرار) — الأداة مصممة عشان المراحل تتضاف من غير ما تتغير.
+
+## ١١) قاعدة قديمة تجريبية + تحقق مستقل
+
+قبل ما نلمس بيانات محمد، الأداة نفسها بتولّد قاعدة قديمة **بنفس شكل قاعدته** (نفس أسماء الجداول
+والأعمدة، فلوس ×10000، كميات ×1000، `parties`، `stock_balances`، `production_orders`،
+`silkscreen_order_details`) ببيانات واقعية، وباقي جداول القديم بتتعمل فاضية عشان تقرير التغطية يقراها:
+
+```powershell
+dotnet run --project tools\Allam.OldImport -c Release -- sample --out C:\temp\old-sample.db --customers 300 --suppliers 200 --items 2000 --orders 1000
+dotnet run --project tools\Allam.OldImport -c Release -- --old C:\temp\old-sample.db --new C:\temp\new.db --dry-run
+dotnet run --project tools\Allam.OldImport -c Release -- --old C:\temp\old-sample.db --new C:\temp\new.db
+dotnet run --project tools\Allam.OldImport -c Release -- verify --old C:\temp\old-sample.db --new C:\temp\new.db
+```
+
+`verify` بيقارن القاعدتين من الجداول نفسها (مش من التقرير) وبيطلع جدول مطابقة. نتيجة التشغيل
+على القاعدة التجريبية الكبيرة (٣٠٠ عميل، ٢٠٠ مورد، ٢٠٠٠ صنف، ١٠٠٠ أمر):
+
+| البند | القديم | الجديد | الفرق | الحالة |
+| --- | ---: | ---: | ---: | --- |
+| أرصدة العملاء | 18,758,867.67 | 18,758,867.67 | 0.00 | مطابق |
+| أرصدة الموردين | 7,361,056.83 | 7,361,056.83 | 0.00 | مطابق |
+| كمية المخزون (ملك) | 890,002.00 | 890,002.00 | 0.00 | مطابق |
+| عدد الأصناف | 2,000 | 2,000 | 0 | مطابق |
+| أوامر السلك سكرين | 611 | 611 | 0 | مطابق |
+| أوامر الخياطة | 389 | 389 | 0 | مطابق |
+| القيد الافتتاحي | — | مدين 193,231,984.35 = دائن 193,231,984.35 | 0.00 | متوازن |
+
+كل ده بيشتغل في حوالي ١٢ ثانية لـ٥٥٠٠ صف. الاختبارات بتبني نفس النوع من القواعد تلقائيًا
+(`Sample_database_of_the_old_shape_imports_clean_and_the_numbers_match`).

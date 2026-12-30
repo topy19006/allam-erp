@@ -134,6 +134,19 @@ public sealed class OldSystemImportService
             DryRun = options.DryRun
         };
 
+        // تغطية الجداول: كل جدول في القديم يا إما بينتقل يا إما بيظهر في التقرير بسببه.
+        foreach (var table in old.Tables.OrderBy(t => t, StringComparer.OrdinalIgnoreCase))
+        {
+            if (OldSystemCoverage.Covered.Contains(table))
+            {
+                report.CoveredTables.Add(table);
+                continue;
+            }
+
+            var group = OldSystemCoverage.Describe(table);
+            report.UncoveredTables.Add((table, group.Title, group.Reason));
+        }
+
         ResetState();
         await LoadOldAccountMappingAsync(old, cancellationToken);
         await ResolveNewAccountsAsync(cancellationToken);
@@ -145,6 +158,8 @@ public sealed class OldSystemImportService
                 await ImportAccountsAsync(old, report, cancellationToken);
             if (stages.Contains(OldSystemStages.Warehouses))
                 await ImportWarehousesAsync(old, report, cancellationToken);
+            if (stages.Contains(OldSystemStages.Treasury))
+                await ImportCashBoxesAsync(old, report, cancellationToken);
             if (stages.Contains(OldSystemStages.Parties))
                 await ImportPartiesAsync(old, report, cancellationToken);
             if (stages.Contains(OldSystemStages.Items))
@@ -422,6 +437,100 @@ public sealed class OldSystemImportService
         };
     }
 
+    // ---------------------------------------------------------------- الخزائن
+
+    /// <summary>
+    /// خزائن القديم (acc_cash_boxes) ← CashBox. الرصيد بيتنقل زي ما هو، والقيد الافتتاحي
+    /// بيرحّل رصيد الحساب المحاسبي؛ فلو مجموع أرصدة الخزائن مختلف عن رصيد الحساب بيتكتب تنبيه.
+    /// السندات نفسها مش بتتنقل: كل سند في الجديد لازم يكون له قيد، وده معناه ترحيل دفتر القديم كامل.
+    /// </summary>
+    private async Task ImportCashBoxesAsync(OldDatabase old, OldSystemImportReport report,
+        CancellationToken cancellationToken)
+    {
+        var stage = report.Stage(OldSystemStages.Treasury);
+        stage.Ran = true;
+
+        var rows = old.Rows("acc_cash_boxes");
+        stage.Read = rows.Count;
+        if (rows.Count == 0)
+        {
+            stage.Notes.Add("مفيش خزائن في القديم — المرحلة اتخطّت");
+            return;
+        }
+
+        var existing = await _db.CashBoxes.ToDictionaryAsync(b => b.Code, cancellationToken);
+        decimal total = 0m;
+        foreach (var row in rows)
+        {
+            var code = row.Text("code");
+            var name = row.Text("name");
+            var key = code ?? $"id={row.Id}";
+            if (code is null || name is null)
+            {
+                stage.Reject("acc_cash_boxes", row.Id, key, "كود الخزنة أو اسمها فاضي");
+                continue;
+            }
+
+            var oldAccountCode = row.Text("account_code");
+            var accountCode = ResolveNewAccountCode(oldAccountCode);
+            if (accountCode is null)
+            {
+                stage.Reject("acc_cash_boxes", row.Id, key,
+                    $"حساب الخزنة «{oldAccountCode}» مش موجود في دليل حسابات الجديد — الخزنة ما اتنقلتش");
+                continue;
+            }
+
+            if (existing.ContainsKey(code))
+            {
+                stage.Skipped++;
+                continue;
+            }
+
+            var balance = row.Money("balance_int");
+            total += balance;
+            _db.CashBoxes.Add(new CashBox
+            {
+                Code = code,
+                Name = name,
+                BoxType = (row.Text("box_type") ?? "cash").ToLowerInvariant() == "bank" ? "bank" : "cash",
+                AccountCode = accountCode,
+                Balance = balance,
+                Custodian = row.Text("custodian_name")
+            });
+            stage.Imported++;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var cashAccountCode = _newAccountIdByKey.ContainsKey(AccountKeys.Cash)
+            ? await _db.Accounts.Where(a => a.Id == _newAccountIdByKey[AccountKeys.Cash]).Select(a => a.Code)
+                .FirstOrDefaultAsync(cancellationToken)
+            : null;
+        if (cashAccountCode is not null)
+        {
+            var oldCash = old.Scalar("SELECT COALESCE(SUM(balance_int),0) FROM acc_cash_boxes") / 10000m;
+            if (Math.Abs(oldCash - total) > 0.005m)
+                report.Warnings.Add($"مجموع أرصدة الخزائن {total:N2} مختلف عن رصيد الخزائن في القديم {oldCash:N2}");
+        }
+
+        if (stage.Imported > 0)
+            stage.Notes.Add("السندات (acc_vouchers) مش بتتنقل: كل سند في الجديد لازم يكون له قيد، وده ترحيل دفتر كامل");
+    }
+
+    /// <summary>كود الحساب في الجديد: بالمفتاح المنطقي لو القديم مربوط، وإلا بنفس الكود لو موجود.</summary>
+    private string? ResolveNewAccountCode(string? oldCode)
+    {
+        if (string.IsNullOrWhiteSpace(oldCode)) return null;
+        if (_oldKeyByAccountCode.TryGetValue(oldCode, out var key)
+            && _newAccountIdByKey.TryGetValue(key, out var id) && id != 0)
+        {
+            var code = _newAccountIdByCode.FirstOrDefault(pair => pair.Value == id).Key;
+            if (!string.IsNullOrWhiteSpace(code)) return code;
+        }
+
+        return _newAccountIdByCode.ContainsKey(oldCode) ? oldCode : null;
+    }
+
     // ---------------------------------------------------------------- العملاء والموردون
 
     private async Task ImportPartiesAsync(OldDatabase old, OldSystemImportReport report,
@@ -542,7 +651,9 @@ public sealed class OldSystemImportService
                         TaxRegNo = row.Text("tax_reg_no"),
                         CommRegNo = row.Text("comm_reg_no"),
                         PaymentTermsDays = (int)(row.Long("payment_terms_days") ?? 0L),
-                        Balance = balance,
+                        // الطرف المزدوج (عميل ومورد) له رصيد واحد في القديم — بيتنقل على جانب العميل
+                        // مرة واحدة، والمورد بيبدأ بصفر بدل ما الرصيد يتكرر في الذمم والدائنين.
+                        Balance = role == "both" ? 0m : balance,
                         Category = MapCustomerCategory(row.Text("party_type")),
                         Notes = row.Text("source_notes"),
                         IsActive = status is "active" or "on_hold",
@@ -568,6 +679,10 @@ public sealed class OldSystemImportService
 
         if (rows.Count > 0)
             stage.Notes.Add($"اتنقل {customers.Count} عميل و{suppliers.Count} مورد من جدول parties");
+
+        var dual = rows.Count(r => string.Equals(r.Text("party_role"), "both", StringComparison.OrdinalIgnoreCase));
+        if (dual > 0)
+            stage.Notes.Add($"{dual} طرف مزدوج (عميل ومورد): رصيده اتنقل على جانب العميل فقط، والمورد بدأ بصفر — راجعه في شاشة العملاء");
     }
 
     /// <summary>نسخ القديم اللي لسه على customers/suppliers من غير جدول parties.</summary>
@@ -1219,6 +1334,9 @@ public sealed class OldSystemImportService
         if (stages.Contains(OldSystemStages.Stock)
             && !(stages.Contains(OldSystemStages.Items) && stages.Contains(OldSystemStages.Warehouses)))
             return "مرحلة أرصدة المخزون محتاجة مرحلة الأصناف والمخازن معاها";
+
+        if (stages.Contains(OldSystemStages.Treasury) && !stages.Contains(OldSystemStages.Accounts))
+            return "مرحلة الخزائن محتاجة مرحلة دليل الحسابات معاها";
 
         if (stages.Contains(OldSystemStages.Orders) && !stages.Contains(OldSystemStages.Parties))
             return "مرحلة أوامر التشغيل محتاجة مرحلة العملاء والموردين معاها";
