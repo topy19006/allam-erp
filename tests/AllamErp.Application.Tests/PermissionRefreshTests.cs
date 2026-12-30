@@ -52,6 +52,9 @@ public sealed class PermissionRefreshTests
             seed.Roles.Add(new Role { Id = 1, Name = "acc", NameAr = "محاسب" });
             seed.Users.Add(new User { Id = 1, UserName = "acc", FullName = "محاسب", RoleId = 1, PasswordHash = "H:x", IsActive = true });
             seed.RolePermissions.Add(new RolePermission { RoleId = 1, ModuleKey = Modules.Accounting, CanView = true, CanCreate = true, CanEdit = true });
+            // تعديل صلاحيات الدور بيكتب RolePermission، وده محتاج «تعديل الإعدادات» — فلازم يكون في الدور
+            // صف إعدادات فعلي في القاعدة، لأن أول حفظ بيراجع الصلاحيات من القاعدة ويستبدل اللي في الجلسة.
+            seed.RolePermissions.Add(new RolePermission { RoleId = 1, ModuleKey = Modules.Settings, CanView = true, CanCreate = true, CanEdit = true });
             await seed.SaveChangesAsync();
         }
 
