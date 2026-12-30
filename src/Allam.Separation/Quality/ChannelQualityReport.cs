@@ -1,3 +1,4 @@
+using System.Globalization;
 using Allam.Separation.Core;
 using Allam.Separation.Separation;
 
@@ -132,9 +133,9 @@ public sealed class ChannelQualityReport
                 findings.Add($"{channel.Name}: مساحتها {areaPercent:0.0}٪ مقابل {referencePercent:0.0}٪ في التصميم "
                     + $"({row.AreaRatio:0.00}× — فرق أكبر من ١٥٪)");
             if (speckShare > 1.5)
-                findings.Add($"{channel.Name}: غبار {components.SpeckCount:N0} نقطة صغيرة ({speckShare:0.0}٪ من الشبلونة)");
+                findings.Add($"{channel.Name}: غبار {components.SpeckCount.ToString("N0", CultureInfo.InvariantCulture)} نقطة صغيرة ({speckShare:0.0}٪ من الشبلونة)");
             if (components.Count > 40 && largestShare < 30)
-                findings.Add($"{channel.Name}: متقطّع — {components.Count:N0} قطعة وأكبر واحدة {largestShare:0}٪");
+                findings.Add($"{channel.Name}: متقطّع — {components.Count.ToString("N0", CultureInfo.InvariantCulture)} قطعة وأكبر واحدة {largestShare:0}٪");
         }
 
         if (designPixels == 0)
