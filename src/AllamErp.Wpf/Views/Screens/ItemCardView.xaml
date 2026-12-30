@@ -27,12 +27,12 @@
                 <TextBlock Text="كارت الصنف وحركته" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="كل حركة والرصيد بعدها وآخر سعر شراء" Style="{StaticResource CardDescription}"
                            Margin="0,8,0,0" />
-                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
-                         Style="{StaticResource AppTextBox}"
-                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                         AutomationProperties.Name="بحث في حركات الصنف" />
             </StackPanel>
             <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,12,0,0">
+                <TextBox Width="220" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                         VerticalContentAlignment="Center" Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في حركات الصنف" />
                 <ComboBox Width="260" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
                           ItemsSource="{Binding Items}" DisplayMemberPath="Label"
                           SelectedItem="{Binding SelectedItem}"
