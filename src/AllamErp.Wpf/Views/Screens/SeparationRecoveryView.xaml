@@ -2,6 +2,7 @@
              x:Class="AllamErp.Wpf.Views.Screens.SeparationRecoveryView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <!-- شاشة الاسترداد: بعد قفل غير طبيعي، الفني بيختار النسخة اللي يرجع لها -->
@@ -105,7 +106,8 @@
                 <Button Content="استعادة المختارة" Style="{StaticResource PrimaryButton}" Width="150"
                         Command="{Binding RestoreCommand}" AutomationProperties.Name="استعادة المختارة" />
                 <Button Content="امسح المختارة" Style="{StaticResource SecondaryButton}" Width="130" Margin="8,0,0,0"
-                        Command="{Binding DeleteOneCommand}" AutomationProperties.Name="مسح النسخة المختارة" />
+                        Command="{Binding DeleteOneCommand}"
+                            controls:PermissionGate.Module="Printing" controls:PermissionGate.Action="Delete" AutomationProperties.Name="مسح النسخة المختارة" />
                 <Button Content="امسح الكل" Style="{StaticResource SecondaryButton}" Width="110" Margin="8,0,0,0"
                         Command="{Binding DiscardAllCommand}" AutomationProperties.Name="مسح كل النسخ" />
                 <Button Content="تحديث القائمة" Style="{StaticResource GhostButton}" Width="120" Margin="8,0,0,0"

@@ -61,6 +61,9 @@ public sealed class BankReconciliationService
     public async Task<Result<BankReconciliation>> CreateAsync(string accountCode, DateOnly statementDate,
         decimal statementClosing, CancellationToken cancellationToken = default)
     {
+        if (!_currentUser.HasPermission(Modules.Accounting, PermissionAction.Edit))
+            return Result.Failure<BankReconciliation>(new Error("recon.permission", "تسوية البنك محتاجة صلاحية تعديل على الحسابات"));
+
         var account = await _db.Accounts.AsNoTracking().FirstOrDefaultAsync(a => a.Code == accountCode, cancellationToken);
         if (account is null)
             return Result.Failure<BankReconciliation>(new Error("recon.account", "حساب البنك غير موجود"));
@@ -115,6 +118,9 @@ public sealed class BankReconciliationService
     public async Task<Result<int>> ImportLinesAsync(int reconciliationId, IReadOnlyList<StatementLineInput> lines,
         CancellationToken cancellationToken = default)
     {
+        if (!_currentUser.HasPermission(Modules.Accounting, PermissionAction.Edit))
+            return Result.Failure<int>(new Error("recon.permission", "استيراد حركة البنك محتاج صلاحية تعديل على الحسابات"));
+
         var reconciliation = await _db.BankReconciliations
             .FirstOrDefaultAsync(r => r.Id == reconciliationId, cancellationToken);
         if (reconciliation is null)
@@ -143,6 +149,9 @@ public sealed class BankReconciliationService
     /// <summary>المطابقة المقترحة: نفس المبلغ (بالقيمة المطلقة) وفي حدود ٥ أيام من تاريخ الحركة.</summary>
     public async Task<Result<int>> AutoMatchAsync(int reconciliationId, CancellationToken cancellationToken = default)
     {
+        if (!_currentUser.HasPermission(Modules.Accounting, PermissionAction.Edit))
+            return Result.Failure<int>(new Error("recon.permission", "المطابقة التلقائية محتاجة صلاحية تعديل على الحسابات"));
+
         var reconciliation = await _db.BankReconciliations
             .FirstOrDefaultAsync(r => r.Id == reconciliationId, cancellationToken);
         if (reconciliation is null) return Result.Failure<int>(new Error("recon.missing", "التسوية غير موجودة"));
@@ -196,6 +205,9 @@ public sealed class BankReconciliationService
     public async Task<Result> ToggleMatchAsync(int statementLineId, int? journalEntryId,
         CancellationToken cancellationToken = default)
     {
+        if (!_currentUser.HasPermission(Modules.Accounting, PermissionAction.Edit))
+            return Result.Failure(new Error("recon.permission", "تعديل المطابقة محتاج صلاحية تعديل على الحسابات"));
+
         var line = await _db.BankStatementLines.FirstOrDefaultAsync(l => l.Id == statementLineId, cancellationToken);
         if (line is null) return Result.Failure(new Error("recon.line", "حركة البنك غير موجودة"));
 
@@ -210,6 +222,9 @@ public sealed class BankReconciliationService
     public async Task<Result<JournalEntry>> PostDifferenceAsync(int reconciliationId, DateOnly date,
         CancellationToken cancellationToken = default)
     {
+        if (!_currentUser.HasPermission(Modules.Accounting, PermissionAction.Edit))
+            return Result.Failure<JournalEntry>(new Error("recon.permission", "ترحيل فرق التسوية محتاج صلاحية تعديل على الحسابات"));
+
         var reconciliation = await _db.BankReconciliations
             .FirstOrDefaultAsync(r => r.Id == reconciliationId, cancellationToken);
         if (reconciliation is null) return Result.Failure<JournalEntry>(new Error("recon.missing", "التسوية غير موجودة"));
@@ -262,6 +277,9 @@ public sealed class BankReconciliationService
     /// </summary>
     public async Task<Result> CloseAsync(int reconciliationId, CancellationToken cancellationToken = default)
     {
+        if (!_currentUser.HasPermission(Modules.Accounting, PermissionAction.Edit))
+            return Result.Failure(new Error("recon.permission", "إقفال التسوية محتاج صلاحية تعديل على الحسابات"));
+
         var reconciliation = await _db.BankReconciliations
             .FirstOrDefaultAsync(r => r.Id == reconciliationId, cancellationToken);
         if (reconciliation is null) return Result.Failure(new Error("recon.missing", "التسوية غير موجودة"));

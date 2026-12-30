@@ -13,11 +13,15 @@
 
             <!-- الهيدر: العنوان يمين، الفلاتر والتصدير شمال، سطر واحد -->
             <Grid Margin="0,0,0,12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal">
                     <TextBlock Text="كشف حساب عميل" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                     <TextBox Width="220" HorizontalAlignment="Right" Margin="12,0,0,0" VerticalAlignment="Center"
                              Style="{StaticResource AppTextBox}"
@@ -26,7 +30,7 @@
                     <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="16,0,0,0"
                                VerticalAlignment="Center" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,12,0,0">
                     <ComboBox ItemsSource="{Binding Customers}" SelectedItem="{Binding SelectedCustomer}" Width="200"
                               Style="{StaticResource AppComboBox}" Margin="0,0,8,0" AutomationProperties.Name="العميل" />
                     <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding FromDate}" Width="180"
