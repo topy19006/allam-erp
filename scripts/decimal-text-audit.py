@@ -44,6 +44,16 @@ def decimal_properties():
     return props
 
 
+def rel(path):
+    """المسار دائمًا بـ/ — وإلا خط الأساس اللي اتكتب على لينكس مش بيطابق ويندوز في CI."""
+    return os.path.relpath(path, ROOT).replace("\\", "/")
+
+
+def key(path, line):
+    normalized = " ".join(line.split()).replace("\\", "/")
+    return f"{rel(path)}::{normalized}"
+
+
 def scan(props):
     findings = []
     for base, _, files in os.walk(SRC):
@@ -60,7 +70,7 @@ def scan(props):
                 hit = COMPARISON.search(line)
                 ordered = ORDER_BY.search(line)
                 if (hit and hit.group(1) in props) or (ordered and ordered.group(1) in props):
-                    findings.append((os.path.relpath(path, ROOT), number, stripped[:160]))
+                    findings.append((rel(path), number, stripped[:160]))
     return findings
 
 
@@ -101,16 +111,11 @@ def query_findings(props):
                     continue
                 if not (".Where(" in block or ".OrderBy" in block or "FromSql" in block):
                     continue
-                hits.append((os.path.relpath(path, ROOT), stripped))
+                hits.append((rel(path), stripped))
     return hits
 
 
 BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "decimal-text-baseline.txt")
-
-
-def key(path, line):
-    normalized = " ".join(line.split())
-    return f"{path}::{normalized}"
 
 
 def main():
