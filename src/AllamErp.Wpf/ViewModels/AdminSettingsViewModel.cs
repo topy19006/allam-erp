@@ -22,6 +22,19 @@ public sealed class AbsenceBasisOption
     public string Label { get; }
 }
 
+/// <summary>خيار في قائمة (مفتاح + اسم معروض) — لتكرار النسخ ويومه.</summary>
+public sealed class ScheduleOption
+{
+    public ScheduleOption(string key, string label)
+    {
+        Key = key;
+        Label = label;
+    }
+
+    public string Key { get; }
+    public string Label { get; }
+}
+
 public sealed class NumberRuleItem
 {
     public NumberRuleItem(NumberRuleRow row)
@@ -149,6 +162,29 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
     [ObservableProperty] private string backupTime = "22:00";
     [ObservableProperty] private string backupFolder = string.Empty;
     [ObservableProperty] private string backupKeep = "14";
+    /// <summary>daily أو weekly — الأسبوعي بيشتغل في يوم واحد بس.</summary>
+    [ObservableProperty] private string backupFrequency = "daily";
+    /// <summary>اسم اليوم (DayOfWeek) لما التكرار أسبوعي.</summary>
+    [ObservableProperty] private string backupDay = "Friday";
+    /// <summary>ملخص الحالة: آخر نسخة ناجحة، عدد الفشل المتتالي، والجدول.</summary>
+    [ObservableProperty] private string backupHealth = string.Empty;
+
+    public IReadOnlyList<ScheduleOption> BackupFrequencyOptions { get; } = new List<ScheduleOption>
+    {
+        new("daily", "يومي"),
+        new("weekly", "أسبوعي")
+    };
+
+    public IReadOnlyList<ScheduleOption> BackupDayOptions { get; } = new List<ScheduleOption>
+    {
+        new("Saturday", "السبت"),
+        new("Sunday", "الأحد"),
+        new("Monday", "الاتنين"),
+        new("Tuesday", "الثلاثاء"),
+        new("Wednesday", "الأربع"),
+        new("Thursday", "الخميس"),
+        new("Friday", "الجمعة")
+    };
     /// <summary>كلمة سر النسخ الاحتياطي — المالك بيحفظها عشان يفتح نسخه على جهاز تاني.</summary>
     [ObservableProperty] private string backupPassphrase = string.Empty;
     [ObservableProperty] private string labelPrinter = string.Empty;
@@ -212,6 +248,9 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
             BackupTime = schedule.Time;
             BackupFolder = schedule.Folder;
             BackupKeep = schedule.KeepCount.ToString(CultureInfo.InvariantCulture);
+            BackupFrequency = schedule.Frequency;
+            BackupDay = schedule.Day;
+            BackupHealth = await _settings.BackupHealthAsync();
             BackupPassphrase = AllamErp.Infrastructure.Backup.BackupCrypto.Passphrase ?? string.Empty;
         }
         finally
@@ -375,8 +414,9 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
         }
 
         var result = await _settings.SaveBackupScheduleAsync(new BackupScheduleSettings(BackupEnabled, BackupTime,
-            BackupFolder, keep));
+            BackupFolder, keep, BackupFrequency, BackupDay));
         StatusMessage = result.IsSuccess ? "اتحفظ جدول النسخ الاحتياطي" : result.Error.Message;
+        if (result.IsSuccess) BackupHealth = await _settings.BackupHealthAsync();
     }
 
     [RelayCommand]

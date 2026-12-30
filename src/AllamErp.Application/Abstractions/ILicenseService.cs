@@ -16,6 +16,12 @@ public interface ILicenseService
     string MachineId { get; }
     Task<AllamErp.Shared.Result<LicenseInfo>> ValidateFileAsync(string filePath, CancellationToken cancellationToken = default);
     Task<LicenseInfo?> GetStoredLicenseAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// السيريال اللي الجهاز ده اتفعّل بيه (محفوظ في القاعدة كمعلومة). جهاز جديد بيستعيد
+    /// نسخة بيلاقيه متعبّي في شاشة التفعيل، وبيعيد التفعيل على السيرفر بدوسة واحدة.
+    /// </summary>
+    Task<string?> StoredSerialAsync(CancellationToken cancellationToken = default);
     Task<AllamErp.Shared.Result> ImportAsync(string filePath, CancellationToken cancellationToken = default);
 
     /// <summary>تفعيل بكود مكتوب (ALAM-XXXX-…) بيتحقق منه أوفلاين ومربوط ببصمة الجهاز.</summary>

@@ -25,6 +25,13 @@ public sealed class LicenseService : ILicenseService
     /// <summary>علامة «آخر لحظة شوهد فيها الترخيص» في AppSettings — أساس كشف رجوع ساعة الجهاز.</summary>
     public const string LastSeenKey = "license.lastSeenUtc";
 
+    /// <summary>
+    /// السيريال اللي الجهاز اتفعّل بيه — بيتحفظ في القاعدة **كمعلومة** مش كترخيص، عشان
+    /// جهاز جديد يستعيد النسخة يلاقيه متعبّي في شاشة التفعيل ويدوس زرار واحد.
+    /// التفعيل نفسه لسه بيتم بالسيرفر (مكان الجهاز + الحالة).
+    /// </summary>
+    public const string SerialKey = "license.serial";
+
     /// <summary>بادئة السجل اللي جاي من السيرفر — بتفرّقه عن الملف والكود الأوفلاين.</summary>
     public const string CloudPrefix = "cloud:";
 
@@ -309,7 +316,12 @@ public sealed class LicenseService : ILicenseService
                 "التفعيل الأونلاين مش متظبّط في النسخة دي — استخدم كود التفعيل أو ملف الترخيص."));
 
         var activation = await _cloud.ActivateAsync(serial.Trim(), MachineId, AppVersion, cancellationToken);
-        if (activation.IsFailure) return Result.Failure<LicenseInfo>(activation.Error);
+        if (activation.IsFailure)
+        {
+            // رسالة الفشل بتحمل السيريال عشان العميل يبعته للمالك من غير ما يدوّر عليه.
+            return Result.Failure<LicenseInfo>(new Error(activation.Error.Code,
+                activation.Error.Message + " (السيريال: " + serial.Trim() + ")"));
+        }
 
         var value = activation.Value;
         var verified = VerifyEnvelope(value.EnvelopeJson, TrustedKeys(), MachineId);
@@ -341,6 +353,7 @@ public sealed class LicenseService : ILicenseService
         };
 
         _store.Save(record);
+        await RememberSerialAsync(record.Serial, cancellationToken);
         _record = record;
         _cached = info;
         _expiryReason = null;
@@ -823,6 +836,43 @@ public sealed class LicenseService : ILicenseService
         {
             // العلامة حماية إضافية مش شرط للعمل — فشل قراءتها أو كتابتها مايقفلش البرنامج.
             _clockReason = null;
+        }
+    }
+
+    /// <summary>بيحفظ السيريال في القاعدة (لو مش محفوظ) عشان شاشة التفعيل على جهاز تاني تلاقيه.</summary>
+    private async Task RememberSerialAsync(string serial, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(serial)) return;
+        try
+        {
+            var updated = await _db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE [AppSettings] SET [Value] = {serial} WHERE [Key] = {SerialKey}", cancellationToken);
+            if (updated > 0) return;
+
+            await _db.Database.ExecuteSqlInterpolatedAsync(
+                $"INSERT INTO [AppSettings] ([Key], [Value], [DataType]) VALUES ({SerialKey}, {serial}, {"string"})",
+                cancellationToken);
+        }
+        catch (Exception)
+        {
+            // السيريال معلومة مساعدة للعرض — فشل حفظه مايفشّلش التفعيل نفسه.
+        }
+    }
+
+    /// <summary>السيريال المحفوظ في القاعدة (جهاز مستعيد من نسخة) — أو null.</summary>
+    public async Task<string?> StoredSerialAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var stored = await _db.AppSettings.AsNoTracking()
+                .Where(s => s.Key == SerialKey)
+                .Select(s => s.Value)
+                .FirstOrDefaultAsync(cancellationToken);
+            return string.IsNullOrWhiteSpace(stored) ? null : stored;
+        }
+        catch (Exception)
+        {
+            return null;
         }
     }
 

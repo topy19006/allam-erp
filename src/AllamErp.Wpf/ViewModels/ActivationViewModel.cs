@@ -61,6 +61,17 @@ public partial class ActivationViewModel : ObservableObject
         var summary = _license.CloudSummary;
         if (summary is null)
         {
+            // جهاز جديد مستعيد من نسخة: السيريال موجود في القاعدة كمعلومة، بنعبّيه تلقائيًا
+            // وبنسيب للمستخدم دوسة واحدة — التفعيل نفسه بيتم على السيرفر.
+            var remembered = _license.StoredSerialAsync().GetAwaiter().GetResult();
+            if (!string.IsNullOrWhiteSpace(remembered))
+            {
+                Serial = remembered!;
+                SerialStateText = $"سيريال النسخة المستعادة: {remembered}";
+                SerialDetail = "الجهاز ده لسه مش مفعّل. اضغط «تفعيل أونلاين» مرة واحدة، والسيرفر هيأكد إن فيه مكان للجهاز.";
+                return;
+            }
+
             SerialStateText = "مفيش سيريال سحابي على الجهاز";
             SerialDetail = "لو المالك بعتلك سيريال (ALLAM-XXXX-XXXX-XXXX)، اكتبه فوق واضغط «تفعيل أونلاين».";
             return;

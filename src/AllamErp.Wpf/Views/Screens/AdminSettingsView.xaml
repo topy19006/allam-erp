@@ -338,6 +338,16 @@
                                 <TextBox Style="{StaticResource FieldBox}" Text="{Binding BackupFolder, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Text="عدد النسخ المحفوظة" Style="{StaticResource FieldLabelTop}" />
                                 <TextBox Style="{StaticResource FieldBox}" Text="{Binding BackupKeep, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Text="التكرار" Style="{StaticResource FieldLabelTop}" />
+                                <ComboBox Style="{StaticResource AppComboBox}" Margin="{StaticResource GapTight}"
+                                          ItemsSource="{Binding BackupFrequencyOptions}" DisplayMemberPath="Label" SelectedValuePath="Key"
+                                          SelectedValue="{Binding BackupFrequency, Mode=TwoWay}" AutomationProperties.Name="تكرار النسخ" />
+                                <TextBlock Text="يوم النسخة (للأسبوعي)" Style="{StaticResource FieldLabelTop}" />
+                                <ComboBox Style="{StaticResource AppComboBox}" Margin="{StaticResource GapTight}"
+                                          ItemsSource="{Binding BackupDayOptions}" DisplayMemberPath="Label" SelectedValuePath="Key"
+                                          SelectedValue="{Binding BackupDay, Mode=TwoWay}" AutomationProperties.Name="يوم النسخة الأسبوعية" />
+                                <TextBlock Text="{Binding BackupHealth}" Style="{StaticResource Hint}" Margin="{StaticResource GapTight}"
+                                           TextWrapping="Wrap" />
                                 <Button Content="حفظ الجدول" Style="{StaticResource SecondaryButton}"
                                         Command="{Binding SaveBackupCommand}" AutomationProperties.Name="حفظ جدول النسخ" />
                                 <Border Height="1" Background="{DynamicResource BorderBrushSoft}" Margin="{StaticResource GapRow}" />

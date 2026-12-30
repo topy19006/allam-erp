@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -9,7 +10,33 @@ namespace AllamErp.Application.Services;
 public sealed record OperationSettings(decimal MinPrintingOrderQty, int AllowedReturnDays, string AbsenceDeductionBasis,
     int LateAlertMinutes, int InvoiceDueDays, int IdleLogoutMinutes);
 
-public sealed record BackupScheduleSettings(bool Enabled, string Time, string Folder, int KeepCount);
+/// <summary>
+/// جدول النسخ الاحتياطي. <paramref name="Frequency"/> «daily» أو «weekly»، و<paramref name="Day"/>
+/// هو يوم الأسبوع لما التكرار أسبوعي (اسم DayOfWeek، زي Friday).
+/// </summary>
+public sealed record BackupScheduleSettings(bool Enabled, string Time, string Folder, int KeepCount,
+    string Frequency = "daily", string Day = "Friday")
+{
+    public bool IsWeekly => string.Equals(Frequency, "weekly", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>وصف مقروء للجدول: «يومي ٣:٠٠ ص» أو «أسبوعي — الجمعة ٣:٠٠ ص».</summary>
+    public string Describe()
+    {
+        var day = Enum.TryParse<DayOfWeek>(Day, ignoreCase: true, out var parsed) ? ArabicDay(parsed) : Day;
+        return IsWeekly ? $"أسبوعي — {day} {Time}" : $"يومي {Time}";
+    }
+
+    public static string ArabicDay(DayOfWeek day) => day switch
+    {
+        DayOfWeek.Saturday => "السبت",
+        DayOfWeek.Sunday => "الأحد",
+        DayOfWeek.Monday => "الاتنين",
+        DayOfWeek.Tuesday => "الثلاثاء",
+        DayOfWeek.Wednesday => "الأربع",
+        DayOfWeek.Thursday => "الخميس",
+        _ => "الجمعة"
+    };
+}
 
 /// <summary>جدول حدود أجر الاشتراك التأميني كما هو في الإعدادات، مع الصفوف المقروءة.</summary>
 public sealed record InsuranceLimitsSettings(string Spec, IReadOnlyList<AllamErp.Domain.Calculators.InsuranceWageLimit> Rows);
@@ -468,7 +495,9 @@ public sealed class AdminSettingsService
             await _settings.GetBoolAsync(AdminSettingKeys.BackupScheduleEnabled, false, cancellationToken),
             await _settings.GetAsync(AdminSettingKeys.BackupScheduleTime, cancellationToken) ?? DefaultBackupTime,
             await _settings.GetAsync(SettingKeys.BackupFolder, cancellationToken) ?? string.Empty,
-            (int)await _settings.GetDecimalAsync(SettingKeys.BackupKeepCount, 14m, cancellationToken));
+            (int)await _settings.GetDecimalAsync(SettingKeys.BackupKeepCount, 14m, cancellationToken),
+            await _settings.GetAsync(AdminSettingKeys.BackupScheduleFrequency, cancellationToken) ?? "daily",
+            await _settings.GetAsync(AdminSettingKeys.BackupScheduleDay, cancellationToken) ?? "Friday");
     }
 
     public async Task<Result> SaveBackupScheduleAsync(BackupScheduleSettings request,
@@ -478,6 +507,10 @@ public sealed class AdminSettingsService
             return Result.Failure(new Error("backup.time", "وقت النسخة بصيغة HH:mm"));
         if (request.KeepCount is < 1 or > 365)
             return Result.Failure(new Error("backup.keep", "عدد النسخ المحفوظة من ١ إلى ٣٦٥"));
+
+        var frequency = request.IsWeekly ? "weekly" : "daily";
+        if (!Enum.TryParse<DayOfWeek>(request.Day, ignoreCase: true, out var weekday))
+            return Result.Failure(new Error("backup.day", "يوم الأسبوع غير معروف"));
 
         // مجلد فاضي أو مش موجود = النسخة المجدولة هتفشل كل يوم بصمت. بنمنع الحفظ من الأول.
         if (request.Enabled)
@@ -501,11 +534,73 @@ public sealed class AdminSettingsService
         await _settings.SetAsync(AdminSettingKeys.BackupScheduleTime, request.Time, cancellationToken);
         await _settings.SetAsync(SettingKeys.BackupFolder, request.Folder ?? string.Empty, cancellationToken);
         await _settings.SetAsync(SettingKeys.BackupKeepCount, request.KeepCount.ToString(), cancellationToken);
+        await _settings.SetAsync(AdminSettingKeys.BackupScheduleFrequency, frequency, cancellationToken);
+        await _settings.SetAsync(AdminSettingKeys.BackupScheduleDay, weekday.ToString(), cancellationToken);
 
         await _audit.WriteAsync("settings.backup", nameof(AppSetting), "Backup",
-            oldValueJson: $"{before.Enabled};{before.Time};{before.KeepCount}",
-            newValueJson: $"{request.Enabled};{request.Time};{request.KeepCount}", cancellationToken: cancellationToken);
+            oldValueJson: $"{before.Enabled};{before.Describe()};{before.KeepCount}",
+            newValueJson: $"{request.Enabled};{(frequency == "weekly" ? "weekly:" + weekday : "daily")};{request.Time};{request.KeepCount}",
+            cancellationToken: cancellationToken);
         return Result.Success();
+    }
+
+    // ===== حالة النسخ المجدول: المحاولة اليومية، الفشل المتتالي، والتنبيه =====
+
+    /// <summary>آخر يوم اتعملت فيه محاولة نسخة مجدولة (نجحت أو فشلت).</summary>
+    public async Task<DateOnly?> BackupLastAttemptAsync(CancellationToken cancellationToken = default)
+    {
+        var raw = await _settings.GetAsync(AdminSettingKeys.BackupLastAttemptDate, cancellationToken);
+        return DateOnly.TryParseExact(raw ?? string.Empty, "yyyy-MM-dd", out var day) ? day : null;
+    }
+
+    /// <summary>بيسجل إن النهاردة اتعملت محاولة — عشان الفشل ما يتحسبش كل نص ساعة.</summary>
+    public Task MarkBackupAttemptAsync(DateOnly day, CancellationToken cancellationToken = default) =>
+        _settings.SetAsync(AdminSettingKeys.BackupLastAttemptDate, day.ToString("yyyy-MM-dd"), cancellationToken);
+
+    /// <summary>عدد الفشل المتتالي الحالي.</summary>
+    public async Task<int> BackupConsecutiveFailuresAsync(CancellationToken cancellationToken = default) =>
+        (int)await _settings.GetDecimalAsync(AdminSettingKeys.BackupConsecutiveFailures, 0m, cancellationToken);
+
+    /// <summary>اتعمل تنبيه للفشل المتتالي ولا لسه.</summary>
+    public Task<bool> BackupFailureAlertedAsync(CancellationToken cancellationToken = default) =>
+        _settings.GetBoolAsync(AdminSettingKeys.BackupFailureAlerted, false, cancellationToken);
+
+    /// <summary>بيزود عدّاد الفشل واحد ويرجّع العدد الجديد.</summary>
+    public async Task<int> RegisterBackupFailureAsync(CancellationToken cancellationToken = default)
+    {
+        var count = await BackupConsecutiveFailuresAsync(cancellationToken) + 1;
+        await _settings.SetAsync(AdminSettingKeys.BackupConsecutiveFailures,
+            count.ToString(CultureInfo.InvariantCulture), cancellationToken);
+        return count;
+    }
+
+    public Task MarkBackupFailureAlertedAsync(CancellationToken cancellationToken = default) =>
+        _settings.SetAsync(AdminSettingKeys.BackupFailureAlerted, "True", cancellationToken);
+
+    /// <summary>نسخة نجحت: بيتصفر عدّاد الفشل ويتسجل وقت النجاح.</summary>
+    public async Task RegisterBackupSuccessAsync(DateTime utcNow, CancellationToken cancellationToken = default)
+    {
+        await _settings.SetAsync(AdminSettingKeys.BackupConsecutiveFailures, "0", cancellationToken);
+        await _settings.SetAsync(AdminSettingKeys.BackupFailureAlerted, "False", cancellationToken);
+        await _settings.SetAsync(AdminSettingKeys.BackupLastSuccessAt,
+            utcNow.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), cancellationToken);
+    }
+
+    /// <summary>ملخص حالة النسخ للعرض: آخر نجاح، عدد الفشل المتتالي، والجدول.</summary>
+    public async Task<string> BackupHealthAsync(CancellationToken cancellationToken = default)
+    {
+        var schedule = await BackupScheduleAsync(cancellationToken);
+        var failures = await BackupConsecutiveFailuresAsync(cancellationToken);
+        var last = await _settings.GetAsync(AdminSettingKeys.BackupLastSuccessAt, cancellationToken);
+
+        var parts = new List<string>
+        {
+            schedule.Enabled ? "الجدول: " + schedule.Describe() : "الجدول: متوقف",
+            string.IsNullOrWhiteSpace(schedule.Folder) ? "المجلد: مش متحدد" : "المجلد: " + schedule.Folder,
+            string.IsNullOrWhiteSpace(last) ? "آخر نسخة ناجحة: مفيش" : "آخر نسخة ناجحة: " + last
+        };
+        if (failures > 0) parts.Add("فشل متتالي: " + failures);
+        return string.Join(" · ", parts);
     }
 
     public async Task<Result> SaveIdleLogoutAsync(int minutes, CancellationToken cancellationToken = default)
