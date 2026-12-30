@@ -18,7 +18,8 @@ public sealed class ChangeLogRowItem
         NewValue = string.IsNullOrWhiteSpace(row.NewValue) ? "—" : row.NewValue;
         Reason = row.Reason ?? "—";
         By = row.ChangedByName ?? "—";
-        Entity = $"{row.EntityType} #{row.EntityId}";
+        // نوع الكيان بيتخزن بالإنجليزي (SilkScreen / Design…) — بيتعرض عربي
+        Entity = $"{AllamErp.Wpf.Formatting.EntityLabels.Of(row.EntityType)} #{row.EntityId}";
         HasChange = !string.IsNullOrWhiteSpace(row.OldValue) || !string.IsNullOrWhiteSpace(row.NewValue);
     }
 
@@ -45,7 +46,8 @@ public sealed class ApprovalRowItem
             "discount" => "خصم",
             _ => row.Kind
         };
-        Entity = $"{row.EntityType} #{row.EntityId}";
+        // نوع الكيان بيتخزن بالإنجليزي (SilkScreen / Design…) — بيتعرض عربي
+        Entity = $"{AllamErp.Wpf.Formatting.EntityLabels.Of(row.EntityType)} #{row.EntityId}";
                 AmountLabel = row.Amount?.ToString("N2", CultureInfo.InvariantCulture) ?? "—";
         PctLabel = row.Pct is { } pct ? ArFormat.Percent(pct, "N1") : "—";
         Reason = row.Reason ?? "—";

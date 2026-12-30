@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Infrastructure.Reporting;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -83,6 +84,11 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
 
     public ObservableCollection<PrintingMaterialItem> Rows { get; } = new();
 
+    /// <summary>الليستة كاملة (من غير سقف العرض) — للتصدير وللحفظ.</summary>
+    private List<PrintingMaterialItem> _all = new();
+
+    [ObservableProperty] private string capNote = string.Empty;
+
     [ObservableProperty] private MaterialKindOption? selectedFilter;
     [ObservableProperty] private string search = string.Empty;
     [ObservableProperty] private string rowsLabel = "0";
@@ -155,14 +161,39 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
         }
 
         // اللي تحت الحد الأول وببلون أحمر — عشان تشوف الناقص قبل أي حاجة.
-        foreach (var item in mapped.OrderByDescending(r => r.IsLow).ThenBy(r => r.Qty))
-        {
-            Rows.Add(item);
-        }
+        _all = mapped.OrderByDescending(r => r.IsLow).ThenBy(r => r.Qty).ToList();
+        var page = CappedList<PrintingMaterialItem>.All(_all);
+        foreach (var item in page.Items) Rows.Add(item);
+        CapNote = page.Note;
 
-        RowsLabel = Rows.Count.ToString("N0", CultureInfo.InvariantCulture);
-        LowLabel = Rows.Count(r => r.IsLow).ToString("N0", CultureInfo.InvariantCulture);
-        ValueLabel = Rows.Sum(r => r.Qty * r.AvgCost).ToString("N2", CultureInfo.InvariantCulture);
+        RowsLabel = _all.Count.ToString("N0", CultureInfo.InvariantCulture);
+        LowLabel = _all.Count(r => r.IsLow).ToString("N0", CultureInfo.InvariantCulture);
+        ValueLabel = _all.Sum(r => r.Qty * r.AvgCost).ToString("N2", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// «تصدير الكل»: بيصدّر كل خامات الطباعة المطابقة للفلتر والبحث (مش أول ٥٠٠ بس) Excel وPDF وWord.
+    /// </summary>
+    [RelayCommand]
+    private void ExportAll()
+    {
+        var rows = _all.Select(r => (IReadOnlyList<string>)new[]
+        {
+            r.Sku, r.Name, r.Kind.Label, r.QtyLabel, r.MinLabel, r.ValueLabel, r.IsLow ? "تحت الحد" : "متاح"
+        }).ToList();
+
+        var columns = new[]
+        {
+            new ExportColumn("الكود", 110), new ExportColumn("الصنف", 240), new ExportColumn("التصنيف", 130),
+            new ExportColumn("الرصيد", 100, Numeric: true), new ExportColumn("الحد الأدنى", 100, Numeric: true),
+            new ExportColumn("القيمة", 110, Numeric: true), new ExportColumn("الحالة", 90)
+        };
+
+        var summary = new[] { $"خامات الطباعة: {rows.Count.ToString("N0", CultureInfo.InvariantCulture)} صنف" };
+        var results = ScreenExporter.ExportAll("خامات الطباعة", columns, rows, summary);
+        ShellNavigation.Toast(results.All(r => r.Ok)
+            ? "اتحفظت ملفات التصدير (Excel و PDF و Word)"
+            : results.First(r => !r.Ok).Message);
     }
 
     /// <summary>Saves the printing-material classification of every item on the screen.</summary>
@@ -170,17 +201,17 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
     private async Task SaveAsync()
     {
         HasMessage = false;
-        if (Rows.Count == 0)
+        if (_all.Count == 0)
         {
             Message = "مفيش أصناف مصنفة.";
             HasMessage = true;
             return;
         }
 
-        var ids = Rows.Select(r => r.ItemId).ToList();
+        var ids = _all.Select(r => r.ItemId).ToList();
         var items = await _db.Items.Where(i => ids.Contains(i.Id)).ToListAsync();
         var changed = 0;
-        foreach (var row in Rows)
+        foreach (var row in _all)
         {
             var item = items.FirstOrDefault(i => i.Id == row.ItemId);
             if (item is null || item.MaterialKind == row.Kind.Key) continue;

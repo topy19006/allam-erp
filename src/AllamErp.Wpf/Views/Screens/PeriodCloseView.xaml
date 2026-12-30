@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.PeriodCloseView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <Grid>
@@ -107,7 +108,8 @@
                                     BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
                                 <StackPanel Orientation="Horizontal">
                                     <Button Content="إقفال الفترة" Style="{StaticResource PrimaryButton}"
-                                            Command="{Binding ClosePeriodCommand}" AutomationProperties.Name="إقفال الفترة" />
+                                            Command="{Binding ClosePeriodCommand}"
+                                                controls:PermissionGate.Module="Accounting" controls:PermissionGate.Action="Edit" AutomationProperties.Name="إقفال الفترة" />
                                     <Button Content="ترحيل إهلاك الشهر" Style="{StaticResource GhostButton}"
                                             Margin="8,0,0,0" Command="{Binding RunDepreciationCommand}"
                                             AutomationProperties.Name="ترحيل إهلاك الشهر" />
