@@ -644,7 +644,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     [RelayCommand]
     private void OpenStatement(string? customerId)
     {
-        if (!int.TryParse(customerId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id)) return;
+        if ((string.IsNullOrWhiteSpace(customerId) || !AllamErp.Shared.ArabicInput.TryInt(customerId, out var id))) return;
         ScreenRequest.Set("CustomerStatement", id);
         ShellNavigation.Show("CustomerStatement");
     }
