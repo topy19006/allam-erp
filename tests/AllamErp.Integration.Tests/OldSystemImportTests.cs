@@ -101,6 +101,10 @@ public sealed class OldSystemImportTests : IDisposable
                  estimated_cost_int INTEGER NOT NULL DEFAULT 0, actual_cost_int INTEGER NOT NULL DEFAULT 0,
                  selling_price_int INTEGER NOT NULL DEFAULT 0, profit_int INTEGER NOT NULL DEFAULT 0,
                  deleted_at TEXT, created_at TEXT NOT NULL);
+             CREATE TABLE acc_cash_boxes (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL UNIQUE,
+                 name TEXT NOT NULL, box_type TEXT NOT NULL DEFAULT 'cash', account_code TEXT NOT NULL,
+                 balance_int INTEGER NOT NULL DEFAULT 0, custodian_name TEXT NOT NULL DEFAULT '',
+                 is_active INTEGER NOT NULL DEFAULT 1);
              CREATE TABLE silkscreen_order_details (id INTEGER PRIMARY KEY AUTOINCREMENT,
                  production_order_id INTEGER NOT NULL UNIQUE, design_name TEXT NOT NULL,
                  color_count INTEGER NOT NULL DEFAULT 1);
@@ -127,7 +131,8 @@ public sealed class OldSystemImportTests : IDisposable
                ('customer','CUS-0002','individual','شركة النور','01000000002', -5000000,'2026-01-02T00:00:00.000Z',NULL),
                ('supplier','SUP-0001','company','مورد الأحبار','01000000003', 30000000,'2026-01-03T00:00:00.000Z',NULL),
                ('customer','CUS-0003','company','عميل محذوف','01000000004', 7000000,'2026-01-04T00:00:00.000Z','2026-06-01T00:00:00.000Z'),
-               ('weird','BAD-0001','company','طرف بنوع غلط','', 0,'2026-01-05T00:00:00.000Z',NULL);
+               ('weird','BAD-0001','company','طرف بنوع غلط','', 0,'2026-01-05T00:00:00.000Z',NULL),
+               ('both','BTH-0001','company','طرف مزدوج','01000000005', 25000000,'2026-01-06T00:00:00.000Z',NULL);
              """);
 
         Exec($"""
@@ -151,6 +156,9 @@ public sealed class OldSystemImportTests : IDisposable
                 ('SO-2',999,'silk_screen','new','2026-02-03','2026-02-12',100,0,0,{Money(1000m)},'2026-02-03T00:00:00.000Z'),
                 ('LC-1',1,'lc','new','2026-02-04','2026-02-14',10,0,0,{Money(500m)},'2026-02-04T00:00:00.000Z'),
                 ('SO-3',2,'silk_screen','cancelled','2026-02-05','2026-02-15',50,{Money(300m)},{Money(0m)},{Money(900m)},'2026-02-05T00:00:00.000Z');
+              INSERT INTO acc_cash_boxes (code, name, box_type, account_code, balance_int, custodian_name) VALUES
+               ('CASH-MAIN','الخزينة الرئيسية','cash','1100',{Money(15000m)},'أمين الخزنة'),
+               ('BOX-BAD','خزنة بحساب غلط','cash','7777',{Money(500m)},'');
               INSERT INTO silkscreen_order_details (production_order_id, design_name, color_count) VALUES (1,'شعار المدرسة',3);
               """);
 
@@ -182,9 +190,13 @@ public sealed class OldSystemImportTests : IDisposable
         accounts.Rejected.Should().Be(1);
 
         var parties = report.Stage(OldSystemStages.Parties);
-        parties.Imported.Should().Be(3);
+        parties.Imported.Should().Be(5);   // ٢ عملاء + ١ مورد + طرف مزدوج (عميل ومورد)
         parties.Skipped.Should().Be(1);   // المحذوف
         parties.Rejected.Should().Be(1);  // نوع طرف غلط
+
+        var treasury = report.Stage(OldSystemStages.Treasury);
+        treasury.Imported.Should().Be(1);   // الخزنة الرئيسية
+        treasury.Rejected.Should().Be(1);   // خزنة بحساب مش موجود
 
         report.Stage(OldSystemStages.Items).Imported.Should().Be(2);
         report.Stage(OldSystemStages.Warehouses).Imported.Should().Be(3);
@@ -207,8 +219,13 @@ public sealed class OldSystemImportTests : IDisposable
         db.Customers.Count(c => c.Code == "CUS-0001").Should().Be(1);
         db.Customers.Single(c => c.Code == "CUS-0001").Balance.Should().Be(5000m);
         db.Suppliers.Single(s => s.Code == "SUP-0001").Balance.Should().Be(3000m);
+
+        // الطرف المزدوج: رصيده على جانب العميل مرة واحدة، والمورد بيبدأ بصفر (مش بيتكرر).
+        db.Customers.Single(c => c.Code == "BTH-0001").Balance.Should().Be(2500m);
+        db.Suppliers.Single(s => s.Code == "BTH-0001").Balance.Should().Be(0m);
         db.Items.Single(i => i.Sku == "SKU-2").AvgCost.Should().Be(25m);
         db.Warehouses.Single(w => w.Code == "SILKSCREEN").Kind.Should().Be("printing");
+        db.CashBoxes.Single(b => b.Code == "CASH-MAIN").AccountCode.Should().Be("1110");
         db.PrintingJobs.Single(j => j.JobNumber == "SO-1").DesignName.Should().Be("شعار المدرسة");
         db.ProductionOrders.Single(o => o.OrderNumber == "SE-1").Qty.Should().Be(100);
 
@@ -270,6 +287,43 @@ public sealed class OldSystemImportTests : IDisposable
         db.Customers.Count().Should().Be(customersBefore);
         db.JournalEntries.Count().Should().Be(entriesBefore);
         db.ImportBatches.Count(b => b.Kind.StartsWith("old-system:")).Should().Be(0);
+    }
+
+    [Fact]
+    public void Sample_database_of_the_old_shape_imports_clean_and_the_numbers_match()
+    {
+        var (scope, db) = BuildApp("new-sample");
+        var samplePath = OldSampleFactory.Create(Path.Combine(_folder, "old-sample.db"),
+            new OldSampleFactory.SampleOptions { Customers = 40, Suppliers = 20, Items = 120, Orders = 60, Seed = 7 });
+
+        var result = Service(scope).RunAsync(new OldSystemImportOptions { OldDatabasePath = samplePath })
+            .GetAwaiter().GetResult();
+
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+        var report = result.Value;
+
+        report.TotalRejected.Should().Be(0);
+        report.OpeningPosted.Should().BeTrue();
+        report.OpeningDebit.Should().Be(report.OpeningCredit);
+
+        // نفس الأرقام في القاعدتين: أرصدة الأطراف، كمية المخزون، وعدد الأوامر.
+        using var old = OldDatabase.Open(samplePath).Value!;
+        var oldCustomers = old.Scalar("SELECT COALESCE(SUM(balance_int),0) FROM parties WHERE party_role IN ('customer','both') AND deleted_at IS NULL") / 10000m;
+        var oldSuppliers = old.Scalar("SELECT COALESCE(SUM(balance_int),0) FROM parties WHERE party_role = 'supplier' AND deleted_at IS NULL") / 10000m;
+        var oldQty = old.Scalar("SELECT COALESCE(SUM(qty_int),0) FROM stock_balances WHERE owner_type = 'own'") / 1000m;
+        var oldSilk = old.Scalar("SELECT COUNT(*) FROM production_orders WHERE department = 'silk_screen' AND deleted_at IS NULL");
+        var oldSewing = old.Scalar("SELECT COUNT(*) FROM production_orders WHERE department LIKE 'sewing%' AND deleted_at IS NULL");
+
+        db.Customers.Sum(c => c.Balance).Should().Be(oldCustomers);
+        db.Suppliers.Sum(s => s.Balance).Should().Be(oldSuppliers);
+        db.StockBalances.Sum(b => b.Qty).Should().Be(oldQty);
+        db.PrintingJobs.Count().Should().Be((int)oldSilk);
+        db.ProductionOrders.Count().Should().Be((int)oldSewing);
+
+        // الجداول القديمة اللي مش مغطاة بتظهر في التقرير بسبابها.
+        report.UncoveredTables.Should().NotBeEmpty();
+        report.UncoveredTables.Should().OnlyContain(t => t.Reason.Length > 10);
+        report.CoveredTables.Should().Contain("parties").And.Contain("stock_balances");
     }
 
     [Fact]
