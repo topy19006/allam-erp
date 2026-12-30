@@ -76,6 +76,20 @@ def main():
             continue
         scanned += 1
         validated = {m.group(1).split('.')[-1] for m in TRY_USE.finditer(text)}
+        # وأي خانة اسمها مذكور جوه دالة فيها تحقق (زي تحقق بيعدّي على مصفوفة خانات) بتتحسب متفحصة.
+        for m in re.finditer(r'(?:private|public|internal|protected)[^;{]*\((?:[^)]*)\)[^;{]*\{', text):
+            b = text.find('{', m.end() - 1)
+            depth = 0
+            for j in range(b, len(text)):
+                if text[j] == '{':
+                    depth += 1
+                elif text[j] == '}':
+                    depth -= 1
+                    if depth == 0:
+                        body = text[b:j]
+                        if re.search(r'\bTry(?:Number|Int|Date|Parse)', body):
+                            validated |= set(re.findall(r'\b([A-Z]\w*)\b', body))
+                        break
         rel = str(cs.relative_to(ROOT)).replace(chr(92), '/')  # مسارات ويندوز بالباك-سلاش
         # الفحص على مسارات الحفظ بس: الأوامر اللي بتحفظ (ونص الدوال اللي بينادوها في نفس الملف).
         spans = [(start, end) for _, start, end, _ in save_method_bodies(text)]
