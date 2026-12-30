@@ -1,9 +1,10 @@
+using System.Collections.Generic;
 using AllamErp.Application.Abstractions;
 using AllamErp.Shared;
 
 namespace AllamErp.Infrastructure.Security;
 
-public sealed class CurrentUser : ICurrentUser
+public sealed class CurrentUser : ICurrentUser, ISessionPermissionSink
 {
     private SessionUser? _session;
 
@@ -12,6 +13,23 @@ public sealed class CurrentUser : ICurrentUser
     public string? FullName => _session?.FullName;
     public string? RoleName => _session?.RoleName;
     public bool CanViewCost => _session?.CanViewCost ?? false;
+
+    /// <summary>تحديث الصلاحيات من غير ما الجلسة تتقفل (بيتنادى من الحاجز قبل الحفظ).</summary>
+    public void ApplyPermissions(IReadOnlyDictionary<string, ModulePermission> permissions)
+    {
+        if (_session is null) return;
+
+        _session = new SessionUser
+        {
+            UserId = _session.UserId,
+            UserName = _session.UserName,
+            FullName = _session.FullName,
+            RoleName = _session.RoleName,
+            CanViewCost = _session.CanViewCost,
+            MustChangePassword = _session.MustChangePassword,
+            Permissions = permissions
+        };
+    }
 
     public bool HasPermission(string moduleKey, PermissionAction action)
     {

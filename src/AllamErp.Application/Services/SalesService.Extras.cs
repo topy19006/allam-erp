@@ -611,18 +611,13 @@ public sealed partial class SalesService
 
             // الإشعارات الدائنة بتقلّل المستحق على الفاتورة، ورصيد العميل بيتقلّل بيها كمان —
             // من غير الخصم هنا الأعمار كانت بتطلع أكبر من رصيد العميل بإجمالي الإشعارات المفتوحة.
-            var credited = await _db.CreditNotes.AsNoTracking()
+            // نفس المبلغ، بس التجميع في القاعدة: صف واحد لكل فاتورة بدل تحميل كل الإشعارات
+            // في الذاكرة وتجميعها هنا (ده اللي ضاعف زمن شاشة الأعمار).
+            var creditedByInvoice = await _db.CreditNotes.AsNoTracking()
                 .Where(c => c.Status != "cancelled" && c.IssueDate <= asOf)
-                .Select(c => new { c.InvoiceId, c.Total })
-                .ToListAsync(cancellationToken);
-
-            var creditedByInvoice = new Dictionary<int, decimal>();
-            foreach (var credit in credited)
-            {
-                creditedByInvoice[credit.InvoiceId] = creditedByInvoice.TryGetValue(credit.InvoiceId, out var sum)
-                    ? sum + credit.Total
-                    : credit.Total;
-            }
+                .GroupBy(c => c.InvoiceId)
+                .Select(g => new { InvoiceId = g.Key, Total = g.Sum(x => x.Total) })
+                .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
 
             // تجميع المستندات مرة واحدة بالعميل: البحث الخطي لكل عميل كان بيخلي الشاشة
             // تقرا ٦٠ ألف فاتورة × ١٢ ألف عميل.
