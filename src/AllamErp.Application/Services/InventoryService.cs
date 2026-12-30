@@ -99,6 +99,19 @@ public sealed partial class InventoryService
         if (request.LandedCostTotal < 0m)
             return Result.Failure<GoodsReceipt>(new Error("stock.landed", "التكلفة الإضافية لا تكون سالبة"));
 
+        // بوابة الفيض: أي سطر قيمته أكبر من مدى التخزين بيترفض برسالة مفهومة قبل أي حفظ،
+        // بدل ما يوصل للقاعدة ويطلع OverflowException من نص الحفظ.
+        foreach (var line in request.Lines)
+        {
+            if (!RoundingPolicy.IsStorable(line.AcceptedQty * line.UnitPrice))
+            {
+                return Result.Failure<GoodsReceipt>(new Error("stock.range",
+                    $"قيمة السطر ({line.AcceptedQty} × {line.UnitPrice}) أكبر من أقصى رقم يقدر النظام يخزنه " +
+                    $"({RoundingPolicy.MaxStorable.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}). " +
+                    "راجع الكمية أو السعر."));
+            }
+        }
+
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
         var number = await _numbers.NextAsync(DocumentNumber.GoodsReceipt, request.ReceiptDate.Year, cancellationToken);
 
@@ -713,10 +726,13 @@ public sealed partial class InventoryService
     {
         // الجمع في قاعدة البيانات بدل تحميل كل صفوف الأرصدة في الذاكرة وجمعها — نفس النتيجة
         // (الجمع خطي فترتيبه مايفرقش) وبسرعة ثابتة مهما كبر عدد الأصناف.
+        // ضرب عمودين عشريين في SQL: الأعمدة مخزّنة ×١٠^٤ فالناتج بيطلع ×١٠^٨. القسمة على ١m
+        // بتتترجم لـ/10000 في SQL، والقيمة الراجعة من الاستعلام (نوعها decimal) بتتقسم ×١٠^٤
+        // تاني وقت القراءة — فالمجموع بيطلع صح. أي تغيير في الشكل ده لازم يتقاس على قاعدة حقيقية.
         var total = await (
             from balance in _db.StockBalances
             join item in _db.Items on balance.ItemId equals item.Id
-            select (decimal?)(balance.Qty * (balance.AvgCost ?? item.AvgCost))).SumAsync(cancellationToken);
+            select (decimal?)(balance.Qty * (balance.AvgCost ?? item.AvgCost) / 1m)).SumAsync(cancellationToken);
 
         return RoundingPolicy.Money(total ?? 0m);
     }
