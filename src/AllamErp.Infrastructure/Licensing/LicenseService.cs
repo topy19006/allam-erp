@@ -733,7 +733,7 @@ public sealed class LicenseService : ILicenseService
         var grace = Math.Max(1, record.GraceDays);
         if (record.OfflineSeconds >= grace * 86400.0 - 60)
         {
-            Block($"البرنامج شغال من غير اتصال بالسيرفر من {Math.Floor(record.OfflineSeconds / 86400.0):N0} يوم "
+            Block($"البرنامج شغال من غير اتصال بالسيرفر من {(Math.Floor(record.OfflineSeconds / 86400.0)).ToString("N0", CultureInfo.InvariantCulture)} يوم "
                   + $"(المسموح {grace}). وصّل النت وافتح البرنامج مرة واحدة، أو كلّم المالك. "
                   + "البيانات كلها موجودة والتصدير والنسخ الاحتياطي شغالين.");
             return;

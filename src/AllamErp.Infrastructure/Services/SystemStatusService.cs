@@ -122,7 +122,7 @@ public sealed class SystemStatusService
 
         var snapshot = _monitor.Snapshot(5);
         items.Add(new SystemStatusItem("الأداء", "متوسط تحميل الشاشة",
-            $"{snapshot.AverageScreenMs:N0} مللي ثانية ({snapshot.ScreenLoads} تحميل)", snapshot.AverageScreenMs > 2000 ? "warn" : "ok",
+            $"{(snapshot.AverageScreenMs).ToString("N0", CultureInfo.InvariantCulture)} مللي ثانية ({snapshot.ScreenLoads} تحميل)", snapshot.AverageScreenMs > 2000 ? "warn" : "ok",
             snapshot.AverageScreenMs > 2000 ? "فيه شاشات عدّت ٢ ثانية — راجع أبطأ ٢٠ شاشة" : null));
         items.Add(new SystemStatusItem("الأداء", "عدد الاستعلامات",
             snapshot.Queries.ToString(CultureInfo.InvariantCulture), "ok", null));
@@ -178,7 +178,7 @@ public sealed class SystemStatusService
                 unit++;
             }
 
-            return $"{value:N1} {units[unit]}";
+            return $"{(value).ToString("N1", CultureInfo.InvariantCulture)} {units[unit]}";
         }
 
         if (age.TotalMinutes < 60) return $"من {(int)age.TotalMinutes} دقيقة";

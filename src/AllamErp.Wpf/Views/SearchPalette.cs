@@ -139,10 +139,11 @@ public sealed class SearchPalette : Window
 
         if (term.Length > 0)
         {
+            // مفيش سقف على الشاشات: أي شاشة في البرنامج لازم تلاقيها من البحث.
             hits.AddRange(_screens
                 .Where(s => s.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
                             || s.Key.Contains(term, StringComparison.OrdinalIgnoreCase))
-                .Take(5)
+
                 .Select(s => new PaletteHit("شاشة", s.Title, string.Empty, s.Key)));
         }
 

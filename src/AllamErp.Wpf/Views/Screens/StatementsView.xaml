@@ -27,6 +27,32 @@
             </StackPanel>
         </Grid>
 
+        <!-- شريط البحث والفترة: البحث بيضيّق الصفوف والإجماليات بتتعاد على المعروض -->
+        <Border Style="{StaticResource Card}" Padding="{StaticResource CardBodyPadding}" Margin="0,0,0,12">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="بحث" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox Style="{StaticResource AppTextBox}" Width="220" Margin="0,0,16,0"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="بحث باسم أو كود الحساب — الإجماليات بتتعاد على المعروض"
+                             AutomationProperties.Name="بحث في القوائم المالية" />
+                    <TextBlock Text="الفترة من" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox Style="{StaticResource AppTextBox}" Width="150" Margin="0,0,8,0"
+                             FlowDirection="LeftToRight" TextAlignment="Right"
+                             Text="{Binding FromText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="بداية فترة الضريبة ومراكز التكلفة" />
+                    <TextBlock Text="إلى" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox Style="{StaticResource AppTextBox}" Width="150"
+                             FlowDirection="LeftToRight" TextAlignment="Right"
+                             Text="{Binding ToText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="نهاية فترة الضريبة ومراكز التكلفة" />
+                </StackPanel>
+                <TextBlock Text="{Binding FilterNote}" Style="{StaticResource CardDescription}" Margin="0,8,0,0"
+                           TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}"
+                           Visibility="{Binding HasFilterNote, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
+        </Border>
+
         <!-- لافتة التحقق: بتظهر بس لو الأصول ≠ الخصوم + حقوق الملكية، أو فيه بند بإشارة غلط.
              بتسمّي الفرق والحساب المسؤول بدل ما تعرض إجمالي غلط كأنه صح. -->
         <Border Style="{StaticResource Card}" Background="{DynamicResource WarningSoftBrush}"

@@ -21,6 +21,9 @@ public sealed partial class FinancialReportViewModel : ObservableObject
     [ObservableProperty] private string printingRevenue = "0.00";
     [ObservableProperty] private string totalRevenue = "0.00";
     [ObservableProperty] private string sewingCost = "0.00";
+
+    /// <summary>تكلفة أوامر الطباعة المربوطة بأوامر الخياطة — بند منفصل، مش مضموم على الخياطة.</summary>
+    [ObservableProperty] private string linkedPrintingCost = "0.00";
     [ObservableProperty] private string printingCost = "0.00";
     [ObservableProperty] private string totalCost = "0.00";
     [ObservableProperty] private string profit = "0.00";
@@ -50,11 +53,12 @@ public sealed partial class FinancialReportViewModel : ObservableObject
         SewingRevenue = Money(summary.SewingRevenue);
         PrintingRevenue = Money(printingRevenueValue);
         SewingCost = Money(summary.SewingCost);
+        LinkedPrintingCost = Money(summary.LinkedPrintingCost);
         PrintingCost = Money(printingCostValue);
         InvoicedRevenue = Money(summary.InvoicedRevenue);
 
         var revenue = summary.SewingRevenue + printingRevenueValue;
-        var cost = summary.SewingCost + printingCostValue;
+        var cost = summary.SewingCost + summary.LinkedPrintingCost + printingCostValue;
         var net = revenue - cost;
 
         TotalRevenue = Money(revenue);
