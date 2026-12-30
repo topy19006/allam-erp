@@ -274,8 +274,8 @@ public sealed partial class PartyProfileViewModel : ObservableObject
             IsCreditOver = used > limit;
             IsCreditWarning = !IsCreditOver && used >= limit * threshold / 100m;
             CreditWarningLabel = IsCreditOver
-                ? $"تعدّى حد الائتمان بـ {Math.Abs(remaining):N2} ج.م — الحد {limit:N2} والمستخدم {used:N2}"
-                : $"المتبقي من حد الائتمان {remaining:N2} ج.م من أصل {limit:N2}";
+                ? $"تعدّى حد الائتمان بـ {Math.Abs(remaining).ToString("N2", CultureInfo.InvariantCulture)} ج.م — الحد {limit.ToString("N2", CultureInfo.InvariantCulture)} والمستخدم {used.ToString("N2", CultureInfo.InvariantCulture)}"
+                : $"المتبقي من حد الائتمان {remaining.ToString("N2", CultureInfo.InvariantCulture)} ج.م من أصل {limit.ToString("N2", CultureInfo.InvariantCulture)}";
         }
     }
 
@@ -322,7 +322,7 @@ public sealed partial class PartyProfileViewModel : ObservableObject
         BalanceLabel = MoneyFormat.Amount(profile.Balance);
         CreditLabel = profile.CreditLimit <= 0m
             ? "مفتوح"
-            : $"{profile.CreditStatus} · الحد {profile.CreditLimit:N2} · تنبيه عند {profile.CreditWarningPct:N0}%";
+            : $"{profile.CreditStatus} · الحد {profile.CreditLimit.ToString("N2", CultureInfo.InvariantCulture)} · تنبيه عند {profile.CreditWarningPct.ToString("N0", CultureInfo.InvariantCulture)}%";
         Category = profile.Category;
         CreditLimit = profile.CreditLimit.ToString(CultureInfo.InvariantCulture);
         CreditWarningPct = profile.CreditWarningPct.ToString(CultureInfo.InvariantCulture);
@@ -335,11 +335,11 @@ public sealed partial class PartyProfileViewModel : ObservableObject
         // وبنعرض الأوعية اللي فيها رصيد بس بدل صف أصفار مش مقروء
         // الأوعية الخمسة بتتعرض كلها زي كشف حساب العميل، بالتسميات بالكلام عشان مفيش قلب في RTL
         AgingLabel = string.Join(" · ",
-            $"حالي {profile.Aging.Current:N2}",
-            $"حتى ٣٠ يوم {profile.Aging.Days1To30:N2}",
-            $"حتى ٦٠ يوم {profile.Aging.Days31To60:N2}",
-            $"حتى ٩٠ يوم {profile.Aging.Days61To90:N2}",
-            $"فوق ٩٠ يوم {profile.Aging.Over90:N2}");
+            $"حالي {profile.Aging.Current.ToString("N2", CultureInfo.InvariantCulture)}",
+            $"حتى ٣٠ يوم {profile.Aging.Days1To30.ToString("N2", CultureInfo.InvariantCulture)}",
+            $"حتى ٦٠ يوم {profile.Aging.Days31To60.ToString("N2", CultureInfo.InvariantCulture)}",
+            $"حتى ٩٠ يوم {profile.Aging.Days61To90.ToString("N2", CultureInfo.InvariantCulture)}",
+            $"فوق ٩٠ يوم {profile.Aging.Over90.ToString("N2", CultureInfo.InvariantCulture)}");
         FollowUpSummary = profile.NextContact is null
             ? "مفيش ميعاد متابعة"
             : $"آخر تواصل {profile.LastContact:dd/MM/yyyy} · الميعاد الجاي {profile.NextContact:dd/MM/yyyy}";
