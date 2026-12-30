@@ -50,7 +50,7 @@ public sealed class DataIntegrityGeneratedDatasetTests : IDisposable
 
         var offenders = report.Findings
             .Where(f => f.Count > 0)
-            .Select(f => $"{f.Code}={f.Count} ({f.Impact:N2} ج.م)")
+            .Select(f => $"{f.Code}={f.Count} ({f.Impact:0.##} ج.م) أمثلة: {string.Join(" | ", f.Samples.Take(3))}")
             .ToList();
         offenders.Should().BeEmpty("المولّد الصناعي لازم يطلع بيانات متسقة — كل حالة هنا عيب في المولّد");
         report.TotalCases.Should().Be(0);
