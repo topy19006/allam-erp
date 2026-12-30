@@ -503,14 +503,14 @@ public static class ImplicitMotion
     private static double Press() => Token("MotionPressScale", 0.985);
 
     private static double Token(string key, double fallback)
-        => Application.Current?.TryFindResource(key) is double value ? value : fallback;
+        => System.Windows.Application.Current?.TryFindResource(key) is double value ? value : fallback;
 
     private static Duration Dur(string key)
-        => Application.Current?.TryFindResource(key) is Duration value
+        => System.Windows.Application.Current?.TryFindResource(key) is Duration value
             ? value
             : new Duration(TimeSpan.FromMilliseconds(140));
 
     private static IEasingFunction Ease()
-        => Application.Current?.TryFindResource("EaseOut") as IEasingFunction
+        => System.Windows.Application.Current?.TryFindResource("EaseOut") as IEasingFunction
            ?? new CubicEase { EasingMode = EasingMode.EaseOut };
 }
