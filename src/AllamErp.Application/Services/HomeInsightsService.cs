@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Shared;
@@ -645,7 +646,7 @@ public sealed class HomeInsightsService
         {
             var days = today.DayNumber - order.DueDate.DayNumber;
             alerts.Add(new HomeAlert($"late-order:{order.Id}", "أمر متأخر", $"أمر تشغيل {order.OrderNumber}",
-                $"{(customers.TryGetValue(order.CustomerId, out var c) ? c : "عميل")} — متأخر {days} يوم، {order.Qty:N0} قطعة",
+                $"{(customers.TryGetValue(order.CustomerId, out var c) ? c : "عميل")} — متأخر {days} يوم، {order.Qty.ToString("N0", CultureInfo.InvariantCulture)} قطعة",
                 "danger", "فتح الأمر", "Production", order.Id, false, null));
         }
 
@@ -672,7 +673,7 @@ public sealed class HomeInsightsService
         foreach (var row in overdue)
         {
             alerts.Add(new HomeAlert($"late-customer:{row.CustomerId}", "عميل متأخر", row.Customer,
-                $"عليه {row.Due:N0} ج.م — أقدم فاتورة {row.OldestInvoice} متأخرة {row.DaysLate} يوم", "warning",
+                $"عليه {row.Due.ToString("N0", CultureInfo.InvariantCulture)} ج.م — أقدم فاتورة {row.OldestInvoice} متأخرة {row.DaysLate} يوم", "warning",
                 "كشف الحساب", "CustomerStatement", row.CustomerId, false, null));
         }
 
