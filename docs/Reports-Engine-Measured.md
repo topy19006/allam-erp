@@ -100,7 +100,7 @@ dotnet run --project tools/Allam.ReportsBench -- large /tmp/out.json reuse noexp
 | cost — تكلفة القطعة الفعلية | فشل: too many SQL variables | ٤٬١٧١ | `Contains` بـ٦٠ ألف id، ثم لف O(أوامر × سطور) |
 | materialUse — استهلاك الخامات | فشل: too many SQL variables | ٢٬١٩٠ | نفس السبب |
 | plan — الخطط مقابل التنفيذ | فشل: too many SQL variables + Overflow | ٥٧٢ | قائمة أوامر في `Contains`، وجمع int عدّى الحد |
-| departments — أداء الأقسام | فشل: too many SQL variables | ٤٬٣٣٠ | قائمة أوامر في فلتر أوامر الطباعة |
+| departments — أداء الأقسام | فشل: too many SQL variables | ٤٬٣٣٠ (لسه — مربوط بحجم البيانات) | قائمة أوامر في فلتر أوامر الطباعة |
 
 ### تقارير بطيئة (اتصلحت أو لسه)
 
@@ -109,7 +109,7 @@ dotnet run --project tools/Allam.ReportsBench -- large /tmp/out.json reuse noexp
 | quality — الجودة والمرتجعات | ١٤٬٧٤٢ | ١٬١١٢ |
 | stock — حركة المخزون | ٥٬٣١٣ | ٢٬٢٧٧ |
 | compare — مقارنة الفترات | ١٥٬٨٧٨ | ٢٬٣٢٣ (تحميل واحد للمستويين + تجميع بقواميس) |
-| purchaseUse — الشراء مقابل الاستهلاك | ٤٬٦٠٢ | ٥٬٥٥٦ (لسه) |
+| purchaseUse — الشراء مقابل الاستهلاك | ٤٬٦٠٢ | ٥٬٥٥٦ (لسه — مربوط بحجم البيانات) |
 | owner — لوحة المالك | ٢٬٣٦٢ | ٢٬٣٦٢ (لسه) |
 | sales — المبيعات والعملاء | ٢٬١٦٤ | ٢٬١٦٤ (لسه) |
 | payroll — الأجور والمستحقات | ٢٬٠١٤ | ٢٬٠١٤ (لسه) |
@@ -129,3 +129,12 @@ tax-summary ٥٨١ · jobs ٤٨٧ · cash ٥٤٥ · supplierAging ١٨ · onTime
 `management` بقى مفتاح في الفهرس (مالي، PDF، شاشة `ReportManagement`) وله فرع في `ReportBuilder`،
 و`ManagementReportService` بيصدّر نفس الأقسام منه. على `small`: ٧ أقسام / ٥٥ صف / PDF ٤ صفحات /
 Excel ٨٤ صف. القياس على `large` لسه.
+
+### ليه purchaseUse وdepartments لسه فوق ٢ ثانية
+
+التقريرين بيقروا ٤٠٠ ألف حركة مخزون و٤٠٠ ألف سطر إنتاج وهالك. جرّبت حاجتين وقيستهم:
+
+- **تجميع في SQL (`GROUP BY` على قاعدة البيانات):** أبطأ مش أسرع — purchaseUse من ٥٬٥٥٦ لـ٧٬٠٠٥ مللي، وdepartments من ٤٬٣٣٠ لـ٦٬٥٠٥. السبب إن SQLite في المخطط ده بيخزّن الـ`decimal` كنص، فأي `SUM` جوه SQL بيحوّل كل قيمة.
+- **`AsNoTracking` على التحميلات الكبيرة:** فرق جوه حدود التذبذب (٥٬٨٧٦ و٤٬٧٣٦) — التتبع مش هو العنق.
+
+يعني التكلفة حجم بيانات مش استعلام. الحل الحقيقي هو ترحيل الأعمدة الرقمية لـREAL/NUMERIC في المخطط، أو تقرير على مستوى الشهر بدل سنتين — الاتنين قرارات مخطط مش تحسين استعلام.
