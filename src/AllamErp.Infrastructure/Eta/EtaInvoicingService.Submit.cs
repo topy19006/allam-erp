@@ -219,6 +219,12 @@ public sealed partial class EtaInvoicingService
         if (string.IsNullOrWhiteSpace(record.Uuid))
             return EtaOperationResult.Fail(record.Status, "مفيش UUID — المستند لسه ماتقبلش عند ETA.");
 
+        // من غير بيانات دخول النداء هيروح للضريبة ويرجع 401 ويقول «بيانات غلط» بدل السبب الحقيقي.
+        if (!setup.HasCredentials)
+            return EtaOperationResult.Fail(record.Status,
+                "بيانات الدخول (Client ID / Client Secret) ناقصة — سجّلها من إعدادات التسجيل قبل متابعة الحالة.",
+                new[] { "متابعة الحالة محتاجة توكن من بوابة ETA." });
+
         var token = await _client.GetTokenAsync(setup.Endpoints, setup.ClientId ?? string.Empty, setup.ClientSecret ?? string.Empty,
             false, cancellationToken);
         if (!token.Ok) return EtaOperationResult.Fail(record.Status, token.Message ?? "فشل تسجيل الدخول عند ETA.");
@@ -352,16 +358,24 @@ public sealed partial class EtaInvoicingService
 
             if (accepted.ValueKind == JsonValueKind.Object)
             {
+                // ETA بترجّع internalId اللي بعتناه مع كل مستند مقبول — لو مختلف يبقى الـUUID ده مش للفاتورة دي.
+                var acceptedInternalId = GetString(accepted, "internalId");
+                var mismatch = !string.IsNullOrWhiteSpace(acceptedInternalId) &&
+                               !string.Equals(acceptedInternalId, record.InternalId, StringComparison.Ordinal)
+                    ? $"ETA رجّعت internalId مختلف ({acceptedInternalId}) بدل {record.InternalId} — راجع إن المستند المرفوع هو الفاتورة الصح."
+                    : null;
+
                 record.Uuid = GetString(accepted, "uuid") ?? record.Uuid;
                 record.LongId = GetString(accepted, "longId") ?? record.LongId;
                 record.Status = EtaDocumentStatus.Submitted;
-                record.StatusDetail = null;
+                record.StatusDetail = Truncate(mismatch, 250);
                 record.LastError = null;
                 record.SubmittedAt = _clock.UtcNow;
                 await _db.SaveChangesAsync(cancellationToken);
 
-                return EtaOperationResult.Success(EtaDocumentStatus.Submitted,
-                    $"ETA قبلت المستند وبدأت تفحصه. UUID: {record.Uuid} — الإرسال {record.SubmissionId}");
+                var message = $"ETA قبلت المستند وبدأت تفحصه. UUID: {record.Uuid} — الإرسال {record.SubmissionId}";
+                if (mismatch is not null) message += " · " + mismatch;
+                return EtaOperationResult.Success(EtaDocumentStatus.Submitted, message);
             }
 
             var rejected = root.TryGetProperty("rejectedDocuments", out var rejectedElement) &&
