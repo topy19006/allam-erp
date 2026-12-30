@@ -231,8 +231,10 @@ public sealed partial class PartiesViewModel : ObservableObject
             : results.First(r => !r.Ok).Message);
     }
 
+    // فلتر الرصيد: «١٥٠» في مربع البحث لازم تلاقي، والخانة الفاضية معناها «مفيش فلتر» مش صفر.
     private static decimal? ParseAmount(string text) =>
-        decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) ? value : null;
+        string.IsNullOrWhiteSpace(text) ? null
+            : AllamErp.Shared.ArabicInput.TryNumber(text, out var value) ? value : null;
 
     /// <summary>زر «تصفية متقدمة»: بيفتح/بيقفل بانل الفلتر المتقدم.</summary>
     [RelayCommand]

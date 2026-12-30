@@ -38,9 +38,15 @@ public sealed partial class InvoiceLineEdit : ObservableObject
 
     public bool TryRead(out decimal qtyValue, out decimal priceValue, out decimal vatValue)
     {
-        var okQty = decimal.TryParse(Qty, NumberStyles.Any, CultureInfo.InvariantCulture, out qtyValue);
-        var okPrice = decimal.TryParse(UnitPrice, NumberStyles.Any, CultureInfo.InvariantCulture, out priceValue);
-        var okVat = decimal.TryParse(VatPct, NumberStyles.Any, CultureInfo.InvariantCulture, out vatValue);
+        // لازم يتعيّنوا على كل المسارات: الـ&& بتقصر قبل TryNumber لو الحقل فاضي.
+        qtyValue = 0m;
+        priceValue = 0m;
+        vatValue = 0m;
+
+        // الأرقام العربية (١٥٠) لازم تتقري زي 150.
+        var okQty = !string.IsNullOrWhiteSpace(Qty) && AllamErp.Shared.ArabicInput.TryNumber(Qty, out qtyValue);
+        var okPrice = !string.IsNullOrWhiteSpace(UnitPrice) && AllamErp.Shared.ArabicInput.TryNumber(UnitPrice, out priceValue);
+        var okVat = !string.IsNullOrWhiteSpace(VatPct) && AllamErp.Shared.ArabicInput.TryNumber(VatPct, out vatValue);
 
         var message = !okQty || qtyValue <= 0m ? "الكمية لازم تكون رقم أكبر من صفر"
             : !okPrice || priceValue < 0m ? "السعر لازم يكون رقم مش سالب"
@@ -119,7 +125,7 @@ public sealed partial class InvoiceViewModel : ObservableObject
     /// قبل كده كانت الشاشة بتكتب «-0.00» على فاتورة بدون خصم.
     /// </summary>
     public string DiscountDisplay =>
-        decimal.TryParse(Discount, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) && value != 0
+        AllamErp.Shared.ArabicInput.TryNumber(Discount, out var value) && value != 0
             ? "-" + Discount.TrimStart('-')
             : Discount.TrimStart('-');
 
@@ -425,7 +431,7 @@ public sealed partial class InvoiceViewModel : ObservableObject
             _ => Domain.Calculators.DiscountKind.None
         };
 
-        if (!decimal.TryParse(DiscountValue, NumberStyles.Any, CultureInfo.InvariantCulture, out var discount))
+        if ((string.IsNullOrWhiteSpace(DiscountValue) || !AllamErp.Shared.ArabicInput.TryNumber(DiscountValue, out var discount)))
             discount = 0m;
 
         DateOnly? due = AppDate.TryParse(EditDueDate, out DateOnly parsedDue) ? parsedDue : null;
@@ -470,7 +476,7 @@ public sealed partial class InvoiceViewModel : ObservableObject
     {
         if (_invoiceId is not int invoiceId) return;
 
-        if (!decimal.TryParse(PaymentAmount, NumberStyles.Any, CultureInfo.InvariantCulture, out var amount) || amount <= 0m)
+        if ((string.IsNullOrWhiteSpace(PaymentAmount) || !AllamErp.Shared.ArabicInput.TryNumber(PaymentAmount, out var amount)) || amount <= 0m)
         {
             ShowMessage("المبلغ لازم يكون رقم أكبر من صفر.", "danger");
             return;
