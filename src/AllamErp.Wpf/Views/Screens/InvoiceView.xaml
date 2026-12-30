@@ -47,12 +47,16 @@
 
             <!-- الهيدر: العنوان والحالة يمين، اختيار الفاتورة والأدوات شمال، سطر واحد -->
             <Grid x:Name="PageHeader" Margin="0,0,0,12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal">
                     <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                     <Border Style="{StaticResource StatusPill}">
                         <TextBlock Text="{Binding StatusLabel}" Style="{StaticResource StatusPillText}" />
@@ -61,7 +65,7 @@
                                Margin="16,0,0,0" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
                     <TextBlock Text="الفاتورة" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                Margin="0,0,8,0" />
                     <ComboBox Width="260" Style="{StaticResource AppComboBox}"
@@ -71,7 +75,7 @@
                               AutomationProperties.Name="اختار الفاتورة" />
                 </StackPanel>
 
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,12,0,0">
                     <Button Content="تسجيل دفعة" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
                             Command="{Binding TogglePaymentCommand}"
                             AutomationProperties.Name="تسجيل دفعة على الفاتورة" />

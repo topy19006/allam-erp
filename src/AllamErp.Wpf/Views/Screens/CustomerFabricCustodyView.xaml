@@ -7,11 +7,15 @@
 
         <!-- ١) الهيدر -->
         <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0">
+            <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2">
                 <TextBlock Text="أمانة القماش" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="سندات العميل وكشف حسابه وجرده المستقل" Style="{StaticResource CardDescription}"
                            Margin="0,8,0,0" />
@@ -20,7 +24,7 @@
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          AutomationProperties.Name="بحث في أمانة القماش" />
             </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,12,0,0">
                 <ComboBox Width="240" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
                           ItemsSource="{Binding Customers}" DisplayMemberPath="Label"
                           SelectedItem="{Binding SelectedCustomer}"
