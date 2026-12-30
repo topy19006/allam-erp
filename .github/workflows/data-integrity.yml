@@ -1,0 +1,88 @@
+name: data-integrity
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "clean (بوابة CI) / large (تقرير على قاعدة كبيرة)"
+        required: false
+        default: "clean"
+  push:
+    branches: ["integrity/*", "data-integrity-*", "integrity-tool"]
+    paths:
+      - "tools/Allam.DataIntegrity/**"
+      # المولّد نفسه جزء من البوابة: أي تغيير فيه لازم يعيد الفحص (وإلا تعديل المولّد بيمشي من غير بوابة).
+      - "tools/Allam.ReportsBench/**"
+      - "src/AllamErp.Application/Services/DataIntegrityService*.cs"
+      - ".github/workflows/data-integrity.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integrity:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build tool
+        shell: pwsh
+        run: dotnet build tools/Allam.DataIntegrity/Allam.DataIntegrity.csproj -c Release 2>&1 | Tee-Object -FilePath integrity-build.log
+
+      - name: Audit a clean database (CI gate — must be zero)
+        shell: pwsh
+        run: |
+          dotnet run --project tools/Allam.DataIntegrity/Allam.DataIntegrity.csproj -c Release -- clean docs/data-integrity-clean.json 2>&1 | Tee-Object -FilePath integrity-clean.log
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::فحص التكامل على قاعدة نظيفة لقى مشاكل خطيرة"
+            exit 1
+          }
+
+      - name: Audit a large database (report only)
+        shell: pwsh
+        run: |
+          dotnet run --project tools/Allam.DataIntegrity/Allam.DataIntegrity.csproj -c Release -- large docs/data-integrity-large.json items=20000 2>&1 | Tee-Object -FilePath integrity-large.log
+          exit 0
+
+      - name: Audit generated data at real size (10k invoices — must be zero)
+        shell: pwsh
+        run: |
+          dotnet run --project tools/Allam.DataIntegrity/Allam.DataIntegrity.csproj -c Release -- generated docs/data-integrity-generated.json invoices=10000 2>&1 | Tee-Object -FilePath integrity-generated.log
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::المولّد الصناعي بيطلع بيانات غير متسقة — الفحص لقى مشاكل خطيرة على داتا المولّد"
+            exit 1
+          }
+
+      - name: Show summary
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path integrity-clean.log) { Write-Host "== clean =="; Get-Content integrity-clean.log -Tail 30 }
+          if (Test-Path integrity-large.log) { Write-Host "== large =="; Get-Content integrity-large.log -Tail 40 }
+          if (Test-Path integrity-generated.log) { Write-Host "== generated =="; Get-Content integrity-generated.log -Tail 40 }
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: data-integrity-results
+          path: |
+            docs/data-integrity-*.json
+            docs/data-integrity-*.md
+            integrity-*.log
+          if-no-files-found: warn
+
+      # النتائج بتطلع كـartifact (data-integrity-results) بدل ما تتكتب على الفرع:
+      # كوميت من البوت على فرع PR بيحرّك رأس الـPR لكوميت من غير فحوصات، فبيخلي
+      # الـPR عالق على «pending» للأبد. الملفات اللي في docs/ هي لقطة مرجعية من آخر تشغيل.

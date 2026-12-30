@@ -11,6 +11,11 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
   </ItemGroup>
   <ItemGroup>
+    <!-- المولّد الصناعي نفسه (نفس الملفات اللي أداة الفحص بتستخدمها) عشان الاختبار يبني داتا بحجم حقيقي. -->
+    <Compile Include="..\..\tools\Allam.ReportsBench\Dataset.cs" Link="Generated\Dataset.cs" />
+    <Compile Include="..\..\tools\Allam.ReportsBench\SqlSeeder.cs" Link="Generated\SqlSeeder.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\AllamErp.Application\AllamErp.Application.csproj" />
     <ProjectReference Include="..\..\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj" />
   </ItemGroup>

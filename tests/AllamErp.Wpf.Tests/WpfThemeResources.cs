@@ -14,6 +14,24 @@ internal static class WpfThemeResources
         "Theme/Tokens.xaml", "Theme/Controls.xaml", "Theme/Typography.xaml", "Theme/Motion.xaml"
     };
 
+    /// <summary>
+    /// بيرجّع Application واحد للـAppDomain كله وموارده محمّلة. أي اختبار بيفتح XAML فيه
+    /// {StaticResource AppFont} لازم يمر من هنا، وإلا النتيجة بتعتمد على ترتيب تشغيل الاختبارات.
+    /// </summary>
+    public static System.Windows.Application Ensure()
+    {
+        var app = System.Windows.Application.Current;
+        if (app is null)
+        {
+            app = new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            Merge(app);
+            return app;
+        }
+
+        if (!app.Resources.Contains("AppFont")) Merge(app);
+        return app;
+    }
+
     public static void Merge(System.Windows.Application app)
     {
         foreach (var dictionary in Dictionaries)

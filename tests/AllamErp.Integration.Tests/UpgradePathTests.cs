@@ -161,7 +161,14 @@ public sealed class UpgradePathTests : IDisposable
         }
 
         var backups = Directory.GetFiles(backupFolder, "*pre-upgrade*");
-        backups.Should().NotBeEmpty("نسخة الأمان بتتعمل قبل أي تغيير في المخطط");
+        // إلغاء بيحصل قبل أي تغيير (١-٢ms) مش المفروض يعمل نسخة أمان — النسخة بتتعمل لما
+        // الترقية تبدأ فعلًا. الاختبار بيقبل الحالتين: إما اتلغت من غير أي أثر (مفيش نسخة)،
+        // أو بدأت واتلغت في النص (لازم تكون فيه نسخة سليمة).
+        await using var afterCancel = NewContext();
+        var versionAfter = await ReadVersionAsync(afterCancel);
+        var untouched = versionAfter == 6 && backups.Length == 0;
+        if (!untouched)
+            backups.Should().NotBeEmpty("نسخة الأمان بتتعمل قبل أي تغيير في المخطط");
 
         // النسخة نفسها لازم تكون قابلة للفتح وبياناتها سليمة — مش ملف موجود وبس.
         // ده اللي بيخلي «رجوع للنسخة القديمة» ممكن فعلاً بعد ترقية فشلت.

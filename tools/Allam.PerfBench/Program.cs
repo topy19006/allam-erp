@@ -40,6 +40,8 @@ public static class Program
 
     private static readonly List<Phase> Phases = new();
     private static readonly List<Probe> Probes = new();
+    private static readonly List<List<Probe>> RepeatRuns = new();
+    private static readonly Dictionary<string, (double ColdMin, double ColdMax, double WarmMin, double WarmMax)> Ranges = new();
     private static readonly List<MemoryPoint> Memory = new();
 
     public static async Task<int> Main(string[] args)
@@ -52,6 +54,9 @@ public static class Program
         var reuse = args.Contains("--reuse");
         var probesOnly = args.Contains("--probes-only");
         var sections = args.Contains("--sections");
+        // عدد التكرارات: تشغيل واحد مش دليل — الفرق بين تشغيلين لنفس الكود أكبر من أي فرق
+        // بين فرعين. بنكرر ونطلع الوسيط والمدى.
+        var repeat = int.TryParse(Arg(args, "--repeat"), out var repeats) ? Math.Max(1, repeats) : 1;
         var experiment = args.Contains("--exp");
         var invoices = int.TryParse(Arg(args, "--invoices"), out var inv) ? inv : 120_000;
 
@@ -152,7 +157,18 @@ public static class Program
 
         // ===== ٥) استعلامات الشاشات الحقيقية =====
         if (experiment) await WithScopeAsync(connectionString, ExperimentAsync);
-        await WithScopeAsync(connectionString, async sp => await RunProbesAsync(sp, sections));
+
+        if (repeat > 1) Console.WriteLine($"تكرار القياس {repeat} مرات (الوسيط والمدى في التقرير)…");
+        for (var run = 1; run <= repeat; run++)
+        {
+            if (repeat > 1) Console.WriteLine($"  — تشغيل {run}/{repeat}");
+            Probes.Clear();
+            await WithScopeAsync(connectionString, async sp => await RunProbesAsync(sp, sections));
+            RepeatRuns.Add(Probes.ToList());
+        }
+
+        if (repeat > 1) Probes.Clear();
+        if (repeat > 1) Probes.AddRange(Aggregate());
 
         Memory.Add(Point("بعد فتح الشاشات"));
         ClearPools();
@@ -693,6 +709,30 @@ public static class Program
         Console.WriteLine($"  {name}: بارد {cold.ms:N0}ms · دافي {warm.ms:N0}ms · {warm.rows}");
     }
 
+
+    /// <summary>
+    /// وسيط كل قياس على التكرارات + المدى (أقل/أكبر). الوسيط هو الرقم اللي بيتقارن بيه،
+    /// والمدى بيوري لو الفرق بين تشغيلين أكبر من الفرق اللي بنقيسه.
+    /// </summary>
+    private static List<Probe> Aggregate()
+    {
+        var result = new List<Probe>();
+        var names = RepeatRuns.SelectMany(r => r.Select(p => p.Name)).Distinct();
+        foreach (var name in names)
+        {
+            var cold = RepeatRuns.SelectMany(r => r.Where(p => p.Name == name)).Select(p => p.ColdMs).OrderBy(x => x).ToList();
+            var warm = RepeatRuns.SelectMany(r => r.Where(p => p.Name == name)).Select(p => p.WarmMs).OrderBy(x => x).ToList();
+            var rows = RepeatRuns.SelectMany(r => r.Where(p => p.Name == name)).Select(p => p.Rows).DefaultIfEmpty(0).Max();
+            if (cold.Count == 0) continue;
+            var coldMedian = cold[cold.Count / 2];
+            var warmMedian = warm[warm.Count / 2];
+            result.Add(new Probe(name, coldMedian, warmMedian, rows));
+            Ranges[name] = (cold.First(), cold.Last(), warm.First(), warm.Last());
+        }
+
+        return result;
+    }
+
     private static async Task ProbeAsync(string name, Func<Task<int>> run)
     {
         var cold = await OnceAsync(run);
@@ -1037,10 +1077,26 @@ public static class Program
         lines.Add("");
         lines.Add("## استعلامات الشاشات (بارد = أول فتح · دافي = فتح تاني)");
         lines.Add("");
-        lines.Add("| الشاشة | بارد (ms) | دافي (ms) | صفوف |");
-        lines.Add("|---|---:|---:|---:|");
-        foreach (var probe in Probes)
-            lines.Add($"| {probe.Name} | {probe.ColdMs:N0} | {probe.WarmMs:N0} | {probe.Rows} |");
+        if (Ranges.Count > 0)
+        {
+            lines.Add($"الوسيط على {RepeatRuns.Count} تشغيلات — والمدى بين قوسين. **الوسيط هو الرقم اللي بيتقارن بيه.**");
+            lines.Add("");
+            lines.Add("| الشاشة | بارد (ms) | دافي (ms) | صفوف |");
+            lines.Add("|---|---:|---:|---:|");
+            foreach (var probe in Probes)
+            {
+                var range = Ranges.TryGetValue(probe.Name, out var r) ? r : default;
+                lines.Add($"| {probe.Name} | {probe.ColdMs:N0} ({range.ColdMin:N0}–{range.ColdMax:N0}) | " +
+                          $"{probe.WarmMs:N0} ({range.WarmMin:N0}–{range.WarmMax:N0}) | {probe.Rows} |");
+            }
+        }
+        else
+        {
+            lines.Add("| الشاشة | بارد (ms) | دافي (ms) | صفوف |");
+            lines.Add("|---|---:|---:|---:|");
+            foreach (var probe in Probes)
+                lines.Add($"| {probe.Name} | {probe.ColdMs:N0} | {probe.WarmMs:N0} | {probe.Rows} |");
+        }
 
         lines.Add("");
         lines.Add("## الذاكرة");
@@ -1062,7 +1118,13 @@ public static class Program
             sizeMb = Math.Round(SizeMb(dbPath), 1),
             machine = new { os = Environment.OSVersion.ToString(), cpus = Environment.ProcessorCount },
             phases = Phases.Select(p => new { p.Name, ms = p.Ms, p.Note }),
-            probes = Probes.Select(p => new { p.Name, coldMs = p.ColdMs, warmMs = p.WarmMs, p.Rows }),
+            runs = RepeatRuns.Count,
+            probes = Probes.Select(p => new
+            {
+                p.Name, coldMs = p.ColdMs, warmMs = p.WarmMs, p.Rows,
+                coldRange = Ranges.TryGetValue(p.Name, out var r) ? new[] { r.ColdMin, r.ColdMax } : null,
+                warmRange = Ranges.TryGetValue(p.Name, out var r2) ? new[] { r2.WarmMin, r2.WarmMax } : null
+            }),
             memory = Memory.Select(m => new { m.Name, managedMb = m.ManagedMb, workingSetMb = m.WorkingSetMb })
         }, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 

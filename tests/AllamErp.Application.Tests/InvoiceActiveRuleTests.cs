@@ -62,6 +62,7 @@ public sealed class InvoiceActiveRuleTests
         var allowed = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["DataIntegrityService.cs"] = "فحص تكامل: لازم يشوف كل الفواتير عشان يلاقي المشاكل",
+            ["DataIntegrityService.FullAudit.cs"] = "فحص التكامل الشامل: لازم يشوف كل الفواتير عشان يعدّ الحالات",
             ["DepartmentCostCenterBackfillService.cs"] = "ترحيل تاريخي لمراكز التكلفة",
             ["InvoiceEditService.cs"] = "بيعدّل فاتورة بعينها بالمعرّف",
             ["NumberGapService.cs"] = "فجوات أرقام المستندات: التاريخ كامل",
