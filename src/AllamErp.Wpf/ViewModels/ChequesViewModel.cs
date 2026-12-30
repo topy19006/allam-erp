@@ -206,9 +206,9 @@ public sealed partial class ChequesViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(NewAmount, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount))
+        if ((string.IsNullOrWhiteSpace(NewAmount) || !AllamErp.Shared.ArabicInput.TryNumber(NewAmount, out var amount)))
         {
-            StatusMessage = "أدخل قيمة صحيحة";
+            StatusMessage = "القيمة مش رقم صحيح";
             return;
         }
 
