@@ -168,16 +168,27 @@ public static class InvoiceCalculator
         var additionVat = RoundingPolicy.Cash(addition * (RoundingPolicy.Percent(additionVatRatePct) * 0.01m));
         vatTotal += additionVat;
 
+        var netTotal = RoundingPolicy.Cash(subtotal);
+        var vatFinal = RoundingPolicy.Cash(vatTotal);
+        var grandTotal = RoundingPolicy.Cash(netTotal + addition + vatFinal);
+
+        // الفحص الحقيقي (decimal) قبل الحفظ: الإجمالي لازم يساوي الصافي + الإضافة + الضريبة بالظبط.
+        // قيد قاعدة البيانات بسماحية عشان REAL، فالمساواة الدقيقة مسؤولية الكود.
+        var identity = netTotal + addition + vatFinal;
+        if (identity != grandTotal)
+            throw new DomainException(
+                $"إجمالي الفاتورة غير متسق: {grandTotal:N2} ≠ {netTotal:N2} + {addition:N2} + {vatFinal:N2}");
+
         return new InvoiceResult(
             results,
             RoundingPolicy.Money(sumNet),
             invoiceDiscount,
-            RoundingPolicy.Cash(subtotal),
+            netTotal,
             addition,
             additionVat,
-            RoundingPolicy.Cash(subtotal + addition),
-            RoundingPolicy.Cash(vatTotal),
-            RoundingPolicy.Cash(subtotal + addition + vatTotal));
+            RoundingPolicy.Cash(netTotal + addition),
+            vatFinal,
+            grandTotal);
     }
 
     /// <summary>

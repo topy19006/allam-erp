@@ -394,7 +394,7 @@ public sealed class CloudLicenseTests : IDisposable
         var path = Store.Path;
         File.Exists(path).Should().BeTrue();
 
-        var bytes = File.ReadAllBytes(path);
+        var bytes = TestFiles.ReadAllBytes(path);
         bytes[^1] ^= 0xFF;
         File.WriteAllBytes(path, bytes);
 

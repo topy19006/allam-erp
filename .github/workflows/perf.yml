@@ -40,10 +40,16 @@ jobs:
       - name: Package size (the number the customer downloads and installs)
         shell: pwsh
         run: |
+          $before = Get-ChildItem publish-app -Recurse -File
+          $beforeMb = [math]::Round((($before | Measure-Object Length -Sum).Sum)/1MB, 1)
+          $beforePdb = @($before | Where-Object { $_.Extension -eq ".pdb" }).Count
+          "publish خام: $($before.Count) ملف · $beforeMb ميجا · $beforePdb ملف pdb" | Out-File -Append -Encoding utf8 perf-report.md
+          # نفس اللي release.yml بيعمله: رموز التصحيح (اللي بتيجي من مكتبات NuGet زي SkiaSharp)
+          # مابتتشحنش للعميل — بنقيس الحزمة بعد إزالتها.
+          Get-ChildItem publish-app -Filter *.pdb -Recurse -File | Remove-Item -Force
           $files = Get-ChildItem publish-app -Recurse -File
           $total = ($files | Measure-Object Length -Sum).Sum
-          $pdb = @($files | Where-Object { $_.Extension -eq ".pdb" }).Count
-          $line = "الحزمة: $($files.Count) ملف · $([math]::Round($total/1MB,1)) ميجا بعد الفك · $pdb ملف pdb"
+          $line = "الحزمة بعد إزالة pdb: $($files.Count) ملف · $([math]::Round($total/1MB,1)) ميجا بعد الفك"
           Write-Host $line
           $line | Out-File -Append -Encoding utf8 perf-report.md
 
@@ -67,6 +73,11 @@ jobs:
           $logDir = Join-Path $env:LOCALAPPDATA "AllamERP\logs"
           "## الإقلاع (٣ تشغيلات)" | Out-File -Append -Encoding utf8 perf-report.md
           for ($i = 1; $i -le 3; $i++) {
+            # كل تشغيل بيتقاس لوحده: نسخة واحدة بس مسموحة (قفل النسخة)، فلو الأول لسه شغال
+            # التشغيل التاني بيقفل فورًا وبنقرا سطر قديم.
+            Get-Process -Name AllamErp -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 2
+            if (Test-Path $logDir) { Remove-Item $logDir -Recurse -Force -ErrorAction SilentlyContinue }
             $process = Start-Process -FilePath $exe.FullName -PassThru
             $line = $null
             for ($t = 0; $t -lt 60; $t++) {

@@ -155,7 +155,7 @@ public sealed class HomeInsightsService
         var goal = await LoadGoalAsync(today, cancellationToken);
         var operations = await LoadOperationsAsync(cancellationToken);
         var materials = await LoadCriticalMaterialsAsync(today, cancellationToken);
-        var alerts = await LoadAlertsAsync(cancellationToken);
+        var alerts = await LoadAlertsAsync(overdue, cancellationToken);
         var cards = await LoadCardPreferencesAsync(cancellationToken);
 
         return new HomeOverview(
@@ -245,14 +245,28 @@ public sealed class HomeInsightsService
 
     public async Task<DashboardKpis> LoadKpisAsync(DateOnly today, DateOnly monthStart, CancellationToken cancellationToken)
     {
-        var stockRows = await (
-            from balance in _db.StockBalances
-            join item in _db.Items on balance.ItemId equals item.Id
-            select new { balance.Qty, ItemAvgCost = item.AvgCost, WarehouseAvgCost = balance.AvgCost, item.MinQty })
+        // الأرصدة لوحدها (٣ أعمدة) والأصناف لوحدها (٣ أعمدة) بدل join بيجيب ٥ أعمدة لكل صف:
+        // قاعدة فيها ٢٠ ألف صنف × ٧ مخازن = ١٤٠ ألف صف، وكل عمود decimal بيتفك من نص،
+        // فتقليل الأعمدة بينزل الوقت للنص تقريبًا. نفس الناتج بالظبط.
+        var balances = await _db.StockBalances
+            .Select(b => new { b.ItemId, b.Qty, b.AvgCost })
             .ToListAsync(cancellationToken);
+        var items = await _db.Items
+            .Where(i => !i.IsDeleted)
+            .Select(i => new { i.Id, i.AvgCost, i.MinQty })
+            .ToListAsync(cancellationToken);
+        var itemById = items.ToDictionary(i => i.Id);
 
-        var stockValue = RoundingPolicy.Money(stockRows.Sum(r => r.Qty * (r.WarehouseAvgCost ?? r.ItemAvgCost)));
-        var belowMinimum = stockRows.Count(r => r.MinQty > 0 && r.Qty < r.MinQty);
+        decimal stockValue = 0m;
+        var belowMinimum = 0;
+        foreach (var balance in balances)
+        {
+            if (!itemById.TryGetValue(balance.ItemId, out var item)) continue;
+            stockValue += balance.Qty * (balance.AvgCost ?? item.AvgCost);
+            if (item.MinQty > 0 && balance.Qty < item.MinQty) belowMinimum++;
+        }
+
+        stockValue = RoundingPolicy.Money(stockValue);
 
         var monthSales = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= monthStart && i.InvoiceDate <= today)
@@ -272,47 +286,65 @@ public sealed class HomeInsightsService
     {
         var start = LocalDayRange.StartUtc(from);
         var end = LocalDayRange.EndUtcInclusive(to);
-        var movements = await _db.StockMovements
+        // الجمع في القاعدة: تحميل كل حركات الفترة كان بيجيب عشرات الآلاف من الصفوف
+        // عشان رقم واحد. القاعدة بترجع المجموع على طول.
+        var value = await _db.StockMovements
             .Where(m => m.CreatedAt >= start && m.CreatedAt <= end)
-            .Select(m => new { m.MovementType, m.TotalCost })
-            .ToListAsync(cancellationToken);
+            .Select(m => (double)m.TotalCost * (m.MovementType.ToLower() == "out" ? -1 : 1))
+            .SumAsync(cancellationToken);
 
-        var value = movements.Sum(m => string.Equals(m.MovementType, "out", StringComparison.OrdinalIgnoreCase)
-            ? -m.TotalCost
-            : m.TotalCost);
-        return RoundingPolicy.Money(value);
+        return RoundingPolicy.Money((decimal)value);
     }
 
     public async Task<IReadOnlyList<OverdueCustomerRow>> LoadOverdueAsync(DateOnly today,
         CancellationToken cancellationToken = default)
     {
-        var open = await _db.Invoices
+        // التجميع في القاعدة: الشاشة بتعرض أعلى ٥ عملاء بس، وكان بيتم تحميل كل الفواتير
+        // المفتوحة المتأخرة (مئات الآلاف على قاعدة كبيرة) عشان نطلع ٥ صفوف.
+        var top = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.DueDate != null && i.DueDate < today
                         && i.PaidAmount < i.Total)
-            .Select(i => new { i.CustomerId, i.InvoiceNumber, Due = i.DueDate!.Value, i.Total, i.PaidAmount })
+            .GroupBy(i => i.CustomerId)
+            .Select(g => new
+            {
+                CustomerId = g.Key,
+                Due = g.Sum(i => (double)i.Total - (double)i.PaidAmount),
+                OldestDue = g.Min(i => i.DueDate)
+            })
+            .Where(x => x.Due > 0)
+            .OrderByDescending(x => x.Due)
+            .Take(5)
             .ToListAsync(cancellationToken);
 
-        if (open.Count == 0) return Array.Empty<OverdueCustomerRow>();
+        if (top.Count == 0) return Array.Empty<OverdueCustomerRow>();
 
-        var customerIds = open.Select(i => i.CustomerId).Distinct().ToList();
+        var customerIds = top.Select(x => x.CustomerId).ToList();
         var names = await _db.Customers
             .Where(c => customerIds.Contains(c.Id))
             .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
 
-        return open
-            .GroupBy(i => i.CustomerId)
-            .Select(g =>
-            {
-                var due = g.Sum(x => x.Total - x.PaidAmount);
-                var oldest = g.OrderBy(x => x.Due).First();
-                return new OverdueCustomerRow(g.Key,
-                    names.TryGetValue(g.Key, out var name) ? name : $"عميل #{g.Key}",
-                    RoundingPolicy.Money(due), today.DayNumber - oldest.Due.DayNumber, oldest.InvoiceNumber);
-            })
+        // رقم أقدم فاتورة للخمسة بس (مش لكل العملاء).
+        var oldestInvoices = await _db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.DueDate != null && i.DueDate < today
+                        && i.PaidAmount < i.Total && customerIds.Contains(i.CustomerId))
+            .Select(i => new { i.CustomerId, i.InvoiceNumber, Due = i.DueDate!.Value })
+            .ToListAsync(cancellationToken);
+
+        return top.Select(x =>
+        {
+            var oldest = oldestInvoices
+                .Where(i => i.CustomerId == x.CustomerId)
+                .OrderBy(i => i.Due)
+                .FirstOrDefault();
+            var due = RoundingPolicy.Money((decimal)x.Due);
+            var daysLate = oldest is null ? 0 : today.DayNumber - oldest.Due.DayNumber;
+            return new OverdueCustomerRow(x.CustomerId,
+                names.TryGetValue(x.CustomerId, out var name) ? name : $"عميل #{x.CustomerId}",
+                due, daysLate, oldest?.InvoiceNumber ?? "—");
+        })
             .Where(row => row.Due > 0m)
             .OrderByDescending(row => row.Due)
             .ThenByDescending(row => row.DaysLate)
-            .Take(5)
             .ToList();
     }
 
@@ -510,19 +542,39 @@ public sealed class HomeInsightsService
     };
 
     /// <summary>الخامات الحرجة: الحبر والإيمولشن والفيلم والشبلونات قبل ما تخلص بفترة تكفي الطلب.</summary>
+    /// <summary>فلتر أسماء الخامات الحرجة كتعبير يترجم لـSQL (OR LIKE) بدل فلترة في الذاكرة.</summary>
+    private static System.Linq.Expressions.Expression<Func<Domain.Entities.Item, bool>> CriticalNameFilter()
+    {
+        var parameter = System.Linq.Expressions.Expression.Parameter(typeof(Domain.Entities.Item), "i");
+        var name = System.Linq.Expressions.Expression.Property(parameter, nameof(Domain.Entities.Item.Name));
+        System.Linq.Expressions.Expression? body = null;
+        foreach (var keyword in CriticalKeywords)
+        {
+            var call = System.Linq.Expressions.Expression.Call(name, nameof(string.Contains), Type.EmptyTypes,
+                System.Linq.Expressions.Expression.Constant(keyword));
+            body = body is null ? call : System.Linq.Expressions.Expression.OrElse(body, call);
+        }
+
+        return System.Linq.Expressions.Expression.Lambda<Func<Domain.Entities.Item, bool>>(body!, parameter);
+    }
+
     public async Task<IReadOnlyList<MaterialAlertRow>> LoadCriticalMaterialsAsync(DateOnly today,
         CancellationToken cancellationToken = default)
     {
-        var stock = await (
-            from balance in _db.StockBalances
-            join item in _db.Items on balance.ItemId equals item.Id
-            where !item.IsDeleted
-            select new { item.Id, item.Sku, item.Name, item.BaseUnit, balance.Qty, item.AvgCost }).ToListAsync(cancellationToken);
-
-        var critical = stock
-            .Where(r => CriticalKeywords.Any(k => r.Name.Contains(k, StringComparison.OrdinalIgnoreCase)))
-            .ToList();
+        // فلتر الأسماء في القاعدة الأول: الأصناف (آلاف) بدل ما نحمّل كل أرصدة المخازن
+        // (مئات الآلاف) ونفلترها في الذاكرة عشان نطلع كام صنف.
+        var critical = await _db.Items
+            .Where(i => !i.IsDeleted)
+            .Where(CriticalNameFilter())
+            .Select(i => new { i.Id, i.Sku, i.Name, i.BaseUnit, i.AvgCost })
+            .ToListAsync(cancellationToken);
         if (critical.Count == 0) return Array.Empty<MaterialAlertRow>();
+
+        var criticalIds = critical.Select(c => c.Id).ToList();
+        var stock = await _db.StockBalances
+            .Where(b => criticalIds.Contains(b.ItemId))
+            .Select(b => new { b.ItemId, b.Qty })
+            .ToListAsync(cancellationToken);
 
         var since = LocalDayRange.StartUtc(today.AddDays(-30));
         var itemIds = critical.Select(c => c.Id).Distinct().ToList();
@@ -541,9 +593,10 @@ public sealed class HomeInsightsService
         var defaultLead = 7;
 
         var rows = new List<MaterialAlertRow>();
+        var onHandByItem = stock.GroupBy(x => x.ItemId).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
         foreach (var row in critical)
         {
-            var onHand = critical.Where(c => c.Id == row.Id).Sum(c => c.Qty);
+            var onHand = onHandByItem.TryGetValue(row.Id, out var hand) ? hand : 0m;
             var monthlyUse = usedByItem.TryGetValue(row.Id, out var used) ? used : 0m;
             var daily = monthlyUse / 30m;
             var daysLeft = daily > 0m ? (int)Math.Floor(onHand / daily) : (onHand > 0m ? 999 : 0);
@@ -553,7 +606,7 @@ public sealed class HomeInsightsService
             var supplier = suppliers.FirstOrDefault();
             var suggested = daily > 0m
                 ? RoundingPolicy.Quantity(Math.Max(daily * Math.Max(lead, 1) * 2m - onHand, daily * 7m))
-                : Math.Max(row.Qty, 1m);
+                : Math.Max(onHand, 1m);
 
             rows.Add(new MaterialAlertRow(row.Id, row.Name, row.BaseUnit ?? "—", onHand, Math.Round(daily, 2),
                 Math.Min(daysLeft, 999), Math.Max(lead, 1), suggested, supplier?.Id, supplier?.Name ?? "بدون مورد"));
@@ -564,14 +617,24 @@ public sealed class HomeInsightsService
 
     /// <summary>مركز التنبيهات الكامل: أمر متأخر، صنف خلص، عميل متأخر، ترخيص قرب يخلص.</summary>
     public async Task<IReadOnlyList<HomeAlert>> LoadAlertsAsync(CancellationToken cancellationToken = default)
+        => await LoadAlertsAsync(null, cancellationToken);
+
+    /// <summary>
+    /// نفس التنبيهات، ومعاها قايمة المتأخرات لو الشاشة حسبتها بالفعل — من غير ما نعمل
+    /// نفس استعلام المتأخرات مرتين في نفس التحميل.
+    /// </summary>
+    public async Task<IReadOnlyList<HomeAlert>> LoadAlertsAsync(IReadOnlyList<OverdueCustomerRow>? overdueAlreadyLoaded,
+        CancellationToken cancellationToken = default)
     {
         var today = _clock.Today;
         var alerts = new List<HomeAlert>();
 
+        // مركز التنبيهات مش مكان لعرض كل أمر متأخر في المصنع: ١٠٠ كفاية، والباقي في شاشة الإنتاج.
         var lateOrders = await _db.ProductionOrders
             .Where(o => !o.IsDeleted && o.DueDate < today && !ClosedStatuses.Contains(o.Status))
             .OrderBy(o => o.DueDate)
             .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.Qty, o.DueDate })
+            .Take(100)
             .ToListAsync(cancellationToken);
         var lateCustomerIds = lateOrders.Select(o => o.CustomerId).Distinct().ToList();
         var customers = await _db.Customers
@@ -586,17 +649,17 @@ public sealed class HomeInsightsService
                 "danger", "فتح الأمر", "Production", order.Id, false, null));
         }
 
-        var stock = await (
-            from balance in _db.StockBalances
-            join item in _db.Items on balance.ItemId equals item.Id
-            where !item.IsDeleted
-            select new { item.Id, item.Name, item.MinQty, balance.Qty }).ToListAsync(cancellationToken);
-
-        var emptyItems = stock.GroupBy(r => r.Id)
-            .Select(g => new { Id = g.Key, Name = g.First().Name, Qty = g.Sum(x => x.Qty), MinQty = g.First().MinQty })
-            .Where(r => r.Qty <= 0m && r.MinQty > 0m)
-            .OrderBy(r => r.Name)
-            .ToList();
+        // الأصناف اللي خلصت: تجميع في القاعدة وحد أقصى ٥٠ تنبيه — بدل تحميل كل أرصدة
+        // المخازن (مئات الآلاف من الصفوف) وتجميعها في الذاكرة.
+        var emptyItems = await _db.StockBalances
+            .Join(_db.Items, b => b.ItemId, i => i.Id, (b, i) => new { i.Id, i.Name, i.MinQty, i.IsDeleted, b.Qty })
+            .Where(x => !x.IsDeleted && x.MinQty > 0)
+            .GroupBy(x => new { x.Id, x.Name, x.MinQty })
+            .Select(g => new { g.Key.Id, g.Key.Name, g.Key.MinQty, Qty = g.Sum(x => (double)x.Qty) })
+            .Where(x => x.Qty <= 0)
+            .OrderBy(x => x.Name)
+            .Take(50)
+            .ToListAsync(cancellationToken);
 
         foreach (var item in emptyItems)
         {
@@ -605,7 +668,7 @@ public sealed class HomeInsightsService
                 "فتح المخزون", "Items", item.Id, false, null));
         }
 
-        var overdue = await LoadOverdueAsync(today, cancellationToken);
+        var overdue = overdueAlreadyLoaded ?? await LoadOverdueAsync(today, cancellationToken);
         foreach (var row in overdue)
         {
             alerts.Add(new HomeAlert($"late-customer:{row.CustomerId}", "عميل متأخر", row.Customer,
