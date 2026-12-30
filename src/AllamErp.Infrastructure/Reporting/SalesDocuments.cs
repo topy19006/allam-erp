@@ -171,9 +171,20 @@ public static class SalesDocuments
                 }
 
                 column.Item().PaddingVertical(2).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
-                TotalLine("الإجمالي", $"{Money(model.Total)} {model.CurrencySymbol}", 9, bold: true);
+                // الإجمالي في النظام صافي بعد الخصم (الخصم بيتوزّع على صافي البنود في
+                // InvoiceCalculator). عشان الحساب يقفل بالعين، بنطبع التلات سطور صريحة:
+                // قبل الخصم − الخصم = بعد الخصم. من غير خصم بيطلع سطر واحد بس.
                 if (model.Discount > 0m)
-                    TotalLine("الخصم", Money(model.Discount), 7);
+                {
+                    // السطر الأوسط = الفرق بين السطرين بالظبط (الخصم بالضريبة)، فالطرح بيقفل بالعين
+                    TotalLine("الإجمالي قبل الخصم", Money(model.Subtotal), 7);
+                    TotalLine("الخصم شامل الضريبة", Money(model.Subtotal - model.Total), 7);
+                    TotalLine("الإجمالي بعد الخصم", $"{Money(model.Total)} {model.CurrencySymbol}", 9, bold: true);
+                }
+                else
+                {
+                    TotalLine("الإجمالي", $"{Money(model.Total)} {model.CurrencySymbol}", 9, bold: true);
+                }
                 TotalLine("المدفوع", Money(model.Paid), 7);
                 TotalLine("المتبقي", Money(model.Remaining), 7);
 
@@ -190,7 +201,7 @@ public static class SalesDocuments
                     column.Item().Row(row =>
                     {
                         row.RelativeItem().Text(label).FontFamily(ArabicFont).FontSize(size);
-                        row.ConstantItem(45).AlignLeft().Text(value).FontFamily(ArabicFont).FontSize(size);
+                        row.ConstantItem(58).AlignLeft().Text(value).FontFamily(ArabicFont).FontSize(size);
                     });
                 }
             });
