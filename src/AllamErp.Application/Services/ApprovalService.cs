@@ -103,7 +103,7 @@ public sealed class ApprovalService
             query = query.Where(r => r.Status == statusCode
                 || actionKeys.Contains(r.ActionKey)
                 || r.EntityName.Contains(term)
-                || r.EntityId.Contains(term)
+                || (r.EntityId != null && r.EntityId.Contains(term))
                 || (r.Note != null && r.Note.Contains(term))
                 || _db.Users.Any(u => u.Id == r.RequestedByUserId
                     && (u.FullName.Contains(term) || u.UserName.Contains(term))));
