@@ -54,9 +54,8 @@ public sealed class DataSafetyTests : IDisposable
     {
         _scope.Dispose();
         _provider.Dispose();
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        try { if (File.Exists(_path)) File.Delete(_path); } catch (IOException) { }
-        try { Directory.Delete(_folder, recursive: true); } catch (IOException) { }
+        TestFiles.Delete(_path);
+        TestFiles.Delete(_folder, recursive: true);
     }
 
     private AppDbContext Db => _scope.ServiceProvider.GetRequiredService<AppDbContext>();
