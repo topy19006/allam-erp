@@ -272,8 +272,8 @@ public sealed partial class HrContractsViewModel : ObservableObject
             return;
         }
 
-        decimal? salary = decimal.TryParse(NewSalary, NumberStyles.Number, CultureInfo.InvariantCulture,
-            out var parsed)
+        decimal? salary = !string.IsNullOrWhiteSpace(NewSalary)
+                          && AllamErp.Shared.ArabicInput.TryNumber(NewSalary, out var parsed)
             ? parsed
             : null;
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Collections.ObjectModel;
 using System.IO;
 using AllamErp.Application.Services;
@@ -111,7 +112,7 @@ public sealed partial class FirstRunImportViewModel : ObservableObject
         foreach (var issue in preview.Errors.Take(50))
             step.Errors.Add($"صف {issue.Row}: {issue.Message}");
 
-        step.Preview = $"{preview.Rows:N0} صف · {preview.Errors.Count:N0} خطأ";
+        step.Preview = $"{(preview.Rows).ToString("N0", CultureInfo.InvariantCulture)} صف · {(preview.Errors.Count).ToString("N0", CultureInfo.InvariantCulture)} خطأ";
         step.Status = preview.Errors.Count == 0 ? "جاهز للترحيل" : "فيه أخطاء — صلّح الملف الأول";
     }
 
@@ -132,7 +133,7 @@ public sealed partial class FirstRunImportViewModel : ObservableObject
                 return;
             }
 
-            step.Status = $"اترحّل {result.Value:N0} صف";
+            step.Status = $"اترحّل {(result.Value).ToString("N0", CultureInfo.InvariantCulture)} صف";
             StatusMessage = $"{step.Title}: {step.Status}";
         }
         finally

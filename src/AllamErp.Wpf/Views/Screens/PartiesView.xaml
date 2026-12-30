@@ -39,7 +39,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
                     <Button Content="{Binding NewPartyLabel}" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
                             Command="{Binding NewPartyCommand}" AutomationProperties.Name="{Binding NewPartyLabel}" />
                     <Button Content="ملف الطرف" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -65,7 +65,7 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
-                <StackPanel Grid.Row="1">
+                <StackPanel Grid.Row="0">
                     <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" />
                     <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
                     </StackPanel>

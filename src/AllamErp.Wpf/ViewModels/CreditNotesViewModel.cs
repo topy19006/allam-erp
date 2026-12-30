@@ -185,7 +185,7 @@ public sealed partial class CreditNotesViewModel : ObservableObject
         // الرقم ده بتاع الفاتورة المختارة، مش إجمالي جدول المرتجعات — فبيتسمّى باسمه صريح.
         ReturnableSummary = Returnable.Count == 0
             ? "الفاتورة المختارة مفيهاش سطور قابلة للترجيع"
-            : $"قابل للترجيع من الفاتورة المختارة: {Returnable.Sum(r => r.Remaining):N2} من أصل {Returnable.Sum(r => r.Qty):N2}";
+            : $"قابل للترجيع من الفاتورة المختارة: {(Returnable.Sum(r => r.Remaining)).ToString("N2", CultureInfo.InvariantCulture)} من أصل {(Returnable.Sum(r => r.Qty)).ToString("N2", CultureInfo.InvariantCulture)}";
     }
 
     partial void OnSelectedInvoiceChanged(InvoicePickItem? value) =>
@@ -276,14 +276,14 @@ public sealed partial class CreditNotesViewModel : ObservableObject
         var allowed = Returnable.Sum(r => r.Remaining);
         if (Returnable.Count > 0 && ParseDecimal(Quantity) > allowed)
         {
-            Message = $"الباقي القابل للإرجاع من الفاتورة دي {allowed:N2} بس";
+            Message = $"الباقي القابل للإرجاع من الفاتورة دي {(allowed).ToString("N2", CultureInfo.InvariantCulture)} بس";
             MessageTone = "danger";
             return;
         }
 
         var result = await _sales.CreateCreditNoteWithStockAsync(SelectedInvoice.Id, today, Reason, lines);
         Message = result.IsSuccess
-            ? $"إشعار دائن {result.Value.NoteNumber} بقيمة {result.Value.Total:N2}" +
+            ? $"إشعار دائن {result.Value.NoteNumber} بقيمة {(result.Value.Total).ToString("N2", CultureInfo.InvariantCulture)}" +
               (result.Value.StockReturned ? " — والكمية رجعت للمخزن" : string.Empty)
             : result.Error?.Message ?? "خطأ";
         MessageTone = result.IsSuccess ? "success" : "danger";

@@ -219,7 +219,7 @@ public sealed partial class ProductionDeliveryViewModel : ObservableObject
             return;
         }
 
-        if (!int.TryParse(QtyText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var qty) || qty <= 0)
+        if ((string.IsNullOrWhiteSpace(QtyText) || !AllamErp.Shared.ArabicInput.TryInt(QtyText, out var qty)) || qty <= 0)
         {
             Message = "الكمية لازم تكون رقم أكبر من صفر.";
             HasMessage = true;
