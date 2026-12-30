@@ -1,0 +1,9 @@
+{
+  "note": "سجل بصمات المخطط لكل إصدار معلن. البصمة بتتحسب من سكربت إنشاء المخطط اللي الموديل بيولّده (UpgradePathTests). لما تغيّر الموديل: ارفع DatabaseUpgradeService.CurrentVersion وسجّل البصمة اللي التست بيطبعها.",
+  "versions": [
+    {
+      "version": 9,
+      "fingerprint": "10B5B277ACF262A52F9BD26DDF4B4505"
+    }
+  ]
+}
