@@ -421,6 +421,70 @@
                         </Grid>
                     </Border>
                 </Grid>
+                <!-- ٩) الجلسات المفتوحة -->
+                <Border Style="{StaticResource Card}" Padding="0" Margin="{StaticResource StackGap}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="الجلسات المفتوحة" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="مين داخل دلوقتي، ومن أنهي جهاز، وآخر نشاط — واقفل أي جلسة مش عليها صاحبها"
+                                           Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="تحديث" Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding RefreshCommand}" VerticalAlignment="Center"
+                                    AutomationProperties.Name="تحديث الجلسات" />
+                        </Grid>
+                        <Grid Grid.Row="1">
+                            <DataGrid ItemsSource="{Binding Sessions}" Margin="8,0,8,0" MaxHeight="220"
+                                      VerticalScrollBarVisibility="Auto"
+                                      AutomationProperties.Name="جدول الجلسات المفتوحة">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="المستخدم" Binding="{Binding UserName}" Width="120"
+                                                        ElementStyle="{StaticResource TableCellStrong}" />
+                                    <DataGridTextColumn Header="الجهاز" Binding="{Binding Where}" Width="*"
+                                                        ElementStyle="{StaticResource TableCell}" />
+                                    <DataGridTextColumn Header="بدأت" Binding="{Binding Started}" Width="130"
+                                                        ElementStyle="{StaticResource MoneyText}" />
+                                    <DataGridTextColumn Header="آخر نشاط" Binding="{Binding LastSeen}" Width="130"
+                                                        ElementStyle="{StaticResource MoneyText}" />
+                                    <DataGridTemplateColumn Header="إجراء" Width="150">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="اقفل الجلسة دي" Style="{StaticResource GhostButton}"
+                                                        Height="{StaticResource ButtonHeightSmall}" Padding="8,0"
+                                                        Command="{Binding DataContext.CloseSessionCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                        CommandParameter="{Binding}"
+                                                        AutomationProperties.Name="اقفل الجلسة دي" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
+                                           Title="مفيش جلسات مفتوحة"
+                                           Hint="كل جلسة بتتفتح عند الدخول وبتتقفل بالخروج أو إغلاق البرنامج."
+                                           Visibility="{Binding Sessions.Count, Converter={StaticResource EmptyCollection}}" />
+                        </Grid>
+                        <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="{StaticResource StripPadding}"
+                                BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,1,0,0"
+                                CornerRadius="{StaticResource CardFooterRadius}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="عدد الجلسات" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Sessions.Count}" Style="{StaticResource Meta}" Margin="8,0,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+
             </StackPanel>
         </ScrollViewer>
 
