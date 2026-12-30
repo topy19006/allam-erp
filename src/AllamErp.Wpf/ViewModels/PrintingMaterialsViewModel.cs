@@ -174,7 +174,7 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
             r.Sku, r.Name, Kinds.FirstOrDefault(k => k.Key == r.Kind)?.Label ?? r.Kind,
             r.Qty.ToString("N2", CultureInfo.InvariantCulture), r.MinQty.ToString("N2", CultureInfo.InvariantCulture),
             (r.Qty * r.AvgCost).ToString("N2", CultureInfo.InvariantCulture),
-            r.MinQty > 0m && r.Qty < r.MinQty ? "تحت الحد" : "متاح"
+            r.MinQty > 0m && r.Qty - r.MinQty < 0m ? "تحت الحد" : "متاح"
         }).ToList();
 
         var columns = new[]
