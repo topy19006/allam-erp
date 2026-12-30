@@ -1,0 +1,346 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Wpf.Navigation;
+using AllamErp.Wpf.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.EntityFrameworkCore;
+
+namespace AllamErp.Wpf.ViewModels;
+
+/// <summary>سطر استلام قابل للتعديل: الكميات الفعلية وسعر الفاتورة والصلاحية.</summary>
+public sealed class ReceiptLineItem : ObservableObject
+{
+    private string _received = "0";
+    private string _rejected = "0";
+    private string _price;
+    private string _lotNo = string.Empty;
+    private string _expiry = string.Empty;
+
+    public ReceiptLineItem(OpenPurchaseOrderLine line)
+    {
+        LineId = line.LineId;
+        Sku = line.Sku;
+        Name = line.Name;
+        Ordered = line.Qty;
+        AlreadyReceived = line.ReceivedQty;
+        _price = line.UnitPrice.ToString("0.####", CultureInfo.InvariantCulture);
+    }
+
+    public int LineId { get; }
+    public string Sku { get; }
+    public string Name { get; }
+    public decimal Ordered { get; }
+    public decimal AlreadyReceived { get; }
+    public decimal Remaining => Ordered - AlreadyReceived;
+    public string RemainingLabel => Remaining.ToString("N2", CultureInfo.InvariantCulture);
+
+    public string Received
+    {
+        get => _received;
+        set
+        {
+            if (!SetProperty(ref _received, value)) return;
+            OnPropertyChanged(nameof(ReceivedQty));
+            OnPropertyChanged(nameof(OverQty));
+        }
+    }
+
+    /// <summary>أكتر من المطلوب؟ الكمية الزيادة بتبان في التحذير.</summary>
+    public decimal OverQty => Math.Max(0m, AlreadyReceived + ReceivedQty - Ordered);
+
+    public decimal Value => ReceivedQty * UnitPrice;
+
+    public string Rejected
+    {
+        get => _rejected;
+        set => SetProperty(ref _rejected, value);
+    }
+
+    public string Price
+    {
+        get => _price;
+        set => SetProperty(ref _price, value);
+    }
+
+    public string LotNo
+    {
+        get => _lotNo;
+        set => SetProperty(ref _lotNo, value);
+    }
+
+    public string Expiry
+    {
+        get => _expiry;
+        set => SetProperty(ref _expiry, value);
+    }
+
+    public decimal ReceivedQty => Parse(Received);
+    public decimal RejectedQty => Parse(Rejected);
+    public decimal UnitPrice => Parse(Price);
+    public DateOnly? ExpiryDate => AllamErp.Shared.ArabicInput.TryDate(Expiry, out var date) ? date : null;
+
+    /// <summary>
+    /// مراجعة السطر قبل الاستلام: أي نص مش رقم بيترفض برسالة، مفيش صفر بديل —
+    /// قبل كده سطر مكتوب غلط كان بيتشال من الاستلام بصمت.
+    /// </summary>
+    public bool TryValidate(out string error)
+    {
+        if (!AllamErp.Shared.ArabicInput.TryNumber(_received, out var received) || received < 0m)
+        {
+            error = $"«{Name}»: الكمية المستلمة لازم تكون رقم صفر أو أكتر.";
+            return false;
+        }
+
+        if (!AllamErp.Shared.ArabicInput.TryNumber(_rejected, out var rejected) || rejected < 0m)
+        {
+            error = $"«{Name}»: الكمية المرفوضة لازم تكون رقم صفر أو أكتر.";
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(_price) ||
+            !AllamErp.Shared.ArabicInput.TryNumber(_price, out var price) || price < 0m)
+        {
+            error = $"«{Name}»: سعر الوحدة مطلوب ولازم يكون رقم صفر أو أكتر.";
+            return false;
+        }
+
+        error = string.Empty;
+        return true;
+    }
+
+    private static decimal Parse(string value) =>
+        AllamErp.Shared.ArabicInput.TryNumber(value, out var parsedNumber) ? parsedNumber : 0m;
+}
+
+public sealed record ReceiptOption(int Id, string Label);
+
+/// <summary>
+/// الاستلام الجزئي على أمر الشراء: اللي وصل بس هو اللي بيدخل المخزون ويتحدّث بيه المتوسط،
+/// والباقي بيفضل مستني على الأمر، وكل شحنة بتتسجل بصلاحيتها.
+/// </summary>
+public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
+{
+    private readonly InventoryService _inventory;
+    private readonly PurchasesQueryService _purchases;
+    private readonly IAppDbContext _db;
+
+    public GoodsReceiptEntryViewModel(InventoryService inventory, PurchasesQueryService purchases, IAppDbContext db)
+    {
+        _inventory = inventory;
+        _purchases = purchases;
+        _db = db;
+    }
+
+    public ObservableCollection<ReceiptOption> Orders { get; } = new();
+    public ObservableCollection<ReceiptOption> Warehouses { get; } = new();
+    public ObservableCollection<ReceiptLineItem> Lines { get; } = new();
+
+    [ObservableProperty] private ReceiptOption? selectedOrder;
+    [ObservableProperty] private ReceiptOption? selectedWarehouse;
+    [ObservableProperty] private string landedCost = "0";
+    [ObservableProperty] private string receivingValue = "0";
+    [ObservableProperty] private string openOrdersLabel = "0";
+    [ObservableProperty] private string? message;
+    [ObservableProperty] private bool hasMessage;
+    [ObservableProperty] private string scanCode = string.Empty;
+    [ObservableProperty] private string scanFeedback = "جاهز للمسح — امسح باركود الصنف";
+    [ObservableProperty] private ReceiptLineItem? selectedLine;
+    [ObservableProperty] private string qtyTotal = "0";
+    [ObservableProperty] private string valueTotal = "0";
+    [ObservableProperty] private string overReceiptWarning = string.Empty;
+    [ObservableProperty] private bool hasOverReceipt;
+
+    private bool _loading;
+
+    public async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            Orders.Clear();
+            foreach (var order in await _purchases.OpenOrdersAsync())
+            {
+                Orders.Add(new ReceiptOption(order.Id,
+                    $"{order.Number} — {order.Supplier} — متبقي {order.RemainingValue.ToString("N2", CultureInfo.InvariantCulture)}"));
+            }
+
+            Warehouses.Clear();
+            foreach (var warehouse in await _db.Warehouses.AsNoTracking().Where(w => !w.IsDeleted)
+                         .OrderBy(w => w.Id).ToListAsync())
+            {
+                Warehouses.Add(new ReceiptOption(warehouse.Id, warehouse.NameAr));
+            }
+
+            SelectedWarehouse ??= Warehouses.FirstOrDefault();
+
+            // لو جاي من «استلام» في شاشة المشتريات، بنفتح الأمر المختار على طول.
+            var requested = UiState.GetInt("receipt.orderId", 0);
+            SelectedOrder ??= requested > 0
+                ? Orders.FirstOrDefault(o => o.Id == requested) ?? Orders.FirstOrDefault()
+                : Orders.FirstOrDefault();
+            UiState.Set("receipt.orderId", string.Empty);
+            OpenOrdersLabel = Orders.Count.ToString("N0", CultureInfo.InvariantCulture);
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        await LoadLinesAsync();
+    }
+
+    partial void OnSelectedOrderChanged(ReceiptOption? value)
+    {
+        if (!_loading) _ = LoadLinesAsync();
+    }
+
+    private async Task LoadLinesAsync()
+    {
+        Lines.Clear();
+        if (SelectedOrder is null) return;
+
+        var lines = await _purchases.OpenLinesAsync(SelectedOrder.Id);
+        foreach (var line in lines.Where(l => l.Qty - l.ReceivedQty > 0m))
+        {
+            var item = new ReceiptLineItem(line);
+            item.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(ReceiptLineItem.Received) or nameof(ReceiptLineItem.Rejected))
+                    Recalculate();
+            };
+            Lines.Add(item);
+        }
+
+        Recalculate();
+    }
+
+    private void Recalculate()
+    {
+        QtyTotal = Lines.Sum(l => l.ReceivedQty).ToString("N2", CultureInfo.InvariantCulture);
+        ValueTotal = Lines.Sum(l => l.Value).ToString("N2", CultureInfo.InvariantCulture);
+
+        var over = Lines.Where(l => l.OverQty > 0m).ToList();
+        HasOverReceipt = over.Count > 0;
+        OverReceiptWarning = over.Count == 0
+            ? string.Empty
+            : "الكمية المستلمة أكبر من المطلوب: " +
+              string.Join("، ", over.Select(l =>
+                  $"{l.Name} — المطلوب {l.Ordered.ToString("N2", CultureInfo.InvariantCulture)} والمستلم {(l.AlreadyReceived + l.ReceivedQty).ToString("N2", CultureInfo.InvariantCulture)}"));
+    }
+
+    /// <summary>
+    /// قارئ الباركود: كل مسح بيضيف واحد على كمية الاستلام للصنف ويوقف عليه،
+    /// وEnter في الكمية بيثبت وينتقل للصنف اللي بعده.
+    /// </summary>
+    [RelayCommand]
+    private void Scan(string? code)
+    {
+        // Enter في الصندوق بيبعت النص كباراميتر؛ لو الأمر اتنادى من مكان تاني بنقرا الخانة نفسها.
+        var term = (string.IsNullOrWhiteSpace(code) ? ScanCode : code).Trim();
+        if (term.Length == 0) return;
+
+        var line = Lines.FirstOrDefault(l => string.Equals(l.Sku, term, StringComparison.OrdinalIgnoreCase))
+                   ?? Lines.FirstOrDefault(l => l.Sku.StartsWith(term, StringComparison.OrdinalIgnoreCase))
+                   ?? Lines.FirstOrDefault(l => l.Name.Contains(term, StringComparison.OrdinalIgnoreCase));
+
+        if (line is null)
+        {
+            ScanFeedback = $"مفيش سطر بالكود «{term}» على الأمر ده";
+            return;
+        }
+
+        line.Received = (line.ReceivedQty + 1m).ToString("0.###", CultureInfo.InvariantCulture);
+        SelectedLine = line;
+        ScanFeedback = $"{line.Name} — المستلم {line.Received}";
+        Recalculate();
+    }
+
+    /// <summary>Enter في خانة الكمية يثبت السطر وينتقل للي بعده.</summary>
+    [RelayCommand]
+    private void CommitAndNext()
+    {
+        if (SelectedLine is null) return;
+        var index = Lines.IndexOf(SelectedLine);
+        if (index >= 0 && index + 1 < Lines.Count) SelectedLine = Lines[index + 1];
+    }
+
+    [RelayCommand]
+    private async Task ReceiveAsync()
+    {
+        HasMessage = false;
+        if (SelectedOrder is null || SelectedWarehouse is null)
+        {
+            Message = "اختار أمر الشراء والمخزن.";
+            HasMessage = true;
+            return;
+        }
+
+        foreach (var line in Lines)
+        {
+            if (line.TryValidate(out var lineError))
+            {
+                continue;
+            }
+
+            Message = lineError;
+            HasMessage = true;
+            SelectedLine = line;
+            return;
+        }
+
+        if (!AllamErp.Shared.ArabicInput.TryNumber(LandedCost, out var landedCost) || landedCost < 0m)
+        {
+            Message = "تكلفة الشحن/المصاريف لازم تكون رقم صفر أو أكتر.";
+            HasMessage = true;
+            return;
+        }
+
+        Recalculate();
+        if (HasOverReceipt)
+        {
+            var proceed = await Views.ConfirmDialog.AskAsync(null, "استلام أكبر من المطلوب",
+                $"{OverReceiptWarning}.\nنكمل بالاستلام بالزيادة؟", "استلم بالزيادة", danger: true);
+            if (!proceed) return;
+        }
+
+        var request = Lines.Where(l => l.ReceivedQty > 0m).Select(l => new PoReceiptLineRequest(
+            l.LineId,
+            l.ReceivedQty,
+            Math.Max(0m, l.ReceivedQty - l.RejectedQty),
+            l.RejectedQty,
+            l.UnitPrice,
+            l.RejectedQty > 0m ? "مرفوض عند الاستلام" : null,
+            string.IsNullOrWhiteSpace(l.LotNo) ? null : l.LotNo,
+            l.ExpiryDate)).ToList();
+
+        if (request.Count == 0)
+        {
+            Message = "مفيش كميات مستلمة في السطور.";
+            HasMessage = true;
+            return;
+        }
+
+        var received = await _inventory.ReceiveAgainstPoAsync(SelectedOrder.Id, SelectedWarehouse.Id,
+            DateOnly.FromDateTime(DateTime.Today), landedCost, request);
+
+        if (received.IsFailure)
+        {
+            Message = received.Error.Message;
+            HasMessage = true;
+            return;
+        }
+
+        Message = $"اتسجل استلام {received.Value.ReceiptNumber} على {request.Count} سطر، والباقي لسه مستني على الأمر.";
+        HasMessage = true;
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private Task RefreshAsync() => LoadAsync();
+
+    [RelayCommand]
+    private void Back() => ShellNavigation.Show("Purchases");
+}
