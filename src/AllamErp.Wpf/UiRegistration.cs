@@ -64,6 +64,10 @@ public static class UiRegistration
         services.AddTransient<ShellWindow>();
 
         // كل الـViewModels وكل شاشات المجلد بتتسجل أوتوماتيك — الشاشة الجديدة مش محتاجة تعديل هنا.
+        // لكن النوع اللي بياخد باراميتر أساسي (string/int/…) الـDI مش قادر يعمله، وValidateOnBuild
+        // كان بيرمي AggregateException والبرنامج ما بيفتحش خالص. النوع ده بيتسجل يدوي بباراميتراته
+        // (زي NotAllowedView اللي بتتعمل بـnew في NavigationService) فبنستثنيه ونسجّله في اللوج.
+        var skippedAutoRegistration = new List<string>();
         foreach (var type in typeof(UiRegistration).Assembly.GetTypes()
                      .Where(type => type is { IsAbstract: false, IsInterface: false }
                                     && ((type.Namespace?.StartsWith("AllamErp.Wpf.ViewModels", StringComparison.Ordinal) == true
@@ -71,6 +75,12 @@ public static class UiRegistration
                                         || (type.Namespace?.StartsWith("AllamErp.Wpf.Views.Screens", StringComparison.Ordinal) == true
                                             && typeof(System.Windows.FrameworkElement).IsAssignableFrom(type)))))
         {
+            if (!CanBeActivatedByContainer(type))
+            {
+                skippedAutoRegistration.Add(type.Name);
+                continue;
+            }
+
             services.AddTransient(type);
 
             // فورم أمر القسم بيتسجّل كمان بعقده، فشاشة الأوامر الموحّدة بتاخد IEnumerable<IDepartmentOrderForm>
@@ -79,6 +89,46 @@ public static class UiRegistration
                 services.AddTransient(typeof(AllamErp.Wpf.Navigation.IDepartmentOrderForm), type);
         }
 
+        if (skippedAutoRegistration.Count > 0)
+        {
+            try
+            {
+                Serilog.Log.Information("di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): {Types}",
+                    string.Join(", ", skippedAutoRegistration));
+            }
+            catch (Exception) { }
+        }
+
         return services;
+    }
+
+    /// <summary>
+    /// هل الحاوية تقدر تعمل النوع ده؟ أي باراميتر أساسي (string/int/decimal/enum/DateTime…)
+    /// أو باراميتر مش متسجل بيخلي Build() يرمي مع ValidateOnBuild، فبنستثنيه قبل التسجيل.
+    /// </summary>
+    private static bool CanBeActivatedByContainer(Type type)
+    {
+        var constructors = type.GetConstructors();
+        if (constructors.Length == 0) return false;
+
+        foreach (var constructor in constructors)
+        {
+            var ok = true;
+            foreach (var parameter in constructor.GetParameters())
+            {
+                var parameterType = parameter.ParameterType;
+                if (parameterType == typeof(string) || parameterType.IsPrimitive || parameterType.IsEnum
+                    || parameterType == typeof(decimal) || parameterType == typeof(DateTime)
+                    || parameterType == typeof(TimeSpan) || parameterType == typeof(Guid))
+                {
+                    ok = false;
+                    break;
+                }
+            }
+
+            if (ok) return true;
+        }
+
+        return false;
     }
 }
