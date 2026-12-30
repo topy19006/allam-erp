@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Collections.ObjectModel;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
@@ -117,7 +118,7 @@ public sealed partial class PartyMergeViewModel : ObservableObject
     private void AddPreview(string title, int count) => PreviewLines.Add(new PreviewLine(title, count));
 
     private void SetBalancePreview(decimal primary, decimal duplicate) =>
-        PreviewBalance = $"الرصيد: {primary:N2} + {duplicate:N2} = {primary + duplicate:N2} ج.م";
+        PreviewBalance = $"الرصيد: {primary.ToString("N2", CultureInfo.InvariantCulture)} + {duplicate.ToString("N2", CultureInfo.InvariantCulture)} = {primary + duplicate.ToString("N2", CultureInfo.InvariantCulture)} ج.م";
 
     [RelayCommand]
     private async Task MergeAsync()
