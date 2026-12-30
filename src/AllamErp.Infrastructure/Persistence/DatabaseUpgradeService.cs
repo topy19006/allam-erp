@@ -29,7 +29,7 @@ public sealed record UpgradeReport(
 public sealed class DatabaseUpgradeService
 {
     /// <summary>إصدار المخطط اللي الكود الحالي بيتوقعه. أي جدول/فهرس جديد لازم يرفع الرقم ده.</summary>
-    public const int CurrentVersion = 9;
+    public const int CurrentVersion = 10;
 
     private readonly AppDbContext _db;
     private readonly IClock _clock;
@@ -100,6 +100,11 @@ public sealed class DatabaseUpgradeService
             steps.AddRange(fixedNames);
 
             await transaction.CommitAsync(cancellationToken);
+
+            // الأعمدة العشرية على القواعد القديمة نص (TEXT) — بقت عدد صحيح ×١٠^٤، والتحويل
+            // لازم يتم مرة واحدة لكل جدول فيه أعمدة عشرية. بعد الكوميت زي إعادة بناء قيد
+            // الفاتورة: إعادة بناء الجدول في SQLite محتاجة اتصال من غير معاملة مفتوحة.
+            steps.AddRange(await ConvertDecimalColumnsToScaledIntegersAsync(cancellationToken));
 
             // قيد إجمالي الفاتورة لازم يتصلح على القواعد الموجودة (بعد الكوميت: إعادة بناء الجدول
             // في SQLite محتاجة اتصال من غير معاملة مفتوحة).
@@ -443,6 +448,141 @@ public sealed class DatabaseUpgradeService
     /// سليمة (REAL مش بيمثل الكسور العشرية بالظبط). القيد الجديد بسماحية قرش. SQLite مش بتعدّل
     /// قيد في مكانه، فبنعمل إعادة بناء للجدول بنفس تعريف الموديل الجديد وننسخ الصفوف زي ما هي.
     /// </summary>
+
+    /// <summary>
+    /// الأعمدة العشرية على SQLite كانت بتتخزن نص، وكل جمع/مقارنة كانت بتحوّل نص→رقم في كل صف
+    /// (قياس: ١٤٠ ألف صف = ~٢٧٠ms لمجرد جمع عمود). بقت عدد صحيح بوحدة ١٠^-٤ — نفس القيمة
+    /// بالظبط لأي رقم ≤ ٤ خانات، والزيادة بتتقرّب لأقرب ٤ خانات (نفس دقة الموديل).
+    /// الخطوة دي بتحوّل القواعد القديمة مرة واحدة، وبتقيس مجموع كل عمود قبل وبعد وبتقول الفرق
+    /// في تقرير الترقية — مش تحويل أعمى.
+    /// </summary>
+    private async Task<List<string>> ConvertDecimalColumnsToScaledIntegersAsync(CancellationToken cancellationToken)
+    {
+        var steps = new List<string>();
+        var script = _db.Database.GenerateCreateScript();
+        var databasePath = _db.Database.GetDbConnection().DataSource;
+
+        // جدول → أعمدة عشرية (من الموديل، مش من نص القاعدة).
+        var tables = _db.Model.GetEntityTypes()
+            .Where(e => e.GetTableName() is not null)
+            .GroupBy(e => e.GetTableName()!)
+            .ToDictionary(
+                g => g.Key,
+                g => g.SelectMany(e => e.GetProperties())
+                    .Where(p => p.ClrType == typeof(decimal) || p.ClrType == typeof(decimal?))
+                    .Select(p => p.GetColumnName())
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList());
+
+        await using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={databasePath}");
+        await connection.OpenAsync(cancellationToken);
+
+        var factor = ModelConventions.StorageFactor;
+
+        foreach (var (table, decimalColumns) in tables)
+        {
+            if (decimalColumns.Count == 0) continue;
+            if (!await TableExistsAsync(connection, table, cancellationToken)) continue;
+
+            var current = await ColumnTypesAsync(connection, table, cancellationToken);
+            var toConvert = decimalColumns
+                .Where(c => current.TryGetValue(c, out var type) &&
+                            !type.StartsWith("INTEGER", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (toConvert.Count == 0) continue;
+
+            var tableCreate = ExtractStatement(script, $"CREATE TABLE \"{table}\"");
+            if (tableCreate is null) continue;
+
+            // قياس قبل: مجموع كل عمود مالي بالقيمة الحقيقية (العمود نص دلوقتي).
+            var before = new Dictionary<string, decimal?>(StringComparer.OrdinalIgnoreCase);
+            foreach (var column in toConvert)
+            {
+                before[column] = await ScalarDecimalAsync(connection,
+                    $"SELECT TOTAL(CAST(\"{column}\" AS REAL)) FROM \"{table}\"", cancellationToken);
+            }
+
+            var rebuilt = tableCreate.Replace($"CREATE TABLE \"{table}\"", $"CREATE TABLE \"{table}_rebuild\"",
+                StringComparison.Ordinal);
+            var indexes = ExtractStatements(script, "CREATE INDEX", $"\"{table}\"");
+
+            var columns = await ColumnNamesAsync(connection, table, cancellationToken);
+            var selectList = string.Join(", ", columns.Select(c =>
+                toConvert.Contains(c, StringComparer.OrdinalIgnoreCase)
+                    ? $"CAST(ROUND(CAST(\"{c}\" AS REAL) * {factor.ToString(System.Globalization.CultureInfo.InvariantCulture)}) AS INTEGER) AS \"{c}\""
+                    : $"\"{c}\""));
+            var columnList = string.Join(", ", columns.Select(c => $"\"{c}\""));
+
+            await ExecuteAsync(connection, "PRAGMA foreign_keys=OFF;", cancellationToken);
+            await ExecuteAsync(connection, "BEGIN;", cancellationToken);
+            try
+            {
+                await ExecuteAsync(connection, $"DROP TABLE IF EXISTS \"{table}_rebuild\";", cancellationToken);
+                await ExecuteAsync(connection, rebuilt + ";", cancellationToken);
+                await ExecuteAsync(connection,
+                    $"INSERT INTO \"{table}_rebuild\" ({columnList}) SELECT {selectList} FROM \"{table}\";",
+                    cancellationToken);
+                await ExecuteAsync(connection, $"DROP TABLE \"{table}\";", cancellationToken);
+                await ExecuteAsync(connection, $"ALTER TABLE \"{table}_rebuild\" RENAME TO \"{table}\";",
+                    cancellationToken);
+                foreach (var index in indexes) await ExecuteAsync(connection, index + ";", cancellationToken);
+                await ExecuteAsync(connection, "COMMIT;", cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                await ExecuteAsync(connection, "ROLLBACK;", cancellationToken);
+                throw new InvalidOperationException(
+                    $"فشل تحويل الأعمدة العشرية في الجدول {table} ({string.Join(", ", toConvert)}): {ex.Message}", ex);
+            }
+            finally
+            {
+                await ExecuteAsync(connection, "PRAGMA foreign_keys=ON;", cancellationToken);
+            }
+
+            // قياس بعد: نفس المجاميع على الأعداد الصحيحة ÷ ١٠^٤.
+            foreach (var column in toConvert)
+            {
+                var after = await ScalarDecimalAsync(connection,
+                    $"SELECT TOTAL(\"{column}\") / {factor.ToString(System.Globalization.CultureInfo.InvariantCulture)} FROM \"{table}\"",
+                    cancellationToken);
+                var diff = (after ?? 0m) - (before[column] ?? 0m);
+                steps.Add($"تحويل {table}.{column} لعدد صحيح ×١٠^٤ — المجموع قبل {before[column]:N2} وبعد {after:N2} (فرق {diff:N4})");
+            }
+        }
+
+        return steps;
+    }
+
+    private static async Task<bool> TableExistsAsync(Microsoft.Data.Sqlite.SqliteConnection connection, string table,
+        CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=$name;";
+        command.Parameters.AddWithValue("$name", table);
+        return Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken)) > 0;
+    }
+
+    private static async Task<Dictionary<string, string>> ColumnTypesAsync(
+        Microsoft.Data.Sqlite.SqliteConnection connection, string table, CancellationToken cancellationToken)
+    {
+        var types = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT name, type FROM pragma_table_info($table);";
+        command.Parameters.AddWithValue("$table", table);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken)) types[reader.GetString(0)] = reader.GetString(1);
+        return types;
+    }
+
+    private static async Task<decimal?> ScalarDecimalAsync(Microsoft.Data.Sqlite.SqliteConnection connection,
+        string sql, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        var value = await command.ExecuteScalarAsync(cancellationToken);
+        return value is null or DBNull ? null : Convert.ToDecimal(value, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     private async Task<List<string>> FixInvoiceTotalConstraintAsync(CancellationToken cancellationToken)
     {
         var steps = new List<string>();

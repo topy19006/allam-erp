@@ -599,7 +599,14 @@ public static class Program
             return "'قيمة'";
         }
 
-        if (type == typeof(decimal)) return "((i % 900000) + 0.25)";
+        if (type == typeof(decimal))
+        {
+            // الأعمدة المالية على SQLite بقت عدد صحيح بوحدة ١٠^scale (محوّل في ModelConventions)،
+            // فالتوليد لازم يكتب عدد صحيح بنفس الوحدة وإلا القراءة بترجع قيم مقطوعة.
+            var scale = property.GetScale() ?? 4;
+            var factor = (long)Math.Pow(10, scale);
+            return $"CAST(((i % 900000) + 0.25) * {factor} AS INTEGER)";
+        }
         if (type == typeof(double)) return "((i % 900000) + 0.5)";
         if (type == typeof(int)) return "((i % 1000) + 1)";
         if (type == typeof(long)) return "(i * 7)";
