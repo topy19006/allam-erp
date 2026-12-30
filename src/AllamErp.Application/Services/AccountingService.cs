@@ -300,6 +300,15 @@ public sealed class AccountingService
         if (period.Status == FiscalStatus.Open)
             return Result.Failure(new Error("period.open", "الفترة مفتوحة بالفعل"));
 
+        // سنة مقفولة اتقفلت بقيد إقفال حوّل الإيراد والمصروف للأرباح المحتجزة.
+        // فتح فترة جواها كان بيسمح بترحيل حركة في سنة مقفولة من غير ما قيد الإقفال يتعدّل،
+        // والأرقام بتضيع في الهدوء — لازم إقفال السنة نفسه يتعالج الأول.
+        var fiscalYear = await _db.FiscalYears.AsNoTracking()
+            .FirstOrDefaultAsync(y => y.Id == period.FiscalYearId, cancellationToken);
+        if (fiscalYear is not null && fiscalYear.Status == FiscalStatus.Closed)
+            return Result.Failure(new Error("period.yearClosed",
+                $"السنة المالية {fiscalYear.YearCode} مقفلة — مينفعش تفتح فترة جواها. الإقفال لازم يتراجع الأول"));
+
         var previous = period.Status;
         period.Status = FiscalStatus.Open;
         period.ReopenReason = reason;

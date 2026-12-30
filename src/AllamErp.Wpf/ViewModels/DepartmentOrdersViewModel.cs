@@ -420,6 +420,26 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
             return;
         }
 
+        // نفس القاعدة للخانات الرقمية الصغيرة: نص غلط بيوقف الحفظ بدل ما يتحوّل صفر.
+        foreach (var (label, value) in new[]
+                 {
+                     ("نسبة الهالك", WastePercentText), ("ماكينة ملك", MachineOwnedText),
+                     ("ماكينة غير", MachineOutsourceText), ("بضاعة العميل", CustomerGoodsText)
+                 })
+        {
+            if (!AllamErp.Shared.ArabicInput.TryNumber(value, out var extra))
+            {
+                ErrorMessage = $"«{label}» مش رقم — اكتبها بالأرقام.";
+                return;
+            }
+
+            if (extra < 0m)
+            {
+                ErrorMessage = $"«{label}» مايكونش بالسالب.";
+                return;
+            }
+        }
+
         var draft = new DepartmentOrderDraft(
             SelectedCustomer.Id,
             string.IsNullOrWhiteSpace(DesignNameText) ? null : DesignNameText,

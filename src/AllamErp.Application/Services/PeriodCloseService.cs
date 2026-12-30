@@ -270,8 +270,9 @@ public sealed class PeriodCloseService
             await _audit.WriteAsync("year.close", nameof(FiscalYear), year.Id.ToString(),
                 newValueJson: "profit=0", reason: "إقفال السنة المالية بدون قيد إقفال — مفيش إيرادات أو مصروفات",
                 cancellationToken: cancellationToken);
-            return Result.Failure<JournalEntry>(new Error("year.nothing",
-                "مفيش إيرادات أو مصروفات في السنة — اتقفلت السنة بدون قيد إقفال"));
+            // الإقفال نجح فعلًا: السنة اتقفلت والسنة الجديدة اتفتحت. مفيش قيد إقفال لأن مفيش حركة،
+            // وده مش فشل — اللي بيقرأ النتيجة لازم يشوف نجاح بقيمة فاضية بدل خطأ بيوهم إن السنة لسه مفتوحة.
+            return Result.Success<JournalEntry>(null!);
         }
 
         var debit = lines.Sum(l => l.Debit);

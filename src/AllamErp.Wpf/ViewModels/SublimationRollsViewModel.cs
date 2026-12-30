@@ -140,6 +140,35 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
             return;
         }
 
+        // النص اللي مش رقم كان بيتحوّل صفر بهدوء — دلوقتي كل خانة بتتحقق لوحدها برسالة اسمها.
+        if (!AllamErp.Shared.ArabicInput.TryNumber(WidthCm, out var width) || width <= 0m)
+        {
+            Message = "«عرض الرول (سم)» لازم يكون رقم أكبر من صفر";
+            MessageTone = "danger";
+            return;
+        }
+
+        if (!AllamErp.Shared.ArabicInput.TryNumber(MetresAvailable, out var metres) || metres <= 0m)
+        {
+            Message = "«المتر المتاح» لازم يكون رقم أكبر من صفر";
+            MessageTone = "danger";
+            return;
+        }
+
+        if (!AllamErp.Shared.ArabicInput.TryNumber(GramsPerSqm, out var grams) || grams < 0m)
+        {
+            Message = "«الجرام للمتر المربع» لازم يكون رقم من غير سالب";
+            MessageTone = "danger";
+            return;
+        }
+
+        if (!AllamErp.Shared.ArabicInput.TryNumber(PricePerMetre, out var price) || price < 0m)
+        {
+            Message = "«سعر المتر» لازم يكون رقم من غير سالب";
+            MessageTone = "danger";
+            return;
+        }
+
         var result = await _service.SaveRollAsync(SelectedRoll?.Id, RollNumber, Parse(WidthCm), Parse(MetresAvailable),
             Parse(GramsPerSqm), Parse(PricePerMetre), SelectedStatus);
 
@@ -180,6 +209,13 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
             return;
         }
 
+        if (!AllamErp.Shared.ArabicInput.TryNumber(ConsumeMetres, out var consume) || consume <= 0m)
+        {
+            Message = "«المتر المصروف» لازم يكون رقم أكبر من صفر";
+            MessageTone = "danger";
+            return;
+        }
+
         var result = await _service.ConsumeRollAsync(SelectedRoll.Id, Parse(ConsumeMetres), ConsumeOrder.Id);
         if (!result.IsSuccess)
         {
@@ -208,6 +244,20 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
         {
             Message = "وصف القماش والمتر الداخل مطلوبين";
             MessageTone = "warning";
+            return;
+        }
+
+        if (!AllamErp.Shared.ArabicInput.TryNumber(CustodyWidthCm, out var custodyWidth) || custodyWidth < 0m)
+        {
+            Message = "«عرض القماش (سم)» لازم يكون رقم من غير سالب";
+            MessageTone = "danger";
+            return;
+        }
+
+        if (!AllamErp.Shared.ArabicInput.TryNumber(CustodyMetresIn, out var custodyMetres) || custodyMetres <= 0m)
+        {
+            Message = "«المتر الداخل» لازم يكون رقم أكبر من صفر";
+            MessageTone = "danger";
             return;
         }
 

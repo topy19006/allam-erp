@@ -400,7 +400,10 @@ public sealed partial class PayrollService
         if (employees.Count == 0)
             return Result.Failure<PayrollComputation>(new Error("payroll.employees", "لا يوجد موظفون نشطون"));
 
-        var unpaidLogs = await _db.ProductionLogs.AsNoTracking()
+        // متتبَّعة مش AsNoTracking: الربط (PayrollLineId) بيتكتب على الكيانات دي في LinkProductionLogs،
+        // والقراءة بدون تتبّع كانت بتخلي الربط في الذاكرة بس — سجل الإنتاج يفضل «غير مدفوع» في القاعدة
+        // ويتدفع تاني. الاختبار Production_log_is_paid_only_once هو اللي كشفها.
+        var unpaidLogs = await _db.ProductionLogs
             .Where(l => l.EmployeeId != null && l.PayrollLineId == null
                         && l.WorkDate >= start && l.WorkDate <= end)
             .ToListAsync(cancellationToken);

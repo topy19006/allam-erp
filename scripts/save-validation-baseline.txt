@@ -1,38 +1,6 @@
-# قايمة عمل: مواضع فيها تحويل نص لرقم بيرجّع صفر بديل في مسار حفظ من غير تحقق قبل البوابة.
-# البوابة (scripts/save-validation-audit.py) بتمنع أي حالة جديدة؛ السطور دي بتتشال واحدة واحدة وهي بتتصلح.
-# الصيغة: مسار الملف | اسم الخانة
+# استثناءات مقبولة لفحص التحقق قبل الحفظ (scripts/save-validation-audit.py).
 #
-src/AllamErp.Wpf/ViewModels/AttendanceViewModel.cs | NewShiftGrace
-src/AllamErp.Wpf/ViewModels/AttendanceViewModel.cs | NewShiftPerMinute
-src/AllamErp.Wpf/ViewModels/DashboardViewModel.cs | GoalProductionTarget
-src/AllamErp.Wpf/ViewModels/DashboardViewModel.cs | GoalSalesTarget
-src/AllamErp.Wpf/ViewModels/DepartmentOrdersViewModel.cs | CustomerGoodsText
-src/AllamErp.Wpf/ViewModels/DepartmentOrdersViewModel.cs | MachineOutsourceText
-src/AllamErp.Wpf/ViewModels/DepartmentOrdersViewModel.cs | MachineOwnedText
-src/AllamErp.Wpf/ViewModels/DepartmentOrdersViewModel.cs | WastePercentText
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | CuttingPrepCostPerMetre
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | DepreciationCostPerMetre
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | ElectricityCostPerMetre
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | FabricMetres
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | FabricPricePerMetre
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | InkMlPerSqm
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | InkPricePerLitre
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | LabourCostPerMetre
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | MaintenanceCostPerMetre
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | OutsourceCostPerMetre
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | PaperPricePerSqm
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | PaperWidthCm
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | PressPressure
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | PressSeconds
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | PressTemperature
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | ProtectivePaperPricePerSqm
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | RentCostPerMetre
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | RollWidthCm
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | SalePricePerMetre
-src/AllamErp.Wpf/ViewModels/SublimationOrderViewModel.cs | WastePercent
-src/AllamErp.Wpf/ViewModels/SublimationRollsViewModel.cs | CustodyMetresIn
-src/AllamErp.Wpf/ViewModels/SublimationRollsViewModel.cs | CustodyWidthCm
-src/AllamErp.Wpf/ViewModels/SublimationRollsViewModel.cs | GramsPerSqm
-src/AllamErp.Wpf/ViewModels/SublimationRollsViewModel.cs | MetresAvailable
-src/AllamErp.Wpf/ViewModels/SublimationRollsViewModel.cs | PricePerMetre
-src/AllamErp.Wpf/ViewModels/SublimationRollsViewModel.cs | WidthCm
+# سطر لكل استثناء بالصيغة:  مسار الملف | اسم الخانة
+# القاعدة: الاستثناء بيتكتب بسبب مكتوب فوقه، وممنوع يبقى طريقة لتخطي عيب حقيقي.
+#
+# الحالة دلوقتي: فاضي — كل المواضع اللي كانت متسجلة اتصلحت (٣٩ موضع).
