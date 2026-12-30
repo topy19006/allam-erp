@@ -90,11 +90,13 @@ public sealed class ItemEditorSidebarTests
             + $"الأنيميشنات الناقصة: {offenders.Count}");
     }
 
-    private static Application EnsureApplication()
+    // «Application» هنا لازم تكون System.Windows.Application — فيه namespace اسمه AllamErp.Application
+    // ومستورد فوق، فبيدوّر على النوع ويلاقي الـnamespace (CS0118).
+    private static System.Windows.Application EnsureApplication()
     {
-        if (Application.Current is { } running) return running;
+        if (System.Windows.Application.Current is { } running) return running;
 
-        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var app = new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         WpfThemeResources.Merge(app);
         return app;
     }
