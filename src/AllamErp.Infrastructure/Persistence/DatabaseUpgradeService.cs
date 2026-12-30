@@ -29,7 +29,7 @@ public sealed record UpgradeReport(
 public sealed class DatabaseUpgradeService
 {
     /// <summary>إصدار المخطط اللي الكود الحالي بيتوقعه. أي جدول/فهرس جديد لازم يرفع الرقم ده.</summary>
-    public const int CurrentVersion = 12;
+    public const int CurrentVersion = 13;
 
     private readonly AppDbContext _db;
     private readonly IClock _clock;
@@ -40,6 +40,12 @@ public sealed class DatabaseUpgradeService
         _clock = clock;
     }
 
+    /// <summary>
+    /// بيتنادى بعد ما نسخة الأمان تتعمل وقبل أول تغيير في المخطط (اسم الخطوة + التوكن).
+    /// الاختبارات بتستخدمه عشان تقطع الترقية في نقطة معروفة بالظبط بدل مهل زمنية بتتقلب على الرانر.
+    /// </summary>
+    public Func<string, CancellationToken, Task>? BeforeStep { get; set; }
+
     /// <summary>مجلد النسخ الافتراضي: مجلد «backups» جنب ملف القاعدة.</summary>
     public static string DefaultBackupFolder(string databasePath)
     {
@@ -49,22 +55,6 @@ public sealed class DatabaseUpgradeService
 
     public async Task<Result<UpgradeReport>> UpgradeAsync(string? backupFolder = null,
         CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            return await UpgradeCoreAsync(backupFolder, cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            // إلغاء في النص (المستخدم قفل البرنامج أو الجهاز نام): القاعدة بتفضل على إصدارها
-            // القديم، والترقية مش بتكمل. بنرجع فشل مفهوم بدل ما الاستثناء يطلع للواجهة.
-            return Result.Failure<UpgradeReport>(new Error("upgrade.cancelled",
-                "الترقية اتلغت قبل ما تخلص. القاعدة زي ما هي — شغّل البرنامج تاني عشان تكمّل."));
-        }
-    }
-
-    private async Task<Result<UpgradeReport>> UpgradeCoreAsync(string? backupFolder,
-        CancellationToken cancellationToken)
     {
         if (!_db.Database.IsSqlite())
             return await UpgradeServerAsync(backupFolder, cancellationToken);
@@ -104,6 +94,11 @@ public sealed class DatabaseUpgradeService
         var steps = new List<string>();
         try
         {
+            // نقطة قطع معروفة: جوه الـtry عشان الإلغاء يرجع Result فاشل برسالة العميل
+            // بدل ما يطلع استثناء للكولر.
+            if (BeforeStep is not null)
+                await BeforeStep("schema", cancellationToken);
+
             await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
 
             var addedTables = await CreateMissingSchemaAsync(cancellationToken);

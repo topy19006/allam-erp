@@ -196,6 +196,33 @@
                 </Grid>
             </Border>
 
+            <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="{StaticResource StripPadding}">
+                <StackPanel>
+                    <TextBlock Text="أرصدة الشهور" Style="{StaticResource CardTitle}" />
+                    <TextBlock Text="رصيد أول الشهر وآخره والفرق بينهم — من الملخص الشهري، مش من إعادة تجميع كل الفواتير."
+                               Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding SummaryNote}" Style="{StaticResource CardDescription}" Margin="0,6,0,0"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding SummaryNote, Converter={StaticResource EmptyToCollapsed}}" />
+                    <DataGrid ItemsSource="{Binding MonthlyBalances}" Margin="0,8,0,0" MaxHeight="240"
+                              VerticalScrollBarVisibility="Auto"
+                              AutomationProperties.Name="أرصدة شهور كشف حساب العميل">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="1*" MinWidth="90" />
+                            <DataGridTextColumn Header="رصيد أول الشهر" Binding="{Binding Opening}" Width="1.2*" MinWidth="120"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="فرق الشهر" Binding="{Binding Change}" Width="1.1*" MinWidth="110"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="رصيد آخر الشهر" Binding="{Binding Closing}" Width="1.2*" MinWidth="120"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+
             <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" Margin="4,0,4,0"
                        Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" TextWrapping="Wrap" />
         </StackPanel>

@@ -144,6 +144,9 @@ public interface IPermissionEnforcer
 {
     /// <summary>بترمي PermissionDeniedException لو أي كتابة من دول مش مسموحة للمستخدم الحالي.</summary>
     void EnsureAllowed(IReadOnlyList<PendingWrite> writes);
+
+    /// <summary>قراءة فورية للصلاحيات من القاعدة (بتتنادى عند التنقل بين الشاشات).</summary>
+    void Refresh();
 }
 
 /// <summary>
@@ -182,14 +185,20 @@ public sealed class PermissionEnforcer : IPermissionEnforcer
     /// بيراجع صلاحيات المستخدم من القاعدة كل ١٠ ثواني، فلو المدير شال صلاحية من مستخدم شغال
     /// التغيير بيتطبق وهو شغال مش بعد ما يخرج ويدخل.
     /// </summary>
-    private void RefreshPermissionsIfStale()
+    /// <summary>
+    /// قراءة فورية للصلاحيات من القاعدة من غير ما تستنى الـ١٠ ثواني — بتتنادى عند التنقل
+    /// بين الشاشات، فأي صلاحية اتشالت من المدير بتتطبق على أول تنقّل.
+    /// </summary>
+    public void Refresh() => RefreshPermissionsIfStale(force: true);
+
+    private void RefreshPermissionsIfStale(bool force = false)
     {
         if (_scopes is null || _clock is null) return;
         if (_currentUser.UserId is not { } userId) return;
         if (_currentUser is not ISessionPermissionSink sink) return;
 
         var now = _clock.UtcNow;
-        if (LastRefresh.TryGetValue(userId, out var last) && now - last < RefreshTtl) return;
+        if (!force && LastRefresh.TryGetValue(userId, out var last) && now - last < RefreshTtl) return;
 
         using var scope = _scopes.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();

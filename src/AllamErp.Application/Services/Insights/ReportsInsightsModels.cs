@@ -103,7 +103,12 @@ public sealed record MaterialConsumptionReport(DateOnly From, DateOnly To, IRead
 
 // ===== بند ١٦١: مقارنة الخطط بالتنفيذ =====
 
-public sealed record PlanVsActualRow(string Stage, int PlannedQty, int ActualQty, int Orders, decimal AdherencePct);
+/// <summary>
+/// صف «الخطط مقابل التنفيذ». الكميات <c>long</c> مش <c>int</c>: تقرير على ١٥٠ ألف أمر
+/// بمتوسط آلاف القطع بيعدّي ٢٬١٤٧ مليار قطعة، و<int>Sum<int></int> بيرمي OverflowException
+/// ويوقّع التقرير كله (اتشال على قاعدة الـ١٠٠×).
+/// </summary>
+public sealed record PlanVsActualRow(string Stage, long PlannedQty, long ActualQty, int Orders, decimal AdherencePct);
 
 public sealed record PlanVsActualReport(DateOnly From, DateOnly To, IReadOnlyList<PlanVsActualRow> Rows,
     decimal OverallAdherencePct);

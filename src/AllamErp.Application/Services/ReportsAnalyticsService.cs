@@ -69,6 +69,17 @@ public sealed record QualityReport(DateOnly From, DateOnly To, IReadOnlyList<Qua
 public sealed record CustomerStatementRow(DateOnly Date, string Document, string Kind, decimal Debit, decimal Credit,
     decimal Balance);
 
+/// <summary>رصيد شهر واحد في كشف العميل: أول الشهر، حركته، وآخر الشهر.</summary>
+public sealed record CustomerMonthlyBalance(string Month, decimal Opening, decimal Invoiced, decimal Collected,
+    decimal Credited, decimal Closing)
+{
+    /// <summary>فرق الشهر = آخر الشهر − أول الشهر.</summary>
+    public decimal Change => Closing - Opening;
+}
+
+/// <summary>أرصدة العميل شهر بشهر + هل الملخص الشهري مبني (لو لأ، الأرقام محسوبة من التفصيلي).</summary>
+public sealed record CustomerMonthlyBalances(IReadOnlyList<CustomerMonthlyBalance> Rows, bool SummaryBuilt);
+
 public sealed record CustomerStatement(int CustomerId, string Customer, string Phone, string Address,
     decimal Balance, decimal CreditBalance, DateOnly From, DateOnly To, IReadOnlyList<CustomerStatementRow> Rows,
     decimal TotalDebit, decimal TotalCredit);
@@ -590,15 +601,25 @@ public sealed class ReportsAnalyticsService
             .Select(i => new { i.JobId, i.IssueDate, i.IssueType, i.Qty, i.Cost, i.Reason })
             .ToListAsync(cancellationToken);
 
-        // الأوامر والعملاء الخاصين بالمشاكل بس — قبل كده كان بيحمّل جدول أوامر الطباعة كله
-        // وبعدها بيدوّر على كل مشكلة بـFirstOrDefault جوه اللف (O(مشاكل × أوامر)).
-        var jobs = await (
-            from j in _db.PrintingJobs
-            join c in _db.Customers on j.CustomerId equals c.Id into customers
-            from c in customers.DefaultIfEmpty()
-            where _db.PrintingQualityIssues.Any(q => q.JobId == j.Id && q.IssueDate >= start && q.IssueDate <= end)
-            select new { j.Id, j.JobNumber, j.DesignName, CustomerName = c == null ? null : c.Name })
-            .ToDictionaryAsync(j => j.Id, j => j, cancellationToken);
+        // الأوامر والعملاء الخاصين بالمشاكل بس. قبل كده كان الاستعلام فيه EXISTS مترابطة على
+        // جدول أوامر الطباعة كله (١٥٠ ألف أمر على ١٠٠×) — مقيس: ١٨٬٦٤٩ مللي من أصل ١٨٬٧٠٠
+        // زمن التقرير كله. دلوقتي بناخد أرقام الأوامر اللي في المشاكل ونجيبها بمفاتيحها الأساسية
+        // على دفعات (حد متغيّرات SQLite ٩٩٩)، فالتكلفة بتبقى بعدد المشاكل مش بعدد الأوامر.
+        var issueJobIds = issues.Select(i => i.JobId).Distinct().ToList();
+        var jobs = new Dictionary<int, JobLookup>();
+        foreach (var chunk in issueJobIds.Chunk(400))
+        {
+            var ids = chunk.ToList();
+            var part = await (
+                from j in _db.PrintingJobs.AsNoTracking()
+                join c in _db.Customers.AsNoTracking() on j.CustomerId equals c.Id into customers
+                from c in customers.DefaultIfEmpty()
+                where ids.Contains(j.Id)
+                select new JobLookup(j.Id, j.JobNumber, j.DesignName, c == null ? null : c.Name))
+                .ToListAsync(cancellationToken);
+
+            foreach (var job in part) jobs[job.Id] = job;
+        }
 
         var customersByName = await _db.Customers.AsNoTracking()
             .Select(c => new { c.Id, c.Name })
@@ -651,6 +672,9 @@ public sealed class ReportsAnalyticsService
         return new QualityReport(from, to, rows.OrderByDescending(r => r.Date).ToList(), customerRows,
             rows.Count, rows.Sum(r => r.Qty), RoundingPolicy.Money(rows.Sum(r => r.Cost)), produced);
     }
+
+    /// <summary>البيانات اللي تقرير الجودة محتاجها من أمر الطباعة — بتتجاب بمفاتيح الأوامر اللي فيها مشاكل.</summary>
+    private sealed record JobLookup(int Id, string JobNumber, string? DesignName, string? CustomerName);
 
     private static string TranslateIssueType(string type) => type switch
     {
@@ -740,6 +764,81 @@ public sealed class ReportsAnalyticsService
         return new CustomerStatement(customer.Id, customer.Name, customer.Phone ?? "—", customer.Address ?? "—",
             RoundingPolicy.Money(running), RoundingPolicy.Money(customer.CreditBalance), from, to, rows,
             RoundingPolicy.Money(ordered.Sum(e => e.Debit)), RoundingPolicy.Money(ordered.Sum(e => e.Credit)));
+    }
+
+    /// <summary>
+    /// أرصدة العميل شهر بشهر: رصيد أول الشهر، حركة الشهر (فواتير/تحصيل/مرتجعات)، ورصيد آخر الشهر.
+    /// بتتقرا من الملخص الشهري (صف واحد لكل شهر) بدل ما تتجمع من كل الفواتير كل مرة.
+    /// لو الملخص لسه مااتبناش للعميل، بتحسب من التفصيلي وبترجّع <c>SummaryBuilt = false</c>
+    /// عشان الشاشة تقول للمستخدم «اضغط إعادة البناء».
+    /// </summary>
+    public async Task<CustomerMonthlyBalances> MonthlyBalancesAsync(int customerId, DateOnly from, DateOnly to,
+        CancellationToken cancellationToken = default)
+    {
+        var customer = await _db.Customers.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == customerId, cancellationToken);
+        if (customer is null) return new CustomerMonthlyBalances(Array.Empty<CustomerMonthlyBalance>(), true);
+
+        var summary = await _db.MonthlyCustomerBalanceSummaries.AsNoTracking()
+            .Where(row => row.CustomerId == customerId)
+            .OrderBy(row => row.Month)
+            .ToListAsync(cancellationToken);
+
+        var built = summary.Count > 0;
+        List<(string Month, decimal Invoiced, decimal Collected, decimal Credited)> months = summary
+            .Select(row => (row.Month, row.Invoiced, row.Collected, row.Credited))
+            .ToList();
+
+        if (!built)
+        {
+            var invoices = await _db.Invoices.AsNoTracking()
+                .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.CustomerId == customerId)
+                .Select(i => new { i.InvoiceDate, i.Total })
+                .ToListAsync(cancellationToken);
+            var receipts = await _db.Vouchers.AsNoTracking()
+                .Where(v => v.PartyType == "customer" && v.PartyId == customerId
+                            && v.VoucherType == "receipt" && v.Status != "cancelled")
+                .Select(v => new { v.VoucherDate, v.Amount, v.BaseAmount })
+                .ToListAsync(cancellationToken);
+            var credits = await _db.CreditNotes.AsNoTracking()
+                .Where(n => n.CustomerId == customerId && n.Status != "cancelled")
+                .Select(n => new { n.IssueDate, n.Total })
+                .ToListAsync(cancellationToken);
+
+            var byMonth = new Dictionary<string, (decimal Invoiced, decimal Collected, decimal Credited)>();
+            void Add(DateOnly date, decimal invoiced, decimal collected, decimal credited)
+            {
+                var key = date.ToString("yyyy-MM");
+                byMonth.TryGetValue(key, out var current);
+                byMonth[key] = (current.Invoiced + invoiced, current.Collected + collected, current.Credited + credited);
+            }
+
+            foreach (var invoice in invoices) Add(invoice.InvoiceDate, invoice.Total, 0m, 0m);
+            foreach (var receipt in receipts)
+                Add(receipt.VoucherDate, 0m, receipt.BaseAmount != 0m ? receipt.BaseAmount : receipt.Amount, 0m);
+            foreach (var credit in credits) Add(credit.IssueDate, 0m, 0m, credit.Total);
+
+            months = byMonth.OrderBy(pair => pair.Key)
+                .Select(pair => (pair.Key, pair.Value.Invoiced, pair.Value.Collected, pair.Value.Credited))
+                .ToList();
+
+        }
+
+        var opening = customer.OpeningBalance;
+        var rows = new List<CustomerMonthlyBalance>();
+        foreach (var (month, invoiced, collected, credited) in months)
+        {
+            var closing = RoundingPolicy.Money(opening + invoiced - collected - credited);
+            var monthStart = DateOnly.ParseExact(month + "-01", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+            if (monthEnd >= from && monthStart <= to)
+                rows.Add(new CustomerMonthlyBalance(month, RoundingPolicy.Money(opening), RoundingPolicy.Money(invoiced),
+                    RoundingPolicy.Money(collected), RoundingPolicy.Money(credited), closing));
+
+            opening = closing;
+        }
+
+        return new CustomerMonthlyBalances(rows, built);
     }
 
     public async Task<IReadOnlyList<(int Id, string Name)>> CustomerListAsync(CancellationToken cancellationToken = default)

@@ -84,6 +84,21 @@ public static class Program
         return null;
     }
 
+    /// <summary>بيلاقي عنصر القسم في شجرة القائمة الجانبية (أول عنصر الـDataContext بتاعه هو البند).</summary>
+    static FrameworkElement? FindNavItem(DependencyObject root, object item)
+    {
+        if (root is FrameworkElement element && ReferenceEquals(element.DataContext, item)) return element;
+
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var found = FindNavItem(VisualTreeHelper.GetChild(root, i), item);
+            if (found is not null) return found;
+        }
+
+        return null;
+    }
+
     private static int Run(string[] args)
     {
         // تقرير الفصل النهائي — مسار خالص من غير واجهة، فبيشتغل على الـrunner من غير شاشة.
@@ -854,6 +869,30 @@ public static class Program
 
         shell.ShowScreen(screen);
         Pump(3500);
+
+        // --nav <مفتاح القسم>: يفتح القسم في القائمة (ويقفل الباقي) ويمرّر القائمة عليه،
+        // عشان اللقطة تبيّن **كل** أبناء القسم مش أول شاشة بس. بيشتغل مع أي قسم، مش الإعدادات بس.
+        if (ValueOf(args, "--nav") is { Length: > 0 } navKey)
+        {
+            var section = shell.SidebarItems.FirstOrDefault(item =>
+                string.Equals(item.Key, navKey, StringComparison.Ordinal));
+            if (section is null)
+            {
+                Log($"NAV_SECTION_MISSING {navKey}");
+                Console.WriteLine($"NAV_SECTION_MISSING {navKey}");
+            }
+            else
+            {
+                foreach (var other in shell.SidebarItems) other.IsExpanded = ReferenceEquals(other, section);
+                Pump(900);
+                var navElement = FindNavItem(window, section);
+                navElement?.BringIntoView();
+                Pump(700);
+                Log($"NAV_SECTION {navKey} children={section.Children.Count} shown={section.VisibleChildren.Count} "
+                    + $"container={(navElement is null ? "null" : "ok")}");
+                Console.WriteLine($"NAV_SECTION {navKey} children={section.Children.Count} shown={section.VisibleChildren.Count}");
+            }
+        }
 
         // ===== فحص الـDataContext (--datacontext-check) =====
         // شاشة بتترسم من غير DataContext = كل الـbindings ميتة، والنص الثابت بس اللي بيبان.

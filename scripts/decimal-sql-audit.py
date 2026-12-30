@@ -23,6 +23,8 @@ for _stream in (sys.stdout, sys.stderr):
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
+TOOLS = os.path.join(ROOT, "tools")
+SCAN_ROOTS = [SRC, TOOLS]
 ENTITY_DIR = os.path.join(SRC, "AllamErp.Domain", "Entities")
 
 DECIMAL_PROPERTY = re.compile(r"public\s+decimal\??\s+(\w+)\s*\{")
@@ -33,6 +35,9 @@ DIVIDE_BY_COLUMN = re.compile(r"/\s*\w+\.(\w+)")
 FRACTIONAL_CONST = re.compile(r"(>=|<=|>|<)\s*(-?\d+\.\d+)\s*m\b")
 CAST_TO_TEXT = re.compile(r"CAST\s*\([^)]*\.(\w+)[^)]*AS\s+TEXT", re.IGNORECASE)
 LIKE_ON_COLUMN = re.compile(r"\b\w+\.(\w+)\s+LIKE\s", re.IGNORECASE)
+# SQL خام بيقرا عمود عشري: أي جملة فيها SELECT/SUM/COALESCE ومذكور فيها عمود decimal.
+RAW_SQL_HINT = re.compile(r"\b(SELECT|SUM\s*\(|COALESCE\s*\(|UPDATE|INSERT\s+INTO)\b", re.IGNORECASE)
+RAW_SQL_SCALED = re.compile(r"/\s*(10000|100000000)(\.0)?\b")
 
 
 def decimal_properties(root=None):
@@ -88,6 +93,42 @@ def is_query_block(line, block):
     # من غيرها الحساب في الذاكرة (مثلاً transfer.Lines.Sum(...) على كائن محمّل).
     return bool(TERMINAL_OPERATOR.search(block))
 
+
+
+def raw_sql_violations(props, root):
+    """قراءة عمود عشري بـSQL خام من غير قسمة على ١٠٠٠٠ — بترجّع الرقم ×١٠^٤."""
+    hits = []
+    for base, _, files in os.walk(root):
+        for name in files:
+            if not name.endswith(".cs"):
+                continue
+            path = os.path.join(base, name)
+            with open(path, encoding="utf-8") as handle:
+                text = handle.read()
+            if not RAW_SQL_HINT.search(text):
+                continue
+            for match in re.finditer(r'"""(.*?)"""', text, re.DOTALL):
+                sql = match.group(1)
+                line = text[:match.start()].count("\n") + 1
+                if not RAW_SQL_HINT.search(sql):
+                    continue
+                mentioned = [prop for prop in props if re.search(r"\b" + re.escape(prop) + r"\b", sql)]
+                if not mentioned:
+                    continue
+                if RAW_SQL_SCALED.search(sql):
+                    continue
+                # استثناء مكتوب وموضّح: "raw-sql-ok: <السبب>" قبل الجملة بثلاث سطور على الأكثر.
+                window = text[max(0, match.start() - 400):match.start()]
+                if "raw-sql-ok" in window:
+                    continue
+                if re.search(r"SET\s+\w+\s*=\s*\w+\s*(WHERE|;|$)", sql, re.IGNORECASE) and not re.search(
+                        r"SUM\s*\(|\+|\*", sql):
+                    continue
+                hits.append((rel(path, ROOT), line, "قراءة عمود عشري بـSQL خام من غير قسمة على ١٠٠٠٠",
+                             "الأعمدة العشرية مخزّنة عدد صحيح ×١٠^٤، فـSUM/SELECT الخام بيرجّع الرقم ×١٠^٤. "
+                             "اقسم على ١٠٠٠٠ (أو استخدم EF عشان يحوّل تلقائيًا).",
+                             " ".join(sql.split())[:160]))
+    return hits
 
 def find_violations(props, source_root=None):
     root = SRC if source_root is None else source_root
@@ -201,6 +242,8 @@ def main():
 
     props = decimal_properties()
     violations = find_violations(props)
+    for scan_root in SCAN_ROOTS:
+        violations.extend(raw_sql_violations(props, scan_root))
     print(f"أعمدة decimal في الـentities: {len(props)}")
     print(f"مواضع ممنوعة: {len(violations)}")
     for path, line, kind, reason, text in violations:

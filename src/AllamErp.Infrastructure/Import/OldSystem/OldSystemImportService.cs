@@ -60,6 +60,7 @@ public sealed class OldSystemImportService
     private readonly IAuditWriter _audit;
 
     private readonly Dictionary<long, Item> _itemsByOldId = new();
+    private readonly Dictionary<long, decimal> _lastPurchasePriceByOldItemId = new();
     private readonly Dictionary<long, Warehouse> _warehousesByOldId = new();
     private readonly Dictionary<long, Customer> _customersByOldCustomerId = new();
     private readonly Dictionary<long, Customer> _customersByOldPartyId = new();
@@ -154,6 +155,7 @@ public sealed class OldSystemImportService
         ResetState();
         await LoadOldAccountMappingAsync(old, cancellationToken);
         await ResolveNewAccountsAsync(cancellationToken);
+        LoadLastPurchasePrices(old);
 
         await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
         try
@@ -164,6 +166,10 @@ public sealed class OldSystemImportService
                 await ImportWarehousesAsync(old, report, cancellationToken);
             if (stages.Contains(OldSystemStages.Treasury))
                 await ImportCashBoxesAsync(old, report, cancellationToken);
+            if (stages.Contains(OldSystemStages.Assets))
+                await ImportFixedAssetsAsync(old, report, cancellationToken);
+            if (stages.Contains(OldSystemStages.Hr))
+                await ImportHrAsync(old, report, cancellationToken);
             if (stages.Contains(OldSystemStages.Parties))
                 await ImportPartiesAsync(old, report, cancellationToken);
             if (stages.Contains(OldSystemStages.Items))
@@ -181,6 +187,10 @@ public sealed class OldSystemImportService
             await _db.SaveChangesAsync(cancellationToken);
             await WriteImportBatchesAsync(report, cancellationToken);
             await _db.SaveChangesAsync(cancellationToken);
+            // ملخص صاحب المطبعة: بيتقرأ من القاعدة الجديدة جوه نفس المعاملة، فالوضع التجريبي
+            // بيعرض نفس الأرقام اللي هتتكتب فعلًا لو اتشغّل من غير dry-run.
+            report.OpeningInventoryValue = _openingInventory;
+            report.OwnerSummary = await BuildOwnerSummaryAsync(report, cancellationToken);
 
             if (options.DryRun) await transaction.RollbackAsync(cancellationToken);
             else await transaction.CommitAsync(cancellationToken);
@@ -203,8 +213,39 @@ public sealed class OldSystemImportService
         return Result.Success(report);
     }
 
+    /// <summary>أرقام صاحب المطبعة: المستندات والإجماليات اللي بتتطبع في آخر التقرير.</summary>
+    private async Task<OldImportOwnerSummary> BuildOwnerSummaryAsync(OldSystemImportReport report,
+        CancellationToken cancellationToken)
+    {
+        var invoices = await _db.Invoices.AsNoTracking().ToListAsync(cancellationToken);
+        var vouchers = await _db.Vouchers.AsNoTracking().ToListAsync(cancellationToken);
+        var customers = await _db.Customers.AsNoTracking().ToListAsync(cancellationToken);
+        var suppliers = await _db.Suppliers.AsNoTracking().ToListAsync(cancellationToken);
+        var items = await _db.Items.AsNoTracking().CountAsync(cancellationToken);
+        var stockQty = await _db.StockBalances.AsNoTracking().SumAsync(b => b.Qty, cancellationToken);
+        var entries = await _db.JournalEntries.AsNoTracking().CountAsync(cancellationToken);
+        var orders = await _db.ProductionOrders.AsNoTracking().CountAsync(cancellationToken);
+
+        return new OldImportOwnerSummary(
+            invoices.Count,
+            invoices.Sum(i => i.Total),
+            orders,
+            vouchers.Count,
+            vouchers.Sum(v => v.Amount),
+            customers.Count,
+            customers.Sum(c => c.Balance),
+            suppliers.Count,
+            suppliers.Sum(s => s.Balance),
+            items,
+            stockQty,
+            report.InventoryValue,
+            report.UnvaluedItems.Count,
+            entries);
+    }
+
     private void ResetState()
     {
+        _lastPurchasePriceByOldItemId.Clear();
         _itemsByOldId.Clear();
         _warehousesByOldId.Clear();
         _customersByOldCustomerId.Clear();
@@ -428,6 +469,57 @@ public sealed class OldSystemImportService
         foreach (var (oldId, warehouse) in created) _warehousesByOldId[oldId] = warehouse;
     }
 
+    /// <summary>
+    /// آخر سعر شراء من القديم (price_history لو موجود، لآخر تغيير على سعر الصنف)، وإلا متوسط
+    /// تكلفة الصنف. بيرجع صفر لما يبقى مفيش أي تكلفة — وساعتها الصنف بيتعلَّم «محتاج تقييم».
+    /// </summary>
+    private decimal ResolveOpeningCost(long oldItemId, Item item, out string source)
+    {
+        if (_lastPurchasePriceByOldItemId.TryGetValue(oldItemId, out var last) && last > 0m)
+        {
+            source = "last-purchase";
+            return RoundingPolicy.Money(last);
+        }
+
+        if (item.AvgCost > 0m)
+        {
+            source = "avg-cost";
+            return RoundingPolicy.Money(item.AvgCost);
+        }
+
+        source = "none";
+        return 0m;
+    }
+
+    /// <summary>
+    /// أسعار الشراء الأخيرة من القديم: price_history بتسجّل تغييرات أسعار الأصناف (entityType=item).
+    /// بناخد آخر سعر لكل صنف. لو الجدول مش موجود أو شكله مختلف، بنرجع فاضي — مش بنفشّل الاستيراد.
+    /// </summary>
+    private void LoadLastPurchasePrices(OldDatabase old)
+    {
+        _lastPurchasePriceByOldItemId.Clear();
+        if (!old.HasTable("price_history")) return;
+        if (!old.HasColumn("price_history", "entityType") || !old.HasColumn("price_history", "entityId")
+            || !old.HasColumn("price_history", "newValueInt")) return;
+
+        var byItem = new Dictionary<long, (DateTime At, decimal Value)>();
+        foreach (var row in old.Rows("price_history"))
+        {
+            var entityType = (row.Text("entityType") ?? string.Empty).Trim().ToLowerInvariant();
+            if (entityType is not ("item" or "items" or "inv_item")) continue;
+            var field = (row.Text("fieldName") ?? string.Empty).Trim().ToLowerInvariant();
+            if (field is not ("purchase_price" or "purchaseprice" or "cost" or "avg_cost" or "price")) continue;
+            var itemId = row.Long("entityId");
+            var value = row.Money("newValueInt");
+            if (itemId is null || value <= 0m) continue;
+            var at = row.Timestamp("changedAt") ?? DateTime.MinValue;
+            if (byItem.TryGetValue(itemId.Value, out var current) && current.At >= at) continue;
+            byItem[itemId.Value] = (at, value);
+        }
+
+        foreach (var (id, entry) in byItem) _lastPurchasePriceByOldItemId[id] = entry.Value;
+    }
+
     /// <summary>نوع المخزن الجديد من قسم القديم؛ null = قسم مش معروف (بيترفض).</summary>
     private static string? MapWarehouseKind(string? department)
     {
@@ -444,6 +536,256 @@ public sealed class OldSystemImportService
             "scrap" => WarehouseKinds.Scrap,
             _ => null
         };
+    }
+
+    // ---------------------------------------------------------------- الأصول الثابتة
+
+    /// <summary>
+    /// أصول القديم (acc_fixed_assets) ← FixedAsset. التكلفة والإهلاك المتراكم والاحتياطي بيتنقلوا
+    /// زي ما هم (×10000)، والعمر الإنتاجي بالأشهر، وتاريخ الشراء. الأصل اللي حسابه مش موجود في
+    /// دليل الجديد بيترفض بسبب مكتوب بدل ما يتسجّل بحساب غلط.
+    /// </summary>
+    private async Task ImportFixedAssetsAsync(OldDatabase old, OldSystemImportReport report,
+        CancellationToken cancellationToken)
+    {
+        var stage = report.Stage(OldSystemStages.Assets);
+        stage.Ran = true;
+
+        if (!old.HasTable("acc_fixed_assets"))
+        {
+            stage.Notes.Add("مفيش جدول أصول ثابتة في القديم — المرحلة اتخطّت");
+            return;
+        }
+
+        var rows = old.Rows("acc_fixed_assets");
+        stage.Read = rows.Count;
+        if (rows.Count == 0)
+        {
+            stage.Notes.Add("جدول الأصول فاضي");
+            return;
+        }
+
+        var existing = await _db.FixedAssets.Select(a => a.AssetCode).ToListAsync(cancellationToken);
+        var existingCodes = new HashSet<string>(existing, StringComparer.OrdinalIgnoreCase);
+        decimal totalCost = 0m;
+
+        foreach (var row in rows)
+        {
+            var code = row.Text("assetCode");
+            var name = row.Text("name");
+            var key = code ?? $"id={row.Id}";
+            if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name))
+            {
+                stage.Reject("acc_fixed_assets", row.Id, key, "كود الأصل أو اسمه فاضي");
+                continue;
+            }
+
+            if (existingCodes.Contains(code))
+            {
+                stage.Skipped++;
+                continue;
+            }
+
+            var cost = row.Money("costInt");
+            if (cost <= 0m)
+            {
+                stage.Reject("acc_fixed_assets", row.Id, key, $"تكلفة الأصل {cost.ToString("N2", CultureInfo.InvariantCulture)} مش أكبر من صفر");
+                continue;
+            }
+
+            var purchaseDate = row.Date("purchaseDate");
+            if (purchaseDate is null)
+            {
+                stage.Reject("acc_fixed_assets", row.Id, key, "تاريخ الشراء فاضي أو مش تاريخ");
+                continue;
+            }
+
+            var assetAccount = ResolveNewAccountCode(row.Text("assetAccountCode"));
+            if (assetAccount is null)
+            {
+                stage.Reject("acc_fixed_assets", row.Id, key,
+                    $"حساب الأصل «{row.Text("assetAccountCode")}» مش موجود في دليل حسابات الجديد");
+                continue;
+            }
+
+            var accumAccount = ResolveNewAccountCode(row.Text("accumAccountCode")) ?? assetAccount;
+            var expenseAccount = ResolveNewAccountCode(row.Text("deprExpenseAccountCode")) ?? assetAccount;
+            if (ResolveNewAccountCode(row.Text("accumAccountCode")) is null
+                || ResolveNewAccountCode(row.Text("deprExpenseAccountCode")) is null)
+            {
+                stage.Notes.Add($"الأصل {code}: حساب مجمع الإهلاك أو مصروف الإهلاك مش موجود — اتاخد حساب الأصل");
+            }
+
+            var months = (int)(row.Long("usefulLifeMonths") ?? 0L);
+            if (months <= 0)
+            {
+                stage.Reject("acc_fixed_assets", row.Id, key, "العمر الإنتاجي بالأشهر مش أكبر من صفر");
+                continue;
+            }
+
+            _db.FixedAssets.Add(new FixedAsset
+            {
+                AssetCode = code,
+                Name = name,
+                Category = row.Text("category"),
+                Cost = cost,
+                ResidualValue = row.Money("residualValueInt"),
+                UsefulLifeMonths = months,
+                AccumDepreciation = row.Money("accumDeprInt"),
+                PurchaseDate = purchaseDate.Value,
+                AssetAccountCode = assetAccount,
+                AccumAccountCode = accumAccount,
+                DeprExpenseAccountCode = expenseAccount,
+                Status = NormalizeAssetStatus(row.Text("status"))
+            });
+            existingCodes.Add(code);
+            totalCost += cost;
+            stage.Imported++;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        if (stage.Imported > 0)
+            stage.Notes.Add($"إجمالي تكلفة الأصول المنقولة: {totalCost.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}");
+    }
+
+    /// <summary>حالة الأصل في القديم ← حالة الجديد؛ أي حالة مش معروفة بتبقى «نشط» مع تنبيه في التقرير.</summary>
+    private static string NormalizeAssetStatus(string? status)
+    {
+        var normalized = (status ?? string.Empty).Trim().ToLowerInvariant();
+        return normalized switch
+        {
+            "" or "active" or "in_use" or "in-use" => "active",
+            "disposed" or "sold" or "scrapped" => "disposed",
+            "maintenance" or "under_maintenance" => "maintenance",
+            _ => "active"
+        };
+    }
+
+    // ---------------------------------------------------------------- الموظفون والورديات
+
+    /// <summary>
+    /// موظفو القديم (employees = عمال الخياطة بالأجر القطعة) ← Employee، وورديات القديم (hr_shifts) ← Shift.
+    /// القديم مافيهوش مرتبات ولا حضور ولا سلف بأرقام موثوقة، فبيتنقل رأس الموظف بس،
+    /// والباقي بيتكتب في التقرير إنه لسه مش منقول.
+    /// </summary>
+    private async Task ImportHrAsync(OldDatabase old, OldSystemImportReport report,
+        CancellationToken cancellationToken)
+    {
+        var stage = report.Stage(OldSystemStages.Hr);
+        stage.Ran = true;
+
+        // ١) الموظفون
+        if (old.HasTable("employees"))
+        {
+            var rows = old.Rows("employees");
+            stage.Read += rows.Count;
+            var existing = new HashSet<string>(
+                await _db.Employees.Select(e => e.Code).ToListAsync(cancellationToken),
+                StringComparer.OrdinalIgnoreCase);
+
+            foreach (var row in rows)
+            {
+                var code = row.Text("code");
+                var name = row.Text("name");
+                var key = code ?? $"id={row.Id}";
+                if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(name))
+                {
+                    stage.Reject("employees", row.Id, key, "كود الموظف أو اسمه فاضي");
+                    continue;
+                }
+
+                if (existing.Contains(code))
+                {
+                    stage.Skipped++;
+                    continue;
+                }
+
+                var created = row.Timestamp("createdAt") ?? DateTime.UtcNow;
+                _db.Employees.Add(new Employee
+                {
+                    Code = code,
+                    FullName = name,
+                    Department = "sewing",
+                    JobTitle = "خياط",
+                    PayType = "piece",
+                    BaseSalaryOrRate = 0m,
+                    HireDate = DateOnly.FromDateTime(created),
+                    // اللي خرج من الشغل بيتسجّل بحالة «منتهي» مش «محذوف»: سجله جزء من تاريخ
+                    // الموظفين، والحذف الناعم بيخفيه من الشاشات وبيخلي الاستيراد يكرّره كل تشغيل.
+                    Status = row.Timestamp("deletedAt") is null ? "active" : "terminated",
+                    IsDeleted = false,
+                    CreatedAt = created
+                });
+                existing.Add(code);
+                stage.Imported++;
+            }
+
+            if (stage.Imported > 0)
+                stage.Notes.Add("الموظفون اتنقلوا كعمال خياطة بأجر قطعة — القديم مافيهوش مرتب ثابت أو حضور");
+        }
+        else
+        {
+            stage.Notes.Add("مفيش جدول موظفين في القديم");
+        }
+
+        // ٢) الورديات
+        if (old.HasTable("hr_shifts"))
+        {
+            var shifts = old.Rows("hr_shifts");
+            stage.Read += shifts.Count;
+            var existingShifts = new HashSet<string>(
+                await _db.Shifts.Select(s => s.Name).ToListAsync(cancellationToken),
+                StringComparer.OrdinalIgnoreCase);
+
+            foreach (var row in shifts)
+            {
+                var name = row.Text("name");
+                var key = name ?? $"id={row.Id}";
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    stage.Reject("hr_shifts", row.Id, key, "اسم الوردية فاضي");
+                    continue;
+                }
+
+                if (existingShifts.Contains(name))
+                {
+                    stage.Skipped++;
+                    continue;
+                }
+
+                if (!TryParseTime(row.Text("startTime"), out var start) || !TryParseTime(row.Text("endTime"), out var end))
+                {
+                    stage.Reject("hr_shifts", row.Id, key, "وقت بداية أو نهاية الوردية مش صالح");
+                    continue;
+                }
+
+                _db.Shifts.Add(new Shift
+                {
+                    Name = name,
+                    Kind = "morning",
+                    StartTime = start,
+                    EndTime = end,
+                    GraceMinutes = (int)(row.Long("graceMinutes") ?? 0L),
+                    LateDeductionPerMin = row.Money("lateDeductionPerMinInt"),
+                    IsDefault = (row.Long("isDefault") ?? 0L) != 0L
+                });
+                existingShifts.Add(name);
+                stage.Imported++;
+            }
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>"08:30" أو "8:30:00" ← TimeOnly؛ أي شكل تاني بيرجع false والصف بيترفض.</summary>
+    private static bool TryParseTime(string? value, out TimeOnly time)
+    {
+        time = default;
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        var text = value.Trim();
+        var formats = new[] { "H:mm", "HH:mm", "H:mm:ss", "HH:mm:ss" };
+        return TimeOnly.TryParseExact(text, formats, System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out time);
     }
 
     // ---------------------------------------------------------------- الخزائن
@@ -934,6 +1276,8 @@ public sealed class OldSystemImportService
             .ToDictionary(g => g.Key, g => g.First());
 
         var custody = 0;
+        var unvalued = 0;
+        var fromLastPurchase = 0;
         foreach (var row in rows)
         {
             var key = $"item={row.Long("item_id")}/loc={row.Long("location_id")}";
@@ -974,22 +1318,44 @@ public sealed class OldSystemImportService
                 continue;
             }
 
+            // التكلفة بالترتيب: آخر سعر شراء من القديم → متوسط تكلفة الصنف في القديم → صفر ومعلَّم
+            // «محتاج تقييم». المخزون مايتقيّمش بصفر في السكوت: الصفر معناه بضاعة بقيمة صفر في الميزانية.
+            var cost = ResolveOpeningCost(oldItemId.Value, item, out var costSource);
             var balance = new StockBalance
             {
                 ItemId = item.Id,
                 WarehouseId = warehouse.Id,
                 Qty = qty,
-                AvgCost = item.AvgCost,
+                AvgCost = cost,
                 UpdatedAt = _clock.UtcNow
             };
             _db.StockBalances.Add(balance);
             existing[(item.Id, warehouse.Id)] = balance;
-            _openingInventory += RoundingPolicy.Money(qty * item.AvgCost);
+            _openingInventory += RoundingPolicy.Money(qty * cost);
+            if (cost <= 0m)
+            {
+                report.UnvaluedItems.Add(new OldImportUnvaluedItem(item.Sku, item.Name, qty,
+                    "مفيش سعر شراء ولا متوسط تكلفة في القديم — محتاج تقييم من صاحب المطبعة"));
+                unvalued++;
+            }
+            else if (costSource == "last-purchase")
+            {
+                fromLastPurchase++;
+            }
+
             stage.Imported++;
         }
 
         if (custody > 0)
             stage.Notes.Add($"{custody} صف بضاعة أمانة عملاء ما اتنقلش — البضاعة دي ملك العميل ومحتاجة قسم أمانة العملاء");
+        if (fromLastPurchase > 0)
+            stage.Notes.Add($"{fromLastPurchase} رصيد اتقيّم بآخر سعر شراء من القديم");
+        if (unvalued > 0)
+        {
+            stage.Notes.Add($"{unvalued} رصيد كميته موجودة وتكلفته مش معروفة — معلَّم «محتاج تقييم» ومش داخل قيمة المخزون");
+            report.Warnings.Add($"المخزون فيه {unvalued} صنف محتاج تقييم — قيمة المخزون مش محسوبة، " +
+                                "ومتحسبش بصفر في الميزانية");
+        }
 
         await _db.SaveChangesAsync(cancellationToken);
     }

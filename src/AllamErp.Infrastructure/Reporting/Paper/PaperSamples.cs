@@ -94,7 +94,12 @@ public static class PaperSamples
         InkGramsPerPiece: 1.84,
         Date: new DateOnly(2026, 12, 25));
 
-    private static InvoicePaperModel Invoice()
+    /// <summary>
+    /// فاتورة ضريبية للعيّنة. <paramref name="withDiscount"/> = نسخة فيها خصم فاتورة
+    /// (٢٨٥ ج.م شامل الضريبة) عشان سلّم «قبل الضريبة + الضريبة = الإجمالي قبل الخصم ← ناقص الخصم = الإجمالي»
+    /// يبان على الورق ويتراجع بالعين.
+    /// </summary>
+    public static InvoicePaperModel Invoice(bool withDiscount = false)
     {
         var lines = new List<PaperLine>
         {
@@ -103,10 +108,14 @@ public static class PaperSamples
             new("تيشيرت رجالي — قطن 180 جم", 20, 22.00m, 440.00m, "رمادي", "L")
         };
 
-        var subtotal = lines.Sum(l => l.Total);
+        var gross = lines.Sum(l => l.Total);
+        // خصم ٢٨٥ شامل الضريبة = ٢٥٠ صافي + ٣٥ ضريبة (١٤٪)
+        var subtotal = withDiscount ? gross - 250.00m : gross;
         var vat = Math.Round(subtotal * 0.14m, 2);
+        var discountWithVat = withDiscount ? 285.00m : 0m;
 
-        return new InvoicePaperModel(Company, "INV-2026-0841", new DateOnly(2026, 12, 24), new DateOnly(2027, 1, 7),
+        return new InvoicePaperModel(Company, withDiscount ? "INV-2026-0842" : "INV-2026-0841",
+            new DateOnly(2026, 12, 24), new DateOnly(2027, 1, 7),
             "حمزة وير", "312-445-908", "01098765432", "شارع الجيش — طنطا",
             "SO-2026-1460", lines, subtotal, 14m, vat, subtotal + vat, 2000m,
             "سبعة آلاف واثنان وعشرون جنيهًا وأربعون قرشًا فقط",
@@ -123,7 +132,7 @@ public static class PaperSamples
             {
                 new InvoicePaymentRow(new DateOnly(2026, 12, 24), "دفعة — تحويل بنكي", "RV-2026-0884", 0m, 2000m, subtotal + vat - 2000m)
             },
-            IssuedBy: "محمد علام");
+            IssuedBy: "محمد علام", DiscountWithVat: discountWithVat);
     }
 
     private static WorkOrderPaperModel WorkOrder() => new(

@@ -223,6 +223,7 @@ public static class SalesSeeder
         await BulkAsync(db, notes, 5_000);
 
         log("تحديث أرصدة العملاء…");
+        // raw-sql-ok: العمود بيتكتب من مجموع أعمدة مخزّنة بنفس المقياس (×١٠^٤ داخل، ×١٠^٤ خارج) — مفيش قسمة مطلوبة.
         await db.Database.ExecuteSqlRawAsync("""
             UPDATE Customers SET Balance = COALESCE((
                 SELECT SUM(i.Total - i.PaidAmount) FROM Invoices i

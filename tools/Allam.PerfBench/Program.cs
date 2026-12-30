@@ -11,6 +11,8 @@ using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure;
 using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Reporting;
+using QuestPDF.Fluent;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -38,6 +40,8 @@ public static class Program
 
     private static readonly List<Phase> Phases = new();
     private static readonly List<Probe> Probes = new();
+    private static readonly List<List<Probe>> RepeatRuns = new();
+    private static readonly Dictionary<string, (double ColdMin, double ColdMax, double WarmMin, double WarmMax)> Ranges = new();
     private static readonly List<MemoryPoint> Memory = new();
 
     public static async Task<int> Main(string[] args)
@@ -50,6 +54,9 @@ public static class Program
         var reuse = args.Contains("--reuse");
         var probesOnly = args.Contains("--probes-only");
         var sections = args.Contains("--sections");
+        // عدد التكرارات: تشغيل واحد مش دليل — الفرق بين تشغيلين لنفس الكود أكبر من أي فرق
+        // بين فرعين. بنكرر ونطلع الوسيط والمدى.
+        var repeat = int.TryParse(Arg(args, "--repeat"), out var repeats) ? Math.Max(1, repeats) : 1;
         var experiment = args.Contains("--exp");
         var invoices = int.TryParse(Arg(args, "--invoices"), out var inv) ? inv : 120_000;
 
@@ -77,6 +84,15 @@ public static class Program
             var saves = int.TryParse(Arg(args, "--saves"), out var count) ? count : 5;
             await WithScopeAsync(connectionString, async sp => await SaveProbeAsync(sp, saves));
             Report(full, outJson);
+            return 0;
+        }
+
+        // ===== جلسة تشغيل متصلة: ذاكرة على مدار الوقت (تسريب ولا استقرار) =====
+        if (args.Contains("--soak"))
+        {
+            var minutes = int.TryParse(Arg(args, "--soak"), out var mins) ? Math.Max(1, mins) : 60;
+            var sampleEvery = int.TryParse(Arg(args, "--sample-every"), out var se) ? Math.Max(1, se) : 10;
+            await SoakAsync(connectionString, full, minutes, sampleEvery, outJson);
             return 0;
         }
 
@@ -141,7 +157,18 @@ public static class Program
 
         // ===== ٥) استعلامات الشاشات الحقيقية =====
         if (experiment) await WithScopeAsync(connectionString, ExperimentAsync);
-        await WithScopeAsync(connectionString, async sp => await RunProbesAsync(sp, sections));
+
+        if (repeat > 1) Console.WriteLine($"تكرار القياس {repeat} مرات (الوسيط والمدى في التقرير)…");
+        for (var run = 1; run <= repeat; run++)
+        {
+            if (repeat > 1) Console.WriteLine($"  — تشغيل {run}/{repeat}");
+            Probes.Clear();
+            await WithScopeAsync(connectionString, async sp => await RunProbesAsync(sp, sections));
+            RepeatRuns.Add(Probes.ToList());
+        }
+
+        if (repeat > 1) Probes.Clear();
+        if (repeat > 1) Probes.AddRange(Aggregate());
 
         Memory.Add(Point("بعد فتح الشاشات"));
         ClearPools();
@@ -155,6 +182,119 @@ public static class Program
     }
 
 
+
+
+    // ================= جلسة تشغيل متصلة (ذاكرة) =================
+
+    /// <summary>
+    /// بيفضل يشتغل على القاعدة بنفس اللي بيحصل في الاستخدام الحقيقي — فتح شاشات، تقارير،
+    /// وتوليد PDF — وبيسجّل الذاكرة كل فترة. الفكرة: لو الأرقام بتزيد باستمرار مع الشغل
+    /// ده تسريب، ولو بتطلع وتنزل حوالين رقم ثابت يبقى مستقر.
+    /// </summary>
+    private static async Task SoakAsync(string connectionString, string dbPath, int minutes, int sampleEvery, string? outJson)
+    {
+        var samples = new List<(double Minute, double Managed, double WorkingSet, double Private, int Cycles)>();
+        var deadline = DateTime.UtcNow.AddMinutes(minutes);
+        var nextSample = DateTime.UtcNow;
+        var cycles = 0;
+        var pdfBytes = 0L;
+
+        Console.WriteLine($"جلسة تشغيل {minutes} دقيقة · عينة كل {sampleEvery} دقيقة · القاعدة {SizeMb(dbPath):N0} ميجا");
+
+        using var provider = Build(connectionString, false);
+        while (DateTime.UtcNow < deadline)
+        {
+            using (var scope = provider.CreateScope())
+            {
+                SignIn(scope.ServiceProvider);
+                var sp = scope.ServiceProvider;
+                var today = sp.GetRequiredService<IClock>().Today;
+                var monthStart = new DateOnly(today.Year, today.Month, 1);
+
+                // نفس اللي المستخدم بيعمله: شاشات، تقارير، وتصدير PDF.
+                await sp.GetRequiredService<InventoryQueryService>().LoadAsync(new InventoryFilter(null, null, null, 1, 50));
+                await sp.GetRequiredService<SalesService>().AgingAsync("customer", today);
+                await sp.GetRequiredService<HomeInsightsService>().LoadOverviewAsync();
+                await sp.GetRequiredService<HomeInsightsService>().LoadKpisAsync(today, monthStart, default);
+                await sp.GetRequiredService<DashboardService>().LoadAsync();
+                await sp.GetRequiredService<PartiesQueryService>().LoadAsync(new PartiesFilter("customer", null, false, 1, 50));
+                pdfBytes += await GenerateStatementPdfAsync(sp);
+                cycles++;
+            }
+
+            // خارج النطاق: الحاوية بتتفضى زي ما بيحصل بين شاشة وشاشة.
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+
+            if (DateTime.UtcNow >= nextSample)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                var process = System.Diagnostics.Process.GetCurrentProcess();
+                var managed = GC.GetTotalMemory(false) / 1024d / 1024d;
+                var ws = process.WorkingSet64 / 1024d / 1024d;
+                var priv = process.PrivateMemorySize64 / 1024d / 1024d;
+                var minute = (DateTime.UtcNow - deadline.AddMinutes(-minutes)).TotalMinutes;
+                samples.Add((minute, managed, ws, priv, cycles));
+                Console.WriteLine($"  دقيقة {minute:N0}: Managed {managed:N1} ميجا · WS {ws:N1} ميجا · Private {priv:N1} ميجا · {cycles} دورة");
+                nextSample = DateTime.UtcNow.AddMinutes(sampleEvery);
+            }
+
+            await Task.Delay(500);
+        }
+
+        var first = samples.FirstOrDefault();
+        var last = samples.LastOrDefault();
+        var maxWs = samples.Count == 0 ? 0 : samples.Max(s => s.WorkingSet);
+        var maxPriv = samples.Count == 0 ? 0 : samples.Max(s => s.Private);
+        var span = Math.Max(1, last.Minute - first.Minute);
+        var growthPerHour = (last.WorkingSet - first.WorkingSet) / span * 60;
+
+        Console.WriteLine();
+        Console.WriteLine("| الدقيقة | Managed | Working Set | Private | دورات |");
+        Console.WriteLine("|---:|---:|---:|---:|---:|");
+        foreach (var s in samples)
+            Console.WriteLine($"| {s.Minute:N0} | {s.Managed:N1} | {s.WorkingSet:N1} | {s.Private:N1} | {s.Cycles} |");
+        Console.WriteLine();
+        Console.WriteLine($"البداية {first.WorkingSet:N1} ميجا · النهاية {last.WorkingSet:N1} ميجا · أقصى {maxWs:N1} ميجا · " +
+                          $"نمو {growthPerHour:+0.0;-0.0;0} ميجا/ساعة · {cycles} دورة · PDF {pdfBytes / 1024:N0} كيلو");
+        var verdict = growthPerHour > 20 ? "نمو مستمر — يستحق فحص تسريب" : "مستقر (النمو في حدود التشتيت)";
+        Console.WriteLine($"الحكم: {verdict}");
+
+        if (!string.IsNullOrWhiteSpace(outJson))
+        {
+            await File.WriteAllTextAsync(outJson, JsonSerializer.Serialize(new
+            {
+                minutes, sampleEvery, cycles, pdfKb = pdfBytes / 1024,
+                start = first.WorkingSet, end = last.WorkingSet, maxWorkingSet = maxWs, maxPrivate = maxPriv,
+                growthPerHour, verdict,
+                samples = samples.Select(s => new { minute = s.Minute, managed = s.Managed, workingSet = s.WorkingSet, privateBytes = s.Private, s.Cycles })
+            }, new JsonSerializerOptions { WriteIndented = true }));
+        }
+    }
+
+    private static async Task<long> GenerateStatementPdfAsync(IServiceProvider sp)
+    {
+        try
+        {
+            var db = sp.GetRequiredService<AppDbContext>();
+            var customer = await db.Customers.AsNoTracking().FirstOrDefaultAsync();
+            if (customer is null) return 0;
+            var rows = Enumerable.Range(1, 40).Select(i => new PartyStatementPrintRow(
+                DateOnly.FromDateTime(DateTime.Today).AddDays(-i), $"INV-{i}", "فاتورة مبيعات", 125.5m, 0m, 125.5m)).ToList();
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var model = new PartyStatementPrintModel(
+                new CompanyHeader("شركة", "الشركة", "0100", "عنوان"), "كشف حساب", customer.Name, customer.Code,
+                today.AddMonths(-1), today, 0m, rows, 5_020m, 0m, 5_020m);
+            var document = SalesDocuments.PartyStatement(model);
+            var bytes = document.GeneratePdf();
+            return bytes.Length;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("  تعذّر توليد PDF: " + ex.Message);
+            return 0;
+        }
+    }
 
     // ================= قياس الحفظ =================
 
@@ -569,6 +709,30 @@ public static class Program
         Console.WriteLine($"  {name}: بارد {cold.ms:N0}ms · دافي {warm.ms:N0}ms · {warm.rows}");
     }
 
+
+    /// <summary>
+    /// وسيط كل قياس على التكرارات + المدى (أقل/أكبر). الوسيط هو الرقم اللي بيتقارن بيه،
+    /// والمدى بيوري لو الفرق بين تشغيلين أكبر من الفرق اللي بنقيسه.
+    /// </summary>
+    private static List<Probe> Aggregate()
+    {
+        var result = new List<Probe>();
+        var names = RepeatRuns.SelectMany(r => r.Select(p => p.Name)).Distinct();
+        foreach (var name in names)
+        {
+            var cold = RepeatRuns.SelectMany(r => r.Where(p => p.Name == name)).Select(p => p.ColdMs).OrderBy(x => x).ToList();
+            var warm = RepeatRuns.SelectMany(r => r.Where(p => p.Name == name)).Select(p => p.WarmMs).OrderBy(x => x).ToList();
+            var rows = RepeatRuns.SelectMany(r => r.Where(p => p.Name == name)).Select(p => p.Rows).DefaultIfEmpty(0).Max();
+            if (cold.Count == 0) continue;
+            var coldMedian = cold[cold.Count / 2];
+            var warmMedian = warm[warm.Count / 2];
+            result.Add(new Probe(name, coldMedian, warmMedian, rows));
+            Ranges[name] = (cold.First(), cold.Last(), warm.First(), warm.Last());
+        }
+
+        return result;
+    }
+
     private static async Task ProbeAsync(string name, Func<Task<int>> run)
     {
         var cold = await OnceAsync(run);
@@ -913,10 +1077,26 @@ public static class Program
         lines.Add("");
         lines.Add("## استعلامات الشاشات (بارد = أول فتح · دافي = فتح تاني)");
         lines.Add("");
-        lines.Add("| الشاشة | بارد (ms) | دافي (ms) | صفوف |");
-        lines.Add("|---|---:|---:|---:|");
-        foreach (var probe in Probes)
-            lines.Add($"| {probe.Name} | {probe.ColdMs:N0} | {probe.WarmMs:N0} | {probe.Rows} |");
+        if (Ranges.Count > 0)
+        {
+            lines.Add($"الوسيط على {RepeatRuns.Count} تشغيلات — والمدى بين قوسين. **الوسيط هو الرقم اللي بيتقارن بيه.**");
+            lines.Add("");
+            lines.Add("| الشاشة | بارد (ms) | دافي (ms) | صفوف |");
+            lines.Add("|---|---:|---:|---:|");
+            foreach (var probe in Probes)
+            {
+                var range = Ranges.TryGetValue(probe.Name, out var r) ? r : default;
+                lines.Add($"| {probe.Name} | {probe.ColdMs:N0} ({range.ColdMin:N0}–{range.ColdMax:N0}) | " +
+                          $"{probe.WarmMs:N0} ({range.WarmMin:N0}–{range.WarmMax:N0}) | {probe.Rows} |");
+            }
+        }
+        else
+        {
+            lines.Add("| الشاشة | بارد (ms) | دافي (ms) | صفوف |");
+            lines.Add("|---|---:|---:|---:|");
+            foreach (var probe in Probes)
+                lines.Add($"| {probe.Name} | {probe.ColdMs:N0} | {probe.WarmMs:N0} | {probe.Rows} |");
+        }
 
         lines.Add("");
         lines.Add("## الذاكرة");
@@ -938,7 +1118,13 @@ public static class Program
             sizeMb = Math.Round(SizeMb(dbPath), 1),
             machine = new { os = Environment.OSVersion.ToString(), cpus = Environment.ProcessorCount },
             phases = Phases.Select(p => new { p.Name, ms = p.Ms, p.Note }),
-            probes = Probes.Select(p => new { p.Name, coldMs = p.ColdMs, warmMs = p.WarmMs, p.Rows }),
+            runs = RepeatRuns.Count,
+            probes = Probes.Select(p => new
+            {
+                p.Name, coldMs = p.ColdMs, warmMs = p.WarmMs, p.Rows,
+                coldRange = Ranges.TryGetValue(p.Name, out var r) ? new[] { r.ColdMin, r.ColdMax } : null,
+                warmRange = Ranges.TryGetValue(p.Name, out var r2) ? new[] { r2.WarmMin, r2.WarmMax } : null
+            }),
             memory = Memory.Select(m => new { m.Name, managedMb = m.ManagedMb, workingSetMb = m.WorkingSetMb })
         }, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 
