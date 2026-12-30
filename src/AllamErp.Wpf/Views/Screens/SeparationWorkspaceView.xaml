@@ -315,8 +315,9 @@
                             </Border.Style>
                             <StackPanel>
                                 <TextBlock Text="تقرير الجودة" FontSize="{StaticResource FontLabel}" FontWeight="SemiBold" />
-                                <TextBlock Text="{Binding QualitySummary}" FontSize="{StaticResource FontLabel}" TextWrapping="Wrap"
-                                           FlowDirection="LeftToRight" />
+                                <!-- الجملة عربي؛ FlowDirection=LTR كان بيقلب ترتيب كلماتها وأرقامها -->
+                                <TextBlock Text="{Binding QualitySummary}" FontSize="{StaticResource FontLabel}"
+                                           TextWrapping="Wrap" />
                                 <TextBlock Text="{Binding ChannelQualitySummary}" FontSize="{StaticResource FontLabel}" TextWrapping="Wrap"
                                            Visibility="{Binding HasChannelQualitySummary, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
