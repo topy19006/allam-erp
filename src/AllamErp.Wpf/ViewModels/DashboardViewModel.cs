@@ -664,7 +664,22 @@ public sealed partial class DashboardViewModel : ObservableObject
             ? parsed
             : decimal.TryParse(value, NumberStyles.Any, new CultureInfo("ar-EG"), out var arabic) ? arabic : 0m;
 
-        await _insights.SaveGoalAsync(Parse(GoalSalesTarget), Parse(GoalProductionTarget));
+        if (!AllamErp.Shared.ArabicInput.TryNumber(GoalSalesTarget, out var salesTarget)
+            || !AllamErp.Shared.ArabicInput.TryNumber(GoalProductionTarget, out var productionTarget))
+        {
+            GoalStatus = "هدف الشهر لازم يكون رقم — اكتبه بالأرقام.";
+            HasGoalStatus = true;
+            return;
+        }
+
+        if (salesTarget < 0m || productionTarget < 0m)
+        {
+            GoalStatus = "الهدف مايكونش بالسالب.";
+            HasGoalStatus = true;
+            return;
+        }
+
+        await _insights.SaveGoalAsync(salesTarget, productionTarget);
         GoalStatus = "اتحفظ هدف الشهر.";
         HasGoalStatus = true;
         await LoadAsync();

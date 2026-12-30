@@ -348,6 +348,51 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
             : $"القماش بتاعنا: سطر القماش محسوب في التكلفة. لو كان بتاع العميل كانت التكلفة نزلت {MoneyFormat.Amount(result.FabricOwnedDelta)}";
     }
 
+    /// <summary>
+    /// أول خانة رقمية فيها نص مش رقم أو رقم سالب، أو null لو كله سليم.
+    /// قبل كده أي نص كان بيتحوّل صفر وورقة التكلفة تتحفظ بأرقام ناقصة من غير تنبيه.
+    /// </summary>
+    private string? ValidateInputs()
+    {
+        (string Label, string Value)[] numbers =
+        {
+            ("أمتار القماش", FabricMetres),
+            ("عرض الرول (سم)", RollWidthCm),
+            ("نسبة الهالك %", WastePercent),
+            ("سعر القماش للمتر", FabricPricePerMetre),
+            ("سعر البيع للمتر", SalePricePerMetre),
+            ("حرارة الكبس", PressTemperature),
+            ("ضغط الكبس", PressPressure),
+            ("سعر الورق للمتر المربع", PaperPricePerSqm),
+            ("عرض الورق (سم)", PaperWidthCm),
+            ("استهلاك الحبر (مل/م²)", InkMlPerSqm),
+            ("سعر الحبر للتر", InkPricePerLitre),
+            ("سعر الورق الواقي", ProtectivePaperPricePerSqm),
+            ("كهربا للمتر", ElectricityCostPerMetre),
+            ("عمالة للمتر", LabourCostPerMetre),
+            ("تجهيز وقص للمتر", CuttingPrepCostPerMetre),
+            ("صيانة للمتر", MaintenanceCostPerMetre),
+            ("إيجار للمتر", RentCostPerMetre),
+            ("إهلاك للمتر", DepreciationCostPerMetre),
+            ("تكلفة التوريد للغير للمتر", OutsourceCostPerMetre),
+        };
+
+        foreach (var (label, value) in numbers)
+        {
+            if (!AllamErp.Shared.ArabicInput.TryNumber(value, out var number))
+                return $"«{label}» مش رقم — اكتبها بالأرقام";
+            if (number < 0m)
+                return $"«{label}» مايكونش بالسالب";
+        }
+
+        if (!AllamErp.Shared.ArabicInput.TryInt(PressSeconds, out var seconds))
+            return "«زمن الكبس بالثواني» مش رقم صحيح";
+        if (seconds < 0)
+            return "«زمن الكبس بالثواني» مايكونش بالسالب";
+
+        return null;
+    }
+
     /// <summary>حفظ: ينشئ الأمر أول مرة من جوه القسم، وبعد كده بيحفظ ورقة التكلفة عليه.</summary>
     [RelayCommand]
     private async Task SaveAsync()
@@ -355,6 +400,14 @@ public sealed partial class SublimationOrderViewModel : ObservableObject
         if (SelectedCustomer is null)
         {
             Message = "اختار العميل الأول";
+            MessageTone = "danger";
+            return;
+        }
+
+        var invalid = ValidateInputs();
+        if (invalid is not null)
+        {
+            Message = invalid;
             MessageTone = "danger";
             return;
         }
