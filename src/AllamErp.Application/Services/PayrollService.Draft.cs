@@ -696,13 +696,16 @@ public sealed partial class PayrollService
     private async Task<(bool Enabled, decimal RatePct, int Month)> InsuranceAnnualIncreaseSettingsAsync(
         CancellationToken cancellationToken)
     {
-        if (_settings is null) return (false, 0m, 1);
+        // زي LoadStatutoryAsync: القراءة من SettingsService على نفس القاعدة. المسارات اللي بتبني
+        // PayrollService من غير settings (منها اختبارات التكامل) كانت بتشوف المفتاح «مقفول» دايمًا،
+        // فالزيادة ماكانتش بتتطبق على SQL Server رغم إنها شغالة على SQLite.
+        var settings = _settings ?? new SettingsService(_db);
 
-        var enabled = await _settings.GetBoolAsync(AdminSettingKeys.InsuranceAnnualIncreaseEnabled, false,
+        var enabled = await settings.GetBoolAsync(AdminSettingKeys.InsuranceAnnualIncreaseEnabled, false,
             cancellationToken);
-        var rate = await _settings.GetDecimalAsync(AdminSettingKeys.InsuranceAnnualIncreaseRate, 3m,
+        var rate = await settings.GetDecimalAsync(AdminSettingKeys.InsuranceAnnualIncreaseRate, 3m,
             cancellationToken);
-        var month = (int)await _settings.GetDecimalAsync(AdminSettingKeys.InsuranceIncreaseMonth, 1m,
+        var month = (int)await settings.GetDecimalAsync(AdminSettingKeys.InsuranceIncreaseMonth, 1m,
             cancellationToken);
         return (enabled, rate, month is >= 1 and <= 12 ? month : 1);
     }

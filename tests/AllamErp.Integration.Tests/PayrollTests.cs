@@ -365,18 +365,11 @@ public class PayrollTests
             second.Error.Code.Should().Be("payroll.exists");
 
             var runs = await db.PayrollRuns.Where(r => r.Month == "2026-03").ToListAsync();
-            Console.WriteLine($"DIAG twice: enabled={await settings.GetAsync(AdminSettingKeys.InsuranceAnnualIncreaseEnabled)} " +
-                              $"month={await settings.GetAsync(AdminSettingKeys.InsuranceIncreaseMonth)} " +
-                              $"rate={await settings.GetAsync(AdminSettingKeys.InsuranceAnnualIncreaseRate)} " +
-                              $"ins={first.Value.Run.Lines.Single(l => l.EmployeeId == employee.Id).EmployeeInsuranceAmount} " +
-                              $"runs={runs.Count}");
             runs.Should().HaveCount(1);
 
             // القيد بتاع المسير اللي إحنا عملناه بالظبط — مش أول مسير للشهر في القاعدة المشتركة.
             var entries = await db.JournalEntries.Include(e => e.Lines)
                 .Where(e => e.ReferenceType == nameof(PayrollRun) && e.ReferenceId == first.Value.Run.Id).ToListAsync();
-            Console.WriteLine("DIAG journal: " + string.Join(" | ",
-                entries.SelectMany(e => e.Lines).Select(l => $"{l.Description}={l.Debit}/{l.Credit}")));
             entries.SelectMany(e => e.Lines)
                 .Count(l => l.Description != null && l.Description.Contains("زيادة سنوية"))
                 .Should().Be(1, "الزيادة بتتكتب مرة واحدة في قيد الشهر");
