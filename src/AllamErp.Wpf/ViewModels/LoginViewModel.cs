@@ -119,6 +119,9 @@ public partial class LoginViewModel : ObservableObject
                     return;
                 }
 
+                // التوكن بيتسجل هنا عشان الخروج/إغلاق البرنامج يقفل الجلسة بدل ما تفضل مفتوحة.
+                AllamErp.Application.Security.ActiveSession.Set(session.Value.Token, result.Value.UserId);
+
                 if (session.Value.HasOtherSession)
                 {
                     SessionWarning = $"الحساب مفتوح كمان على جهاز {session.Value.OtherMachine}. " +
