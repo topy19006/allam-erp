@@ -580,15 +580,8 @@ public sealed partial class SalesService
         };
         if (vatShare > 0m) lines.Add(new JournalLineRequest(outputVatId.Value, vatShare, 0m, null, "ضريبة مخرجات"));
 
-        var posted = await _posting.PostAsync(new PostJournalRequest(date, lines, "system",
-            $"إشعار دائن {number}", nameof(CreditNote)), cancellationToken);
-
-        if (posted.IsFailure)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return Result.Failure<CreditNote>(posted.Error);
-        }
-
+        // المستند الأول وخد رقمه، وبعدين القيد مربوط بيه — كله في نفس الترانساكشن.
+        // قبل كده القيد كان بيتسجل بـReferenceId فاضي، فمفيش ربط بين القيد والإشعار.
         var note = new CreditNote
         {
             NoteNumber = number,
@@ -600,16 +593,27 @@ public sealed partial class SalesService
             VatAmount = vatShare,
             Total = amount,
             Status = "issued",
-            JournalEntryId = posted.Value.Id,
             CreatedAt = _clock.UtcNow
         };
         note.Lines.Add(new CreditNoteLine { Description = reason, Amount = netShare });
+        _db.CreditNotes.Add(note);
+        await _db.SaveChangesAsync(cancellationToken);
+
+        var posted = await _posting.PostAsync(new PostJournalRequest(date, lines, "system",
+            $"إشعار دائن {number}", nameof(CreditNote), note.Id), cancellationToken);
+
+        if (posted.IsFailure)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure<CreditNote>(posted.Error);
+        }
+
+        note.JournalEntryId = posted.Value.Id;
 
         invoice.Status = InvoiceStatus.Issued;
         var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == invoice.CustomerId, cancellationToken);
         if (customer is not null) customer.Balance = RoundingPolicy.Money(customer.Balance - amount);
 
-        _db.CreditNotes.Add(note);
         await _db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
