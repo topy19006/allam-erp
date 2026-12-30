@@ -1,0 +1,33 @@
+name: print-samples
+
+# مؤقت: بيطلّع نماذج طباعة حقيقية (PDF) من مولّدات المستندات عشان تتراجع بعين،
+# مش مجرد قراءة كود. كل ملفات samples/ بتترفع كـartifact.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  samples:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Generate PDF samples
+        shell: pwsh
+        run: |
+          dotnet run --project tools/Allam.PrintSamples/Allam.PrintSamples.csproj -c Release -- samples 2>&1 | Tee-Object -FilePath samples.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: List samples
+        shell: pwsh
+        run: Get-ChildItem samples | Select-Object Name, Length | Format-Table -AutoSize
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: print-samples
+          path: samples
+          if-no-files-found: error

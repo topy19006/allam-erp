@@ -34,6 +34,42 @@ public static class ScreenExporter
     private static IReadOnlyList<string>? CleanSummary(IReadOnlyList<string>? summary) =>
         summary?.Select(ArFormat.Strip).ToList();
 
+    /// <summary>مصدر صلاحية «يشوف التكلفة». الاختبارات بتستبدله، والتشغيل بيقرأ من الـhost.</summary>
+    public static Func<bool> CostResolver { get; set; } = CostFromHost;
+
+    public static bool CanSeeCost() => CostResolver();
+
+    private static bool CostFromHost()
+    {
+        try
+        {
+            var user = App.Services.GetService(typeof(ICurrentUser)) as ICurrentUser;
+            return user is null || user.CanViewCost;
+        }
+        catch
+        {
+            return true; // مفيش host (تصميم/اختبار)
+        }
+    }
+
+    /// <summary>
+    /// بيشيل أعمدة التكلفة من ملف التصدير لمستخدم مش عنده صلاحية يشوفها،
+    /// مع الحفاظ على ترتيب باقي الأعمدة وصفوفها.
+    /// </summary>
+    public static (List<ExportColumn> Columns, List<IReadOnlyList<string>> Rows) WithoutCostColumns(
+        IReadOnlyList<ExportColumn> columns, IReadOnlyList<IReadOnlyList<string>> rows, params string[] costTitles)
+    {
+        var drop = new HashSet<string>(costTitles, StringComparer.Ordinal);
+        var keep = Enumerable.Range(0, columns.Count).Where(index => !drop.Contains(columns[index].Title)).ToList();
+
+        var keptColumns = keep.Select(index => columns[index]).ToList();
+        var keptRows = rows
+            .Select(row => (IReadOnlyList<string>)keep.Select(index => index < row.Count ? row[index] : string.Empty).ToList())
+            .ToList();
+
+        return (keptColumns, keptRows);
+    }
+
     public static string? DenialReason()
     {
         try

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Allam.Separation.Core;
 using Allam.Separation.Halftone;
 using Allam.Separation.Output;
@@ -243,7 +244,7 @@ public sealed class SeparationPipeline
             {
                 var flipped = HalftoneScreen.PreserveThinLines(plate, screen,
                     options.Dpi / Math.Max(1, options.Halftone.Lpi));
-                Notes.Add($"{channel.Name}: خطوط رفيعة اتطبعَت صلب جوّه الشبلونة المنقّطة — {flipped:N0} بكسل.");
+                Notes.Add($"{channel.Name}: خطوط رفيعة اتطبعَت صلب جوّه الشبلونة المنقّطة — {(flipped).ToString("N0", CultureInfo.InvariantCulture)} بكسل.");
             }
             var layout = FilmLayout.Compute(options, screen.Width, screen.Height);
             if (layout.Blocked)
@@ -346,7 +347,7 @@ public sealed class SeparationPipeline
                 : HalftoneScreen.Solid(plate);
             // الخطوط الرفيعة بتتحفظ صلب قبل الفيلم — مش بعد ما تتقطع نقط.
             var flipped = HalftoneScreen.PreserveThinLines(plate, screen, options.Dpi / Math.Max(1, options.Halftone.Lpi));
-            Notes.Add($"{channel.Name}: خطوط رفيعة اتطبعَت صلب — {flipped:N0} بكسل.");
+            Notes.Add($"{channel.Name}: خطوط رفيعة اتطبعَت صلب — {(flipped).ToString("N0", CultureInfo.InvariantCulture)} بكسل.");
             var layout = FilmLayout.Compute(options, screen.Width, screen.Height);
             if (layout.Blocked)
             {

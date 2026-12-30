@@ -275,7 +275,7 @@ public sealed class DecisionsTests : IDisposable
     private static byte[] ReadKey(string storePath)
     {
         var path = storePath + ".key";
-        return File.Exists(path) ? File.ReadAllBytes(path) : RandomNumberGenerator.GetBytes(32);
+        return File.Exists(path) ? TestFiles.ReadAllBytes(path) : RandomNumberGenerator.GetBytes(32);
     }
 
     private string WriteLicence(string key, string machineId, DateTime expiresAt, ECDsa privateKey)

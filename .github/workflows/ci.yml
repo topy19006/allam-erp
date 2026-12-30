@@ -1,15 +1,27 @@
 name: ci
 
 on:
+  # push على main بس. قبل كده كان بيشتغل على كل فرع، فكل كوميت في PR كان بيعمل
+  # تشغيلين لـci (واحد push وواحد pull_request) + تشغيل build-check = ٣ تشغيلات
+  # لنفس الكوميت. دلوقتي: تشغيل واحد للـPR، وواحد على main بعد الدمج.
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
     branches: [main]
+    # تغييرات مش كود (توثيق/صور/تقارير) مابتشغّلش الفحص الكامل.
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "audit/**"
+      - "proof-screens.list"
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # main بياخد تشغيل كامل لكل دفعة — مفيش إلغاء. قبل كده كل push على main كان بيلغي
+  # تشغيل اللي قبله (cancel-in-progress: true)، فمافيش تشغيل على main كان بيكمل،
+  # و«main أخضر» مكانش قابل للتحقق أصلاً. الإلغاء بقى للفروع والـPRs بس.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: write
@@ -52,6 +64,18 @@ jobs:
         shell: pwsh
         run: |
           python scripts/save-validation-audit.py 2>&1 | Tee-Object -FilePath save-validation.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: XAML RTL / Arabic audit
+        shell: pwsh
+        run: |
+          python scripts/xaml-rtl-audit.py 2>&1 | Tee-Object -FilePath xaml-rtl.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Arabic number-format audit
+        shell: pwsh
+        run: |
+          python scripts/arabic-format-audit.py 2>&1 | Tee-Object -FilePath arabic-format.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: SQL Server LocalDB availability

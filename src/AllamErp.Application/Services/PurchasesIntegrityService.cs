@@ -11,9 +11,9 @@ public sealed record PurchaseIntegrityIssue(string Kind, int Id, string Number, 
 
 /// <summary>نتيجة فحص تكامل بيانات المشتريات.</summary>
 public sealed record PurchaseIntegrityReport(
-    int OrdersChecked, int OrdersMismatched,
-    int BillsChecked, int BillsMismatched,
-    int ReturnsChecked, int ReturnsMismatched,
+    int OrdersChecked, int OrdersMismatched, decimal OrdersDifference,
+    int BillsChecked, int BillsMismatched, decimal BillsDifference,
+    int ReturnsChecked, int ReturnsMismatched, decimal ReturnsExcessQty,
     IReadOnlyList<PurchaseIntegrityIssue> Samples)
 {
     public decimal OrdersMismatchPct => OrdersChecked == 0 ? 0m : Math.Round(OrdersMismatched * 100m / OrdersChecked, 2);
@@ -63,6 +63,7 @@ public sealed partial class PurchasesIntegrityService
             .ToListAsync(cancellationToken);
 
         var ordersMismatched = 0;
+        var ordersDifference = 0m;
         foreach (var order in orders)
         {
             lineTotals.TryGetValue(order.Id, out var lines);
@@ -79,6 +80,7 @@ public sealed partial class PurchasesIntegrityService
             }
 
             ordersMismatched++;
+            ordersDifference += Math.Abs(headerTotal - expectedTotal);
             if (issues.Count(i => i.Kind == "order") < sampleSize)
             {
                 issues.Add(new PurchaseIntegrityIssue("order", order.Id, order.PoNumber, headerTotal,
@@ -97,6 +99,7 @@ public sealed partial class PurchasesIntegrityService
             .ToListAsync(cancellationToken);
 
         var billsMismatched = 0;
+        var billsDifference = 0m;
         foreach (var bill in bills)
         {
             var expected = billLineTotals.TryGetValue(bill.Id, out var linesValue)
@@ -106,6 +109,7 @@ public sealed partial class PurchasesIntegrityService
             if (Math.Abs(header - expected) <= Tolerance) continue;
 
             billsMismatched++;
+            billsDifference += Math.Abs(header - expected);
             if (issues.Count(i => i.Kind == "bill") < sampleSize)
             {
                 issues.Add(new PurchaseIntegrityIssue("bill", bill.Id, bill.BillNumber, header, expected, header - expected));
@@ -124,12 +128,14 @@ public sealed partial class PurchasesIntegrityService
             .ToListAsync(cancellationToken);
 
         var returnsMismatched = 0;
+        var returnsExcess = 0m;
         foreach (var item in returns)
         {
             if (!accepted.TryGetValue((item.ReceiptId, item.ItemId), out var allowed)) continue;
             if (item.Qty <= allowed + 0.001m) continue;
 
             returnsMismatched++;
+            returnsExcess += item.Qty - allowed;
             if (issues.Count(i => i.Kind == "return") < sampleSize)
             {
                 issues.Add(new PurchaseIntegrityIssue("return", item.Id, item.ReturnNumber, item.Qty, allowed,
@@ -137,8 +143,46 @@ public sealed partial class PurchasesIntegrityService
             }
         }
 
-        return new PurchaseIntegrityReport(orders.Count, ordersMismatched, bills.Count, billsMismatched,
-            returns.Count, returnsMismatched, issues);
+        return new PurchaseIntegrityReport(orders.Count, ordersMismatched, Math.Round(ordersDifference, 2),
+            bills.Count, billsMismatched, Math.Round(billsDifference, 2),
+            returns.Count, returnsMismatched, Math.Round(returnsExcess, 2), issues);
+    }
+
+    /// <summary>
+    /// إصلاح إجماليات فواتير المورد لصالح سطورها (ولو مالهاش سطور: الصافي + الضريبة)،
+    /// وكل فاتورة بتتصلح بتتكتب في سجل التدقيق.
+    /// </summary>
+    public async Task<Result<int>> RepairBillsAsync(CancellationToken cancellationToken = default)
+    {
+        var lineTotals = await _db.SupplierBillLines.AsNoTracking()
+            .GroupBy(l => l.BillId)
+            .Select(g => new { BillId = g.Key, Value = g.Sum(l => l.Qty * l.UnitPrice * (1m + l.VatRatePct / 100m)) })
+            .ToDictionaryAsync(x => x.BillId, x => x.Value, cancellationToken);
+
+        var bills = await _db.SupplierBills.ToListAsync(cancellationToken);
+        var repaired = 0;
+
+        foreach (var bill in bills)
+        {
+            var expected = lineTotals.TryGetValue(bill.Id, out var linesValue)
+                ? RoundingPolicy.Money(linesValue)
+                : RoundingPolicy.Money(bill.Subtotal + bill.VatAmount);
+            if (Math.Abs(RoundingPolicy.Money(bill.Total) - expected) <= Tolerance) continue;
+
+            var before = $"total={bill.Total};subtotal={bill.Subtotal};vat={bill.VatAmount}";
+            bill.Total = expected;
+            bill.BaseTotal = expected;
+            repaired++;
+
+            await _audit.WriteAsync("supplier.bill.repair", "SupplierBill", bill.Id.ToString(),
+                oldValueJson: before,
+                newValueJson: $"total={expected}",
+                reason: "إصلاح إجمالي فاتورة مورد لصالح سطورها",
+                cancellationToken: cancellationToken);
+        }
+
+        if (repaired > 0) await _db.SaveChangesAsync(cancellationToken);
+        return Result.Success(repaired);
     }
 
     /// <summary>

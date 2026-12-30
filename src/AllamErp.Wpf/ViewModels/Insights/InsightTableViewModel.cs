@@ -24,6 +24,18 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
     [ObservableProperty] private DataView? table;
     [ObservableProperty] private bool isEmpty;
 
+    /// <summary>كل الصفوف — التصدير بياخد منها كلها.</summary>
+    private IReadOnlyList<string[]> _allRows = Array.Empty<string[]>();
+
+    /// <summary>المعروض على الشاشة: أول <see cref="ListCap.DefaultLimit"/> صف بنفس مكوّن باقي الشاشات.</summary>
+    private CappedList<string[]> _capped = CappedList<string[]>.All(Array.Empty<string[]>());
+
+    /// <summary>سطر «عرض أول ٥٠٠ من X — الباقي في التصدير» (فاضي لو الصفوف أقل من السقف).</summary>
+    public string CapNote => _capped.Note;
+
+    /// <summary>هل الليستة اتقصّت؟ بيستخدمه سطر <c>ListCapNote</c> في الشاشات.</summary>
+    public bool HasCapNote => _capped.IsCapped;
+
     protected InsightTableViewModel()
     {
     }
@@ -67,9 +79,13 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
         try
         {
             var (columns, rows) = await BuildTableAsync();
+            _allRows = rows;
+            _capped = CappedList<string[]>.All(rows);
+            OnPropertyChanged(nameof(CapNote));
+            OnPropertyChanged(nameof(HasCapNote));
             var dataTable = new DataTable();
             foreach (var column in columns) dataTable.Columns.Add(column, typeof(string));
-            foreach (var row in rows)
+            foreach (var row in _capped.Items)
             {
                 var values = new object[columns.Count];
                 for (var i = 0; i < columns.Count; i++)
@@ -87,7 +103,7 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
             foreach (var bar in await BuildTrendAsync()) TrendBars.Add(bar);
             OnPropertyChanged(nameof(HasTrend));
 
-            _baseSubtitle = ShowPeriod ? $"{PeriodLabel} · {rows.Count:N0} سطر" : $"{rows.Count:N0} سطر";
+            _baseSubtitle = ShowPeriod ? $"{PeriodLabel} · {(rows.Count).ToString("N0", CultureInfo.InvariantCulture)} سطر" : $"{(rows.Count).ToString("N0", CultureInfo.InvariantCulture)} سطر";
             ApplyFilter();
             MarkUpdated();
             SetStatus(rows.Count == 0 ? "مفيش بيانات في الفترة دي" : string.Empty);
@@ -127,7 +143,7 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
 
         Table = view;
         IsEmpty = view.Count == 0;
-        Subtitle = term.Length == 0 ? _baseSubtitle : $"{_baseSubtitle} · نتائج البحث: {view.Count:N0}";
+        Subtitle = term.Length == 0 ? _baseSubtitle : $"{_baseSubtitle} · نتائج البحث: {(view.Count).ToString("N0", CultureInfo.InvariantCulture)}";
     }
 
     protected override IReadOnlyList<ExportSection> BuildSections()
