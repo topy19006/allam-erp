@@ -57,19 +57,28 @@ public sealed partial class ReportsInsightsService
             .GroupBy(d => d.ProductionOrderId)
             .Select(g => new { OrderId = g.Key, Qty = g.Sum(x => x.Qty) }).ToListAsync(cancellationToken);
 
+        // كل تجميع مرة واحدة في قاموس: على ١٠٠× (٦٠ ألف أمر) اللف بيدوّر على كل أمر في كل
+        // سطر خامات وعمالة وهالك — O(أوامر × سطور) وده اللي كان بيخلي التقرير يعدّي ٢٢ ثانية.
+        var materialByOrder = issueLines.GroupBy(i => i.ProductionOrderId)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.TotalCost));
+        var wageByOrder = wages.ToDictionary(w => w.OrderId, w => w.Wage);
+        var costByJob = jobCostLines.ToDictionary(c => c.JobId, c => c.Amount);
+        var printingByOrder = jobs.GroupBy(j => j.OrderId).ToDictionary(g => g.Key,
+            g => g.Sum(j => j.MaterialActualCost) + g.Sum(j => costByJob.GetValueOrDefault(j.Id)));
+        var wasteByOrder = waste.ToDictionary(w => w.OrderId, w => w.Value);
+        var deliveredByOrder = deliveries.ToDictionary(d => d.OrderId, d => d.Qty);
+
         var rows = new List<OrderActualCostRow>();
         foreach (var order in orders)
         {
-            var material = issueLines.Where(i => i.ProductionOrderId == order.Id).Sum(i => i.TotalCost);
-            var labour = wages.FirstOrDefault(w => w.OrderId == order.Id)?.Wage ?? 0m;
-            var orderJobs = jobs.Where(j => j.OrderId == order.Id).ToList();
-            var printing = orderJobs.Sum(j => j.MaterialActualCost)
-                           + jobCostLines.Where(c => orderJobs.Any(j => j.Id == c.JobId)).Sum(c => c.Amount);
+            var material = materialByOrder.GetValueOrDefault(order.Id);
+            var labour = wageByOrder.GetValueOrDefault(order.Id);
+            var printing = printingByOrder.GetValueOrDefault(order.Id);
             if (printing == 0m && order.PrintingCostPerPiece > 0m) printing = order.PrintingCostPerPiece * order.Qty;
-            var wasteCost = waste.FirstOrDefault(w => w.OrderId == order.Id)?.Value ?? 0m;
+            var wasteCost = wasteByOrder.GetValueOrDefault(order.Id);
 
             var total = material + labour + printing + wasteCost;
-            var delivered = deliveries.FirstOrDefault(d => d.OrderId == order.Id)?.Qty ?? 0;
+            var delivered = deliveredByOrder.GetValueOrDefault(order.Id);
             var denominator = delivered > 0 ? delivered : order.Qty;
             var perPiece = denominator > 0 ? RoundingPolicy.Money(total / denominator) : 0m;
             var estimated = order.Qty > 0 ? RoundingPolicy.Money(order.EstimatedCost / order.Qty) : 0m;
@@ -219,11 +228,17 @@ public sealed partial class ReportsInsightsService
             printedM2ByOrder[orderId] = printedM2ByOrder.GetValueOrDefault(orderId) + m2;
         }
 
+        // نفس السبب: سطور الصرف بتتجمّع مرة واحدة لكل أمر بدل ما كل أمر يلف على كل السطور.
+        var issueIdsByOrder = issues.Where(i => i.ProductionOrderId > 0)
+            .GroupBy(i => i.ProductionOrderId)
+            .ToDictionary(g => g.Key, g => g.Select(i => i.Id).ToList());
+        var linesByIssue = lines.GroupBy(l => l.IssueId).ToDictionary(g => g.Key, g => g.ToList());
+
         var rows = new List<OrderMaterialRow>();
         foreach (var order in orders)
         {
-            var orderIssueIds = issues.Where(i => i.ProductionOrderId == order.Id).Select(i => i.Id).ToHashSet();
-            var orderLines = lines.Where(l => orderIssueIds.Contains(l.IssueId)).ToList();
+            var orderIssueIds = issueIdsByOrder.GetValueOrDefault(order.Id) ?? new List<int>();
+            var orderLines = orderIssueIds.Where(linesByIssue.ContainsKey).SelectMany(id => linesByIssue[id]).ToList();
             var m2 = printedM2ByOrder.GetValueOrDefault(order.Id);
 
             var materials = orderLines
