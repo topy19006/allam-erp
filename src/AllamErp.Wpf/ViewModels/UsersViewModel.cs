@@ -132,6 +132,26 @@ public sealed partial class UsersViewModel : ObservableObject
     public ObservableCollection<OptionItem> Roles { get; } = new();
     public ObservableCollection<AttemptItem> Attempts { get; } = new();
 
+    private readonly List<UserItem> _allUsers = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyUserFilter();
+
+    /// <summary>بحث في المستخدمين باسم الدخول أو الاسم — من غير إعادة تحميل الشاشة.</summary>
+    private void ApplyUserFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Users.Clear();
+        foreach (var row in _allUsers)
+        {
+            if (term.Length == 0
+                || row.UserName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.FullName.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Users.Add(row);
+        }
+    }
+
     public async Task LoadAsync()
     {
         IsLoading = true;
@@ -141,8 +161,9 @@ public sealed partial class UsersViewModel : ObservableObject
             foreach (var role in await _roles.RolesAsync()) Roles.Add(new OptionItem(role.Id, role.NameAr));
             NewRole ??= Roles.FirstOrDefault();
 
-            Users.Clear();
-            foreach (var user in await _users.ListAsync()) Users.Add(new UserItem(user));
+            _allUsers.Clear();
+            foreach (var user in await _users.ListAsync()) _allUsers.Add(new UserItem(user));
+            ApplyUserFilter();
             Selected ??= Users.FirstOrDefault();
 
             Attempts.Clear();
