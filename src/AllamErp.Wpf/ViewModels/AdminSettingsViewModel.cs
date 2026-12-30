@@ -307,7 +307,7 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
         var row = AllamErp.Domain.Calculators.InsuranceWageLimits.ForYear(limits.Rows, year);
         if (row is null) return "مفيش صف في الجدول";
         var stale = !AllamErp.Domain.Calculators.InsuranceWageLimits.CoversYear(limits.Rows, year);
-        var text = $"سنة {row.Year}: الحد الأدنى {row.MinMonthlyWage:N0} ج — الحد الأقصى {row.MaxMonthlyWage:N0} ج";
+        var text = $"سنة {row.Year}: الحد الأدنى {row.MinMonthlyWage.ToString("N0", CultureInfo.InvariantCulture)} ج — الحد الأقصى {row.MaxMonthlyWage.ToString("N0", CultureInfo.InvariantCulture)} ج";
         return stale ? text + " (الجدول محتاج تحديث للسنة دي)" : text;
     }
 
