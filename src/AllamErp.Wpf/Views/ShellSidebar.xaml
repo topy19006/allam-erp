@@ -85,7 +85,8 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Grid x:Name="Root" Background="Transparent" RenderTransformOrigin="0.5,0.5" ClipToBounds="False">
+                            <Grid x:Name="Root" Background="Transparent" RenderTransformOrigin="0.5,0.5" ClipToBounds="False"
+                                  controls:Tilt3D.IsEnabled="True">
                                 <Grid.RenderTransform>
                                     <TransformGroup>
                                         <ScaleTransform x:Name="Sc" ScaleX="1" ScaleY="1" />
@@ -104,13 +105,13 @@
                                                 <DoubleAnimation Storyboard.TargetName="Fill" Storyboard.TargetProperty="Opacity"
                                                                  To="1" Duration="{StaticResource MotionQuick}"
                                                                  EasingFunction="{StaticResource MotionEaseOut}" />
-                                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX"
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
                                                                  To="1.004" Duration="{StaticResource MotionBase}"
                                                                  EasingFunction="{StaticResource MotionEaseOut}" />
-                                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY"
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
                                                                  To="1.004" Duration="{StaticResource MotionBase}"
                                                                  EasingFunction="{StaticResource MotionEaseOut}" />
-                                                <DoubleAnimation Storyboard.TargetName="Tr" Storyboard.TargetProperty="Y"
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)"
                                                                  To="-1" Duration="{StaticResource MotionBase}"
                                                                  EasingFunction="{StaticResource MotionEaseOut}" />
                                             </Storyboard>
@@ -121,11 +122,11 @@
                                             <Storyboard>
                                                 <DoubleAnimation Storyboard.TargetName="Fill" Storyboard.TargetProperty="Opacity"
                                                                  To="0" Duration="{StaticResource MotionQuick}" />
-                                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX"
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
                                                                  To="1" Duration="{StaticResource MotionBase}" />
-                                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY"
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
                                                                  To="1" Duration="{StaticResource MotionBase}" />
-                                                <DoubleAnimation Storyboard.TargetName="Tr" Storyboard.TargetProperty="Y"
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)"
                                                                  To="0" Duration="{StaticResource MotionBase}" />
                                             </Storyboard>
                                         </BeginStoryboard>
@@ -135,9 +136,9 @@
                                     <Trigger.EnterActions>
                                         <BeginStoryboard>
                                             <Storyboard>
-                                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX"
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
                                                                  To="0.995" Duration="{StaticResource MotionQuick}" />
-                                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY"
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
                                                                  To="0.995" Duration="{StaticResource MotionQuick}" />
                                             </Storyboard>
                                         </BeginStoryboard>
@@ -145,10 +146,10 @@
                                     <Trigger.ExitActions>
                                         <BeginStoryboard>
                                             <Storyboard>
-                                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX"
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
                                                                  To="1" Duration="{StaticResource MotionBase}"
                                                                  EasingFunction="{StaticResource MotionEasePop}" />
-                                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY"
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
                                                                  To="1" Duration="{StaticResource MotionBase}"
                                                                  EasingFunction="{StaticResource MotionEasePop}" />
                                             </Storyboard>
@@ -252,13 +253,13 @@
                                     <Trigger.EnterActions>
                                         <BeginStoryboard>
                                             <Storyboard>
-                                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX"
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
                                                                  To="1.012" Duration="{StaticResource MotionBase}"
                                                                  EasingFunction="{StaticResource MotionEaseOut}" />
-                                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY"
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
                                                                  To="1.012" Duration="{StaticResource MotionBase}"
                                                                  EasingFunction="{StaticResource MotionEaseOut}" />
-                                                <DoubleAnimation Storyboard.TargetName="Tr" Storyboard.TargetProperty="Y"
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)"
                                                                  To="-1" Duration="{StaticResource MotionBase}"
                                                                  EasingFunction="{StaticResource MotionEaseOut}" />
                                             </Storyboard>
@@ -267,19 +268,39 @@
                                     <Trigger.ExitActions>
                                         <BeginStoryboard>
                                             <Storyboard>
-                                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX"
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
                                                                  To="1" Duration="{StaticResource MotionBase}" />
-                                                <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY"
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
                                                                  To="1" Duration="{StaticResource MotionBase}" />
-                                                <DoubleAnimation Storyboard.TargetName="Tr" Storyboard.TargetProperty="Y"
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)"
                                                                  To="0" Duration="{StaticResource MotionBase}" />
                                             </Storyboard>
                                         </BeginStoryboard>
                                     </Trigger.ExitActions>
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="Sc" Property="ScaleX" Value="0.97" />
-                                    <Setter TargetName="Sc" Property="ScaleY" Value="0.97" />
+                                    <Trigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                                                 To="0.97" Duration="{StaticResource MotionQuick}" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                                                 To="0.97" Duration="{StaticResource MotionQuick}" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.EnterActions>
+                                    <Trigger.ExitActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                                                 To="1" Duration="{StaticResource MotionBase}"
+                                                                 EasingFunction="{StaticResource MotionEasePop}" />
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                                                 To="1" Duration="{StaticResource MotionBase}"
+                                                                 EasingFunction="{StaticResource MotionEasePop}" />
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.ExitActions>
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -377,7 +398,7 @@
                     <TextBlock Text="{Binding CompanyName}" FontSize="{StaticResource FontNavItem}" FontWeight="SemiBold"
                                Foreground="{DynamicResource HeroTextBrush}" TextTrimming="CharacterEllipsis"
                                TextWrapping="NoWrap" />
-                    <TextBlock Text="نظام إدارة مصانع الملابس" FontSize="{StaticResource FontNavGroup}" Margin="0,1,0,0"
+                    <TextBlock Text="نظام إدارة مصانع الملابس" FontSize="{StaticResource FontNano}" Margin="0,1,0,0"
                                Foreground="{DynamicResource SidebarTextBrush}" Opacity="0.72"
                                TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                 </StackPanel>
@@ -415,9 +436,13 @@
                             ToolTip="جديد في الشاشة الحالية (Ctrl+N)" AutomationProperties.Name="أمر جديد">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
-                                <Grid x:Name="Root" Background="{StaticResource SbPrimaryGradient}" RenderTransformOrigin="0.5,0.5">
+                                <Grid x:Name="Root" Background="{StaticResource SbPrimaryGradient}" RenderTransformOrigin="0.5,0.5"
+                                          controls:Tilt3D.IsEnabled="True">
                                     <Grid.RenderTransform>
-                                        <ScaleTransform x:Name="Sc" ScaleX="1" ScaleY="1" />
+                                        <TransformGroup>
+                                            <ScaleTransform ScaleX="1" ScaleY="1" />
+                                            <TranslateTransform Y="0" />
+                                        </TransformGroup>
                                     </Grid.RenderTransform>
                                     <Border CornerRadius="{StaticResource SbQuickButtonRadius}" Background="{StaticResource SbPrimaryGradient}" />
                                     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -427,10 +452,10 @@
                                         <Trigger.EnterActions>
                                             <BeginStoryboard>
                                                 <Storyboard>
-                                                    <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX"
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
                                                                      To="1.012" Duration="{StaticResource MotionBase}"
                                                                      EasingFunction="{StaticResource MotionEaseOut}" />
-                                                    <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY"
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
                                                                      To="1.012" Duration="{StaticResource MotionBase}"
                                                                      EasingFunction="{StaticResource MotionEaseOut}" />
                                                 </Storyboard>
@@ -439,15 +464,35 @@
                                         <Trigger.ExitActions>
                                             <BeginStoryboard>
                                                 <Storyboard>
-                                                    <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleX" To="1" Duration="{StaticResource MotionBase}" />
-                                                    <DoubleAnimation Storyboard.TargetName="Sc" Storyboard.TargetProperty="ScaleY" To="1" Duration="{StaticResource MotionBase}" />
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)" To="1" Duration="{StaticResource MotionBase}" />
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)" To="1" Duration="{StaticResource MotionBase}" />
                                                 </Storyboard>
                                             </BeginStoryboard>
                                         </Trigger.ExitActions>
                                     </Trigger>
                                     <Trigger Property="IsPressed" Value="True">
-                                        <Setter TargetName="Sc" Property="ScaleX" Value="0.97" />
-                                        <Setter TargetName="Sc" Property="ScaleY" Value="0.97" />
+                                        <Trigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                                                     To="0.97" Duration="{StaticResource MotionQuick}" />
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                                                     To="0.97" Duration="{StaticResource MotionQuick}" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </Trigger.EnterActions>
+                                        <Trigger.ExitActions>
+                                            <BeginStoryboard>
+                                                <Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)"
+                                                                     To="1" Duration="{StaticResource MotionBase}"
+                                                                     EasingFunction="{StaticResource MotionEasePop}" />
+                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)"
+                                                                     To="1" Duration="{StaticResource MotionBase}"
+                                                                     EasingFunction="{StaticResource MotionEasePop}" />
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </Trigger.ExitActions>
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -491,7 +536,7 @@
                             Background="{DynamicResource SidebarHoverBrush}"
                             BorderBrush="{DynamicResource SidebarHoverBrush}" BorderThickness="1"
                             VerticalAlignment="Center">
-                        <TextBlock Text="Ctrl K" FontFamily="{StaticResource NumFont}" FontSize="{StaticResource FontNavGroup}"
+                        <TextBlock Text="Ctrl K" FontFamily="{StaticResource NumFont}" FontSize="{StaticResource FontNano}"
                                    Foreground="{DynamicResource SidebarIconBrush}" />
                     </Border>
                 </Grid>
@@ -524,7 +569,7 @@
                                                 CornerRadius="{StaticResource SbBadgeRadius}" Margin="7,0,0,0"
                                                 Background="{DynamicResource SidebarHoverBrush}" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding CountLabel}" FontFamily="{StaticResource NumFont}"
-                                                       FontSize="{StaticResource FontNavGroup}"
+                                                       FontSize="{StaticResource FontNano}"
                                                        Foreground="{DynamicResource SidebarIconBrush}"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
@@ -588,7 +633,7 @@
                                                                     VerticalAlignment="Center"
                                                                     Visibility="{Binding HasBadge, Converter={StaticResource BoolToVis}}">
                                                                 <TextBlock Text="{Binding Badge}" FontFamily="{StaticResource NumFont}"
-                                                                           FontSize="{StaticResource FontNavGroup}"
+                                                                           FontSize="{StaticResource FontNano}"
                                                                            Foreground="{DynamicResource SidebarTextBrush}"
                                                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                             </Border>
@@ -636,7 +681,7 @@
                                                                                         HorizontalAlignment="Right" VerticalAlignment="Center"
                                                                                         Margin="0,0,14,0" />
                                                                                 <TextBlock x:Name="ChildLabel" Grid.Column="1" Text="{Binding Title}"
-                                                                                           FontSize="{StaticResource FontBase}" FontWeight="Normal"
+                                                                                           FontSize="{StaticResource FontNavChild}" FontWeight="Normal"
                                                                                            Foreground="{DynamicResource SidebarTextBrush}"
                                                                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                                                            TextWrapping="NoWrap" />
@@ -765,13 +810,13 @@
                                 <Ellipse Width="11" Height="11" Fill="{StaticResource SbAccentBrush}" Opacity="0.13" />
                                 <Ellipse Width="5" Height="5" Fill="{StaticResource SbAccentBrush}" />
                             </Grid>
-                            <TextBlock Text="متصل" Margin="5,0,0,0" FontSize="{StaticResource FontNavGroup}"
+                            <TextBlock Text="متصل" Margin="5,0,0,0" FontSize="{StaticResource FontNano}"
                                        FontWeight="Medium" Foreground="{DynamicResource SidebarTextBrush}"
                                        VerticalAlignment="Center" />
-                            <TextBlock Text="·" Margin="4,0" FontSize="{StaticResource FontNavGroup}"
+                            <TextBlock Text="·" Margin="4,0" FontSize="{StaticResource FontNano}"
                                        Foreground="{DynamicResource SidebarIconBrush}" Opacity="0.45"
                                        VerticalAlignment="Center" />
-                            <TextBlock Text="آخر نسخة احتياطية: اليوم" FontSize="{StaticResource FontNavGroup}"
+                            <TextBlock Text="آخر نسخة احتياطية: اليوم" FontSize="{StaticResource FontNano}"
                                        Foreground="{DynamicResource SidebarIconBrush}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Grid>
@@ -784,20 +829,20 @@
                         </Grid.ColumnDefinitions>
                         <Border Grid.Column="0" Width="{StaticResource SbAvatarSize}" Height="{StaticResource SbAvatarSize}"
                                 CornerRadius="999" Background="{StaticResource SbMarkGradient}" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding UserInitial}" FontSize="{StaticResource FontNavGroup}" FontWeight="SemiBold"
+                            <TextBlock Text="{Binding UserInitial}" FontSize="{StaticResource FontNano}" FontWeight="SemiBold"
                                        Foreground="{DynamicResource OnPrimaryBrush}" HorizontalAlignment="Center"
                                        VerticalAlignment="Center" />
                         </Border>
                         <StackPanel Grid.Column="1" Margin="7,0,0,0" Orientation="Horizontal" VerticalAlignment="Center"
                                     Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}">
-                            <TextBlock Text="{Binding UserName}" FontSize="{StaticResource FontBase}" FontWeight="SemiBold"
+                            <TextBlock Text="{Binding UserName}" FontSize="{StaticResource FontNavChild}" FontWeight="SemiBold"
                                        Foreground="{DynamicResource HeroTextBrush}" TextTrimming="CharacterEllipsis" MaxWidth="120" />
-                            <TextBlock Text="{Binding RoleName}" Margin="6,0,0,0" FontSize="{StaticResource FontNavGroup}"
+                            <TextBlock Text="{Binding RoleName}" Margin="6,0,0,0" FontSize="{StaticResource FontNano}"
                                        Foreground="{DynamicResource SidebarIconBrush}" Opacity="0.8" VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis" MaxWidth="90" />
                         </StackPanel>
                         <TextBlock Grid.Column="2" Text="{Binding AppVersionLabel}" FontFamily="{StaticResource NumFont}"
-                                   FontSize="{StaticResource FontNavGroup}" Foreground="{DynamicResource SidebarIconBrush}"
+                                   FontSize="{StaticResource FontNano}" Foreground="{DynamicResource SidebarIconBrush}"
                                    Opacity="0.5" VerticalAlignment="Center"
                                    Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}" />
                     </Grid>
