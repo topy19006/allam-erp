@@ -183,10 +183,11 @@ public sealed partial class StockTransferViewModel : ObservableObject
                 transfer.TransferDate,
                 transfer.Status,
                 Lines = transfer.Lines.Count,
-                // ضرب عمودين عشريين جوه SQL: كل عامل ÷١٠^٤ الأول (شوف RoundingPolicy.SqlStorageScale).
-                Value = transfer.Lines.Sum(l =>
+                // ضرب عمودين عشريين جوه SQL: كل عامل ÷١٠^٤ الأول، والناتج double بيرجع decimal
+                // بـRoundingPolicy.Money (نفس نمط BranchService) عشان الإسقاط يفضل decimal.
+                Value = RoundingPolicy.Money((decimal)transfer.Lines.Sum(l =>
                     ((double)l.Qty / RoundingPolicy.SqlStorageScale) *
-                    ((double)l.UnitCost / RoundingPolicy.SqlStorageScale))
+                    ((double)l.UnitCost / RoundingPolicy.SqlStorageScale)))
             }).Take(200).ToListAsync();
 
         foreach (var row in rows)
