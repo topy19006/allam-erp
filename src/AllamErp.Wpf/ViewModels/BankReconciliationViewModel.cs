@@ -184,9 +184,9 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
     private async Task CreateAsync()
     {
         if (!DateOnly.TryParseExact(StatementDate, AppDate.AcceptedFormats, out var date)
-            || !decimal.TryParse(StatementClosing, NumberStyles.Number, CultureInfo.InvariantCulture, out var closing))
+            || (string.IsNullOrWhiteSpace(StatementClosing) || !AllamErp.Shared.ArabicInput.TryNumber(StatementClosing, out var closing)))
         {
-            StatusMessage = "راجع التاريخ ورصيد كشف البنك";
+            StatusMessage = "راجع التاريخ، ورصيد كشف البنك لازم يكون رقم";
             return;
         }
 

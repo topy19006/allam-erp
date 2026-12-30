@@ -409,7 +409,7 @@ public sealed partial class PayrollViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(AdjustmentAmount, NumberStyles.Any, CultureInfo.InvariantCulture, out var amount)
+        if ((string.IsNullOrWhiteSpace(AdjustmentAmount) || !AllamErp.Shared.ArabicInput.TryNumber(AdjustmentAmount, out var amount))
             || amount <= 0m)
         {
             Message = "المبلغ لازم يكون أكبر من صفر.";

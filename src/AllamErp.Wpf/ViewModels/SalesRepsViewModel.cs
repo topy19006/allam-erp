@@ -112,9 +112,7 @@ public sealed partial class SalesRepsViewModel : ObservableObject
             return;
         }
 
-        var pct = decimal.TryParse(CommissionPct, NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed)
-            ? parsed
-            : 0m;
+        var pct = AllamErp.Shared.ArabicInput.TryNumber(CommissionPct, out var parsed) ? parsed : 0m;
 
         var result = await _sales.SaveRepAsync(SelectedRep?.Id, Code, Name, Phone, pct);
         Show(result.IsFailure ? result.Error.Message : "تم حفظ بيانات المندوب");

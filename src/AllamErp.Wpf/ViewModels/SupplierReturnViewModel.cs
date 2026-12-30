@@ -254,14 +254,14 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(Qty, NumberStyles.Any, CultureInfo.InvariantCulture, out var quantity) || quantity <= 0m)
+        if ((string.IsNullOrWhiteSpace(Qty) || !AllamErp.Shared.ArabicInput.TryNumber(Qty, out var quantity)) || quantity <= 0m)
         {
             Message = "الكمية لازم تكون أكبر من صفر.";
             HasMessage = true;
             return;
         }
 
-        decimal.TryParse(UnitCost, NumberStyles.Any, CultureInfo.InvariantCulture, out var cost);
+        AllamErp.Shared.ArabicInput.TryNumber(UnitCost, out var cost);
 
         if (SelectedReceipt is null)
         {
