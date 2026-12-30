@@ -67,15 +67,15 @@ public sealed record SalesItemRow(string Name, decimal Qty, decimal Revenue, dec
 public sealed record SalesCustomerRow(int CustomerId, string Code, string Name, string Category, decimal Revenue,
     decimal Collected, decimal Outstanding, decimal Cost, decimal Profit, decimal ProfitPct, int InvoiceCount);
 
+/// <summary>
+/// بيانات الإيصال الحراري. <paramref name="Discount"/> هو خصم الفاتورة <b>شامل الضريبة</b>،
+/// و<paramref name="Subtotal"/> مجموع البنود قبل الضريبة وقبل خصم الفاتورة، و<paramref name="VatAmount"/>
+/// ض.ق.م محسوبة على البنود قبل خصم الفاتورة. كده السلّم بيقفل: Subtotal + Vat − Discount = Total.
+/// </summary>
 public sealed record ThermalReceiptData(string CompanyName, string? TaxNumber, string? Phone, string InvoiceNumber,
     DateOnly Date, string CustomerName, IReadOnlyList<InvoiceLineRow> Lines, decimal Total, decimal Paid,
     decimal Remaining, decimal Discount, string? Terms, string? DeliveryAddress,
-    /// <summary>
-    /// الإجمالي قبل الخصم بالضريبة = الإجمالي بعد الخصم + الخصم × (١ + نسبة الضريبة الفعلية).
-    /// نسبة الضريبة الفعلية = ضريبة الفاتورة ÷ صافي الفاتورة، فبتشتغل صح مع بنود بنسب مختلفة،
-    /// وبتساوي صفر لفاتورة من غير ضريبة فيرجع نفس الإجمالي.
-    /// </summary>
-    decimal PreDiscountTotal = 0m);
+    decimal Subtotal = 0m, decimal VatAmount = 0m, decimal VatRatePct = 0m);
 
 /// <summary>
 /// الجزء الثاني من المبيعات: عروض الأسعار وتحويلها، المرتجعات بالقيد والمخزون، كشف الحساب،
@@ -1069,24 +1069,40 @@ public sealed partial class SalesService
         var customer = await _db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == invoice.CustomerId,
             cancellationToken);
         var lines = await _db.InvoiceLines.AsNoTracking().Where(l => l.InvoiceId == invoiceId).OrderBy(l => l.LineNo)
-            .Select(l => new InvoiceLineRow(l.LineNo, l.Description ?? "—", l.Qty, l.UnitPrice, l.Total, l.VatRatePct))
+            .Select(l => new InvoiceLineRow(l.LineNo, l.Description ?? "—", l.Qty, l.UnitPrice, l.Total, l.VatRatePct,
+                l.Discount, l.Net))
             .ToListAsync(cancellationToken);
 
         var companyName = await _settings.GetAsync(SettingKeys.CompanyName, cancellationToken) ?? "علام تكستايل";
         var taxNumber = await _settings.GetAsync(SettingKeys.CompanyTaxNo, cancellationToken);
         var phone = await _settings.GetAsync(SettingKeys.CompanyPhone, cancellationToken);
 
-        var discount = RoundingPolicy.Money(invoice.DiscountAmount);
-        // نسبة الضريبة الفعلية على الفاتورة (ضريبة ÷ صافي) — بتشتغل مع بنود بنسب مختلفة،
-        // وبتساوي صفر لو مفيش ضريبة فسطر «قبل الخصم» يرجع نفس الإجمالي.
-        var effectiveVatRate = invoice.Subtotal > 0m ? invoice.VatAmount / invoice.Subtotal : 0m;
-        var preDiscountTotal = RoundingPolicy.Money(invoice.Total + discount * (1m + effectiveVatRate));
+        // سلّم الإيصال كله بيتحسب من سطور الفاتورة نفسها + إجماليها المخزّن:
+        // مجموع البنود (قبل الضريبة وقبل خصم الفاتورة) + ض.ق.م = الإجمالي قبل الخصم،
+        // وناقص خصم الفاتورة (شامل ضريبته) = الإجمالي اللي في الفاتورة بالظبط.
+        var netBefore = 0m;
+        var vatBefore = 0m;
+        foreach (var line in lines)
+        {
+            var gross = RoundingPolicy.Money(line.Qty * line.UnitPrice) - line.Discount;
+            netBefore += gross;
+            vatBefore += RoundingPolicy.Cash(gross * line.VatRatePct / 100m);
+        }
+        var total = RoundingPolicy.Money(invoice.Total);
+        // خصم الفاتورة شامل الضريبة = الفرق بين الإجمالي قبل الخصم والإجمالي المخزّن،
+        // فضمن الورقة إن الطرح يقفل بالقرش مهما كانت طريقة التقريب.
+        var discountWithVat = invoice.DiscountAmount > 0m
+            ? RoundingPolicy.Money(netBefore + vatBefore - total)
+            : 0m;
+        var rates = lines.Select(l => l.VatRatePct).Distinct().ToList();
+        var shownRate = rates.Count == 1 ? rates[0] : 0m;
 
         return new ThermalReceiptData(companyName, taxNumber, phone, invoice.InvoiceNumber, invoice.InvoiceDate,
-            customer?.Name ?? "—", lines, RoundingPolicy.Money(invoice.Total),
+            customer?.Name ?? "—", lines, total,
             RoundingPolicy.Money(invoice.PaidAmount),
-            RoundingPolicy.Money(invoice.Total - invoice.PaidAmount),
-            discount, customer?.PaymentTermsText, customer?.DeliveryAddress, preDiscountTotal);
+            RoundingPolicy.Money(total - invoice.PaidAmount),
+            discountWithVat, customer?.PaymentTermsText, customer?.DeliveryAddress,
+            RoundingPolicy.Money(netBefore), RoundingPolicy.Money(vatBefore), shownRate);
     }
 
     /// <summary>

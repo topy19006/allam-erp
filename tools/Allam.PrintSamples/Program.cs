@@ -65,11 +65,12 @@ Save("05-إيصال-حراري.pdf", SalesDocuments.ThermalReceipt(new ThermalRe
     company, "SO-2086", today, "ورشة النور للملابس",
     new[]
     {
-        new InvoicePrintLine(1, "تيشيرت قطن رجالي - أسود - L", 120, 185.00m, 0m, 22200.00m, 3330.00m),
-        new InvoicePrintLine(2, "هودي رجالي - رمادي - XL", 40, 420.50m, 500.00m, 16320.00m, 2448.00m)
+        new InvoicePrintLine(1, "تيشيرت قطن رجالي - أسود - L", 120, 185.00m, 0m, 22200.00m, 0m),
+        new InvoicePrintLine(2, "هودي رجالي - رمادي - XL", 40, 420.50m, 0m, 16820.00m, 0m)
     },
-    Subtotal: 44873.00m, Discount: 500.00m, Total: 44298.00m, Paid: 30000.00m, Remaining: 14298.00m,
-    Terms: "الباقي بعد أسبوع")));
+    // ٣٩٬٠٢٠ + ١٥٪ (٥٬٨٥٣) = ٤٤٬٨٧٣، وناقص الخصم شامل الضريبة (٥٠٠ × ١٫١٥ = ٥٧٥) = ٤٤٬٢٩٨
+    Subtotal: 39020.00m, Discount: 575.00m, Total: 44298.00m, Paid: 30000.00m, Remaining: 14298.00m,
+    Terms: "الباقي بعد أسبوع", VatAmount: 5853.00m, VatRatePct: 15m)));
 
 // ٦) كشف حساب طرف — مدين/دائن ورصيد فيه سالب
 Save("06-كشف-حساب.pdf", SalesDocuments.PartyStatement(new PartyStatementPrintModel(

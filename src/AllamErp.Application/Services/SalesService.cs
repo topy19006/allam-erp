@@ -16,7 +16,7 @@ public sealed record InvoiceListRow(int Id, string Number, DateOnly Date, string
     decimal Paid, string Status, int ItemsCount = 0, decimal Remaining = 0m, DateOnly? DueDate = null);
 
 public sealed record InvoiceLineRow(int LineNo, string Description, decimal Qty, decimal UnitPrice, decimal Total,
-    decimal VatRatePct = 0m);
+    decimal VatRatePct = 0m, decimal Discount = 0m, decimal Net = 0m);
 
 public sealed record InvoiceDetail(int Id, string Number, string Customer, string CustomerCode, string? Phone,
     string? Address, DateOnly Date, DateOnly? DueDate, string Status, decimal Subtotal, decimal Discount,
