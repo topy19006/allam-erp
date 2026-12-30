@@ -11,20 +11,21 @@ using Xunit;
 namespace AllamErp.Wpf.Tests;
 
 /// <summary>
-/// بوابة دائمة لعيب القائمة الجانبية: أنيميشنات الـXAML كانت بتستهدف
+/// بوابة دائمة لعيب القائمة الجانبية (v2.0.0): أنيميشنات الـXAML كانت بتستهدف
 /// `(UIElement.RenderTransform)` من غير `Storyboard.TargetName`، فبتتنفذ على زرار
 /// الـRenderTransform بتاعه null بدل جريد `Root`، وبترمي
 /// InvalidOperationException: '[Unknown]' property does not point to a DependencyObject in path
 /// أول ما الماوس يعدّي على بند والقائمة مفتوحة من محرر — والمستخدم يفقد اللي بيكتبه.
 ///
-/// الاختبار بيعمل حاجتين: بيرفع MouseEnter على بنود القائمة زي ما بيحصل بالماوس،
-/// وبيشغّل ستوري بورد الـTrigger بتاع IsMouseOver بنفس طريقة WPF (namescope القالب)
-/// — وده بالظبط اللي كان بيرمي. وأي استثناء بيوقّع الاختبار.
+/// الاختبار بيمشي على كل قوالب أزرار القائمة ويتحقق من قاعدتين:
+///  ١) أي أنيميشن على مسار RenderTransform لازم يكون له TargetName.
+///  ٢) أي TargetName في ستوري بورد لازم يكون موجود فعلاً في القالب المطبّق.
+/// وكمان بيرفع MouseEnter على البنود ويتأكد إن الشاشة المفتوحة فضلت زي ما هي.
 /// </summary>
 public sealed class ShellSidebarHoverTests
 {
     [Fact]
-    public void HoveringASidebarRow_RunsTheTemplateMotion_WithoutThrowing()
+    public void SidebarMotion_HasResolvableTargets_AndHoverKeepsTheOpenEditor()
     {
         using var host = new ScreenHost();
 
@@ -45,46 +46,65 @@ public sealed class ShellSidebarHoverTests
             frame.UpdateLayout();
             var openView = viewModel.CurrentView;
 
-            var rows = FindAll<Button>(sidebar).ToList();
-            rows.Should().NotBeEmpty("القائمة لازم تكون ولّدت بنودها");
+            var buttons = FindAll<Button>(sidebar).ToList();
+            buttons.Should().NotBeEmpty("القائمة لازم تكون ولّدت بنودها");
 
-            var animationsStarted = 0;
+            var problems = new List<string>();
+            var motionAnimations = 0;
 
-            foreach (var row in rows)
+            foreach (var button in buttons)
             {
                 // ١) الحدث زي ما الماوس بيبعته — كود الشريط بيسمعه (OnPointerEnter).
                 var enter = new System.Windows.Input.MouseEventArgs(
                     System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount)
                 {
                     RoutedEvent = System.Windows.Input.Mouse.MouseEnterEvent,
-                    Source = row
+                    Source = button
                 };
-                row.RaiseEvent(enter);
+                button.RaiseEvent(enter);
 
-                // ٢) الستوري بورد بتاع الـTrigger — نفس اللي WPF بينفّذه لما IsMouseOver يبقى true.
-                var template = row.Template;
+                var template = button.Template;
                 if (template is null) continue;
 
                 foreach (var trigger in template.Triggers.OfType<Trigger>())
                 {
-                    if (!ReferenceEquals(trigger.Property, UIElement.IsMouseOverProperty)) continue;
-                    if (trigger.Value is not true) continue;
-
-                    foreach (var begin in trigger.EnterActions.OfType<BeginStoryboard>())
+                    foreach (var begin in trigger.EnterActions.OfType<BeginStoryboard>()
+                                 .Concat(trigger.ExitActions.OfType<BeginStoryboard>()))
                     {
                         var storyboard = begin.Storyboard;
                         if (storyboard is null) continue;
 
-                        storyboard.Begin(row, template);
-                        animationsStarted++;
+                        foreach (var timeline in storyboard.Children)
+                        {
+                            var path = Storyboard.GetTargetProperty(timeline)?.Path ?? string.Empty;
+                            if (!path.Contains("RenderTransform", StringComparison.Ordinal)) continue;
+
+                            motionAnimations++;
+                            var target = Storyboard.GetTargetName(timeline);
+
+                            if (string.IsNullOrEmpty(target))
+                            {
+                                problems.Add($"{Describe(button)}: أنيميشن على «{path}» من غير Storyboard.TargetName");
+                                continue;
+                            }
+
+                            if (template.FindName(target, button) is null)
+                            {
+                                problems.Add($"{Describe(button)}: TargetName=\"{target}\" مش موجود في القالب");
+                            }
+                        }
                     }
                 }
             }
 
-            animationsStarted.Should().BeGreaterThan(0, "حركة تحويم الصف لازم تكون موجودة");
+            motionAnimations.Should().BeGreaterThan(0, "حركة تحويم الصف لازم تكون موجودة");
+            problems.Should().BeEmpty("كل أنيميشن حركة لازم يستهدف عنصر موجود في القالب:\n" + string.Join("\n", problems));
             viewModel.CurrentView.Should().BeSameAs(openView, "الشاشة المفتوحة لازم تفضل زي ما هي");
         });
     }
+
+    private static string Describe(Button button) =>
+        $"{button.Name}{(string.IsNullOrEmpty(button.Name) ? "" : " ")}[{button.Style?.GetHashCode()}]";
 
     private static IEnumerable<T> FindAll<T>(DependencyObject root) where T : DependencyObject
     {
