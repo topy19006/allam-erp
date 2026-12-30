@@ -77,7 +77,7 @@ public static class ItemLabelDocument
                                 {
                                     card.Item().Text(label.Sku).FontSize(15).Bold();
                                     card.Item().Text(label.Name).FontSize(10).DirectionFromRightToLeft();
-                                    card.Item().Text($"{RoundingPolicy.Quantity(label.Qty):N2} {label.Unit}")
+                                    card.Item().Text($"{RoundingPolicy.Quantity(label.Qty).ToString("N2", CultureInfo.InvariantCulture)} {label.Unit}")
                                         .FontSize(9).FontColor(Colors.Grey.Darken2);
                                     if (!string.IsNullOrWhiteSpace(label.LotNo) || label.ExpiryDate is not null)
                                     {
