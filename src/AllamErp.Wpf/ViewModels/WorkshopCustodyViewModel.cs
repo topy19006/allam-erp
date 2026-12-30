@@ -200,7 +200,7 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(Qty, NumberStyles.Any, CultureInfo.InvariantCulture, out var quantity) || quantity <= 0m)
+        if ((string.IsNullOrWhiteSpace(Qty) || !AllamErp.Shared.ArabicInput.TryNumber(Qty, out var quantity)) || quantity <= 0m)
         {
             Message = "الكمية لازم تكون أكبر من صفر.";
             HasMessage = true;
@@ -240,7 +240,7 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(MoveQty, NumberStyles.Any, CultureInfo.InvariantCulture, out var quantity) || quantity <= 0m)
+        if ((string.IsNullOrWhiteSpace(MoveQty) || !AllamErp.Shared.ArabicInput.TryNumber(MoveQty, out var quantity)) || quantity <= 0m)
         {
             Message = "الكمية لازم تكون أكبر من صفر.";
             HasMessage = true;
