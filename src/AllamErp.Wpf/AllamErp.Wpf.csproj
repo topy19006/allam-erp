@@ -43,4 +43,10 @@
     <PackageReference Update="SQLitePCLRaw.provider.e_sqlite3" ExcludeAssets="all" />
     <PackageReference Update="SQLitePCLRaw.lib.e_sqlite3" ExcludeAssets="all" />
   </ItemGroup>
+  <!-- اختبارات الشاشات بتتأكد من شجرة القائمة (كل شاشة مسجّلة ليها مدخل وصول). -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>AllamErp.Wpf.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
 </Project>
