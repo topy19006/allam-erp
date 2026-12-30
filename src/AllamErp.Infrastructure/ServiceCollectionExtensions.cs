@@ -182,6 +182,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ErrorLogService>();
         services.AddScoped<DataExportService>();
         services.AddScoped<ExcelImportService>();
+        services.AddScoped<AllamErp.Infrastructure.Import.OldSystem.OldSystemImportService>();
         services.AddScoped<DiagnosticsService>();
         services.AddScoped<AttachmentMaintenanceService>();
         services.AddScoped<UpdateService>();
