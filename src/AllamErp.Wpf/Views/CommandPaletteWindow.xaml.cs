@@ -116,10 +116,18 @@ public partial class CommandPaletteWindow : Window
 
     private void OnWindowKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape)
+        switch (e.Key)
         {
-            Close();
-            e.Handled = true;
+            case Key.Escape:
+                Close();
+                e.Handled = true;
+                break;
+            // Enter من أي مكان في اللوحة (مش من خانة البحث بس) يفتح الشاشة المحددة.
+            // أدوات الفحص وقارئات الشاشة بتبعت Enter على النتيجة نفسها، وكانت بتضيع.
+            case Key.Enter:
+                Commit();
+                e.Handled = true;
+                break;
         }
     }
 
