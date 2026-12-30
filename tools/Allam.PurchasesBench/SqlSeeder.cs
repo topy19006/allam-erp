@@ -33,6 +33,13 @@ public sealed class SqlSeeder
         return columns;
     }
 
+    public int Exec(string sql)
+    {
+        using var command = _connection.CreateCommand();
+        command.CommandText = sql;
+        return command.ExecuteNonQuery();
+    }
+
     public decimal? Scalar(string sql)
     {
         using var command = _connection.CreateCommand();

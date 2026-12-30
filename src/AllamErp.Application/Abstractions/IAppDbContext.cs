@@ -26,6 +26,7 @@ public interface IAppDbContext
     DbSet<CostLayer> CostLayers { get; }
     DbSet<PurchaseOrder> PurchaseOrders { get; }
     DbSet<PurchaseOrderLine> PurchaseOrderLines { get; }
+    DbSet<SupplierItemLastPrice> SupplierItemLastPrices { get; }
     DbSet<GoodsReceipt> GoodsReceipts { get; }
     DbSet<GoodsReceiptLine> GoodsReceiptLines { get; }
     DbSet<SupplierReturn> SupplierReturns { get; }
