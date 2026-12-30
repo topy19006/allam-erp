@@ -72,6 +72,12 @@ jobs:
           python scripts/xaml-rtl-audit.py 2>&1 | Tee-Object -FilePath xaml-rtl.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      - name: Arabic number-format audit
+        shell: pwsh
+        run: |
+          python scripts/arabic-format-audit.py 2>&1 | Tee-Object -FilePath arabic-format.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: SQL Server LocalDB availability
         shell: pwsh
         run: |
@@ -84,8 +90,6 @@ jobs:
           dotnet test AllamErp.sln -c Release --no-build --logger "trx;LogFileName=test-results.trx" 2>&1 | Tee-Object -FilePath test.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      # بوابة مانعة: أي مجموعة أساسية (Payroll/Accounting/License/Sales/Inventory) ما اتنفذتش
-      # خالص على الرانر = الـjob يفشل. مفيش «skip مسموح» في CI.
       - name: Test counts gate - blocking, a core group with zero executed tests fails the job
         if: always()
         shell: pwsh
@@ -99,7 +103,6 @@ jobs:
             Write-Host "::error::مجموعة أساسية ما اتنفذتش على الرانر — البوابة مانعة الفشل"
             exit 1
           }
-
       - name: Publish desktop app
         shell: pwsh
         run: |
