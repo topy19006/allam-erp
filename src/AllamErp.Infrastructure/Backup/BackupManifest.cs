@@ -161,10 +161,13 @@ public static class SqliteFileCheck
 
     private static Microsoft.Data.Sqlite.SqliteConnection Open(string path)
     {
+        // Pooling=False: الاتصال المجمَّع بيفضل ماسك مقبض الملف، وويندوز بيمنع حذف
+        // النسخة بعد الفحص (file in use) — اللي على لينكس بيمر عادي.
         var connectionString = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder
         {
             DataSource = path,
-            Mode = Microsoft.Data.Sqlite.SqliteOpenMode.ReadOnly
+            Mode = Microsoft.Data.Sqlite.SqliteOpenMode.ReadOnly,
+            Pooling = false
         }.ToString();
 
         var connection = new Microsoft.Data.Sqlite.SqliteConnection(connectionString);
