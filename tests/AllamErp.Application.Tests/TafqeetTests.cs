@@ -21,9 +21,7 @@ public class TafqeetTests
 
         text.Should().StartWith("فقط ");
         text.Should().EndWith(" لا غير");
-        text.Should().Contain("ستة آلاف");
-        text.Should().Contain("جنيهاً");
-        text.Should().Contain("أربعين قرشاً");
+        text.Should().Be("فقط ستة آلاف وسبعمئة وسبعة وثلاثون جنيهاً وأربعون قرشاً لا غير");
     }
 
     [Theory]
