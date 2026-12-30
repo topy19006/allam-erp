@@ -678,4 +678,32 @@ public sealed class AccountsAdminTests : IDisposable
         (await restore.CanRestoreAsync()).Should().BeFalse();
         (await restore.RestoreAsync(run.Value!, _folder)).IsFailure.Should().BeTrue();
     }
+
+    [Fact]
+    public async Task Audit_search_finds_a_row_by_entity_number_and_by_reason()
+    {
+        var db = await SeedAsync();
+        var audit = Service<AuditQueryService>();
+
+        db.AuditLogs.Add(new AuditLog
+        {
+            Action = "invoice.update", EntityName = "Invoice", EntityId = "INV-ZZ-9241",
+            Reason = "تصحيح سعر البند", At = DateTime.UtcNow
+        });
+        db.AuditLogs.Add(new AuditLog
+        {
+            Action = "party.update", EntityName = "Party", EntityId = "ZZ-9241-PARTY",
+            Reason = "تعديل عنوان", At = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+
+        var byNumber = await audit.QueryAsync(null, null, null, null, search: "ZZ-9241");
+        byNumber.Should().HaveCount(2, "البحث بيطابق رقم الطرف في السجلين");
+
+        var byReason = await audit.QueryAsync(null, null, null, null, search: "تعديل عنوان");
+        byReason.Should().Contain(a => a.EntityName == "Party");
+
+        var none = await audit.QueryAsync(null, null, null, null, search: "ZZ-كلمة-مش-موجودة");
+        none.Should().BeEmpty("البحث اللي مش بيطابق حاجة بيرجع فاضي");
+    }
 }

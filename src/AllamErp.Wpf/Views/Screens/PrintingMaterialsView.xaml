@@ -190,7 +190,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <ui:EmptyState Grid.Row="1" MinHeight="200" Title="مفيش خامات مطابقة"
+                <ui:EmptyState Grid.Row="1" MinHeight="200" ui:FilterEmpty.Source="{Binding}" Title="مفيش خامات مطابقة"
                                Hint="غيّر الفلتر أو البحث — أو ابدأ بتصنيف خامات الطباعة من المخزون."
                                Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>

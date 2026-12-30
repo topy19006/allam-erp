@@ -55,6 +55,7 @@ public sealed partial class AuditLogViewModel : ObservableObject
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string userFilter = string.Empty;
     [ObservableProperty] private string actionFilter = string.Empty;
+    [ObservableProperty] private string search = string.Empty;
     [ObservableProperty] private string fromText = string.Empty;
     [ObservableProperty] private string toText = string.Empty;
     [ObservableProperty] private string countLabel = "0";
@@ -74,9 +75,23 @@ public sealed partial class AuditLogViewModel : ObservableObject
     [ObservableProperty] private string editLabel = "0";
     [ObservableProperty] private string deleteLabel = "0";
 
-    public async Task LoadAsync()
+    public bool HasSearch => !string.IsNullOrWhiteSpace(Search);
+
+    partial void OnSearchChanged(string value)
     {
-        IsLoading = true;
+        OnPropertyChanged(nameof(HasSearch));
+        _ = LoadAsyncCore(showSkeleton: false);
+    }
+
+    [RelayCommand]
+    private void ClearSearch() => Search = string.Empty;
+
+    /// <summary>التحميل العادي (الشاشة بتفتح / زر بحث / إعادة تحميل من الشل) — بالهيكل العظمي.</summary>
+    public Task LoadAsync() => LoadAsyncCore(showSkeleton: true);
+
+    private async Task LoadAsyncCore(bool showSkeleton)
+    {
+        IsLoading = showSkeleton;
         try
         {
             DateOnly? from = DateOnly.TryParseExact(FromText, AppDate.AcceptedFormats, out var parsedFrom) ? parsedFrom : null;
@@ -84,7 +99,8 @@ public sealed partial class AuditLogViewModel : ObservableObject
 
             var rows = await _audit.QueryAsync(
                 string.IsNullOrWhiteSpace(UserFilter) ? null : UserFilter,
-                string.IsNullOrWhiteSpace(ActionFilter) ? null : ActionFilter, from, to);
+                string.IsNullOrWhiteSpace(ActionFilter) ? null : ActionFilter, from, to,
+                search: string.IsNullOrWhiteSpace(Search) ? null : Search.Trim());
 
             Rows.Clear();
             foreach (var row in rows) Rows.Add(new AuditItem(row));

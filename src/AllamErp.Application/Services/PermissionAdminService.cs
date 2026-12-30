@@ -169,7 +169,7 @@ public sealed class AuditQueryService
     public AuditQueryService(IAppDbContext db) => _db = db;
 
     public async Task<List<AuditRow>> QueryAsync(string? userName, string? action, DateOnly? fromDate,
-        DateOnly? toDate, int take = 300, CancellationToken cancellationToken = default)
+        DateOnly? toDate, int take = 300, string? search = null, CancellationToken cancellationToken = default)
     {
         var query = _db.AuditLogs.AsNoTracking().AsQueryable();
 
@@ -186,6 +186,19 @@ public sealed class AuditQueryService
         }
 
         if (!string.IsNullOrWhiteSpace(action)) query = query.Where(a => a.Action.Contains(action));
+
+        // بحث حر في نص السجل: العملية أو اسم الطرف أو رقمه أو السبب أو القيم القديمة والجديدة.
+        // بيتنفّذ في القاعدة قبل سقف الـtake، فمستند قديم بيتلاقى بالبحث حتى لو برّه آخر ٣٠٠ سطر.
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(a => a.Action.Contains(term)
+                || a.EntityName.Contains(term)
+                || (a.EntityId != null && a.EntityId.Contains(term))
+                || (a.Reason != null && a.Reason.Contains(term))
+                || (a.OldValueJson != null && a.OldValueJson.Contains(term))
+                || (a.NewValueJson != null && a.NewValueJson.Contains(term)));
+        }
 
         var logs = await query.OrderByDescending(a => a.At).Take(take).ToListAsync(cancellationToken);
         var userIds = logs.Where(l => l.UserId != null).Select(l => l.UserId!.Value).Distinct().ToList();
