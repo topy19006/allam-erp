@@ -191,14 +191,94 @@ public sealed class LicenseRecordTamperedException : Exception
 }
 
 /// <summary>
+/// مكان علامات الجهاز (تفعيل / بداية تجربة). واجهة عن قصد: الاختبارات بتحقن مخزن في الذاكرة
+/// لكل تست، فالعلامات ماب تتسربش بين الاختبارات على نفس الجهاز، والحالة الحقيقية تفضل
+/// في الريجستري/الملفات زي ما هي.
+/// </summary>
+public interface ILicenseMarkerStore
+{
+    string? Get(string name);
+
+    void Set(string name, string value);
+}
+
+/// <summary>العلامات الحقيقية: الريجستري على ويندوز (HKLM ثم HKCU)، وملفات علامة على غير ويندوز.</summary>
+public sealed class DeviceMarkerStore : ILicenseMarkerStore
+{
+    private readonly string _filePrefix;
+
+    public DeviceMarkerStore(string filePrefix) => _filePrefix = filePrefix;
+
+    public string? Get(string name)
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                foreach (var hive in new[] { Registry.LocalMachine, Registry.CurrentUser })
+                {
+                    using var key = hive.OpenSubKey(LicenseRecordStore.MarkerKeyPath);
+                    if (key?.GetValue(name) is string value && value.Length > 0) return value;
+                }
+
+                return null;
+            }
+
+            var path = PathFor(name);
+            return File.Exists(path) ? File.ReadAllText(path) : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    public void Set(string name, string value)
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                // HKLM محتاج صلاحية مدير؛ لو فشل بنكتب في HKCU (أسهل في المسح، بس أحسن من لا شيء).
+                foreach (var hive in new[] { Registry.LocalMachine, Registry.CurrentUser })
+                {
+                    try
+                    {
+                        using var key = hive.CreateSubKey(LicenseRecordStore.MarkerKeyPath);
+                        key?.SetValue(name, value, RegistryValueKind.String);
+                        return;
+                    }
+                    catch (UnauthorizedAccessException)
+                    {
+                        // جرّب الـhive اللي بعده
+                    }
+                }
+
+                return;
+            }
+
+            File.WriteAllText(PathFor(name), value);
+        }
+        catch (Exception)
+        {
+            // العلامة حماية إضافية — فشل كتابتها مايمنعش التفعيل.
+        }
+    }
+
+    private string PathFor(string name) => name == LicenseRecordStore.TrialMarkerValue
+        ? _filePrefix + ".trialmarker"
+        : _filePrefix + ".marker";
+}
+
+/// <summary>
 /// تخزين سجل التفعيل على الجهاز: ملف مشفّر + علامة «الجهاز ده اتفعّل قبل كده» في الريجستري
 /// (HKLM ثم HKCU) عشان مسح الملف ما يرجّعش العميل لنسخة تجريبية جديدة.
 /// </summary>
 public sealed class LicenseRecordStore
 {
-    private const string MarkerKeyPath = @"SOFTWARE\ALLAM\ERP";
-    private const string MarkerValue = "ActivationMarker";
-    private const string TrialMarkerValue = "TrialStart";
+    internal const string MarkerKeyPath = @"SOFTWARE\ALLAM\ERP";
+    internal const string MarkerValue = "ActivationMarker";
+    internal const string TrialMarkerValue = "TrialStart";
 
     private readonly string _path;
     private readonly string _markerPath;
@@ -209,7 +289,14 @@ public sealed class LicenseRecordStore
         _path = path;
         _markerPath = path + ".marker";
         _protector = protector;
+        MarkerStore = new DeviceMarkerStore(path);
     }
+
+    /// <summary>
+    /// مخزن علامات الجهاز. الاختبارات بتحقن مخزن في الذاكرة عشان كل تست يبقى مستقل،
+    /// والحالة الحقيقية بتفضل في الريجستري/الملفات.
+    /// </summary>
+    public ILicenseMarkerStore MarkerStore { get; set; }
 
     public string Path => _path;
 
@@ -274,72 +361,19 @@ public sealed class LicenseRecordStore
         SetTrialMarker(utc);
     }
 
-    /// <summary>علامة بداية التجربة على مستوى الجهاز (ريجستري على ويندوز) — مش بتتمسح مع الملف.</summary>
+    /// <summary>علامة بداية التجربة على مستوى الجهاز — مش بتتمسح مع الملف.</summary>
     public DateTime? TrialMarker()
     {
-        try
-        {
-            string? raw = null;
-            if (OperatingSystem.IsWindows())
-            {
-                foreach (var hive in new[] { Registry.LocalMachine, Registry.CurrentUser })
-                {
-                    using var key = hive.OpenSubKey(MarkerKeyPath);
-                    if (key?.GetValue(TrialMarkerValue) is string value && value.Length > 0)
-                    {
-                        raw = value;
-                        break;
-                    }
-                }
-            }
-            else if (File.Exists(TrialMarkerPath))
-            {
-                raw = File.ReadAllText(TrialMarkerPath);
-            }
-
-            if (string.IsNullOrWhiteSpace(raw)) return null;
-            return DateTime.TryParse(raw, CultureInfo.InvariantCulture,
-                DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var parsed)
-                ? parsed
-                : null;
-        }
-        catch (Exception)
-        {
-            return null;
-        }
+        var raw = MarkerStore.Get(TrialMarkerValue);
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        return DateTime.TryParse(raw, CultureInfo.InvariantCulture,
+            DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var parsed)
+            ? parsed
+            : null;
     }
 
     public void SetTrialMarker(DateTime utc)
-    {
-        var value = utc.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
-        try
-        {
-            if (OperatingSystem.IsWindows())
-            {
-                foreach (var hive in new[] { Registry.LocalMachine, Registry.CurrentUser })
-                {
-                    try
-                    {
-                        using var key = hive.CreateSubKey(MarkerKeyPath);
-                        key?.SetValue(TrialMarkerValue, value, RegistryValueKind.String);
-                        return;
-                    }
-                    catch (UnauthorizedAccessException)
-                    {
-                        // جرّب الـhive اللي بعده
-                    }
-                }
-
-                return;
-            }
-
-            File.WriteAllText(TrialMarkerPath, value);
-        }
-        catch (Exception)
-        {
-            // العلامة حماية إضافية — فشل كتابتها مايمنعش التفعيل.
-        }
-    }
+        => MarkerStore.Set(TrialMarkerValue, utc.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture));
 
     private sealed class TrialState
     {
@@ -423,59 +457,10 @@ public sealed class LicenseRecordStore
     public bool HasActivationMarker()
     {
         if (MarkerOverride is { } forced) return forced;
-
-        try
-        {
-            if (OperatingSystem.IsWindows())
-            {
-                foreach (var hive in new[] { Registry.LocalMachine, Registry.CurrentUser })
-                {
-                    using var key = hive.OpenSubKey(MarkerKeyPath);
-                    if (key?.GetValue(MarkerValue) is string value && value.Length > 0) return true;
-                }
-
-                return false;
-            }
-
-            return File.Exists(_markerPath);
-        }
-        catch (Exception)
-        {
-            return false;
-        }
+        return !string.IsNullOrWhiteSpace(MarkerStore.Get(MarkerValue));
     }
 
-    public void SetMarker(string serial)
-    {
-        try
-        {
-            if (OperatingSystem.IsWindows())
-            {
-                // HKLM محتاج صلاحية مدير؛ لو فشل بنكتب في HKCU (أسهل في المسح، بس أحسن من لا شيء).
-                foreach (var hive in new[] { Registry.LocalMachine, Registry.CurrentUser })
-                {
-                    try
-                    {
-                        using var key = hive.CreateSubKey(MarkerKeyPath);
-                        key?.SetValue(MarkerValue, serial, RegistryValueKind.String);
-                        return;
-                    }
-                    catch (UnauthorizedAccessException)
-                    {
-                        // جرّب الـhive اللي بعده
-                    }
-                }
-
-                return;
-            }
-
-            File.WriteAllText(_markerPath, serial);
-        }
-        catch (Exception)
-        {
-            // العلامة حماية إضافية — فشل كتابتها مايمنعش التفعيل.
-        }
-    }
+    public void SetMarker(string serial) => MarkerStore.Set(MarkerValue, serial);
 
     /// <summary>المسار الافتراضي: جنب قاعدة البيانات لو SQLite، وإلا في مجلد البرنامج.</summary>
     public static string DefaultPath(string? databasePath)

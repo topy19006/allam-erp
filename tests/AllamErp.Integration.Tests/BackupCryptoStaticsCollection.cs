@@ -9,5 +9,9 @@ namespace AllamErp.Integration.Tests;
 [CollectionDefinition(Name, DisableParallelization = true)]
 public sealed class BackupCryptoStaticsCollection
 {
-    public const string Name = "BackupCryptoStatics";
+    /// <summary>
+    /// نفس الاسم المستخدم في [Collection("backup-serial")] على اختبارات النسخ/الاستعادة —
+    /// كان فيه اسمين مختلفين فالاختبارات دي كانت بتشتغل متوازية مع بعض وبتاخد كلمة سر بعض.
+    /// </summary>
+    public const string Name = "backup-serial";
 }

@@ -192,7 +192,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ScheduledBackupService>();
         services.AddScoped<DatabaseUpgradeService>();
         services.AddScoped<BackupHealthService>();
-        services.AddScoped<IBackupGuard>(sp => sp.GetRequiredService<BackupHealthService>());
+        services.AddScoped<BackupGuardAdapter>();
+        services.AddScoped<IBackupGuard>(sp => sp.GetRequiredService<BackupGuardAdapter>());
         services.AddScoped<DatabaseHealthService>();
         services.AddScoped<DataSafetyMonitor>();
         services.AddScoped<HardDeleteService>();

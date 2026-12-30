@@ -29,6 +29,7 @@ public sealed class LicenseScenariosTests : IDisposable
     private readonly FixedClock _clock = new(new DateTime(2027, 2, 1, 8, 0, 0, DateTimeKind.Utc));
     private readonly FakeCloud _cloud = new();
     private readonly ECDsa _signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+    private readonly InMemoryMarkerStore _markers = new();
     private long _counter;
 
     public LicenseScenariosTests()
@@ -38,8 +39,13 @@ public sealed class LicenseScenariosTests : IDisposable
         services.AddAllamErpInfrastructure($"Data Source={_dbPath}");
         services.AddSingleton<IClock>(_clock);
         services.AddSingleton<ICloudLicenseClient>(_cloud);
-        services.AddSingleton(new LicenseRecordStore(_recordPath,
-            new AesGcmLicenseRecordProtector(RandomNumberGenerator.GetBytes(32))));
+        var recordStore = new LicenseRecordStore(_recordPath,
+            new AesGcmLicenseRecordProtector(RandomNumberGenerator.GetBytes(32)))
+        {
+            // علامات الجهاز في الذاكرة: كل تست معزول تمامًا عن غيره وعن جهاز التشغيل.
+            MarkerStore = _markers
+        };
+        services.AddSingleton(recordStore);
         _provider = services.BuildServiceProvider();
         _scope = _provider.CreateScope();
 
@@ -175,7 +181,6 @@ public sealed class LicenseScenariosTests : IDisposable
         // نفس القاعدة على جهاز تاني (مفيش ملف ترخيص ولا علامة تفعيل على الجهاز الجديد).
         await Db.Database.ExecuteSqlInterpolatedAsync(
             $"UPDATE [AppSettings] SET [Value] = {"FOREIGN-MACHINE-0001"} WHERE [Key] = {"license.databaseMachine"}");
-        Store.MarkerOverride = false;
 
         (await Service.GetStoredLicenseAsync()).Should().BeNull();
         Service.ReadOnlyReason.Should().Contain("قاعدة البيانات دي شغالة على جهاز تاني");
@@ -293,8 +298,6 @@ public sealed class LicenseScenariosTests : IDisposable
     [Fact]
     public async Task Scenario8_the_trial_ends_and_locks_writes()
     {
-        Store.MarkerOverride = false;
-
         (await Service.GetStoredLicenseAsync()).Should().BeNull();
         Service.TrialDaysLeft.Should().Be(14);
         await SeedCustomerAsync();
@@ -311,7 +314,6 @@ public sealed class LicenseScenariosTests : IDisposable
     [Fact]
     public async Task Scenario8b_deleting_or_corrupting_the_trial_file_does_not_restart_the_trial()
     {
-        Store.MarkerOverride = false;
         await Service.GetStoredLicenseAsync();
         var started = Store.TrialStartUtc();
         started.Should().NotBeNull();
@@ -386,6 +388,16 @@ public sealed class LicenseScenariosTests : IDisposable
                 ? Result.Failure<CloudCheck>(new Error("license.invalid_code", "السيريال غير موجود"))
                 : Result.Success(Check));
         }
+    }
+
+    /// <summary>علامات الجهاز في الذاكرة — كل تست بياخد واحدة جديدة.</summary>
+    private sealed class InMemoryMarkerStore : ILicenseMarkerStore
+    {
+        private readonly Dictionary<string, string> _values = new(StringComparer.Ordinal);
+
+        public string? Get(string name) => _values.TryGetValue(name, out var value) ? value : null;
+
+        public void Set(string name, string value) => _values[name] = value;
     }
 
     private sealed class FixedClock : IClock
