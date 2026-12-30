@@ -190,7 +190,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="UUID" Binding="{Binding Uuid}" Width="210"
+                        <DataGridTextColumn Header="المعرّف الفريد" Binding="{Binding Uuid}" Width="210"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="البيئة" Binding="{Binding Environment}" Width="150" />
@@ -248,7 +248,7 @@
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="90" />
-                        <DataGridTextColumn Header="HTTP" Binding="{Binding Http}" Width="70"
+                        <DataGridTextColumn Header="كود الاستجابة" Binding="{Binding Http}" Width="70"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="النتيجة" Binding="{Binding Result}" Width="90" />
@@ -350,11 +350,11 @@
                                   SelectedItem="{Binding Environment}" AutomationProperties.Name="بيئة الإرسال" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="220">
-                        <TextBlock Text="Client ID" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <TextBlock Text="معرّف العميل (Client ID)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                         <TextBox Height="{StaticResource ControlHeight}" Text="{Binding ClientId}" FlowDirection="LeftToRight" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="240">
-                        <TextBlock Text="Client Secret" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                        <TextBlock Text="السر الخاص بالعميل (Client Secret)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                         <TextBox Height="{StaticResource ControlHeight}" Text="{Binding ClientSecret}" FlowDirection="LeftToRight" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,8" Width="240">
@@ -456,7 +456,7 @@
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="أكواد أصناف الضريبة">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" IsReadOnly="True" />
-                        <DataGridTextColumn Header="SKU" Binding="{Binding Sku}" Width="110" IsReadOnly="True"
+                        <DataGridTextColumn Header="كود الصنف" Binding="{Binding Sku}" Width="110" IsReadOnly="True"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="النوع" Binding="{Binding ItemType}" Width="80" />

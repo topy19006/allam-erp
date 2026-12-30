@@ -153,13 +153,13 @@
                                 <CheckBox Content="مفعّل" IsChecked="{Binding WhatsAppEnabled}" Margin="{StaticResource GapInline}"
                                           VerticalAlignment="Center" />
                             </StackPanel>
-                            <TextBlock Text="WhatsApp Business API" Style="{StaticResource CardDescription}"
+                            <TextBlock Text="واجهة واتساب بزنس" Style="{StaticResource CardDescription}"
                                        Margin="{StaticResource GapLabel}" />
-                            <TextBlock Text="Phone Number ID" Style="{StaticResource FieldLabelTop}" />
+                            <TextBlock Text="معرّف رقم الهاتف" Style="{StaticResource FieldLabelTop}" />
                             <TextBox Style="{StaticResource FieldBox}" Text="{Binding WhatsAppPhoneNumberId}"
                                      FlowDirection="LeftToRight" FontFamily="{StaticResource NumFont}"
-                                     ui:Input.NumericOnly="True" AutomationProperties.Name="Phone Number ID" />
-                            <TextBlock Text="التوكن (System user token)" Style="{StaticResource FieldLabelTop}" />
+                                     ui:Input.NumericOnly="True" AutomationProperties.Name="معرّف رقم الهاتف" />
+                            <TextBlock Text="التوكن (توكن مستخدم النظام)" Style="{StaticResource FieldLabelTop}" />
                             <TextBox Style="{StaticResource FieldBox}" Text="{Binding WhatsAppToken}"
                                      FlowDirection="LeftToRight" AutomationProperties.Name="توكن واتساب" />
                             <TextBlock Text="التوكن بيتخزن مشفّر — وبيتبعت مرة واحدة عند الحفظ."
@@ -393,13 +393,12 @@
                                             <CheckBox Grid.Column="1" Content="مفعّل" IsChecked="{Binding Enabled}"
                                                       VerticalAlignment="Center" Margin="{StaticResource GapInline}" />
                                             <ComboBox Grid.Column="2" Height="{StaticResource ControlHeight}"
-                                                      Style="{StaticResource AppComboBox}"
-                                                      SelectedItem="{Binding Channel}" Margin="{StaticResource GapInline}"
-                                                      AutomationProperties.Name="قناة التنبيه">
-                                                <ComboBoxItem Content="email" />
-                                                <ComboBoxItem Content="whatsapp" />
-                                                <ComboBoxItem Content="sms" />
-                                            </ComboBox>
+                                                      Style="{StaticResource AppComboBox}" Margin="{StaticResource GapInline}"
+                                                      ItemsSource="{Binding DataContext.ChannelOptions,
+                                                          RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                      DisplayMemberPath="Label" SelectedValuePath="Value"
+                                                      SelectedValue="{Binding Channel}"
+                                                      AutomationProperties.Name="قناة التنبيه" />
                                             <TextBox Grid.Column="3" Height="{StaticResource ControlHeight}"
                                                      Text="{Binding Recipient}" Margin="{StaticResource GapInline}"
                                                      AutomationProperties.Name="مستلم التنبيه" />

@@ -35,7 +35,7 @@ public sealed class ManagementReportService
         var to = from.AddMonths(1).AddDays(-1);
         var report = await new ReportBuilder(_db, _clock).BuildManagementAsync(from, to, cancellationToken);
 
-        var title = $"التقرير الإداري — {from:MMMM yyyy}";
+        var title = $"التقرير الإداري — {from.ToString("MMMM yyyy", new System.Globalization.CultureInfo("ar-EG"))}";
         var path = ReportExporter.Pdf(title, $"{from:dd/MM/yyyy} — {to:dd/MM/yyyy}", report.Sections, header);
         return new ManagementReportResult(path, title, from, to, report.Sales, report.Collected,
             report.ProducedQty, report.WasteValue, report.StockValue, report.Payroll, report.GrossProfit);
