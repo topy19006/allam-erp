@@ -166,6 +166,21 @@ public sealed class PermissionAdminService
             cancellationToken: cancellationToken);
         return Result.Success(role);
     }
+
+    /// <summary>الدور ده هو الوحيد اللي فيه «تعديل الإعدادات» وفيه مستخدم نشط؟</summary>
+    private async Task<bool> IsLastAdminRoleAsync(int roleId, CancellationToken cancellationToken)
+    {
+        var adminRoleIds = await _db.RolePermissions
+            .Where(p => p.ModuleKey == Modules.Settings && p.CanEdit && p.RoleId != roleId)
+            .Select(p => p.RoleId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        if (adminRoleIds.Count == 0) return true;
+
+        return !await _db.Users.AnyAsync(u => u.IsActive && adminRoleIds.Contains(u.RoleId), cancellationToken);
+    }
+
 }
 
 /// <summary>سجل التدقيق بشاشة: فلترة بالمستخدم والعملية والتاريخ مع القديم والجديد.</summary>
@@ -228,19 +243,5 @@ public sealed class AuditQueryService
     {
         return await _db.AuditLogs.AsNoTracking().Select(a => a.Action).Distinct().OrderBy(a => a)
             .Take(100).ToListAsync(cancellationToken);
-    }
-
-    /// <summary>الدور ده هو الوحيد اللي فيه «تعديل الإعدادات» وفيه مستخدم نشط؟</summary>
-    private async Task<bool> IsLastAdminRoleAsync(int roleId, CancellationToken cancellationToken)
-    {
-        var adminRoleIds = await _db.RolePermissions
-            .Where(p => p.ModuleKey == Modules.Settings && p.CanEdit && p.RoleId != roleId)
-            .Select(p => p.RoleId)
-            .Distinct()
-            .ToListAsync(cancellationToken);
-
-        if (adminRoleIds.Count == 0) return true;
-
-        return !await _db.Users.AnyAsync(u => u.IsActive && adminRoleIds.Contains(u.RoleId), cancellationToken);
     }
 }
