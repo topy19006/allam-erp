@@ -22,6 +22,9 @@
 dotnet run --project tools/Allam.ProductionBench -- large /tmp/out.json
 ```
 
+الأداة بعد `EnsureCreated` بتنادي `DatabaseIndexService.EnsureAsync` — نفس فهارس الإقلاع اللي
+القاعدة الحقيقية بتاخدها — فالقياس على نفس المخطط اللي العميل بيشتغل عليه.
+
 وفي CI: وركفلو `production-bench` بيشتغل على `windows-latest` مع كل دفع على `bench/production`،
 بيطبع الجدول في اللوج، بيرفع `out.json` كـartifact، وبيخرج بكود ٢ لو عملية فشلت أو فحص رقمي طلع
 غلط (البطء بيتعلّم ⚠️ في الجدول وبس).
@@ -95,9 +98,10 @@ EndDate`) كـ`readonly record struct` (`StageProgressRow`)، وبيتفلتر �
 ### ٧) فهارس
 
 `OrderCostLines(ProductionOrderId)`, `WasteLogs(ProductionOrderId)`,
-`PrintingQualityIssues(JobId, IssueDate)`, `ProductionOrders(DueDate, Status)`,
-`MaterialIssueLines(IssueId)` — كلها في `AppDbContext.Indexes.cs` وبتتطبق على قواعد موجودة من
-`DatabaseIndexService`.
+`PrintingQualityIssues(JobId, IssueDate)`, `MaterialIssueLines(IssueId)` — مسجّلة في
+`AppDbContextIndexes.HotPathIndexes` و`DatabaseIndexService.EnsureAsync` بينشئها أول إقلاع على أي
+قاعدة (`CREATE INDEX IF NOT EXISTS`)، فمش محتاجة migration ولا رفع `CurrentVersion`. الأداة بتنادي
+نفس `EnsureAsync` بعد `EnsureCreated` عشان القياس يبقى على نفس مخطط القاعدة الحقيقية.
 
 ## التحقق الرقمي
 

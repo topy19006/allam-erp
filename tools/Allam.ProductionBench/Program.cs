@@ -9,6 +9,7 @@ using AllamErp.Application.Services;
 using AllamErp.Application.Services.Insights;
 using AllamErp.Infrastructure.Services;
 using AllamErp.Domain.Entities;
+using AllamErp.Infrastructure.Performance;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Infrastructure.Security;
 using AllamErp.Shared;
@@ -52,6 +53,10 @@ public static class Program
         using var db = new AppDbContext(options);
         db.Database.EnsureCreated();
         db.Database.OpenConnection();
+
+        // نفس فهارس الإقلاع (DatabaseIndexService) — القاعدة الحقيقية بتاخدها أول تشغيل،
+        // فالقياس لازم يبقى على نفس المخطط، من غير ما نغيّر موديل EF (وده بيفضّل الـmigration drift ثابت).
+        await new DatabaseIndexService(db, new PerformanceMonitor()).EnsureAsync();
 
         var sql = new SqlSeeder(db.Database.GetDbConnection());
         var seedWatch = Stopwatch.StartNew();

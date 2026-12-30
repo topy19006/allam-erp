@@ -85,7 +85,5 @@ public static class AppDbContextIndexes
         modelBuilder.Entity<StockMovement>().HasIndex(x => new { x.ItemId, x.CreatedAt });
         modelBuilder.Entity<StockMovement>().HasIndex(x => new { x.WarehouseId, x.CreatedAt });
         modelBuilder.Entity<OrderCostLine>().HasIndex(x => x.ProductionOrderId);
-        modelBuilder.Entity<WasteLog>().HasIndex(x => x.ProductionOrderId);
-        modelBuilder.Entity<PrintingQualityIssue>().HasIndex(x => new { x.JobId, x.IssueDate });
     }
 }
