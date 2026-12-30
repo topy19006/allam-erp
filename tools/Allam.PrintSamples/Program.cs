@@ -59,4 +59,40 @@ Save("04-ملصقات.pdf", ItemLabelDocument.Build(new[]
     new ItemLabelModel("PL-3001", "بنطلون جينز", "قطعة", 60, 550.00m)
 }));
 
+
+// ٥) فاتورة حرارية ٨٠ مم — خصم ومتبقي وعملة جوه نص عربي
+Save("05-إيصال-حراري.pdf", SalesDocuments.ThermalReceipt(new ThermalReceiptPrintModel(
+    company, "SO-2086", today, "ورشة النور للملابس",
+    new[]
+    {
+        new InvoicePrintLine(1, "تيشيرت قطن رجالي - أسود - L", 120, 185.00m, 0m, 22200.00m, 3330.00m),
+        new InvoicePrintLine(2, "هودي رجالي - رمادي - XL", 40, 420.50m, 500.00m, 16320.00m, 2448.00m)
+    },
+    Subtotal: 38520.00m, Discount: 500.00m, Total: 42298.00m, Paid: 30000.00m, Remaining: 12298.00m,
+    Terms: "الباقي بعد أسبوع")));
+
+// ٦) كشف حساب طرف — مدين/دائن ورصيد فيه سالب
+Save("06-كشف-حساب.pdf", SalesDocuments.PartyStatement(new PartyStatementPrintModel(
+    company, "كشف حساب عميل", "ورشة النور للملابس", "C-0001", new DateOnly(2026, 12, 1), today,
+    OpeningBalance: 0m,
+    new[]
+    {
+        new PartyStatementPrintRow(new DateOnly(2026, 12, 3), "SO-2081", "فاتورة مبيعات", 19180.00m, 0m, 19180.00m),
+        new PartyStatementPrintRow(new DateOnly(2026, 12, 10), "REC-441", "تحصيل نقدي", 0m, 12000.00m, 7180.00m),
+        new PartyStatementPrintRow(new DateOnly(2026, 12, 15), "SO-2085", "فاتورة مبيعات", 8840.00m, 0m, 16020.00m),
+        new PartyStatementPrintRow(new DateOnly(2026, 12, 22), "REC-455", "تحصيل نقدي", 0m, 18000.00m, -1980.00m)
+    },
+    TotalDebit: 28020.00m, TotalCredit: 30000.00m, ClosingBalance: -1980.00m)));
+
+// ٧) سند صرف — مبلغ بكسر وتوقيعات
+Save("07-سند-صرف.pdf", AdminPdfDocuments.Voucher(new VoucherPrintModel(
+    company, "سند صرف", "PV-2026-0148", today, "مؤسسة الشرق للخيوط", 8450.75m, "نقدي", "الخزينة الرئيسية",
+    "دفعة تحت الحساب من أمر الشراء PO-3010", "المحاسب", "أمين الخزينة", "المدير")));
+
+// ٨) شهادة خصم وإضافة — نسبة مئوية ومبلغ
+Save("08-شهادة-خصم.pdf", AdminPdfDocuments.WhtCertificate(new WhtCertificatePrintModel(
+    company, "WHT-2026-0021", today, "مؤسسة الشرق للخيوط", "512-345-678",
+    GrossAmount: 12750.00m, RatePct: 1.00m, WhtAmount: 127.50m, VoucherNumber: "PV-2026-0148",
+    Notes: "خصم وإضافة ١٪ طبقًا للقانون")));
+
 Console.WriteLine("done");

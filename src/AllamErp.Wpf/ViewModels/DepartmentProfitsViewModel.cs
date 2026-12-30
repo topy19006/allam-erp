@@ -216,8 +216,8 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
             if (answer != System.Windows.MessageBoxResult.Yes) return;
 
             var result = await _backfill.ApplyAsync(from, to);
-            BackfillMessage = $"اتعدل {result.UpdatedLines} سطر بإجمالي {result.TotalAmount:N2} — " +
-                              $"الفرق {result.DifferenceBefore:N2} → {result.DifferenceAfter:N2}";
+            BackfillMessage = $"اتعدل {result.UpdatedLines} سطر بإجمالي {(result.TotalAmount).ToString("N2", CultureInfo.InvariantCulture)} — " +
+                              $"الفرق {(result.DifferenceBefore).ToString("N2", CultureInfo.InvariantCulture)} → {(result.DifferenceAfter).ToString("N2", CultureInfo.InvariantCulture)}";
             await LoadAsync();
         }
         catch (Exception ex)
@@ -372,8 +372,7 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
             return;
         }
 
-        if (!AllamErp.Shared.ArabicInput.TryNumber(TransferAmount, out var amount)
-            && !decimal.TryParse(TransferAmount, NumberStyles.Number, CultureInfo.InvariantCulture, out amount))
+        if (!AllamErp.Shared.ArabicInput.TryNumber(TransferAmount, out var amount))
         {
             TransferError = "قيمة التحويل لازم تكون رقم.";
             return;

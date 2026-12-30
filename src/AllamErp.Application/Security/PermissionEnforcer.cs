@@ -83,10 +83,28 @@ public static class EntityAccessMap
             typeof(BankStatementLine), typeof(Expense), typeof(ExpensePayment), typeof(RecurringExpense),
             typeof(DepreciationEntry), typeof(FiscalYear), typeof(FiscalPeriod));
 
+        // تصنيف الكيانات اللي كانت مستثناة: كل واحد اتحدد بالقسم اللي بيكتبه فعلاً.
+        Add(Modules.Accounting,
+            typeof(CashCount), typeof(CurrencyRate), typeof(WhtCertificate));
+        Add(Modules.Printing,
+            typeof(CustomerCustodyVoucher), typeof(Design), typeof(PrintingCorrectiveAction),
+            typeof(SilkScreenRegistry));
+        Add(Modules.Reports, typeof(DepartmentTransfer));
+        Add(Modules.Employees,
+            typeof(EmployeeContract), typeof(EmployeeEvaluation), typeof(EmployeeSalaryChange),
+            typeof(LeaveBalance));
+        Add(Modules.Sales,
+            typeof(FieldCollection), typeof(SalesRepresentative), typeof(InvoiceInstallment));
+        Add(Modules.Items, typeof(ItemBarcode), typeof(ItemUnitConversion));
+        Add(Modules.Production, typeof(OrderComponent), typeof(StageTimeEntry));
+        Add(Modules.Stock, typeof(StockAdjustment));
+        Add(Modules.Purchases,
+            typeof(SupplierBillLine), typeof(SupplierBillMatch), typeof(SupplierItemPrice));
+
         Add(Modules.Settings,
             typeof(Role), typeof(User), typeof(RolePermission), typeof(AppSetting), typeof(Warehouse),
             typeof(DocumentNumberRule), typeof(PrintTemplate), typeof(PaymentMethod), typeof(LicenseRecord),
-            typeof(ImportBatch), typeof(MonthlyGoal), typeof(ScheduledReport));
+            typeof(ImportBatch), typeof(MonthlyGoal), typeof(ScheduledReport), typeof(Branch));
 
         return map;
     }

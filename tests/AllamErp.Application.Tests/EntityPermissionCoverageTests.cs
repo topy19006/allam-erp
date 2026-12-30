@@ -52,15 +52,11 @@ public sealed class EntityPermissionCoverageTests
         "PayrollTaxBracket", "EmployeeAdjustmentRule", "StageCapacity", "SilkConsumptionAverage",
         "ProductionScheduleSlot", "StockCountSchedule", "CustomerCustodyCount", "CustomerCustodyCountLine",
         "Machine", "AttendanceDevice",
-        // لسه محتاجة تصنيف: بتتكتب جوه عمليات قسم تاني (فاتورة/أمر/تحصيل)، فربطها بقسم
-        // غلط ممكن يمنع العملية الأصلية. متسجلة هنا لحد ما تتصنف واحدة واحدة.
-        "Branch", "CashCount", "CurrencyRate", "CustomerCustodyVoucher", "DepartmentTransfer",
-        "Design", "DesignSeparation", "DesignSeparationChannel", "DesignUsage", "DtfSheetOrder",
-        "EmployeeContract", "EmployeeEvaluation", "EmployeeSalaryChange", "FieldCollection",
-        "InvoiceAttachment", "InvoiceInstallment", "ItemBarcode", "ItemUnitConversion",
-        "LeaveBalance", "LoanInstallment", "OrderComponent", "PrintingCorrectiveAction",
-        "SalesRepresentative", "SilkScreenRegistry", "StageTimeEntry", "StockAdjustment",
-        "StockReservation", "SupplierBillLine", "SupplierBillMatch", "SupplierItemPrice", "WhtCertificate"
+        // بتتكتب كجزء من كيان أب أو عملية قسم تاني — ربطها بقسم غلط هيمنع العملية الأصلية.
+        "StockReservation",   // بيتحجز جوه إنشاء فاتورة مبيعات
+        "InvoiceAttachment",  // مرفقات بتتضاف مع حفظ المستند
+        "LoanInstallment",    // بيتولّد مع اعتماد السلفة/المسير
+        "DesignSeparation", "DesignSeparationChannel", "DesignUsage", "DtfSheetOrder" // جوه أمر DTF
     };
 
     [Fact]

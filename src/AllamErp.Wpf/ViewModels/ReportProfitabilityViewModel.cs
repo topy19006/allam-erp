@@ -165,7 +165,7 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
             Cost = MoneyFormat.Amount(totalCost);
             Profit = MoneyFormat.Amount(totalProfit);
             Margin = ArFormat.Percent(totalRevenue > 0m ? totalProfit / totalRevenue * 100m : 0m, "0.0");
-            Subtitle = $"{_report.Rows.Count:N0} أمر · {PeriodLabel} · الأقل ربحية الأول";
+            Subtitle = $"{(_report.Rows.Count).ToString("N0", CultureInfo.InvariantCulture)} أمر · {PeriodLabel} · الأقل ربحية الأول";
             MarkUpdated();
             SetStatus(string.Empty);
         }
@@ -232,7 +232,7 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
         {
             new ExportSection("ربحية كل أمر", columns, rows, new[]
             {
-                $"الإيراد {_report.Revenue:N2}", $"التكلفة {_report.Cost:N2}", $"الربح {_report.Profit:N2}",
+                $"الإيراد {(_report.Revenue).ToString("N2", CultureInfo.InvariantCulture)}", $"التكلفة {(_report.Cost).ToString("N2", CultureInfo.InvariantCulture)}", $"الربح {(_report.Profit).ToString("N2", CultureInfo.InvariantCulture)}",
                 $"النسبة {_report.MarginPct:0.0}٪"
             }),
             new ExportSection("الربحية بالعميل", groupColumns, GroupRows(ByCustomer), Array.Empty<string>()),

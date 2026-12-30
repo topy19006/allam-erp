@@ -182,11 +182,11 @@ public sealed partial class ReportIdleStockViewModel : ReportPageViewModel
         {
             new ExportSection("بلا حركة ٩٠ يوم أو أكثر", columns, Rows(_report.Idle90), new[]
             {
-                $"القيمة {_report.Idle90.Sum(r => r.Value):N2} ج.م", $"{_report.Idle90.Count:N0} صنف"
+                $"القيمة {(_report.Idle90.Sum(r => r.Value)).ToString("N2", CultureInfo.InvariantCulture)} ج.م", $"{(_report.Idle90.Count).ToString("N0", CultureInfo.InvariantCulture)} صنف"
             }),
             new ExportSection("بلا حركة ٦٠ يوم", columns, Rows(_report.Idle60), new[]
             {
-                $"القيمة {_report.Idle60.Sum(r => r.Value):N2} ج.م", $"{_report.Idle60.Count:N0} صنف"
+                $"القيمة {(_report.Idle60.Sum(r => r.Value)).ToString("N2", CultureInfo.InvariantCulture)} ج.م", $"{(_report.Idle60.Count).ToString("N0", CultureInfo.InvariantCulture)} صنف"
             }),
             new ExportSection("أسرع الأصناف حركة (٣٠ يوم)", fastColumns, fastRows, Array.Empty<string>())
         };

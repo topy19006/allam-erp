@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Collections.ObjectModel;
 using System.IO;
 using Allam.Separation.Core;
@@ -1488,7 +1489,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             UnderbaseSummary = underbaseReport is null
                 ? string.Empty
                 : underbaseReport.Applied
-                    ? $"أرضية بيضا: {underbaseReport.ShrunkPixels:N0} بكسل — شوك فعلي {underbaseReport.EffectiveShrinkPx} من {underbaseReport.ShrinkPx} بكسل"
+                    ? $"أرضية بيضا: {(underbaseReport.ShrunkPixels).ToString("N0", CultureInfo.InvariantCulture)} بكسل — شوك فعلي {underbaseReport.EffectiveShrinkPx} من {underbaseReport.ShrinkPx} بكسل"
                     : $"أرضية بيضا: اتخطّت — {underbaseReport.Reason}";
             // الخطوط الرفيعة: الشوك بياكل الأرضية، فبنقولها بالأرقام ونقترح قيمة جاهزة.
             UnderbaseWarning = underbaseReport?.ThinLineRisk == true

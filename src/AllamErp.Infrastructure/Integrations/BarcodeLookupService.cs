@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -33,7 +34,7 @@ public sealed class BarcodeLookupService
             var onHand = await _db.StockBalances.Where(b => b.ItemId == item.Id)
                 .SumAsync(b => (decimal?)b.Qty, cancellationToken) ?? 0m;
             return new BarcodeHit("item", item.Id, item.Sku, item.Name,
-                $"متاح {onHand:0.##} {item.BaseUnit ?? "وحدة"} · سعر {item.SalePrice:N2}", item.SalePrice, onHand);
+                $"متاح {onHand:0.##} {item.BaseUnit ?? "وحدة"} · سعر {(item.SalePrice).ToString("N2", CultureInfo.InvariantCulture)}", item.SalePrice, onHand);
         }
 
         if (context is "order" or null)
@@ -51,7 +52,7 @@ public sealed class BarcodeLookupService
                 .FirstOrDefaultAsync(i => !i.IsDeleted && i.InvoiceNumber == value, cancellationToken);
             if (invoice is not null)
                 return new BarcodeHit("invoice", invoice.Id, invoice.InvoiceNumber, "فاتورة",
-                    $"{invoice.Total:N2} ج.م · {invoice.InvoiceDate:dd/MM/yyyy}", invoice.Total, null);
+                    $"{(invoice.Total).ToString("N2", CultureInfo.InvariantCulture)} ج.م · {invoice.InvoiceDate:dd/MM/yyyy}", invoice.Total, null);
         }
 
         if (context is "employee" or null)
