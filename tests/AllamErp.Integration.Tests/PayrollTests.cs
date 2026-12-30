@@ -32,10 +32,10 @@ public class PayrollTests
         return user;
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Production_log_is_paid_only_once()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var user = Manager();
@@ -97,10 +97,10 @@ public class PayrollTests
         totalPaid.Should().Be(5466.2m);
     }
 
-    [Fact]
+    [SkippableFact]
     public async Task Approved_bonus_and_penalty_change_the_payroll_run()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var user = Manager();
@@ -192,10 +192,10 @@ public class PayrollTests
             new AuditWriter(db, user, clock), user, clock);
 
     /// <summary>زيادة سنوية لأجر الاشتراك التأميني: مفعّلة → بتتطبق في الشهر المحدد بس وبسطر قيد باسمها.</summary>
-    [Fact]
+    [SkippableFact]
     public async Task Insurance_annual_increase_applies_only_in_the_chosen_month()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var user = Manager();
@@ -247,10 +247,10 @@ public class PayrollTests
     }
 
     /// <summary>المفتاح مقفول افتراضيًا: مفيش أي فرق في الأرقام ولا سطر زيادة.</summary>
-    [Fact]
+    [SkippableFact]
     public async Task Insurance_annual_increase_is_off_by_default()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var user = Manager();
@@ -280,10 +280,10 @@ public class PayrollTests
     }
 
     /// <summary>تشغيل الشهر مرتين: المسير مش بيتحسب تاني فمفيش تطبيق مكرر للزيادة.</summary>
-    [Fact]
+    [SkippableFact]
     public async Task Insurance_annual_increase_is_not_applied_twice()
     {
-        if (_fixture.UnavailableReason is not null) return;
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
 
         await using var db = _fixture.CreateContext();
         var user = Manager();
