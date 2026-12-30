@@ -940,8 +940,11 @@ public sealed partial class ReportBuilder
         var previousTo = from.AddDays(-1);
         var previousFrom = previousTo.AddDays(-(period - 1));
 
-        var departments = await _analytics.CompareAsync(from, to, previousFrom, previousTo, "department", ct);
-        var customers = await _analytics.CompareAsync(from, to, previousFrom, previousTo, "customer", ct);
+        // المستويين في تحميل واحد: كل مستوى لوحده كان بيحمّل الفواتير من جديد.
+        var levels = await _analytics.CompareLevelsAsync(from, to, previousFrom, previousTo,
+            new[] { "department", "customer" }, ct);
+        var departments = levels["department"];
+        var customers = levels["customer"];
 
         IReadOnlyList<IReadOnlyList<string>> RowsOf(PeriodComparison comparison) => comparison.Rows
             .Select(r => (IReadOnlyList<string>)new[] { r.Label, Money(r.First), Money(r.Second), Money(r.Diff), Pct(r.DiffPct) })

@@ -443,42 +443,49 @@ public sealed class ReportsAnalyticsService
     public async Task<PeriodComparison> CompareAsync(DateOnly firstFrom, DateOnly firstTo, DateOnly secondFrom,
         DateOnly secondTo, string level, CancellationToken cancellationToken = default)
     {
-        level = string.IsNullOrWhiteSpace(level) ? "department" : level;
+        var levels = await CompareLevelsAsync(firstFrom, firstTo, secondFrom, secondTo,
+            new[] { string.IsNullOrWhiteSpace(level) ? "department" : level }, cancellationToken);
+        return levels.Values.First();
+    }
 
-        var invoices = await _db.Invoices
+    /// <summary>
+    /// مقارنة فترة بفترة على أكتر من مستوى في نفس التحميل: تقرير «مقارنة الفترات» بيطلب
+    /// الأقسام والعملاء مع بعض، وقبل كده كان كل مستوى بيحمّل الـ150 ألف فاتورة من جديد
+    /// ويلف على العملاء واحد واحد (O(عملاء × فواتير)) — ١٥.٩ ثانية على ١٠٠×.
+    /// </summary>
+    public async Task<Dictionary<string, PeriodComparison>> CompareLevelsAsync(DateOnly firstFrom, DateOnly firstTo,
+        DateOnly secondFrom, DateOnly secondTo, IReadOnlyCollection<string> requested,
+        CancellationToken cancellationToken = default)
+    {
+        var levels = requested.Select(l => string.IsNullOrWhiteSpace(l) ? "department" : l).Distinct().ToList();
+
+        var invoices = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != "cancelled"
                         && ((i.InvoiceDate >= firstFrom && i.InvoiceDate <= firstTo)
                             || (i.InvoiceDate >= secondFrom && i.InvoiceDate <= secondTo)))
             .Select(i => new { i.Id, i.CustomerId, i.InvoiceDate, i.Total, i.ProductionOrderId, i.PrintingJobId })
             .ToListAsync(cancellationToken);
 
-        var invoiceIds = invoices.Select(i => i.Id).ToList();
-        var orderIds = invoices.Where(i => i.ProductionOrderId != null).Select(i => i.ProductionOrderId!.Value)
-            .Distinct().ToList();
-        var orderDepartments = await _db.ProductionOrders
-            .Where(o => orderIds.Contains(o.Id))
-            .Select(o => new { o.Id, o.Department }).ToDictionaryAsync(o => o.Id, o => o.Department, cancellationToken);
-
-        var customers = await _db.Customers.ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
-
         var first = invoices.Where(i => i.InvoiceDate >= firstFrom && i.InvoiceDate <= firstTo).ToList();
         var second = invoices.Where(i => i.InvoiceDate >= secondFrom && i.InvoiceDate <= secondTo).ToList();
+        var result = new Dictionary<string, PeriodComparison>(StringComparer.Ordinal);
 
-        var rows = new List<ComparisonRow>();
+        PeriodComparison Make(string level, List<ComparisonRow> rows) => new(level, firstFrom, firstTo, secondFrom,
+            secondTo, rows.OrderByDescending(r => Math.Abs(r.Diff)).ToList(),
+            // الإجمالي بيتجمع من الصفوف نفسها. على مستوى «الصنف» الصفوف بتتجمع من بنود الفاتورة
+            // بينما الإجمالي كان بيتجمع من إجمالي الفاتورة (بالضريبة والخصم والإضافة)، فالمجموع
+            // ماكانش بيساوي الإجمالي في أي فاتورة عليها خصم أو إضافة على مستوى الفاتورة.
+            RoundingPolicy.Money(rows.Sum(r => r.First)), RoundingPolicy.Money(rows.Sum(r => r.Second)));
 
-        if (level == "item")
+        if (levels.Contains("item"))
         {
-            var firstStart = firstFrom;
-            var firstEnd = firstTo;
-            var secondStart = secondFrom;
-            var secondEnd = secondTo;
             // التجميع في قاعدة البيانات: قبل كده كان لكل صنف بيلف على كل سطور الفواتير مرتين
             // (O(أصناف × سطور))، فمقارنة فترة كبيرة كانت بتقف. دلوقتي استعلامين مجمّعين ودمج في الذاكرة.
             var firstGroups = await (
                 from l in _db.InvoiceLines
                 join i in _db.Invoices on l.InvoiceId equals i.Id
                 where !i.IsDeleted && i.Status != "cancelled"
-                      && i.InvoiceDate >= firstStart && i.InvoiceDate <= firstEnd
+                      && i.InvoiceDate >= firstFrom && i.InvoiceDate <= firstTo
                 group l.Total by new { l.ItemId, l.Description } into g
                 select new { g.Key.ItemId, g.Key.Description, Total = g.Sum() }).ToListAsync(cancellationToken);
 
@@ -486,7 +493,7 @@ public sealed class ReportsAnalyticsService
                 from l in _db.InvoiceLines
                 join i in _db.Invoices on l.InvoiceId equals i.Id
                 where !i.IsDeleted && i.Status != "cancelled"
-                      && i.InvoiceDate >= secondStart && i.InvoiceDate <= secondEnd
+                      && i.InvoiceDate >= secondFrom && i.InvoiceDate <= secondTo
                 group l.Total by new { l.ItemId, l.Description } into g
                 select new { g.Key.ItemId, g.Key.Description, Total = g.Sum() }).ToListAsync(cancellationToken);
 
@@ -499,9 +506,7 @@ public sealed class ReportsAnalyticsService
 
             var totals = new Dictionary<string, decimal[]>(StringComparer.Ordinal);
             foreach (var group in firstGroups)
-            {
                 totals[ItemKey(group.ItemId, group.Description)] = new[] { group.Total, 0m };
-            }
 
             foreach (var group in secondGroups)
             {
@@ -510,49 +515,62 @@ public sealed class ReportsAnalyticsService
                 else totals[key] = new[] { 0m, group.Total };
             }
 
+            var rows = new List<ComparisonRow>();
             foreach (var pair in totals.OrderBy(p => p.Key, StringComparer.Ordinal))
                 rows.Add(BuildRow(pair.Key, pair.Value[0], pair.Value[1]));
+            result["item"] = Make("item", rows);
         }
-        else if (level == "customer")
+
+        if (levels.Contains("customer"))
         {
-            var keys = first.Select(i => i.CustomerId).Concat(second.Select(i => i.CustomerId)).Distinct().ToList();
-            foreach (var key in keys)
+            var customers = await _db.Customers.AsNoTracking()
+                .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+            var firstByCustomer = first.GroupBy(i => i.CustomerId).ToDictionary(g => g.Key, g => g.Sum(x => x.Total));
+            var secondByCustomer = second.GroupBy(i => i.CustomerId).ToDictionary(g => g.Key, g => g.Sum(x => x.Total));
+
+            var rows = new List<ComparisonRow>();
+            foreach (var key in firstByCustomer.Keys.Concat(secondByCustomer.Keys).Distinct())
             {
-                var a = first.Where(i => i.CustomerId == key).Sum(i => i.Total);
-                var b = second.Where(i => i.CustomerId == key).Sum(i => i.Total);
-                rows.Add(BuildRow(customers.TryGetValue(key, out var name) ? name : $"عميل #{key}", a, b));
+                rows.Add(BuildRow(customers.TryGetValue(key, out var name) ? name : $"عميل #{key}",
+                    firstByCustomer.GetValueOrDefault(key), secondByCustomer.GetValueOrDefault(key)));
             }
+
+            result["customer"] = Make("customer", rows);
         }
-        else
+
+        if (levels.Contains("department"))
         {
+            // قسم كل أمر: جدول الأوامر نفسه صغير (٦٠ ألف) فبنقراه مرة واحدة. الاستعلام المترابط
+            // على الفواتير كان بيلف ٦٠ ألف × ١٥٠ ألف وبيبطّأ التقرير أكتر من الأول.
+            var orderDepartments = await _db.ProductionOrders.AsNoTracking()
+                .Select(o => new { o.Id, o.Department })
+                .ToDictionaryAsync(o => o.Id, o => o.Department, cancellationToken);
+
             string DepartmentOf(int? orderId, int? jobId) => orderId is { } id
                 ? orderDepartments.TryGetValue(id, out var department) ? department : "sewing"
                 : jobId is not null ? "printing" : "other";
 
-            var keys = first.Select(i => DepartmentOf(i.ProductionOrderId, i.PrintingJobId))
-                .Concat(second.Select(i => DepartmentOf(i.ProductionOrderId, i.PrintingJobId)))
-                .Distinct().ToList();
+            var firstByDepartment = first.GroupBy(i => DepartmentOf(i.ProductionOrderId, i.PrintingJobId))
+                .ToDictionary(g => g.Key, g => g.Sum(x => x.Total));
+            var secondByDepartment = second.GroupBy(i => DepartmentOf(i.ProductionOrderId, i.PrintingJobId))
+                .ToDictionary(g => g.Key, g => g.Sum(x => x.Total));
 
-            foreach (var key in keys)
+            var rows = new List<ComparisonRow>();
+            foreach (var key in firstByDepartment.Keys.Concat(secondByDepartment.Keys).Distinct())
             {
-                var a = first.Where(i => DepartmentOf(i.ProductionOrderId, i.PrintingJobId) == key).Sum(i => i.Total);
-                var b = second.Where(i => DepartmentOf(i.ProductionOrderId, i.PrintingJobId) == key).Sum(i => i.Total);
                 var label = key switch
                 {
                     "printing" => "الطباعة",
                     "sewing" => "الخياطة",
                     _ => "بدون قسم"
                 };
-                rows.Add(BuildRow(label, a, b));
+                rows.Add(BuildRow(label, firstByDepartment.GetValueOrDefault(key), secondByDepartment.GetValueOrDefault(key)));
             }
+
+            result["department"] = Make("department", rows);
         }
 
-        return new PeriodComparison(level, firstFrom, firstTo, secondFrom, secondTo,
-            rows.OrderByDescending(r => Math.Abs(r.Diff)).ToList(),
-            // الإجمالي بيتجمع من الصفوف نفسها. على مستوى «الصنف» الصفوف بتتجمع من بنود الفاتورة
-            // بينما الإجمالي كان بيتجمع من إجمالي الفاتورة (بالضريبة والخصم والإضافة)، فالمجموع
-            // ماكانش بيساوي الإجمالي في أي فاتورة عليها خصم أو إضافة على مستوى الفاتورة.
-            RoundingPolicy.Money(rows.Sum(r => r.First)), RoundingPolicy.Money(rows.Sum(r => r.Second)));
+        return result;
     }
 
     private static ComparisonRow BuildRow(string label, decimal a, decimal b)
