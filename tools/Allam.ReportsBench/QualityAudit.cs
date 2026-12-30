@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text.RegularExpressions;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Reporting;
@@ -14,7 +14,7 @@ public static class QualityAudit
 {
     public sealed record Defect(string Key, string Kind, string Detail);
 
-    private static readonly Regex NumberCell = new(@"^-?[\d,]+(\.\d+)?$", RegexOptions.Compiled);
+    private static readonly Regex NumberCell = new(@"^-?[\d,]+(\.\d+)?(٪|%)?$", RegexOptions.Compiled);
 
     public static (List<Defect> Defects, List<string> Rows) Run(IReadOnlyList<(string Key, string Title, string Group, string Format, string Description, string ScreenKey)> catalog,
         Func<string, Task<IReadOnlyList<ExportSection>>> build, string outDir)
@@ -62,7 +62,9 @@ public static class QualityAudit
 
                     if (column.Numeric)
                     {
-                        var bad = cells.Count(v => !string.IsNullOrWhiteSpace(v) && !NumberCell.IsMatch(v.Trim()));
+                        // «—» و«مفيش صرف» بدائل مقصودة مش أرقام بايظة
+                        var bad = cells.Count(v => !string.IsNullOrWhiteSpace(v) && v.Trim() != "—"
+                            && v.Trim() != "مفيش صرف" && !NumberCell.IsMatch(v.Trim()));
                         if (bad > 0)
                             defects.Add(new Defect(entry.Key, "تنسيق رقم", $"«{column.Title}»: {bad} خلية مش رقم منسّق ({string.Join(" | ", cells.Where(v => !string.IsNullOrWhiteSpace(v) && !NumberCell.IsMatch(v.Trim())).Take(2))})"));
 
@@ -93,6 +95,47 @@ public static class QualityAudit
                         if (width <= 9)
                             defects.Add(new Defect(entry.Key, "عرض عمود ضيق", $"عمود {c}: {width:0.0}"));
                     }
+
+                    // أسماء الأعمدة: كل عنوان في التقرير لازم يكون موجود في الشيت
+                    var texts = new HashSet<string>(sheet.CellsUsed().Select(cell => cell.GetFormattedString().Trim()));
+                    foreach (var section in sections)
+                        foreach (var column in section.Columns)
+                            if (!texts.Contains(column.Title.Trim()))
+                                defects.Add(new Defect(entry.Key, "عنوان عمود ناقص", $"«{column.Title}» في «{section.Title}»"));
+
+                    // صف الإجماليات: أول خلية في الملخص لازم تكون في الشيت
+                    foreach (var section in sections)
+                    {
+                        var label = section.Summary.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+                        if (label is not null && !texts.Any(t => t.Contains(label.Trim())))
+                            defects.Add(new Defect(entry.Key, "صف إجماليات ناقص", $"«{section.Title}»: {label}"));
+                    }
+
+                    // تنسيق الأرقام: أول خلية في كل عمود رقمي لازم يكون عليها فورمات
+                    var headerRow = 0;
+                    for (var r = 1; r <= Math.Min(lastRow, 12) && headerRow == 0; r++)
+                    {
+                        var first = sections.SelectMany(x => x.Columns).Select(x => x.Title.Trim()).FirstOrDefault();
+                        if (first is not null && sheet.Cell(r, 1).GetFormattedString().Trim() == first) headerRow = r;
+                    }
+
+                    if (headerRow > 0)
+                    {
+                        var numericIndexes = sections.SelectMany(x => x.Columns)
+                            .Select((column, index) => (column, index)).Where(x => x.column.Numeric)
+                            .Select(x => x.index + 1).Distinct();
+                        foreach (var c in numericIndexes.Where(c => c <= lastCol))
+                        {
+                            var formatted = false;
+                            for (var r = headerRow + 1; r <= Math.Min(lastRow, headerRow + 20) && !formatted; r++)
+                                formatted = !string.IsNullOrWhiteSpace(sheet.Cell(r, c).Style.NumberFormat.Format);
+                            if (!formatted)
+                                defects.Add(new Defect(entry.Key, "رقم بلا تنسيق", $"عمود {c}"));
+                        }
+                    }
+
+                    if (sheet.SheetView.SplitRow == 0)
+                        defects.Add(new Defect(entry.Key, "مفيش تجميد للهيدر", "FreezeRows"));
                 }
                 catch (Exception ex)
                 {

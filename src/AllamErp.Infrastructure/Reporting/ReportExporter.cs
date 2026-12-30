@@ -408,6 +408,8 @@ public static class ReportExporter
                     {
                         cell.Value = value;
                         cell.Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
+                        // خلية «—» في عمود رقمي بتاخد نفس تنسيق العمود عشان العمود يبقى متساوي.
+                        if (section.Columns[i].Numeric) cell.Style.NumberFormat.SetFormat("#,##0.00");
                     }
 
                     cell.Style.Border.SetBottomBorder(XLBorderStyleValues.Hair);
