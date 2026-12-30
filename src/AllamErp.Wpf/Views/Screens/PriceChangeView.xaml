@@ -135,6 +135,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     <ui:EmptyState VerticalAlignment="Center"
+                                   ui:FilterEmpty.Source="{Binding}"
                                    Title="مفيش أصناف مطابقة"
                                    Hint="جرّب تغيّر كلمة البحث أو امسحها."
                                    Visibility="{Binding Items.Count, Converter={StaticResource EmptyCollection}}" />

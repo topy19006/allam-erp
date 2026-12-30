@@ -214,6 +214,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     <ui:EmptyState VerticalAlignment="Center"
+                                   controls:FilterEmpty.Source="{Binding}"
                                    Title="مفيش أرصدة في الفترة المختارة"
                                    Hint="غيّر الفترة أو المخزن من فوق — الجدول بيعرض أرصدة الأصناف في الفترة دي."
                                    Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
@@ -327,6 +328,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     <ui:EmptyState VerticalAlignment="Center"
+                                   controls:FilterEmpty.Source="{Binding}"
                                    Title="مفيش حركات مخزون في الفترة دي"
                                    Hint="غيّر الفترة من فوق (النهارده / الأسبوع / الشهر)، أو سجّل استلام أو صرف من فورم «صرف خامات لأمر إنتاج» فوق."
                                    Visibility="{Binding Movements.Count, Converter={StaticResource EmptyCollection}}" />

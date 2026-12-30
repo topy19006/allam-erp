@@ -28,6 +28,35 @@
                                Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Border Width="240" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                            CornerRadius="{StaticResource ControlRadius}"
+                            Background="{DynamicResource Surface2Brush}"
+                            BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="&#xE721;" Style="{StaticResource IconGlyph}"
+                                       Foreground="{DynamicResource SecondaryInkBrush}" Margin="12,0" />
+                            <Grid Grid.Column="1">
+                                <TextBox BorderThickness="0" Background="Transparent" Height="{StaticResource ControlHeight}"
+                                         VerticalContentAlignment="Center" FontFamily="{StaticResource AppFont}"
+                                         FontSize="{StaticResource FontBase}"
+                                         AutomationProperties.Name="بحث في السجل بالطرف أو السبب"
+                                         Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=300}" />
+                                <TextBlock Text="ابحث بالطرف أو السبب…" Style="{StaticResource Hint}" Margin="0,0,8,0"
+                                           VerticalAlignment="Center" IsHitTestVisible="False"
+                                           Visibility="{Binding Search, Converter={StaticResource Placeholder}}" />
+                            </Grid>
+                            <Button Grid.Column="2" Content="&#xE711;" Width="{StaticResource IconSquareSm}"
+                                    Height="{StaticResource IconSquareSm}" Margin="4,0,4,0"
+                                    Style="{StaticResource IconButton}" Command="{Binding ClearSearchCommand}"
+                                    AutomationProperties.Name="مسح البحث"
+                                    Visibility="{Binding HasSearch, Converter={StaticResource BoolToVis}}" />
+                        </Grid>
+                    </Border>
                     <Button Content="بحث" Style="{StaticResource PrimaryButton}"
                             Command="{Binding SearchCommand}" AutomationProperties.Name="بحث في السجل" />
                 </StackPanel>
@@ -164,6 +193,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     <controls:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="8,0,8,8"
+                                         controls:FilterEmpty.Source="{Binding}"
                                          Title="مفيش تغييرات مسجّلة"
                                          Hint="أي إضافة أو تعديل أو حذف بيتسجل هنا بالوقت والمستخدم — غيّر الفلتر أو التاريخ."
                                          Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />

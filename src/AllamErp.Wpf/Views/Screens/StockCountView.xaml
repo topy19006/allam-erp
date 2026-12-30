@@ -227,6 +227,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     <ui:EmptyState VerticalAlignment="Center"
+                                   ui:FilterEmpty.Source="{Binding}"
                                    Title="مفيش أصناف في الجرد ده"
                                    Hint="اختار المخزن والتاريخ من فوق واضغط «جرد جديد»، أو امسح الفلتر لو الأصناف مختفية بسبب البحث."
                                    Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
