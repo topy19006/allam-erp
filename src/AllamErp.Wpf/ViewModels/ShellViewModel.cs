@@ -838,8 +838,26 @@ public sealed partial class ShellViewModel : ObservableObject
     private void Navigate(string? key)
     {
         if (string.IsNullOrWhiteSpace(key)) return;
-        var match = SidebarItems.FirstOrDefault(i => i.Key == key);
-        if (match is not null) SelectedNav = match;
+
+        // أي مفتاح جاي من برّه القائمة (لوحة الأوامر، اختصارات) لازم يعدّي على ShowScreen:
+        // هو اللي بيوسّع القسم ويعلم البند الحالي ويحدّث عنوان الهيدر.
+        // قبل كده كان بيدوّر في البنود العليا بس، فمفاتيح الشاشات الفرعية كانت بتضيع
+        // واللي بيحصل إن الشاشة القديمة تفضل زي ما هي.
+        var top = SidebarItems.FirstOrDefault(i => i.Key == key);
+        if (top is { HasChildren: true } && top.Children.Count > 0)
+        {
+            // اسم قسم: يفتح أول شاشة جواه، نفس سلوك الضغط على اسم القسم في القائمة.
+            ShowScreen(top.Children[0].Key);
+            return;
+        }
+
+        if (top is not null)
+        {
+            ShowScreen(top.Key);
+            return;
+        }
+
+        if (SidebarItems.SelectMany(g => g.Children).Any(c => c.Key == key)) ShowScreen(key);
     }
 
     /// <summary>زر «+ جديد» بيشتغل على الشاشة اللي قدامك لو عندها أمر إضافة، ويتقفل غير كده.</summary>
