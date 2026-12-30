@@ -379,7 +379,7 @@ public static class Program
         {
             // المرجع: إيراد كل أمر = الكمية المسلّمة (أو كمية الأمر لو مفيش تسليم) × سعر البيع
             var revenueSql = sql.Scalar($"""
-                SELECT SUM(COALESCE(NULLIF((SELECT SUM(dn.Qty) FROM DeliveryNotes dn WHERE dn.ProductionOrderId = o.Id), 0), o.Qty) * o.SalePrice)
+                SELECT SUM(COALESCE(NULLIF((SELECT SUM(dn.Qty) FROM DeliveryNotes dn WHERE dn.ProductionOrderId = o.Id), 0), o.Qty) * o.SalePrice) / 100000000
                 FROM ProductionOrders o
                 WHERE o.IsDeleted = 0 AND o.OrderDate >= '{From:yyyy-MM-dd}' AND o.OrderDate <= '{To:yyyy-MM-dd}'
                 """);

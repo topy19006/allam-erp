@@ -65,11 +65,13 @@ internal static class Verifier
                 NewScalar("SELECT COUNT(*) FROM PrintingJobs")),
             new("أوامر الخياطة", OldScalar("SELECT COUNT(*) FROM production_orders WHERE department LIKE 'sewing%' AND deleted_at IS NULL"),
                 NewScalar("SELECT COUNT(*) FROM ProductionOrders")),
+            // raw-sql-ok: المقارنة مع صفر — القيمة المخزّنة صفر لو مفيش رصيد، فالمقياس مش بيفرق.
             new("قيد افتتاحي — مدين", 0m, NewScalar("""
                 SELECT COALESCE(SUM(l.Debit),0) FROM JournalLines l
                 JOIN JournalEntries e ON e.Id = l.JournalEntryId
                 WHERE e.ReferenceType = 'old_system_import'
                 """)),
+            // raw-sql-ok: نفس السبب — المقارنة مع صفر.
             new("قيد افتتاحي — دائن", 0m, NewScalar("""
                 SELECT COALESCE(SUM(l.Credit),0) FROM JournalLines l
                 JOIN JournalEntries e ON e.Id = l.JournalEntryId
