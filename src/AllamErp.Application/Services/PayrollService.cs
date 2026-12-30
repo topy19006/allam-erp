@@ -173,7 +173,7 @@ public sealed partial class PayrollService
             ApplyLoanDeductions(built, run.Id);
             LinkProductionLogs(built);
 
-            var posted = await PostPayrollEntryAsync(run, built.End, cancellationToken);
+            var posted = await PostPayrollEntryAsync(run, built.End, cancellationToken, built.InsuranceIncrease);
             if (posted.IsFailure)
             {
                 await transaction.RollbackAsync(cancellationToken);
@@ -191,6 +191,12 @@ public sealed partial class PayrollService
                 changeTracker.AutoDetectChangesEnabled = autoDetect.Value;
         }
 
+        if (built.InsuranceIncrease > 0m)
+            await _audit.WriteAsync("payroll.insurance.annual-increase", nameof(PayrollRun), run.Id.ToString(),
+                newValueJson: $"month={month};rate={built.InsuranceIncreaseRate};" +
+                              $"employerIncrease={built.InsuranceIncrease}",
+                cancellationToken: cancellationToken);
+
         await _audit.WriteAsync("payroll.compute", nameof(PayrollRun), run.Id.ToString(),
             newValueJson: $"month={month};gross={run.GrossTotal};tax={run.IncomeTaxTotal};" +
                           $"insurance={run.SocialInsuranceTotal};net={run.TotalNet};logs={built.LinkedLogs}",
@@ -204,7 +210,7 @@ public sealed partial class PayrollService
     /// صافي مستحق للعاملين + ضريبة كسب العمل + تأمينات مستحقة + خصم السلف.
     /// </summary>
     private async Task<Result<JournalEntry?>> PostPayrollEntryAsync(PayrollRun run, DateOnly date,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, decimal insuranceIncrease = 0m)
     {
         var salariesExpense = await _posting.ResolveAccountIdAsync(AccountKeys.SalariesExpense, cancellationToken);
         var payableId = await _posting.ResolveAccountIdAsync(AccountKeys.SalariesPayable, cancellationToken);
@@ -234,8 +240,15 @@ public sealed partial class PayrollService
         var lines = new List<JournalLineRequest>();
         if (netSalaryCost > 0m)
             lines.Add(new JournalLineRequest(salariesExpense.Value, netSalaryCost, 0m, null, $"مسير {run.Month}"));
-        if (employerInsurance > 0m)
-            lines.Add(new JournalLineRequest(insuranceExpense.Value, employerInsurance, 0m, null, "حصة الشركة في التأمينات"));
+        // الزيادة السنوية لأجر الاشتراك التأميني بتتكتب سطر لوحده باسمها عشان المحاسب يشوفها،
+        // والإجمالي زي ما هو — القيد بيفضل متوازن لأننا بنقسّم نفس حصة الشركة على سطرين.
+        var increasePart = Math.Min(Math.Max(0m, insuranceIncrease), employerInsurance);
+        if (increasePart > 0m)
+            lines.Add(new JournalLineRequest(insuranceExpense.Value, increasePart, 0m, null,
+                "زيادة سنوية لأجر الاشتراك التأميني"));
+        if (employerInsurance - increasePart > 0m)
+            lines.Add(new JournalLineRequest(insuranceExpense.Value, employerInsurance - increasePart, 0m, null,
+                "حصة الشركة في التأمينات"));
         if (run.EndOfServiceTotal > 0m)
             lines.Add(new JournalLineRequest(eosExpense.Value, run.EndOfServiceTotal, 0m, null, "مخصص مكافأة نهاية الخدمة"));
 

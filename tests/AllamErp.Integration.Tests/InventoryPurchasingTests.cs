@@ -235,6 +235,29 @@ public sealed class InventoryPurchasingTests : IDisposable
     }
 
     [Fact]
+    public async Task Remaining_to_supply_never_exceeds_the_order_value()
+    {
+        var (db, itemId, _, _, supplierId) = await SeedAsync();
+
+        var order = await Inventory.CreatePurchaseOrderAsync(supplierId, Clock.Today, Clock.Today.AddDays(5), null,
+            "أحمد", "issued", new[] { (itemId, 50m, 210m, 0m) });
+        order.IsSuccess.Should().BeTrue(order.IsFailure ? order.Error.Message : string.Empty);
+
+        // السطور مجموعها 10,500 — نخلي ترويسة الأمر أقل شوية، زي ما بيحصل لما السطور
+        // تتعدل بعد حساب الإجمالي. المتبقي مايصحّش يطلع أكبر من القيمة.
+        var stored = await db.PurchaseOrders.FirstAsync(p => p.Id == order.Value.Id);
+        stored.Total = 10483m;
+        await db.SaveChangesAsync();
+
+        var page = await PurchaseQueries.ScreenAsync(
+            new PurchaseScreenFilter(null, "all", supplierId, null, null, 1, 50));
+        var row = page.Rows.Single(r => r.Id == order.Value.Id);
+
+        row.RemainingValue.Should().BeLessThanOrEqualTo(row.Total);
+        row.RemainingValue.Should().Be(row.Total);
+    }
+
+    [Fact]
     public async Task Supplier_invoice_posts_only_the_price_difference()
     {
         var (db, itemId, warehouseA, _, supplierId) = await SeedAsync();
