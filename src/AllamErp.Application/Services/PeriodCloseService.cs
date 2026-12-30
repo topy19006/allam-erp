@@ -92,8 +92,9 @@ public sealed class PeriodCloseService
         items.Add(new ChecklistItem("journal.drafts", "قيود مسودة لم تُعتمد", drafts == 0,
             drafts == 0 ? "مفيش مسودات" : $"{drafts} قيد مسودة محتاج اعتماد أو حذف"));
 
-        var unpostedInvoices = await _db.Invoices.AsNoTracking()
-            .CountAsync(i => !i.IsDeleted && i.JournalEntryId == null
+        // فاتورة ملغية مش محتاجة ترحيل، فمش المفروض تمنع إقفال الفترة.
+        var unpostedInvoices = await _db.Invoices.ActiveInvoices().AsNoTracking()
+            .CountAsync(i => i.JournalEntryId == null
                              && i.InvoiceDate >= period.StartDate && i.InvoiceDate <= period.EndDate,
                 cancellationToken);
         items.Add(new ChecklistItem("invoice.unposted", "فواتير بلا ترحيل", unpostedInvoices == 0,
