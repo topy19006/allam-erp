@@ -18,7 +18,7 @@ public static class UiThread
     public static Task RunAsync(Func<Task> work)
     {
         ArgumentNullException.ThrowIfNull(work);
-        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        var dispatcher = UsableDispatcher();
         if (dispatcher is null) return work();
         if (dispatcher.CheckAccess()) return WithDispatcherContextAsync(work, dispatcher);
 
@@ -29,11 +29,18 @@ public static class UiThread
     public static Task<T> RunAsync<T>(Func<Task<T>> work)
     {
         ArgumentNullException.ThrowIfNull(work);
-        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        var dispatcher = UsableDispatcher();
         if (dispatcher is null) return work();
         if (dispatcher.CheckAccess()) return WithDispatcherContextAsync(work, dispatcher);
 
         return dispatcher.InvokeAsync(() => WithDispatcherContextAsync(work, dispatcher)).Task.Unwrap();
+    }
+
+    /// <summary>الـDispatcher بتاع التطبيق لو لسه شغال — بعد الإغلاق مفيش لازمة نستناه.</summary>
+    private static Dispatcher? UsableDispatcher()
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        return dispatcher is { HasShutdownStarted: false, HasShutdownFinished: false } ? dispatcher : null;
     }
 
     private static async Task WithDispatcherContextAsync(Func<Task> work, Dispatcher dispatcher)
