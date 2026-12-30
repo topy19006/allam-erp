@@ -93,6 +93,12 @@ public sealed partial class ProductionViewModel : ObservableObject
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private string monthLabel = string.Empty;
     [ObservableProperty] private string departmentFilter = "all";
+    /// <summary>فترة اللوحة: الشهر الحالي افتراضي، أو كل الفترات (قرار المستخدم ٣٠ ديسمبر).</summary>
+    [ObservableProperty] private string selectedPeriod = "الشهر الحالي";
+    /// <summary>سطر سقف العرض لكل مرحلة.</summary>
+    [ObservableProperty] private string capNote = string.Empty;
+
+    public ObservableCollection<string> Periods { get; } = new() { "الشهر الحالي", "كل الفترات" };
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private bool isEmpty;
 
@@ -138,7 +144,8 @@ public sealed partial class ProductionViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            var board = await _production.KanbanAsync(DepartmentFilter);
+            DateOnly? month = SelectedPeriod == "الشهر الحالي" ? _clock.Today : null;
+            var board = await _production.KanbanAsync(DepartmentFilter, month);
             _board = board;
             var today = _clock.Today;
 
@@ -184,17 +191,32 @@ public sealed partial class ProductionViewModel : ObservableObject
     {
         var term = (SearchText ?? string.Empty).Trim().ToLowerInvariant();
         Columns.Clear();
+        var hiddenCards = 0;
+        var shownCards = 0;
         foreach (var column in _allColumns)
         {
-            var cards = term.Length == 0
+            var matched = term.Length == 0
                 ? column.Cards
                 : new ObservableCollection<KanbanCardItem>(column.Cards.Where(c => c.SearchBlob.Contains(term)));
+
+            // سقف عرض لكل مرحلة (٥٠٠ كارت) — نفس سقف باقي الشاشات، عشان العمود يفضل قابل للاستخدام.
+            var capped = CappedList<KanbanCardItem>.All(matched);
+            hiddenCards += capped.Total - capped.Items.Count;
+            shownCards += capped.Items.Count;
             Columns.Add(new KanbanColumnItem(new KanbanColumn(column.IsReady ? "ready" : "other", column.Title,
-                Array.Empty<KanbanCard>()), cards));
+                Array.Empty<KanbanCard>()), capped.Items));
         }
+
+        CapNote = hiddenCards > 0
+            ? "عرض أول " + shownCards.ToString("N0", CultureInfo.InvariantCulture) + " كارت من " +
+              (shownCards + hiddenCards).ToString("N0", CultureInfo.InvariantCulture) +
+              " — ضيّق الفترة أو القسم تشوف الباقي"
+            : string.Empty;
 
         IsEmpty = Columns.All(c => c.Cards.Count == 0);
     }
+
+    partial void OnSelectedPeriodChanged(string value) => _ = LoadAsync();
 
     [RelayCommand]
     private async Task FilterAsync(string department)

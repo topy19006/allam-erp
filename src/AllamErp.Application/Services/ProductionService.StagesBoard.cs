@@ -30,7 +30,7 @@ internal readonly record struct StageProgressRow(int ProductionOrderId, int Stag
 public sealed partial class ProductionService
 {
     public async Task<StagesBoard> StagesBoardAsync(string? department = null, int? stageId = null,
-        string? period = null, CancellationToken cancellationToken = default)
+        string? period = null, DateOnly? month = null, CancellationToken cancellationToken = default)
     {
         var query = _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.Status != "delivered" && o.Status != "cancelled" && o.Status != "closed");
@@ -38,6 +38,15 @@ public sealed partial class ProductionService
         if (!string.IsNullOrWhiteSpace(department) && department is not ("all" or "كل الأقسام"))
         {
             query = query.Where(o => o.Department == department);
+        }
+
+        // الفترة الافتراضية للشاشة = الشهر الحالي: اللوحة على ٦٠ ألف أمر مش شاشة عملية،
+        // والفلتر بيرجعها لآلاف (قرار المستخدم ٣٠ ديسمبر).
+        if (month is { } monthValue)
+        {
+            var monthFrom = new DateOnly(monthValue.Year, monthValue.Month, 1);
+            var monthTo = monthFrom.AddMonths(1);
+            query = query.Where(o => o.OrderDate >= monthFrom && o.OrderDate < monthTo);
         }
 
         // تحميل نحيف: أعمدة الجدول اللي بيتعرض بس (٣٠ عمود × ٦٠ ألف أمر كانت بتتصنّع ككائنات كاملة)،

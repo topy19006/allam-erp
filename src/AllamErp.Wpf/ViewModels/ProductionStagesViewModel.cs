@@ -43,11 +43,11 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
     public ObservableCollection<OrderStagesVm> Orders { get; } = new();
     public ObservableCollection<string> Departments { get; } = new() { "كل الأقسام", "خياطة", "طباعة" };
     public ObservableCollection<string> StageOptions { get; } = new() { "كل المراحل" };
-    public ObservableCollection<string> Periods { get; } = new() { "الكل", "متأخر", "الأسبوع" };
+    public ObservableCollection<string> Periods { get; } = new() { "الشهر الحالي", "كل الفترات", "متأخر", "الأسبوع" };
 
     [ObservableProperty] private string selectedDepartment = "كل الأقسام";
     [ObservableProperty] private string selectedStage = "كل المراحل";
-    [ObservableProperty] private string selectedPeriod = "الكل";
+    [ObservableProperty] private string selectedPeriod = "الشهر الحالي";
     [ObservableProperty] private string searchText = string.Empty;
 
     [ObservableProperty] private string activeOrdersLabel = "0";
@@ -59,6 +59,8 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
     [ObservableProperty] private bool hasOrders;
     [ObservableProperty] private bool noOrders;
     [ObservableProperty] private string? message;
+    /// <summary>سطر سقف العرض (٥٠٠ صف) — فاضي لو الأوامر أقل من السقف.</summary>
+    [ObservableProperty] private string capNote = string.Empty;
 
     private IReadOnlyList<OrderStagesVm> _all = Array.Empty<OrderStagesVm>();
 
@@ -69,10 +71,19 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
         {
             TodayLabel = _clock.Today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
+            // «الشهر الحالي» = فلتر تاريخ في القاعدة؛ «كل الفترات» بيسيب اللوحة على كل الأوامر.
+            DateOnly? month = SelectedPeriod == "الشهر الحالي" ? _clock.Today : null;
+            var period = SelectedPeriod switch
+            {
+                "متأخر" => "متأخر",
+                "الأسبوع" => "الأسبوع",
+                _ => null
+            };
+
             var board = await _production.StagesBoardAsync(
                 DepartmentKey(SelectedDepartment),
                 SelectedStage == "كل المراحل" ? null : await StageIdAsync(SelectedStage),
-                SelectedPeriod);
+                period, month);
 
             if (StageOptions.Count == 1)
             {
@@ -122,7 +133,7 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
     private void ApplySearch()
     {
         var text = SearchText.Trim();
-        Orders.Clear();
+        var filtered = new List<OrderStagesVm>();
         foreach (var row in _all)
         {
             if (text.Length > 0
@@ -133,8 +144,17 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
                 continue;
             }
 
-            Orders.Add(row);
+            filtered.Add(row);
         }
+
+        // سقف عرض واحد لكل الشاشات (٥٠٠ صف) — الجدول مش بيتعرض كله، والتوتال بيفضل في الرأس.
+        var capped = CappedList<OrderStagesVm>.All(filtered);
+        Orders.Clear();
+        foreach (var row in capped.Items) Orders.Add(row);
+        CapNote = capped.IsCapped
+            ? "عرض أول " + capped.Items.Count.ToString("N0", CultureInfo.InvariantCulture) + " من " +
+              capped.Total.ToString("N0", CultureInfo.InvariantCulture) + " أمر — ضيّق الفترة أو القسم تشوف الباقي"
+            : string.Empty;
 
         HasOrders = Orders.Count > 0;
         NoOrders = !HasOrders;

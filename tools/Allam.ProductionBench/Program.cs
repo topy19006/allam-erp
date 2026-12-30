@@ -107,6 +107,13 @@ public static class Program
             return board.Orders.Count;
         });
 
+        // نفس اللوحة بالفترة الافتراضية اللي الشاشة بتفتح بيها (الشهر الحالي) — ده الرقم اللي المستخدم بيحسه.
+        await MeasureAsync(result, "stages-board-month", "جدول المراحل (الشهر الحالي)", async () =>
+        {
+            var board = await production.StagesBoardAsync(null, null, null, clock.Today);
+            return board.Orders.Count;
+        });
+
         await MeasureAsync(result, "order-flow", "تدفق أمر (٥٠ أمر)", async () =>
         {
             var rows = 0;
@@ -121,6 +128,12 @@ public static class Program
         await MeasureAsync(result, "kanban", "لوحة أوامر التشغيل (كانبان)", async () =>
         {
             var board = await production.KanbanAsync();
+            return board.Columns.Sum(c => c.Cards.Count);
+        });
+
+        await MeasureAsync(result, "kanban-month", "كانبان الشهر الحالي", async () =>
+        {
+            var board = await production.KanbanAsync(null, clock.Today);
             return board.Columns.Sum(c => c.Cards.Count);
         });
 
