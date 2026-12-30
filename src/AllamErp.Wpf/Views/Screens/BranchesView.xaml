@@ -24,6 +24,10 @@
             <StackPanel Grid.Column="0">
                 <TextBlock Text="الفروع" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="{Binding TotalsLabel}" Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
+            <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                     Style="{StaticResource AppTextBox}"
+                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                     AutomationProperties.Name="بحث في الفروع" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
