@@ -314,7 +314,7 @@ public sealed partial class InvoiceViewModel : ObservableObject
         foreach (var row in rows)
         {
             Attachments.Add(new InvoiceAttachmentRow(row.Id, row.FileName,
-                $"{row.ByteSize / 1024d:N0} ك.ب", row.StoredPath));
+                $"{row.ByteSize / 1024d.ToString("N0", CultureInfo.InvariantCulture)} ك.ب", row.StoredPath));
         }
 
         HasAttachments = Attachments.Count > 0;
