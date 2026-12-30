@@ -264,7 +264,189 @@ public sealed class EtaInvoicingServiceTests : IDisposable
         after[0].StatusLabel.Should().Be("جاهزة للإرسال");
     }
 
+    // ===== نماذج ردود ETA الرسمية: إعادة الإرسال بعد 401، الحد الأقصى للطلبات، التكرار، وتبديل البيئة =====
+
+    [Fact]
+    public async Task Expired_token_is_refreshed_once_and_the_resend_succeeds()
+    {
+        var db = await SeedAsync();
+        var invoice = await SeedInvoiceAsync(db);
+        var tokenCalls = 0;
+        var submitCalls = 0;
+
+        var handler = new RecordingHandler(request =>
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            if (path == "/connect/token")
+            {
+                tokenCalls++;
+                return Json(HttpStatusCode.OK,
+                    $$"""{"access_token":"token-{{tokenCalls}}","token_type":"Bearer","expires_in":3600,"scope":"InvoicingAPI"}""");
+            }
+
+            if (path == "/api/v1.0/documentsubmissions/")
+            {
+                submitCalls++;
+                if (submitCalls == 1)
+                    return Json(HttpStatusCode.Unauthorized,
+                        """{"error":"invalid_token","error_description":"The access token is expired"}""");
+
+                return Json(HttpStatusCode.Accepted,
+                    """{"submissionUUID":"TZRKK8MFZCPSTW9XCYWBMKME10","acceptedDocuments":[{"uuid":"TZRKK8MFZCPSTW9XCYWBMKME11","longId":"TZRKK8MFZCPSTW9XCYWBMKME10ABC1231602681697","internalId":"INV-E1"}],"rejectedDocuments":[]}""");
+            }
+
+            return Json(HttpStatusCode.NotFound, "{}");
+        });
+
+        var service = Service(db, handler);
+        await SaveSetupAsync(service);
+
+        var result = await service.SubmitAsync(invoice.Id);
+
+        result.Ok.Should().BeTrue(result.Message);
+        submitCalls.Should().Be(2, "التوكن المنتهي بيتجدد مرة واحدة والمستند بيترفع تاني بنفس الملف");
+        tokenCalls.Should().Be(2);
+
+        var record = await db.EtaDocuments.AsNoTracking().SingleAsync();
+        record.Status.Should().Be(EtaDocumentStatus.Submitted);
+        record.Uuid.Should().Be("TZRKK8MFZCPSTW9XCYWBMKME11");
+        record.SubmissionId.Should().Be("TZRKK8MFZCPSTW9XCYWBMKME10");
+        record.Attempts.Should().Be(2);
+        (await db.EtaSubmissionAttempts.AsNoTracking().CountAsync(a => a.Kind == "submit")).Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Rate_limit_says_how_long_eta_asked_us_to_wait()
+    {
+        var db = await SeedAsync();
+        var invoice = await SeedInvoiceAsync(db);
+
+        var handler = new RecordingHandler(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/connect/token" => Json(HttpStatusCode.OK, """{"access_token":"token-1","expires_in":3600}"""),
+            "/api/v1.0/documentsubmissions/" => Throttled(),
+            _ => Json(HttpStatusCode.NotFound, "{}")
+        });
+
+        var service = Service(db, handler);
+        await SaveSetupAsync(service);
+
+        var result = await service.SubmitAsync(invoice.Id);
+
+        result.Ok.Should().BeFalse();
+        result.Message.Should().Contain("ثانية", "رسالة الانتظار لازم تقول المدة اللي ETA طلبتها");
+        result.Message.Should().Contain("30");
+
+        var record = await db.EtaDocuments.AsNoTracking().SingleAsync();
+        record.Status.Should().Be(EtaDocumentStatus.Failed);
+        record.LastError.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task Duplicate_submission_is_explained_instead_of_a_raw_error()
+    {
+        var db = await SeedAsync();
+        var invoice = await SeedInvoiceAsync(db);
+
+        var handler = new RecordingHandler(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/connect/token" => Json(HttpStatusCode.OK, """{"access_token":"token-1","expires_in":3600}"""),
+            "/api/v1.0/documentsubmissions/" => Json((HttpStatusCode)422,
+                """{"error":{"code":"DuplicateSubmission","message":"Document already submitted"}}"""),
+            _ => Json(HttpStatusCode.NotFound, "{}")
+        });
+
+        var service = Service(db, handler);
+        await SaveSetupAsync(service);
+
+        var result = await service.SubmitAsync(invoice.Id);
+
+        result.Ok.Should().BeFalse();
+        result.Message.Should().Contain("نفس المستند اترفع");
+        (await db.EtaDocuments.AsNoTracking().SingleAsync()).Status.Should().Be(EtaDocumentStatus.Failed);
+    }
+
+    [Fact]
+    public async Task Accepted_document_with_a_different_internal_id_is_flagged()
+    {
+        var db = await SeedAsync();
+        var invoice = await SeedInvoiceAsync(db);
+
+        var handler = new RecordingHandler(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/connect/token" => Json(HttpStatusCode.OK, """{"access_token":"token-1","expires_in":3600}"""),
+            "/api/v1.0/documentsubmissions/" => Json(HttpStatusCode.Accepted,
+                """{"submissionUUID":"SUB-1","acceptedDocuments":[{"uuid":"UUID-ABC","longId":"LONG-1","internalId":"INV-OTHER"}],"rejectedDocuments":[]}"""),
+            _ => Json(HttpStatusCode.NotFound, "{}")
+        });
+
+        var service = Service(db, handler);
+        await SaveSetupAsync(service);
+
+        var result = await service.SubmitAsync(invoice.Id);
+
+        result.Ok.Should().BeTrue();
+        result.Message.Should().Contain("INV-OTHER");
+        var record = await db.EtaDocuments.AsNoTracking().SingleAsync();
+        record.Uuid.Should().Be("UUID-ABC");
+        record.StatusDetail.Should().Contain("INV-OTHER");
+    }
+
+    [Fact]
+    public async Task Document_signed_on_preprod_is_refused_after_switching_to_production()
+    {
+        var db = await SeedAsync();
+        var invoice = await SeedInvoiceAsync(db);
+        var handler = new RecordingHandler(_ => Json(HttpStatusCode.OK, "{}"));
+        var service = Service(db, handler);
+        await SaveSetupAsync(service);
+
+        (await service.PrepareAsync(invoice.Id)).Ok.Should().BeTrue();
+
+        await SaveSetupAsync(service, environment: EtaEnvironments.Production);
+        var submit = await service.SubmitAsync(invoice.Id);
+
+        submit.Ok.Should().BeFalse();
+        submit.Message.Should().Contain("الإنتاج");
+        handler.Requests.Should().BeEmpty("المستند الموقّع على بيئة تانية مش بيترفع على غيرها");
+    }
+
+    [Fact]
+    public async Task Refreshing_a_status_without_credentials_explains_it_and_never_calls_eta()
+    {
+        var db = await SeedAsync();
+        var invoice = await SeedInvoiceAsync(db);
+        var handler = new RecordingHandler(request => request.RequestUri!.AbsolutePath switch
+        {
+            "/connect/token" => Json(HttpStatusCode.OK, """{"access_token":"token-1","expires_in":3600}"""),
+            "/api/v1.0/documentsubmissions/" => Json(HttpStatusCode.Accepted,
+                """{"submissionUUID":"SUB-1","acceptedDocuments":[{"uuid":"UUID-ABC","longId":"LONG-1","internalId":"INV-E1"}]}"""),
+            _ => Json(HttpStatusCode.NotFound, "{}")
+        });
+
+        var service = Service(db, handler);
+        await SaveSetupAsync(service);
+        (await service.SubmitAsync(invoice.Id)).Ok.Should().BeTrue();
+        var callsBefore = handler.Requests.Count;
+
+        await SaveSetupAsync(service, withCredentials: false);
+        var refreshed = await service.RefreshStatusAsync(invoice.Id);
+
+        refreshed.Ok.Should().BeFalse();
+        refreshed.Message.Should().Contain("بيانات الدخول");
+        handler.Requests.Count.Should().Be(callsBefore, "من غير بيانات دخول مفيش نداء للضريبة أصلاً");
+    }
+
     // ===== أدوات =====
+
+    /// <summary>رد 429 رسمي من ETA ومعاه Retry-After بالثواني.</summary>
+    private static HttpResponseMessage Throttled()
+    {
+        var response = Json((HttpStatusCode)429,
+            """{"error":{"code":"TooManyRequests","message":"Rate limit is exceeded"}}""");
+        response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromSeconds(30));
+        return response;
+    }
 
     private AppDbContext Db() => _scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
@@ -378,13 +560,14 @@ public sealed class EtaInvoicingServiceTests : IDisposable
         return invoice;
     }
 
-    private async Task SaveSetupAsync(EtaInvoicingService service, bool withCertificate = true) =>
+    private async Task SaveSetupAsync(EtaInvoicingService service, bool withCertificate = true,
+        string environment = EtaEnvironments.PreProduction, bool withCredentials = true) =>
         await service.SaveSetupAsync(EtaSetup.Empty with
         {
             Enabled = true,
-            Environment = EtaEnvironments.PreProduction,
-            ClientId = "client",
-            ClientSecret = "secret",
+            Environment = environment,
+            ClientId = withCredentials ? "client" : null,
+            ClientSecret = withCredentials ? "secret" : null,
             CertificatePath = withCertificate ? _certificatePath : null,
             CertificatePassword = withCertificate ? "pass" : null,
             Rin = "123456789",
