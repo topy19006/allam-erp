@@ -39,6 +39,10 @@
                         <TextBlock Text="المستخدمون والصلاحيات" Style="{StaticResource PageTitle}" />
                         <TextBlock Text="إضافة مستخدم، تصفير السر، PIN الورشة، ومحاولات الدخول"
                                    Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
+                    <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                             Style="{StaticResource AppTextBox}"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="بحث في المستخدمين" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
                         <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
