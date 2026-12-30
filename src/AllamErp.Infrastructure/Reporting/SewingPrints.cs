@@ -1,3 +1,4 @@
+using System.Globalization;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -72,7 +73,7 @@ public static class SewingPrints
                 });
                 column.Item().Text(text =>
                 {
-                    text.Span($"نوع التشغيل: {model.ModeLabel}   ·   الكمية: {model.Qty:N0} قطعة")
+                    text.Span($"نوع التشغيل: {model.ModeLabel}   ·   الكمية: {model.Qty.ToString("N0", CultureInfo.InvariantCulture)} قطعة")
                         .DirectionFromRightToLeft();
                 });
                 column.Item().Text(text =>
@@ -118,9 +119,9 @@ public static class SewingPrints
 
                 column.Item().PaddingTop(6).Row(row =>
                 {
-                    row.RelativeItem().Text(text => text.Span($"مصنعية القطعة: {model.FeePerPiece:N2}").Bold()
+                    row.RelativeItem().Text(text => text.Span($"مصنعية القطعة: {model.FeePerPiece.ToString("N2", CultureInfo.InvariantCulture)}").Bold()
                         .DirectionFromRightToLeft());
-                    row.RelativeItem().AlignLeft().Text(text => text.Span($"إجمالي المصنعية: {model.TotalFee:N2}").Bold());
+                    row.RelativeItem().AlignLeft().Text(text => text.Span($"إجمالي المصنعية: {model.TotalFee.ToString("N2", CultureInfo.InvariantCulture)}").Bold());
                 });
 
                 if (!string.IsNullOrWhiteSpace(model.Note))
