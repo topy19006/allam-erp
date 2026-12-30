@@ -73,14 +73,50 @@ public sealed partial class AssetsViewModel : ObservableObject
 
     public ObservableCollection<AssetItem> Rows { get; } = new();
 
+    /// <summary>كل الأصول المحمّلة — البحث بيفلتر منها من غير إعادة تحميل.</summary>
+    private readonly List<AssetItem> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش أصول».</summary>
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplyFilter();
+    }
+
+    /// <summary>بحث محلي في الأصول بالكود أو الاسم أو التصنيف أو مركز التكلفة — من غير إعادة تحميل.</summary>
+    private void ApplyFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.Code.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Category.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Center.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Status.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
+    /// <summary>زر «امسح البحث» جوه حالة «مفيش نتائج».</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
     public async Task LoadAsync()
     {
         IsLoading = true;
         try
         {
             var rows = await _assets.ListAsync();
-            Rows.Clear();
-            foreach (var row in rows) Rows.Add(new AssetItem(row));
+            _allRows.Clear();
+            foreach (var row in rows) _allRows.Add(new AssetItem(row));
+            ApplyFilter();
             TotalAssets = rows.Sum(r => r.Cost).ToString("N2", CultureInfo.InvariantCulture);
             TotalBookValue = rows.Sum(r => r.BookValue).ToString("N2", CultureInfo.InvariantCulture);
         }

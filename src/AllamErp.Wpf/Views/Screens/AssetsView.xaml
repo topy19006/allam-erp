@@ -111,12 +111,19 @@
                             <TextBlock Text="التكلفة، الإهلاك الشهري، والقيمة الدفترية لكل أصل" Style="{StaticResource Caption}"
                                        Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,4" VerticalAlignment="Center"
-                                Background="{DynamicResource PrimarySoftBrush}">
-                            <TextBlock Text="{Binding Rows.Count, StringFormat=أصول: {0}}"
-                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
-                        </Border>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBox Width="220" Margin="0,0,8,0" VerticalAlignment="Center"
+                                     Style="{StaticResource AppTextBox}"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="بحث في الأصول"
+                                     ToolTip="اكتب الكود أو اسم الأصل أو التصنيف" />
+                            <Border CornerRadius="999" Padding="10,4" VerticalAlignment="Center"
+                                    Background="{DynamicResource PrimarySoftBrush}">
+                                <TextBlock Text="{Binding Rows.Count, StringFormat=أصول: {0}}"
+                                           FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                            </Border>
+                        </StackPanel>
                     </Grid>
 
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,0" MaxHeight="430"
@@ -184,6 +191,8 @@
             </Border>
 
             <ui:EmptyState Title="مفيش أصول مسجلة" Hint="أضف أول أصل من الفورم فوق: الكود والاسم والتكلفة والعمر، وبعدها ترحيل الإهلاك الشهري."
+                           ActionCommand="{Binding ClearSearchCommand}"
+                           Filtered="{Binding HasSearchFilter}"
                            Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
         </StackPanel>
 

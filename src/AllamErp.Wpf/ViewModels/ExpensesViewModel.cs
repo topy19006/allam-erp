@@ -79,6 +79,44 @@ public sealed partial class ExpensesViewModel : ObservableObject
     }
 
     public ObservableCollection<ExpenseItem> Rows { get; } = new();
+
+    /// <summary>كل المصروفات المحمّلة — البحث بيفلتر منها من غير إعادة تحميل.</summary>
+    private readonly List<ExpenseItem> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش مصروفات».</summary>
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplyFilter();
+    }
+
+    /// <summary>بحث محلي في المصروفات بالبند أو التصنيف أو المركز أو الخزينة — من غير إعادة تحميل.</summary>
+    private void ApplyFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Category.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Center.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Box.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Status.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Date.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Total.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
+    /// <summary>زر «امسح البحث» جوه حالة «مفيش نتائج».</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
     public ObservableCollection<OptionItem> Boxes { get; } = new();
     public ObservableCollection<OptionItem> Centers { get; } = new();
     public ObservableCollection<RecurringItem> Recurring { get; } = new();
@@ -107,8 +145,9 @@ public sealed partial class ExpensesViewModel : ObservableObject
 
             var from = new DateOnly(_clock.Today.Year, _clock.Today.Month, 1).AddMonths(-2);
             var rows = await _expenses.ListAsync(from, _clock.Today, null, null);
-            Rows.Clear();
-            foreach (var row in rows) Rows.Add(new ExpenseItem(row));
+            _allRows.Clear();
+            foreach (var row in rows) _allRows.Add(new ExpenseItem(row));
+            ApplyFilter();
             var monthStart = new DateOnly(_clock.Today.Year, _clock.Today.Month, 1);
             TotalMonth = rows.Where(r => r.Date >= monthStart).Sum(r => r.Total)
                 .ToString("N2", CultureInfo.InvariantCulture);

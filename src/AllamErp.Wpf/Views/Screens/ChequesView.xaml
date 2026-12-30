@@ -140,12 +140,19 @@
                             <TextBlock Text="التحصيل والارتجاع وسند التحصيل من نفس الصف" Style="{StaticResource Caption}"
                                        Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,4" VerticalAlignment="Center"
-                                Background="{DynamicResource PrimarySoftBrush}">
-                            <TextBlock Text="{Binding Rows.Count, StringFormat=شيكات: {0}}"
-                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
-                        </Border>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBox Width="220" Margin="0,0,8,0" VerticalAlignment="Center"
+                                     Style="{StaticResource AppTextBox}"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="بحث في الشيكات"
+                                     ToolTip="اكتب رقم الشيك أو البنك أو الطرف أو الحالة" />
+                            <Border CornerRadius="999" Padding="10,4" VerticalAlignment="Center"
+                                    Background="{DynamicResource PrimarySoftBrush}">
+                                <TextBlock Text="{Binding Rows.Count, StringFormat=شيكات: {0}}"
+                                           FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                            </Border>
+                        </StackPanel>
                     </Grid>
 
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,8" MaxHeight="380"
@@ -222,6 +229,8 @@
 
                     <ui:EmptyState Grid.Row="1" MinHeight="180" Title="مفيش شيكات مسجلة"
                                    Hint="سجّل شيك من الفورم فوق: الرقم والبنك والاستحقاق والقيمة."
+                                   ActionCommand="{Binding ClearSearchCommand}"
+                                   Filtered="{Binding HasSearchFilter}"
                                    Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
             </Border>

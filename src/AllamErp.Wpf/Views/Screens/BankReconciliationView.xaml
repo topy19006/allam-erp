@@ -78,12 +78,19 @@
                             <TextBlock Text="اختار تسوية من الجدول عشان تشوف حركات البنك والدفاتر جنب بعض"
                                        Style="{StaticResource Caption}" Margin="0,4,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,4" VerticalAlignment="Center"
-                                Background="{DynamicResource PrimarySoftBrush}">
-                            <TextBlock Text="{Binding Items.Count, StringFormat=تسويات: {0}}"
-                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
-                        </Border>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBox Width="200" Margin="0,0,8,0" VerticalAlignment="Center"
+                                     Style="{StaticResource AppTextBox}"
+                                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="بحث في التسويات"
+                                     ToolTip="اكتب اسم الحساب أو التاريخ أو الحالة" />
+                            <Border CornerRadius="999" Padding="10,4" VerticalAlignment="Center"
+                                    Background="{DynamicResource PrimarySoftBrush}">
+                                <TextBlock Text="{Binding Items.Count, StringFormat=تسويات: {0}}"
+                                           FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                            </Border>
+                        </StackPanel>
                     </Grid>
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
                               Margin="8,0,8,0" MaxHeight="200" VerticalScrollBarVisibility="Auto"
@@ -111,6 +118,8 @@
                         <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
                                        Title="مفيش بنود تسوية"
                                        Hint="مفيش حركة على الحساب البنكي في الفترة — غيّر الفترة أو ابدأ بتسوية جديدة."
+                                       ActionCommand="{Binding ClearSearchCommand}"
+                                       Filtered="{Binding HasSearchFilter}"
                                        Visibility="{Binding Items.Count, Converter={StaticResource EmptyCollection}}" />
                     <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,12"
                             BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="0,1,0,0">
