@@ -78,7 +78,24 @@ public static class Program
             }
         }
 
-        if (!_noServices) result.Services!.AddRange(await MeasureServicesAsync(db));
+        if (!_noServices && !args.Contains("quality")) result.Services!.AddRange(await MeasureServicesAsync(db));
+
+        if (args.Contains("quality"))
+        {
+            var outDir = args.FirstOrDefault(a => a.StartsWith("outdir=", StringComparison.Ordinal))?[7..] ?? "/tmp/quality";
+            var audit = QualityAudit.Run(ReportCatalogService.Catalog, key => builder.BuildAsync(key, From, To), outDir);
+            foreach (var row in audit.Rows) Console.WriteLine(row);
+            Console.WriteLine($"\n== عيوب: {audit.Defects.Count} ==");
+            foreach (var group in audit.Defects.GroupBy(d => d.Kind).OrderByDescending(g => g.Count()))
+                Console.WriteLine($"{group.Key}: {group.Count()}");
+            foreach (var defect in audit.Defects.Take(60))
+                Console.WriteLine($"{defect.Key,-18} | {defect.Kind} | {defect.Detail}");
+            var defectsJson = JsonSerializer.Serialize(audit.Defects, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+            await File.WriteAllTextAsync(outDir + "/defects.json", defectsJson);
+            return 0;
+        }
+
+
 
         if (!_noChecks)
         {

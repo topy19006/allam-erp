@@ -1,4 +1,4 @@
-using AllamErp.Shared;
+﻿using AllamErp.Shared;
 using System.Globalization;
 using System.IO.Compression;
 using System.Text;
@@ -214,7 +214,7 @@ public static class ReportExporter
                 index++;
                 for (var i = section.Columns.Count - 1; i >= 0; i--)
                 {
-                    var value = i < row.Count ? row[i] : string.Empty;
+                    var value = PdfSafe(i < row.Count ? row[i] : string.Empty);
                     // فصل الصفوف بخط رفيع رمادي فاتح بدل تظليل متبادل.
                     var cell = table.Cell().BorderBottom(0.4f).BorderColor(Colors.Grey.Lighten2)
                         .PaddingVertical(3).PaddingHorizontal(4);
@@ -232,7 +232,7 @@ public static class ReportExporter
                 {
                     var cell = table.Cell().BorderTop(1).BorderColor(Colors.Black)
                         .PaddingTop(4).PaddingBottom(3).PaddingHorizontal(4);
-                    var text = cell.Text(section.Summary[i] ?? string.Empty)
+                    var text = cell.Text(PdfSafe(section.Summary[i]))
                         .FontSize(cellSize).Bold().FontColor(Colors.Black);
                     text = section.Columns[i].Numeric
                         ? text.DirectionFromLeftToRight()
@@ -277,6 +277,24 @@ public static class ReportExporter
             line.DefaultTextStyle(style => style.FontSize(9).Bold().FontColor(Colors.Black));
             line.Span(text).DirectionFromRightToLeft();
         });
+    }
+
+    /// <summary>
+    /// رموز مش موجودة في خط الورق (Noto Naskh) بتوقّف توليد الـPDF كله — «لوحة المالك» كانت
+    /// بترمي DocumentDrawingException على ▼. بنستبدلها ببدائل ASCII موجودة في أي خط.
+    /// </summary>
+    private static readonly (char From, string To)[] PdfGlyphFallbacks =
+    {
+        ('▲', "+"), ('▼', "-"), ('●', "*"), ('■', "*"), ('▪', "*"), ('→', "<-"), ('←', "->"),
+        ('✓', "√"), ('✔', "√"), ('✗', "x"), ('★', "*"), ('◆', "*")
+    };
+
+    private static string PdfSafe(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return value ?? string.Empty;
+        foreach (var (from, to) in PdfGlyphFallbacks)
+            if (value.IndexOf(from) >= 0) value = value.Replace(from.ToString(), to);
+        return value;
     }
 
     // ---------------- Excel ----------------
@@ -475,6 +493,10 @@ public static class ReportExporter
         sheet.PageSetup.Footer.Right.AddText(
             $"طُبع {DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)} — {CurrentUser}");
         sheet.PageSetup.Footer.Left.AddText("&P / &N");
+        // عرض الأعمدة: من غير تحديد العرض كل عمود بيفضل على الافتراضي (9) فالأسماء والأرقام
+        // بتركب فوق بعض والأرقام الطويلة بتطلع ####. بنقيس على أول ١٢٠ صف (سرعة) بحد أدنى ١٢ وحد أقصى ٤٢.
+        FitColumns(sheet);
+
         workbook.SaveAs(filePath);
         return filePath;
     }
@@ -530,6 +552,27 @@ public static class ReportExporter
     {
         var name = new string(title.Where(c => "[]:*?/\\".IndexOf(c) < 0).ToArray());
         return name.Length > 28 ? name[..28] : string.IsNullOrWhiteSpace(name) ? "تقرير" : name;
+    }
+
+    /// <summary>عرض الأعمدة على قد المحتوى: أول ١٢٠ صف كافية، وباقي الصفوف نفس الشكل تقريبًا.</summary>
+    private static void FitColumns(IXLWorksheet sheet)
+    {
+        var lastColumn = sheet.LastColumnUsed()?.ColumnNumber() ?? 1;
+        var lastRow = sheet.LastRowUsed()?.RowNumber() ?? 0;
+        var sample = Math.Min(lastRow, 120);
+        for (var column = 1; column <= lastColumn; column++)
+        {
+            var widest = 12.0;
+            for (var row = 1; row <= sample; row++)
+            {
+                var text = sheet.Cell(row, column).GetFormattedString();
+                if (string.IsNullOrEmpty(text)) continue;
+                // العربي أعرض من اللاتيني في نفس عدد الحروف — معامل ١.٢ بيغطي الاتنين.
+                widest = Math.Max(widest, Math.Min(42, text.Length * 1.2 + 2));
+            }
+
+            sheet.Column(column).Width = widest;
+        }
     }
 
     // ---------------- Word ----------------

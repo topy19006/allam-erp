@@ -19,6 +19,10 @@
                 <TextBlock Text="الخصم بيتنفّذ في المسير من جدول الأقساط" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
                 </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="220" Margin="0,0,8,0"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         FlowDirection="RightToLeft" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="بحث في السلف باسم الموظف" />
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding LoadCommand}" />
                 <Button Content="جدول الأقساط" Style="{StaticResource SecondaryButton}"
@@ -52,6 +56,9 @@
                         <ui:EmptyState VerticalAlignment="Center" Margin="20,32,20,0"
                                        Title="مفيش سلف مفتوحة"
                                        Hint="أي سلفة لسه عليها أقساط هتظهر هنا — لو الجدول فاضي يبقى السلف اتسددت كلها أو مفيش سلف مسجلة."
+                                       Filtered="{Binding HasSearchFilter}"
+                                       ActionText="امسح البحث"
+                                       ActionCommand="{Binding ClearSearchCommand}"
                                        Visibility="{Binding Loans.Count, Converter={StaticResource EmptyCollection}}" />
                         </Grid>
                     </TabItem>

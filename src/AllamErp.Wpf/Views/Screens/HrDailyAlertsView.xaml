@@ -17,6 +17,10 @@
                 <TextBlock Text="{Binding TodayLabel}" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="220" Margin="0,0,8,0"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         FlowDirection="RightToLeft" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="بحث في تنبيه الصباح" />
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
                         Command="{Binding LoadCommand}" AutomationProperties.Name="تحديث تنبيه الصباح" />
             </StackPanel>
@@ -91,6 +95,9 @@
                         </ItemsControl>
                         <ui:EmptyState Grid.Row="1" MinHeight="120" Icon="&#xE73E;" Title="مفيش حد غايب النهاردة"
                                        Hint="كل الفريق بصم حضوره."
+                                       Filtered="{Binding HasSearchFilter}"
+                                       ActionText="امسح البحث"
+                                       ActionCommand="{Binding ClearSearchCommand}"
                                        Visibility="{Binding Absent.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
                 </Border>
@@ -130,6 +137,9 @@
                         </ItemsControl>
                         <ui:EmptyState Grid.Row="1" MinHeight="120" Icon="&#xE823;" Title="مفيش تأخير"
                                        Hint="كل الوردية بدأت في ميعادها."
+                                       Filtered="{Binding HasSearchFilter}"
+                                       ActionText="امسح البحث"
+                                       ActionCommand="{Binding ClearSearchCommand}"
                                        Visibility="{Binding Late.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
                 </Border>
@@ -171,6 +181,9 @@
                         </ItemsControl>
                         <ui:EmptyState Grid.Row="1" MinHeight="120" Icon="&#xE73E;" Title="مفيش بصمات ناقصة"
                                        Hint="كل الحضور اتقفل ببصمة انصراف."
+                                       Filtered="{Binding HasSearchFilter}"
+                                       ActionText="امسح البحث"
+                                       ActionCommand="{Binding ClearSearchCommand}"
                                        Visibility="{Binding MissingCheckout.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
                 </Border>
@@ -211,6 +224,9 @@
                         </ItemsControl>
                         <ui:EmptyState Grid.Row="1" MinHeight="120" Icon="&#xE73E;" Title="مفيش عهدة متأخرة"
                                        Hint="كل العهد اتسلمت في وقتها."
+                                       Filtered="{Binding HasSearchFilter}"
+                                       ActionText="امسح البحث"
+                                       ActionCommand="{Binding ClearSearchCommand}"
                                        Visibility="{Binding Custody.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
                 </Border>
@@ -251,6 +267,9 @@
                         </ItemsControl>
                         <ui:EmptyState Grid.Row="1" MinHeight="120" Icon="&#xE73E;" Title="مفيش عقود هتنتهي"
                                        Hint="مفيش عقد بينتهي خلال الشهر الجاي."
+                                       Filtered="{Binding HasSearchFilter}"
+                                       ActionText="امسح البحث"
+                                       ActionCommand="{Binding ClearSearchCommand}"
                                        Visibility="{Binding Contracts.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
                 </Border>

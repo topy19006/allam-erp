@@ -20,6 +20,10 @@
                 <TextBlock Text="{Binding YearLabel}" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="220" Margin="0,0,8,0"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         FlowDirection="RightToLeft" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="بحث في أرصدة الإجازات باسم الموظف" />
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding LoadCommand}" AutomationProperties.Name="تحديث الأرصدة" />
                 <Button Content="اعتماد الطلب" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -105,6 +109,9 @@
                     <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,14"
                                    Title="مفيش أرصدة إجازات"
                                    Hint="الأرصدة بتتحسب لكل موظف من أول السنة — لو الجدول فاضي يبقى مفيش موظفين مسجلين، أو الأرصدة لسه ما اتحسبتش."
+                                   Filtered="{Binding HasSearchFilter}"
+                                   ActionText="امسح البحث"
+                                   ActionCommand="{Binding ClearSearchCommand}"
                                    Visibility="{Binding Balances.Count, Converter={StaticResource EmptyCollection}}" />
 
                     <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,10"
@@ -164,6 +171,9 @@
                     <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,14"
                                    Title="مفيش طلبات إجازة"
                                    Hint="أي طلب بيتسجل من شاشة «الإجازات والأرصدة» بيظهر هنا بحالته، ومن هنا بيتعتمد أو بيترفض."
+                                   Filtered="{Binding HasSearchFilter}"
+                                   ActionText="امسح البحث"
+                                   ActionCommand="{Binding ClearSearchCommand}"
                                    Visibility="{Binding Requests.Count, Converter={StaticResource EmptyCollection}}" />
 
                     <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,10"

@@ -22,6 +22,10 @@
                 <TextBlock Text="سنوية ومرضية وبدون أجر — الرصيد بيقل بالاعتماد ويرجع بالإلغاء" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="220" Margin="0,0,8,0"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         FlowDirection="RightToLeft" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="بحث في الإجازات باسم الموظف" />
                 <Button Content="حفظ رصيد السنة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding SaveEntitlementCommand}" AutomationProperties.Name="حفظ رصيد السنة" />
                 <Button Content="ترحيل للسنة الجديدة" Style="{StaticResource PrimaryButton}"
@@ -218,6 +222,9 @@
                     <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,14"
                                    Title="مفيش طلبات إجازة"
                                    Hint="أي طلب بيتسجل من الفورم اللي فوق بيظهر هنا بحالته — لو الجدول فاضي يبقى مفيش طلبات مسجلة."
+                                   Filtered="{Binding HasSearchFilter}"
+                                   ActionText="امسح البحث"
+                                   ActionCommand="{Binding ClearSearchCommand}"
                                    Visibility="{Binding Requests.Count, Converter={StaticResource EmptyCollection}}" />
 
                     <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="20,10"
@@ -297,6 +304,9 @@
                     <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,14"
                                    Title="مفيش أرصدة لسه"
                                    Hint="الأرصدة بتتحسب من رصيد السنة المحفوظ وأيام الإجازات المستخدمة — احفظ رصيد السنة الأول."
+                                   Filtered="{Binding HasSearchFilter}"
+                                   ActionText="امسح البحث"
+                                   ActionCommand="{Binding ClearSearchCommand}"
                                    Visibility="{Binding Balances.Count, Converter={StaticResource EmptyCollection}}" />
 
                     <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,10"

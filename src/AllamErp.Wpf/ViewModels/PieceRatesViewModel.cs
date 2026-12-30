@@ -81,6 +81,37 @@ public sealed partial class PieceRatesViewModel : ObservableObject
     public ObservableCollection<RateStageOption> Stages { get; } = new();
     public ObservableCollection<RateRow> Rows { get; } = new();
 
+    /// <summary>كل أسعار القطع زي ما نزلت — البحث بيفلتر منها من غير رجوع للداتابيز.</summary>
+    private readonly List<RateRow> _allRows = new();
+
+    /// <summary>فلتر بحث باسم العامل أو المرحلة.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplySearchFilter();
+    }
+
+    /// <summary>زر «امسح البحث» في الحالة الفاضية.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    private void ApplySearchFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.Employee.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Stage.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
     [ObservableProperty] private RateEmployeeOption? selectedEmployee;
     [ObservableProperty] private RateStageOption? selectedStage;
     [ObservableProperty] private string rateText = "0";
@@ -130,6 +161,7 @@ public sealed partial class PieceRatesViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
+        _allRows.Clear();
         Rows.Clear();
 
         var employees = await _db.Employees.AsNoTracking().Where(e => !e.IsDeleted).ToListAsync();
@@ -149,12 +181,14 @@ public sealed partial class PieceRatesViewModel : ObservableObject
                 if (latest is null && baseRate is null) continue;
 
                 var rate = latest?.PieceRate ?? baseRate!.PieceRate;
-                Rows.Add(new RateRow(employee.Id, stage.Id, employee.FullName, stage.Name, rate,
+                _allRows.Add(new RateRow(employee.Id, stage.Id, employee.FullName, stage.Name, rate,
                     latest is null ? "—" : latest.EffectiveFrom.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
                     latest is null ? "الإعداد العام" : "سعر بتاريخ سريان",
                     row => _ = CommitInlineAsync(row)));
             }
         }
+
+        ApplySearchFilter();
     }
 
     /// <summary>حفظ تلقائي لسعر اتعدّل في مكانه — ولو فيه أوامر مفتوحة بيسأل الأول.</summary>

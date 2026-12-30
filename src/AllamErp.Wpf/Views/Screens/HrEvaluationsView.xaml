@@ -20,6 +20,10 @@
                 <TextBlock Text="كفاءة الإنتاج والالتزام والجودة من البيانات الفعلية" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
                 </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="200" Margin="0,0,8,0"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         FlowDirection="RightToLeft" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="بحث في التقييم باسم الموظف" />
                 <Button Content="تقييم الشهر" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding EvaluateCommand}" />
                 <TextBlock Text="حد المكافأة" Style="{StaticResource Caption}" VerticalAlignment="Center"
@@ -68,6 +72,9 @@
                         <ui:EmptyState VerticalAlignment="Center" Margin="14,32,14,0"
                                        Title="مفيش تقييم لسه"
                                        Hint="اضغط «تقييم الشهر» فوق — التقييم بيتحسب من الحضور والإنتاج والجودة المسجلين."
+                                       Filtered="{Binding HasSearchFilter}"
+                                       ActionText="امسح البحث"
+                                       ActionCommand="{Binding ClearSearchCommand}"
                                        Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
                 </Grid>

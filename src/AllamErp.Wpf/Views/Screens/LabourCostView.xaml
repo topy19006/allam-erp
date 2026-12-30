@@ -24,6 +24,10 @@
                 <TextBlock Text="أجور لكل قسم ومرحلة ونسبتها من تكلفة الإنتاج ومقارنة بالشهر اللي فات" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="220" Margin="0,0,8,0"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         FlowDirection="RightToLeft" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="بحث في تكلفة العمالة بالقسم أو المرحلة" />
                 <TextBlock Text="{Binding MonthLabel}" Style="{StaticResource Caption}" VerticalAlignment="Center"
                            Margin="0,0,10,0" FlowDirection="LeftToRight" />
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshCommand}"
@@ -126,6 +130,9 @@
                 <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,16"
                                Title="مفيش تكلفة عمالة للشهر ده"
                                Hint="التكلفة بتتحسب من سجلات الإنتاج وأسعار القطع — سجّل إنتاج أو راجع أسعار القطع."
+                               Filtered="{Binding HasSearchFilter}"
+                               ActionText="امسح البحث"
+                               ActionCommand="{Binding ClearSearchCommand}"
                                Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
 
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,0" MaxHeight="430"

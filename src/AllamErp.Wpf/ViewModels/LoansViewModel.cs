@@ -70,6 +70,37 @@ public sealed partial class LoansViewModel : ObservableObject
     public ObservableCollection<LoanEmployeeOption> Employees { get; } = new();
     public ObservableCollection<LoanRow> Rows { get; } = new();
 
+    /// <summary>كل السلف زي ما نزلت — البحث بيفلتر منها من غير رجوع للداتابيز.</summary>
+    private readonly List<LoanRow> _allRows = new();
+
+    /// <summary>فلتر بحث باسم العامل أو حالة السلفة.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplySearchFilter();
+    }
+
+    /// <summary>زر «امسح البحث» في الحالة الفاضية.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    private void ApplySearchFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.Employee.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.StatusLabel.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
     [ObservableProperty] private LoanEmployeeOption? selectedEmployee;
     [ObservableProperty] private string amountText = "0";
     [ObservableProperty] private string installmentsText = "12";
@@ -97,6 +128,7 @@ public sealed partial class LoansViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
+        _allRows.Clear();
         Rows.Clear();
         var loans = await _db.Loans.AsNoTracking().OrderByDescending(l => l.Id).Take(100).ToListAsync();
         var employees = await _db.Employees.AsNoTracking().ToDictionaryAsync(e => e.Id, e => e.FullName);
@@ -117,12 +149,14 @@ public sealed partial class LoansViewModel : ObservableObject
                 nextDate = start.AddMonths(Math.Max(0, paidInstallments));
             }
 
-            Rows.Add(new LoanRow(loan.Id,
+            _allRows.Add(new LoanRow(loan.Id,
                 employees.TryGetValue(loan.EmployeeId, out var name) ? name : "—",
                 loan.Amount, loan.InstallmentAmount, paid, loan.Remaining,
                 loan.Status == "active" ? "شغّال" : loan.Status == "closed" ? "خلص" : loan.Status,
                 nextDate, installmentsLeft));
         }
+
+        ApplySearchFilter();
 
         var active = loans.Where(l => l.Status == "active").ToList();
         TotalActiveLabel = Money(active.Sum(l => l.Amount));

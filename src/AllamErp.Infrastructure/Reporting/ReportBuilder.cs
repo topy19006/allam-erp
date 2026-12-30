@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
@@ -36,7 +36,12 @@ public sealed partial class ReportBuilder
     private static string Count(int value) => value.ToString("N0", Culture);
     private static string Date(DateOnly value) => value.ToString("dd/MM/yyyy", Culture);
     private static string Date(DateTime value) => value.ToString("dd/MM/yyyy", Culture);
-    private static string Pct(decimal value) => value.ToString("0.0", Culture) + "٪";
+    /// <summary>
+    /// نسبة مئوية للعرض. القسمة على تكلفة ≈ صفر بتطلع أرقام زي −29,289.1٪ و−25,538.9٪ —
+    /// رقم مستحيل بيضرب مصداقية التقرير قدام العميل، فبيكتب مكانه «—».
+    /// </summary>
+    private static string Pct(decimal value) =>
+        Math.Abs(value) > 999m ? "—" : value.ToString("0.0", Culture) + "٪";
 
     public async Task<IReadOnlyList<ExportSection>> BuildAsync(string reportKey, DateOnly from, DateOnly to,
         CancellationToken cancellationToken = default)

@@ -27,6 +27,10 @@
                 <TextBlock Text="سياسة الغياب وترحيل المديونية" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
                 </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="220" Margin="0,0,8,0"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         FlowDirection="RightToLeft" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="بحث في المسير بالاسم أو نوع الأجر" />
                 <Border CornerRadius="{StaticResource PillRadius}" Padding="10,4" Margin="0,0,8,0" VerticalAlignment="Center">
                     <Border.Style>
                         <Style TargetType="Border" BasedOn="{StaticResource PillWarning}">
@@ -314,6 +318,9 @@
                 <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="14,0,14,10"
                                Title="مفيش مسير رواتب للشهر ده"
                                Hint="اضغط «احتساب المسير» فوق — هيجيب الأساسي والحوافز والخصومات لكل موظف، وبعدها تراجعه وتقفله."
+                               Filtered="{Binding HasSearchFilter}"
+                               ActionText="امسح البحث"
+                               ActionCommand="{Binding ClearSearchCommand}"
                                Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
 
                 <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="20,10"

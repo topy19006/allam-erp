@@ -75,6 +75,46 @@ public sealed partial class LeavesViewModel : ObservableObject
     public ObservableCollection<LeaveEmployeeOption> Employees { get; } = new();
     public ObservableCollection<LeaveRequestVm> Requests { get; } = new();
     public ObservableCollection<LeaveBalanceVm> Balances { get; } = new();
+
+    /// <summary>كل الطلبات والأرصدة زي ما نزلت — البحث بيفلتر منها من غير رجوع للداتابيز.</summary>
+    private readonly List<LeaveRequestVm> _allRequests = new();
+    private readonly List<LeaveBalanceVm> _allBalances = new();
+
+    /// <summary>فلتر بحث باسم الموظف أو نوع الإجازة أو حالتها.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplySearchFilter();
+    }
+
+    /// <summary>زر «امسح البحث» في الحالة الفاضية.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    private void ApplySearchFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Requests.Clear();
+        foreach (var request in _allRequests)
+        {
+            if (term.Length == 0
+                || request.Employee.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || request.TypeLabel.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || request.StatusLabel.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Requests.Add(request);
+        }
+
+        Balances.Clear();
+        foreach (var balance in _allBalances)
+        {
+            if (term.Length == 0 || balance.Employee.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Balances.Add(balance);
+        }
+    }
     public ObservableCollection<LeaveCalendarDay> CalendarDays { get; } = new();
     public ObservableCollection<string> SelectedDayNames { get; } = new();
     public ObservableCollection<LeaveCalendarHeader> CalendarHeaders { get; } = new()
@@ -142,25 +182,27 @@ public sealed partial class LeavesViewModel : ObservableObject
 
         _requests = (await _leaves.RequestsAsync(year)).ToList();
 
-        Requests.Clear();
+        _allRequests.Clear();
         foreach (var request in _requests)
         {
-            Requests.Add(new LeaveRequestVm(request.Id, request.Name, LeaveTypes.Label(request.LeaveType),
+            _allRequests.Add(new LeaveRequestVm(request.Id, request.Name, LeaveTypes.Label(request.LeaveType),
                 request.FromDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
                 request.ToDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
                 request.Days.ToString("N0", CultureInfo.InvariantCulture), StatusLabel(request.Status),
                 request.Status == "pending", request.Status == "approved"));
         }
 
-        Balances.Clear();
+        _allBalances.Clear();
         var sheet = await _leaves.BalanceSheetAsync(year);
         foreach (var row in sheet)
         {
-            Balances.Add(new LeaveBalanceVm(row.Name, N(row.AnnualEntitlement), N(row.AnnualCarried),
+            _allBalances.Add(new LeaveBalanceVm(row.Name, N(row.AnnualEntitlement), N(row.AnnualCarried),
                 N(row.AnnualUsed), N(row.AnnualAvailable), N(row.SickEntitlement), N(row.SickUsed),
                 row.SickAvailable is null ? "بدون سقف" : N(row.SickAvailable.Value), N(row.UnpaidUsed),
                 N(row.CasualUsed), N(row.PendingDays)));
         }
+
+        ApplySearchFilter();
 
         PendingCountLabel = _requests.Count(r => r.Status == "pending").ToString("N0", CultureInfo.InvariantCulture);
         ApprovedDaysLabel = _requests.Where(r => r.Status == "approved").Sum(r => r.Days)
