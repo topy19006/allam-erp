@@ -251,7 +251,7 @@ public sealed partial class StockCountViewModel : ObservableObject
         {
             var hidden = Lines.Count - CountSheetPageSize;
             while (Lines.Count > CountSheetPageSize) Lines.RemoveAt(Lines.Count - 1);
-            ScanFeedback = $"بيبان أول {CountSheetPageSize:N0} صنف من {_all.Count:N0} — ابحث بالكود أو امسح الباركود للصنف اللي عايزه (وفيه {hidden:N0} مخفيين)";
+            ScanFeedback = $"بيبان أول {CountSheetPageSize.ToString("N0", CultureInfo.InvariantCulture)} صنف من {_all.Count.ToString("N0", CultureInfo.InvariantCulture)} — ابحث بالكود أو امسح الباركود للصنف اللي عايزه (وفيه {hidden.ToString("N0", CultureInfo.InvariantCulture)} مخفيين)";
         }
     }
 
