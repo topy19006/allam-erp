@@ -222,12 +222,17 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="الأوامر المحفوظة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="اختار أمر لإرساله للمورد" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                     </StackPanel>
-                    <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
+                    <TextBox Grid.Column="1" Width="220" Margin="8,0" VerticalAlignment="Center"
+                             Style="{StaticResource AppTextBox}"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="بحث في أوامر الشراء برقم الأمر أو المورد أو الحالة" />
+                    <Border Grid.Column="2" CornerRadius="{StaticResource PillRadius}" Padding="10,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
                         <TextBlock Text="{Binding Orders.Count, StringFormat=أوامر: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
@@ -253,6 +258,9 @@
 
                 <ui:EmptyState Grid.Row="1" MinHeight="160" Title="مفيش أوامر شراء محفوظة"
                                Hint="أضف سطور الأمر واضغط «حفظ أمر الشراء» — الأمر بيتحفظ ويظهر هنا."
+                               ActionText="امسح البحث"
+                               ActionCommand="{Binding ClearSearchCommand}"
+                               Filtered="{Binding HasSearchFilter}"
                                Visibility="{Binding Orders.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>
         </Border>

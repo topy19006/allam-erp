@@ -162,10 +162,45 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
         LastPriceHint = "مفيش شراء سابق من المورد — المتوسط المرجح " + cost.ToString("N2", CultureInfo.InvariantCulture);
     }
 
+    // ===== بحث محلي في الأوامر المحفوظة =====
+    private readonly List<PoListRow> _allOrders = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplyOrderFilter();
+    }
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش أوامر».</summary>
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    /// <summary>بحث محلي برقم الأمر أو المورد أو الحالة أو أمر الإنتاج أو التاريخ — من غير إعادة تحميل.</summary>
+    private void ApplyOrderFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Orders.Clear();
+        foreach (var row in _allOrders)
+        {
+            if (term.Length == 0
+                || row.Number.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Supplier.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Status.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.ProductionOrder.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Date.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Orders.Add(row);
+        }
+    }
+
+    /// <summary>زر «امسح البحث» جوه الـEmptyState.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        Orders.Clear();
+        _allOrders.Clear();
         var rows = await (
             from po in _db.PurchaseOrders.AsNoTracking()
             join supplier in _db.Suppliers.AsNoTracking() on po.SupplierId equals supplier.Id
@@ -193,13 +228,14 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
             var production = row.ProductionOrderId is { } id
                 ? productionNumbers.FirstOrDefault(p => p.Id == id)?.OrderNumber ?? "—"
                 : "—";
-            Orders.Add(new PoListRow(row.Id, row.PoNumber, row.Supplier,
+            _allOrders.Add(new PoListRow(row.Id, row.PoNumber, row.Supplier,
                 row.OrderDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 row.ExpectedDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—",
                 row.Total.ToString("N2", CultureInfo.InvariantCulture),
                 StatusLabel(row.Status), production));
         }
 
+        ApplyOrderFilter();
         OrdersCount = rows.Count.ToString("N0", CultureInfo.InvariantCulture);
     }
 

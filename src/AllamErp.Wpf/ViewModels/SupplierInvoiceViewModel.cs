@@ -109,7 +109,18 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
 
     [ObservableProperty] private string searchText = string.Empty;
 
-    partial void OnSearchTextChanged(string value) => ApplyBillFilter();
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplyBillFilter();
+    }
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش فواتير».</summary>
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    /// <summary>زر «امسح البحث» جوه الـEmptyState.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
 
     /// <summary>بحث في فواتير الموردين برقم الفاتورة أو اسم المورد — من غير إعادة تحميل.</summary>
     private void ApplyBillFilter()

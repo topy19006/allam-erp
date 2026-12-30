@@ -262,6 +262,9 @@
 
                 <ui:EmptyState Grid.Row="1" MinHeight="170" Title="مفيش فواتير موردين مسجّلة"
                                Hint="سجّل أول فاتورة من الفورم اللي فوق — هتظهر هنا بالحالة والمتبقي."
+                               ActionText="امسح البحث"
+                               ActionCommand="{Binding ClearSearchCommand}"
+                               Filtered="{Binding HasSearchFilter}"
                                Visibility="{Binding Bills.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>
         </Border>
