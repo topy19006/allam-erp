@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,6 +32,11 @@ public sealed record IntegrityReport(string Scope, DateTime At, IReadOnlyList<In
 public sealed partial class DataIntegrityService
 {
     private const int SampleSize = 5;
+
+    // الأرقام بتتطبع لاتيني دايمًا: الثقافة الافتراضية على ويندوز عربي بتطلع أرقام هندية،
+    // والتقرير بيتقارن بأرقام الشاشات والفواتير.
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+    private static string Quantity(decimal value) => value.ToString("N3", CultureInfo.InvariantCulture);
 
     public async Task<IntegrityReport> FullAuditAsync(string scope = "current",
         CancellationToken cancellationToken = default)
@@ -70,7 +76,7 @@ public sealed partial class DataIntegrityService
         return new IntegrityFinding("journal.unbalanced", "danger", "قيود غير متوازنة",
             "المدين مش مساوي للدائن — أي تقرير مالي بيقرا القيد ده هيطلع غلط",
             rows.Count, rows.Sum(r => Math.Abs(r.Debit - r.Credit)),
-            rows.Take(SampleSize).Select(r => $"{r.EntryNumber}: مدين {r.Debit:N2} / دائن {r.Credit:N2}").ToList());
+            rows.Take(SampleSize).Select(r => $"{r.EntryNumber}: مدين {Money(r.Debit)} / دائن {Money(r.Credit)}").ToList());
     }
 
     // ٢) قيود بدون سطور.
@@ -93,7 +99,7 @@ public sealed partial class DataIntegrityService
         return new IntegrityFinding("invoice.totalVsComponents", "danger", "إجمالي فاتورة مش مطابق لمكوّناته",
             "الإجمالي ≠ الصافي + الإضافات + الضريبة — العميل بيدفع رقم غير اللي في السطور",
             rows.Count, rows.Sum(r => Math.Abs(r.Total - r.Sum)),
-            rows.Take(SampleSize).Select(r => $"{r.InvoiceNumber}: {r.Total:N2} ≠ {r.Sum:N2}").ToList(),
+            rows.Take(SampleSize).Select(r => $"{r.InvoiceNumber}: {Money(r.Total)} ≠ {Money(r.Sum)}").ToList(),
             FixKeys.InvoiceTotal);
     }
 
@@ -110,7 +116,7 @@ public sealed partial class DataIntegrityService
         return new IntegrityFinding("invoice.headerVsLines", "danger", "إجمالي الفاتورة ≠ مجموع سطورها",
             "الترويسة بتقول رقم والسطور بتقول رقم تاني — ده اللي بيطلع في الشكاوى من العملاء",
             rows.Count, rows.Sum(r => Math.Abs(r.Total - r.Expected)),
-            rows.Take(SampleSize).Select(r => $"{r.InvoiceNumber}: ترويسة {r.Total:N2} / سطور {r.Expected:N2}").ToList());
+            rows.Take(SampleSize).Select(r => $"{r.InvoiceNumber}: ترويسة {Money(r.Total)} / سطور {Money(r.Expected)}").ToList());
     }
 
     // ٥) صافي الفاتورة ≠ مجموع صافي سطورها.
@@ -125,7 +131,7 @@ public sealed partial class DataIntegrityService
         return new IntegrityFinding("invoice.subtotalVsLines", "warn", "صافي الفاتورة ≠ مجموع صافي السطور",
             "الضريبة بتتحسب على الصافي، ففرق هنا معناه ضريبة غلط",
             rows.Count, rows.Sum(r => Math.Abs(r.Subtotal - r.Net)),
-            rows.Take(SampleSize).Select(r => $"{r.InvoiceNumber}: صافي {r.Subtotal:N2} / سطور {r.Net:N2}").ToList());
+            rows.Take(SampleSize).Select(r => $"{r.InvoiceNumber}: صافي {Money(r.Subtotal)} / سطور {Money(r.Net)}").ToList());
     }
 
     // ٦) فواتير مصدرة من غير قيد محاسبي.
@@ -137,7 +143,7 @@ public sealed partial class DataIntegrityService
         return new IntegrityFinding("invoice.noEntry", "danger", "فاتورة من غير قيد محاسبي",
             "فاتورة مصدرة ومش مرحّلة على الدفاتر — الإيراد ناقص في الميزانية",
             rows.Count, rows.Sum(r => r.Total),
-            rows.Take(SampleSize).Select(r => $"{r.InvoiceNumber}: {r.Total:N2}").ToList());
+            rows.Take(SampleSize).Select(r => $"{r.InvoiceNumber}: {Money(r.Total)}").ToList());
     }
 
     // ٧) أرصدة مخزون سالبة.
@@ -151,7 +157,7 @@ public sealed partial class DataIntegrityService
         return new IntegrityFinding("stock.negative", "danger", "أرصدة مخزون سالبة",
             "رصيد بالسالب معناه صرف أكتر من اللي دخل — تكلفة الصنف وقيمة المخزن غلط",
             rows.Count, rows.Sum(r => Math.Abs(r.Qty) * (r.AvgCost ?? 0m)),
-            rows.Take(SampleSize).Select(r => $"{r.Sku}: {r.Qty:N3}").ToList());
+            rows.Take(SampleSize).Select(r => $"{r.Sku}: {Quantity(r.Qty)}").ToList());
     }
 
     // ٨) رصيد المخزن ≠ مجموع حركاته (لكل صنف في كل مخزن).
@@ -174,7 +180,7 @@ public sealed partial class DataIntegrityService
             var moved = movementMap.GetValueOrDefault((balance.ItemId, balance.WarehouseId), 0m);
             if (Math.Abs(balance.Qty - moved) <= 0.0005m) continue;
             var sku = skus.GetValueOrDefault(balance.ItemId, $"#{balance.ItemId}");
-            mismatches.Add(($"{sku} (مخزن {balance.WarehouseId}): رصيد {balance.Qty:N3} / حركات {moved:N3}",
+            mismatches.Add(($"{sku} (مخزن {balance.WarehouseId}): رصيد {Quantity(balance.Qty)} / حركات {Quantity(moved)}",
                 balance.Qty - moved, Math.Abs(balance.Qty - moved) * (balance.AvgCost ?? 0m)));
         }
 
@@ -182,7 +188,7 @@ public sealed partial class DataIntegrityService
         foreach (var movement in movements.Where(m => !balances.Any(b => b.ItemId == m.ItemId && b.WarehouseId == m.WarehouseId)))
         {
             var sku = skus.GetValueOrDefault(movement.ItemId, $"#{movement.ItemId}");
-            mismatches.Add(($"{sku} (مخزن {movement.WarehouseId}): مفيش سطر رصيد، حركات {movement.Qty:N3}",
+            mismatches.Add(($"{sku} (مخزن {movement.WarehouseId}): مفيش سطر رصيد، حركات {Quantity(movement.Qty)}",
                 -movement.Qty, 0m));
         }
 
@@ -231,7 +237,7 @@ public sealed partial class DataIntegrityService
         return new IntegrityFinding("amount.negativeInvoice", "warn", "فاتورة بمبلغ سالب",
             "فاتورة بيع/ضريبة بإجمالي سالب — غالبًا تعديل اتسجل كفاتورة",
             rows.Count, rows.Sum(r => Math.Abs(r.Total)),
-            rows.Take(SampleSize).Select(r => $"{r.InvoiceNumber}: {r.Total:N2} ({r.Kind})").ToList());
+            rows.Take(SampleSize).Select(r => $"{r.InvoiceNumber}: {Money(r.Total)} ({r.Kind})").ToList());
     }
 
     // ١٢) كسور قرش: مبالغ بأكتر من منزلتين عشريتين.
