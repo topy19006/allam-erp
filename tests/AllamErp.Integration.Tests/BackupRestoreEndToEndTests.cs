@@ -459,6 +459,114 @@ public sealed class ScheduledBackupTests : IDisposable
             .ToList();
         orphans.Should().BeEmpty("مفيش بيان بيتمسح صاحبه أو بيفضل لوحده");
     }
+
+    /// <summary>
+    /// الأسبوعي: بيشتغل في اليوم المختار بس. باقي الأيام مفيش نسخة ولا محاولة،
+    /// وفي اليوم المختار نسخة واحدة بس.
+    /// </summary>
+    [Fact]
+    public async Task Weekly_schedule_runs_only_on_the_chosen_day()
+    {
+        await Db.Database.EnsureCreatedAsync();
+        await Service<DbSeeder>().SeedAsync();
+
+        var start = new DateTime(2026, 3, 1, 6, 0, 0, DateTimeKind.Utc);
+        var chosen = DayOfWeek.Friday;
+        var other = chosen == DayOfWeek.Sunday ? DayOfWeek.Monday : DayOfWeek.Sunday;
+
+        var settings = Service<AdminSettingsService>();
+        (await settings.SaveBackupScheduleAsync(new BackupScheduleSettings(true, "00:00", _backupFolder, 5,
+                "weekly", chosen.ToString())))
+            .IsSuccess.Should().BeTrue();
+
+        var skipDay = NextWeekday(start, other);
+        _clock.UtcNow = skipDay;
+        var skipped = await Service<ScheduledBackupService>().RunDueAsync();
+        skipped.IsSuccess.Should().BeTrue();
+        skipped.Value.Should().BeNull("اليوم ده مش يوم النسخة");
+        Directory.GetFiles(_backupFolder).Should().BeEmpty("مفيش نسخة في يوم مش مختار");
+        (await settings.BackupLastAttemptAsync()).Should().BeNull("يوم مش مختار ميتحسبش محاولة");
+
+        _clock.UtcNow = NextWeekday(skipDay, chosen);
+        var ran = await Service<ScheduledBackupService>().RunDueAsync();
+        ran.IsSuccess.Should().BeTrue(ran.IsFailure ? ran.Error.Message : string.Empty);
+        ran.Value.Should().NotBeNull("اليوم المختار يوم النسخة");
+
+        var again = await Service<ScheduledBackupService>().RunDueAsync();
+        again.Value.Should().BeNull("نسخة واحدة في اليوم حتى لو المؤقت نادى تاني");
+    }
+
+    /// <summary>
+    /// الفشل المتتالي: بيتحسب مرة واحدة في اليوم، وبعد ٣ فشل تنبيه واحد لكل المستخدمين،
+    /// وأول نسخة ناجحة بتصفّر العدّاد وتفتح سلسلة جديدة.
+    /// </summary>
+    [Fact]
+    public async Task Three_consecutive_failures_alert_once_and_success_resets()
+    {
+        await Db.Database.EnsureCreatedAsync();
+        await Service<DbSeeder>().SeedAsync();
+
+        var settings = Service<AdminSettingsService>();
+        (await settings.SaveBackupScheduleAsync(new BackupScheduleSettings(true, "00:00", _backupFolder, 5)))
+            .IsSuccess.Should().BeTrue();
+
+        Directory.Delete(_backupFolder, recursive: true);
+
+        const string alertTitle = "النسخ الاحتياطي فشل";
+        var start = new DateTime(2026, 3, 1, 6, 0, 0, DateTimeKind.Utc);
+
+        for (var day = 0; day < 3; day++)
+        {
+            _clock.UtcNow = start.AddDays(day);
+            var failed = await Service<ScheduledBackupService>().RunDueAsync();
+            failed.IsFailure.Should().BeTrue("النسخة لازم تفشل والمجلد مش موجود");
+            (await settings.BackupConsecutiveFailuresAsync()).Should().Be(day + 1);
+        }
+
+        var activeUsers = await Db.Users.CountAsync(u => u.IsActive);
+        activeUsers.Should().BeGreaterThan(0);
+        var alerts = await Db.UserNotifications.AsNoTracking()
+            .Where(n => n.Title.StartsWith(alertTitle)).CountAsync();
+        alerts.Should().Be(activeUsers, "بعد ٣ فشل متتالي تنبيه واحد لكل مستخدم نشط");
+
+        var failedLogs = await Db.BackupLogs.AsNoTracking()
+            .Where(b => b.TriggerType == "scheduled-failed").CountAsync();
+        failedLogs.Should().Be(3, "كل فشل بيتسجل في سجل النسخ");
+
+        _clock.UtcNow = start.AddDays(3);
+        (await Service<ScheduledBackupService>().RunDueAsync()).IsFailure.Should().BeTrue();
+        (await settings.BackupConsecutiveFailuresAsync()).Should().Be(4);
+        (await Db.UserNotifications.AsNoTracking().Where(n => n.Title.StartsWith(alertTitle)).CountAsync())
+            .Should().Be(activeUsers, "التنبيه مرة واحدة لكل سلسلة فشل مش كل يوم");
+
+        Directory.CreateDirectory(_backupFolder);
+        _clock.UtcNow = start.AddDays(4);
+        var ok = await Service<ScheduledBackupService>().RunDueAsync();
+        ok.IsSuccess.Should().BeTrue(ok.IsFailure ? ok.Error.Message : string.Empty);
+        ok.Value.Should().NotBeNull();
+        (await settings.BackupConsecutiveFailuresAsync()).Should().Be(0, "النجاح بيصفّر عدّاد الفشل");
+        (await settings.BackupFailureAlertedAsync()).Should().BeFalse("سلسلة فشل جديدة تبدأ من الأول");
+
+        Directory.Delete(_backupFolder, recursive: true);
+        _clock.UtcNow = start.AddDays(5);
+        (await Service<ScheduledBackupService>().RunDueAsync()).IsFailure.Should().BeTrue();
+        (await settings.BackupConsecutiveFailuresAsync()).Should().Be(1);
+        (await Db.UserNotifications.AsNoTracking().Where(n => n.Title.StartsWith(alertTitle)).CountAsync())
+            .Should().Be(activeUsers, "فشل واحد جديد مش كفاية لتنبيه");
+    }
+
+    /// <summary>أول تاريخ من <paramref name="from"/> (شامل) بيوافق اليوم المطلوب.</summary>
+    private static DateTime NextWeekday(DateTime from, DayOfWeek day)
+    {
+        var date = from;
+        for (var i = 0; i < 8; i++)
+        {
+            if (date.DayOfWeek == day) return date;
+            date = date.AddDays(1);
+        }
+
+        return date;
+    }
 }
 
 
