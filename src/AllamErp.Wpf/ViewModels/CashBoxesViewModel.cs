@@ -206,7 +206,7 @@ public sealed partial class CashBoxesViewModel : ObservableObject
         }
 
         // بند ١٤٥: خطوتين — مراجعة الملخص الأول، وبعدها تأكيد الترحيل.
-        TransferSummary = $"هيتحوّل {amount:N2} ج.م من «{TransferFrom.Name}» إلى «{TransferTo.Name}» النهاردة، والحركة هتظهر في الخزنتين بنفس رقم السند.";
+        TransferSummary = $"هيتحوّل {amount.ToString("N2", CultureInfo.InvariantCulture)} ج.م من «{TransferFrom.Name}» إلى «{TransferTo.Name}» النهاردة، والحركة هتظهر في الخزنتين بنفس رقم السند.";
         IsConfirmingTransfer = true;
         return;
     }
@@ -234,7 +234,7 @@ public sealed partial class CashBoxesViewModel : ObservableObject
             new CashBoxTransfer(TransferFrom.Id, TransferTo.Id, amount, _clock.Today, "تحويل من الشاشة"));
 
         StatusMessage = result.IsSuccess
-            ? $"اتعمل تحويل {amount:N2} من {TransferFrom.Name} إلى {TransferTo.Name}"
+            ? $"اتعمل تحويل {amount.ToString("N2", CultureInfo.InvariantCulture)} من {TransferFrom.Name} إلى {TransferTo.Name}"
             : result.Error.Message;
         TransferAmount = string.Empty;
         await LoadAsync();
