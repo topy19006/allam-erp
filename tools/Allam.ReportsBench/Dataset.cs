@@ -652,9 +652,20 @@ public sealed class Dataset
             ["Reason"] = "مرتجع",
             ["Subtotal"] = Math.Round(100m + Mix(i, 38) % 20000, 2),
             ["VatAmount"] = Math.Round((decimal)(Mix(i, 39) % 2000), 2),
-            ["Total"] = Math.Round(100m + Mix(i, 38) % 20000, 2),
+            // الإجمالي = الصافي + الضريبة (كان بيطلع رقم تالت مستقل).
+            ["Total"] = Math.Round(100m + Mix(i, 38) % 20000, 2) + Math.Round((decimal)(Mix(i, 39) % 2000), 2),
             ["StockReturned"] = true,
             ["CreatedAt"] = new DateTime(2025, 1, 1)
+        });
+
+        // سطر واحد لكل إشعار بمبلغ الصافي — عشان «الصافي = مجموع السطور» يتحقق فعليًا.
+        _sql.Insert("CreditNoteLines", count, i => new Dictionary<string, object?>
+        {
+            ["Id"] = i,
+            ["CreditNoteId"] = i,
+            ["Description"] = "مرتجع",
+            ["Amount"] = Math.Round(100m + Mix(i, 38) % 20000, 2),
+            ["Qty"] = 1m
         });
     }
 
@@ -681,40 +692,52 @@ public sealed class Dataset
         });
     }
 
+    /// <summary>
+    /// أمر الشراء من سطوره: الصافي = مجموع صافي السطور (كل سطر مقرّب لوحده زي وقت الحفظ)،
+    /// والضريبة = مجموع ضريبة السطور، والإجمالي = الصافي + الضريبة.
+    /// </summary>
     private void SeedPurchases(int count)
     {
-        _sql.Insert("PurchaseOrders", count, i =>
-        {
-            var subtotal = Math.Round(1000m + Mix(i, 41) % 500000, 2);
-            return new Dictionary<string, object?>
-            {
-                ["Id"] = i,
-                ["PoNumber"] = $"PUR-{i:D5}",
-                ["SupplierId"] = 1 + i % Suppliers,
-                ["OrderDate"] = Day(i, 2025),
-                ["ExpectedDate"] = i % 2 == 0 ? Day(i, 2025).AddDays(14) : null,
-                ["Status"] = i % 5 == 0 ? "received" : "open",
-                ["Subtotal"] = subtotal,
-                ["VatAmount"] = Math.Round(subtotal * 0.14m, 2),
-                ["Total"] = subtotal + Math.Round(subtotal * 0.14m, 2),
-                ["IsDeleted"] = false,
-                ["CreatedAt"] = new DateTime(2025, 1, 1)
-            };
-        });
-
-        _sql.Insert("PurchaseOrderLines", count * 3, i =>
+        var lineCount = count * 3;
+        var qty = new decimal[lineCount + 1];
+        var price = new decimal[lineCount + 1];
+        var subtotal = new decimal[count + 1];
+        var vat = new decimal[count + 1];
+        for (var i = 1; i <= lineCount; i++)
         {
             var po = 1 + (i - 1) % count;
-            var qty = (decimal)(1 + Mix(i, 42) % 1000);
-            var price = Math.Round(5m + Mix(i, 43) % 400, 2);
+            qty[i] = 1 + Mix(i, 42) % 1000;
+            price[i] = Math.Round(5m + Mix(i, 43) % 400, 2);
+            subtotal[po] += Math.Round(qty[i] * price[i], 2, MidpointRounding.AwayFromZero);
+            vat[po] += Math.Round(qty[i] * price[i] * 14m / 100m, 2, MidpointRounding.AwayFromZero);
+        }
+
+        _sql.Insert("PurchaseOrders", count, i => new Dictionary<string, object?>
+        {
+            ["Id"] = i,
+            ["PoNumber"] = $"PUR-{i:D5}",
+            ["SupplierId"] = 1 + i % Suppliers,
+            ["OrderDate"] = Day(i, 2025),
+            ["ExpectedDate"] = i % 2 == 0 ? Day(i, 2025).AddDays(14) : null,
+            ["Status"] = i % 5 == 0 ? "received" : "open",
+            ["Subtotal"] = subtotal[i],
+            ["VatAmount"] = vat[i],
+            ["Total"] = subtotal[i] + vat[i],
+            ["IsDeleted"] = false,
+            ["CreatedAt"] = new DateTime(2025, 1, 1)
+        });
+
+        _sql.Insert("PurchaseOrderLines", lineCount, i =>
+        {
+            var po = 1 + (i - 1) % count;
             return new Dictionary<string, object?>
             {
                 ["Id"] = i,
                 ["PoId"] = po,
                 ["ItemId"] = 1 + i % Items,
-                ["Qty"] = qty,
-                ["ReceivedQty"] = i % 3 == 0 ? qty : 0m,
-                ["UnitPrice"] = price,
+                ["Qty"] = qty[i],
+                ["ReceivedQty"] = i % 3 == 0 ? qty[i] : 0m,
+                ["UnitPrice"] = price[i],
                 ["VatRatePct"] = 14m
             };
         });
@@ -723,17 +746,22 @@ public sealed class Dataset
     private void SeedPayroll(int runs)
     {
         var employees = _profile.N(60);
+        // إجمالي كل مسير = مجموع سطور موظفيه (نفس اللي بيحصل وقت الحفظ).
+        var runGross = new decimal[runs + 1];
+        for (var i = 1; i <= runs * employees; i++)
+            runGross[1 + (i - 1) % runs] += Math.Round(3000m + Mix(i, 44) % 6000, 2);
+
         _sql.Insert("PayrollRuns", runs, i => new Dictionary<string, object?>
         {
             ["Id"] = i,
             ["Month"] = new DateOnly(2026, 1, 1).AddMonths(i - 1).ToString("yyyy-MM"),
             ["Status"] = "approved",
-            ["TotalGross"] = 0m,
-            ["TotalNet"] = 0m,
+            ["TotalGross"] = runGross[i],
+            ["TotalNet"] = runGross[i],
             ["TotalTax"] = 0m,
             ["TotalEmployeeInsurance"] = 0m,
             ["TotalEmployerInsurance"] = 0m,
-            ["GrossTotal"] = 0m,
+            ["GrossTotal"] = runGross[i],
             ["IncomeTaxTotal"] = 0m,
             ["SocialInsuranceTotal"] = 0m,
             ["EndOfServiceTotal"] = 0m,
