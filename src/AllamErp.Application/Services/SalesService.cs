@@ -760,7 +760,8 @@ public sealed partial class SalesService
 
         var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == invoice.CustomerId, cancellationToken);
         var lines = await _db.InvoiceLines.Where(l => l.InvoiceId == invoiceId).OrderBy(l => l.LineNo)
-            .Select(l => new InvoiceLineRow(l.LineNo, l.Description ?? "—", l.Qty, l.UnitPrice, l.Total, l.VatRatePct))
+            .Select(l => new InvoiceLineRow(l.LineNo, l.Description ?? "—", l.Qty, l.UnitPrice, l.Total, l.VatRatePct,
+                l.Discount, l.Net))
             .ToListAsync(cancellationToken);
 
         var net = RoundingPolicy.Money(invoice.Subtotal - invoice.DiscountAmount);
