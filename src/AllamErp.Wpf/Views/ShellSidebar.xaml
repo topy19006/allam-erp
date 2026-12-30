@@ -524,11 +524,13 @@
                 </Grid>
             </Border>
 
-            <!-- ===== البحث ٣٢ (Ctrl+K) ===== -->
-            <Button Grid.Row="2" Style="{StaticResource SbSearchButton}" Command="{Binding SearchCommand}"
-                    Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}"
-                    AutomationProperties.Name="بحث في البرنامج">
-                <Grid>
+            <!-- ===== البحث ٣٢ (Ctrl+K) — خانة حقيقية: Ctrl+K بيركّز عليها، Enter بيفتح لوحة البحث، Esc بيفضيها ===== -->
+            <Border Grid.Row="2" Height="{StaticResource SbSearchHeight}" Margin="{StaticResource SbSearchMargin}"
+                    CornerRadius="{StaticResource SbSearchRadius}"
+                    Background="{DynamicResource SidebarHoverBrush}"
+                    BorderBrush="{DynamicResource SidebarHoverBrush}" BorderThickness="1"
+                    Visibility="{Binding IsCompact, Converter={StaticResource InverseBoolToVisibility}}">
+                <Grid Margin="9,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -537,9 +539,19 @@
                     <TextBlock Grid.Column="0" Text="&#xE721;" FontFamily="{StaticResource IconFont}"
                                FontSize="{StaticResource SbTinyIcon}" Foreground="{DynamicResource SidebarIconBrush}"
                                VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="ابحث في البرنامج" Margin="7,0,0,0"
-                               FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource SidebarIconBrush}"
-                               VerticalAlignment="Center" />
+                    <Grid Grid.Column="1" Margin="7,0,0,0">
+                        <TextBox x:Name="SidebarSearch" BorderThickness="0" Background="Transparent"
+                                 FontFamily="{StaticResource AppFont}" FontSize="{StaticResource FontMicro}"
+                                 Foreground="{DynamicResource HeroTextBrush}"
+                                 CaretBrush="{DynamicResource HeroTextBrush}"
+                                 VerticalContentAlignment="Center" Padding="0"
+                                 AutomationProperties.AutomationId="SidebarSearch"
+                                 AutomationProperties.Name="بحث في البرنامج" />
+                        <TextBlock Text="ابحث في البرنامج" FontSize="{StaticResource FontMicro}"
+                                   Foreground="{DynamicResource SidebarIconBrush}" VerticalAlignment="Center"
+                                   IsHitTestVisible="False"
+                                   Visibility="{Binding Text, ElementName=SidebarSearch, Converter={StaticResource Placeholder}}" />
+                    </Grid>
                     <Border Grid.Column="2" CornerRadius="{StaticResource SbIconSquareRadius}" Padding="4,1"
                             Background="{DynamicResource SidebarHoverBrush}"
                             BorderBrush="{DynamicResource SidebarHoverBrush}" BorderThickness="1"
@@ -548,7 +560,7 @@
                                    Foreground="{DynamicResource SidebarIconBrush}" />
                     </Border>
                 </Grid>
-            </Button>
+            </Border>
 
             <!-- ===== الـnav: مجموعات بعنوان وعدّاد، قسم واحد مفتوح بفروعه ===== -->
             <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
