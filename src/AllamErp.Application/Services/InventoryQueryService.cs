@@ -25,7 +25,12 @@ public sealed partial class InventoryQueryService
 
     public InventoryQueryService(IAppDbContext db) => _db = db;
 
-    public async Task<InventoryPage> LoadAsync(InventoryFilter filter, CancellationToken cancellationToken = default)
+    /// <param name="withSummary">
+    /// الإجماليات (عدد/قيمة/تحت الحد + آخر حركة) بتتجاهل لما الشاشة مش محتاجاها: كل استعلام تجميع
+    /// بيلف على كل النتائج المفلترة، واللي عايز الصفوف بس (زي تقرير الراكد) مالوش لازمة يدفع تمنها.
+    /// </param>
+    public async Task<InventoryPage> LoadAsync(InventoryFilter filter, CancellationToken cancellationToken = default,
+        bool withSummary = true)
     {
         // كل الفلترة والعدّ والجمع بيحصلوا في القاعدة، والصفحة بس اللي بتترجع.
         // قبل كده كان بيسحب كل صفوف الأرصدة (صنف × مخزن) للذاكرة ويعدّ ويجمع فيها،
@@ -76,13 +81,16 @@ public sealed partial class InventoryQueryService
             };
         }
 
-        var totalCount = await query.CountAsync(cancellationToken);
+        // الصفحة الأول (أرخص استعلام)، وبعدها الإجماليات لو الشاشة طالبةها.
+        var totalCount = withSummary ? await query.CountAsync(cancellationToken) : 0;
 
         // الإجماليات على كل النتائج المفلترة — استعلامات تجميع في القاعدة، مش جمع في الذاكرة.
-        var totalValue = await query
-            .SumAsync(x => (decimal?)(x.Qty * (x.WarehouseAvgCost ?? x.ItemAvgCost)), cancellationToken);
-        var notAvailable = await query
-            .CountAsync(x => x.Qty <= 0m || (x.MinQty > 0m && x.Qty < x.MinQty), cancellationToken);
+        var totalValue = withSummary
+            ? await query.SumAsync(x => (decimal?)(x.Qty * (x.WarehouseAvgCost ?? x.ItemAvgCost)), cancellationToken)
+            : 0m;
+        var notAvailable = withSummary
+            ? await query.CountAsync(x => x.Qty <= 0m || (x.MinQty > 0m && x.Qty < x.MinQty), cancellationToken)
+            : 0;
 
         var pageSize = filter.PageSize <= 0 ? 12 : filter.PageSize;
         var page = filter.Page <= 0 ? 1 : filter.Page;
@@ -108,8 +116,12 @@ public sealed partial class InventoryQueryService
         var hasFilter = !string.IsNullOrWhiteSpace(filter.Search) || filter.WarehouseId is > 0
             || !string.IsNullOrWhiteSpace(filter.Status) || filter.MinQty is not null
             || filter.MaxQty is not null || filter.BelowMinimumOnly;
-        DateTime? lastMovementUtc;
-        if (!hasFilter)
+        DateTime? lastMovementUtc = null;
+        if (!withSummary)
+        {
+            // الشاشة مش طالبة الإجماليات — مفيش داعي نلف على الحركات عشان تاريخ.
+        }
+        else if (!hasFilter)
         {
             lastMovementUtc = await _db.StockMovements.AsNoTracking()
                 .MaxAsync(m => (DateTime?)m.CreatedAt, cancellationToken);
@@ -128,10 +140,10 @@ public sealed partial class InventoryQueryService
             ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc),
                 TimeZoneInfo.Local))
             : (DateOnly?)null;
-        var summary = new InventorySummary(totalCount, RoundingPolicy.Money(totalValue ?? 0m),
-            notAvailable, lastMovement);
+        var summary = new InventorySummary(withSummary ? totalCount : mapped.Count,
+            RoundingPolicy.Money(totalValue ?? 0m), notAvailable, lastMovement);
 
-        return new InventoryPage(mapped, totalCount, summary);
+        return new InventoryPage(mapped, withSummary ? totalCount : mapped.Count, summary);
     }
 
     /// <summary>قائمة المخازن لفلتر الشاشة — كل المخازن غير المحذوفة.</summary>

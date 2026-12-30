@@ -40,6 +40,10 @@ public static class AppDbContextIndexes
         ("IX_SublimationOrders_ProductionOrderId", "SublimationOrders", new[] { "ProductionOrderId" }),
         ("IX_ProductionLogs_EmployeeId_WorkDate", "ProductionLogs", new[] { "EmployeeId", "WorkDate" }),
         ("IX_Items_CategoryId", "Items", new[] { "CategoryId" }),
+        // شاشة حركات المخزون: الصفحة والإجماليات بتلف على الأرصدة (صنف × مخزن) وبتقيس آخر حركة.
+        ("IX_StockBalances_ItemId_WarehouseId", "StockBalances", new[] { "ItemId", "WarehouseId" }),
+        ("IX_StockMovements_ItemId_CreatedAt", "StockMovements", new[] { "ItemId", "CreatedAt" }),
+        ("IX_StockMovements_WarehouseId_CreatedAt", "StockMovements", new[] { "WarehouseId", "CreatedAt" }),
     };
 
     public static void ApplyHotPathIndexes(ModelBuilder modelBuilder)
@@ -69,5 +73,8 @@ public static class AppDbContextIndexes
         modelBuilder.Entity<SublimationOrder>().HasIndex(x => x.ProductionOrderId);
         modelBuilder.Entity<ProductionLog>().HasIndex(x => new { x.EmployeeId, x.WorkDate });
         modelBuilder.Entity<Item>().HasIndex(x => x.CategoryId);
+        modelBuilder.Entity<StockBalance>().HasIndex(x => new { x.ItemId, x.WarehouseId });
+        modelBuilder.Entity<StockMovement>().HasIndex(x => new { x.ItemId, x.CreatedAt });
+        modelBuilder.Entity<StockMovement>().HasIndex(x => new { x.WarehouseId, x.CreatedAt });
     }
 }

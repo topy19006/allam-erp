@@ -177,7 +177,8 @@ public sealed partial class InventoryQueryService
         int days, CancellationToken cancellationToken = default)
     {
         var since = DateTime.UtcNow.AddDays(-Math.Abs(days));
-        var rows = await LoadAsync(new InventoryFilter(null, null, null, 1, 5000), cancellationToken);
+        // الصفوف بس — الإجماليات مش مستخدمة هنا، وحسابها بيلف على كل النتائج.
+        var rows = await LoadAsync(new InventoryFilter(null, null, null, 1, 5000), cancellationToken, withSummary: false);
 
         // آخر حركة لكل صنف: تجميع في القاعدة. قبل كده كان بيسحب ٤٠٠ ألف حركة للذاكرة
         // ويدوّر على كل صنف فيهم بلفة كاملة (١٥ ألف صنف × ٤٠٠ ألف حركة).
