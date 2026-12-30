@@ -72,8 +72,7 @@ public sealed class BackupRestoreEndToEndTests : IDisposable
         BackupCrypto.Passphrase = null;
         _scope.Dispose();
         _provider.Dispose();
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
+        TestFiles.Delete(_root, recursive: true);
     }
 
     private AppDbContext Db => _scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -410,8 +409,7 @@ public sealed class ScheduledBackupTests : IDisposable
         BackupCrypto.Passphrase = null;
         _scope.Dispose();
         _provider.Dispose();
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
+        TestFiles.Delete(_root, recursive: true);
     }
 
     private AppDbContext Db => _scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -598,10 +596,9 @@ public sealed class NewDeviceRestoreTests : IDisposable
     {
         BackupCrypto.ExtraSecret = null;
         BackupCrypto.Passphrase = null;
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        try { Directory.Delete(_assetsRoot, recursive: true); } catch (IOException) { }
-        try { Directory.Delete(_deviceA, recursive: true); } catch (IOException) { }
-        try { Directory.Delete(_deviceB, recursive: true); } catch (IOException) { }
+        TestFiles.Delete(_assetsRoot, recursive: true);
+        TestFiles.Delete(_deviceA, recursive: true);
+        TestFiles.Delete(_deviceB, recursive: true);
     }
 
     private static (ServiceProvider Provider, IServiceScope Scope, string Database) Device(string folder, string passphrase)
