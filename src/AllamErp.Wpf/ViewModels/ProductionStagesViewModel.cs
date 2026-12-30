@@ -59,8 +59,11 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
     [ObservableProperty] private bool hasOrders;
     [ObservableProperty] private bool noOrders;
     [ObservableProperty] private string? message;
-    /// <summary>سطر سقف العرض (٥٠٠ صف) — فاضي لو الأوامر أقل من السقف.</summary>
-    [ObservableProperty] private string capNote = string.Empty;
+    /// <summary>سطر الترقيم: «صفحة ٢ من ١٢٠ — ٥٩٬٨٩٠ أمر».</summary>
+    [ObservableProperty] private string pageNote = string.Empty;
+    [ObservableProperty] private bool hasNext;
+    [ObservableProperty] private bool hasPrevious;
+    private int _page = 1;
 
     private IReadOnlyList<OrderStagesVm> _all = Array.Empty<OrderStagesVm>();
 
@@ -80,10 +83,20 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
                 _ => null
             };
 
-            var board = await _production.StagesBoardAsync(
+            // الصفوف بتيجي صفحة واحدة من القاعدة (٥٠٠)، والرأس بيتحسب في SQL على كل النطاق.
+            var pageResult = await _production.StagesBoardPageAsync(
                 DepartmentKey(SelectedDepartment),
                 SelectedStage == "كل المراحل" ? null : await StageIdAsync(SelectedStage),
-                period, month);
+                period, month, _page, ListCap.DefaultLimit);
+            var board = pageResult.Board;
+
+            HasNext = pageResult.HasNext;
+            HasPrevious = pageResult.HasPrevious;
+            PageNote = pageResult.TotalOrders == 0
+                ? string.Empty
+                : "صفحة " + pageResult.Page.ToString("N0", CultureInfo.InvariantCulture) + " من " +
+                  pageResult.PageCount.ToString("N0", CultureInfo.InvariantCulture) + " — " +
+                  pageResult.TotalOrders.ToString("N0", CultureInfo.InvariantCulture) + " أمر";
 
             if (StageOptions.Count == 1)
             {
@@ -91,6 +104,7 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
             }
 
             _all = board.Orders.Select(ToRow).ToList();
+            _page = pageResult.Page;
             ActiveOrdersLabel = board.ActiveOrders.ToString("N0", CultureInfo.InvariantCulture);
             ActivePiecesLabel = board.ActivePieces.ToString("N0", CultureInfo.InvariantCulture);
             LateOrdersLabel = board.LateOrders.ToString("N0", CultureInfo.InvariantCulture);
@@ -115,20 +129,41 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
 
     partial void OnSelectedDepartmentChanged(string value)
     {
+        _page = 1;
         if (!_loading) _ = LoadAsync();
     }
 
     partial void OnSelectedStageChanged(string value)
     {
+        _page = 1;
         if (!_loading) _ = LoadAsync();
     }
 
     partial void OnSelectedPeriodChanged(string value)
     {
+        _page = 1;
         if (!_loading) _ = LoadAsync();
     }
 
     partial void OnSearchTextChanged(string value) => ApplySearch();
+
+    /// <summary>الصفحة اللي بعدها — بتقرأ من القاعدة، مش من ليستة محمّلة.</summary>
+    [RelayCommand]
+    private async Task NextPageAsync()
+    {
+        if (!HasNext) return;
+        _page++;
+        await LoadAsync();
+    }
+
+    /// <summary>الصفحة اللي قبلها.</summary>
+    [RelayCommand]
+    private async Task PreviousPageAsync()
+    {
+        if (!HasPrevious) return;
+        _page = Math.Max(1, _page - 1);
+        await LoadAsync();
+    }
 
     private void ApplySearch()
     {
@@ -147,14 +182,8 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
             filtered.Add(row);
         }
 
-        // سقف عرض واحد لكل الشاشات (٥٠٠ صف) — الجدول مش بيتعرض كله، والتوتال بيفضل في الرأس.
-        var capped = CappedList<OrderStagesVm>.All(filtered);
         Orders.Clear();
-        foreach (var row in capped.Items) Orders.Add(row);
-        CapNote = capped.IsCapped
-            ? "عرض أول " + capped.Items.Count.ToString("N0", CultureInfo.InvariantCulture) + " من " +
-              capped.Total.ToString("N0", CultureInfo.InvariantCulture) + " أمر — ضيّق الفترة أو القسم تشوف الباقي"
-            : string.Empty;
+        foreach (var row in filtered) Orders.Add(row);
 
         HasOrders = Orders.Count > 0;
         NoOrders = !HasOrders;
