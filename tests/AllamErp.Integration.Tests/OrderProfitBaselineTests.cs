@@ -183,8 +183,10 @@ public sealed class OrderProfitBaselineTests : IDisposable
         orderRow.TotalCost.Should().Be(OrderCost);
         // السطر اللي اسمه SewingCost في الملخص هو إجمالي تكلفة الأوامر (خياطة + الطباعة المربوطة)،
         // وأوامر الطباعة المربوطة مابتضافش تاني في PrintingCost ولا في PrintingRevenue.
-        summary.SewingCost.Should().Be(OrderCost, "تكلفة الأوامر كاملة = ١٠,٥٠٠ خياطة + ٩,٥٠٠ طباعة مربوطة");
-        summary.PrintingCost.Should().Be(0m, "أمر الطباعة المربوط تكلفته جوه الأمر — مايتحسبش تاني");
+        summary.SewingCost.Should().Be(SewingCost, "عمود الخياطة = خامات + أجور + هالك بس");
+        summary.LinkedPrintingCost.Should().Be(PrintingCost, "عمود الطباعة المربوطة = تكلفة أمر الطباعة المربوط");
+        summary.PrintingCost.Should().Be(0m, "الطباعة المربوطة مابتتحسبش تاني في عمود الطباعة المستقلة");
+        summary.TotalCost.Should().Be(OrderCost, "الإجمالي = خياطة + مربوطة + مستقلة");
         summary.Profit.Should().Be(OrderProfit, "الربح الكلي = ربح الأمر، من غير إضافة إيراد الطباعة تاني");
         summary.PrintingRevenue.Should().Be(0m,
             "أمر الطباعة المربوط إيراده ممثّل في سعر الأمر — مايتضافش تاني");
