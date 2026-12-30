@@ -47,6 +47,12 @@ public static class AppDbContextIndexes
         ("IX_StockBalances_ItemId_WarehouseId", "StockBalances", new[] { "ItemId", "WarehouseId" }),
         ("IX_StockMovements_ItemId_CreatedAt", "StockMovements", new[] { "ItemId", "CreatedAt" }),
         ("IX_StockMovements_WarehouseId_CreatedAt", "StockMovements", new[] { "WarehouseId", "CreatedAt" }),
+        // محرك الإنتاج: كل استعلام لتكلفة أمر أو هالكه كان بيمسح ٥٠٠ ألف سطر (قياس ٣٠ ديسمبر).
+        ("IX_OrderCostLines_ProductionOrderId", "OrderCostLines", new[] { "ProductionOrderId" }),
+        ("IX_WasteLogs_ProductionOrderId", "WasteLogs", new[] { "ProductionOrderId" }),
+        ("IX_PrintingQualityIssues_JobId_IssueDate", "PrintingQualityIssues", new[] { "JobId", "IssueDate" }),
+        ("IX_ProductionOrders_DueDate_Status", "ProductionOrders", new[] { "DueDate", "Status" }),
+3c014b4 (أداء: فهارس مسارات الإنتاج، إزالة N+1 من المتأخرات، وjoins بدل قوائم مفاتيح في تقارير التكلفة والأقسام)
     };
 
     public static void ApplyHotPathIndexes(ModelBuilder modelBuilder)
@@ -79,5 +85,10 @@ public static class AppDbContextIndexes
         modelBuilder.Entity<StockBalance>().HasIndex(x => new { x.ItemId, x.WarehouseId });
         modelBuilder.Entity<StockMovement>().HasIndex(x => new { x.ItemId, x.CreatedAt });
         modelBuilder.Entity<StockMovement>().HasIndex(x => new { x.WarehouseId, x.CreatedAt });
+        modelBuilder.Entity<OrderCostLine>().HasIndex(x => x.ProductionOrderId);
+        modelBuilder.Entity<WasteLog>().HasIndex(x => x.ProductionOrderId);
+        modelBuilder.Entity<PrintingQualityIssue>().HasIndex(x => new { x.JobId, x.IssueDate });
+        modelBuilder.Entity<ProductionOrder>().HasIndex(x => new { x.DueDate, x.Status });
+3c014b4 (أداء: فهارس مسارات الإنتاج، إزالة N+1 من المتأخرات، وjoins بدل قوائم مفاتيح في تقارير التكلفة والأقسام)
     }
 }

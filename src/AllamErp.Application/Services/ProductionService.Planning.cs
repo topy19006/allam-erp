@@ -260,6 +260,32 @@ public sealed partial class ProductionService
         var stages = await _db.ProductionStages.AsNoTracking().Where(s => s.IsActive)
             .OrderBy(s => s.SortOrder).ToListAsync(cancellationToken);
 
+        // الطاقة والجدولة مرة واحدة لكل المراحل: قبل كده كان سؤال لكل أمر متأخر × ٦٠ يوم،
+        // والقياس على ٦٠ ألف أمر طلع ٢٩ ثانية في الشاشة.
+        var capacities = await _db.StageCapacities.AsNoTracking().Where(c => c.IsActive)
+            .ToListAsync(cancellationToken);
+        var horizon = today.AddDays(59);
+        var plannedSlots = await _db.ProductionScheduleSlots.AsNoTracking()
+            .Where(s => s.WorkDate >= today && s.WorkDate <= horizon && s.Status != "cancelled")
+            .Select(s => new { s.StageId, s.WorkDate, s.QtyPlanned })
+            .ToListAsync(cancellationToken);
+        var plannedByStageDay = plannedSlots
+            .GroupBy(s => (s.StageId, s.WorkDate))
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.QtyPlanned));
+
+        (bool HasCapacity, DateOnly? Date) Suggest(int stageId, int remaining)
+        {
+            var perDay = capacities.FirstOrDefault(c => c.StageId == stageId)?.DailyQty ?? 0m;
+            if (perDay <= 0m) return (false, null);
+            for (var offset = 0; offset < 60; offset++)
+            {
+                var date = today.AddDays(offset);
+                plannedByStageDay.TryGetValue((stageId, date), out var planned);
+                if (planned + remaining <= perDay) return (true, date);
+            }
+            return (true, null);
+        }
+
         var rows = new List<LateOrderRow>();
         foreach (var order in orders)
         {
@@ -271,7 +297,12 @@ public sealed partial class ProductionService
                 : progress.TryGetValue(currentStage.Id, out var at) ? at.QtyCompleted : 0;
             var remaining = Math.Max(0, order.Qty - completed);
 
-            var suggested = currentStage is null ? null : await SuggestRescheduleAsync(order.Id, cancellationToken);
+            DateOnly? suggested = null;
+            if (currentStage is not null)
+            {
+                var (hasCapacity, date) = Suggest(currentStage.Id, remaining);
+                suggested = hasCapacity ? date : order.DueDate;
+            }
             rows.Add(new LateOrderRow(order.Id, order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
                 order.Department, order.DueDate, today.DayNumber - order.DueDate.DayNumber, order.Qty, completed,

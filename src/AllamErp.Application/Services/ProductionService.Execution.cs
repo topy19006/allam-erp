@@ -445,19 +445,30 @@ public sealed partial class ProductionService
 
         if (orders.Count == 0) return Array.Empty<DepartmentPerformanceRow>();
 
-        var ids = orders.Select(o => o.Id).ToList();
-        var wages = await _db.ProductionLogs.AsNoTracking().Where(l => ids.Contains(l.ProductionOrderId))
-            .GroupBy(l => l.ProductionOrderId).Select(g => new { OrderId = g.Key, Wage = g.Sum(l => l.Wage) })
+        // نطاق الأوامر بـjoin بدل قائمة مفاتيح: ٦٠ ألف أمر كانت بتعمل "too many SQL variables" (قياس ٣٠ ديسمبر).
+        var orderScope = _db.ProductionOrders.AsNoTracking()
+            .Where(o => !o.IsDeleted && o.OrderDate >= fromDate && o.OrderDate <= toDate);
+
+        var wages = await (from l in _db.ProductionLogs.AsNoTracking()
+                           join o in orderScope on l.ProductionOrderId equals o.Id
+                           group l by l.ProductionOrderId into g
+                           select new { OrderId = g.Key, Wage = g.Sum(x => x.Wage) }).ToListAsync(cancellationToken);
+
+        var materials = await (from m in _db.MaterialIssues.AsNoTracking()
+                               join o in orderScope on m.ProductionOrderId equals o.Id
+                               where m.Status == "posted"
+                               select new { m.ProductionOrderId, m.Lines }).ToListAsync(cancellationToken);
+
+        var waste = await (from w in _db.WasteLogs.AsNoTracking()
+                           join o in orderScope on w.ProductionOrderId!.Value equals o.Id
+                           group w by w.ProductionOrderId!.Value into g
+                           select new { OrderId = g.Key, Qty = g.Sum(x => x.Qty), Cost = g.Sum(x => x.CostValue) })
             .ToListAsync(cancellationToken);
-        var materials = await _db.MaterialIssues.AsNoTracking()
-            .Where(m => ids.Contains(m.ProductionOrderId) && m.Status == "posted")
-            .Select(m => new { m.ProductionOrderId, m.Lines }).ToListAsync(cancellationToken);
-        var waste = await _db.WasteLogs.AsNoTracking().Where(w => w.ProductionOrderId != null && ids.Contains(w.ProductionOrderId!.Value))
-            .GroupBy(w => w.ProductionOrderId!.Value).Select(g => new { OrderId = g.Key, Qty = g.Sum(w => w.Qty), Cost = g.Sum(w => w.CostValue) })
-            .ToListAsync(cancellationToken);
-        var timeEntries = await _db.StageTimeEntries.AsNoTracking()
-            .Where(t => ids.Contains(t.ProductionOrderId) && !t.IsRunning)
-            .Select(t => new { t.ProductionOrderId, t.Minutes, t.QtyCompleted }).ToListAsync(cancellationToken);
+
+        var timeEntries = await (from t in _db.StageTimeEntries.AsNoTracking()
+                                 join o in orderScope on t.ProductionOrderId equals o.Id
+                                 where !t.IsRunning
+                                 select new { t.ProductionOrderId, t.Minutes, t.QtyCompleted }).ToListAsync(cancellationToken);
         var capacities = await _db.StageCapacities.AsNoTracking().Where(c => c.IsActive).ToListAsync(cancellationToken);
         var stages = await _db.ProductionStages.AsNoTracking().ToListAsync(cancellationToken);
         var today = _clock.Today;
