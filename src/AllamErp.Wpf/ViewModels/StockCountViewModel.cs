@@ -413,7 +413,7 @@ public sealed partial class StockCountViewModel : ObservableObject
         }
 
         // تاريخ الجرد مش مفهوم كان بيبقى تاريخ النهاردة بصمت.
-        if (!string.IsNullOrWhiteSpace(CountDate) && !AppDate.TryParse(CountDate, out _))
+        if (!string.IsNullOrWhiteSpace(CountDate) && !AppDate.TryParse(CountDate, out DateOnly _))
         {
             Message = "تاريخ الجرد لازم يكون تاريخ صحيح (يوم/شهر/سنة).";
             HasMessage = true;
