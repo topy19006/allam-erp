@@ -1095,7 +1095,7 @@ public sealed class OldSystemImportService
             var total = row.Money("total_amount_int");
             if (total <= 0m)
             {
-                stage.Reject("invoices", row.Id, key, $"إجمالي الفاتورة غير صالح: {total:N2}");
+                stage.Reject("invoices", row.Id, key, $"إجمالي الفاتورة غير صالح: {total.ToString("N2", CultureInfo.InvariantCulture)}");
                 continue;
             }
 
@@ -1113,13 +1113,13 @@ public sealed class OldSystemImportService
             if (subtotal < 0m)
             {
                 stage.Reject("invoices", row.Id, key,
-                    $"أرقام الفاتورة غير متسقة: إجمالي {total:N2} − إضافات {additionAmount:N2} − ضريبة {vat:N2} = صافي سالب");
+                    $"أرقام الفاتورة غير متسقة: إجمالي {total.ToString("N2", CultureInfo.InvariantCulture)} − إضافات {additionAmount.ToString("N2", CultureInfo.InvariantCulture)} − ضريبة {vat.ToString("N2", CultureInfo.InvariantCulture)} = صافي سالب");
                 continue;
             }
 
             var oldSubtotal = tax?.Money("subtotal_amount_int");
             if (oldSubtotal is not null && Math.Abs(oldSubtotal.Value - subtotal) > 0.05m)
-                stage.Notes.Add($"فاتورة {number}: الصافي القديم {oldSubtotal.Value:N2} و المحسوب من الإجمالي {subtotal:N2}");
+                stage.Notes.Add($"فاتورة {number}: الصافي القديم {oldSubtotal.Value.ToString("N2", CultureInfo.InvariantCulture)} و المحسوب من الإجمالي {subtotal.ToString("N2", CultureInfo.InvariantCulture)}");
 
             var vatRate = tax is null ? 0m : (tax.Long("vat_rate_pct_int") ?? 0L) / 10000m;
 
@@ -1216,7 +1216,7 @@ public sealed class OldSystemImportService
 
                 if (paymentEntry.IsFailure)
                 {
-                    report.Warnings.Add($"تحصيل فاتورة {number} بمبلغ {amount:N2} ما اترحّلش: {paymentEntry.Error.Message}");
+                    report.Warnings.Add($"تحصيل فاتورة {number} بمبلغ {amount.ToString("N2", CultureInfo.InvariantCulture)} ما اترحّلش: {paymentEntry.Error.Message}");
                     continue;
                 }
 
