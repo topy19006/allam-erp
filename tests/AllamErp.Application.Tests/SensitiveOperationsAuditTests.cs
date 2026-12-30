@@ -87,7 +87,9 @@ public sealed class SensitiveOperationsAuditTests
             new DocumentSequenceService(db), new SettingsService(db), Writer(db), new Manager(), clock,
             new ApprovalService(db, new Manager(), Writer(db), clock));
 
-        var result = await service.AdjustAsync(1, 1, 5m, "count", "تسوية جرد");
+        // الأكواد المقبولة إنجليزي (damage/theft/entry_error/count_difference/expiry/other)
+        // والعربي للعرض بس — فبناخد الثابت من الكود نفسه مش نص.
+        var result = await service.AdjustAsync(1, 1, 5m, StockAdjustmentReason.CountDifference, "تسوية جرد");
         result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
 
         var row = await db.AuditLogs.AsNoTracking().SingleAsync(a => a.Action == "stock.adjust");
