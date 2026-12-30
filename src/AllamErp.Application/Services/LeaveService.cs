@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -162,7 +163,7 @@ public sealed class LeaveService
             var balance = await EnsureBalanceAsync(request.EmployeeId, request.FromDate.Year, cancellationToken);
             if (balance.AvailableDays < request.Days)
                 return Result.Failure(new Error("leave.balance",
-                    $"رصيد الإجازات المتاح {balance.AvailableDays:N1} يوم والمطلوب {request.Days} يوم"));
+                    $"رصيد الإجازات المتاح {balance.AvailableDays.ToString("N1", CultureInfo.InvariantCulture)} يوم والمطلوب {request.Days} يوم"));
 
             balance.UsedDays = RoundingPolicy.Round(balance.UsedDays + request.Days, 2);
         }
@@ -175,7 +176,7 @@ public sealed class LeaveService
                     cancellationToken);
                 if (used + request.Days > entitlement)
                     return Result.Failure(new Error("leave.balance",
-                        $"سقف الإجازة المرضية {entitlement:N0} يوم، المستخدم {used:N0}، والمطلوب {request.Days}"));
+                        $"سقف الإجازة المرضية {entitlement.ToString("N0", CultureInfo.InvariantCulture)} يوم، المستخدم {used.ToString("N0", CultureInfo.InvariantCulture)}، والمطلوب {request.Days}"));
             }
         }
 
