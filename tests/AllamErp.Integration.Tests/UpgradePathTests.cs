@@ -119,40 +119,37 @@ public sealed class UpgradePathTests : IDisposable
         var backupFolder = Path.Combine(_root, "backups");
         Directory.CreateDirectory(backupFolder);
 
+        // قطع حتمي مش مهلة زمنية: الخدمة بتنادي BeforeStep بعد ما نسخة الأمان تتعمل وقبل
+        // أول تغيير في المخطط، فالاختبار بيلغي هناك بالظبط. كل مرة نفس النقطة، مفيش تقلّب
+        // على الرانر ومفيش «نسخة فاضية» ولا TaskCanceled من غير Result.
+        using var cts = new CancellationTokenSource();
+        var reachedCutPoint = false;
         var failed = false;
-        string? lastFailure = null;
-        foreach (var delayMs in new[] { 1, 3, 8, 20, 50, 120 })
+        string? failureMessage = null;
+        await using (var attempt = NewContext())
         {
-            await using var attempt = NewContext();
-            using var cts = new CancellationTokenSource();
-            cts.CancelAfter(TimeSpan.FromMilliseconds(delayMs));
-            var result = await new DatabaseUpgradeService(attempt, new SystemClock())
-                .UpgradeAsync(backupFolder, cts.Token);
-            if (result.IsFailure)
+            var service = new DatabaseUpgradeService(attempt, new SystemClock())
             {
-                lastFailure = result.Error.Message;
-
-                // إلغاء بدري أوي بيسيب القاعدة زي ما هي ونسخة الأمان ما اتكتبتش لسه —
-                // ده مش «ترقية مقطوعة في النص» اللي بنقيسه، فبنجرب إلغاء بعد كده.
-                if (Directory.GetFiles(backupFolder, "*pre-upgrade*").Length > 0)
+                BeforeStep = (step, _) =>
                 {
-                    failed = true;
-                    break;
+                    if (step == "schema")
+                    {
+                        reachedCutPoint = true;
+                        cts.Cancel();
+                    }
+
+                    return Task.CompletedTask;
                 }
-
-                await attempt.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS \"UserNotifications\"");
-                await attempt.Database.ExecuteSqlRawAsync("PRAGMA user_version = 6");
-                continue;
-            }
-
-            // عدّت قبل الإلغاء: بنرجّع القاعدة لحالة «قديمة» ونجرب إلغاء أبدر
-            await attempt.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS \"UserNotifications\"");
-            await attempt.Database.ExecuteSqlRawAsync("PRAGMA user_version = 6");
+            };
+            var result = await service.UpgradeAsync(backupFolder, cts.Token);
+            failed = result.IsFailure;
+            failureMessage = result.IsFailure ? result.Error.Message : null;
         }
 
+        reachedCutPoint.Should().BeTrue("الخدمة لازم تنادي نقطة القطع قبل تغيير المخطط");
         failed.Should().BeTrue(
-            "لازم نحصل على ترقية مقطوعة بعد ما نسخة الأمان اتعملت عشان نقيس الرجوع"
-            + (lastFailure is null ? "" : $" — آخر رسالة فشل: {lastFailure}"));
+            "الإلغاء عند أول خطوة تغيير لازم يرجّع فشل مش ترقية ناجحة"
+            + (failureMessage is null ? "" : $" — رسالة الخدمة: {failureMessage}"));
 
         await using (var after = NewContext())
         {
