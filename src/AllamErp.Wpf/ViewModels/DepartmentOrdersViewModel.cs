@@ -27,7 +27,7 @@ public sealed class DepartmentOrderItem
         // بدل ما يبان «١٦٠ قطعة» في قسم شغله بالمتر.
         var perMetre = row.QtyMetres > 0m;
         Qty = perMetre
-            ? row.QtyMetres.ToString("N2", CultureInfo.InvariantCulture) + " م"
+            ? QtyFormat.Value(row.QtyMetres) + " م"
             : row.Qty.ToString("N0", CultureInfo.InvariantCulture);
         Price = MoneyFormat.Amount(perMetre && row.QtyMetres > 0m ? row.Revenue / row.QtyMetres : row.PricePerUnit);
         Revenue = MoneyFormat.Amount(row.Revenue);

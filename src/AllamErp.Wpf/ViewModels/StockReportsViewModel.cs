@@ -147,7 +147,7 @@ public sealed partial class StockReportsViewModel : ObservableObject
             var rows = await _inventory.ValuationVsLastPurchaseAsync();
             foreach (var row in rows)
             {
-                Rows.Add(new ReportGridRow(row.Sku, row.Name, Num(row.Qty), Num(row.AvgCost), Num(row.Value),
+                Rows.Add(new ReportGridRow(row.Sku, row.Name, QtyFormat.Value(row.Qty), Num(row.AvgCost), Num(row.Value),
                     row.LastPrice is { } last ? Num(last) : "—",
                     row.Difference is { } diff ? Num(diff) : "—"));
             }
@@ -169,14 +169,14 @@ public sealed partial class StockReportsViewModel : ObservableObject
             var (dead, fast) = await _inventory.DeadAndFastAsync(window);
             foreach (var row in dead)
             {
-                Rows.Add(new ReportGridRow(row.Sku, row.Name, Num(row.Qty), Num(row.Value),
+                Rows.Add(new ReportGridRow(row.Sku, row.Name, QtyFormat.Value(row.Qty), Num(row.Value),
                     row.LastMovement?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—",
                     row.DaysIdle.ToString("N0", CultureInfo.InvariantCulture), "راكد"));
             }
 
             foreach (var row in fast)
             {
-                Rows.Add(new ReportGridRow(row.Sku, row.Name, Num(row.QtyOut), Num(row.ValueOut),
+                Rows.Add(new ReportGridRow(row.Sku, row.Name, QtyFormat.Value(row.QtyOut), Num(row.ValueOut),
                     "آخر " + window.ToString("N0", CultureInfo.InvariantCulture) + " يوم", "—", "أسرع حركة"));
             }
 
@@ -199,7 +199,7 @@ public sealed partial class StockReportsViewModel : ObservableObject
             {
                 Rows.Add(new ReportGridRow(row.Sku, row.Name, row.LotNo,
                     row.ExpiryDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—",
-                    Num(row.QtyRemaining), row.DaysLeft.ToString("N0", CultureInfo.InvariantCulture), row.Status));
+                    QtyFormat.Value(row.QtyRemaining), row.DaysLeft.ToString("N0", CultureInfo.InvariantCulture), row.Status));
             }
 
             Subtitle = $"شحنات بتنتهي خلال {window} يوم — الصرف من شحنة منتهية ممنوع";
@@ -219,7 +219,7 @@ public sealed partial class StockReportsViewModel : ObservableObject
             var rows = await _inventory.ReorderSuggestionsAsync();
             foreach (var row in rows)
             {
-                Rows.Add(new ReportGridRow(row.Sku, row.Name, Num(row.Qty), Num(row.MinQty), Num(row.SuggestedQty),
+                Rows.Add(new ReportGridRow(row.Sku, row.Name, QtyFormat.Value(row.Qty), QtyFormat.Value(row.MinQty), QtyFormat.Value(row.SuggestedQty),
                     row.Supplier ?? "—", Num(row.LastPrice)));
             }
 

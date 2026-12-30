@@ -64,6 +64,12 @@ jobs:
         shell: pwsh
         run: |
           python scripts/save-validation-audit.py 2>&1 | Tee-Object -FilePath save-validation.log
+      - name: Decimal SQL arithmetic audit (columns are INTEGER x10^4)
+        shell: pwsh
+        run: |
+          python scripts/decimal-sql-audit.py --selftest
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          python scripts/decimal-sql-audit.py --ci
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: XAML RTL / Arabic audit

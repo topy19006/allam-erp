@@ -95,12 +95,12 @@ public sealed partial class PurchaseMatchViewModel : ObservableObject
         foreach (var line in match.Lines)
         {
             Lines.Add(new MatchLineItem(line.Sku, line.Name,
-                line.OrderedQty.ToString("N2", CultureInfo.InvariantCulture),
-                line.ReceivedQty.ToString("N2", CultureInfo.InvariantCulture),
-                line.InvoicedQty.ToString("N2", CultureInfo.InvariantCulture),
+                QtyFormat.Value(line.OrderedQty),
+                QtyFormat.Value(line.ReceivedQty),
+                QtyFormat.Value(line.InvoicedQty),
                 MoneyFormat.Amount(line.OrderedPrice), MoneyFormat.Amount(line.ReceivedPrice),
                 MoneyFormat.Amount(line.InvoicedPrice),
-                line.QtyVariance.ToString("N2", CultureInfo.InvariantCulture),
+                QtyFormat.Value(line.QtyVariance),
                 MoneyFormat.Amount(line.PriceVariance), line.HasVariance));
         }
 
