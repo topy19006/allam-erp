@@ -68,41 +68,30 @@ public sealed class FinancialStatementsService
     /// </summary>
     public async Task<BalanceSheetResult> BalanceSheetAsync(DateOnly asOf, CancellationToken cancellationToken = default)
     {
-        // كل سطور القيود المرحّلة لحد التاريخ — بالحساب كامل (بما فيه الرئيسية) عشان نقدر نسمّي اللي اتستبعد.
-        var raw = await (
-            from line in _db.JournalLines
-            join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
-            join account in _db.Accounts on line.AccountId equals account.Id
-            where entry.IsPosted && entry.EntryDate <= asOf
-            select new
-            {
-                account.Id,
-                account.Code,
-                account.Name,
-                account.AccountType,
-                account.IsHeader,
-                account.NormalSide,
-                line.Debit,
-                line.Credit
-            }).ToListAsync(cancellationToken);
+        // تجميع في القاعدة على رقم الحساب (بدل تحميل كل سطور القيود في الذاكرة)،
+        // وبعده خريطة الحسابات — نفس الأرقام ونفس تصنيف الأنواع.
+        var aggregates = await LedgerAggregates.ByAccountAsync(_db, null, asOf, cancellationToken);
+        var accounts = await _db.Accounts.AsNoTracking()
+            .Select(a => new { a.Id, a.Code, a.Name, a.AccountType, a.IsHeader, a.NormalSide })
+            .ToListAsync(cancellationToken);
 
         var issues = new List<BalanceSheetIssue>();
 
         // ١) الدفاتر نفسها: مجموع المدين لازم يساوي مجموع الدائن. لو اختلفوا، المشكلة في القيود مش في العرض.
-        var ledgerDebit = RoundingPolicy.Money(raw.Sum(r => r.Debit));
-        var ledgerCredit = RoundingPolicy.Money(raw.Sum(r => r.Credit));
+        var ledgerDebit = RoundingPolicy.Money(aggregates.Values.Sum(a => a.Debit));
+        var ledgerCredit = RoundingPolicy.Money(aggregates.Values.Sum(a => a.Credit));
         var ledgerGap = RoundingPolicy.Money(ledgerDebit - ledgerCredit);
 
-        var balances = raw
-            .GroupBy(r => new { r.Id, r.Code, r.Name, r.AccountType, r.IsHeader, r.NormalSide })
-            .Select(g => new
+        var balances = accounts
+            .Where(a => aggregates.ContainsKey(a.Id))
+            .Select(a => new
             {
-                g.Key.Code,
-                g.Key.Name,
-                g.Key.AccountType,
-                g.Key.IsHeader,
-                g.Key.NormalSide,
-                Closing = RoundingPolicy.Money(g.Sum(x => x.Debit - x.Credit))
+                a.Code,
+                a.Name,
+                a.AccountType,
+                a.IsHeader,
+                a.NormalSide,
+                Closing = RoundingPolicy.Money(aggregates[a.Id].Closing)
             })
             .OrderBy(r => r.Code, StringComparer.Ordinal)
             .ToList();

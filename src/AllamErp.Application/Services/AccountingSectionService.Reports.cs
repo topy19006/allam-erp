@@ -211,26 +211,35 @@ public sealed partial class AccountingSectionService
                 .Select(s => new { s.Id, s.Code, s.Name, s.Phone, s.Balance, s.PaymentTermsDays })
                 .ToListAsync(cancellationToken);
 
-            var bills = await _db.SupplierBills.AsNoTracking()
-                .Where(b => b.BillDate <= asOf && b.Status != "paid")
-                .Select(b => new { b.SupplierId, b.BillDate, b.DueDate, b.Total, b.PaidAmount })
-                .ToListAsync(cancellationToken);
-
-            var supplierRows = new List<DebtAgingRowItem>();
-            foreach (var supplier in suppliers)
+        // تجميع المستندات في القاعدة لكل (مورد، تاريخ استحقاق) بدل تحميل كل مستند وتصفية لكل مورد.
+        var openBills = await _db.SupplierBills.AsNoTracking()
+            .Where(b => b.BillDate <= asOf && b.Status != "paid")
+            .GroupBy(b => new { b.SupplierId, b.DueDate, b.BillDate })
+            .Select(g => new
             {
-                var documents = bills.Where(b => b.SupplierId == supplier.Id)
-                    .Select(b => ((DateOnly?)(b.DueDate ?? b.BillDate.AddDays(supplier.PaymentTermsDays)),
-                        RoundingPolicy.Money(b.Total - b.PaidAmount)))
-                    .ToList();
-                if (documents.Count == 0 && supplier.Balance != 0m) documents.Add((null, supplier.Balance));
+                g.Key.SupplierId,
+                g.Key.DueDate,
+                g.Key.BillDate,
+                Remaining = g.Sum(x => x.Total - x.PaidAmount)
+            })
+            .ToListAsync(cancellationToken);
+        var billsBySupplier = openBills.ToLookup(b => b.SupplierId);
 
-                var buckets = PartyAging.Bucket(documents, asOf);
-                if (buckets.Total == 0m && supplier.Balance == 0m) continue;
+        var supplierRows = new List<DebtAgingRowItem>();
+        foreach (var supplier in suppliers)
+        {
+            var documents = billsBySupplier[supplier.Id]
+                .Select(b => ((DateOnly?)(b.DueDate ?? b.BillDate.AddDays(supplier.PaymentTermsDays)),
+                    RoundingPolicy.Money(b.Remaining)))
+                .ToList();
+            if (documents.Count == 0 && supplier.Balance != 0m) documents.Add((null, supplier.Balance));
 
-                var oldest = bills.Where(b => b.SupplierId == supplier.Id && b.Total - b.PaidAmount > 0m)
-                    .Select(b => asOf.DayNumber - (b.DueDate ?? b.BillDate).DayNumber)
-                    .DefaultIfEmpty(0).Max();
+            var buckets = PartyAging.Bucket(documents, asOf);
+            if (buckets.Total == 0m && supplier.Balance == 0m) continue;
+
+            var oldest = billsBySupplier[supplier.Id].Where(b => b.Remaining > 0m)
+                .Select(b => asOf.DayNumber - (b.DueDate ?? b.BillDate).DayNumber)
+                .DefaultIfEmpty(0).Max();
 
                 supplierRows.Add(new DebtAgingRowItem(supplier.Id, supplier.Code, supplier.Name, supplier.Phone ?? "—",
                     RoundingPolicy.Money(supplier.Balance), buckets.Current, buckets.Days1To30, buckets.Days31To60,
@@ -248,25 +257,34 @@ public sealed partial class AccountingSectionService
             .Select(c => new { c.Id, c.Code, c.Name, c.Phone, c.Balance, c.PaymentTermsDays })
             .ToListAsync(cancellationToken);
 
+        // تجميع المستندات في القاعدة لكل (عميل، تاريخ استحقاق) بدل تحميل كل فاتورة وتصفيتها لكل عميل.
         var openInvoices = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.InvoiceDate <= asOf
                         && i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Paid)
-            .Select(i => new { i.CustomerId, i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount })
+            .GroupBy(i => new { i.CustomerId, i.DueDate, i.InvoiceDate })
+            .Select(g => new
+            {
+                g.Key.CustomerId,
+                g.Key.DueDate,
+                g.Key.InvoiceDate,
+                Remaining = g.Sum(x => x.Total - x.PaidAmount)
+            })
             .ToListAsync(cancellationToken);
+        var invoicesByCustomer = openInvoices.ToLookup(i => i.CustomerId);
 
         var rows = new List<DebtAgingRowItem>();
         foreach (var customer in customers)
         {
-            var documents = openInvoices.Where(i => i.CustomerId == customer.Id)
+            var documents = invoicesByCustomer[customer.Id]
                 .Select(i => ((DateOnly?)(i.DueDate ?? i.InvoiceDate.AddDays(customer.PaymentTermsDays)),
-                    RoundingPolicy.Money(i.Total - i.PaidAmount)))
+                    RoundingPolicy.Money(i.Remaining)))
                 .ToList();
             if (documents.Count == 0 && customer.Balance != 0m) documents.Add((null, customer.Balance));
 
             var buckets = PartyAging.Bucket(documents, asOf);
             if (buckets.Total == 0m && customer.Balance == 0m) continue;
 
-            var oldest = openInvoices.Where(i => i.CustomerId == customer.Id && i.Total - i.PaidAmount > 0m)
+            var oldest = invoicesByCustomer[customer.Id].Where(i => i.Remaining > 0m)
                 .Select(i => asOf.DayNumber - (i.DueDate ?? i.InvoiceDate).DayNumber)
                 .DefaultIfEmpty(0).Max();
 

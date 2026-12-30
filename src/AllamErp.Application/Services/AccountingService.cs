@@ -63,31 +63,48 @@ public sealed class AccountingService
     {
         // بنقرا لحد تاريخ النهاية (مش من بداية الفترة) عشان نحسب رصيد الافتتاح كمان:
         // الرصيد اللي بيتعرض لازم يساوي اللي في الميزانية العمومية، مش حركة الشهر بس.
-        var raw = await (
+        // التجميع في القاعدة على رقم الحساب (int) — نفس أرقام الميزان، من غير تحميل السطور في الذاكرة.
+        var openingRows = await (
             from line in _db.JournalLines
             join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
-            join account in _db.Accounts on line.AccountId equals account.Id
-            where entry.IsPosted && entry.EntryDate <= toDate && !account.IsHeader
-            select new
-            {
-                account.Id,
-                account.Code,
-                account.Name,
-                account.AccountType,
-                entry.EntryDate,
-                line.Debit,
-                line.Credit
-            })
+            where entry.IsPosted && entry.EntryDate < fromDate
+            group line by line.AccountId into g
+            select new { AccountId = g.Key, Opening = g.Sum(x => x.Debit - x.Credit) })
             .ToListAsync(cancellationToken);
 
-        return raw
-            .GroupBy(r => new { r.Id, r.Code, r.Name, r.AccountType })
-            .Select(g => new TrialBalanceRow(
-                g.Key.Id, g.Key.Code, g.Key.Name, g.Key.AccountType,
-                Debit: g.Where(x => x.EntryDate >= fromDate).Sum(x => x.Debit),
-                Credit: g.Where(x => x.EntryDate >= fromDate).Sum(x => x.Credit),
-                Balance: g.Where(x => x.EntryDate >= fromDate).Sum(x => x.Debit - x.Credit),
-                Opening: g.Where(x => x.EntryDate < fromDate).Sum(x => x.Debit - x.Credit)))
+        var periodRows = await (
+            from line in _db.JournalLines
+            join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
+            where entry.IsPosted && entry.EntryDate >= fromDate && entry.EntryDate <= toDate
+            group line by line.AccountId into g
+            select new { AccountId = g.Key, Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) })
+            .ToListAsync(cancellationToken);
+
+        var accounts = await _db.Accounts.Where(a => !a.IsHeader)
+            .Select(a => new { a.Id, a.Code, a.Name, a.AccountType })
+            .ToDictionaryAsync(a => a.Id, cancellationToken);
+
+        var totals = new Dictionary<int, (decimal Opening, decimal Debit, decimal Credit)>();
+        foreach (var row in openingRows)
+        {
+            if (!accounts.ContainsKey(row.AccountId)) continue;
+            totals[row.AccountId] = (row.Opening, 0m, 0m);
+        }
+
+        foreach (var row in periodRows)
+        {
+            if (!accounts.ContainsKey(row.AccountId)) continue;
+            var current = totals.TryGetValue(row.AccountId, out var existing) ? existing : (0m, 0m, 0m);
+            totals[row.AccountId] = (current.Item1, row.Debit, row.Credit);
+        }
+
+        return totals
+            .Select(pair => new TrialBalanceRow(
+                pair.Key, accounts[pair.Key].Code, accounts[pair.Key].Name, accounts[pair.Key].AccountType,
+                Debit: pair.Value.Debit,
+                Credit: pair.Value.Credit,
+                Balance: pair.Value.Debit - pair.Value.Credit,
+                Opening: pair.Value.Opening))
             .OrderBy(r => r.Code)
             .ToList();
     }
