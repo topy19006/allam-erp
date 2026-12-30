@@ -127,7 +127,7 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
     private async Task SaveAsync()
     {
         HasMessage = false;
-        if (!int.TryParse(QtyText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var qty) || qty <= 0)
+        if ((string.IsNullOrWhiteSpace(QtyText) || !AllamErp.Shared.ArabicInput.TryInt(QtyText, out var qty)) || qty <= 0)
         {
             Message = "الكمية لازم تكون رقم أكبر من صفر.";
             HasMessage = true;
@@ -148,7 +148,7 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(CostText, NumberStyles.Any, CultureInfo.InvariantCulture, out var cost) || cost < 0m)
+        if ((string.IsNullOrWhiteSpace(CostText) || !AllamErp.Shared.ArabicInput.TryNumber(CostText, out var cost)) || cost < 0m)
         {
             Message = "التكلفة لازم تكون رقم.";
             HasMessage = true;

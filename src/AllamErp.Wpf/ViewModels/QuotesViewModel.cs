@@ -207,7 +207,7 @@ public sealed partial class QuotesViewModel : ObservableObject
         var result = await _sales.CreateQuoteAsync(new QuoteRequest(SelectedCustomer.Id, today,
             ParseDate(ValidUntil, today.AddDays(14)), lines, DiscountKind.None, 0m, 0m, null));
 
-        Message = result.IsSuccess ? $"عرض السعر {result.Value.QuoteNumber} اتعمل بإجمالي {result.Value.Total:N2}"
+        Message = result.IsSuccess ? $"عرض السعر {result.Value.QuoteNumber} اتعمل بإجمالي {(result.Value.Total).ToString("N2", CultureInfo.InvariantCulture)}"
             : result.Error?.Message ?? "خطأ";
         MessageTone = result.IsSuccess ? "success" : "danger";
         await RefreshAsync();
@@ -234,7 +234,7 @@ public sealed partial class QuotesViewModel : ObservableObject
         SelectedQuoteLines = $"{detail.Number} · {detail.CustomerName} · صالح حتى " +
                              $"{detail.ValidUntil?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—"} · " +
                              $"{detail.StatusLabel} · " +
-                             string.Join(" | ", detail.Lines.Select(l => $"{l.Description} × {l.Qty:N0} = {l.Total:N2}"));
+                             string.Join(" | ", detail.Lines.Select(l => $"{l.Description} × {(l.Qty).ToString("N0", CultureInfo.InvariantCulture)} = {(l.Total).ToString("N2", CultureInfo.InvariantCulture)}"));
     }
 
     private static decimal ParseDecimal(string value) =>
@@ -267,7 +267,7 @@ public sealed partial class QuotesViewModel : ObservableObject
         var lines = detail.Lines.Select(l => new[]
         {
             l.LineNo.ToString(CultureInfo.InvariantCulture), l.Description,
-            l.Qty.ToString("N2", CultureInfo.InvariantCulture), l.UnitPrice.ToString("N2", CultureInfo.InvariantCulture),
+            QtyFormat.Value(l.Qty), l.UnitPrice.ToString("N2", CultureInfo.InvariantCulture),
             l.Total.ToString("N2", CultureInfo.InvariantCulture)
         }).ToList();
 

@@ -103,7 +103,7 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
             foreach (var bar in await BuildTrendAsync()) TrendBars.Add(bar);
             OnPropertyChanged(nameof(HasTrend));
 
-            _baseSubtitle = ShowPeriod ? $"{PeriodLabel} · {rows.Count:N0} سطر" : $"{rows.Count:N0} سطر";
+            _baseSubtitle = ShowPeriod ? $"{PeriodLabel} · {(rows.Count).ToString("N0", CultureInfo.InvariantCulture)} سطر" : $"{(rows.Count).ToString("N0", CultureInfo.InvariantCulture)} سطر";
             ApplyFilter();
             MarkUpdated();
             SetStatus(rows.Count == 0 ? "مفيش بيانات في الفترة دي" : string.Empty);
@@ -143,7 +143,7 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
 
         Table = view;
         IsEmpty = view.Count == 0;
-        Subtitle = term.Length == 0 ? _baseSubtitle : $"{_baseSubtitle} · نتائج البحث: {view.Count:N0}";
+        Subtitle = term.Length == 0 ? _baseSubtitle : $"{_baseSubtitle} · نتائج البحث: {(view.Count).ToString("N0", CultureInfo.InvariantCulture)}";
     }
 
     protected override IReadOnlyList<ExportSection> BuildSections()
@@ -173,7 +173,7 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
 
     protected static string Money(decimal value) => MoneyFormat.Amount(value);
     protected static string Number(decimal value) => value.ToString("N0", CultureInfo.InvariantCulture);
-    protected static string Quantity(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+    protected static string Quantity(decimal value) => QtyFormat.Value(value);
     protected static string Percent(decimal value) => ArFormat.Percent(value, "0.0");
     protected static string Day(DateOnly value) => value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 }

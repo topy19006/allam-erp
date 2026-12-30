@@ -171,8 +171,8 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
             else BankSide.Add(line);
         }
 
-        BankSideLabel = $"بنك — {BankSide.Count} حركة بإجمالي {BankSide.Sum(l => l.AmountValue):N2}";
-        BookSideLabel = $"دفاتر — {BookSide.Count} حركة بإجمالي {BookSide.Sum(l => l.AmountValue):N2}";
+        BankSideLabel = $"بنك — {BankSide.Count} حركة بإجمالي {(BankSide.Sum(l => l.AmountValue)).ToString("N2", CultureInfo.InvariantCulture)}";
+        BookSideLabel = $"دفاتر — {BookSide.Count} حركة بإجمالي {(BookSide.Sum(l => l.AmountValue)).ToString("N2", CultureInfo.InvariantCulture)}";
         UnmatchedLabel = BankSide.Count == 0
             ? "كل الحركات مطابقة"
             : $"{BankSide.Count} حركة في البنك لسه مش في الدفاتر";
@@ -184,14 +184,14 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
     private async Task CreateAsync()
     {
         if (!DateOnly.TryParseExact(StatementDate, AppDate.AcceptedFormats, out var date)
-            || !decimal.TryParse(StatementClosing, NumberStyles.Number, CultureInfo.InvariantCulture, out var closing))
+            || (string.IsNullOrWhiteSpace(StatementClosing) || !AllamErp.Shared.ArabicInput.TryNumber(StatementClosing, out var closing)))
         {
-            StatusMessage = "راجع التاريخ ورصيد كشف البنك";
+            StatusMessage = "راجع التاريخ، ورصيد كشف البنك لازم يكون رقم";
             return;
         }
 
         var result = await _reconciliation.CreateAsync(AccountCode, date, closing);
-        StatusMessage = result.IsSuccess ? $"اتعملت تسوية والفرق {result.Value.Difference:N2}" : result.Error.Message;
+        StatusMessage = result.IsSuccess ? $"اتعملت تسوية والفرق {(result.Value.Difference).ToString("N2", CultureInfo.InvariantCulture)}" : result.Error.Message;
         await LoadAsync();
     }
 
@@ -210,7 +210,7 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
             var parts = line.Split(';', StringSplitOptions.TrimEntries);
             if (parts.Length < 4) continue;
             if (!DateOnly.TryParseExact(parts[0], AppDate.AcceptedFormats, out var date)) continue;
-            if (!decimal.TryParse(parts[3], NumberStyles.Number, CultureInfo.InvariantCulture, out var amount)) continue;
+            if (!AllamErp.Shared.ArabicInput.TryNumber(parts[3], out var amount)) continue;
             parsed.Add(new StatementLineInput(date, parts[1], parts[2], amount));
         }
 

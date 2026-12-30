@@ -377,7 +377,10 @@ public sealed partial class ShellViewModel : ObservableObject
             shortcut.IsCurrent = string.Equals(shortcut.Key, key, StringComparison.Ordinal);
     }
 
-    private List<NavItem> BuildSidebar()
+    /// <summary>
+    /// شجرة القائمة كاملة — static عشان الاختبار يقدر يتأكد إن كل شاشة مسجّلة ليها مدخل وصول.
+    /// </summary>
+    internal static List<NavItem> BuildMenu()
     {
         var groups = new List<NavItem>
         {
@@ -567,6 +570,13 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("Tools", "أدوات"))
         };
 
+        return groups;
+    }
+
+    /// <summary>القائمة + خريطة «الشاشة ← القسم» اللي الشل بيستخدمها.</summary>
+    private List<NavItem> BuildSidebar()
+    {
+        var groups = BuildMenu();
         foreach (var group in groups)
         {
             _parentMenuKey[group.Key] = group.Key;
@@ -574,6 +584,48 @@ public sealed partial class ShellViewModel : ObservableObject
         }
 
         return groups;
+    }
+
+    /// <summary>
+    /// شاشات مسجّلة مالهاش بند في القائمة — بتتفتح من جوّه شاشات تانية (بلاطات المحاسبة،
+    /// أوامر الأقسام، مسار استرجاع السيباريشن). لازم تلاقيها في البحث Ctrl+K،
+    /// وإلا تبقى شاشة موجودة ومحدش يقدر يوصلها.
+    /// </summary>
+    internal static readonly IReadOnlyList<(string Key, string Title)> ContextScreens = new[]
+    {
+        ("ChartOfAccounts", "دليل الحسابات"),
+        ("GeneralLedger", "دفتر الأستاذ"),
+        ("DebtAging", "أعمار الديون"),
+        ("VatReturn", "ضريبة القيمة المضافة"),
+        ("SilkOrder", "أمر سلك سكرين"),
+        ("SeparationRecovery", "استرجاع السيباريشن")
+    };
+
+    /// <summary>كل مدخل وصول ممكن: بنود القائمة + شاشات السياق في البحث. مصدر واحد للاختبار والبحث.</summary>
+    internal static IReadOnlyList<(string Key, string Title)> AllScreenEntries()
+    {
+        var list = EntriesOf(BuildMenu());
+        foreach (var extra in ContextScreens)
+            if (!list.Any(entry => string.Equals(entry.Key, extra.Key, StringComparison.Ordinal)))
+                list.Add(extra);
+        return list;
+    }
+
+    /// <summary>بنود القائمة (والأقسام نفسها شاشات) بشكل مسطّح للبحث والاختبار.</summary>
+    private static List<(string Key, string Title)> EntriesOf(IEnumerable<NavItem> items)
+    {
+        var list = new List<(string Key, string Title)>();
+        void Walk(IEnumerable<NavItem> branch)
+        {
+            foreach (var item in branch)
+            {
+                list.Add((item.Key, item.Title));
+                if (item.Children.Count > 0) Walk(item.Children);
+            }
+        }
+
+        Walk(items);
+        return list;
     }
 
     /// <summary>
@@ -1009,17 +1061,11 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>بيفتح نافذة البحث السريع. اللقطة بتفتحها من غير ShowDialog عشان تتصوّر.</summary>
     public void OpenSearch(bool modal = true, string? query = null)
     {
-        var screens = new List<(string Key, string Title)>();
-        void Walk(IEnumerable<NavItem> items)
-        {
-            foreach (var item in items)
-            {
-                if (item.Children.Count > 0) Walk(item.Children);
-                else screens.Add((item.Key, item.Title));
-            }
-        }
-
-        Walk(SidebarItems);
+        // البحث بيغطي كل شاشة مسجّلة: بنود القائمة (بعد فلتر الصلاحيات) + الشاشات السياقية.
+        var screens = EntriesOf(SidebarItems);
+        foreach (var extra in ContextScreens)
+            if (!screens.Any(entry => string.Equals(entry.Key, extra.Key, StringComparison.Ordinal)))
+                screens.Add(extra);
 
         var palette = new AllamErp.Wpf.Views.SearchPalette(screens, _scopes, ShowScreen);
         if (!string.IsNullOrWhiteSpace(query)) palette.SearchText = query;
@@ -1246,20 +1292,11 @@ public sealed partial class NavItem : ObservableObject
     /// <summary>«كل شاشات القسم» اتضغط: باقي الشاشات بتظهر في نفس الشريط.</summary>
     [ObservableProperty] private bool showAllChildren;
 
-    public bool HasMoreChildren => Children.Count > VisibleCount;
+    /// <summary>مفيش «المزيد» — كل شاشات القسم بتظهر جواه (القسم نفسه بيتقفل/يتفتح).</summary>
+    public bool HasMoreChildren => false;
 
-    /// <summary>أول ٥ شاشات، أو كلها لو «كل شاشات القسم» اتفتح.</summary>
-    public IReadOnlyList<NavItem> VisibleChildren
-    {
-        get
-        {
-            if (ShowAllChildren || Children.Count <= VisibleCount) return Children;
-
-            var list = new List<NavItem>(VisibleCount);
-            for (var i = 0; i < VisibleCount; i++) list.Add(Children[i]);
-            return list;
-        }
-    }
+    /// <summary>كل شاشات القسم — القطع على ٥ كان بيخفي نص شاشات أي قسم كبير.</summary>
+    public IReadOnlyList<NavItem> VisibleChildren => Children;
 
     public string MoreChildrenLabel => ShowAllChildren
         ? "أقل شاشات"

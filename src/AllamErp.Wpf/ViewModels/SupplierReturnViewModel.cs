@@ -159,7 +159,7 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
 
             _available[line.ItemId] = available;
             Items.Add(new ReturnOption(line.ItemId,
-                $"{line.Sku} — {line.Name} (متاح {available.ToString("N2", CultureInfo.InvariantCulture)})"));
+                $"{line.Sku} — {line.Name} (متاح {QtyFormat.Value(available)})"));
         }
 
         SelectedItem = Items.FirstOrDefault();
@@ -225,7 +225,7 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
         {
             _allReturns.Add(new ReturnRow(row.Id, row.ReturnNumber, row.Supplier,
                 row.ReturnDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
-                row.Qty.ToString("N2", CultureInfo.InvariantCulture),
+                QtyFormat.Value(row.Qty),
                 (row.Qty * row.UnitCost).ToString("N2", CultureInfo.InvariantCulture),
                 row.Reason ?? "—"));
         }
@@ -254,14 +254,14 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(Qty, NumberStyles.Any, CultureInfo.InvariantCulture, out var quantity) || quantity <= 0m)
+        if ((string.IsNullOrWhiteSpace(Qty) || !AllamErp.Shared.ArabicInput.TryNumber(Qty, out var quantity)) || quantity <= 0m)
         {
             Message = "الكمية لازم تكون أكبر من صفر.";
             HasMessage = true;
             return;
         }
 
-        decimal.TryParse(UnitCost, NumberStyles.Any, CultureInfo.InvariantCulture, out var cost);
+        AllamErp.Shared.ArabicInput.TryNumber(UnitCost, out var cost);
 
         if (SelectedReceipt is null)
         {
@@ -272,7 +272,7 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
 
         if (_available.TryGetValue(SelectedItem.Id, out var available) && quantity > available)
         {
-            Message = $"المتاح للإرجاع من الصنف ده {available.ToString("N2", CultureInfo.InvariantCulture)} بس.";
+            Message = $"المتاح للإرجاع من الصنف ده {QtyFormat.Value(available)} بس.";
             HasMessage = true;
             return;
         }

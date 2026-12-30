@@ -6,6 +6,7 @@ using System.Windows.Media.Imaging;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Reporting;
+using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -150,7 +151,7 @@ public sealed partial class ItemCardViewModel : ObservableObject
         ItemSku = card.Header.Sku;
         ItemName = card.Header.Name;
         ItemUnit = card.Header.Unit;
-        OnHand = Money(card.Header.Qty);
+        OnHand = QtyFormat.Value(card.Header.Qty);
         AvgCost = Money(card.Header.AvgCost);
         StockValue = Money(card.Header.Value);
         LastPrice = card.LastPurchasePrice is { } price ? Money(price) : "—";
@@ -161,16 +162,16 @@ public sealed partial class ItemCardViewModel : ObservableObject
         foreach (var movement in card.Movements.OrderByDescending(m => m.At).Take(120))
         {
             var direction = movement.InQty > 0m ? "in" : movement.OutQty > 0m ? "out" : "adjust";
-            var delta = movement.InQty > 0m ? "+" + Money(movement.InQty)
-                : movement.OutQty > 0m ? "−" + Money(movement.OutQty)
+            var delta = movement.InQty > 0m ? "+" + QtyFormat.Value(movement.InQty)
+                : movement.OutQty > 0m ? "−" + QtyFormat.Value(movement.OutQty)
                 : "—";
 
             _allMovements.Add(new CardMovementItem(
                 movement.At.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture),
                 movement.TypeLabel,
-                movement.InQty > 0m ? Money(movement.InQty) : "—",
-                movement.OutQty > 0m ? Money(movement.OutQty) : "—",
-                Money(movement.Balance),
+                movement.InQty > 0m ? QtyFormat.Value(movement.InQty) : "—",
+                movement.OutQty > 0m ? QtyFormat.Value(movement.OutQty) : "—",
+                QtyFormat.Value(movement.Balance),
                 Money(movement.UnitCost),
                 movement.Reference,
                 direction,
@@ -445,8 +446,17 @@ public sealed partial class ItemCardViewModel : ObservableObject
             m.At, m.Type, m.InQty, m.OutQty, m.Balance, m.UnitCost, m.Reference
         }).ToList();
 
-        var result = AllamErp.Wpf.Services.ScreenExporter.ExportAll($"كارت الصنف — {ItemSku}", columns, rows,
-            new[] { $"الصنف: {ItemName}", $"الرصيد: {OnHand} {ItemUnit}", $"القيمة: {StockValue} ج.م" });
+        var summary = new List<string> { $"الصنف: {ItemName}", $"الرصيد: {OnHand} {ItemUnit}" };
+        if (AllamErp.Wpf.Services.ScreenExporter.CanSeeCost())
+        {
+            summary.Add($"القيمة: {StockValue} ج.م");
+        }
+        else
+        {
+            (columns, rows) = AllamErp.Wpf.Services.ScreenExporter.WithoutCostColumns(columns, rows, "التكلفة");
+        }
+
+        var result = AllamErp.Wpf.Services.ScreenExporter.ExportAll($"كارت الصنف — {ItemSku}", columns, rows, summary);
         ExportMessage = (result.All(r => r.Ok) ? "اتحفظت ٣ ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
         HasExportMessage = true;
     }

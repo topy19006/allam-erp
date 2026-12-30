@@ -104,6 +104,14 @@
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                 <StackPanel Margin="0,0,10,0">
+                    <TextBlock Text="بحث بالقسم" Style="{StaticResource CardDescription}" />
+                    <TextBox Width="180" Height="{StaticResource ControlHeight}" Style="{StaticResource AppTextBox}"
+                             FontFamily="{StaticResource AppFont}"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="بحث باسم القسم — الإجماليات بتتعاد على المعروض"
+                             AutomationProperties.Name="بحث في أرباح الأقسام" />
+                </StackPanel>
+                <StackPanel Margin="0,0,10,0">
                     <TextBlock Text="من (يوم/شهر/سنة)" Style="{StaticResource CardDescription}" />
                     <TextBox Width="180" Height="{StaticResource ControlHeight}" FlowDirection="LeftToRight"
                              FontFamily="{StaticResource AppFont}" Style="{StaticResource AppTextBox}"
@@ -191,6 +199,10 @@
                     <TextBlock Text="أرباح الأقسام" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="إيراد · مواد · عمالة · هدر · مصاريف مباشرة · ربح مباشر · نصيب المشترك · ربح بعد التوزيع · الهامش"
                                Style="{StaticResource CardDescription}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding FilterNote}" Style="{StaticResource CardDescription}" Margin="12,0,0,0"
+                               VerticalAlignment="Center" FontWeight="SemiBold" TextWrapping="Wrap"
+                               Foreground="{DynamicResource WarningBrush}"
+                               Visibility="{Binding HasFilterNote, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
 
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" RowStyle="{StaticResource TotalRow}"

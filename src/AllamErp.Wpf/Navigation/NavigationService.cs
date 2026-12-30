@@ -97,7 +97,6 @@ public sealed class NavigationService
         ["ProductionReopen"] = AllamErp.Shared.Modules.Production,
         ["ProductionDistribution"] = AllamErp.Shared.Modules.Production,
         ["StagePayments"] = AllamErp.Shared.Modules.Production,
-        ["Sublimation"] = AllamErp.Shared.Modules.Printing,
         ["SublimationBoard"] = AllamErp.Shared.Modules.Printing,
         ["SublimationOrder"] = AllamErp.Shared.Modules.Printing,
         ["SublimationRolls"] = AllamErp.Shared.Modules.Printing,
@@ -257,9 +256,12 @@ public sealed class NavigationService
     private static readonly HashSet<string> CostOnlyScreens = new(StringComparer.Ordinal)
     {
         "Payroll", "PayrollRun", "LabourCost", "SilkProfit", "ReportProfitability", "FinancialReport", "Settlement",
+        "ReportOrderActualCost",
         "DepartmentProfits", "OperationModes",
         // مرتبات ومخالصات وربحية عملاء: مش بتتفتح لدور من غير «يشوف التكلفة».
-        "HrPayslips", "HrSettlementCalc", "HrLoans", "SalesProfitLost"
+        "HrPayslips", "HrSettlementCalc", "HrLoans", "SalesProfitLost",
+        // شاشات بتعرض تكلفة/ربح/هامش فعلي: لازم صلاحية «يشوف التكلفة».
+        "SalesAnalysis", "TopCustomers", "SalesReturnsQuality", "ReportTopItems", "ReportQuality", "ReportIdleStock", "ProductionVariance", "ProductionWaste",
     };
 
     /// <summary>القسم اللي الشاشة المفتوحة دلوقتي بتتبعه — التصدير والطباعة بيتفحصوا عليه.</summary>

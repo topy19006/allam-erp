@@ -224,7 +224,7 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
             return;
         }
 
-        Message = $"اتصرف {Parse(ConsumeMetres):N2} متر من الرول {SelectedRoll.RollNumber}";
+        Message = $"اتصرف {(Parse(ConsumeMetres)).ToString("N2", CultureInfo.InvariantCulture)} متر من الرول {SelectedRoll.RollNumber}";
         MessageTone = "success";
         ConsumeMetres = "0";
         await LoadAsync();
@@ -270,7 +270,7 @@ public sealed partial class SublimationRollsViewModel : ObservableObject
             return;
         }
 
-        Message = $"اتسجلت أمانة {Parse(CustodyMetresIn):N2} متر للعميل";
+        Message = $"اتسجلت أمانة {(Parse(CustodyMetresIn)).ToString("N2", CultureInfo.InvariantCulture)} متر للعميل";
         MessageTone = "success";
         CustodyMetresIn = "0";
         CustodyFabric = string.Empty;

@@ -180,7 +180,7 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(BillValue, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) || value <= 0m)
+        if ((string.IsNullOrWhiteSpace(BillValue) || !AllamErp.Shared.ArabicInput.TryNumber(BillValue, out var value)) || value <= 0m)
         {
             Message = "قيمة الفاتورة لازم تكون أكبر من صفر.";
             HasMessage = true;
@@ -220,7 +220,7 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(BillValue, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) || value <= 0m)
+        if ((string.IsNullOrWhiteSpace(BillValue) || !AllamErp.Shared.ArabicInput.TryNumber(BillValue, out var value)) || value <= 0m)
         {
             Message = "قيمة الفاتورة لازم تكون أكبر من صفر.";
             HasMessage = true;
@@ -288,9 +288,9 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
             if (hasDiff) differences++;
 
             MatchRows.Add(new MatchRow(row.Sku, row.Name,
-                row.Qty.ToString("N2", CultureInfo.InvariantCulture),
+                QtyFormat.Value(row.Qty),
                 row.UnitPrice.ToString("N2", CultureInfo.InvariantCulture),
-                receivedQty.ToString("N2", CultureInfo.InvariantCulture),
+                QtyFormat.Value(receivedQty),
                 receivedPrice.ToString("N2", CultureInfo.InvariantCulture),
                 (qtyDiff == 0m ? "—" : qtyDiff.ToString("+0.00;-0.00", CultureInfo.InvariantCulture)),
                 (priceDiff == 0m ? "—" : priceDiff.ToString("+0.00;-0.00", CultureInfo.InvariantCulture)),

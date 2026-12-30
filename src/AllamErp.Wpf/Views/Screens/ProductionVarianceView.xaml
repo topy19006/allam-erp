@@ -63,7 +63,7 @@
                 <StackPanel>
                     <TextBlock Text="إجمالي الفرق" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding TotalVarianceLabel}" Style="{StaticResource KpiNumber}"
-                               Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
+                               Foreground="{Binding TotalVarianceBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">

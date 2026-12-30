@@ -56,18 +56,22 @@
 
             <!-- ١) الهيدر -->
             <Grid Margin="0,0,0,4">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="{Binding OrderNumber}" Style="{StaticResource PageTitle}"
                                FlowDirection="LeftToRight" VerticalAlignment="Center" />
                     <Border Style="{StaticResource PillSuccess}" Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding StatusLabel}" Style="{StaticResource PillText}" />
                     </Border>
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,12,0,0">
                     <Button Content="معاينة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                             Command="{Binding PreviewCommand}" AutomationProperties.Name="معاينة التكلفة" />
                     <Button Content="المرحلة التالية" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"

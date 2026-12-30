@@ -133,7 +133,7 @@ public sealed class InvoiceTotalConstraintTests : IDisposable
         var end = script.IndexOf(");", start, StringComparison.Ordinal);
         var ddl = System.Text.RegularExpressions.Regex.Replace(
             script[start..(end + 2)],
-            "ABS\\(.*?<=\\s*0\\.01",
+            "ABS\\(.*?<=\\s*100",
             "CAST(\"Total\" AS REAL) = CAST(\"Subtotal\" AS REAL) + CAST(\"AdditionAmount\" AS REAL) + CAST(\"VatAmount\" AS REAL)",
             System.Text.RegularExpressions.RegexOptions.Singleline);
         ddl.Should().Contain("CAST(\"Total\" AS REAL) =");
@@ -160,7 +160,7 @@ public sealed class InvoiceTotalConstraintTests : IDisposable
 
         var after = db.Database.SqlQueryRaw<string>(
             "SELECT sql AS Value FROM sqlite_master WHERE type='table' AND name='Invoices'").ToList();
-        after.Single().Should().Contain("<= 0.01");
+        after.Single().Should().Contain("<= 100"); // ١٠٠ وحدة تخزين = ٠٫٠١ جنيه بعد التحويل لعدد صحيح ×١٠^٤
         db.ChangeTracker.Clear();
         db.Invoices.Count(i => i.InvoiceNumber == "KEEP-1").Should().Be(1);
 

@@ -43,6 +43,8 @@ public sealed partial class ProductionScheduleViewModel : ObservableObject
     [ObservableProperty] private string selectedDepartment = "كل الأقسام";
     [ObservableProperty] private string selectedStage = "كل المراحل";
     [ObservableProperty] private string selectedPeriod = "الكل";
+    [ObservableProperty] private string searchText = string.Empty;
+    [ObservableProperty] private bool isEmptySearch;
 
     [ObservableProperty] private string lateCountLabel = "0";
     [ObservableProperty] private string latePiecesLabel = "0";
@@ -97,6 +99,11 @@ public sealed partial class ProductionScheduleViewModel : ObservableObject
         if (!_loading) Build();
     }
 
+    partial void OnSearchTextChanged(string value)
+    {
+        if (!_loading) Build();
+    }
+
     private void Build()
     {
         _loading = true;
@@ -113,6 +120,16 @@ public sealed partial class ProductionScheduleViewModel : ObservableObject
             var stageId = SelectedStage == "كل المراحل"
                 ? 0
                 : _stages.FirstOrDefault(s => s.Name == SelectedStage)?.Id ?? 0;
+
+            // البحث برقم الأمر أو اسم العميل: البورد كله (الشريط والمتأخر وخطة الأسبوع والأرقام) بيعرض المطابق بس.
+            var term = (SearchText ?? string.Empty).Trim();
+            if (term.Length > 0)
+            {
+                orders = orders.Where(o => o.OrderNumber.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || (_customers.TryGetValue(o.CustomerId, out var customerName)
+                        && customerName.Contains(term, StringComparison.OrdinalIgnoreCase))).ToList();
+            }
+            IsEmptySearch = term.Length > 0 && orders.Count == 0;
 
             // ---- الشريط الزمني ----
             // «الكل» بياخد مدى البيانات نفسها (مع يومين حولينها)، مش نافذة ثابتة حوالين
