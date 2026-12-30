@@ -102,8 +102,17 @@ public sealed class AuditRetentionService
         if (!written.Exists || written.Length == 0)
             return Result.Failure<string>(new Error("retention.archive", "فشل تصدير السجل قبل الحذف، مفيش حاجة اتمسحت"));
 
-        _db.AuditLogs.RemoveRange(rows);
-        await _db.SaveChangesAsync(cancellationToken);
+        // الحذف مسموح من هنا بس، وبعد ما الملف اتأرشف واتأكدنا إنه مش فاضي.
+        _db.AllowAuditTrim = true;
+        try
+        {
+            _db.AuditLogs.RemoveRange(rows);
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            _db.AllowAuditTrim = false;
+        }
 
         await _audit.WriteAsync("audit.trim", nameof(AuditLog), null,
             newValueJson: $"{rows.Count};{path}", reason: $"أقدم من {cutoff:yyyy-MM-dd}", cancellationToken: cancellationToken);

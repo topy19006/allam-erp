@@ -44,6 +44,12 @@ public partial class AppDbContext : DbContext, IAppDbContext
     public Task<Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction> BeginTransactionAsync(
         CancellationToken cancellationToken = default) => Database.BeginTransactionAsync(cancellationToken);
 
+    /// <summary>
+    /// سجل التدقيق إضافة بس: مفيش تعديل على صف موجود، ومفيش حذف غير من سياسة الاحتفاظ
+    /// (اللي بتصدّر الصفوف لملف الأول). التصحيح بيتكتب كصف جديد.
+    /// </summary>
+    public bool AllowAuditTrim { get; set; }
+
     /// <summary>بند ٥٨: عدد محاولات إعادة الحفظ لو القاعدة كانت مقفولة مؤقتًا.</summary>
     private const int LockRetries = 5;
 
@@ -51,6 +57,7 @@ public partial class AppDbContext : DbContext, IAppDbContext
     {
         EnforcePostedEntries();
         EnforceLicense();
+        EnforceAuditAppendOnly();
         EnforcePermissions();
         RefreshRowVersions();
         SyncMonthlySummaries();
@@ -76,6 +83,7 @@ public partial class AppDbContext : DbContext, IAppDbContext
     {
         EnforcePostedEntries();
         EnforceLicense();
+        EnforceAuditAppendOnly();
         EnforcePermissions();
         RefreshRowVersions();
         SyncMonthlySummaries();
@@ -188,6 +196,24 @@ public partial class AppDbContext : DbContext, IAppDbContext
     }
 
     /// <summary>كل كتابة معلّقة بتتحول لطلب صلاحية واحد قبل أي حفظ.</summary>
+    /// <summary>
+    /// سجل التدقيق إضافة بس: أي محاولة تعديل صف موجود بترمي، وأي حذف بترمي إلا لو العلم
+    /// AllowAuditTrim مفتوح من سياسة الاحتفاظ (اللي بتأرشف الأول).
+    /// </summary>
+    private void EnforceAuditAppendOnly()
+    {
+        foreach (var entry in ChangeTracker.Entries<AuditLog>())
+        {
+            if (entry.State == EntityState.Modified)
+                throw new InvalidOperationException(
+                    "سجل التدقيق إضافة بس — مفيش تعديل على صف موجود. التصحيح بيتكتب كصف جديد.");
+
+            if (entry.State == EntityState.Deleted && !AllowAuditTrim)
+                throw new InvalidOperationException(
+                    "سجل التدقيق إضافة بس — الحذف مسموح بس من سياسة الاحتفاظ بعد أرشفة الصفوف.");
+        }
+    }
+
     private void EnforcePermissions()    {
         if (_permissionEnforcer is null) return;
 

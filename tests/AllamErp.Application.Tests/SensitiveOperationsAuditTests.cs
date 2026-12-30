@@ -169,6 +169,7 @@ public sealed class SensitiveOperationsAuditTests
         var row = await db.AuditLogs.AsNoTracking().SingleAsync(a => a.Action == "permission.save");
         row.EntityName.Should().Be(nameof(RolePermission));
         row.UserId.Should().Be(3, "تغيير صلاحيات دور لازم يتسجل باسم اللي عمله");
+        row.OldValueJson.Should().NotBeNullOrWhiteSpace("لازم نعرف الصلاحيات كانت إيه قبل التغيير");
     }
 
     [Fact]
