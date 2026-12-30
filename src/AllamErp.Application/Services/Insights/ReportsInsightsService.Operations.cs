@@ -13,9 +13,16 @@ public sealed partial class ReportsInsightsService
     public async Task<OrderActualCostReport> OrderActualCostAsync(DateOnly from, DateOnly to,
         CancellationToken cancellationToken = default)
     {
-        var orders = await _db.ProductionOrders
+        // projection: التقرير بيستخدم ٨ أعمدة بس، فمش محتاج يحمّل كيان الأمر كامل
+        // (٦٠ ألف صف × كل الأعمدة على ١٠٠×) — ده اللي كان بيخلي التقرير ٤.٢ ثانية.
+        var orders = await _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.OrderDate >= from && o.OrderDate <= to)
             .OrderBy(o => o.OrderDate)
+            .Select(o => new
+            {
+                o.Id, o.CustomerId, o.OrderNumber, o.ProductName, o.Qty, o.DeliveredQty,
+                o.EstimatedCost, o.SalePrice, o.PrintingCostPerPiece
+            })
             .ToListAsync(cancellationToken);
         if (orders.Count == 0)
             return new OrderActualCostReport(from, to, Array.Empty<OrderActualCostRow>());
