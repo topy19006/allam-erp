@@ -16,7 +16,7 @@ namespace AllamErp.Infrastructure.Reporting;
 /// تكلفة، أعمار المخزون، دفتر الأستاذ، قائمة الدخل، الميزانية، أعمار الديون، الضريبة) بقت
 /// بتتبني فعلاً من قاعدة البيانات، وكل الأرقام مجمّعة في SQL مش في الذاكرة.
 /// </summary>
-public sealed class ReportBuilder
+public sealed partial class ReportBuilder
 {
     private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
 
@@ -64,13 +64,45 @@ public sealed class ReportBuilder
             case "tax-summary": return await TaxSummaryAsync(from, to, cancellationToken);
             case "compare": return await CompareAsync(from, to, cancellationToken);
             case "jobs": return await JobsAsync(from, to, cancellationToken);
+            case "owner": return await OwnerAsync(cancellationToken);
+            case "cash": return await CashAsync(cancellationToken);
+            case "supplierAging": return await SupplierAgingAsync(cancellationToken);
+            case "orderCost": return await OrderCostAsync(from, to, cancellationToken);
+            case "onTime": return await OnTimeAsync(from, to, cancellationToken);
+            case "materialUse": return await MaterialUseAsync(from, to, cancellationToken);
+            case "plan": return await PlanAsync(from, to, cancellationToken);
+            case "departments": return await DepartmentsAsync(from, to, cancellationToken);
+            case "topItems": return await TopItemsAsync(from, to, cancellationToken);
+            case "lostSales": return await LostSalesAsync(from, to, cancellationToken);
+            case "purchaseUse": return await PurchaseUseAsync(from, to, cancellationToken);
+            case "yearOverYear": return await YearOverYearAsync(cancellationToken);
+            case "dailyOps": return await DailyOpsAsync(cancellationToken);
             default: return new[] { ExportSection.Empty("التقرير") };
         }
     }
 
+    /// <summary>سطر واحد يوضّح إن القسم فاضي لسبب، بدل جدول بعنوان ومفيش تحته ولا صف.</summary>
+    private static IReadOnlyList<IReadOnlyList<string>> OrEmpty(IReadOnlyList<IReadOnlyList<string>> rows, int columns,
+        string message = "لا توجد حركة في الفترة") =>
+        rows.Count > 0
+            ? rows
+            : new[] { (IReadOnlyList<string>)Enumerable.Range(0, columns)
+                .Select(i => i == 1 ? message : "—").ToArray() };
+
     private static ExportSection Section(string title, (string Title, float Width, bool Numeric)[] columns,
-        IReadOnlyList<IReadOnlyList<string>> rows, params string[] summary) =>
-        new(title, columns.Select(c => new ExportColumn(c.Title, c.Width, c.Numeric)).ToArray(), rows, summary);
+        IReadOnlyList<IReadOnlyList<string>> rows, params string[] summary)
+    {
+        // مفيش قسم بيطلع بعنوان وجدول فاضي: لو مفيش بيانات بنكتب سطر واحد بيقول كده.
+        var safeRows = rows.Count > 0
+            ? rows
+            : new[]
+            {
+                (IReadOnlyList<string>)Enumerable.Range(0, columns.Length)
+                    .Select(i => i == 1 ? "لا توجد بيانات في الفترة" : "—").ToArray()
+            };
+        return new ExportSection(title, columns.Select(c => new ExportColumn(c.Title, c.Width, c.Numeric)).ToArray(),
+            safeRows, summary);
+    }
 
     private async Task<IReadOnlyList<ExportSection>> SalesAsync(DateOnly from, DateOnly to, CancellationToken ct)
     {
@@ -742,12 +774,15 @@ public sealed class ReportBuilder
         return new[]
         {
             Section("الإيراد", new[] { ("الكود", 0.9f, false), ("البند", 2.6f, false), ("المبلغ", 1.3f, true) },
-                RowsOf(statement.Revenue), $"إجمالي الإيراد {Money(statement.RevenueTotal)}"),
+                OrEmpty(RowsOf(statement.Revenue), 3, "لا توجد إيرادات مرحّلة في الفترة"),
+                $"إجمالي الإيراد {Money(statement.RevenueTotal)}"),
             Section("تكلفة المبيعات", new[] { ("الكود", 0.9f, false), ("البند", 2.6f, false), ("المبلغ", 1.3f, true) },
-                RowsOf(statement.CostOfSales), $"إجمالي التكلفة {Money(statement.CostOfSalesTotal)}",
+                OrEmpty(RowsOf(statement.CostOfSales), 3, "لا توجد تكلفة مبيعات مرحّلة في الفترة"),
+                $"إجمالي التكلفة {Money(statement.CostOfSalesTotal)}",
                 $"الربح الإجمالي {Money(statement.GrossProfit)}"),
             Section("المصروفات التشغيلية", new[] { ("الكود", 0.9f, false), ("البند", 2.6f, false), ("المبلغ", 1.3f, true) },
-                RowsOf(statement.Expenses), $"إجمالي المصروفات {Money(statement.ExpensesTotal)}",
+                OrEmpty(RowsOf(statement.Expenses), 3, "لا توجد مصروفات مرحّلة في الفترة"),
+                $"إجمالي المصروفات {Money(statement.ExpensesTotal)}",
                 $"صافي الربح {Money(statement.NetProfit)}")
         };
     }
@@ -763,11 +798,11 @@ public sealed class ReportBuilder
         return new[]
         {
             Section("الأصول", new[] { ("الكود", 0.9f, false), ("البند", 2.6f, false), ("المبلغ", 1.3f, true) },
-                RowsOf(statement.Assets), $"إجمالي الأصول {Money(statement.TotalAssets)}"),
+                OrEmpty(RowsOf(statement.Assets), 3, "لا توجد أرصدة أصول"), $"إجمالي الأصول {Money(statement.TotalAssets)}"),
             Section("الخصوم", new[] { ("الكود", 0.9f, false), ("البند", 2.6f, false), ("المبلغ", 1.3f, true) },
-                RowsOf(statement.Liabilities), $"إجمالي الخصوم {Money(statement.Liabilities.Total)}"),
+                OrEmpty(RowsOf(statement.Liabilities), 3, "لا توجد أرصدة خصوم"), $"إجمالي الخصوم {Money(statement.Liabilities.Total)}"),
             Section("حقوق الملكية", new[] { ("الكود", 0.9f, false), ("البند", 2.6f, false), ("المبلغ", 1.3f, true) },
-                RowsOf(statement.Equity), $"إجمالي حقوق الملكية {Money(statement.Equity.Total)}",
+                OrEmpty(RowsOf(statement.Equity), 3, "لا توجد أرصدة حقوق ملكية"), $"إجمالي حقوق الملكية {Money(statement.Equity.Total)}",
                 $"نتيجة النشاط {Money(statement.NetProfit)}",
                 statement.IsBalanced ? "الميزانية متوازنة" : $"فرق {Money(statement.TotalAssets - statement.TotalLiabilitiesAndEquity)}")
         };

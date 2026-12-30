@@ -50,7 +50,22 @@ public sealed class ReportCatalogService
         ("receivables-aging", "أعمار الديون", "مالي", "Excel", "مستحقات العملاء موزّعة على فترات التقادم", "Accounting"),
         ("tax-summary", "الضريبة الشهرية", "مالي", "Excel", "ضريبة المخرجات والمدخلات والصافي لكل شهر", "Accounting"),
         ("compare", "مقارنة الفترات", "مالي", "Excel", "فترتين على نفس البنود بالفرق والنسبة", "ReportComparison"),
-        ("jobs", "أوامر الطباعة", "طباعة", "PDF", "أوامر السلك سكرين وحالتها وتكلفتها", "Silk")
+        ("jobs", "أوامر الطباعة", "طباعة", "PDF", "أوامر السلك سكرين وحالتها وتكلفتها", "Silk"),
+        // التقارير التحليلية (القسم ٩) كانت موجودة كشاشات ومش في الفهرس خالص،
+        // فماكانتش بتتصدّر ولا بتتجدول ولا بتظهر في «التقارير».
+        ("owner", "لوحة المالك", "مالي", "PDF", "أرقام الشهر مقابل الشهر اللي فات والأوامر المتأخرة والتنبيهات", "OwnerDashboard"),
+        ("cash", "توقع الكاش", "مالي", "Excel", "التحصيلات والمستحقات والأجور والإيجار والضرائب لأربع أسابيع والرصيد المتوقع", "ReportCashForecast"),
+        ("supplierAging", "أعمار ديون الموردين", "مخزون", "Excel", "مستحقات كل مورد بالشرائح وخطة سداد أسبوعية", "ReportSupplierAging"),
+        ("orderCost", "التكلفة الفعلية للقطعة", "إنتاج", "Excel", "خامات وعمالة وطباعة وهالك لكل أمر مقابل التقدير والهامش", "ReportOrderActualCost"),
+        ("onTime", "الالتزام بالتسليم", "إنتاج", "PDF", "نسبة التسليم في الوقت لكل شهر وقسم وأسباب التأخير", "ReportOnTimeDelivery"),
+        ("materialUse", "استهلاك الخامات", "إنتاج", "Excel", "الخامات المصروفة لكل أمر ولكل خامة وقيمتها", "ReportMaterialUse"),
+        ("plan", "الخطط مقابل التنفيذ", "إنتاج", "Excel", "المخطط والفعلي لكل مرحلة ونسبة الالتزام", "ReportPlanVsActual"),
+        ("departments", "أداء الأقسام", "إنتاج", "Excel", "أوامر وكلفة وهالك وكفاءة وإيراد وهامش لكل قسم جنب بعض", "ReportDepartments"),
+        ("topItems", "الأصناف الأكثر ربحًا", "مبيعات", "Excel", "الإيراد والتكلفة والربح والهامش لكل صنف", "ReportTopItems"),
+        ("lostSales", "فقد المبيعات", "مبيعات", "Excel", "أسباب ضياع البيع وقيمتها لكل نوع", "ReportLostSales"),
+        ("purchaseUse", "الشراء مقابل الاستهلاك", "مخزون", "Excel", "المشتريات والمستهلك والفرق لكل صنف والتسريب المحتمل", "ReportPurchaseUse"),
+        ("yearOverYear", "سنة بسنة", "مبيعات", "Excel", "الشهر ده مقابل نفس الشهر من السنة اللي فاتت والاتجاه الشهري", "ReportYearOverYear"),
+        ("dailyOps", "مؤشرات الورشة اليومية", "إنتاج", "PDF", "الداخل والخارج والعمال الحاضرين والمتأخر ومبيعات اليوم", "ReportDailyOps")
     };
 
     private readonly IInsightsDbContext _db;
@@ -132,6 +147,7 @@ public sealed class ReportCatalogService
         result["trial"] = (entries, LastLabel(lastEntry));
         result["compare"] = (invoices, LastLabel(lastInvoice));
 
+        var quotes = await _db.Quotes.CountAsync(cancellationToken);
         var jobs = await _db.PrintingJobs.Where(j => !j.IsDeleted).CountAsync(cancellationToken);
         var lastJob = await _db.PrintingJobs.Where(j => !j.IsDeleted).OrderByDescending(j => j.CreatedAt)
             .Select(j => (DateTime?)j.CreatedAt).FirstOrDefaultAsync(cancellationToken);
@@ -139,6 +155,21 @@ public sealed class ReportCatalogService
 
         var quality = await _db.PrintingQualityIssues.CountAsync(cancellationToken);
         result["quality"] = (quality, quality > 0 ? "مشاكل مسجّلة" : "لا توجد بيانات بعد");
+
+        // التقارير التحليلية: العدد من نفس الجداول اللي بتحسب منها.
+        result["owner"] = (invoices, LastLabel(lastInvoice));
+        result["cash"] = (invoices, LastLabel(lastInvoice));
+        result["supplierAging"] = (purchases, LastLabel(lastPurchase));
+        result["orderCost"] = (orders, LastLabel(lastOrder));
+        result["onTime"] = (orders, LastLabel(lastOrder));
+        result["materialUse"] = (await _db.MaterialIssues.CountAsync(cancellationToken), "أوامر صرف");
+        result["plan"] = (logs, LastLabel(lastLog));
+        result["departments"] = (orders, LastLabel(lastOrder));
+        result["topItems"] = (invoices, LastLabel(lastInvoice));
+        result["lostSales"] = (quotes, quotes > 0 ? "عروض أسعار" : "لا توجد بيانات بعد");
+        result["purchaseUse"] = (movements, movementLabel);
+        result["yearOverYear"] = (invoices, LastLabel(lastInvoice));
+        result["dailyOps"] = (logs, LastLabel(lastLog));
 
         return result;
     }
