@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Services;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -120,11 +121,11 @@ public static class SalesHrDocuments
 
                 column.Item().PaddingTop(10).AlignRight().Column(totals =>
                 {
-                    totals.Item().Text($"Subtotal: {model.Subtotal:N2} {model.CurrencySymbol}").FontSize(10);
+                    totals.Item().Text($"Subtotal: {model.Subtotal.ToString("N2", CultureInfo.InvariantCulture)} {model.CurrencySymbol}").FontSize(10);
                     if (model.DiscountAmount > 0m)
-                        totals.Item().Text($"Discount: -{model.DiscountAmount:N2} {model.CurrencySymbol}").FontSize(10);
-                    totals.Item().Text($"VAT: {model.VatAmount:N2} {model.CurrencySymbol}").FontSize(10);
-                    totals.Item().Text($"Total: {model.Total:N2} {model.CurrencySymbol}").FontSize(12).Bold();
+                        totals.Item().Text($"Discount: -{model.DiscountAmount.ToString("N2", CultureInfo.InvariantCulture)} {model.CurrencySymbol}").FontSize(10);
+                    totals.Item().Text($"VAT: {model.VatAmount.ToString("N2", CultureInfo.InvariantCulture)} {model.CurrencySymbol}").FontSize(10);
+                    totals.Item().Text($"Total: {model.Total.ToString("N2", CultureInfo.InvariantCulture)} {model.CurrencySymbol}").FontSize(12).Bold();
                 });
 
                 if (!string.IsNullOrWhiteSpace(model.Terms))
@@ -203,9 +204,9 @@ public static class SalesHrDocuments
                     Pair("رصيد الإجازات المتاح", payslip.LeaveAvailable, "سلف متبقية", payslip.LoanRemaining);
                 });
 
-                column.Item().PaddingTop(10).RtlText($"الصافي المستحق: {payslip.Net:N2}", bold: true);
+                column.Item().PaddingTop(10).RtlText($"الصافي المستحق: {payslip.Net.ToString("N2", CultureInfo.InvariantCulture)}", bold: true);
                 if (payslip.Disbursed > 0m)
-                    column.Item().RtlText($"المصروف: {payslip.Disbursed:N2}", 9);
+                    column.Item().RtlText($"المصروف: {payslip.Disbursed.ToString("N2", CultureInfo.InvariantCulture)}", 9);
 
                 column.Item().PaddingTop(18).Row(row =>
                 {
@@ -232,7 +233,7 @@ public static class SalesHrDocuments
                 column.Item().PaddingTop(6).RtlText($"رقم: {model.ReceiptNumber} · {model.Date:dd/MM/yyyy}");
                 column.Item().RtlText($"العميل: {model.CustomerName}");
                 column.Item().RtlText($"المندوب: {model.RepName}");
-                column.Item().RtlText($"المبلغ: {model.Amount:N2} ({model.Method})", bold: true);
+                column.Item().RtlText($"المبلغ: {model.Amount.ToString("N2", CultureInfo.InvariantCulture)} ({model.Method})", bold: true);
                 if (!string.IsNullOrWhiteSpace(model.Reference))
                     column.Item().RtlText($"المرجع: {model.Reference}");
                 column.Item().PaddingTop(16).RtlText("توقيع المستلم: ....................", 9);
