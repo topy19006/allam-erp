@@ -62,7 +62,7 @@ public sealed partial class DailyEntryRow : ObservableObject
         (GoodQty * PieceRate).ToString("N2", CultureInfo.InvariantCulture);
 
     private static int Parse(string? text) =>
-        int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) && value > 0 ? value : 0;
+        AllamErp.Shared.ArabicInput.TryInt(text, out var value) && value > 0 ? value : 0;
 }
 
 /// <summary>

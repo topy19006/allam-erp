@@ -174,7 +174,7 @@ public static class AdminPdfDocuments
                     }
 
                     Row("إجمالي المبلغ قبل الخصم", model.GrossAmount.ToString("N2"));
-                    Row("نسبة الخصم", model.RatePct.ToString("N2") + "%");
+                    Row("نسبة الخصم", model.RatePct.ToString("N2", CultureInfo.InvariantCulture) + "٪");
                     Row("قيمة الخصم المحتجزة", model.WhtAmount.ToString("N2"));
                     Row("الصافي المدفوع", (model.GrossAmount - model.WhtAmount).ToString("N2"));
                 });

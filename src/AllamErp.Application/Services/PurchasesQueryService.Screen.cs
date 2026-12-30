@@ -89,7 +89,7 @@ public sealed partial class PurchasesQueryService
                     PoId = g.Key,
                     Lines = g.Count(),
                     RemainingQty = g.Sum(l => l.Qty - l.ReceivedQty),
-                    RemainingValue = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice)
+                    RemainingValue = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice / 1m)
                 })
                 .ToDictionaryAsync(x => x.PoId, x => (x.Lines, x.RemainingQty, x.RemainingValue), cancellationToken);
 

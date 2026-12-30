@@ -694,9 +694,11 @@ public sealed partial class SalesService
             query = query.Where(i => i.Status == status);
 
         // التصفية المتقدمة: مدى إجمالي الفاتورة، والفواتير اللي لسه عليها متبقي.
-        if (minTotal is decimal min) query = query.Where(i => i.Total >= min);
-        if (maxTotal is decimal max) query = query.Where(i => i.Total <= max);
-        if (remainingOnly) query = query.Where(i => i.Total > i.PaidAmount);
+        if (minTotal is decimal min) query = query.Where(i => i.Total - min >= 0m);
+        if (maxTotal is decimal max) query = query.Where(i => i.Total - max <= 0m);
+        // المقارنة بالفرق مش بالعمودين: SQLite بيخزّن decimal كنص، و«Total > PaidAmount»
+        // بتقارن نص بنص (‏'9' أكبر من '1000' عند SQLite) فالنتيجة تطلع غلط.
+        if (remainingOnly) query = query.Where(i => i.Total - i.PaidAmount > 0m);
 
         if (!string.IsNullOrWhiteSpace(search))
         {

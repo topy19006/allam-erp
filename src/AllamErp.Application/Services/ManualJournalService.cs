@@ -51,6 +51,32 @@ public sealed class ManualJournalService
         return result;
     }
 
+    /// <summary>
+    /// ربط مستند (صورة أو PDF) بالقيد — دليل القيد. المستند بيتربط بالقيد سواء كان مسودة أو مرحّل،
+    /// وكل ربط بيتسجل في سجل التدقيق عشان يبان مين ربط إيه وامتى.
+    /// </summary>
+    public async Task<Result<JournalEntry>> AttachDocumentAsync(int entryId, string documentPath,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_currentUser.HasPermission(Modules.Accounting, PermissionAction.Edit))
+            return Result.Failure<JournalEntry>(new Error("manual.permission", "ربط مستند بالقيد يحتاج صلاحية تعديل الحسابات"));
+        if (string.IsNullOrWhiteSpace(documentPath))
+            return Result.Failure<JournalEntry>(new Error("manual.document", "مسار المستند مطلوب"));
+
+        var entry = await _db.JournalEntries.FirstOrDefaultAsync(e => e.Id == entryId, cancellationToken);
+        if (entry is null)
+            return Result.Failure<JournalEntry>(new Error("journal.missing", "القيد غير موجود"));
+
+        var previous = entry.AttachmentPath;
+        entry.AttachmentPath = documentPath.Trim();
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await _audit.WriteAsync("journal.attach", nameof(JournalEntry), entry.Id.ToString(),
+            oldValueJson: previous, newValueJson: entry.AttachmentPath,
+            reason: "ربط مستند بالقيد", cancellationToken: cancellationToken);
+        return Result.Success(entry);
+    }
+
     /// <summary>اعتماد المسودة — للمدير أو المحاسب اللي عنده صلاحية تعديل الحسابات.</summary>
     public async Task<Result<JournalEntry>> ApproveAsync(int entryId, CancellationToken cancellationToken = default)
     {
