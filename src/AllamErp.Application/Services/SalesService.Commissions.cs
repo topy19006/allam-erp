@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -327,7 +328,7 @@ public sealed partial class SalesService
         var reasons = rejected
             .GroupBy(r => string.IsNullOrWhiteSpace(r.LostReason) ? "بدون سبب مسجّل" : r.LostReason!.Trim())
             .OrderByDescending(g => g.Sum(x => x.Total))
-            .Select(g => $"{g.Key}: {g.Count()} عرض بقيمة {RoundingPolicy.Money(g.Sum(x => x.Total)):N2}")
+            .Select(g => $"{g.Key}: {g.Count()} عرض بقيمة {RoundingPolicy.Money(g.Sum(x => x.Total)).ToString("N2", CultureInfo.InvariantCulture)}")
             .ToList();
 
         return new LostSalesResult(
