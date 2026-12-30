@@ -342,9 +342,9 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
             rows.Sum(r => r.Materials), rows.Sum(r => r.Labour), rows.Sum(r => r.Waste),
             rows.Sum(r => r.DirectExpenses), transferIn, rows.Sum(r => r.TransferOut),
             directProfit,
-            totalRevenue == 0m ? 0m : RoundingPolicy.Money(directProfit / totalRevenue * 100m),
+            totalRevenue == 0m ? 0m : Math.Round(directProfit / totalRevenue * 100m, 2, MidpointRounding.AwayFromZero),
             rows.Sum(r => r.SharedShare), after,
-            totalRevenue == 0m ? 0m : RoundingPolicy.Money(after / totalRevenue * 100m),
+            totalRevenue == 0m ? 0m : Math.Round(after / totalRevenue * 100m, 2, MidpointRounding.AwayFromZero),
             after < 0m, string.Empty);
     }
 
