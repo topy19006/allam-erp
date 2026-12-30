@@ -59,7 +59,7 @@ jobs:
           $db = Join-Path $env:RUNNER_TEMP "perf.db"
           dotnet run --project tools/Allam.PerfBench -c Release --no-build -- `
             --db "$db" --target-mb ${{ inputs.target_mb }} --invoices 150000 --items 20000 --customers 5000 `
-            --out perf.json | Tee-Object -FilePath bench.md
+            --repeat 5 --out perf.json | Tee-Object -FilePath bench.md
           Get-Content bench.md | Out-File -Append -Encoding utf8 perf-report.md
 
       - name: Startup timing from the real executable
@@ -71,8 +71,10 @@ jobs:
           $exe = Get-ChildItem publish-app -Filter AllamErp.exe | Select-Object -First 1
           if (-not $exe) { Write-Host "مفيش exe"; exit 0 }
           $logDir = Join-Path $env:LOCALAPPDATA "AllamERP\logs"
-          "## الإقلاع (٣ تشغيلات)" | Out-File -Append -Encoding utf8 perf-report.md
-          for ($i = 1; $i -le 3; $i++) {
+          # ٥ تشغيلات: تشغيل واحد مش دليل — بنطلع الوسيط والمدى.
+          "## الإقلاع (٥ تشغيلات — الوسيط هو الرقم المعتمد)" | Out-File -Append -Encoding utf8 perf-report.md
+          $startupTotals = @()
+          for ($i = 1; $i -le 5; $i++) {
             # كل تشغيل بيتقاس لوحده: نسخة واحدة بس مسموحة (قفل النسخة)، فلو الأول لسه شغال
             # التشغيل التاني بيقفل فورًا وبنقرا سطر قديم.
             Get-Process -Name AllamErp -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -92,10 +94,18 @@ jobs:
             $ws = 0
             try { $ws = [math]::Round((Get-Process -Id $process.Id).WorkingSet64 / 1MB, 1) } catch { }
             $text = if ($line) { $line.Line.Trim() } else { "مفيش سطر startup summary" }
+            if ($text -match 'total=(\d+)ms') { $startupTotals += [int]$Matches[1] }
             "تشغيل $i : $text · working set $ws ميجا" | Out-File -Append -Encoding utf8 perf-report.md
             Write-Host "run $i : $text"
             try { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue } catch { }
             Start-Sleep -Seconds 3
+          }
+          if ($startupTotals.Count -gt 0) {
+            $sorted = $startupTotals | Sort-Object
+            $median = $sorted[[int][math]::Floor($sorted.Count / 2)]
+            $line = "**الإقلاع (total): الوسيط $median ms · المدى $($sorted[0])–$($sorted[-1]) ms · عدد التشغيلات $($sorted.Count)**"
+            Write-Host $line
+            $line | Out-File -Append -Encoding utf8 perf-report.md
           }
 
       - name: Publish the report
