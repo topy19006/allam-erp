@@ -67,7 +67,10 @@ jobs:
             $name = "$section-$key$suffix"
             $png = "audit/shots/$name.png"
             $a = @('--screen', $key, '--width', '1600', '--height', '900', '--out', $png, '--datacontext-check', '--fail-on-error')
-            if ($arg -ne '') { $a += @('--arg', $arg) }
+            if ($arg -ne '') {
+              if ($arg.StartsWith('nav=')) { $a += @('--nav', $arg.Substring(4)) }
+              else { $a += @('--arg', $arg) }
+            }
             $so = "audit/logs/$name.out.txt"
             $se = "audit/logs/$name.err.txt"
             $sw = [System.Diagnostics.Stopwatch]::StartNew()
