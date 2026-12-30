@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -59,7 +60,7 @@ public sealed partial class SalesService
         var reason = customer.IsOnHold
             ? $"العميل موقوف: {customer.HoldReason ?? "بطلب من الإدارة"}"
             : overdue > 0m
-                ? $"العميل متأخر بمبلغ {overdue:N2} وأقدم فاتورة متأخرة {worstDays} يوم بعد أيام السماح ({grace} يوم)"
+                ? $"العميل متأخر بمبلغ {overdue.ToString("N2", CultureInfo.InvariantCulture)} وأقدم فاتورة متأخرة {worstDays} يوم بعد أيام السماح ({grace} يوم)"
                 : "العميل منتظم في السداد";
 
         return new CreditStanding(customer.Id, customer.Name, RoundingPolicy.Money(customer.Balance),
@@ -212,7 +213,7 @@ public sealed partial class SalesService
                 EntityName = nameof(Invoice),
                 EntityId = customerId.ToString(),
                 PayloadJson = $"total={total};customer={customerId}",
-                Note = $"فاتورة بقيمة {total:N2} فوق حد الاعتماد {threshold:N2}",
+                Note = $"فاتورة بقيمة {total.ToString("N2", CultureInfo.InvariantCulture)} فوق حد الاعتماد {threshold.ToString("N2", CultureInfo.InvariantCulture)}",
                 Status = "pending",
                 RequestedByUserId = _currentUser.UserId,
                 RequestedAt = _clock.UtcNow
@@ -221,7 +222,7 @@ public sealed partial class SalesService
         }
 
         return Result.Failure<int?>(new Error("sales.approval",
-            $"الفاتورة ({total:N2}) فوق حد الاعتماد ({threshold:N2}) — اتسجل طلب موافقة للمدير، وبعد الاعتماد أعد الترحيل"));
+            $"الفاتورة ({total.ToString("N2", CultureInfo.InvariantCulture)}) فوق حد الاعتماد ({threshold.ToString("N2", CultureInfo.InvariantCulture)}) — اتسجل طلب موافقة للمدير، وبعد الاعتماد أعد الترحيل"));
     }
 
     /// <summary>الحد الأدنى لقيمة الفاتورة — أقل منه لازم سبب استثناء مسجّل على الفاتورة.</summary>
@@ -233,7 +234,7 @@ public sealed partial class SalesService
 
         if (string.IsNullOrWhiteSpace(exceptionReason))
             return Result.Failure<string?>(new Error("sales.minTotal",
-                $"أقل قيمة فاتورة مسموحة {minimum:N2} — لو الفاتورة لازم تخرج، اكتب سبب الاستثناء"));
+                $"أقل قيمة فاتورة مسموحة {minimum.ToString("N2", CultureInfo.InvariantCulture)} — لو الفاتورة لازم تخرج، اكتب سبب الاستثناء"));
 
         return Result.Success<string?>(exceptionReason.Trim());
     }
