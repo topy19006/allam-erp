@@ -142,7 +142,7 @@
                             <MenuItem Header="مسح الأفلام" Command="{Binding ClearFilmsCommand}" />
                         </ContextMenu>
                     </Grid.ContextMenu>
-                    <Image Source="{Binding CanvasImagePath}"
+                    <Image Source="{Binding CanvasImage}"
                            Stretch="{Binding CanvasImageStretch}"
                            HorizontalAlignment="{Binding CanvasImageHAlign}" VerticalAlignment="Center"
                            MaxWidth="{Binding ActualWidth, ElementName=CanvasBorder}"
@@ -689,7 +689,7 @@
                                 <Border BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="1" Height="140"
                                         Background="{DynamicResource DarkBackgroundBrush}">
                                     <Grid>
-                                        <Image Source="{Binding PreviewPath}" Stretch="Uniform"
+                                        <Image Source="{Binding PreviewImage}" Stretch="Uniform"
                                                RenderOptions.BitmapScalingMode="LowQuality" />
                                         <!-- تبديل قبل/بعد في نفس البلاطة: الشاشة ما بتتوسّعش -->
                                         <ToggleButton Content="{Binding PreviewToggleLabel}" IsChecked="{Binding ShowingBefore}"

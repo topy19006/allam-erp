@@ -47,12 +47,17 @@ public sealed partial class SeparationTile : ObservableObject
     /// <summary>الصورة اللي بتتعرض دلوقتي — نفس البلاطة، مفيش توسيع للشاشة.</summary>
     public string? PreviewPath => ShowingBefore && BeforePath is not null ? BeforePath : AfterPath ?? FilmPath;
 
+    /// <summary>نفس الصورة كنوع ImageSource — الربط بالنص بيرمي خطأ تحويل لما تكون null.</summary>
+    public System.Windows.Media.ImageSource? PreviewImage =>
+        AllamErp.Wpf.Controls.ImageSourceHelper.FromPath(PreviewPath);
+
     /// <summary>نص الزرار بيقول إيه اللي هيشوفه لو داس.</summary>
     public string PreviewToggleLabel => ShowingBefore ? "بعد" : "قبل";
 
     partial void OnShowingBeforeChanged(bool value)
     {
         OnPropertyChanged(nameof(PreviewPath));
+        OnPropertyChanged(nameof(PreviewImage));
         OnPropertyChanged(nameof(PreviewToggleLabel));
     }
 
@@ -528,11 +533,16 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             ? SelectedTile?.MaskPath ?? SelectedTile?.FilmPath
             : SelectedTile?.FilmPath;
 
+    /// <summary>نفس صورة الكانفس كنوع ImageSource — الربط بالنص بيرمي خطأ تحويل لما تكون null.</summary>
+    public System.Windows.Media.ImageSource? CanvasImage =>
+        AllamErp.Wpf.Controls.ImageSourceHelper.FromPath(CanvasImagePath);
+
     partial void OnViewInkChanged(bool value)
     {
         if (value && ShowProof) ShowProof = false;
         OnPropertyChanged(nameof(ViewModeLabel));
         OnPropertyChanged(nameof(CanvasImagePath));
+        OnPropertyChanged(nameof(CanvasImage));
     }
 
     [RelayCommand]
@@ -738,6 +748,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     {
         if (value is not null) ChannelAngle = value.Channel.AngleDegrees;
         OnPropertyChanged(nameof(CanvasImagePath));
+        OnPropertyChanged(nameof(CanvasImage));
     }
 
     /// <summary>الشوك بالنقط — نفس القيمة بالمليمتر، والاتنين بيتسجلوا في اللوج.</summary>
@@ -1495,6 +1506,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             RememberApplied();
             OnPropertyChanged(nameof(HasFilms));
             OnPropertyChanged(nameof(CanvasImagePath));
+        OnPropertyChanged(nameof(CanvasImage));
             OnPropertyChanged(nameof(FileInfoLine));
             IsBusy = false;
             ProgressText = string.Empty;
@@ -1705,6 +1717,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(ProofLabel));
         OnPropertyChanged(nameof(CanvasImagePath));
+        OnPropertyChanged(nameof(CanvasImage));
     }
 
     partial void OnGarmentChanged(string value) => ShowToast($"لون التيشيرت: {value}");
@@ -1909,6 +1922,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         FilmWarning = "";
         OnPropertyChanged(nameof(HasFilms));
         OnPropertyChanged(nameof(CanvasImagePath));
+        OnPropertyChanged(nameof(CanvasImage));
         Status = "اتشالت الأفلام — التصميم لسه مفتوح";
         ShowToast("اتشالت الأفلام (Ctrl+Z مش بيرجّعها — ولّدها تاني)");
     }

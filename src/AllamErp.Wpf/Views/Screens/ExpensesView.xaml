@@ -110,7 +110,7 @@
                                         Background="{DynamicResource Surface2Brush}"
                                         BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1"
                                         ToolTip="معاينة صورة الفاتورة">
-                                    <Image Source="{Binding AttachmentImage}" Stretch="UniformToFill" />
+                                    <Image Source="{Binding AttachmentPreview}" Stretch="UniformToFill" />
                                 </Border>
                             </Grid>
                         </StackPanel>

@@ -51,6 +51,12 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     [ObservableProperty] private string designImage = string.Empty;
     [ObservableProperty] private string imageName = string.Empty;
     [ObservableProperty] private string? imagePreviewPath;
+
+    /// <summary>المعاينة كصورة — الربط على Image.Source محتاج ImageSource مش نص.</summary>
+    public System.Windows.Media.ImageSource? ImagePreview =>
+        AllamErp.Wpf.Controls.ImageSourceHelper.FromPath(ImagePreviewPath);
+
+    partial void OnImagePreviewPathChanged(string? value) => OnPropertyChanged(nameof(ImagePreview));
     [ObservableProperty] private bool hasImage;
     [ObservableProperty] private int qtyRequired;
     [ObservableProperty] private int colorsCount = 1;
