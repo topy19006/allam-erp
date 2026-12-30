@@ -31,6 +31,18 @@ public sealed class ShellSidebarHoverTests
 
         UiTestThread.Run(() =>
         {
+            // الشريط بيقرأ موارد التطبيق (خط/ألوان/حركة)، فلازم نفس سلّم App.xaml قبل ما يتعمل.
+            var app = System.Windows.Application.Current;
+            if (app is null)
+            {
+                app = new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                WpfThemeResources.Merge(app);
+            }
+            else if (app.Resources.MergedDictionaries.Count == 0)
+            {
+                WpfThemeResources.Merge(app);
+            }
+
             using var scope = host.CreateScope();
             var viewModel = scope.ServiceProvider.GetRequiredService<ShellViewModel>();
             var sidebar = new ShellSidebar { DataContext = viewModel };
