@@ -288,6 +288,32 @@ SQLite مابيعرفش `decimal`: كان بيخزنه **نص**، فكل جمع 
 
 أي مقارنة قبل/بعد في المستقبل: نفس القاعدة، نفس الجهاز، ٥ تشغيلات، ومقارنة الوسيط بالوسيط.
 
+## ١١) أشكال LINQ اللي بتترجم على SQLite (وباللي لأ)
+
+بعد ما الأعمدة العشرية بقت عدد صحيح ×١٠^٤، دي الأشكال المقاسة على القاعدة نفسها
+(`tests/AllamErp.Application.Tests/SqliteTranslationTests.cs` — اختبار بيثبتها، مش كلام):
+
+| الشكل | بيترجم؟ |
+|---|---|
+| `i.Total - i.PaidAmount > 0` (طرح ثم مقارنة بصفر) | ✅ |
+| `i.Total > i.PaidAmount` (مقارنة عمود بعمود) | ✅ |
+| `i.Total > 0m` (مقارنة عمود بثابت) | ✅ |
+| طرح/جمع/ضرب جوه `Join` أو `Select` | ✅ |
+| `i.InvoiceDate.AddDays(30) < date` | ✅ |
+| `OrderByDescending(i => i.Total)` | ✅ |
+| **`new InvoiceDue(i, …).DueDate < today` — كائن جديد جوه الشرط** | ❌ `could not be translated` |
+
+**القاعدة:** احسب القيمة في `Select` الأول وبعدين فلتر عليها:
+
+```csharp
+// ❌ مش بيترجم
+.Where(ti => new InvoiceDue(ti.Outer, ti.Outer.DueDate ?? ti.Outer.InvoiceDate.AddDays(ti.Inner.PaymentTermsDays)).DueDate < today)
+
+// ✅ بيترجم
+.Select(ti => new { ti.Outer, Due = ti.Outer.DueDate ?? ti.Outer.InvoiceDate.AddDays(ti.Inner.PaymentTermsDays) })
+.Where(x => x.Due < today)
+```
+
 ## الأهداف
 
 | الهدف | الحالة |
