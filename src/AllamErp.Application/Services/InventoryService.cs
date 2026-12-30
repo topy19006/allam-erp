@@ -107,7 +107,8 @@ public sealed partial class InventoryService
             {
                 return Result.Failure<GoodsReceipt>(new Error("stock.range",
                     $"قيمة السطر ({line.AcceptedQty} × {line.UnitPrice}) أكبر من أقصى رقم يقدر النظام يخزنه " +
-                    $"({RoundingPolicy.MaxStorable:N2}). راجع الكمية أو السعر."));
+                    $"({RoundingPolicy.MaxStorable.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}). " +
+                    "راجع الكمية أو السعر."));
             }
         }
 

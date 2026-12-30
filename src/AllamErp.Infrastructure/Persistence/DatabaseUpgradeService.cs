@@ -546,7 +546,10 @@ public sealed class DatabaseUpgradeService
                     $"SELECT TOTAL(\"{column}\") / {factor.ToString(System.Globalization.CultureInfo.InvariantCulture)} FROM \"{table}\"",
                     cancellationToken);
                 var diff = (after ?? 0m) - (before[column] ?? 0m);
-                steps.Add($"تحويل {table}.{column} لعدد صحيح ×١٠^٤ — المجموع قبل {before[column]:N2} وبعد {after:N2} (فرق {diff:N4})");
+                var beforeText = (before[column] ?? 0m).ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
+                var afterText = (after ?? 0m).ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
+                var diffText = diff.ToString("N4", System.Globalization.CultureInfo.InvariantCulture);
+                steps.Add($"تحويل {table}.{column} لعدد صحيح ×١٠^٤ — المجموع قبل {beforeText} وبعد {afterText} (فرق {diffText})");
             }
         }
 
