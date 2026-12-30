@@ -345,6 +345,25 @@ public partial class App : System.Windows.Application
 
     protected override async void OnExit(ExitEventArgs e)
     {
+        // إغلاق البرنامج = الجلسة بتتقفل على القاعدة، مش تفضل «مفتوحة» لحد انتهاء الـheartbeat.
+        try
+        {
+            var token = AllamErp.Application.Security.ActiveSession.Token;
+            if (!string.IsNullOrWhiteSpace(token))
+            {
+                AllamErp.Application.Security.ActiveSession.Clear();
+                using var sessionScope = Services.CreateScope();
+                var sessions = sessionScope.ServiceProvider
+                    .GetService(typeof(AllamErp.Application.Security.UserSessionService))
+                    as AllamErp.Application.Security.UserSessionService;
+                if (sessions is not null) await sessions.EndAsync(token, "إغلاق البرنامج");
+            }
+        }
+        catch (Exception)
+        {
+            // قفل الجلسة مش حرج للإغلاق
+        }
+
         // قفل صح = مفيش شاشة استرداد في الفتحة الجاية.
         try { new Allam.Separation.Separation.SeparationRecoveryStore().EndSession(); } catch (Exception) { }
 

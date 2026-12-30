@@ -1190,7 +1190,38 @@ public sealed partial class ShellViewModel : ObservableObject
     private void OpenCustomer() => ShowScreen("PartyProfile");
 
     [RelayCommand]
-    private void Logout() => LogoutRequested?.Invoke(this, EventArgs.Empty);
+    private void Logout()
+    {
+        EndActiveSession("تسجيل خروج");
+        LogoutRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// بيقفل جلسة الحساب على القاعدة في الخلفية (مش بيعطّل الخروج)، وبيفضّي التوكن على طول
+    /// عشان أي محاولة تانية ماتقفلش جلسة حد تاني.
+    /// </summary>
+    private void EndActiveSession(string reason)
+    {
+        var token = AllamErp.Application.Security.ActiveSession.Token;
+        if (string.IsNullOrWhiteSpace(token)) return;
+
+        AllamErp.Application.Security.ActiveSession.Clear();
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var scope = _scopes.CreateScope();
+                var sessions = scope.ServiceProvider
+                    .GetService(typeof(AllamErp.Application.Security.UserSessionService))
+                    as AllamErp.Application.Security.UserSessionService;
+                if (sessions is not null) await sessions.EndAsync(token, reason);
+            }
+            catch (Exception)
+            {
+                // قفل الجلسة مش حرج للخروج نفسه
+            }
+        });
+    }
 
     [RelayCommand]
     private void ToggleTheme()
