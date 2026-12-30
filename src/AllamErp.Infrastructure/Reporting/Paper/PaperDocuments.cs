@@ -103,8 +103,17 @@ public static class PaperDocuments
 
                     row.ConstantItem(200).Column(col =>
                     {
+                        // نفس سلّم الإيصال الحراري: كل رقم مطبوع يقدر العميل يطرحه ويطلع على اللي تحته.
+                        // من غير خصم: قبل الضريبة + الضريبة = الإجمالي.
+                        // مع خصم: قبل الضريبة + الضريبة = الإجمالي قبل الخصم، وناقص الخصم = الإجمالي.
+                        var beforeDiscount = model.Subtotal + model.Vat + model.DiscountWithVat;
                         TotalsLine(col, "قبل الضريبة", Money(model.Subtotal));
                         TotalsLine(col, $"ضريبة {model.VatRate.ToString("0.##", CultureInfo.InvariantCulture)}٪", Money(model.Vat));
+                        if (model.DiscountWithVat > 0m)
+                        {
+                            TotalsLine(col, "الإجمالي قبل الخصم", Money(beforeDiscount));
+                            TotalsLine(col, "الخصم شامل الضريبة", Money(model.DiscountWithVat));
+                        }
                         TotalsLine(col, "الإجمالي", Money(model.Total), bold: true);
                         TotalsLine(col, "المدفوع", Money(model.Paid));
                         TotalsLine(col, "المتبقي", Money(model.Total - model.Paid), bold: true);

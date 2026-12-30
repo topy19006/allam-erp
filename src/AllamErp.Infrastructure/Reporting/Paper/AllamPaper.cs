@@ -67,7 +67,9 @@ public sealed record InvoicePaperModel(
     string? DeliveryRep = null,
     IReadOnlyList<InvoicePaymentRow>? Payments = null,
     string? IssuedBy = null,
-    string? Kind = null);
+    string? Kind = null,
+    // خصم الفاتورة شامل الضريبة (الإجمالي قبل الخصم − الإجمالي). صفر = مفيش خصم.
+    decimal DiscountWithVat = 0m);
 
 /// <summary>
 /// قواعد الورق المطبوع: A4، هوامش آمنة ١١/١١/٧ مم، أسود فقط، أرقام بعرض ثابت،
