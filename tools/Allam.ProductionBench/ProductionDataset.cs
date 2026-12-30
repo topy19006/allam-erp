@@ -161,7 +161,7 @@ public sealed class ProductionDataset
             {
                 ["Id"] = i,
                 ["ProductionOrderId"] = orderId,
-                ["StageId"] = stages[i % stages.Count],
+                ["StageId"] = stages[((i - 1) / orders.Count) % stages.Count],
                 ["QtyCompleted"] = completed,
                 ["Status"] = completed >= qty ? "done" : completed == 0 ? "pending" : "in_progress",
                 ["StartDate"] = Day(i, 2025)
