@@ -384,6 +384,8 @@ public sealed partial class ShellViewModel : ObservableObject
             Group("Dashboard", "الرئيسية", "\uE80F",
                 Screen("HomeAlerts", "التنبيهات")),
             Group("Items", "المخزون", "\uE7B8",
+                // أول شاشة في القسم = القايمة، مش سجل صنف واحد.
+                Screen("Items", "الأصناف"),
                 Screen("ItemCard", "كارت الصنف"),
                 Screen("PriceChange", "تغيير الأسعار"),
                 Screen("Warehouses", "المخازن وشجرتها"),
@@ -413,8 +415,9 @@ public sealed partial class ShellViewModel : ObservableObject
             Group("Production", "أوامر التشغيل", "\uE9F9",
                 Screen("Production", "أوامر الإنتاج")),
             Group("Silk", "السلك سكرين", "\uE9F9",
-                Screen("Printing", "لوحة الطباعة"),
+                // أوامر السلك هي مدخل القسم؛ لوحة الطباعة بعدها.
                 Screen("SilkOrders", "أوامر السلك سكرين"),
+                Screen("Printing", "لوحة الطباعة"),
                 Screen("SilkJob", "أوامر الطباعة"),
                 Screen("SilkTicket", "كارت تشغيل A4"),
                 Screen("SilkReceipt", "إيصال استلام"),
@@ -490,10 +493,14 @@ public sealed partial class ShellViewModel : ObservableObject
                 Screen("AccountingStatements", "التقارير المحاسبية"),
                 Screen("AccountingReports", "تقارير المحاسبة")),
             Group("Parties", "العملاء والموردون", "\uE716",
+                // القايمة الأول، وملف الطرف بعدها.
+                Screen("Parties", "قائمة الأطراف"),
                 Screen("PartyProfile", "ملف الطرف"),
                 Screen("PartyMerge", "دمج الأطراف"),
                 Screen("PartyDuplicates", "كشف المكررين")),
             Group("Employees", "الموظفون", "\uE716",
+                // القايمة الأول، ومحرر الموظف بعدها.
+                Screen("Employees", "قائمة الموظفين"),
                 Screen("EmployeeEditor", "موظف جديد / تعديل"),
                 Screen("WorkerDues", "مستحقات العمال"),
                 Screen("Attendance", "الحضور والانصراف"),
