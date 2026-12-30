@@ -76,7 +76,7 @@ def main():
             continue
         scanned += 1
         validated = {m.group(1).split('.')[-1] for m in TRY_USE.finditer(text)}
-        rel = str(cs.relative_to(ROOT)).replace('\\', '/')
+        rel = str(cs.relative_to(ROOT)).replace(chr(92), '/')  # مسارات ويندوز بالباك-سلاش
         # الفحص على مسارات الحفظ بس: الأوامر اللي بتحفظ (ونص الدوال اللي بينادوها في نفس الملف).
         spans = [(start, end) for _, start, end, _ in save_method_bodies(text)]
         for _, start, end, _ in save_method_bodies(text):
