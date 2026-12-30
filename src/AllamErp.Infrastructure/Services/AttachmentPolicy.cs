@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Shared;
 
 namespace AllamErp.Infrastructure.Services;
@@ -45,7 +46,7 @@ public static class AttachmentPolicy
         var limit = (long)Math.Max(1, maxSizeMb) * 1024 * 1024;
         if (size > limit)
             return Result.Failure(new Error("attachment.size",
-                $"حجم الملف {size / (1024.0 * 1024.0):N1} ميجا أكبر من الحد {maxSizeMb} ميجا"));
+                $"حجم الملف {size / (1024.0 * 1024.0).ToString("N1", CultureInfo.InvariantCulture)} ميجا أكبر من الحد {maxSizeMb} ميجا"));
 
         return Result.Success();
     }
