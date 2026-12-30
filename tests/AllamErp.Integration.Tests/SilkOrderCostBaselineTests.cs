@@ -161,6 +161,40 @@ public sealed class SilkOrderCostBaselineTests
                           $"ربح {sheet.Profit} · هامش {sheet.MarginPercent}٪ · تعادل {sheet.BreakEvenUnitPrice}");
     }
 
+    [Fact]
+    public void Colour_and_screen_columns_add_up_to_the_same_total()
+    {
+        var sheet = SilkOrderCosting.Calculate(Input(OperationMode.OwnAccount));
+
+        // تكلفة اللون = حبره + فيلمه: أحمر ١.٥٠ + ٠.٠٨ = ١.٥٨ · أزرق ١.٢٠ + ٠.٠٨ = ١.٢٨ · أصفر ٠.٧٥ + ٠.٠٨ = ٠.٨٣
+        sheet.Colors.Should().HaveCount(3);
+        sheet.Colors!.Select(c => c.PerPiece).Should().ContainInOrder(1.58m, 1.28m, 0.83m);
+        sheet.Colors.Select(c => c.Ink).Should().ContainInOrder(InkRedPerPiece * Quantity,
+            InkBluePerPiece * Quantity, InkYellowPerPiece * Quantity);
+        sheet.Colors.Select(c => c.Film).Should().OnlyContain(f => f == FilmCost);
+        sheet.Colors.Sum(c => c.Total).Should().Be(InkTotal + FilmTotal, "الألوان = الحبر ٣,٤٥٠ + الفيلم ٢٤٠");
+
+        // تكلفة الشبلونة = ١٢٠ + ٤٠ + ١٥ = ١٧٥، وأربع شبلونات = ٧٠٠
+        sheet.Screens.Should().HaveCount(4);
+        sheet.Screens!.Select(sc => sc.PerScreen).Should().OnlyContain(v => v == 175m);
+        sheet.Screens.Sum(sc => sc.Total).Should().Be(ScreensTotal + EmulsionTotal + SensitizerTotal);
+
+        // الأعمدة الجديدة مجموعها = الإجمالي القديم بالقرش، من غير أي تكلفة مضافة مرتين
+        sheet.ColorsCost.Should().Be(InkTotal + FilmTotal);
+        sheet.ScreensCost.Should().Be(ScreensTotal + EmulsionTotal + SensitizerTotal);
+        sheet.OtherMaterialsCost.Should().Be(BlockerCost + BenzineCost + SolventCost + BlanksTotal);
+        (sheet.ColorsCost + sheet.ScreensCost + sheet.OtherMaterialsCost).Should().Be(sheet.Materials,
+            "ألوان + شبلونات + باقي المواد = إجمالي المواد");
+        sheet.BreakdownMatchesTotal.Should().BeTrue(
+            "الأعمدة الجديدة (٣,٦٩٠ + ٧٠٠ + ٤,٢٨٠ + ٧٥٠ + ٤٠٠ + ١٧٣.٤٠) لازم تساوي الإجمالي ٩,٩٩٣.٤٠");
+        (sheet.ColorsCost + sheet.ScreensCost + sheet.OtherMaterialsCost + sheet.Labour + sheet.Overhead +
+         sheet.Waste).Should().Be(TotalCostOwnAccount);
+        _output.WriteLine($"أعمدة: ألوان {sheet.ColorsCost} · شبلونات {sheet.ScreensCost} · " +
+                          $"باقي المواد {sheet.OtherMaterialsCost} · عمالة {sheet.Labour} · " +
+                          $"كهرباء {sheet.Overhead} · هالك {sheet.Waste} = {sheet.TotalCost} " +
+                          $"(مطابق={sheet.BreakdownMatchesTotal})");
+    }
+
     private static SilkCostLineResult Line(SilkOrderSheet sheet, SilkCostKind kind, string titlePart)
     {
         var line = sheet.Lines.FirstOrDefault(l => l.Kind == kind && l.TitleAr.Contains(titlePart));
