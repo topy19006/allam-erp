@@ -39,6 +39,13 @@ public static class ArabicInput
     /// رقم من خانة إدخال. الخانة الفاضية بتاخد <paramref name="emptyValue"/> (افتراضي صفر)
     /// وترجّع true، وأي نص تاني مش رقم بيرجّع false.
     /// </summary>
+    /// <summary>
+    /// تطبيع نص بحث رقمي: أرقام عربية → إنجليزية، وشيل الفاصلة الألفية والمسافات،
+    /// عشان «١٬٢٣٤٫٥٧» و«1,234.57» و«1234.57» كلهم يوصلوا لنفس السجل في البحث.
+    /// </summary>
+    public static string NormalizeNumberSearch(string? text) =>
+        Normalize(text).Replace(",", string.Empty).Replace(" ", string.Empty);
+
     public static bool TryNumber(string? text, out decimal value, decimal emptyValue = 0m)
     {
         var normalized = Normalize(text);
