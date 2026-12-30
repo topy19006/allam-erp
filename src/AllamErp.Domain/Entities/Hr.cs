@@ -175,6 +175,11 @@ public class EmployeeAdjustment
     /// <summary>bonus أو penalty.</summary>
     public string Kind { get; set; } = "bonus";
     public decimal Amount { get; set; }
+    /// <summary>
+    /// المخصوم فعلًا من الجزاء عبر المسيرات. الجزاء اللي أكبر من اللي الراتب يغطيه بيفضل باقيه
+    /// مستحق على الموظف (Amount − DeductedAmount) ويتخصم في الشهور الجاية.
+    /// </summary>
+    public decimal DeductedAmount { get; set; }
     public string Reason { get; set; } = string.Empty;
     public DateOnly EffectiveDate { get; set; }
     public string Status { get; set; } = "pending";
