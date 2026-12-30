@@ -108,7 +108,7 @@ public sealed class InvoiceDueDateTests : IDisposable
         _out.WriteLine($"أعمار الديون: حالي = {row.Current} · ١-٣٠ = {row.Days1To30} · ٣١-٦٠ = {row.Days31To60} · الإجمالي = {row.Total}");
 
         row.Total.Should().Be(1000m, "نفس الفاتورة لازم تظهر في التقرير بنفس الرقم");
-        row.Days31To60.Should().Be(1000m, "متأخرة ٢٥ يوم = شريحة ٣١-٦٠ مش حالي");
+        row.Days1To30.Should().Be(1000m, "متأخرة ٢٥ يوم = شريحة ١-٣٠ (التقسيم حسب تاريخ الاستحقاق الفعلي)");
 
         aging.OverdueCount.Should().Be(1);
     }
