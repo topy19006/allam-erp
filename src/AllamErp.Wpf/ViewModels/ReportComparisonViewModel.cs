@@ -131,7 +131,7 @@ public sealed partial class ReportComparisonViewModel : ReportPageViewModel
                 : 0m;
             MiddleLabel = diff == 0m
                 ? "الفترتين متساويين"
-                : $"الفترة التانية {(diff > 0m ? "▲" : "▼")} {diffPct:0.0}٪ عن الأولى (فرق {Math.Abs(diff):N2} ج.م)";
+                : $"الفترة التانية {(diff > 0m ? "▲" : "▼")} {diffPct:0.0}٪ عن الأولى (فرق {Math.Abs(diff).ToString("N2", CultureInfo.InvariantCulture)} ج.م)";
             MiddleTone = diff >= 0m ? "#0B4A38" : "#B42318";
             Subtitle = Level switch
             {
@@ -172,8 +172,8 @@ public sealed partial class ReportComparisonViewModel : ReportPageViewModel
         {
             new ExportSection($"مقارنة {FirstLabel} مع {SecondLabel}", columns, rows, new[]
             {
-                $"إجمالي الفترة الأولى {_comparison.FirstTotal:N2}",
-                $"إجمالي الفترة التانية {_comparison.SecondTotal:N2}"
+                $"إجمالي الفترة الأولى {_comparison.FirstTotal.ToString("N2", CultureInfo.InvariantCulture)}",
+                $"إجمالي الفترة التانية {_comparison.SecondTotal.ToString("N2", CultureInfo.InvariantCulture)}"
             })
         };
     }
