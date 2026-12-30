@@ -50,6 +50,25 @@ public sealed class AuditAppendOnlyTests
     }
 
     [Fact]
+    public async Task Trim_does_not_delete_rows_without_a_successful_backup()
+    {
+        await using var db = Context(nameof(Trim_does_not_delete_rows_without_a_successful_backup));
+        await SeedRowAsync(db);
+
+        var clock = new FixedClock();
+        var settings = new SettingsService(db);
+        await settings.SetAsync(AuditRetentionService.EnabledKey, "true");
+        await settings.SetAsync(AuditRetentionService.MonthsKey, "0");
+
+        var service = new AuditRetentionService(db, settings, clock, new AuditWriter(db, new Manager(), clock));
+        var result = await service.RunAfterBackupAsync();
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value.Should().BeEmpty("من غير نسخة احتياطية ناجحة مفيش تقليم");
+        (await db.AuditLogs.CountAsync()).Should().Be(1, "الصفوف مااتمسحتش");
+    }
+
+    [Fact]
     public async Task An_existing_audit_row_cannot_be_edited()
     {
         await using var db = Context(nameof(An_existing_audit_row_cannot_be_edited));
