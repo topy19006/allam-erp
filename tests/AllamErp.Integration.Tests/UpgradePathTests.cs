@@ -120,7 +120,8 @@ public sealed class UpgradePathTests : IDisposable
         Directory.CreateDirectory(backupFolder);
 
         var failed = false;
-        foreach (var delayMs in new[] { 1, 3, 8, 20 })
+        string? lastFailure = null;
+        foreach (var delayMs in new[] { 1, 3, 8, 20, 50, 120 })
         {
             await using var attempt = NewContext();
             using var cts = new CancellationTokenSource();
@@ -129,8 +130,19 @@ public sealed class UpgradePathTests : IDisposable
                 .UpgradeAsync(backupFolder, cts.Token);
             if (result.IsFailure)
             {
-                failed = true;
-                break;
+                lastFailure = result.Error.Message;
+
+                // إلغاء بدري أوي بيسيب القاعدة زي ما هي ونسخة الأمان ما اتكتبتش لسه —
+                // ده مش «ترقية مقطوعة في النص» اللي بنقيسه، فبنجرب إلغاء بعد كده.
+                if (Directory.GetFiles(backupFolder, "*pre-upgrade*").Length > 0)
+                {
+                    failed = true;
+                    break;
+                }
+
+                await attempt.Database.ExecuteSqlRawAsync("DROP TABLE IF EXISTS \"UserNotifications\"");
+                await attempt.Database.ExecuteSqlRawAsync("PRAGMA user_version = 6");
+                continue;
             }
 
             // عدّت قبل الإلغاء: بنرجّع القاعدة لحالة «قديمة» ونجرب إلغاء أبدر
@@ -138,7 +150,9 @@ public sealed class UpgradePathTests : IDisposable
             await attempt.Database.ExecuteSqlRawAsync("PRAGMA user_version = 6");
         }
 
-        failed.Should().BeTrue("لازم نحصل على ترقية مقطوعة في النص عشان نقيس الرجوع");
+        failed.Should().BeTrue(
+            "لازم نحصل على ترقية مقطوعة بعد ما نسخة الأمان اتعملت عشان نقيس الرجوع"
+            + (lastFailure is null ? "" : $" — آخر رسالة فشل: {lastFailure}"));
 
         await using (var after = NewContext())
         {
