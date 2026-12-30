@@ -240,12 +240,39 @@ public partial class AppDbContext : DbContext, IAppDbContext
     /// </summary>
     private string SoftDeleteIndexFilter => Database.IsSqlite() ? "\"IsDeleted\" = 0" : "[IsDeleted] = 0";
 
+    /// <summary>
+    /// فلتر حذف ناعم لكل كيان فيه <c>IsDeleted</c> — مفروض من الموديل نفسه، مش من كل استعلام.
+    /// قبل كده القاعدة كانت "كل استعلام يفتكر يكتب !IsDeleted"، و٣٦٤ استعلام من ٧٧٨ كانوا ناسيينها.
+    /// </summary>
+    private static void ApplySoftDeleteFilters(ModelBuilder modelBuilder)
+    {
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            var property = entityType.ClrType.GetProperty("IsDeleted");
+            if (property is null || property.PropertyType != typeof(bool)) continue;
+            if (entityType.GetQueryFilter() is not null) continue; // فلتر مخصص موجود بالفعل
+
+            var parameter = System.Linq.Expressions.Expression.Parameter(entityType.ClrType, "entity");
+            var body = System.Linq.Expressions.Expression.Equal(
+                System.Linq.Expressions.Expression.Property(parameter, property),
+                System.Linq.Expressions.Expression.Constant(false));
+
+            modelBuilder.Entity(entityType.ClrType)
+                .HasQueryFilter(System.Linq.Expressions.Expression.Lambda(body, parameter));
+        }
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConventions(Database.IsSqlite());
         // قسم DTF — الفهارس والعلاقات في ملف لوحده (AppDbContext.DtfModel.cs).
         ConfigureDtfModel(modelBuilder);
+
+        // الحذف الناعم: أي كيان فيه IsDeleted بيتستثنى تلقائيًا من كل استعلام.
+        // اللي محتاج يشوف المحذوف (حذف نهائي، سجل تدقيق، جلب اسم لفاتورة قديمة)
+        // بيستخدم IgnoreQueryFilters() بشكل صريح.
+        ApplySoftDeleteFilters(modelBuilder);
 
         // Composite and unique keys required by the ERD.
         modelBuilder.Entity<Role>().HasIndex(x => x.Name).IsUnique();
