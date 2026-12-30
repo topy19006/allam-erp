@@ -98,46 +98,59 @@ public sealed class ReportsAnalyticsService
     public async Task<ProfitabilityReport> ProfitabilityAsync(DateOnly from, DateOnly to,
         CancellationToken cancellationToken = default)
     {
+        // اسم «from» محجوز في صيغة الاستعلام (query syntax) فبنستخدم أسماء محلية جواها.
+        var start = from;
+        var end = to;
         var orders = await _db.ProductionOrders.AsNoTracking()
-            .Where(o => !o.IsDeleted && o.OrderDate >= from && o.OrderDate <= to)
-            .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.ProductName, o.Qty, o.SalePrice, o.Status, o.Department })
+            .Where(o => !o.IsDeleted && o.OrderDate >= start && o.OrderDate <= end)
+            .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.ProductName, o.Qty, o.SalePrice, o.Status })
             .ToListAsync(cancellationToken);
 
-        var orderIds = orders.Select(o => o.Id).ToList();
-        var customers = await _db.Customers.ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+        // كل التجميعات بقت في قاعدة البيانات. قبل كده كانت كل خامات الفترة وكل سجل الإنتاج
+        // بتتحمّل في الذاكرة، وبعدها لكل أمر بنلف على القايمة كلها (O(أوامر × سطور)):
+        // ١٢ ألف أمر = ١٣.٥ ثانية، و٦٠ ألف أمر = ساعات. دلوقتي أربع استعلامات مجمّعة ولف واحد.
+        var delivered = await (
+            from d in _db.DeliveryNotes
+            join o in _db.ProductionOrders on d.ProductionOrderId equals o.Id
+            where !o.IsDeleted && o.OrderDate >= start && o.OrderDate <= end
+            group d.Qty by d.ProductionOrderId into g
+            select new { OrderId = g.Key, Qty = g.Sum() }).ToDictionaryAsync(x => x.OrderId, x => x.Qty, cancellationToken);
 
-        var issues = await _db.MaterialIssueLines
-            .Where(l => _db.MaterialIssues.Any(m => m.Id == l.IssueId && orderIds.Contains(m.ProductionOrderId)))
-            .Select(l => new { l.IssueId, l.TotalCost }).ToListAsync(cancellationToken);
-        var issueToOrder = await _db.MaterialIssues
-            .Where(m => orderIds.Contains(m.ProductionOrderId))
-            .Select(m => new { m.Id, OrderId = m.ProductionOrderId })
-            .ToDictionaryAsync(m => m.Id, m => m.OrderId, cancellationToken);
+        var materials = await (
+            from m in _db.MaterialIssues
+            join l in _db.MaterialIssueLines on m.Id equals l.IssueId
+            join o in _db.ProductionOrders on m.ProductionOrderId equals o.Id
+            where !o.IsDeleted && o.OrderDate >= start && o.OrderDate <= end
+            group l.TotalCost by m.ProductionOrderId into g
+            select new { OrderId = g.Key, Cost = g.Sum() }).ToDictionaryAsync(x => x.OrderId, x => x.Cost, cancellationToken);
 
-        var labor = await _db.ProductionLogs
-            .Where(l => orderIds.Contains(l.ProductionOrderId))
-            .Select(l => new { l.ProductionOrderId, l.Wage }).ToListAsync(cancellationToken);
+        var labor = await (
+            from l in _db.ProductionLogs
+            join o in _db.ProductionOrders on l.ProductionOrderId equals o.Id
+            where !o.IsDeleted && o.OrderDate >= start && o.OrderDate <= end
+            group l.Wage by l.ProductionOrderId into g
+            select new { OrderId = g.Key, Wage = g.Sum() }).ToDictionaryAsync(x => x.OrderId, x => x.Wage, cancellationToken);
 
         var waste = await _db.WasteLogs
-            .Where(w => w.ProductionOrderId != null && orderIds.Contains(w.ProductionOrderId.Value))
-            .Select(w => new { OrderId = w.ProductionOrderId!.Value, w.CostValue }).ToListAsync(cancellationToken);
+            .Where(w => w.ProductionOrderId != null && _db.ProductionOrders.Any(o =>
+                o.Id == w.ProductionOrderId && !o.IsDeleted && o.OrderDate >= start && o.OrderDate <= end))
+            .GroupBy(w => w.ProductionOrderId)
+            .Select(g => new { OrderId = g.Key, Cost = g.Sum(x => x.CostValue) })
+            .ToDictionaryAsync(x => x.OrderId ?? 0, x => x.Cost, cancellationToken);
 
-        var delivered = await _db.DeliveryNotes
-            .Where(d => orderIds.Contains(d.ProductionOrderId))
-            .Select(d => new { d.ProductionOrderId, d.Qty }).ToListAsync(cancellationToken);
+        var customers = await _db.Customers.AsNoTracking()
+            .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
 
-        var rows = new List<ProfitRow>();
+        var rows = new List<ProfitRow>(orders.Count);
         foreach (var order in orders)
         {
-            var qty = delivered.Where(d => d.ProductionOrderId == order.Id).Sum(d => d.Qty);
-            var billedQty = qty > 0 ? qty : order.Qty;
+            var deliveredQty = delivered.TryGetValue(order.Id, out var shipped) ? shipped : 0;
+            var billedQty = deliveredQty > 0 ? deliveredQty : order.Qty;
             var revenue = RoundingPolicy.Money(billedQty * order.SalePrice);
-            var materials = RoundingPolicy.Money(issues
-                .Where(i => issueToOrder.TryGetValue(i.IssueId, out var orderId) && orderId == order.Id)
-                .Sum(i => i.TotalCost));
-            var laborCost = RoundingPolicy.Money(labor.Where(l => l.ProductionOrderId == order.Id).Sum(l => l.Wage));
-            var wasteCost = RoundingPolicy.Money(waste.Where(w => w.OrderId == order.Id).Sum(w => w.CostValue));
-            var cost = RoundingPolicy.Money(materials + laborCost + wasteCost);
+            var materialsCost = RoundingPolicy.Money(materials.TryGetValue(order.Id, out var material) ? material : 0m);
+            var laborCost = RoundingPolicy.Money(labor.TryGetValue(order.Id, out var wage) ? wage : 0m);
+            var wasteCost = RoundingPolicy.Money(waste.TryGetValue(order.Id, out var lost) ? lost : 0m);
+            var cost = RoundingPolicy.Money(materialsCost + laborCost + wasteCost);
             var profit = RoundingPolicy.Money(revenue - cost);
             var margin = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
             var pieces = Math.Max(1, billedQty);
@@ -145,7 +158,7 @@ public sealed class ReportsAnalyticsService
             rows.Add(new ProfitRow(order.Id, order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "عميل",
                 string.IsNullOrWhiteSpace(order.ProductName) ? "بدون صنف" : order.ProductName!,
-                billedQty, revenue, materials, laborCost, wasteCost, cost, profit, margin,
+                billedQty, revenue, materialsCost, laborCost, wasteCost, cost, profit, margin,
                 RoundingPolicy.Money(profit / pieces), RoundingPolicy.Money(cost / pieces), order.Status));
         }
 
@@ -164,52 +177,73 @@ public sealed class ReportsAnalyticsService
         var previousTo = from.AddDays(-1);
         var previousFrom = previousTo.AddDays(-(days - 1));
 
-        var logs = await _db.ProductionLogs
+        // التجميع في قاعدة البيانات: قبل كده كل سجلات الفترة والفترة السابقة كانت بتتحمّل
+        // في الذاكرة وبعدها بتتجمّع باللف — على ٦٠٠ ألف سجل كانت بتاخد ثواني وذاكرة كبيرة.
+        var stages = await _db.ProductionLogs.AsNoTracking()
             .Where(l => l.WorkDate >= from && l.WorkDate <= to)
-            .Select(l => new { l.StageId, l.EmployeeId, l.QtyGood, l.QtyDefect, l.Wage, l.WorkDate })
-            .ToListAsync(cancellationToken);
-
-        var previous = await _db.ProductionLogs
-            .Where(l => l.WorkDate >= previousFrom && l.WorkDate <= previousTo)
-            .Select(l => new { l.StageId, l.QtyGood })
-            .ToListAsync(cancellationToken);
-
-        var stages = await _db.ProductionStages.ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
-        var employees = await _db.Employees.ToDictionaryAsync(e => e.Id, e => e.FullName, cancellationToken);
-
-        var stageRows = logs
             .GroupBy(l => l.StageId)
-            .Select(g =>
+            .Select(g => new
             {
-                var qty = g.Sum(x => x.QtyGood);
-                var prevQty = previous.Where(p => p.StageId == g.Key).Sum(p => p.QtyGood);
-                var perDay = Math.Round((decimal)qty / days, 1, MidpointRounding.AwayFromZero);
+                StageId = g.Key,
+                Qty = g.Sum(x => x.QtyGood),
+                Defect = g.Sum(x => x.QtyDefect)
+            })
+            .ToListAsync(cancellationToken);
+
+        var previous = await _db.ProductionLogs.AsNoTracking()
+            .Where(l => l.WorkDate >= previousFrom && l.WorkDate <= previousTo)
+            .GroupBy(l => l.StageId)
+            .Select(g => new { StageId = g.Key, Qty = g.Sum(x => x.QtyGood) })
+            .ToDictionaryAsync(x => x.StageId ?? 0, x => x.Qty, cancellationToken);
+
+        var workers = await _db.ProductionLogs.AsNoTracking()
+            .Where(l => l.WorkDate >= from && l.WorkDate <= to)
+            .GroupBy(l => l.EmployeeId)
+            .Select(g => new
+            {
+                EmployeeId = g.Key,
+                Qty = g.Sum(x => x.QtyGood),
+                Defect = g.Sum(x => x.QtyDefect),
+                Days = g.Select(x => x.WorkDate).Distinct().Count(),
+                Wage = g.Sum(x => x.Wage)
+            })
+            .ToListAsync(cancellationToken);
+
+        var stageNames = await _db.ProductionStages.AsNoTracking()
+            .ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
+        var employees = await _db.Employees.AsNoTracking()
+            .ToDictionaryAsync(e => e.Id, e => e.FullName, cancellationToken);
+
+        var stageRows = stages
+            .Select(row =>
+            {
+                var prevQty = previous.TryGetValue(row.StageId ?? 0, out var value) ? value : 0;
+                var perDay = Math.Round((decimal)row.Qty / days, 1, MidpointRounding.AwayFromZero);
                 var prevPerDay = Math.Round((decimal)prevQty / days, 1, MidpointRounding.AwayFromZero);
                 var delta = prevPerDay > 0m
                     ? Math.Round((perDay - prevPerDay) / prevPerDay * 100m, 1, MidpointRounding.AwayFromZero)
                     : perDay > 0m ? 100m : 0m;
-                var name = g.Key is { } id && stages.TryGetValue(id, out var stage) ? stage : "بدون مرحلة";
-                return new StageProductivityRow(name, qty, g.Sum(x => x.QtyDefect), perDay, prevPerDay, delta);
+                var name = row.StageId is { } id && stageNames.TryGetValue(id, out var stage) ? stage : "بدون مرحلة";
+                return new StageProductivityRow(name, row.Qty, row.Defect, perDay, prevPerDay, delta);
             })
             .OrderByDescending(r => r.PerDay)
             .ToList();
 
-        var workerRows = logs
-            .GroupBy(l => l.EmployeeId)
-            .Select(g =>
+        var workerRows = workers
+            .Select(row =>
             {
-                var qty = g.Sum(x => x.QtyGood);
-                var worked = g.Select(x => x.WorkDate).Distinct().Count();
-                var name = g.Key is { } id && employees.TryGetValue(id, out var worker) ? worker : "بدون عامل";
-                return new WorkerProductivityRow(name, qty, g.Sum(x => x.QtyDefect), worked,
-                    Math.Round((decimal)qty / Math.Max(1, worked), 1, MidpointRounding.AwayFromZero),
-                    RoundingPolicy.Money(g.Sum(x => x.Wage)));
+                var name = row.EmployeeId is { } id && employees.TryGetValue(id, out var worker) ? worker : "بدون عامل";
+                return new WorkerProductivityRow(name, row.Qty, row.Defect, row.Days,
+                    Math.Round((decimal)row.Qty / Math.Max(1, row.Days), 1, MidpointRounding.AwayFromZero),
+                    RoundingPolicy.Money(row.Wage));
             })
             .OrderByDescending(r => r.PerDay)
             .ToList();
 
-        var totalPerDay = Math.Round((decimal)logs.Sum(l => l.QtyGood) / days, 1, MidpointRounding.AwayFromZero);
-        var previousPerDay = Math.Round((decimal)previous.Sum(l => l.QtyGood) / days, 1, MidpointRounding.AwayFromZero);
+        var totalGood = stages.Sum(x => x.Qty);
+        var previousGood = previous.Values.Sum();
+        var totalPerDay = Math.Round((decimal)totalGood / days, 1, MidpointRounding.AwayFromZero);
+        var previousPerDay = Math.Round((decimal)previousGood / days, 1, MidpointRounding.AwayFromZero);
 
         return new ProductivityReport(from, to, days, stageRows, workerRows, totalPerDay, previousPerDay,
             $"{previousFrom:dd/MM} — {previousTo:dd/MM}");
@@ -218,27 +252,42 @@ public sealed class ReportsAnalyticsService
     /// <summary>تقرير الهالك: الكمية والقيمة والسبب لكل مرحلة.</summary>
     public async Task<WasteReport> WasteAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
     {
-        var waste = await _db.WasteLogs
+        // التجميع في قاعدة البيانات بدل تحميل كل سطور الهالك والعيوب في الذاكرة.
+        var waste = await _db.WasteLogs.AsNoTracking()
             .Where(w => w.WorkDate >= from && w.WorkDate <= to)
-            .Select(w => new { w.StageId, w.Qty, w.CostValue, w.Reason })
+            .GroupBy(w => new { w.StageId, w.Reason })
+            .Select(g => new
+            {
+                g.Key.StageId,
+                g.Key.Reason,
+                Qty = g.Sum(x => x.Qty),
+                Value = g.Sum(x => x.CostValue)
+            })
             .ToListAsync(cancellationToken);
 
-        var defects = await _db.ProductionLogs
+        var defects = await _db.ProductionLogs.AsNoTracking()
             .Where(l => l.WorkDate >= from && l.WorkDate <= to && l.QtyDefect > 0)
-            .Select(l => new { l.StageId, l.QtyDefect, l.DefectReason, l.PieceRate })
+            .GroupBy(l => new { l.StageId, l.DefectReason })
+            .Select(g => new
+            {
+                g.Key.StageId,
+                g.Key.DefectReason,
+                Qty = g.Sum(x => x.QtyDefect),
+                Value = g.Sum(x => x.QtyDefect * x.PieceRate)
+            })
             .ToListAsync(cancellationToken);
 
-        var stages = await _db.ProductionStages.ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
+        var stages = await _db.ProductionStages.AsNoTracking()
+            .ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
         string StageName(int? id) => id is { } value && stages.TryGetValue(value, out var name) ? name : "بدون مرحلة";
 
         var byStage = waste
             .GroupBy(w => StageName(w.StageId))
-            .Select(g => new WasteStageRow(g.Key, g.Sum(x => x.Qty), RoundingPolicy.Money(g.Sum(x => x.CostValue))))
+            .Select(g => new WasteStageRow(g.Key, g.Sum(x => x.Qty), RoundingPolicy.Money(g.Sum(x => x.Value))))
             .Concat(defects
                 .GroupBy(d => StageName(d.StageId))
                 .Where(g => waste.All(w => StageName(w.StageId) != g.Key))
-                .Select(g => new WasteStageRow(g.Key, g.Sum(x => x.QtyDefect),
-                    RoundingPolicy.Money(g.Sum(x => x.QtyDefect * x.PieceRate)))))
+                .Select(g => new WasteStageRow(g.Key, g.Sum(x => x.Qty), RoundingPolicy.Money(g.Sum(x => x.Value)))))
             .OrderByDescending(r => r.Value)
             .ToList();
 
@@ -250,7 +299,7 @@ public sealed class ReportsAnalyticsService
             .GroupBy(w => new { Reason = w.Reason!, Stage = StageName(w.StageId) })
             .Select(g =>
             {
-                var value = RoundingPolicy.Money(g.Sum(x => x.CostValue));
+                var value = RoundingPolicy.Money(g.Sum(x => x.Value));
                 return new WasteReasonRow(g.Key.Reason, g.Key.Stage, g.Sum(x => x.Qty), value,
                     totalValue > 0m ? RoundingPolicy.Percent(value / totalValue * 100m) : 0m);
             })
@@ -259,8 +308,8 @@ public sealed class ReportsAnalyticsService
                 .GroupBy(d => new { Reason = d.DefectReason!, Stage = StageName(d.StageId) })
                 .Select(g =>
                 {
-                    var value = RoundingPolicy.Money(g.Sum(x => x.QtyDefect * x.PieceRate));
-                    return new WasteReasonRow(g.Key.Reason, g.Key.Stage, g.Sum(x => x.QtyDefect), value,
+                    var value = RoundingPolicy.Money(g.Sum(x => x.Value));
+                    return new WasteReasonRow(g.Key.Reason, g.Key.Stage, g.Sum(x => x.Qty), value,
                         totalValue > 0m ? RoundingPolicy.Percent(value / totalValue * 100m) : 0m);
                 }))
             .OrderByDescending(r => r.Value)
@@ -322,16 +371,22 @@ public sealed class ReportsAnalyticsService
     public async Task<IdleStockReport> IdleStockAsync(CancellationToken cancellationToken = default)
     {
         var today = _clock.Today;
+
+        // قبل كده كان بيحمّل كل حركات المخزون (مليون صف وزيادة) في الذاكرة ويلف على كل صنف
+        // ليدوّر على آخر حركة بتاعته. دلوقتي آخر حركة والرصيد بيتحسبوا في قاعدة البيانات مرة واحدة.
+        var balances = await _db.StockBalances.AsNoTracking()
+            .GroupBy(b => b.ItemId)
+            .Select(g => new { ItemId = g.Key, Qty = g.Sum(x => x.Qty) })
+            .ToDictionaryAsync(x => x.ItemId, x => x.Qty, cancellationToken);
+
+        var lastMovement = await _db.StockMovements.AsNoTracking()
+            .GroupBy(m => m.ItemId)
+            .Select(g => new { ItemId = g.Key, Last = g.Max(x => x.CreatedAt) })
+            .ToDictionaryAsync(x => x.ItemId, x => x.Last, cancellationToken);
+
         var items = await _db.Items.AsNoTracking()
             .Where(i => !i.IsDeleted)
             .Select(i => new { i.Id, i.Sku, i.Name, i.AvgCost })
-            .ToListAsync(cancellationToken);
-
-        var balances = await _db.StockBalances
-            .Select(b => new { b.ItemId, b.Qty }).ToListAsync(cancellationToken);
-
-        var movements = await _db.StockMovements
-            .Select(m => new { m.ItemId, m.MovementType, m.Qty, m.TotalCost, m.CreatedAt })
             .ToListAsync(cancellationToken);
 
         var idle60 = new List<IdleItemRow>();
@@ -339,12 +394,12 @@ public sealed class ReportsAnalyticsService
 
         foreach (var item in items)
         {
-            var qty = balances.Where(b => b.ItemId == item.Id).Sum(b => b.Qty);
+            var qty = balances.TryGetValue(item.Id, out var balance) ? balance : 0m;
             if (qty <= 0m) continue;
 
-            var last = movements.Where(m => m.ItemId == item.Id)
-                .OrderByDescending(m => m.CreatedAt).FirstOrDefault();
-            var lastDate = last is null ? (DateOnly?)null : DateOnly.FromDateTime(last.CreatedAt);
+            var lastDate = lastMovement.TryGetValue(item.Id, out var last)
+                ? DateOnly.FromDateTime(last)
+                : (DateOnly?)null;
             var daysIdle = lastDate is null ? 999 : today.DayNumber - lastDate.Value.DayNumber;
             var value = RoundingPolicy.Money(qty * item.AvgCost);
             var row = new IdleItemRow(item.Sku, item.Name, qty, item.AvgCost, value,
@@ -355,20 +410,27 @@ public sealed class ReportsAnalyticsService
         }
 
         var since = LocalDayRange.StartUtc(today.AddDays(-30));
-        var fast = movements
-            .Where(m => string.Equals(m.MovementType, "out", StringComparison.OrdinalIgnoreCase)
-                        && m.CreatedAt >= since)
+        var fastRows = await _db.StockMovements.AsNoTracking()
+            .Where(m => m.MovementType == "out" && m.CreatedAt >= since)
             .GroupBy(m => m.ItemId)
-            .Select(g => new { ItemId = g.Key, Qty = g.Sum(x => x.Qty), Value = g.Sum(x => x.TotalCost), Count = g.Count() })
+            .Select(g => new
+            {
+                ItemId = g.Key,
+                Qty = g.Sum(x => x.Qty),
+                Value = g.Sum(x => x.TotalCost),
+                Count = g.Count()
+            })
             .OrderByDescending(g => g.Qty)
             .Take(10)
-            .Select(g =>
-            {
-                var item = items.FirstOrDefault(i => i.Id == g.ItemId);
-                return new FastItemRow(item?.Sku ?? "—", item?.Name ?? $"صنف #{g.ItemId}", g.Qty,
-                    RoundingPolicy.Money(g.Value), g.Count);
-            })
-            .ToList();
+            .ToListAsync(cancellationToken);
+
+        var byId = items.ToDictionary(i => i.Id);
+        var fast = fastRows.Select(row =>
+        {
+            var item = byId.TryGetValue(row.ItemId, out var found) ? found : null;
+            return new FastItemRow(item?.Sku ?? "—", item?.Name ?? $"صنف #{row.ItemId}", row.Qty,
+                RoundingPolicy.Money(row.Value), row.Count);
+        }).ToList();
 
         return new IdleStockReport(today,
             idle60.OrderByDescending(r => r.Value).ToList(),
@@ -406,28 +468,50 @@ public sealed class ReportsAnalyticsService
 
         if (level == "item")
         {
-            var lines = await _db.InvoiceLines
-                .Where(l => invoiceIds.Contains(l.InvoiceId))
-                .Select(l => new { l.InvoiceId, l.ItemId, l.Description, l.Total })
-                .ToListAsync(cancellationToken);
-            var items = await _db.Items.Select(i => new { i.Id, i.Name }).ToListAsync(cancellationToken);
+            var firstStart = firstFrom;
+            var firstEnd = firstTo;
+            var secondStart = secondFrom;
+            var secondEnd = secondTo;
+            // التجميع في قاعدة البيانات: قبل كده كان لكل صنف بيلف على كل سطور الفواتير مرتين
+            // (O(أصناف × سطور))، فمقارنة فترة كبيرة كانت بتقف. دلوقتي استعلامين مجمّعين ودمج في الذاكرة.
+            var firstGroups = await (
+                from l in _db.InvoiceLines
+                join i in _db.Invoices on l.InvoiceId equals i.Id
+                where !i.IsDeleted && i.Status != "cancelled"
+                      && i.InvoiceDate >= firstStart && i.InvoiceDate <= firstEnd
+                group l.Total by new { l.ItemId, l.Description } into g
+                select new { g.Key.ItemId, g.Key.Description, Total = g.Sum() }).ToListAsync(cancellationToken);
 
-            string ItemName(int? itemId, string? description) => itemId is { } id
-                ? items.FirstOrDefault(i => i.Id == id)?.Name ?? $"صنف #{id}"
+            var secondGroups = await (
+                from l in _db.InvoiceLines
+                join i in _db.Invoices on l.InvoiceId equals i.Id
+                where !i.IsDeleted && i.Status != "cancelled"
+                      && i.InvoiceDate >= secondStart && i.InvoiceDate <= secondEnd
+                group l.Total by new { l.ItemId, l.Description } into g
+                select new { g.Key.ItemId, g.Key.Description, Total = g.Sum() }).ToListAsync(cancellationToken);
+
+            var itemNames = await _db.Items.AsNoTracking()
+                .ToDictionaryAsync(i => i.Id, i => i.Name, cancellationToken);
+
+            string ItemKey(int? itemId, string? description) => itemId is { } id
+                ? itemNames.TryGetValue(id, out var name) ? name : $"صنف #{id}"
                 : string.IsNullOrWhiteSpace(description) ? "بدون صنف" : description!;
 
-            var firstIds = first.Select(i => i.Id).ToHashSet();
-            var secondIds = second.Select(i => i.Id).ToHashSet();
-            var keys = lines.Select(l => ItemName(l.ItemId, l.Description)).Distinct().ToList();
-
-            foreach (var key in keys)
+            var totals = new Dictionary<string, decimal[]>(StringComparer.Ordinal);
+            foreach (var group in firstGroups)
             {
-                var a = lines.Where(l => firstIds.Contains(l.InvoiceId) && ItemName(l.ItemId, l.Description) == key)
-                    .Sum(l => l.Total);
-                var b = lines.Where(l => secondIds.Contains(l.InvoiceId) && ItemName(l.ItemId, l.Description) == key)
-                    .Sum(l => l.Total);
-                rows.Add(BuildRow(key, a, b));
+                totals[ItemKey(group.ItemId, group.Description)] = new[] { group.Total, 0m };
             }
+
+            foreach (var group in secondGroups)
+            {
+                var key = ItemKey(group.ItemId, group.Description);
+                if (totals.TryGetValue(key, out var existing)) existing[1] = group.Total;
+                else totals[key] = new[] { 0m, group.Total };
+            }
+
+            foreach (var pair in totals.OrderBy(p => p.Key, StringComparer.Ordinal))
+                rows.Add(BuildRow(pair.Key, pair.Value[0], pair.Value[1]));
         }
         else if (level == "customer")
         {
@@ -481,43 +565,60 @@ public sealed class ReportsAnalyticsService
     /// <summary>الجودة والمرتجعات: كل مشكلة ومرتجع لكل عميل وتصميم، ومعدل التكرار.</summary>
     public async Task<QualityReport> QualityAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
     {
-        var issues = await _db.PrintingQualityIssues
+        var start = from;
+        var end = to;
+        var issues = await _db.PrintingQualityIssues.AsNoTracking()
             .Where(i => i.IssueDate >= from && i.IssueDate <= to)
             .Select(i => new { i.JobId, i.IssueDate, i.IssueType, i.Qty, i.Cost, i.Reason })
             .ToListAsync(cancellationToken);
 
-        var jobs = await _db.PrintingJobs
-            .Select(j => new { j.Id, j.JobNumber, j.CustomerId, j.DesignName }).ToListAsync(cancellationToken);
+        // الأوامر والعملاء الخاصين بالمشاكل بس — قبل كده كان بيحمّل جدول أوامر الطباعة كله
+        // وبعدها بيدوّر على كل مشكلة بـFirstOrDefault جوه اللف (O(مشاكل × أوامر)).
+        var jobs = await (
+            from j in _db.PrintingJobs
+            join c in _db.Customers on j.CustomerId equals c.Id into customers
+            from c in customers.DefaultIfEmpty()
+            where _db.PrintingQualityIssues.Any(q => q.JobId == j.Id && q.IssueDate >= start && q.IssueDate <= end)
+            select new { j.Id, j.JobNumber, j.DesignName, CustomerName = c == null ? null : c.Name })
+            .ToDictionaryAsync(j => j.Id, j => j, cancellationToken);
 
-        var customers = await _db.Customers.ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+        var customersByName = await _db.Customers.AsNoTracking()
+            .Select(c => new { c.Id, c.Name })
+            .ToListAsync(cancellationToken);
+        var customerIdByName = customersByName
+            .GroupBy(c => c.Name)
+            .ToDictionary(g => g.Key, g => g.First().Id);
 
-        var rows = new List<QualityIssueRow>();
+        var rows = new List<QualityIssueRow>(issues.Count);
         foreach (var issue in issues)
         {
-            var job = jobs.FirstOrDefault(j => j.Id == issue.JobId);
-            var customerName = job is not null && customers.TryGetValue(job.CustomerId, out var name) ? name : "عميل";
+            jobs.TryGetValue(issue.JobId, out var job);
+            var customerName = job?.CustomerName ?? "عميل";
             rows.Add(new QualityIssueRow(issue.IssueDate, customerName,
                 string.IsNullOrWhiteSpace(job?.DesignName) ? job?.JobNumber ?? "—" : job!.DesignName!,
                 TranslateIssueType(issue.IssueType), issue.Qty, RoundingPolicy.Money(issue.Cost),
                 issue.Reason ?? "—"));
         }
 
-        var returns = await _db.CreditNotes
+        var returns = await _db.CreditNotes.AsNoTracking()
             .Where(n => n.IssueDate >= from && n.IssueDate <= to)
-            .Select(n => new { n.CustomerId, n.Total })
-            .ToListAsync(cancellationToken);
+            .GroupBy(n => n.CustomerId)
+            .Select(g => new { CustomerId = g.Key, Total = g.Sum(x => x.Total) })
+            .ToDictionaryAsync(x => x.CustomerId, x => x.Total, cancellationToken);
 
-        var invoiced = await _db.Invoices
+        var invoiced = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to)
-            .Select(i => new { i.CustomerId, i.Total }).ToListAsync(cancellationToken);
+            .GroupBy(i => i.CustomerId)
+            .Select(g => new { CustomerId = g.Key, Total = g.Sum(x => x.Total) })
+            .ToDictionaryAsync(x => x.CustomerId, x => x.Total, cancellationToken);
 
         var customerRows = rows
             .GroupBy(r => r.Customer)
             .Select(g =>
             {
-                var customerId = customers.FirstOrDefault(c => c.Value == g.Key).Key;
-                var billed = invoiced.Where(i => i.CustomerId == customerId).Sum(i => i.Total);
-                var returned = returns.Where(r => r.CustomerId == customerId).Sum(r => r.Total);
+                var customerId = customerIdByName.TryGetValue(g.Key, out var id) ? id : 0;
+                var billed = invoiced.TryGetValue(customerId, out var invoicedTotal) ? invoicedTotal : 0m;
+                var returned = returns.TryGetValue(customerId, out var returnedTotal) ? returnedTotal : 0m;
                 return new QualityCustomerRow(g.Key, g.Count(), g.Sum(r => r.Qty), RoundingPolicy.Money(g.Sum(r => r.Cost)),
                     RoundingPolicy.Money(billed), RoundingPolicy.Money(returned),
                     billed > 0m ? RoundingPolicy.Percent(returned / billed * 100m) : 0m);
@@ -525,13 +626,12 @@ public sealed class ReportsAnalyticsService
             .OrderByDescending(r => r.Cost)
             .ToList();
 
-        var produced = await _db.ProductionLogs
+        var produced = await _db.ProductionLogs.AsNoTracking()
             .Where(l => l.WorkDate >= from && l.WorkDate <= to)
-            .Select(l => l.QtyGood + l.QtyDefect)
-            .ToListAsync(cancellationToken);
+            .SumAsync(l => (int?)(l.QtyGood + l.QtyDefect), cancellationToken) ?? 0;
 
         return new QualityReport(from, to, rows.OrderByDescending(r => r.Date).ToList(), customerRows,
-            rows.Count, rows.Sum(r => r.Qty), RoundingPolicy.Money(rows.Sum(r => r.Cost)), produced.Sum());
+            rows.Count, rows.Sum(r => r.Qty), RoundingPolicy.Money(rows.Sum(r => r.Cost)), produced);
     }
 
     private static string TranslateIssueType(string type) => type switch
