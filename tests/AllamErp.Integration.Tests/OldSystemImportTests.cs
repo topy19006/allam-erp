@@ -1,0 +1,321 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Security;
+using AllamErp.Application.Services;
+using AllamErp.Infrastructure;
+using AllamErp.Infrastructure.Import.OldSystem;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Services;
+using FluentAssertions;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace AllamErp.Integration.Tests;
+
+/// <summary>
+/// استيراد بيانات البرنامج القديم: الترتيب، منع التكرار، رفض الصفوف غير المفهومة بسبب مكتوب،
+/// وقيد افتتاحي متوازن. القاعدة القديمة هنا مبنيّة بنفس أعمدة القديم (Electron/Drizzle).
+/// </summary>
+public sealed class OldSystemImportTests : IDisposable
+{
+    private const string AdminPassword = "Manager#2026x";
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), $"allam-oldimport-{Guid.NewGuid():N}");
+    private readonly List<ServiceProvider> _providers = new();
+
+    public OldSystemImportTests() => Directory.CreateDirectory(_folder);
+
+    public void Dispose()
+    {
+        foreach (var provider in _providers) provider.Dispose();
+        SqliteConnection.ClearAllPools();
+        try { Directory.Delete(_folder, recursive: true); } catch (IOException) { }
+    }
+
+    private (IServiceScope Scope, AppDbContext Db) BuildApp(string name)
+    {
+        var path = Path.Combine(_folder, name + ".db");
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddAllamErpInfrastructure($"Data Source={path}");
+        var provider = services.BuildServiceProvider();
+        _providers.Add(provider);
+        var scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.Database.EnsureCreated();
+        scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync().GetAwaiter().GetResult();
+        scope.ServiceProvider.GetRequiredService<FirstRunSetupService>()
+            .CompleteAsync("admin", AdminPassword, AdminPassword).GetAwaiter().GetResult();
+        var login = scope.ServiceProvider.GetRequiredService<AuthService>()
+            .LoginAsync("admin", AdminPassword).GetAwaiter().GetResult();
+        login.IsSuccess.Should().BeTrue(login.IsFailure ? login.Error.Message : string.Empty);
+        scope.ServiceProvider.GetRequiredService<ICurrentUser>().SignIn(login.Value);
+        return (scope, db);
+    }
+
+    private static long Money(decimal value) => (long)Math.Round(value * 10000m, MidpointRounding.AwayFromZero);
+    private static long Qty(decimal value) => (long)Math.Round(value * 1000m, MidpointRounding.AwayFromZero);
+
+    /// <summary>بتبني قاعدة بالشكل اللي البرنامج القديم بيكتبه (أعمدة وأسماء جداول زي ما هي).</summary>
+    private string CreateOldDatabase(string name = "old.db")
+    {
+        var path = Path.Combine(_folder, name);
+        using var connection = new SqliteConnection($"Data Source={path}");
+        connection.Open();
+
+        void Exec(string sql)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            command.ExecuteNonQuery();
+        }
+
+        Exec("""
+             CREATE TABLE accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL UNIQUE,
+                 name TEXT NOT NULL, account_type TEXT NOT NULL, balance_int INTEGER NOT NULL DEFAULT 0);
+             CREATE TABLE account_mapping (id INTEGER PRIMARY KEY AUTOINCREMENT, mapping_key TEXT NOT NULL,
+                 account_code TEXT NOT NULL, description TEXT);
+             CREATE TABLE parties (id INTEGER PRIMARY KEY AUTOINCREMENT, party_role TEXT NOT NULL DEFAULT 'customer',
+                 code TEXT NOT NULL UNIQUE, party_type TEXT NOT NULL DEFAULT 'company', name TEXT NOT NULL,
+                 phone TEXT NOT NULL DEFAULT '', tax_reg_no TEXT NOT NULL DEFAULT '', comm_reg_no TEXT NOT NULL DEFAULT '',
+                 status TEXT NOT NULL DEFAULT 'active', source_notes TEXT NOT NULL DEFAULT '',
+                 payment_terms_days INTEGER NOT NULL DEFAULT 0, credit_limit_int INTEGER NOT NULL DEFAULT 0,
+                 opening_balance_int INTEGER NOT NULL DEFAULT 0, opening_balance_type TEXT NOT NULL DEFAULT 'debit',
+                 balance_int INTEGER NOT NULL DEFAULT 0, default_vat_treatment TEXT NOT NULL DEFAULT 'taxable',
+                 legacy_customer_id INTEGER, deleted_at TEXT, created_at TEXT NOT NULL);
+             CREATE TABLE inv_categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
+                 parent_id INTEGER, created_at TEXT NOT NULL);
+             CREATE TABLE items (id INTEGER PRIMARY KEY AUTOINCREMENT, sku TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+                 unit TEXT NOT NULL, category TEXT NOT NULL DEFAULT 'general',
+                 tracked_by_roll INTEGER NOT NULL DEFAULT 0, current_qty_int INTEGER NOT NULL DEFAULT 0,
+                 min_qty_int INTEGER NOT NULL DEFAULT 0, avg_cost_int INTEGER NOT NULL DEFAULT 0,
+                 deleted_at TEXT, created_at TEXT NOT NULL);
+             CREATE TABLE stock_locations (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL UNIQUE,
+                 name_ar TEXT NOT NULL, department TEXT, is_active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL);
+             CREATE TABLE stock_balances (id INTEGER PRIMARY KEY AUTOINCREMENT, item_id INTEGER NOT NULL,
+                 location_id INTEGER NOT NULL, owner_type TEXT NOT NULL DEFAULT 'own', owner_customer_id INTEGER,
+                 qty_int INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL);
+             CREATE TABLE production_orders (id INTEGER PRIMARY KEY AUTOINCREMENT, order_number TEXT NOT NULL UNIQUE,
+                 customer_id INTEGER NOT NULL, department TEXT NOT NULL, status TEXT NOT NULL,
+                 start_date TEXT NOT NULL, due_date TEXT NOT NULL, qty INTEGER NOT NULL,
+                 estimated_cost_int INTEGER NOT NULL DEFAULT 0, actual_cost_int INTEGER NOT NULL DEFAULT 0,
+                 selling_price_int INTEGER NOT NULL DEFAULT 0, profit_int INTEGER NOT NULL DEFAULT 0,
+                 deleted_at TEXT, created_at TEXT NOT NULL);
+             CREATE TABLE silkscreen_order_details (id INTEGER PRIMARY KEY AUTOINCREMENT,
+                 production_order_id INTEGER NOT NULL UNIQUE, design_name TEXT NOT NULL,
+                 color_count INTEGER NOT NULL DEFAULT 1);
+             """);
+
+        // دليل الحسابات القديم + جدول الربط
+        Exec("""
+             INSERT INTO accounts (code, name, account_type, balance_int) VALUES
+               ('1100','الخزينة النقدية','asset', 976000000),
+               ('1200','ذمم العملاء','asset', 45000000),
+               ('1300','المخزون والخامات','asset', 0),
+               ('2100','ذمم الموردين','liability', 0),
+               ('3100','رأس المال وحقوق الملكية','equity', 1685000000),
+               ('4100','إيرادات المبيعات','revenue', 0),
+               ('9999','حساب بنوع غلط','weird', 0);
+             INSERT INTO account_mapping (mapping_key, account_code, description) VALUES
+               ('cash','1100',''),('accounts_receivable','1200',''),('accounts_payable','2100',''),
+               ('inventory','1300','');
+             """);
+
+        Exec("""
+             INSERT INTO parties (party_role, code, party_type, name, phone, balance_int, created_at, deleted_at) VALUES
+               ('customer','CUS-0001','company','أحمد المصري','01000000001', 50000000,'2026-01-01T00:00:00.000Z',NULL),
+               ('customer','CUS-0002','individual','شركة النور','01000000002', -5000000,'2026-01-02T00:00:00.000Z',NULL),
+               ('supplier','SUP-0001','company','مورد الأحبار','01000000003', 30000000,'2026-01-03T00:00:00.000Z',NULL),
+               ('customer','CUS-0003','company','عميل محذوف','01000000004', 7000000,'2026-01-04T00:00:00.000Z','2026-06-01T00:00:00.000Z'),
+               ('weird','BAD-0001','company','طرف بنوع غلط','', 0,'2026-01-05T00:00:00.000Z',NULL);
+             """);
+
+        Exec($"""
+              INSERT INTO inv_categories (name, created_at) VALUES ('خامات','2026-01-01T00:00:00.000Z');
+              INSERT INTO items (sku, name, unit, category, avg_cost_int, min_qty_int, created_at) VALUES
+                ('SKU-1','قماش قطن','متر','خامات',{Money(10m)},{Qty(5m)},'2026-01-01T00:00:00.000Z'),
+                ('SKU-2','حبر بلاستيسول','كجم','خامات',{Money(25m)},{Qty(1m)},'2026-01-01T00:00:00.000Z');
+              INSERT INTO stock_locations (code, name_ar, department, created_at) VALUES
+                ('MAIN','المخزن المركزي',NULL,'2026-01-01T00:00:00.000Z'),
+                ('SILKSCREEN','مخزن السلك سكرين','silk_screen','2026-01-01T00:00:00.000Z'),
+                ('SEWING','مخزن الخياطة','sewing','2026-01-01T00:00:00.000Z');
+              INSERT INTO stock_balances (item_id, location_id, owner_type, qty_int, updated_at) VALUES
+                (1,1,'own',{Qty(100m)},'2026-01-01T00:00:00.000Z'),
+                (2,2,'own',{Qty(10m)},'2026-01-01T00:00:00.000Z'),
+                (1,1,'customer',{Qty(5m)},'2026-01-01T00:00:00.000Z'),
+                (1,2,'own',0,'2026-01-01T00:00:00.000Z');
+              INSERT INTO production_orders (order_number, customer_id, department, status, start_date, due_date, qty,
+                  estimated_cost_int, actual_cost_int, selling_price_int, created_at) VALUES
+                ('SO-1',1,'silk_screen','completed','2026-02-01','2026-02-10',500,{Money(4000m)},{Money(3500m)},{Money(10000m)},'2026-02-01T00:00:00.000Z'),
+                ('SE-1',1,'sewing','in_progress','2026-02-02','2026-02-20',100,{Money(2000m)},{Money(1500m)},{Money(5000m)},'2026-02-02T00:00:00.000Z'),
+                ('SO-2',999,'silk_screen','new','2026-02-03','2026-02-12',100,0,0,{Money(1000m)},'2026-02-03T00:00:00.000Z'),
+                ('LC-1',1,'lc','new','2026-02-04','2026-02-14',10,0,0,{Money(500m)},'2026-02-04T00:00:00.000Z'),
+                ('SO-3',2,'silk_screen','cancelled','2026-02-05','2026-02-15',50,{Money(300m)},{Money(0m)},{Money(900m)},'2026-02-05T00:00:00.000Z');
+              INSERT INTO silkscreen_order_details (production_order_id, design_name, color_count) VALUES (1,'شعار المدرسة',3);
+              """);
+
+        return path;
+    }
+
+    private OldSystemImportService Service(IServiceScope scope) =>
+        scope.ServiceProvider.GetRequiredService<OldSystemImportService>();
+
+    [Fact]
+    public void Imports_in_order_rejects_what_it_does_not_understand_and_balances_the_opening_entry()
+    {
+        var (scope, db) = BuildApp("new-1");
+        var oldPath = CreateOldDatabase();
+
+        var result = Service(scope).RunAsync(new OldSystemImportOptions
+        {
+            OldDatabasePath = oldPath,
+            OpeningDate = new DateOnly(2026, 12, 31)
+        }).GetAwaiter().GetResult();
+
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+        var report = result.Value;
+
+        // دليل الحسابات: ١١٠٠/١٢٠٠/١٣٠٠/٢١٠٠ مربوطين بحسابات الجديد (تخطي)، ٣١٠٠ و٤١٠٠ اتعملوا، ٩٩٩٩ نوعه غلط اترفض.
+        var accounts = report.Stage(OldSystemStages.Accounts);
+        accounts.Imported.Should().Be(2);
+        accounts.Skipped.Should().Be(4);
+        accounts.Rejected.Should().Be(1);
+
+        var parties = report.Stage(OldSystemStages.Parties);
+        parties.Imported.Should().Be(3);
+        parties.Skipped.Should().Be(1);   // المحذوف
+        parties.Rejected.Should().Be(1);  // نوع طرف غلط
+
+        report.Stage(OldSystemStages.Items).Imported.Should().Be(2);
+        report.Stage(OldSystemStages.Warehouses).Imported.Should().Be(3);
+
+        var stock = report.Stage(OldSystemStages.Stock);
+        stock.Imported.Should().Be(2);
+        stock.Rejected.Should().Be(1); // بضاعة أمانة عميل
+        stock.Skipped.Should().Be(1);  // كمية صفر
+
+        var orders = report.Stage(OldSystemStages.Orders);
+        orders.Imported.Should().Be(3);
+        orders.Rejected.Should().Be(2); // عميل مش موجود + قسم LC
+
+        // القيد الافتتاحي: متوازن، ومدينه = دائنه.
+        report.OpeningPosted.Should().BeTrue();
+        report.OpeningDebit.Should().Be(report.OpeningCredit);
+        report.OpeningEntryNumber.Should().NotBeNullOrWhiteSpace();
+
+        // البيانات فعلاً في القاعدة الجديدة.
+        db.Customers.Count(c => c.Code == "CUS-0001").Should().Be(1);
+        db.Customers.Single(c => c.Code == "CUS-0001").Balance.Should().Be(5000m);
+        db.Suppliers.Single(s => s.Code == "SUP-0001").Balance.Should().Be(3000m);
+        db.Items.Single(i => i.Sku == "SKU-2").AvgCost.Should().Be(25m);
+        db.Warehouses.Single(w => w.Code == "SILKSCREEN").Kind.Should().Be("printing");
+        db.PrintingJobs.Single(j => j.JobNumber == "SO-1").DesignName.Should().Be("شعار المدرسة");
+        db.ProductionOrders.Single(o => o.OrderNumber == "SE-1").Qty.Should().Be(100);
+
+        var opening = db.JournalEntries.Include(e => e.Lines)
+            .Single(e => e.ReferenceType == "old_system_import");
+        opening.Lines.Sum(l => l.Debit).Should().Be(opening.Lines.Sum(l => l.Credit));
+
+        // كل صف مرفوض له سبب مكتوب وجدول وid.
+        report.Stages.SelectMany(s => s.Rejections).Should().OnlyContain(r => r.Reason.Length > 5);
+    }
+
+    [Fact]
+    public void Second_run_imports_nothing_new_and_never_duplicates_rows_or_entries()
+    {
+        var (scope, db) = BuildApp("new-2");
+        var oldPath = CreateOldDatabase();
+
+        var first = Service(scope).RunAsync(new OldSystemImportOptions { OldDatabasePath = oldPath })
+            .GetAwaiter().GetResult();
+        first.IsSuccess.Should().BeTrue(first.IsFailure ? first.Error.Message : string.Empty);
+        first.Value.TotalImported.Should().BeGreaterThan(0);
+
+        var customersBefore = db.Customers.Count();
+        var itemsBefore = db.Items.Count();
+        var jobsBefore = db.PrintingJobs.Count();
+        var entriesBefore = db.JournalEntries.Count();
+
+        var second = Service(scope).RunAsync(new OldSystemImportOptions { OldDatabasePath = oldPath })
+            .GetAwaiter().GetResult();
+        second.IsSuccess.Should().BeTrue(second.IsFailure ? second.Error.Message : string.Empty);
+
+        second.Value.TotalImported.Should().Be(0);
+        second.Value.OpeningPosted.Should().BeFalse();
+
+        db.Customers.Count().Should().Be(customersBefore);
+        db.Items.Count().Should().Be(itemsBefore);
+        db.PrintingJobs.Count().Should().Be(jobsBefore);
+        db.JournalEntries.Count().Should().Be(entriesBefore);
+    }
+
+    [Fact]
+    public void Dry_run_changes_nothing()
+    {
+        var (scope, db) = BuildApp("new-3");
+        var oldPath = CreateOldDatabase();
+        var customersBefore = db.Customers.Count();
+        var entriesBefore = db.JournalEntries.Count();
+
+        var result = Service(scope).RunAsync(new OldSystemImportOptions
+        {
+            OldDatabasePath = oldPath,
+            DryRun = true
+        }).GetAwaiter().GetResult();
+
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+        result.Value.DryRun.Should().BeTrue();
+        result.Value.TotalImported.Should().BeGreaterThan(0);
+
+        db.Customers.Count().Should().Be(customersBefore);
+        db.JournalEntries.Count().Should().Be(entriesBefore);
+        db.ImportBatches.Count(b => b.Kind.StartsWith("old-system:")).Should().Be(0);
+    }
+
+    [Fact]
+    public void Refuses_a_file_that_is_not_the_old_database()
+    {
+        var (scope, _) = BuildApp("new-4");
+        var path = Path.Combine(_folder, "not-old.db");
+        using (var connection = new SqliteConnection($"Data Source={path}"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT);";
+            command.ExecuteNonQuery();
+        }
+
+        var result = Service(scope).RunAsync(new OldSystemImportOptions { OldDatabasePath = path })
+            .GetAwaiter().GetResult();
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Message.Should().Contain("مش قاعدة بيانات النظام القديم");
+    }
+
+    [Fact]
+    public void Refuses_an_old_database_missing_required_columns()
+    {
+        var (scope, _) = BuildApp("new-5");
+        var path = Path.Combine(_folder, "old-partial.db");
+        using (var connection = new SqliteConnection($"Data Source={path}"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE accounts (id INTEGER PRIMARY KEY, code TEXT, name TEXT, account_type TEXT);
+                CREATE TABLE items (id INTEGER PRIMARY KEY, sku TEXT, name TEXT);
+                CREATE TABLE stock_locations (id INTEGER PRIMARY KEY, code TEXT, name_ar TEXT);
+                CREATE TABLE production_orders (id INTEGER PRIMARY KEY, order_number TEXT, customer_id INTEGER,
+                    department TEXT);
+                CREATE TABLE parties (id INTEGER PRIMARY KEY, code TEXT, name TEXT, party_role TEXT);
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        var result = Service(scope).RunAsync(new OldSystemImportOptions { OldDatabasePath = path })
+            .GetAwaiter().GetResult();
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Message.Should().Contain("production_orders.qty");
+    }
+}
