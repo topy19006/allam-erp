@@ -49,7 +49,7 @@ public sealed class ScreenPermissionCoverageTests
             "Payroll", "PayrollRun", "HrPayslips", "HrSettlementCalc", "HrLoans",
             "SalesProfitLost", "ReportProfitability", "DepartmentProfits",
             "ReportOrderActualCost", "SalesAnalysis", "TopCustomers", "SalesReturnsQuality",
-            "ReportTopItems", "ReportQuality", "ReportIdleStock", "Items", "ItemCard", "Stock",
+            "ReportTopItems", "ReportQuality", "ReportIdleStock",
             "ProductionVariance", "ProductionWaste"
         });
     }

@@ -262,7 +262,7 @@ public sealed class NavigationService
         // مرتبات ومخالصات وربحية عملاء: مش بتتفتح لدور من غير «يشوف التكلفة».
         "HrPayslips", "HrSettlementCalc", "HrLoans", "SalesProfitLost",
         // شاشات بتعرض تكلفة/ربح/هامش فعلي: لازم صلاحية «يشوف التكلفة».
-        "SalesAnalysis", "TopCustomers", "SalesReturnsQuality", "ReportTopItems", "ReportQuality", "ReportIdleStock", "Items", "ItemCard", "Stock", "ProductionVariance", "ProductionWaste",
+        "SalesAnalysis", "TopCustomers", "SalesReturnsQuality", "ReportTopItems", "ReportQuality", "ReportIdleStock", "ProductionVariance", "ProductionWaste",
     };
 
     /// <summary>القسم اللي الشاشة المفتوحة دلوقتي بتتبعه — التصدير والطباعة بيتفحصوا عليه.</summary>
