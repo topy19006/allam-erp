@@ -425,7 +425,7 @@ public sealed partial class InvoiceViewModel : ObservableObject
             _ => Domain.Calculators.DiscountKind.None
         };
 
-        if (!decimal.TryParse(DiscountValue, NumberStyles.Any, CultureInfo.InvariantCulture, out var discount))
+        if ((string.IsNullOrWhiteSpace(DiscountValue) || !AllamErp.Shared.ArabicInput.TryNumber(DiscountValue, out var discount)))
             discount = 0m;
 
         DateOnly? due = AppDate.TryParse(EditDueDate, out DateOnly parsedDue) ? parsedDue : null;
@@ -470,7 +470,7 @@ public sealed partial class InvoiceViewModel : ObservableObject
     {
         if (_invoiceId is not int invoiceId) return;
 
-        if (!decimal.TryParse(PaymentAmount, NumberStyles.Any, CultureInfo.InvariantCulture, out var amount) || amount <= 0m)
+        if ((string.IsNullOrWhiteSpace(PaymentAmount) || !AllamErp.Shared.ArabicInput.TryNumber(PaymentAmount, out var amount)) || amount <= 0m)
         {
             ShowMessage("المبلغ لازم يكون رقم أكبر من صفر.", "danger");
             return;
