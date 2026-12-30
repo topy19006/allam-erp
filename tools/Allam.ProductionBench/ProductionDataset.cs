@@ -78,14 +78,6 @@ public sealed class ProductionDataset
             ["CreatedAt"] = new DateTime(2024, 1, 1)
         });
 
-        _sql.Insert(T<Warehouse>(), 5, i => new Dictionary<string, object?>
-        {
-            ["Id"] = i,
-            ["Code"] = $"WH-{i}",
-            ["NameAr"] = $"مخزن {i}",
-            ["IsDeleted"] = false
-        });
-
         var stages = Enumerable.Range(1, _p.Stages).ToList();
         _sql.Insert(T<ProductionStage>(), _p.Stages, i => new Dictionary<string, object?>
         {
