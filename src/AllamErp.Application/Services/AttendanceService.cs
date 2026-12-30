@@ -358,10 +358,13 @@ public sealed class AttendanceService
         var attendance = await _db.Attendance.AsNoTracking()
             .Where(a => a.WorkDate >= start && a.WorkDate <= end).ToListAsync(cancellationToken);
 
+        // فهرسة الحضور مرة واحدة: كان كل موظف بيمسح كل سجلات الشهر (٥٠٠٠ × ١٥٠ ألف).
+        var attendanceByEmployee = attendance.ToLookup(a => a.EmployeeId);
+
         var rows = new List<AttendanceMonthRow>(employees.Count);
         foreach (var employee in employees)
         {
-            var records = attendance.Where(a => a.EmployeeId == employee.Id).ToList();
+            var records = attendanceByEmployee[employee.Id].ToList();
             var shift = ResolveShift(employee, shifts);
             var absentDays = records.Count(r => AttendanceStatus.CountsAsAbsence(r.Status));
             var lateMinutes = records.Sum(r => r.LateMinutes);

@@ -52,7 +52,7 @@ public sealed partial class PayrollService
     /// قيمة الإضافي: كل يوم بساعاته ونوعه (عادي/عطلة/ليلي) وبمعامل ورديته،
     /// مش معامل واحد ثابت لكل الحالات.
     /// </summary>
-    private static decimal OvertimeAmountFor(Employee employee, IReadOnlyList<Attendance> rows,
+    private static decimal OvertimeAmountFor(Employee employee, IReadOnlyList<AttendanceSlice> rows,
         IReadOnlyDictionary<int, Shift> shifts, int monthlyHours)
     {
         if (rows.Count == 0) return 0m;

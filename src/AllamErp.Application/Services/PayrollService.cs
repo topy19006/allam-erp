@@ -7,6 +7,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Application.Services;
 
+/// <summary>الأعمدة اللي المسير بيحتاجها من سطر الحضور — بدل تحميل الكيان كامل لكل سجل.</summary>
+internal readonly record struct AttendanceSlice(int EmployeeId, DateOnly WorkDate, string Status,
+    decimal OvertimeHours, string OvertimeKind);
+
 public sealed record PayrollResult(PayrollRun Run, int Employees, int ProductionLogsLinked, decimal TotalNet);
 
 public sealed record EndOfServiceResult(decimal Amount, decimal ProvisionUsed, decimal Expense, JournalEntry Entry);
@@ -156,23 +160,36 @@ public sealed partial class PayrollService
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 
         var run = NewRun(month, built, _clock.UtcNow, "draft");
-        _db.PayrollRuns.Add(run);
-        await _db.SaveChangesAsync(cancellationToken);
-
-        ApplyLoanDeductions(built, run.Id);
-        LinkProductionLogs(built);
-
-        var posted = await PostPayrollEntryAsync(run, built.End, cancellationToken);
-        if (posted.IsFailure)
+        // كتابة بالجملة: ٥٠٠٠ سطر + أقساط السلف. الكشف التلقائي للتغييرات كان بيمشي على كل الكيان
+        // المتابَع بعد كل تعديل، فالمسير على ٥٠٠٠ موظف كان بيقضي ثواني في الفحص مش في الحفظ.
+        var changeTracker = (_db as DbContext)?.ChangeTracker;
+        var autoDetect = changeTracker?.AutoDetectChangesEnabled;
+        if (changeTracker is not null) changeTracker.AutoDetectChangesEnabled = false;
+        try
         {
-            await transaction.RollbackAsync(cancellationToken);
-            return Result.Failure<PayrollResult>(posted.Error);
-        }
+            _db.PayrollRuns.Add(run);
+            await _db.SaveChangesAsync(cancellationToken);
 
-        run.JournalEntryId = posted.Value?.Id;
-        run.Status = "computed";
-        await _db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+            ApplyLoanDeductions(built, run.Id);
+            LinkProductionLogs(built);
+
+            var posted = await PostPayrollEntryAsync(run, built.End, cancellationToken);
+            if (posted.IsFailure)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result.Failure<PayrollResult>(posted.Error);
+            }
+
+            run.JournalEntryId = posted.Value?.Id;
+            run.Status = "computed";
+            await _db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        finally
+        {
+            if (changeTracker is not null && autoDetect is not null)
+                changeTracker.AutoDetectChangesEnabled = autoDetect.Value;
+        }
 
         await _audit.WriteAsync("payroll.compute", nameof(PayrollRun), run.Id.ToString(),
             newValueJson: $"month={month};gross={run.GrossTotal};tax={run.IncomeTaxTotal};" +

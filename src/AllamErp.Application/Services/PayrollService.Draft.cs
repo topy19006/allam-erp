@@ -371,13 +371,15 @@ public sealed partial class PayrollService
         var weekendDay = int.TryParse(weekendRaw, System.Globalization.NumberStyles.Integer,
             System.Globalization.CultureInfo.InvariantCulture, out var parsed) && parsed is >= 0 and <= 6 ? parsed : 5;
 
+        // نفس عدّ الأيام اللي من غير سجل، بس بمجموعة مفهرسة بدل مسح الحضور لكل يوم لكل موظف.
+        var recorded = attendance.Select(a => (a.EmployeeId, a.WorkDate)).ToHashSet();
         var total = 0;
         foreach (var employeeId in employees)
         {
             for (var day = start; day <= end; day = day.AddDays(1))
             {
                 if ((int)day.DayOfWeek == weekendDay) continue;
-                if (attendance.Any(a => a.EmployeeId == employeeId && a.WorkDate == day)) continue;
+                if (recorded.Contains((employeeId, day))) continue;
                 total++;
             }
         }
@@ -392,24 +394,32 @@ public sealed partial class PayrollService
         var end = MonthEnd(start);
         var monthDays = end.Day;
 
-        var employees = await _db.Employees.Where(e => !e.IsDeleted && e.Status == "active")
+        var employees = await _db.Employees.AsNoTracking()
+            .Where(e => !e.IsDeleted && e.Status == "active")
             .ToListAsync(cancellationToken);
         if (employees.Count == 0)
             return Result.Failure<PayrollComputation>(new Error("payroll.employees", "لا يوجد موظفون نشطون"));
 
-        var unpaidLogs = await _db.ProductionLogs
+        var unpaidLogs = await _db.ProductionLogs.AsNoTracking()
             .Where(l => l.EmployeeId != null && l.PayrollLineId == null
                         && l.WorkDate >= start && l.WorkDate <= end)
             .ToListAsync(cancellationToken);
 
-        var attendance = await _db.Attendance
+        // الحضور بيتقرأ كشرائح خفيفة: المسير محتاج ٥ أعمدة بس من كل سطر، وقراءة الكيان كامل
+        // على ١.٥ مليون سجل بتضيع وقت في تحميل أعمدة مش مستخدمة.
+        var attendance = await _db.Attendance.AsNoTracking()
             .Where(a => a.WorkDate >= start && a.WorkDate <= end)
+            .Select(a => new AttendanceSlice(a.EmployeeId, a.WorkDate, a.Status, a.OvertimeHours, a.OvertimeKind))
             .ToListAsync(cancellationToken);
 
-        var activeLoans = await _db.Loans.Where(l => l.Status == "active").ToListAsync(cancellationToken);
+        // متتبَّعة: ApplyLoanDeductions بيخصم من المتبقي ويكتب حالة القسط، والتغيير لازم يتسجل.
+        // (الربط اليدوي لكيانات بدون تتبّع اتجرّب ووقّع في تعارض «نفس المفتاح متتبَّع بالفعل»
+        // في مسار الاعتماد — فالصح هنا تتبّع عادي.)
+        var activeLoans = await _db.Loans
+            .Where(l => l.Status == "active").ToListAsync(cancellationToken);
 
         // المكافآت والجزاءات المعتمدة في الشهر — كانت مش داخلة في المسير خالص.
-        var adjustments = await _db.EmployeeAdjustments
+        var adjustments = await _db.EmployeeAdjustments.AsNoTracking()
             .Where(a => a.Status == "approved" && a.EffectiveDate >= start && a.EffectiveDate <= end)
             .ToListAsync(cancellationToken);
 
@@ -435,6 +445,24 @@ public sealed partial class PayrollService
             ? parsedWeekend
             : 5;
 
+        // فهرسة مرة واحدة: كل سطر مسير كان بيدوّر في الحضور والسلف والأقساط والجزاءات بمسح كامل،
+        // فالمسير على ٥٠٠٠ موظف بقى O(موظفين × سجلات) — ١٩.٧ ثانية. الفهرسة بتحوّله لمسح واحد.
+        var attendanceByEmployee = attendance.ToLookup(a => a.EmployeeId);
+        var attendanceDaysByEmployee = attendance
+            .GroupBy(a => a.EmployeeId)
+            .ToDictionary(g => g.Key, g => g.Select(a => a.WorkDate).ToHashSet());
+        var logsByEmployee = unpaidLogs
+            .Where(l => l.EmployeeId is not null)
+            .ToLookup(l => l.EmployeeId!.Value);
+        var adjustmentsByEmployee = adjustments.ToLookup(a => a.EmployeeId);
+        var loanByEmployee = activeLoans
+            .GroupBy(l => l.EmployeeId)
+            .ToDictionary(g => g.Key, g => g.First());
+        var dueInstallmentByLoan = openInstallments
+            .Where(i => i.DueDate <= end)
+            .GroupBy(i => i.LoanId)
+            .ToDictionary(g => g.Key, g => g.OrderBy(i => i.Seq).FirstOrDefault());
+
         var lines = new List<ComputedPayrollLine>();
         var linked = 0;
         var totalNoRecord = 0;
@@ -444,10 +472,13 @@ public sealed partial class PayrollService
         {
             var baseAmount = employee.PayType == "monthly" ? employee.BaseSalaryOrRate : 0m;
 
-            var logs = unpaidLogs.Where(l => l.EmployeeId == employee.Id).ToList();
+            var logs = logsByEmployee[employee.Id].ToList();
             var piecework = RoundingPolicy.Money(logs.Sum(l => l.Wage));
 
-            var employeeAttendance = attendance.Where(a => a.EmployeeId == employee.Id).ToList();
+            var employeeAttendance = attendanceByEmployee[employee.Id].ToList();
+            var attendanceDays = attendanceDaysByEmployee.TryGetValue(employee.Id, out var days)
+                ? days
+                : new HashSet<DateOnly>();
             var overtime = OvertimeAmountFor(employee, employeeAttendance, shifts, statutory.MonthlyHours);
 
             var absenceDays = employeeAttendance.Count(a => a.Status == "absent");
@@ -460,7 +491,7 @@ public sealed partial class PayrollService
                 for (var day = start; day <= end; day = day.AddDays(1))
                 {
                     if ((int)day.DayOfWeek == weekendDay) continue;
-                    if (employeeAttendance.Any(a => a.WorkDate == day)) continue;
+                    if (attendanceDays.Contains(day)) continue;
                     noRecordDays++;
                 }
 
@@ -468,17 +499,14 @@ public sealed partial class PayrollService
                 totalNoRecord += noRecordDays;
             }
 
-            var employeeAdjustments = adjustments.Where(a => a.EmployeeId == employee.Id).ToList();
+            var employeeAdjustments = adjustmentsByEmployee[employee.Id].ToList();
             var bonusAdjustments = RoundingPolicy.Money(employeeAdjustments
                 .Where(a => a.Kind == "bonus").Sum(a => a.Amount));
             var penaltyAdjustments = RoundingPolicy.Money(employeeAdjustments
                 .Where(a => a.Kind == "penalty").Sum(a => a.Amount));
 
-            var loan = activeLoans.FirstOrDefault(l => l.EmployeeId == employee.Id);
-            var dueInstallment = loan is null
-                ? null
-                : openInstallments.FirstOrDefault(i =>
-                    i.LoanId == loan.Id && i.Status != "paid" && i.DueDate <= end);
+            var loan = loanByEmployee.GetValueOrDefault(employee.Id);
+            var dueInstallment = loan is null ? null : dueInstallmentByLoan.GetValueOrDefault(loan.Id);
             var loanDeduction = loan is null
                 ? 0m
                 : Math.Min(dueInstallment?.Amount ?? loan.InstallmentAmount, loan.Remaining);
