@@ -8,6 +8,7 @@ using AllamErp.Infrastructure;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Infrastructure.Security;
 using AllamErp.ReportsBench;
+using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
