@@ -24,6 +24,12 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
     [ObservableProperty] private DataView? table;
     [ObservableProperty] private bool isEmpty;
 
+    /// <summary>سقف صفوف الشاشة: المستخدم مش بيقرا ١٥٠ ألف صف، والتصدير فيه الكل.</summary>
+    public const int ScreenRowCap = 500;
+
+    /// <summary>كل الصفوف — التصدير بياخد منها، الشاشة بتعرض أول <see cref="ScreenRowCap"/> بس.</summary>
+    private IReadOnlyList<string[]> _allRows = Array.Empty<string[]>();
+
     protected InsightTableViewModel()
     {
     }
@@ -67,9 +73,10 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
         try
         {
             var (columns, rows) = await BuildTableAsync();
+            _allRows = rows;
             var dataTable = new DataTable();
             foreach (var column in columns) dataTable.Columns.Add(column, typeof(string));
-            foreach (var row in rows)
+            foreach (var row in rows.Take(ScreenRowCap))
             {
                 var values = new object[columns.Count];
                 for (var i = 0; i < columns.Count; i++)
