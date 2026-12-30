@@ -395,6 +395,31 @@ public sealed partial class StockCountViewModel : ObservableObject
             return;
         }
 
+        // نص مش رقم في الكمية المعدودة كان بيبقى صفر، فالجرد يسجل عجز وهمي بالتكلفة.
+        foreach (var line in _all)
+        {
+            if (string.IsNullOrWhiteSpace(line.Counted))
+            {
+                continue;
+            }
+
+            if (!AllamErp.Shared.ArabicInput.TryNumber(line.Counted, out var countedQty) || countedQty < 0m)
+            {
+                Message = $"«{line.Name}»: الكمية المعدودة لازم تكون رقم صفر أو أكتر.";
+                HasMessage = true;
+                SelectedLine = line;
+                return;
+            }
+        }
+
+        // تاريخ الجرد مش مفهوم كان بيبقى تاريخ النهاردة بصمت.
+        if (!string.IsNullOrWhiteSpace(CountDate) && !AppDate.TryParse(CountDate, out _))
+        {
+            Message = "تاريخ الجرد لازم يكون تاريخ صحيح (يوم/شهر/سنة).";
+            HasMessage = true;
+            return;
+        }
+
         // في الجرد الأعمى السطور اللي العامل مامسكهاش ماتتحسبش عجز.
         var counted = _all.Where(l => l.Variance != 0m
                                       && (!IsBlind || !string.IsNullOrWhiteSpace(l.Counted))).ToList();
