@@ -247,7 +247,12 @@ public sealed partial class SilkTechViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveAsync()
     {
-        if (SelectedJob is null) return;
+        if (SelectedJob is null)
+        {
+            Message = "اختار أمر الطباعة الأول.";
+            MessageTone = "danger";
+            return;
+        }
 
         // مقاسات فيها نص مش رقم كانت بتتحفظ بصفر من غير ما حد ياخد باله.
         foreach (var size in Sizes.Where(x => !string.IsNullOrWhiteSpace(x.SizeName)))
@@ -307,7 +312,12 @@ public sealed partial class SilkTechViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveEditAsync()
     {
-        if (SelectedJob is null) return;
+        if (SelectedJob is null)
+        {
+            Message = "اختار أمر الطباعة الأول.";
+            MessageTone = "danger";
+            return;
+        }
 
         var job = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
             Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AsNoTracking(_db.PrintingJobs),
