@@ -117,20 +117,20 @@ public static class ReportExporter
                 page.Footer().Row(row =>
                 {
                     // التاريخ بيتكتب كـspan LTR لوحده جوه سطر RTL — لو اتكتب في نفس النص بيتلخبط ترتيبه.
-                    row.RelativeItem().Text(text =>
-                    {
-                        text.DefaultTextStyle(style => style.FontSize(7).FontColor(Colors.Grey.Darken1));
-                        text.Span("طُبع ").DirectionFromRightToLeft();
-                        text.Span(DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture))
-                            .DirectionFromLeftToRight();
-                        text.Span($" — {CurrentUser}").DirectionFromRightToLeft();
-                    });
+                    // مستند عربي: سطر «طُبع …» يمين، وترقيم الصفحات شمال.
                     row.ConstantItem(60).AlignLeft().Text(text =>
                     {
                         text.DefaultTextStyle(style => style.FontSize(7));
                         text.CurrentPageNumber();
                         text.Span(" / ");
                         text.TotalPages();
+                    });
+                    row.RelativeItem().AlignRight().Text(text =>
+                    {
+                        text.DefaultTextStyle(style => style.FontSize(7).FontColor(Colors.Grey.Darken1));
+                        // التاريخ جوّه عزل LTR (U+2066…U+2069) عشان ترتيبه ميتلخبطش جوه سطر عربي.
+                        var stamp = $"طُبع \u2066{DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}\u2069 — {CurrentUser}";
+                        text.Span(stamp).DirectionFromRightToLeft();
                     });
                 });
             });
