@@ -311,8 +311,10 @@ public sealed partial class SalesViewModel : ObservableObject
         await LoadAsync();
     }
 
+    // فلتر الإجمالي/المتبقي: الأرقام العربية تتقري، والخانة الفاضية = مفيش فلتر.
     private static decimal? ParseAmount(string text) =>
-        decimal.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out var value) ? value : null;
+        string.IsNullOrWhiteSpace(text) ? null
+            : AllamErp.Shared.ArabicInput.TryNumber(text, out var value) ? value : null;
 
     /// <summary>«تصفية متقدمة»: بتفتح بانل فلتر الإجمالي والمتبقي.</summary>
     [RelayCommand]

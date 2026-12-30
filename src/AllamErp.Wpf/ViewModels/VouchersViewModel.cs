@@ -230,10 +230,10 @@ public sealed partial class VouchersViewModel : ObservableObject
             return;
         }
 
-        if (!decimal.TryParse(AmountText, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount)
+        if ((string.IsNullOrWhiteSpace(AmountText) || !AllamErp.Shared.ArabicInput.TryNumber(AmountText, out var amount))
             || amount <= 0m)
         {
-            StatusMessage = "أدخل مبلغ صحيح أكبر من صفر";
+            StatusMessage = "المبلغ مش رقم صحيح أو مش أكبر من صفر";
             return;
         }
 

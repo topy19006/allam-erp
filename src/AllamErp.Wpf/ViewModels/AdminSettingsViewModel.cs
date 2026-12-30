@@ -265,7 +265,7 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
         var errors = new List<string>();
         foreach (var rule in Rules)
         {
-            if (!int.TryParse(rule.StartNumber, out var start) || !int.TryParse(rule.Padding, out var padding))
+            if ((string.IsNullOrWhiteSpace(rule.StartNumber) || !AllamErp.Shared.ArabicInput.TryInt(rule.StartNumber, out var start)) || (string.IsNullOrWhiteSpace(rule.Padding) || !AllamErp.Shared.ArabicInput.TryInt(rule.Padding, out var padding)))
             {
                 errors.Add(rule.Title);
                 continue;
@@ -358,11 +358,10 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
 
     private async Task ApplyOperationsAsync()
     {
-        if (!decimal.TryParse(MinPrintingQty, System.Globalization.NumberStyles.Number,
-                System.Globalization.CultureInfo.InvariantCulture, out var minQty)
-            || !int.TryParse(AllowedReturnDays, out var returns)
-            || !int.TryParse(LateAlertMinutes, out var late) || !int.TryParse(InvoiceDueDays, out var due)
-            || !int.TryParse(IdleMinutes, out var idle))
+        if ((string.IsNullOrWhiteSpace(MinPrintingQty) || !AllamErp.Shared.ArabicInput.TryNumber(MinPrintingQty, out var minQty))
+            || (string.IsNullOrWhiteSpace(AllowedReturnDays) || !AllamErp.Shared.ArabicInput.TryInt(AllowedReturnDays, out var returns))
+            || (string.IsNullOrWhiteSpace(LateAlertMinutes) || !AllamErp.Shared.ArabicInput.TryInt(LateAlertMinutes, out var late)) || (string.IsNullOrWhiteSpace(InvoiceDueDays) || !AllamErp.Shared.ArabicInput.TryInt(InvoiceDueDays, out var due))
+            || (string.IsNullOrWhiteSpace(IdleMinutes) || !AllamErp.Shared.ArabicInput.TryInt(IdleMinutes, out var idle)))
         {
             StatusMessage = "راجع أرقام إعدادات التشغيل";
             return;
@@ -376,8 +375,8 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task SavePolicyAsync()
     {
-        if (!int.TryParse(PasswordMinLength, out var length) || !int.TryParse(PasswordExpiryDays, out var expiry)
-            || !int.TryParse(PasswordHistory, out var history) || !int.TryParse(LockoutMinutes, out var lockout))
+        if ((string.IsNullOrWhiteSpace(PasswordMinLength) || !AllamErp.Shared.ArabicInput.TryInt(PasswordMinLength, out var length)) || (string.IsNullOrWhiteSpace(PasswordExpiryDays) || !AllamErp.Shared.ArabicInput.TryInt(PasswordExpiryDays, out var expiry))
+            || (string.IsNullOrWhiteSpace(PasswordHistory) || !AllamErp.Shared.ArabicInput.TryInt(PasswordHistory, out var history)) || (string.IsNullOrWhiteSpace(LockoutMinutes) || !AllamErp.Shared.ArabicInput.TryInt(LockoutMinutes, out var lockout)))
         {
             StatusMessage = "راجع أرقام سياسة كلمة السر";
             return;
@@ -407,7 +406,7 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveBackupAsync()
     {
-        if (!int.TryParse(BackupKeep, out var keep))
+        if ((string.IsNullOrWhiteSpace(BackupKeep) || !AllamErp.Shared.ArabicInput.TryInt(BackupKeep, out var keep)))
         {
             StatusMessage = "عدد النسخ لازم يكون رقم";
             return;

@@ -644,7 +644,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     [RelayCommand]
     private void OpenStatement(string? customerId)
     {
-        if (!int.TryParse(customerId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id)) return;
+        if ((string.IsNullOrWhiteSpace(customerId) || !AllamErp.Shared.ArabicInput.TryInt(customerId, out var id))) return;
         ScreenRequest.Set("CustomerStatement", id);
         ShellNavigation.Show("CustomerStatement");
     }
@@ -660,10 +660,6 @@ public sealed partial class DashboardViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveGoalAsync()
     {
-        decimal Parse(string value) => decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed)
-            ? parsed
-            : decimal.TryParse(value, NumberStyles.Any, new CultureInfo("ar-EG"), out var arabic) ? arabic : 0m;
-
         if (!AllamErp.Shared.ArabicInput.TryNumber(GoalSalesTarget, out var salesTarget)
             || !AllamErp.Shared.ArabicInput.TryNumber(GoalProductionTarget, out var productionTarget))
         {
