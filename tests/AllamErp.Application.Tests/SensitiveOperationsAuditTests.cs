@@ -41,7 +41,13 @@ public sealed class SensitiveOperationsAuditTests
     }
 
     private static AppDbContext Context(string name) =>
-        new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(name).Options,
+        new(new DbContextOptionsBuilder<AppDbContext>()
+                .UseInMemoryDatabase(name)
+                // الخدمات اللي بتفتح معاملة (تسوية المخزون مثلًا) مش بتشتغل على الـInMemory،
+                // والتحذير بيرمي استثناء — بنتجاهله، والاختبار بيقيس صف التدقيق مش المعاملة.
+                .ConfigureWarnings(warnings => warnings.Ignore(
+                    Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning))
+                .Options,
             new PermissionEnforcer(new Manager()));
 
     private static AuditWriter Writer(AppDbContext db) => new(db, new Manager(), new FixedClock());
