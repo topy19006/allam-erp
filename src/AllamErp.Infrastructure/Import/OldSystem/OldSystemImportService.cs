@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Common;
@@ -510,7 +511,7 @@ public sealed class OldSystemImportService
         {
             var oldCash = old.Scalar("SELECT COALESCE(SUM(balance_int),0) FROM acc_cash_boxes") / 10000m;
             if (Math.Abs(oldCash - total) > 0.005m)
-                report.Warnings.Add($"مجموع أرصدة الخزائن {total:N2} مختلف عن رصيد الخزائن في القديم {oldCash:N2}");
+                report.Warnings.Add($"مجموع أرصدة الخزائن {total.ToString("N2", CultureInfo.InvariantCulture)} مختلف عن رصيد الخزائن في القديم {oldCash.ToString("N2", CultureInfo.InvariantCulture)}");
         }
 
         if (stage.Imported > 0)
@@ -1089,7 +1090,7 @@ public sealed class OldSystemImportService
                 else
                 {
                     stage.Reject("accounts", row.Id, code,
-                        $"الحساب {code} «{row.Text("name")}» له رصيد {balance:N2} ومش موجود في دليل حسابات الجديد — الرصيد ما اترحّلش");
+                        $"الحساب {code} «{row.Text("name")}» له رصيد {balance.ToString("N2", CultureInfo.InvariantCulture)} ومش موجود في دليل حسابات الجديد — الرصيد ما اترحّلش");
                     continue;
                 }
             }
@@ -1130,14 +1131,14 @@ public sealed class OldSystemImportService
                 {
                     var detail = RoundingPolicy.Money(_openingReceivable - _openingReceivableCredit);
                     if (detail != oldBalance)
-                        report.Warnings.Add($"ذمم العملاء: القديم {oldBalance:N2} والتفاصيل المنقولة {detail:N2} — الفرق {oldBalance - detail:N2}");
+                        report.Warnings.Add($"ذمم العملاء: القديم {oldBalance.ToString("N2", CultureInfo.InvariantCulture)} والتفاصيل المنقولة {detail.ToString("N2", CultureInfo.InvariantCulture)} — الفرق {oldBalance - detail.ToString("N2", CultureInfo.InvariantCulture)}");
                     break;
                 }
                 case AccountKeys.AccountsPayable:
                 {
                     var detail = RoundingPolicy.Money(_openingPayable - _openingPayableDebit);
                     if (detail != oldBalance)
-                        report.Warnings.Add($"ذمم الموردين: القديم {oldBalance:N2} والتفاصيل المنقولة {detail:N2} — الفرق {oldBalance - detail:N2}");
+                        report.Warnings.Add($"ذمم الموردين: القديم {oldBalance.ToString("N2", CultureInfo.InvariantCulture)} والتفاصيل المنقولة {detail.ToString("N2", CultureInfo.InvariantCulture)} — الفرق {oldBalance - detail.ToString("N2", CultureInfo.InvariantCulture)}");
                     break;
                 }
             }
