@@ -29,6 +29,13 @@ public sealed class SewingOrderFormTests
     public async Task OpenNewAsync_CompletesWithoutAnyDispatcher()
     {
         using var host = new ScreenHost();
+        using (var seedScope = host.CreateScope())
+        {
+            var seedDb = seedScope.ServiceProvider.GetRequiredService<AppDbContext>();
+            seedDb.Customers.Add(new Customer { Code = "SEW-T2", Name = "مصنع الشروق للملابس" });
+            seedDb.SaveChanges();
+        }
+
         using var scope = host.CreateScope();
         var vm = scope.ServiceProvider.GetRequiredService<SewingOrderFormViewModel>();
 
