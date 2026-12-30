@@ -51,7 +51,7 @@ public sealed class PermissionRefreshTests
         {
             seed.Roles.Add(new Role { Id = 1, Name = "acc", NameAr = "محاسب" });
             seed.Users.Add(new User { Id = 1, UserName = "acc", FullName = "محاسب", RoleId = 1, PasswordHash = "H:x", IsActive = true });
-            seed.RolePermissions.Add(new RolePermission { RoleId = 1, ModuleKey = Modules.Accounting, CanView = true, CanEdit = true });
+            seed.RolePermissions.Add(new RolePermission { RoleId = 1, ModuleKey = Modules.Accounting, CanView = true, CanCreate = true, CanEdit = true });
             await seed.SaveChangesAsync();
         }
 
@@ -72,6 +72,7 @@ public sealed class PermissionRefreshTests
         await using (var edit = provider.CreateScope().ServiceProvider.GetRequiredService<AppDbContext>())
         {
             var permission = await edit.RolePermissions.FirstAsync(p => p.RoleId == 1 && p.ModuleKey == Modules.Accounting);
+            permission.CanCreate = false;
             permission.CanEdit = false;
             await edit.SaveChangesAsync();
         }
@@ -80,7 +81,7 @@ public sealed class PermissionRefreshTests
 
         var act = () => SaveAccount(provider);
         act.Should().Throw<PermissionDeniedException>("الصلاحية اتشالت والجلسة لسه شغالة");
-        user.HasPermission(Modules.Accounting, PermissionAction.Edit).Should().BeFalse();
+        user.HasPermission(Modules.Accounting, PermissionAction.Create).Should().BeFalse();
     }
 
     private static void SaveAccount(ServiceProvider provider)

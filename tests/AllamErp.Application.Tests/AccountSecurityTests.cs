@@ -87,7 +87,10 @@ public sealed class AccountSecurityTests
         locked.Error.Message.Should().Be(wrongPassword.Error.Message);
 
         // والتفصيل الحقيقي لازم يفضل في سجل المحاولات للمراجعة.
-        var attempt = await db.LoginAttempts.OrderByDescending(a => a.Id).FirstAsync();
+        var attempt = await db.LoginAttempts
+            .Where(a => a.UserName == "sales")
+            .OrderByDescending(a => a.Id)
+            .FirstAsync();
         attempt.Reason.Should().Contain("مقفل");
     }
 

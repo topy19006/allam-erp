@@ -79,7 +79,8 @@ public class AuthServiceTests
 
         var locked = await service.LoginAsync("admin", "Admin@1234");
         locked.IsFailure.Should().BeTrue();
-        locked.Error.Code.Should().Be("auth.locked");
+        // رسالة واحدة زي كلمة السر الغلط: «auth.locked» كانت بتأكد للمهاجم إن الاسم موجود.
+        locked.Error.Code.Should().Be("auth.invalid");
     }
 
     [Fact]
