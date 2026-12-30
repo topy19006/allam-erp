@@ -130,7 +130,11 @@ public sealed partial class PaperCenterViewModel : ObservableObject
     /// </summary>
     private async Task<IReadOnlyList<PaperRecordRow>> LoadRowsAsync(PaperKind kind)
     {
-        var term = Search?.Trim();
+        // البحث بيعدّي على تطبيع الأرقام: اللي بيكتب «١٢٣٤» أو «١٬٢٣٤٫٥٧» لازم يوصل لنفس السجل
+        // اللي بيكتب «1234» أو «1,234.57» — قبل كده البحث بالأرقام العربية كان بيرجع «مفيش سجل»
+        // والمستند موجود، والفاصلة الألفية في المبلغ المعروض كانت بتمنع المطابقة كمان.
+        var term = AllamErp.Shared.ArabicInput.Normalize(Search);
+        var amountTerm = AllamErp.Shared.ArabicInput.NormalizeNumberSearch(Search);
         var hasTerm = !string.IsNullOrWhiteSpace(term);
         const int pageSize = 500;
 
@@ -152,7 +156,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
                 {
                     query = query.Where(x => x.InvoiceNumber.Contains(term!)
                                              || x.CustomerName.Contains(term!)
-                                             || x.Total.ToString().Contains(term!));
+                                             || x.Total.ToString().Contains(amountTerm));
                 }
 
                 var rows = await query.OrderByDescending(x => x.InvoiceDate).ThenByDescending(x => x.Id)
@@ -270,7 +274,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
                 if (hasTerm)
                 {
                     query = query.Where(v => v.VoucherNumber.Contains(term!)
-                                             || v.Amount.ToString().Contains(term!));
+                                             || v.Amount.ToString().Contains(amountTerm));
                 }
 
                 var rows = await query.OrderByDescending(v => v.VoucherDate).ThenByDescending(v => v.Id)
