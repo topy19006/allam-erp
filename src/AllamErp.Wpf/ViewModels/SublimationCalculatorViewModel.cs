@@ -185,7 +185,7 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
             var pricePerMetre = MarginLadderCalculator.PriceFor(costPerMetreValue, margin);
             RequiredPricePerMetre = MoneyFormat.Amount(pricePerMetre);
             RequiredPricePerPiece = MoneyFormat.Amount(RoundingPolicy.Money(pricePerMetre * metresPerPieceValue));
-            MarginLabel = $"{margin:N0}%";
+            MarginLabel = $"{(margin).ToString("N0", CultureInfo.InvariantCulture)}%";
 
             var revenue = RoundingPolicy.Money(pricePerMetre * cost.BillableMetres);
             OrderRevenue = MoneyFormat.Amount(revenue);
@@ -295,7 +295,7 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
                 pricePerMetre,
                 DateOnly.FromDateTime(DateTime.Today),
                 DateOnly.FromDateTime(DateTime.Today.AddDays(7)),
-                $"حاسبة — {Parse(DesignWidthCm):N0}×{Parse(DesignLengthCm):N0} سم · هامش {MarginLabel}",
+                $"حاسبة — {(Parse(DesignWidthCm)).ToString("N0", CultureInfo.InvariantCulture)}×{(Parse(DesignLengthCm)).ToString("N0", CultureInfo.InvariantCulture)} سم · هامش {MarginLabel}",
                 SelectedMode,
                 MachineOwned,
                 Parse(WastePercent),
@@ -315,7 +315,7 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
                 Parse(DepreciationCostPerMetre), Parse(OutsourceCostPerMetre)));
 
             LastOrderNumber = created.Value.OrderNumber;
-            Message = $"اتعمل أمر {created.Value.OrderNumber} — {totalMetresValue:N2} متر بسعر {pricePerMetre:N2} للمتر (هامش {MarginLabel})";
+            Message = $"اتعمل أمر {created.Value.OrderNumber} — {(totalMetresValue).ToString("N2", CultureInfo.InvariantCulture)} متر بسعر {(pricePerMetre).ToString("N2", CultureInfo.InvariantCulture)} للمتر (هامش {MarginLabel})";
             MessageTone = "success";
         }
         catch (DomainException ex)

@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Security;
 using AllamErp.Domain.Common;
@@ -614,7 +615,7 @@ public sealed partial class AccountingSectionService
         var difference = RoundingPolicy.Money(trial.Sum(t => t.Debit) - trial.Sum(t => t.Credit));
         if (Math.Abs(difference) >= 0.01m)
             alerts.Add(new AccountingHubAlert("danger", "الميزان مش متوازن",
-                $"فرق {difference:N2} ج.م بين المدين والدائن — القيود محتاجة مراجعة", "Accounting"));
+                $"فرق {(difference).ToString("N2", CultureInfo.InvariantCulture)} ج.م بين المدين والدائن — القيود محتاجة مراجعة", "Accounting"));
 
         if (drafts > 0)
             alerts.Add(new AccountingHubAlert("warning", "قيود مسودة بانتظار اعتماد",
@@ -631,7 +632,7 @@ public sealed partial class AccountingSectionService
         var vatDue = RoundingPolicy.Money(outputVat - inputVat);
         if (Math.Abs(vatDue) >= 0.01m)
             alerts.Add(new AccountingHubAlert("info", "ضريبة الشهر",
-                $"المستحق على الدفاتر لحد {today:dd/MM/yyyy}: {vatDue:N2} ج.م", "VatReturn"));
+                $"المستحق على الدفاتر لحد {today:dd/MM/yyyy}: {(vatDue).ToString("N2", CultureInfo.InvariantCulture)} ج.م", "VatReturn"));
 
         return new AccountingHubSnapshot(
             today,

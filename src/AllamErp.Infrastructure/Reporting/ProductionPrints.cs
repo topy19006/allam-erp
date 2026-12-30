@@ -123,7 +123,7 @@ public static class ProductionPrints
 
                 // إجمالي المسلَّم في الإذن نفسه: المستلم والمخزن بيراجعوا عدد القطع قبل التوقيع،
                 // وإذن تسليم من غير إجمالي بيخلّي المراجعة عين مجرّدة.
-                column.Item().PaddingTop(6).AlignLeft().Text(text =>
+                column.Item().PaddingTop(6).AlignRight().Text(text =>
                     text.Span($"{Segment("إجمالي المسلَّم في الإذن", model.Lines.Sum(l => l.Qty).ToString("N0", CultureInfo.InvariantCulture) + " قطعة")}")
                         .Bold().DirectionFromRightToLeft());
 
@@ -255,8 +255,8 @@ public static class ProductionPrints
                     }
                 });
 
-                column.Item().PaddingTop(10).AlignLeft().Text(text =>
-                    text.Span($"الإجمالي: {model.Total:N2}").FontSize(12).Bold().DirectionFromRightToLeft());
+                column.Item().PaddingTop(10).AlignRight().Text(text =>
+                    text.Span($"الإجمالي: {(model.Total).ToString("N2", CultureInfo.InvariantCulture)}").FontSize(12).Bold().DirectionFromRightToLeft());
 
                 column.Item().PaddingTop(24).Row(row =>
                 {

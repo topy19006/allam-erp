@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -34,7 +35,7 @@ public sealed partial class EmployeesQueryService
         var events = new List<EmployeeTimelineEvent>
         {
             new(employee.HireDate, "hired", "تعيين",
-                $"{employee.JobTitle} — {employee.Department} — راتب {employee.BaseSalaryOrRate:N2}", null)
+                $"{employee.JobTitle} — {employee.Department} — راتب {(employee.BaseSalaryOrRate).ToString("N2", CultureInfo.InvariantCulture)}", null)
         };
 
         var history = await _db.EmployeeJobHistory.AsNoTracking().Where(h => h.EmployeeId == employeeId)
@@ -51,14 +52,14 @@ public sealed partial class EmployeesQueryService
         var salaries = await _db.EmployeeSalaryChanges.AsNoTracking().Where(s => s.EmployeeId == employeeId)
             .ToListAsync(cancellationToken);
         events.AddRange(salaries.Select(s => new EmployeeTimelineEvent(s.EffectiveDate, "salary",
-            "تعديل راتب", $"{s.OldSalary:N2} → {s.NewSalary:N2}{(string.IsNullOrWhiteSpace(s.Reason) ? "" : $" — {s.Reason}")}",
+            "تعديل راتب", $"{(s.OldSalary).ToString("N2", CultureInfo.InvariantCulture)} → {(s.NewSalary).ToString("N2", CultureInfo.InvariantCulture)}{(string.IsNullOrWhiteSpace(s.Reason) ? "" : $" — {s.Reason}")}",
             null)));
 
         var adjustments = await _db.EmployeeAdjustments.AsNoTracking()
             .Where(a => a.EmployeeId == employeeId && a.Status == "approved").ToListAsync(cancellationToken);
         events.AddRange(adjustments.Select(a => new EmployeeTimelineEvent(a.EffectiveDate,
             a.Kind == "bonus" ? "bonus" : "penalty", a.Kind == "bonus" ? "مكافأة" : "جزاء",
-            $"{a.Amount:N2} — {a.Reason}", null)));
+            $"{(a.Amount).ToString("N2", CultureInfo.InvariantCulture)} — {a.Reason}", null)));
 
         var leaves = await _db.LeaveRequests.AsNoTracking()
             .Where(l => l.EmployeeId == employeeId && l.Status == "approved").ToListAsync(cancellationToken);
@@ -74,14 +75,14 @@ public sealed partial class EmployeesQueryService
             .ToListAsync(cancellationToken);
         events.AddRange(evaluations.Select(e => new EmployeeTimelineEvent(
             DateOnly.ParseExact(e.Period + "-01", "yyyy-MM-dd"), "evaluation", "تقييم أداء",
-            $"{e.TotalScore:N1} (كفاءة {e.EfficiencyScore:N1} · التزام {e.PunctualityScore:N1} · جودة {e.QualityScore:N1})",
+            $"{(e.TotalScore).ToString("N1", CultureInfo.InvariantCulture)} (كفاءة {(e.EfficiencyScore).ToString("N1", CultureInfo.InvariantCulture)} · التزام {(e.PunctualityScore).ToString("N1", CultureInfo.InvariantCulture)} · جودة {(e.QualityScore).ToString("N1", CultureInfo.InvariantCulture)})",
             null)));
 
         var loans = await _db.Loans.AsNoTracking().Where(l => l.EmployeeId == employeeId)
             .ToListAsync(cancellationToken);
         events.AddRange(loans.Select(l => new EmployeeTimelineEvent(
             DateOnly.ParseExact(l.StartMonth + "-01", "yyyy-MM-dd"), "loan", "سلفة",
-            $"{l.Amount:N2} على {l.InstallmentCount} قسط — متبقي {l.Remaining:N2}", null)));
+            $"{(l.Amount).ToString("N2", CultureInfo.InvariantCulture)} على {l.InstallmentCount} قسط — متبقي {(l.Remaining).ToString("N2", CultureInfo.InvariantCulture)}", null)));
 
         var documents = await _db.EmployeeDocuments.AsNoTracking().Where(d => d.EmployeeId == employeeId)
             .ToListAsync(cancellationToken);

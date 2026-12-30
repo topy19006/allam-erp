@@ -44,20 +44,30 @@ public sealed class AuditGapFixTests : IDisposable
         public DateOnly Today => DateOnly.FromDateTime(UtcNow);
     }
 
+    private sealed record AuditRecord(string Action, string EntityName, string? EntityId, string? OldValueJson,
+        string? NewValueJson, string? Reason);
+
     private sealed class RecordingAudit : IAuditWriter
     {
         public List<(string Action, string? Reason)> Entries { get; } = new();
+
+        public List<AuditRecord> Records { get; } = new();
 
         public Task WriteAsync(string action, string entityName, string? entityId, string? oldValueJson = null,
             string? newValueJson = null, string? reason = null, CancellationToken cancellationToken = default)
         {
             Entries.Add((action, reason));
+            Records.Add(new AuditRecord(action, entityName, entityId, oldValueJson, newValueJson, reason));
             return Task.CompletedTask;
         }
 
         // النسخة اللي بتتسجل من غير حفظ — الاختبارات دي بتكتب على طول، فبتتسجل زي WriteAsync.
         public void Stage(string action, string entityName, string? entityId, string? oldValueJson = null,
-            string? newValueJson = null, string? reason = null) => Entries.Add((action, reason));
+            string? newValueJson = null, string? reason = null)
+        {
+            Entries.Add((action, reason));
+            Records.Add(new AuditRecord(action, entityName, entityId, oldValueJson, newValueJson, reason));
+        }
     }
 
     private sealed class FakeUser : ICurrentUser
@@ -266,5 +276,28 @@ public sealed class AuditGapFixTests : IDisposable
         // المرتبط تكلفته جوه الأمر مرة واحدة، والمستقل بس هو اللي يدخل إيراد الطباعة.
         summary.Orders.Single(o => o.OrderId == order.Id).LinkedPrintingCost.Should().Be(340m);
         summary.PrintingRevenue.Should().Be(900m);
+    }
+
+    [Fact]
+    public async Task Party_merge_audits_the_duplicate_name_and_code_not_just_its_id()
+    {
+        _db.Customers.Add(new Customer { Id = 1, Code = "C-001", Name = "أحمد محمود" });
+        _db.Customers.Add(new Customer { Id = 2, Code = "C-002", Name = "أحمد محمود (مكرر)" });
+        await _db.SaveChangesAsync();
+
+        var service = new PartiesQueryService(_db, _clock, new FakeUser(), _audit);
+        var merged = await service.MergePartiesAsync("customer", 1, 2, "نفس العميل اتسجل مرتين");
+        merged.IsSuccess.Should().BeTrue(merged.IsFailure ? merged.Error.Message : string.Empty);
+
+        var record = _audit.Records.Should().ContainSingle(r => r.Action == "party.merge").Which;
+        record.EntityName.Should().Be(nameof(Customer));
+        record.EntityId.Should().Be("1");
+        record.Reason.Should().Be("نفس العميل اتسجل مرتين", "السجل لازم يقول ليه اتحذف/اتدمج");
+        record.OldValueJson.Should().Contain("C-002", "كود المكرر لازم يبقى في السجل")
+            .And.Contain("أحمد محمود (مكرر)", "واسمه كمان، مش المعرّف بس");
+        record.NewValueJson.Should().Contain("merged_into=1");
+
+        var duplicate = await _db.Customers.IgnoreQueryFilters().FirstAsync(c => c.Id == 2);
+        duplicate.IsDeleted.Should().BeTrue("المكرر بيتقفل مش بيتشال من القاعدة");
     }
 }

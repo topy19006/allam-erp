@@ -162,7 +162,7 @@ public sealed partial class ExpensesViewModel : ObservableObject
             var active = Recurring.Where(r => r.IsActive).ToList();
             RecurringPreviewLabel = active.Count == 0
                 ? "مفيش مصروف متكرر مفعّل"
-                : $"الشهر القادم: {active.Count} مصروف بإجمالي {active.Sum(r => r.AmountValue):N2} ج.م";
+                : $"الشهر القادم: {active.Count} مصروف بإجمالي {(active.Sum(r => r.AmountValue)).ToString("N2", CultureInfo.InvariantCulture)} ج.م";
             RecurringPreviewHint = active.Count == 0
                 ? string.Empty
                 : $"أقرب ترحيل يوم {active.Min(r => r.DayNumber)} — راجع المبالغ قبل الترحيل.";
@@ -176,9 +176,9 @@ public sealed partial class ExpensesViewModel : ObservableObject
     [RelayCommand]
     private async Task CreateAsync()
     {
-        if (!decimal.TryParse(AmountText, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount))
+        if ((string.IsNullOrWhiteSpace(AmountText) || !AllamErp.Shared.ArabicInput.TryNumber(AmountText, out var amount)))
         {
-            StatusMessage = "أدخل مبلغ صحيح";
+            StatusMessage = "المبلغ مش رقم صحيح";
             return;
         }
 
@@ -208,10 +208,10 @@ public sealed partial class ExpensesViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveRecurringAsync()
     {
-        if (!decimal.TryParse(RecurringAmount, NumberStyles.Number, CultureInfo.InvariantCulture, out var amount)
-            || !int.TryParse(RecurringDay, out var day))
+        if ((string.IsNullOrWhiteSpace(RecurringAmount) || !AllamErp.Shared.ArabicInput.TryNumber(RecurringAmount, out var amount))
+            || (string.IsNullOrWhiteSpace(RecurringDay) || !AllamErp.Shared.ArabicInput.TryInt(RecurringDay, out var day)))
         {
-            StatusMessage = "أدخل مبلغ ويوم صحيحين للمصروف المتكرر";
+            StatusMessage = "مبلغ ويوم المصروف المتكرر لازم يكونوا أرقام";
             return;
         }
 

@@ -129,12 +129,12 @@ public sealed partial class AssetsViewModel : ObservableObject
     [RelayCommand]
     private async Task CreateAsync()
     {
-        if (!decimal.TryParse(CostText, NumberStyles.Number, CultureInfo.InvariantCulture, out var cost)
-            || !decimal.TryParse(ResidualText, NumberStyles.Number, CultureInfo.InvariantCulture, out var residual)
-            || !int.TryParse(LifeMonths, out var life)
+        if ((string.IsNullOrWhiteSpace(CostText) || !AllamErp.Shared.ArabicInput.TryNumber(CostText, out var cost))
+            || (string.IsNullOrWhiteSpace(ResidualText) || !AllamErp.Shared.ArabicInput.TryNumber(ResidualText, out var residual))
+            || (string.IsNullOrWhiteSpace(LifeMonths) || !AllamErp.Shared.ArabicInput.TryInt(LifeMonths, out var life))
             || !DateOnly.TryParseExact(PurchaseDate, AppDate.AcceptedFormats, out var purchased))
         {
-            StatusMessage = "راجع التكلفة والقيمة التخريدية والعمر والتاريخ";
+            StatusMessage = "التكلفة والقيمة التخريدية والعمر لازم يكونوا أرقام، والتاريخ صح";
             return;
         }
 
@@ -154,7 +154,7 @@ public sealed partial class AssetsViewModel : ObservableObject
     {
         var result = await _assets.DepreciateMonthAsync(Month);
         StatusMessage = result.IsSuccess
-            ? (result.Value == 0m ? "الشهر ده اتعمل خلاص" : $"اترحّل إهلاك {result.Value:N2} للشهر {Month}")
+            ? (result.Value == 0m ? "الشهر ده اتعمل خلاص" : $"اترحّل إهلاك {(result.Value).ToString("N2", CultureInfo.InvariantCulture)} للشهر {Month}")
             : result.Error.Message;
         await LoadAsync();
     }

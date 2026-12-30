@@ -180,7 +180,7 @@ public sealed class AreaChart : FrameworkElement
         index = Math.Clamp(index, 0, values.Count - 1);
 
         _tooltip ??= CreateTooltip();
-        var text = Tooltips is not null && index < Tooltips.Count ? Tooltips[index] : $"{values[index]:N0}";
+        var text = Tooltips is not null && index < Tooltips.Count ? Tooltips[index] : $"{(values[index]).ToString("N0", CultureInfo.InvariantCulture)}";
         if (_tooltipText is not null) _tooltipText.Text = text;
 
         _tooltip.HorizontalOffset = position.X - 40;
