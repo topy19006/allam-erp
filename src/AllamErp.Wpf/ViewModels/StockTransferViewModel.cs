@@ -203,7 +203,7 @@ public sealed partial class StockTransferViewModel : ObservableObject
         ApprovedCount = approved.ToString("N0", CultureInfo.InvariantCulture);
         HasOlderTransfers = total > rows.Count;
         OlderHint = HasOlderTransfers
-            ? $"بيبان آخر {rows.Count:N0} تحويل من {total:N0} — فيه تحويلات أقدم مش ظاهرة"
+            ? $"بيبان آخر {rows.Count.ToString("N0", CultureInfo.InvariantCulture)} تحويل من {total.ToString("N0", CultureInfo.InvariantCulture)} — فيه تحويلات أقدم مش ظاهرة"
             : string.Empty;
     }
 
