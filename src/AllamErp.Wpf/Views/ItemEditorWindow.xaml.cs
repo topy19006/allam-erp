@@ -1,6 +1,5 @@
 using System.Windows;
 using AllamErp.Wpf.ViewModels;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace AllamErp.Wpf.Views;
 
@@ -34,10 +33,9 @@ public partial class ItemEditorWindow : Window
     }
 
     /// <summary>يفتح النافذة على صنف موجود أو صنف جديد، ويرجّع true لو اتحفظ.</summary>
-    public static bool? ShowEditor(Window? owner, int? itemId)
+    public static bool? ShowEditor(ItemEditorViewModel viewModel, int? itemId)
     {
-        var viewModel = App.Services.GetRequiredService<ItemEditorViewModel>();
-        var window = new ItemEditorWindow(viewModel) { Owner = owner };
+        var window = new ItemEditorWindow(viewModel) { Owner = System.Windows.Application.Current?.MainWindow };
         AllamErp.Wpf.Services.UiTask.Run(async () => await viewModel.LoadAsync(itemId), nameof(ItemEditorWindow));
         return window.ShowDialog();
     }

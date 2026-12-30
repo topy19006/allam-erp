@@ -2,48 +2,63 @@
         x:Class="AllamErp.Wpf.Views.StageEditorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="{Binding Title}" Height="460" Width="620"
-        WindowStartupLocation="CenterOwner" FlowDirection="RightToLeft"
+        Title="{Binding Title}"
+        Width="{StaticResource DialogWidthSm}"
+        SizeToContent="Height"
+        MaxHeight="{StaticResource DialogHeightSm}"
+        WindowStartupLocation="CenterOwner"
+        FlowDirection="RightToLeft"
         FontFamily="{StaticResource AppFont}" Background="{DynamicResource BackgroundBrush}">
+    <!-- النافذة بتقيس نفسها على محتواها (SizeToContent) وبسقف من التوكنز، والحقول بتتمرر
+         لو المحتوى زاد — الأزرار بتفضل ثابتة تحت ومش بتتقص. -->
     <Border Style="{StaticResource Card}" Margin="20">
-        <StackPanel>
-            <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="المراحل بترتيبها هي اللي بتظهر في أمر الخياطة وتقارير الإنتاج. سعر القطعة بيتسجل لكل عامل في شاشة أسعار القطعة."
-                       Style="{StaticResource CardDescription}" Margin="0,8,0,20" TextWrapping="Wrap" />
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-            <StackPanel>
-                <TextBlock Text="اسم المرحلة" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
-            </StackPanel>
+            <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="المراحل بترتيبها هي اللي بتظهر في أمر الخياطة وتقارير الإنتاج. سعر القطعة بيتسجل لكل عامل في شاشة أسعار القطعة."
+                               Style="{StaticResource CardDescription}" Margin="0,8,0,20" TextWrapping="Wrap" />
 
-            <StackPanel Margin="0,16,0,0">
-                <TextBlock Text="الترتيب" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Text="{Binding SortOrder, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
-            </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="اسم المرحلة" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
 
-            <StackPanel Margin="0,16,0,0">
-                <TextBlock Text="القسم" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}" ItemsSource="{Binding Departments}"
-                          DisplayMemberPath="Label" SelectedValuePath="Key" SelectedValue="{Binding DepartmentKey}" />
-            </StackPanel>
+                    <StackPanel Margin="0,16,0,0">
+                        <TextBlock Text="الترتيب" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Text="{Binding SortOrder, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
+                    </StackPanel>
 
-            <StackPanel Margin="0,16,0,0">
-                <TextBlock Text="سعر القطعة الافتراضي (مرجعي — الأجر بيتحسب من سعر العامل)"
-                           Style="{StaticResource Label}" Margin="0,0,0,8" TextWrapping="Wrap" />
-                <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Text="{Binding DefaultPieceRate, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
-            </StackPanel>
+                    <StackPanel Margin="0,16,0,0">
+                        <TextBlock Text="القسم" Style="{StaticResource Label}" Margin="0,0,0,8" />
+                        <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}" ItemsSource="{Binding Departments}"
+                                  DisplayMemberPath="Label" SelectedValuePath="Key" SelectedValue="{Binding DepartmentKey}" />
+                    </StackPanel>
 
-            <CheckBox Content="مرحلة مفعّلة" IsChecked="{Binding IsActive}" Margin="0,16,0,0" />
+                    <StackPanel Margin="0,16,0,0">
+                        <TextBlock Text="سعر القطعة الافتراضي (مرجعي — الأجر بيتحسب من سعر العامل)"
+                                   Style="{StaticResource Label}" Margin="0,0,0,8" TextWrapping="Wrap" />
+                        <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Text="{Binding DefaultPieceRate, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight" />
+                    </StackPanel>
 
-            <TextBlock Text="{Binding Message}" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource CardDescription}"
-                       Margin="0,12,0,0" TextWrapping="Wrap" />
+                    <CheckBox Content="مرحلة مفعّلة" IsChecked="{Binding IsActive}" Margin="0,16,0,0" />
 
-            <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+                    <TextBlock Text="{Binding Message}" Foreground="{DynamicResource DangerBrush}" Style="{StaticResource CardDescription}"
+                               Margin="0,12,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,20,0,0">
                 <Button Content="حفظ" Style="{StaticResource PrimaryButton}" MinWidth="160"
                         Command="{Binding SaveCommand}" IsDefault="True" />
                 <Button Content="إلغاء" Style="{StaticResource SecondaryButton}" MinWidth="120"
                         Margin="12,0,0,0" IsCancel="True" Click="OnCancel" />
             </StackPanel>
-        </StackPanel>
+        </Grid>
     </Border>
 </Window>

@@ -37,6 +37,10 @@ jobs:
 
       - name: Capture every screen at 4K
         shell: pwsh
+        env:
+          # وضع المطوّر لترخيص اللقطات: الأداة بتولّد مفتاحها بنفسها وبتوقّع ترخيص سنة
+          # للجهاز، فاللقطات بتبان على نظام مرخّص. التطبيق اللي بيتوزّع مش بيتأثر.
+          ALLAM_LICENSE_DEV: '1'
         run: |
           $ErrorActionPreference = 'Continue'
           # المقاس المدخل = مقاس الصورة النهائية بالبكسل. مسار --exact-render بيرسم بمقياس ٢،
@@ -79,6 +83,7 @@ jobs:
             $out = Join-Path $dir $file
             $a = @('--screen', $screen, '--width', $w, '--height', $h, '--out', $out, '--datacontext-check')
             if ($screen -notin @('Login','Activation')) { $a += '--exact-render' }
+            $a += '--demo-license'
             if ($extra.Count -gt 0) { $a += $extra }
             & $snap @a 2>&1 | Tee-Object -FilePath shots4k.log -Append | Out-Null
             if (Test-Path $out) {

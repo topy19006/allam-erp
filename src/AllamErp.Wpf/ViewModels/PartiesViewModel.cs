@@ -87,7 +87,13 @@ public sealed partial class PartiesViewModel : ObservableObject
     private int _page = 1;
     private int _total;
 
-    public PartiesViewModel(PartiesQueryService parties) => _parties = parties;
+    private readonly AllamErp.Wpf.Services.ISupplierEditorDialog _supplierEditor;
+
+    public PartiesViewModel(PartiesQueryService parties, AllamErp.Wpf.Services.ISupplierEditorDialog supplierEditor)
+    {
+        _parties = parties;
+        _supplierEditor = supplierEditor;
+    }
 
     public ObservableCollection<PartyRowItem> Rows { get; } = new();
 
@@ -151,8 +157,7 @@ public sealed partial class PartiesViewModel : ObservableObject
     private async Task EditPartyAsync(int partyId)
     {
         if (Kind != "supplier") return;
-        var saved = AllamErp.Wpf.Views.SupplierEditorWindow.ShowEditor(
-            System.Windows.Application.Current?.MainWindow, partyId);
+        var saved = _supplierEditor.Show(partyId);
         if (saved == true) await LoadAsync();
     }
 
@@ -160,8 +165,7 @@ public sealed partial class PartiesViewModel : ObservableObject
     [RelayCommand]
     private async Task NewSupplierAsync()
     {
-        var saved = AllamErp.Wpf.Views.SupplierEditorWindow.ShowEditor(
-            System.Windows.Application.Current?.MainWindow, null);
+        var saved = _supplierEditor.Show(null);
         if (saved == true) await LoadAsync();
     }
 
