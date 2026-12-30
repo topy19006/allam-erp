@@ -23,7 +23,7 @@ public static class FriendlyErrors
     public sealed class QueryTooSlowException : Exception
     {
         public QueryTooSlowException(TimeSpan limit)
-            : base($"الاستعلام أخد أكتر من {limit.TotalSeconds:N0} ثانية واتقطع")
+            : base($"الاستعلام أخد أكتر من {limit.TotalSeconds.ToString("N0", CultureInfo.InvariantCulture)} ثانية واتقطع")
         {
             Limit = limit;
         }
@@ -58,7 +58,7 @@ public static class FriendlyErrors
 
         if (exception is QueryTooSlowException slow)
         {
-            return new FriendlyError($"الفلتر واسع جدًا والاستعلام أخد أكتر من {slow.Limit.TotalSeconds:N0} ثانية",
+            return new FriendlyError($"الفلتر واسع جدًا والاستعلام أخد أكتر من {slow.Limit.TotalSeconds.ToString("N0", CultureInfo.InvariantCulture)} ثانية",
                 "ضيّق الفترة أو اختار عميل أو صنف معيّن وجرّب تاني", reference, technical);
         }
 
