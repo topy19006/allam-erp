@@ -129,6 +129,29 @@ public static class DatabaseEncryption
         }
     }
 
+    /// <summary>رقم إصدار القاعدة (PRAGMA user_version) — بيتنقل يدويًا عند التصدير.</summary>
+    private static int ReadUserVersion(string databasePath, string? passphrase = null)
+    {
+        var connectionString = passphrase is null
+            ? $"Data Source={databasePath};Pooling=False"
+            : WithPassword($"Data Source={databasePath}", passphrase) + ";Pooling=False";
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA user_version";
+        return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    private static void WriteUserVersion(string databasePath, string passphrase, int version)
+    {
+        if (version <= 0) return;
+        using var connection = new SqliteConnection(WithPassword($"Data Source={databasePath}", passphrase) + ";Pooling=False");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA user_version = " + version.ToString(CultureInfo.InvariantCulture);
+        command.ExecuteNonQuery();
+    }
+
     /// <summary>
     /// تحويل قاعدة موجودة (غير مشفرة) لقاعدة مشفرة:
     /// نسخة أمان أول، تصدير لملف جديد بالمفتاح، تحقق إن الملف الجديد بيفتح، وبعدها استبدال.
@@ -159,6 +182,10 @@ public static class DatabaseEncryption
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             File.Copy(databasePath, safety, overwrite: false);
 
+            // رقم إصدار القاعدة مش جزء من sqlcipher_export: من غير نقله، الملف المشفّر بيرجع
+            // لإصدار صفر، والتطبيق يعيد مسار الترقية كله كل فتحة (نسخة أمان + تحويل أعمدة).
+            var sourceVersion = ReadUserVersion(databasePath);
+
             // ٢) نسخة شغالة نشتغل عليها، وبنشفرها في مكانها بـPRAGMA rekey
             //    (SQLCipher بيقرا قاعدة عادية من غير مفتاح، والـrekey بيشفّرها كلها).
             // ٢) التصدير لملف جديد مفتوح بمفتاح (SQLCipher): sqlcipher_export بيشفّر الوجهة.
@@ -173,6 +200,9 @@ public static class DatabaseEncryption
                 command.CommandText = "DETACH DATABASE enc";
                 command.ExecuteNonQuery();
             }
+
+            // ٢ب) نقل رقم الإصدار للملف المشفّر قبل أي تحقق أو استبدال.
+            WriteUserVersion(target, passphrase, sourceVersion);
 
             // ٣) التحقق: الملف الجديد لازم يتفتح بالمفتاح، ويكون فعلاً مشفّر.
             var verify = VerifyPassphrase(target, passphrase);
@@ -236,6 +266,9 @@ public static class DatabaseEncryption
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             File.Copy(databasePath, safety, overwrite: false);
 
+            // نفس قاعدة التحويل: تغيير الكلمة بيعيد التصدير، فلازم رقم الإصدار ينتقل معاه.
+            var sourceVersion = ReadUserVersion(databasePath, currentPassphrase);
+
             using (var connection = new SqliteConnection(WithPassword($"Data Source={databasePath}", currentPassphrase) + ";Pooling=False"))
             {
                 connection.Open();
@@ -247,6 +280,8 @@ public static class DatabaseEncryption
                 command.CommandText = "DETACH DATABASE enc";
                 command.ExecuteNonQuery();
             }
+
+            WriteUserVersion(target, newPassphrase, sourceVersion);
 
             var check = VerifyPassphrase(target, newPassphrase);
             if (check.IsFailure)
