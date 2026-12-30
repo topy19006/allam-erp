@@ -20,6 +20,10 @@
                 <TextBlock Text="تطبيق تلقائي بحالة انتظار لحد المراجعة قبل المسير" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
                 </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="220" Margin="0,0,8,0"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         FlowDirection="RightToLeft" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="بحث في قواعد الجزاء" />
                 <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                         Command="{Binding LoadCommand}" />
                 <Button Content="اعتماد" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -57,6 +61,9 @@
                             <ui:EmptyState VerticalAlignment="Center" Margin="14,32,14,0"
                                            Title="مفيش قواعد محفوظة"
                                            Hint="اعمل قاعدة من الفورم على الشمال، وبعدها «تطبيق القواعد» بيحسب الجزاءات والمكافآت."
+                                           Filtered="{Binding HasSearchFilter}"
+                                           ActionText="امسح البحث"
+                                           ActionCommand="{Binding ClearSearchCommand}"
                                            Visibility="{Binding Rules.Count, Converter={StaticResource EmptyCollection}}" />
                         </Grid>
                     </TabItem>

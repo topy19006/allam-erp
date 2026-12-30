@@ -28,6 +28,47 @@ public sealed partial class HrDailyAlertsViewModel : ObservableObject
     public ObservableCollection<string> Custody { get; } = new();
     public ObservableCollection<string> Contracts { get; } = new();
 
+    /// <summary>كل التنبيهات زي ما نزلت — البحث بيفلتر منها من غير رجوع للخدمة.</summary>
+    private readonly List<string> _allAbsent = new();
+    private readonly List<string> _allLate = new();
+    private readonly List<string> _allMissingCheckout = new();
+    private readonly List<string> _allCustody = new();
+    private readonly List<string> _allContracts = new();
+
+    /// <summary>فلتر بحث باسم الموظف أو نص التنبيه.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplySearchFilter();
+    }
+
+    /// <summary>زر «امسح البحث» في الحالة الفاضية.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    private void ApplySearchFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        FillFiltered(Absent, _allAbsent, term);
+        FillFiltered(Late, _allLate, term);
+        FillFiltered(MissingCheckout, _allMissingCheckout, term);
+        FillFiltered(Custody, _allCustody, term);
+        FillFiltered(Contracts, _allContracts, term);
+    }
+
+    private static void FillFiltered(ObservableCollection<string> target, List<string> source, string term)
+    {
+        target.Clear();
+        foreach (var value in source)
+        {
+            if (term.Length == 0 || value.Contains(term, StringComparison.OrdinalIgnoreCase)) target.Add(value);
+        }
+    }
+
     [ObservableProperty] private string todayLabel = string.Empty;
     [ObservableProperty] private string absentCountLabel = "0";
     [ObservableProperty] private string lateCountLabel = "0";
@@ -61,18 +102,20 @@ public sealed partial class HrDailyAlertsViewModel : ObservableObject
         var alert = await _alerts.DailyAsync();
         TodayLabel = alert.Date.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
 
-        Fill(Absent, alert.Absent);
-        Fill(Late, alert.Late);
-        Fill(MissingCheckout, alert.MissingCheckout);
-        Fill(Custody, alert.CustodyOverdue);
-        Fill(Contracts, alert.ContractsExpiring);
+        Fill(_allAbsent, alert.Absent);
+        Fill(_allLate, alert.Late);
+        Fill(_allMissingCheckout, alert.MissingCheckout);
+        Fill(_allCustody, alert.CustodyOverdue);
+        Fill(_allContracts, alert.ContractsExpiring);
+
+        ApplySearchFilter();
 
         AbsentCountLabel = alert.Absent.Count.ToString();
         LateCountLabel = alert.Late.Count.ToString();
         CustodyCountLabel = alert.CustodyOverdue.Count.ToString();
     }
 
-    private static void Fill(ObservableCollection<string> target, IReadOnlyList<string> values)
+    private static void Fill(List<string> target, IReadOnlyList<string> values)
     {
         target.Clear();
         foreach (var value in values) target.Add(value);

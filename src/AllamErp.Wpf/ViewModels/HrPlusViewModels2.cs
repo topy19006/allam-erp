@@ -30,6 +30,37 @@ public sealed partial class HrLoansViewModel : ObservableObject
     public ObservableCollection<LoanUiRow> Loans { get; } = new();
     public ObservableCollection<InstallmentUiRow> Installments { get; } = new();
 
+    /// <summary>كل السلف زي ما نزلت — البحث بيفلتر منها من غير رجوع للداتابيز.</summary>
+    private readonly List<LoanUiRow> _allLoans = new();
+
+    /// <summary>فلتر بحث باسم الموظف أو حالة السلفة.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplySearchFilter();
+    }
+
+    /// <summary>زر «امسح البحث» في الحالة الفاضية.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    private void ApplySearchFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Loans.Clear();
+        foreach (var loan in _allLoans)
+        {
+            if (term.Length == 0
+                || loan.EmployeeName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || loan.Status.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Loans.Add(loan);
+        }
+    }
+
     [ObservableProperty] private LoanUiRow? selectedLoan;
     [ObservableProperty] private string firstDue = string.Empty;
     [ObservableProperty] private string intervalDays = "30";
@@ -43,12 +74,14 @@ public sealed partial class HrLoansViewModel : ObservableObject
     public async Task LoadAsync()
     {
         var loans = await _payroll.OpenLoansAsync();
-        Loans.Clear();
+        _allLoans.Clear();
         foreach (var loan in loans)
         {
-            Loans.Add(new LoanUiRow(loan.LoanId, loan.EmployeeName, Money(loan.Amount), Money(loan.Remaining),
+            _allLoans.Add(new LoanUiRow(loan.LoanId, loan.EmployeeName, Money(loan.Amount), Money(loan.Remaining),
                 loan.NextDueDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—", Money(loan.NextDueAmount), loan.Status));
         }
+
+        ApplySearchFilter();
 
         RemainingTotalLabel = Money(loans.Sum(l => l.Remaining));
         if (FirstDue.Length == 0) FirstDue = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
@@ -127,6 +160,38 @@ public sealed partial class HrAdjustmentRulesViewModel : ObservableObject
     public ObservableCollection<RuleUiRow> Rules { get; } = new();
     public ObservableCollection<ProposalUiRow> Pending { get; } = new();
 
+    /// <summary>كل القواعد زي ما نزلت — البحث بيفلتر منها من غير رجوع للداتابيز.</summary>
+    private readonly List<RuleUiRow> _allRules = new();
+
+    /// <summary>فلتر بحث باسم القاعدة أو نوعها.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplySearchFilter();
+    }
+
+    /// <summary>زر «امسح البحث» في الحالة الفاضية.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    private void ApplySearchFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rules.Clear();
+        foreach (var rule in _allRules)
+        {
+            if (term.Length == 0
+                || rule.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || rule.Kind.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || rule.Trigger.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rules.Add(rule);
+        }
+    }
+
     [ObservableProperty] private ProposalUiRow? selectedPending;
     [ObservableProperty] private string ruleName = string.Empty;
     [ObservableProperty] private string triggerKind = "late_count";
@@ -141,15 +206,17 @@ public sealed partial class HrAdjustmentRulesViewModel : ObservableObject
     public async Task LoadAsync()
     {
         var rules = await _hr.RulesAsync();
-        Rules.Clear();
+        _allRules.Clear();
         foreach (var rule in rules)
         {
-            Rules.Add(new RuleUiRow(rule.Id, rule.Name, rule.Kind == "bonus" ? "مكافأة" : "جزاء",
+            _allRules.Add(new RuleUiRow(rule.Id, rule.Name, rule.Kind == "bonus" ? "مكافأة" : "جزاء",
                 rule.TriggerKind == "late_count" ? "تأخيرات" : "غياب بدون إذن",
                 rule.Threshold.ToString("0.#", CultureInfo.InvariantCulture),
                 rule.Amount.ToString("N2", CultureInfo.InvariantCulture),
                 rule.Unit == "day" ? "أيام أجر" : "مبلغ"));
         }
+
+        ApplySearchFilter();
 
         await LoadPendingAsync();
     }
@@ -268,6 +335,35 @@ public sealed partial class HrEvaluationsViewModel : ObservableObject
     public ObservableCollection<EvaluationUiRow> Top { get; } = new();
     public ObservableCollection<EvaluationUiRow> Bottom { get; } = new();
 
+    /// <summary>كل سطور التقييم زي ما نزلت — البحث بيفلتر منها من غير إعادة تقييم.</summary>
+    private readonly List<EvaluationUiRow> _allRows = new();
+
+    /// <summary>فلتر بحث باسم الموظف.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplySearchFilter();
+    }
+
+    /// <summary>زر «امسح البحث» في الحالة الفاضية.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    private void ApplySearchFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0 || row.EmployeeName.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
     [ObservableProperty] private string bonusThreshold = "80";
     [ObservableProperty] private string bonusAmount = "300";
     [ObservableProperty] private string message = string.Empty;
@@ -286,10 +382,12 @@ public sealed partial class HrEvaluationsViewModel : ObservableObject
             return;
         }
 
-        Rows.Clear();
+        _allRows.Clear();
         foreach (var row in result.Value.OrderByDescending(r => r.Total))
-            Rows.Add(new EvaluationUiRow(row.EmployeeName, N(row.Efficiency), N(row.Punctuality), N(row.Quality),
+            _allRows.Add(new EvaluationUiRow(row.EmployeeName, N(row.Efficiency), N(row.Punctuality), N(row.Quality),
                 N(row.Total)));
+
+        ApplySearchFilter();
 
         var (top, bottom) = await _evaluations.TopAndBottomAsync(month);
         Top.Clear();

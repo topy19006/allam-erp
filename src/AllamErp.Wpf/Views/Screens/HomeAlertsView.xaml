@@ -17,6 +17,10 @@
                                VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="220" Margin="0,0,8,0"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             FlowDirection="RightToLeft" VerticalContentAlignment="Center"
+                             AutomationProperties.Name="بحث في التنبيهات" />
                     <Button Content="تحديث" Style="{StaticResource SecondaryButton}" Command="{Binding LoadCommand}"
                             AutomationProperties.Name="تحديث التنبيهات" />
                 </StackPanel>
@@ -166,6 +170,9 @@
                     <ui:EmptyState VerticalAlignment="Center" Margin="14,10,14,10"
                                    Title="مفيش تنبيهات اتعملت"
                                    Hint="لما تدوس «تم» على تنبيه بينتقل هنا بتاريخه — مفيش حاجة اتعملت لحد دلوقتي."
+                                   Filtered="{Binding HasSearchFilter}"
+                                   ActionText="امسح البحث"
+                                   ActionCommand="{Binding ClearSearchCommand}"
                                    Visibility="{Binding Done.Count, Converter={StaticResource EmptyCollection}}" />
                     <DataGrid ItemsSource="{Binding Done}" AutoGenerateColumns="False" IsReadOnly="True"
                               HeadersVisibility="Column" GridLinesVisibility="Horizontal"

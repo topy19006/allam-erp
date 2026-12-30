@@ -32,6 +32,48 @@ public sealed partial class HrLeavesViewModel : ObservableObject
     public ObservableCollection<LeaveBalanceUiRow> Balances { get; } = new();
     public ObservableCollection<LeaveRequestUiRow> Requests { get; } = new();
 
+    /// <summary>كل الأرصدة والطلبات زي ما نزلت — البحث بيفلتر منها من غير رجوع للداتابيز.</summary>
+    private readonly List<LeaveBalanceUiRow> _allBalances = new();
+    private readonly List<LeaveRequestUiRow> _allRequests = new();
+
+    /// <summary>فلتر بحث باسم الموظف أو نوع الإجازة أو حالتها.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplySearchFilter();
+    }
+
+    /// <summary>زر «امسح البحث» في الحالة الفاضية.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    private void ApplySearchFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Balances.Clear();
+        foreach (var balance in _allBalances)
+        {
+            if (term.Length == 0
+                || balance.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || balance.Code.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Balances.Add(balance);
+        }
+
+        Requests.Clear();
+        foreach (var request in _allRequests)
+        {
+            if (term.Length == 0
+                || request.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || request.Type.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || request.Status.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Requests.Add(request);
+        }
+    }
+
     [ObservableProperty] private LeaveRequestUiRow? selectedRequest;
     [ObservableProperty] private string yearLabel = string.Empty;
     [ObservableProperty] private string message = string.Empty;
@@ -46,23 +88,25 @@ public sealed partial class HrLeavesViewModel : ObservableObject
         YearLabel = year.ToString(CultureInfo.InvariantCulture);
 
         var balances = await _leaves.BalancesAsync(year);
-        Balances.Clear();
+        _allBalances.Clear();
         foreach (var row in balances)
         {
-            Balances.Add(new LeaveBalanceUiRow(row.EmployeeId, row.Code, row.Name, N(row.Entitlement),
+            _allBalances.Add(new LeaveBalanceUiRow(row.EmployeeId, row.Code, row.Name, N(row.Entitlement),
                 N(row.Carried), N(row.Used), N(row.Available)));
         }
 
         TotalAvailableLabel = N(balances.Sum(b => b.Available));
 
         var requests = await _leaves.RequestsAsync(year);
-        Requests.Clear();
+        _allRequests.Clear();
         foreach (var row in requests)
         {
-            Requests.Add(new LeaveRequestUiRow(row.Id, row.Name, LeaveTypeLabel(row.LeaveType),
+            _allRequests.Add(new LeaveRequestUiRow(row.Id, row.Name, LeaveTypeLabel(row.LeaveType),
                 row.FromDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture), row.ToDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
                 row.Days.ToString(CultureInfo.InvariantCulture), StatusLabel(row.Status)));
         }
+
+        ApplySearchFilter();
 
         PendingCountLabel = requests.Count(r => r.Status == "pending").ToString(CultureInfo.InvariantCulture);
     }

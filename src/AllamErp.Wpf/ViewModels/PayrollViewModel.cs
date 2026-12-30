@@ -105,6 +105,38 @@ public sealed partial class PayrollViewModel : ObservableObject
     }
 
     public ObservableCollection<PayrollLineItem> Lines { get; } = new();
+
+    /// <summary>كل سطور المسير زي ما نزلت من الداتابيز — البحث بيفلتر منها من غير رجوع للداتابيز.</summary>
+    private readonly List<PayrollLineItem> _allLines = new();
+
+    /// <summary>فلتر بحث في المسير بالاسم أو نوع الأجر.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplySearchFilter();
+    }
+
+    /// <summary>زر «امسح البحث» في الحالة الفاضية.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    private void ApplySearchFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Lines.Clear();
+        foreach (var line in _allLines)
+        {
+            if (term.Length == 0
+                || line.Employee.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || line.WageType.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Lines.Add(line);
+        }
+    }
+
     public ObservableCollection<PayrollBasisOption> Bases { get; } = new();
     public ObservableCollection<EmployeePick> Employees { get; } = new();
     public ObservableCollection<string> AdjustmentReasons { get; } = new()
@@ -152,6 +184,7 @@ public sealed partial class PayrollViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
+        _allLines.Clear();
         Lines.Clear();
         await ApplySavedBasisAsync();
         var run = await _db.PayrollRuns.AsNoTracking()
@@ -199,27 +232,29 @@ public sealed partial class PayrollViewModel : ObservableObject
             var deductions = line.AbsenceDeduction + line.LoanDeduction + line.OtherDeductions;
             var carriedValue = Math.Max(0m, RoundingPolicy.Money(dues - deductions - line.NetPay));
 
-            Lines.Add(new PayrollLineItem(line.EmployeeId, employee.FullName ?? "—", wageType,
+            _allLines.Add(new PayrollLineItem(line.EmployeeId, employee.FullName ?? "—", wageType,
                 line.BaseAmount + line.AllowanceAmount,
                 line.PieceworkAmount + line.OvertimeAmount, line.BonusAmount,
                 absentDays, line.AbsenceDeduction, line.LoanDeduction, line.OtherDeductions,
                 line.NetPay, carriedValue));
         }
 
+        ApplySearchFilter();
+
         TotalNet = Money(run.Lines.Sum(l => l.NetPay));
         TotalAbsence = Money(run.Lines.Sum(l => l.AbsenceDeduction));
         TotalCarried = "0.00";
-        EmployeesLabel = Lines.Count.ToString("N0", CultureInfo.InvariantCulture) + " موظف";
+        EmployeesLabel = _allLines.Count.ToString("N0", CultureInfo.InvariantCulture) + " موظف";
         RecalculateTotals();
     }
 
     /// <summary>إجمالي الأساسي والإضافي والخصم والصافي — بيتحدّث مع أي تعديل على المسير.</summary>
     private void RecalculateTotals()
     {
-        TotalBaseLabel = Money(Lines.Sum(l => l.BaseValue));
-        TotalExtraLabel = Money(Lines.Sum(l => l.ExtraValue));
-        TotalDeductionLabel = Money(Lines.Sum(l => l.DeductionValue));
-        TotalNet = Money(Lines.Sum(l => l.NetValue));
+        TotalBaseLabel = Money(_allLines.Sum(l => l.BaseValue));
+        TotalExtraLabel = Money(_allLines.Sum(l => l.ExtraValue));
+        TotalDeductionLabel = Money(_allLines.Sum(l => l.DeductionValue));
+        TotalNet = Money(_allLines.Sum(l => l.NetValue));
     }
 
     private bool _basisLoaded;
