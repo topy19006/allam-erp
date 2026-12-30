@@ -78,10 +78,36 @@ public sealed class ApprovalService
         return Result.Success(request);
     }
 
-    public async Task<List<ApprovalRow>> ListAsync(string? status, CancellationToken cancellationToken = default)
+    public async Task<List<ApprovalRow>> ListAsync(string? status, string? search = null,
+        CancellationToken cancellationToken = default)
     {
+        var term = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
         var query = _db.ApprovalRequests.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(status)) query = query.Where(r => r.Status == status);
+
+        if (term is not null)
+        {
+            // الفلترة في القاعدة: الحالة بالعربي بتتحوّل لكودها، وعنوان الإجراء العربي بيتحوّل لمفاتيحه،
+            // والباقي على اسم الكيان أو رقمه أو الملاحظة أو اسم صاحب الطلب.
+            var statusCode = term switch
+            {
+                "معلق" or "معلّق" => "pending",
+                "معتمد" => "approved",
+                "مرفوض" => "rejected",
+                _ => "\u0000"
+            };
+            var actionKeys = SensitiveActions.All
+                .Where(key => SensitiveActions.TitleAr(key).Contains(term, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            query = query.Where(r => r.Status == statusCode
+                || actionKeys.Contains(r.ActionKey)
+                || r.EntityName.Contains(term)
+                || r.EntityId.Contains(term)
+                || (r.Note != null && r.Note.Contains(term))
+                || _db.Users.Any(u => u.Id == r.RequestedByUserId
+                    && (u.FullName.Contains(term) || u.UserName.Contains(term))));
+        }
 
         var requests = await query.OrderByDescending(r => r.RequestedAt).Take(200).ToListAsync(cancellationToken);
         var userIds = requests.Select(r => r.RequestedByUserId).Concat(requests.Select(r => r.DecidedByUserId))
