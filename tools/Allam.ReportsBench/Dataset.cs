@@ -59,7 +59,8 @@ public sealed class Dataset
         _sql = sql;
         _profile = profile;
         // الإدخال الخام لازم يعرف عدد منازل كل عمود decimal من الموديل نفسه.
-        _sql.Scales = DecimalScales(db);
+        _scales = DecimalScales(db);
+        _sql.Scales = _scales;
     }
 
     public int Customers { get; private set; }
@@ -74,12 +75,22 @@ public sealed class Dataset
     private decimal[] _invoiceVat = Array.Empty<decimal>();
     private decimal[] _invoiceTotal = Array.Empty<decimal>();
 
+    /// <summary>منازل كل عمود decimal في الموديل — الإدخال الخام بيخزّن 10^scale.</summary>
+    private Dictionary<(string Table, string Column), int> _scales = new();
+
     /// <summary>مولّد أرقام ثابت — نفس البذرة كل مرة عشان قبل/بعد يبقوا على نفس الداتا.</summary>
     /// <summary>
     /// خريطة (جدول، عمود) → عدد المنازل العشرية لكل عمود decimal في الموديل.
     /// الأعمدة دي بتتخزن في SQLite كعدد صحيح مضروب في 10^scale، والإدخال الخام لازم يمشي
     /// على نفس القاعدة وإلا EF بيقرا القيمة مقسومة على 10000.
     /// </summary>
+    private static decimal Pow10(int scale)
+    {
+        var factor = 1m;
+        for (var i = 0; i < scale; i++) factor *= 10m;
+        return factor;
+    }
+
     private static Dictionary<(string Table, string Column), int> DecimalScales(AppDbContext db)
     {
         var map = new Dictionary<(string, string), int>();
@@ -385,6 +396,12 @@ public sealed class Dataset
     /// </summary>
     private void SeedStockBalances(List<int> warehouses)
     {
+        // الكمية متخزنة كعدد صحيح مضروب في 10^scale، فمجموع SQL بيرجع بالقيمة دي —
+        // بنفكها قبل ما نكتبها من جديد (الإدخال بيعيد يضربها لوحده).
+        var scale = _scales.TryGetValue(("StockBalances", "Qty"), out var known) && known > 0
+            ? known
+            : 3;
+        var factor = Pow10(scale);
         var totals = new List<(int ItemId, int WarehouseId, decimal Qty)>();
         using (var command = _db.Database.GetDbConnection().CreateCommand())
         {
@@ -394,8 +411,8 @@ public sealed class Dataset
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
-                totals.Add((reader.GetInt32(0), reader.GetInt32(1),
-                    Convert.ToDecimal(reader.GetValue(2), System.Globalization.CultureInfo.InvariantCulture)));
+                var stored = Convert.ToDecimal(reader.GetValue(2), System.Globalization.CultureInfo.InvariantCulture);
+                totals.Add((reader.GetInt32(0), reader.GetInt32(1), stored / factor));
             }
         }
 
@@ -414,7 +431,7 @@ public sealed class Dataset
             if (existing.TryGetValue((total.ItemId, total.WarehouseId), out var id))
             {
                 _db.Database.ExecuteSqlRaw("UPDATE StockBalances SET Qty = {0} WHERE Id = {1}",
-                    total.Qty.ToString(System.Globalization.CultureInfo.InvariantCulture), id);
+                    (total.Qty * factor).ToString(System.Globalization.CultureInfo.InvariantCulture), id);
             }
             else
             {
