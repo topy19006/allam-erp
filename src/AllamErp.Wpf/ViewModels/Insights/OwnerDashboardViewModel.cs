@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Application.Services.Insights;
@@ -38,7 +39,7 @@ public sealed class OwnerDashboardViewModel : InsightTableViewModel
     {
         _data ??= await _service.OwnerDashboardAsync();
         var cards = _data.Numbers.Select(n => new KpiCard(n.Title,
-            n.Unit == "ج.م" ? Money(n.Value) : $"{n.Value:N0} {n.Unit}", n.IsGood ? "good" : "danger", n.DeltaLabel)).ToList();
+            n.Unit == "ج.م" ? Money(n.Value) : $"{n.Value.ToString("N0", CultureInfo.InvariantCulture)} {n.Unit}", n.IsGood ? "good" : "danger", n.DeltaLabel)).ToList();
         cards.AddRange(_data.Alerts.Select(a => new KpiCard(a.Title, a.Detail, "warning")));
         return cards;
     }
