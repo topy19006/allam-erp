@@ -60,9 +60,11 @@ public sealed class AuthService
         var now = _clock.UtcNow;
         if (user.LockedUntil.HasValue && user.LockedUntil.Value > now)
         {
-            await LogAttemptAsync(userName, false, "password", "حساب مقفل", cancellationToken);
-            return Result.Failure<SessionUser>(new Error("auth.locked",
-                $"الحساب مقفل مؤقتًا حتى {user.LockedUntil.Value.ToLocalTime():HH:mm}"));
+            // رسالة واحدة زي كلمة السر الغلط: «الحساب مقفل» كانت بتقول للمهاجم إن الاسم موجود.
+            // التفصيل بيتسجل في سجل المحاولات للمراجعة.
+            await LogAttemptAsync(userName, false, "password",
+                $"حساب مقفل حتى {user.LockedUntil.Value.ToLocalTime():HH:mm}", cancellationToken);
+            return Result.Failure<SessionUser>(new Error("auth.invalid", "اسم المستخدم أو كلمة المرور غير صحيحة"));
         }
 
         if (!_hasher.Verify(password, user.PasswordHash))
