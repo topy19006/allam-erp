@@ -198,8 +198,8 @@ public sealed partial class BranchesViewModel : ObservableObject
 
         Report.Add(new BranchReportRow(company.Unassigned));
 
-        TotalsLabel = $"إجمالي الشركة: مخزون {company.TotalStockValue:N0} · خزائن {company.TotalCashBalance:N0} · " +
-                      $"{company.Branches.Count:N0} فرع";
+        TotalsLabel = $"إجمالي الشركة: مخزون {company.TotalStockValue.ToString("N0", CultureInfo.InvariantCulture)} · خزائن {company.TotalCashBalance.ToString("N0", CultureInfo.InvariantCulture)} · " +
+                      $"{company.Branches.Count.ToString("N0", CultureInfo.InvariantCulture)} فرع";
     }
 }
 
