@@ -27,6 +27,9 @@ public sealed partial class InventoryQueryService
 
     public async Task<InventoryPage> LoadAsync(InventoryFilter filter, CancellationToken cancellationToken = default)
     {
+        // كل الفلترة والعدّ والجمع بيحصلوا في القاعدة، والصفحة بس اللي بتترجع.
+        // قبل كده كان بيسحب كل صفوف الأرصدة (صنف × مخزن) للذاكرة ويعدّ ويجمع فيها،
+        // فشاشة حركات المخزون كانت بتاخد ٣ ثواني على ١٥ ألف صنف و١٠٥ آلاف سطر رصيد.
         var query =
             from balance in _db.StockBalances
             join item in _db.Items on balance.ItemId equals item.Id
@@ -43,8 +46,7 @@ public sealed partial class InventoryQueryService
                 balance.Qty,
                 ItemAvgCost = item.AvgCost,
                 WarehouseAvgCost = balance.AvgCost,
-                item.MinQty,
-                balance.UpdatedAt
+                item.MinQty
             };
 
         if (!string.IsNullOrWhiteSpace(filter.Search))
@@ -53,14 +55,44 @@ public sealed partial class InventoryQueryService
             query = query.Where(x => x.Name.Contains(term) || x.Sku.Contains(term));
         }
 
-        // الفلتر بمعرّف المخزن مش باسمه: مخزنين بنفس الاسم (فرعين مثلاً) كانوا بيرجعوا أرصدة بعض،
-        // فالشاشة كانت بتعرض أصناف مخزن تاني على إنها أصناف المخزن المختار.
+        // الفلتر بمعرّف المخزن مش باسمه: مخزنين بنفس الاسم (فرعين مثلاً) كانوا بيرجعوا أرصدة بعض.
         if (filter.WarehouseId is > 0)
             query = query.Where(x => x.WarehouseId == filter.WarehouseId);
 
-        var rows = await query.OrderBy(x => x.Sku).ToListAsync(cancellationToken);
+        // التصفية المتقدمة على الرصيد — في القاعدة مش في الذاكرة.
+        if (filter.MinQty is decimal minQty) query = query.Where(x => x.Qty >= minQty);
+        if (filter.MaxQty is decimal maxQty) query = query.Where(x => x.Qty <= maxQty);
+        if (filter.BelowMinimumOnly) query = query.Where(x => x.MinQty > 0m && x.Qty < x.MinQty);
 
-        var mapped = rows.Select(x =>
+        // الحالة محسوبة من الرصيد والحد الأدنى — بنفس تعريف StatusOf بالظبط.
+        if (!string.IsNullOrWhiteSpace(filter.Status))
+        {
+            query = filter.Status switch
+            {
+                "منعدم" => query.Where(x => x.Qty <= 0m),
+                "منخفض" => query.Where(x => x.Qty > 0m && x.MinQty > 0m && x.Qty < x.MinQty),
+                "متاح" => query.Where(x => x.Qty > 0m && !(x.MinQty > 0m && x.Qty < x.MinQty)),
+                _ => query
+            };
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        // الإجماليات على كل النتائج المفلترة — استعلامات تجميع في القاعدة، مش جمع في الذاكرة.
+        var totalValue = await query
+            .SumAsync(x => (decimal?)(x.Qty * (x.WarehouseAvgCost ?? x.ItemAvgCost)), cancellationToken);
+        var notAvailable = await query
+            .CountAsync(x => x.Qty <= 0m || (x.MinQty > 0m && x.Qty < x.MinQty), cancellationToken);
+
+        var pageSize = filter.PageSize <= 0 ? 12 : filter.PageSize;
+        var page = filter.Page <= 0 ? 1 : filter.Page;
+        var pageRows = await query
+            .OrderBy(x => x.Sku)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        var mapped = pageRows.Select(x =>
         {
             // صف قديم من غير متوسط مخزن بيرجع لمتوسط الصنف — نفس قيمة ما قبل التغيير.
             var rowCost = x.WarehouseAvgCost ?? x.ItemAvgCost;
@@ -68,42 +100,24 @@ public sealed partial class InventoryQueryService
                 x.Qty, rowCost, RoundingPolicy.Money(x.Qty * rowCost), x.MinQty, StatusOf(x.Qty, x.MinQty));
         }).ToList();
 
-        if (!string.IsNullOrWhiteSpace(filter.Status))
-        {
-            mapped = mapped.Where(r => r.Status == filter.Status).ToList();
-        }
-
-        // التصفية المتقدمة: مدى الرصيد، أو اللي تحت الحد الأدنى بس.
-        if (filter.MinQty is decimal minQty) mapped = mapped.Where(r => r.Qty >= minQty).ToList();
-        if (filter.MaxQty is decimal maxQty) mapped = mapped.Where(r => r.Qty <= maxQty).ToList();
-        if (filter.BelowMinimumOnly) mapped = mapped.Where(r => r.MinQty > 0m && r.Qty < r.MinQty).ToList();
-
-        var pageSize = filter.PageSize <= 0 ? 12 : filter.PageSize;
-        var page = filter.Page <= 0 ? 1 : filter.Page;
-        var pageRows = mapped.Skip((page - 1) * pageSize).Take(pageSize).ToList();
-
         // «آخر حركة» في الشاشة معناها آخر حركة مخزون فعلية، مش آخر مرة اتكتب فيها سطر رصيد:
         // الرصيد بيتكتب عند التهيئة/الاستيراد كمان، فالكارت كان بيقول «آخر حركة ٢٧/١٢» وقايمة الحركات فاضية.
-        var itemIds = rows.Select(x => x.ItemId).Distinct().ToList();
-        DateTime? lastMovementUtc = null;
-        if (itemIds.Count > 0)
-        {
-            var movementQuery = _db.StockMovements.AsNoTracking().Where(m => itemIds.Contains(m.ItemId));
-            if (filter.WarehouseId is > 0)
-                movementQuery = movementQuery.Where(m => m.WarehouseId == filter.WarehouseId);
-            lastMovementUtc = await movementQuery.OrderByDescending(m => m.CreatedAt)
-                .Select(m => (DateTime?)m.CreatedAt).FirstOrDefaultAsync(cancellationToken);
-        }
+        // بنحسبها كاستعلام فرعي على نفس الفلتر بدل ما نسحب كل معرّفات الأصناف للذاكرة.
+        var filteredItemIds = query.Select(x => x.ItemId).Distinct();
+        var movementQuery = _db.StockMovements.AsNoTracking().Where(m => filteredItemIds.Contains(m.ItemId));
+        if (filter.WarehouseId is > 0)
+            movementQuery = movementQuery.Where(m => m.WarehouseId == filter.WarehouseId);
+        var lastMovementUtc = await movementQuery.MaxAsync(m => (DateTime?)m.CreatedAt, cancellationToken);
 
         // الحركة متسجلة UTC، والتاريخ المعروض يوم محلي.
         var lastMovement = lastMovementUtc is { Year: >= 2000 } utc
             ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc),
                 TimeZoneInfo.Local))
             : (DateOnly?)null;
-        var summary = new InventorySummary(mapped.Count, mapped.Sum(r => r.Value),
-            mapped.Count(r => r.Status != "متاح"), lastMovement);
+        var summary = new InventorySummary(totalCount, RoundingPolicy.Money(totalValue ?? 0m),
+            notAvailable, lastMovement);
 
-        return new InventoryPage(pageRows, mapped.Count, summary);
+        return new InventoryPage(mapped, totalCount, summary);
     }
 
     /// <summary>قائمة المخازن لفلتر الشاشة — كل المخازن غير المحذوفة.</summary>
