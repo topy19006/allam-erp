@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using AllamErp.Application.Abstractions;
@@ -126,7 +127,7 @@ public sealed partial class DataExchangeViewModel : ObservableObject
     {
         var result = await _accountant.ExportAsync(Year, Month, "full");
         LastFile = result.Path;
-        StatusMessage = $"ملف المحاسب جاهز: {result.Invoices} فاتورة · {result.JournalEntries} قيد · إجمالي {result.SalesTotal:N2}";
+        StatusMessage = $"ملف المحاسب جاهز: {result.Invoices} فاتورة · {result.JournalEntries} قيد · إجمالي {result.SalesTotal.ToString("N2", CultureInfo.InvariantCulture)}";
         Open(result.Path);
     }
 
