@@ -91,6 +91,20 @@ public sealed class SensitiveOperationsAuditTests
     {
         await using var db = Context(nameof(Creating_a_fixed_asset_is_audited_with_its_cost));
         var clock = new FixedClock();
+        // الأصل الثابت بيتسجل بقيد، فمحتاج حسابات الأصول مربوطة قبل الإنشاء.
+        var mappings = new[]
+        {
+            AccountKeys.FixedAssets, AccountKeys.AccumulatedDepreciation, AccountKeys.DepreciationExpense
+        };
+        var nextCode = 9100;
+        foreach (var key in mappings)
+        {
+            var accountCode = (nextCode++).ToString();
+            db.Accounts.Add(new Account { Code = accountCode, Name = key, AccountType = "asset" });
+            db.AccountMappings.Add(new AccountMapping { MappingKey = key, AccountCode = accountCode });
+        }
+        await db.SaveChangesAsync();
+
         var service = new FixedAssetService(db,
             new JournalPostingService(db, new DocumentSequenceService(db), clock), Writer(db), new Manager(), clock);
 
