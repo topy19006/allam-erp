@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -197,6 +198,7 @@ public sealed class LicenseRecordStore
 {
     private const string MarkerKeyPath = @"SOFTWARE\ALLAM\ERP";
     private const string MarkerValue = "ActivationMarker";
+    private const string TrialMarkerValue = "TrialStart";
 
     private readonly string _path;
     private readonly string _markerPath;
@@ -221,21 +223,29 @@ public sealed class LicenseRecordStore
     /// <summary>ملف بداية التجربة — مشفّر ومحمي بنفس حماية سجل الترخيص.</summary>
     public string TrialPath => _path + ".trial";
 
+    /// <summary>علامة بداية التجربة على غير ويندوز (على ويندوز في الريجستري).</summary>
+    public string TrialMarkerPath => _path + ".trialmarker";
+
     /// <summary>بداية التجربة (١٤ يوم)، أو null لو الجهاز ما بدأش تجربة لسه.</summary>
+    /// <remarks>
+    /// ملف التجربة لو اتعبث فيه أو اتمسح، التجربة ما بتبدأش من الأول: بنقرا العلامة اللي في
+    /// الريجستري، ولو مفيش علامة بنعتبر التجربة خلصت. قبل كده كان أي ملف تالف بيرجّع
+    /// «النهاردة» — يعني مسح الملف كان بيدي ١٤ يوم جديدة كل مرة.
+    /// </remarks>
     public DateTime? TrialStartUtc()
     {
-        if (!File.Exists(TrialPath)) return null;
+        if (!File.Exists(TrialPath)) return TrialMarker();
 
         try
         {
             var plain = _protector.Unprotect(File.ReadAllBytes(TrialPath));
             var state = JsonSerializer.Deserialize<TrialState>(Encoding.UTF8.GetString(plain));
-            return state?.StartedAtUtc;
+            return state?.StartedAtUtc ?? TrialMarker() ?? DateTime.MinValue;
         }
         catch (Exception)
         {
-            // ملف اتعبث فيه: بنتعامل كإن الجهاز بدأ التجربة النهاردة بدل ما نفتح تجربة جديدة للأبد.
-            return DateTime.UtcNow;
+            // ملف اتعبث فيه: مش تجربة جديدة — بناخد العلامة، ولو مفيش علامة يبقى التجربة خلصت.
+            return TrialMarker() ?? DateTime.MinValue;
         }
     }
 
@@ -259,6 +269,75 @@ public sealed class LicenseRecordStore
         catch (Exception)
         {
             // فشل الكتابة مايمنعش التشغيل — التجربة هتتحسب من أول لحظة نقدر نكتب فيها.
+        }
+
+        SetTrialMarker(utc);
+    }
+
+    /// <summary>علامة بداية التجربة على مستوى الجهاز (ريجستري على ويندوز) — مش بتتمسح مع الملف.</summary>
+    public DateTime? TrialMarker()
+    {
+        try
+        {
+            string? raw = null;
+            if (OperatingSystem.IsWindows())
+            {
+                foreach (var hive in new[] { Registry.LocalMachine, Registry.CurrentUser })
+                {
+                    using var key = hive.OpenSubKey(MarkerKeyPath);
+                    if (key?.GetValue(TrialMarkerValue) is string value && value.Length > 0)
+                    {
+                        raw = value;
+                        break;
+                    }
+                }
+            }
+            else if (File.Exists(TrialMarkerPath))
+            {
+                raw = File.ReadAllText(TrialMarkerPath);
+            }
+
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            return DateTime.TryParse(raw, CultureInfo.InvariantCulture,
+                DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var parsed)
+                ? parsed
+                : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    public void SetTrialMarker(DateTime utc)
+    {
+        var value = utc.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
+        try
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                foreach (var hive in new[] { Registry.LocalMachine, Registry.CurrentUser })
+                {
+                    try
+                    {
+                        using var key = hive.CreateSubKey(MarkerKeyPath);
+                        key?.SetValue(TrialMarkerValue, value, RegistryValueKind.String);
+                        return;
+                    }
+                    catch (UnauthorizedAccessException)
+                    {
+                        // جرّب الـhive اللي بعده
+                    }
+                }
+
+                return;
+            }
+
+            File.WriteAllText(TrialMarkerPath, value);
+        }
+        catch (Exception)
+        {
+            // العلامة حماية إضافية — فشل كتابتها مايمنعش التفعيل.
         }
     }
 
