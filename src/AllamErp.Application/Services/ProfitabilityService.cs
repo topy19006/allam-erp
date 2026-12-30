@@ -53,7 +53,11 @@ public sealed class ProfitabilityService
             .SumAsync(d => d.Qty, cancellationToken);
         var billedQty = delivered > 0 ? delivered : order.Qty;
         var revenue = RoundingPolicy.Money(billedQty * order.SalePrice);
-        var totalCost = RoundingPolicy.Money(sewingCost + linkedPrintingCost);
+        // الأمر المقفول تكلفته الفعلية مثبّتة وقت الإغلاق — التقرير مايعيدش حسابها بأثر رجعي.
+        var closed = string.Equals(order.Status, ProductionService.ClosedStatus, StringComparison.OrdinalIgnoreCase);
+        var totalCost = closed && order.ActualCost > 0m
+            ? order.ActualCost
+            : RoundingPolicy.Money(sewingCost + linkedPrintingCost);
         var profit = RoundingPolicy.Money(revenue - totalCost);
         var margin = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
 
@@ -194,7 +198,10 @@ public sealed class ProfitabilityService
             var delivered = deliveredByOrder.GetValueOrDefault(order.Id);
             var billedQty = delivered > 0 ? delivered : order.Qty;
             var revenue = RoundingPolicy.Money(billedQty * order.SalePrice);
-            var totalCost = RoundingPolicy.Money(orderSewingCost + linkedPrintingCost);
+            var closed = string.Equals(order.Status, ProductionService.ClosedStatus, StringComparison.OrdinalIgnoreCase);
+            var totalCost = closed && order.ActualCost > 0m
+                ? order.ActualCost
+                : RoundingPolicy.Money(orderSewingCost + linkedPrintingCost);
             var orderProfit = RoundingPolicy.Money(revenue - totalCost);
             var margin = revenue > 0m ? RoundingPolicy.Percent(orderProfit / revenue * 100m) : 0m;
 

@@ -209,6 +209,161 @@ public sealed class OrderLifecycleBaselineTests : IDisposable
                           $"رصيد العميل {customerAfter.Balance} · الخزنة {cashBox.Balance} · أعمار {agingRow.Buckets.Total}");
     }
 
+    [Fact]
+    public async Task Closing_an_order_locks_its_cost_and_refuses_any_new_movement()
+    {
+        var (orderId, itemId, warehouseId) = await RunOrderAsync();
+
+        var production = Service<ProductionService>();
+        var close = await production.CloseOrderAsync(orderId, "إغلاق بعد التسليم");
+        close.IsSuccess.Should().BeTrue(close.IsFailure ? close.Error.Message : string.Empty);
+        close.Value.Status.Should().Be(ProductionService.ClosedStatus);
+        close.Value.ActualCost.Should().Be(OrderCost, "التكلفة الفعلية = ٤,٠٠٠ خامات + ١,٠٠٠ أجور");
+        close.Value.Profit.Should().Be(OrderProfit, "الربح = ١٢,٠٠٠ − ٥,٠٠٠");
+        close.Value.MarginPct.Should().Be(58.33m);
+        // الفارق = الفعلي − التقديري (التقديري بيتحسب وقت إنشاء الأمر من مدخلاته)
+        var firstCloseCost = close.Value.ActualCost;
+        var firstCloseProfit = close.Value.Profit;
+        close.Value.Variance.Should().Be(OrderCost - close.Value.EstimatedCost,
+            $"الفارق = الفعلي {OrderCost} − التقديري {close.Value.EstimatedCost}");
+
+        // أي حركة جديدة على الأمر المقفول بتترفض
+        var issue = await Service<InventoryService>().IssueAsync(warehouseId, Today,
+            new[] { (itemId, 1m) }, productionOrderId: orderId);
+        issue.IsFailure.Should().BeTrue("مينفعش يتصرف خامات على أمر مقفول");
+        issue.Error.Code.Should().Be("issue.orderClosed");
+
+        var stageId = await Db.ProductionStages.OrderBy(s => s.SortOrder).Select(s => s.Id).FirstAsync();
+        var log = await production.LogBatchAsync(orderId, Today, new[]
+        {
+            new ProductionLogRow(null, stageId, 1, 0, 0, 10, 1m)
+        });
+        log.IsFailure.Should().BeTrue("مينفعش تتسجل مرحلة على أمر مقفول");
+
+        var delivery = await production.DeliverAsync(orderId, 1, Today);
+        delivery.IsFailure.Should().BeTrue("مينفعش يتسجل تسليم على أمر مقفول");
+        delivery.Error.Code.Should().Be("delivery.orderClosed");
+
+        var again = await production.CloseOrderAsync(orderId, null);
+        again.IsFailure.Should().BeTrue("الأمر مقفول بالفعل");
+        again.Error.Code.Should().Be("production.alreadyClosed");
+
+        // التقرير مقفول على الأرقام المثبتة
+        var profit = await Service<ProfitabilityService>().OrderProfitAsync(orderId);
+        profit!.TotalCost.Should().Be(OrderCost);
+        profit.Profit.Should().Be(OrderProfit);
+
+        // إعادة الفتح: سبب إلزامي + صلاحية مدير
+        var noReason = await production.ReopenOrderAsync(orderId, " ");
+        noReason.IsFailure.Should().BeTrue("السبب إلزامي");
+        noReason.Error.Code.Should().Be("production.reason");
+
+        Service<ICurrentUser>().SignIn(new SessionUser
+        {
+            UserId = 2, UserName = "supervisor", FullName = "مشرف", RoleName = "مشرف إنتاج",
+            Permissions = typeof(Modules).GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(f => f.FieldType == typeof(string))
+                .Select(f => (string)f.GetValue(null)!)
+                .ToDictionary(m => m, _ => new ModulePermission(true, true, false, true))
+        });
+        var notManager = await production.ReopenOrderAsync(orderId, "محاولة مشرف");
+        notManager.IsFailure.Should().BeTrue("إعادة فتح أمر مقفول صلاحية مدير فقط");
+        notManager.Error.Code.Should().Be("production.permission");
+
+        // المدير بيفتح بسبب مكتوب، وبعدها الصرف شغال تاني
+        Service<ICurrentUser>().SignIn(new SessionUser
+        {
+            UserId = 1, UserName = "admin", FullName = "محمد علام", RoleName = "مدير النظام",
+            CanViewCost = true,
+            Permissions = typeof(Modules).GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(f => f.FieldType == typeof(string))
+                .Select(f => (string)f.GetValue(null)!)
+                .ToDictionary(m => m, _ => new ModulePermission(true, true, true, true))
+        });
+        var reopen = await production.ReopenOrderAsync(orderId, "خصم من المورد اتنسى");
+        reopen.IsSuccess.Should().BeTrue(reopen.IsFailure ? reopen.Error.Message : string.Empty);
+        reopen.Value.Status.Should().Be("in_progress");
+        reopen.Value.ClosedAt.Should().BeNull();
+
+        // نزوّد رصيد المخزن قطعة عشان الصرف الجديد يبقى متاح
+        var balance = await Db.StockBalances.FirstAsync(b => b.ItemId == itemId && b.WarehouseId == warehouseId);
+        balance.Qty += 1m;
+        await Db.SaveChangesAsync();
+
+        var issueAfterReopen = await Service<InventoryService>().IssueAsync(warehouseId, Today,
+            new[] { (itemId, 1m) }, productionOrderId: orderId);
+        issueAfterReopen.IsSuccess.Should().BeTrue(issueAfterReopen.IsFailure ? issueAfterReopen.Error.Message : string.Empty);
+
+        // والإغلاق التاني بيحسب التكلفة الجديدة (٤٠ جنيه خامات زيادة)
+        var secondClose = await production.CloseOrderAsync(orderId, "إغلاق تاني");
+        secondClose.IsSuccess.Should().BeTrue(secondClose.IsFailure ? secondClose.Error.Message : string.Empty);
+        secondClose.Value.ActualCost.Should().Be(OrderCost + UnitCost, "تكلفة القطعة الإضافية ٤٠");
+        secondClose.Value.Profit.Should().Be(OrderProfit - UnitCost);
+        _output.WriteLine($"إغلاق: تكلفة {firstCloseCost} · ربح {firstCloseProfit} · " +
+                          $"بعد إعادة الفتح والإغلاق التاني: تكلفة {secondClose.Value.ActualCost} · " +
+                          $"ربح {secondClose.Value.Profit}");
+    }
+
+    [Fact]
+    public async Task Closing_is_refused_while_the_order_is_not_fully_delivered()
+    {
+        var (orderId, _, _) = await RunOrderAsync(deliverQty: 60);
+
+        var close = await Service<ProductionService>().CloseOrderAsync(orderId, null);
+        close.IsFailure.Should().BeTrue("الأمر لسه فيه ٤٠ قطعة مااتسلّمتش");
+        close.Error.Code.Should().Be("production.undelivered");
+        close.Error.Message.Should().Contain("40", "الرسالة لازم تقول الناقص");
+        (await Db.ProductionOrders.AsNoTracking().FirstAsync(o => o.Id == orderId)).Status
+            .Should().NotBe(ProductionService.ClosedStatus);
+        _output.WriteLine($"إغلاق ناقص: {close.Error.Message}");
+    }
+
+    /// <summary>يبني الأمر كامل (عرض · أمر · صرف · مراحل · تسليم) ويرجّع معرفاته.</summary>
+    private async Task<(int OrderId, int ItemId, int WarehouseId)> RunOrderAsync(int deliverQty = Qty)
+    {
+        await Db.Database.EnsureCreatedAsync();
+        await Service<DbSeeder>().SeedAsync();
+        var today = Today;
+
+        var customer = new Customer
+        {
+            Code = "C-CLOSE", Name = "عميل إغلاق", PaymentTermsDays = 30, CreditLimit = 1_000_000m,
+            CreatedAt = DateTime.UtcNow
+        };
+        Db.Customers.Add(customer);
+        var item = new Item { Sku = "CLOSE-1", Name = "تيشيرت قطن", AvgCost = UnitCost, SalePrice = SalePrice };
+        Db.Items.Add(item);
+        await Db.SaveChangesAsync();
+
+        var warehouseId = await Db.Warehouses.OrderBy(w => w.Id).Select(w => w.Id).FirstAsync();
+        Db.StockBalances.Add(new StockBalance
+        {
+            ItemId = item.Id, WarehouseId = warehouseId, Qty = OpeningStockQty, UpdatedAt = DateTime.UtcNow
+        });
+        await Db.SaveChangesAsync();
+
+        var order = await Service<ProductionService>().CreateOrderAsync(new ProductionOrderRequest(
+            customer.Id, Departments.Sewing, "cmt", today.AddDays(-20), today.AddDays(10), Qty, SalePrice, 20m));
+        order.IsSuccess.Should().BeTrue(order.IsFailure ? order.Error.Message : string.Empty);
+        var orderId = order.Value.Id;
+
+        var issue = await Service<InventoryService>().IssueAsync(warehouseId, today.AddDays(-18),
+            new[] { (item.Id, (decimal)Qty) }, productionOrderId: orderId);
+        issue.IsSuccess.Should().BeTrue(issue.IsFailure ? issue.Error.Message : string.Empty);
+
+        var stageId = await Db.ProductionStages.OrderBy(s => s.SortOrder).Select(s => s.Id).FirstAsync();
+        var logs = await Service<ProductionService>().LogBatchAsync(orderId, today.AddDays(-15), new[]
+        {
+            new ProductionLogRow(null, stageId, Qty, 0, 0, 600, PieceRate)
+        });
+        logs.IsSuccess.Should().BeTrue(logs.IsFailure ? logs.Error.Message : string.Empty);
+
+        var delivery = await Service<ProductionService>().DeliverAsync(orderId, deliverQty, today.AddDays(-5));
+        delivery.IsSuccess.Should().BeTrue(delivery.IsFailure ? delivery.Error.Message : string.Empty);
+
+        return (orderId, item.Id, warehouseId);
+    }
+
     private async Task<decimal> StockAsync(int itemId, int warehouseId) =>
         await Db.StockBalances.AsNoTracking()
             .Where(b => b.ItemId == itemId && b.WarehouseId == warehouseId)
