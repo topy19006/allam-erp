@@ -223,6 +223,39 @@ public sealed class RestoreService
         }
     }
 
+    /// <summary>
+    /// رجوع بعد فشل: ملف نسخة الأمان بيتفك لو مشفّر وبيتحط مكان القاعدة تاني.
+    /// بترجع true لو الرجوع نجح.
+    /// </summary>
+    private async Task<bool> RollbackAsync(string safetyBackupPath, string database,
+        CancellationToken cancellationToken)
+    {
+        string? plain = null;
+        try
+        {
+            var source = safetyBackupPath;
+            if (BackupService.IsEncryptedBackup(safetyBackupPath))
+            {
+                plain = await DecryptWithAnyKeyAsync(safetyBackupPath, null, cancellationToken);
+                source = plain;
+            }
+
+            var incoming = database + ".rollback";
+            File.Copy(source, incoming, overwrite: true);
+            ReplaceDatabaseFile(incoming, database);
+            _db.ChangeTracker.Clear();
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+        finally
+        {
+            if (plain is not null) { try { File.Delete(plain); } catch { /* مؤقت */ } }
+        }
+    }
+
     /// <summary>ملفات WAL/SHM/journal بتاعة قاعدة معينة — بتتشال قبل وبعد استبدال الملف.</summary>
     private static void DeleteSidecars(string database)
     {
@@ -269,6 +302,16 @@ public sealed class RestoreService
         if (string.IsNullOrWhiteSpace(safetyFolder) || !Directory.Exists(safetyFolder))
             return Result.Failure<string>(new Error("restore.folder", "مجلد نسخة الأمان غير موجود"));
 
+        // البيان: الملف لازم يكون هو نفسه اللي اتاخد (حجم + بصمة) وملف الملفات بتاعه موجود،
+        // وإلا منعرفش إن القاعدة والرسمات من نفس اللحظة. الفحص قبل نسخة الأمان عشان
+        // نرفض الملف الغلط من غير أي شغل على القاعدة.
+        var manifestCheck = await BackupManifest.VerifyAsync(backupPath, cancellationToken);
+        if (!manifestCheck.Ok)
+            return Result.Failure<string>(new Error("restore.checksum",
+                manifestCheck.Message + " — قاعدة الشغل ما اتلمستش."));
+
+        var manifest = await BackupManifest.TryReadAsync(backupPath, cancellationToken);
+
         var safety = await _backups.BackupAsync(safetyFolder, "pre-restore", cancellationToken);
         if (safety.IsFailure)
             return Result.Failure<string>(new Error("restore.safety",
@@ -283,6 +326,7 @@ public sealed class RestoreService
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
 
         string? tempPlain = null;
+        var swapped = false;
         try
         {
             var source = backupPath;
@@ -293,6 +337,16 @@ public sealed class RestoreService
                 // وبعدها المفتاح القديم (بصمة الجهاز + كلمة سر القاعدة) للنسخ القديمة.
                 tempPlain = await DecryptWithAnyKeyAsync(backupPath, backupPassphrase, cancellationToken);
                 source = tempPlain;
+            }
+
+            // نسخة من إصدار أحدث من البرنامج: مخططها فيه أعمدة وجداول الكود ده مش عارفها،
+            // وفتحها معناه شاشات مكسورة وأخطاء «no such column». بترفض قبل أي لمس للبيانات.
+            var backupSchema = SqliteFileCheck.SchemaVersion(source);
+            if (backupSchema is { } version && version > DatabaseUpgradeService.CurrentVersion)
+            {
+                return Result.Failure<string>(new Error("restore.version",
+                    $"النسخة دي من إصدار أحدث من البرنامج (مخطط {version}، والبرنامج ده بيقرا {DatabaseUpgradeService.CurrentVersion}). " +
+                    $"حدّث البرنامج الأول، أو استخدم نسخة من نفس الإصدار. قاعدة الشغل ما اتلمستش، ونسخة الأمان في {safety.Value}"));
             }
 
             // فحص ملف النسخة قبل الاستبدال: نسخة تالفة ما توصلش لقاعدة الشغل،
@@ -312,6 +366,7 @@ public sealed class RestoreService
             var incoming = database + ".restoring";
             File.Copy(source, incoming, overwrite: true);
             ReplaceDatabaseFile(incoming, database);
+            swapped = true;
 
             // البرنامج شغال بكلمة سر قاعدة (إجباري من أول تشغيل)، فلو النسخة المستعادة ملف
             // غير مشفّر (اتاخدت قبل تفعيل التشفير) لازم تتشفر بنفس الكلمة، وإلا البرنامج
@@ -322,9 +377,42 @@ public sealed class RestoreService
                 var encrypt = DatabaseEncryption.ConvertToEncrypted(database, passphrase);
                 if (encrypt.IsFailure)
                 {
+                    var rolled = await RollbackAsync(safety.Value, database, cancellationToken);
                     return Result.Failure<string>(new Error("restore.encrypt",
-                        "النسخة اتحطت بس تشفيرها بكلمة سر القاعدة فشل: " + encrypt.Error.Message +
-                        $" — نسخة الأمان في {safety.Value}"));
+                        "تشفير النسخة المستعادة بكلمة سر القاعدة فشل: " + encrypt.Error.Message +
+                        (rolled
+                            ? " — رجّعنا قاعدة الشغل زي ما كانت قبل الاستعادة."
+                            : $" — الرجوع التلقائي فشل؛ نسخة الأمان في {safety.Value}.")));
+                }
+            }
+
+            // ملفات المستخدم: الاستعادة كانت بترجّع الصفوف بس، فالرسمات والمرفقات اللي
+            // الصفوف بتشاور عليها كانت تفضل ناقصة. بترجع من أرشيف النسخة قبل أي شغل جديد.
+            if (manifest?.Assets is not null)
+            {
+                var assetsFolder = Path.GetDirectoryName(Path.GetFullPath(backupPath)) ?? ".";
+                var assetsPath = Path.Combine(assetsFolder, manifest.Assets.FileName);
+                if (!File.Exists(assetsPath))
+                {
+                    throw new FileNotFoundException(
+                        "أرشيف الرسمات والمرفقات بتاع النسخة مش موجود", assetsPath);
+                }
+
+                string? tempAssets = null;
+                try
+                {
+                    var toExtract = assetsPath;
+                    if (BackupCrypto.IsEncryptedFile(assetsPath))
+                    {
+                        tempAssets = await DecryptWithAnyKeyAsync(assetsPath, backupPassphrase, cancellationToken);
+                        toExtract = tempAssets;
+                    }
+
+                    WorkspaceAssets.Restore(toExtract);
+                }
+                finally
+                {
+                    if (tempAssets is not null) { try { File.Delete(tempAssets); } catch { /* مؤقت */ } }
                 }
             }
 
@@ -347,8 +435,13 @@ public sealed class RestoreService
         }
         catch (Exception ex)
         {
+            // أي فشل بعد ما الملف اتحط: بنرجّع قاعدة الشغل زي ما كانت بدل ما نسيب
+            // المستخدم بقاعدة نصها من النسخة ونصها من الأصل.
+            var rolled = swapped && await RollbackAsync(safety.Value, database, cancellationToken);
             return Result.Failure<string>(new Error("restore.failed",
-                $"الاستعادة فشلت ونسخة الأمان موجودة في {safety.Value}: {ex.Message}"));
+                rolled
+                    ? "الاستعادة فشلت ورجّعنا قاعدة الشغل زي ما كانت: " + ex.Message
+                    : $"الاستعادة فشلت ونسخة الأمان موجودة في {safety.Value}: {ex.Message}"));
         }
         finally
         {

@@ -96,8 +96,70 @@ public sealed class BackupService
         try
         {
             await _db.Database.ExecuteSqlRawAsync($"VACUUM INTO '{escapedPath}'", cancellationToken);
+
+            // نسخة مش مقروءة مش نسخة: بنفحص الملف نفسه قبل ما نسميه نسخة ناجحة.
+            // قاعدة مشفّرة بكلمة سر (SQLCipher) نسختها بتطلع مشفّرة زي ما هي، فبتتفحص
+            // بنفس كلمة السر — محرك SQLite العادي بيقول عليها «file is not a database».
+            var integrity = CheckCopy(path);
+            if (!integrity.Ok)
+            {
+                TryDelete(path);
+                _db.BackupLogs.Add(new BackupLog
+                {
+                    FilePath = path, SizeBytes = 0, TriggerType = triggerType, At = _clock.UtcNow,
+                    IntegrityOk = false, Note = "فحص النسخة فشل: " + integrity.Message
+                });
+                await _db.SaveChangesAsync(cancellationToken);
+                return Result.Failure<string>(new Error("backup.corrupt",
+                    "النسخة الجديدة مش سليمة، فمش هتتسجل نسخة: " + integrity.Message));
+            }
+
+            var schemaVersion = SqliteFileCheck.SchemaVersion(path) ?? 0;
             var protectedFile = await ProtectAsync(path, cancellationToken);
             var size = protectedFile.Size;
+
+            // ملفات المستخدم (رسمات/مرفقات/طبوعات) مش جوه القاعدة — بتتضغط جانب النسخة
+            // عشان الاستعادة ما ترجّعش صفوف من غير ملفاتها. الأرشيف بيتشفّر بنفس مفتاح النسخة،
+            // وإلا الرسمات والمرفقات كانت هتسيب النسخة مفتوحة لأي حد يلاقي الفولدر.
+            var warnings = new List<string>();
+            BackupFileInfo? assets = null;
+            try
+            {
+                // اسم الأرشيف بيتبني من اسم ملف النسخة نفسه: نسختين في نفس الثانية كانوا
+                // بيكتبوا على نفس الأرشيف، فالنسخة القديمة تفقد ملفاتها وبيانها يبقى غلط.
+                var assetsPath = UniquePath(folder,
+                    Path.GetFileNameWithoutExtension(protectedFile.Path) + "_assets", ".zip");
+                WorkspaceAssets.ZipTo(assetsPath);
+                if (await EncryptionEnabledAsync(cancellationToken))
+                {
+                    assetsPath = await BackupCrypto.EncryptFileAsync(assetsPath,
+                        BackupCrypto.DefaultKeyMaterial(), cancellationToken);
+                }
+
+                assets = new BackupFileInfo(Path.GetFileName(assetsPath), new FileInfo(assetsPath).Length,
+                    await BackupManifest.Sha256Async(assetsPath, cancellationToken), WorkspaceAssets.CountFiles());
+            }
+            catch (Exception ex)
+            {
+                // نسخة القاعدة نجحت — فشل ضغط الملفات ما يلغيهاش، بس لازم يبان في البيان
+                // وفي سجل النسخ عشان المستخدم يعرف إن النسخة دي من غير ملفات.
+                warnings.Add("ملفات المستخدم (رسمات/مرفقات) مضمّنتش: " + ex.Message);
+            }
+
+            // البيان بيثبت إن ملف القاعدة وملف الملفات من نفس اللحظة، وبصمة كل واحد فيهم.
+            var manifest = new BackupManifest
+            {
+                AppVersion = typeof(BackupService).Assembly.GetName().Version?.ToString(),
+                SchemaVersion = schemaVersion,
+                CreatedAtUtc = _clock.UtcNow,
+                TriggerType = triggerType,
+                Database = new BackupFileInfo(Path.GetFileName(protectedFile.Path), size,
+                    await BackupManifest.Sha256Async(protectedFile.Path, cancellationToken)),
+                Assets = assets,
+                Warnings = warnings
+            };
+            await BackupManifest.WriteAsync(protectedFile.Path, manifest, cancellationToken);
+
             _db.BackupLogs.Add(new BackupLog
             {
                 FilePath = protectedFile.Path,
@@ -105,23 +167,10 @@ public sealed class BackupService
                 TriggerType = triggerType,
                 At = _clock.UtcNow,
                 IntegrityOk = true,
-                Note = "sqlite"
+                Note = warnings.Count == 0 ? "sqlite" : "sqlite; " + string.Join(" | ", warnings)
             });
             await _db.SaveChangesAsync(cancellationToken);
             await MirrorAsync(protectedFile.Path, cancellationToken);
-
-            // ملفات المستخدم (رسمات/مرفقات/طبوعات) مش جوه القاعدة — بتتضغط جانب النسخة
-            // عشان الاستعادة ما ترجّعش صفوف من غير ملفاتها.
-            try
-            {
-                var assets = Path.Combine(folder,
-                    $"allam-assets_{_clock.UtcNow:yyyyMMdd_HHmmss}.zip");
-                WorkspaceAssets.ZipTo(assets);
-            }
-            catch
-            {
-                // نسخة القاعدة نجحت — فشل ضغط الملفات ما يلغيهاش، بس بيتسجل في ملاحظة النسخة.
-            }
 
             return Result.Success(protectedFile.Path);
         }
@@ -129,6 +178,22 @@ public sealed class BackupService
         {
             return Result.Failure<string>(new Error("backup.failed", ex.Message));
         }
+    }
+
+    /// <summary>فحص نسخة القاعدة: عادية بمحرك SQLite، ومشفّرة بكلمة سر القاعدة بكلمة السر نفسها.</summary>
+    private (bool Ok, string Message) CheckCopy(string path)
+    {
+        var passphrase = Security.DatabaseEncryption.PassphraseFrom(_db.Database.GetConnectionString());
+        if (string.IsNullOrEmpty(passphrase)) return SqliteFileCheck.Integrity(path);
+
+        var verify = Security.DatabaseEncryption.VerifyPassphrase(path, passphrase);
+        return verify.IsSuccess ? (true, "سليمة (مشفّرة بكلمة سر القاعدة)") : (false, verify.Error.Message);
+    }
+
+    private static void TryDelete(string path)
+    {
+        try { if (File.Exists(path)) File.Delete(path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     /// <summary>بيشفّر ملف النسخة ويرجّع مساره الجديد — الأصل بيتمسح بعد ما التشفير يتأكد.</summary>

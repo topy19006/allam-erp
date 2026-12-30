@@ -52,6 +52,21 @@ public static class WorkspaceAssets
         return targetZipPath;
     }
 
+    /// <summary>عدد ملفات المستخدم اللي بتدخل في النسخة — بيتسجل في بيان النسخة عشان نقدر نقارن.</summary>
+    public static int CountFiles()
+    {
+        var root = Root;
+        var count = 0;
+        foreach (var sub in SubFolders)
+        {
+            var folder = Path.Combine(root, sub);
+            if (Directory.Exists(folder))
+                count += Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Count();
+        }
+
+        return count;
+    }
+
     /// <summary>بيرجّع الملفات من النسخة. الملفات الموجودة بتتكتب فوقها.</summary>
     public static int Restore(string zipPath, string? targetRoot = null)
     {
