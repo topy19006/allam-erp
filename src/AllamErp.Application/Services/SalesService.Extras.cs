@@ -600,24 +600,58 @@ public sealed partial class SalesService
             var invoices = await _db.Invoices.AsNoTracking()
                 .Where(i => !i.IsDeleted && i.InvoiceDate <= asOf
                             && i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Paid)
-                .Select(i => new { i.CustomerId, i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount })
+                .Select(i => new { i.Id, i.CustomerId, i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount })
                 .ToListAsync(cancellationToken);
+
+            // الإشعارات الدائنة بتقلّل المستحق على الفاتورة، ورصيد العميل بيتقلّل بيها كمان —
+            // من غير الخصم هنا الأعمار كانت بتطلع أكبر من رصيد العميل بإجمالي الإشعارات المفتوحة.
+            var credited = await _db.CreditNotes.AsNoTracking()
+                .Where(c => c.Status != "cancelled" && c.IssueDate <= asOf)
+                .Select(c => new { c.InvoiceId, c.Total })
+                .ToListAsync(cancellationToken);
+
+            var creditedByInvoice = new Dictionary<int, decimal>();
+            foreach (var credit in credited)
+            {
+                creditedByInvoice[credit.InvoiceId] = creditedByInvoice.TryGetValue(credit.InvoiceId, out var sum)
+                    ? sum + credit.Total
+                    : credit.Total;
+            }
+
+            // تجميع المستندات مرة واحدة بالعميل: البحث الخطي لكل عميل كان بيخلي الشاشة
+            // تقرا ٦٠ ألف فاتورة × ١٢ ألف عميل.
+            var byCustomer = invoices.GroupBy(i => i.CustomerId)
+                .ToDictionary(g => g.Key, g => g.ToList());
 
             foreach (var customer in customers)
             {
-                var documents = invoices.Where(i => i.CustomerId == customer.Id)
-                    .Select(i => ((DateOnly?)(i.DueDate ?? i.InvoiceDate.AddDays(customer.PaymentTermsDays)),
-                        RoundingPolicy.Money(i.Total - i.PaidAmount)))
-                    .ToList();
+                byCustomer.TryGetValue(customer.Id, out var customerInvoices);
+
+                var documents = new List<(DateOnly? DueDate, decimal Remaining)>();
+                if (customerInvoices is not null)
+                {
+                    foreach (var invoice in customerInvoices)
+                    {
+                        var credit = creditedByInvoice.TryGetValue(invoice.Id, out var creditedAmount)
+                            ? creditedAmount
+                            : 0m;
+                        documents.Add(((DateOnly?)(invoice.DueDate ?? invoice.InvoiceDate.AddDays(customer.PaymentTermsDays)),
+                            RoundingPolicy.Money(invoice.Total - invoice.PaidAmount - credit)));
+                    }
+                }
+
                 if (documents.Count == 0 && customer.Balance != 0m)
                     documents.Add((null, customer.Balance));
 
                 var buckets = PartyAging.Bucket(documents, asOf);
                 if (buckets.Total == 0m && customer.Balance == 0m) continue;
 
-                var oldest = invoices.Where(i => i.CustomerId == customer.Id && i.Total - i.PaidAmount > 0m)
-                    .Select(i => asOf.DayNumber - (i.DueDate ?? i.InvoiceDate).DayNumber)
-                    .DefaultIfEmpty(0).Max();
+                var oldest = customerInvoices is null
+                    ? 0
+                    : customerInvoices.Where(i => i.Total - i.PaidAmount
+                                                  - (creditedByInvoice.TryGetValue(i.Id, out var c) ? c : 0m) > 0m)
+                        .Select(i => asOf.DayNumber - (i.DueDate ?? i.InvoiceDate).DayNumber)
+                        .DefaultIfEmpty(0).Max();
 
                 rows.Add(new AgingRow(customer.Id, customer.Code, customer.Name, customer.Phone ?? "—",
                     RoundingPolicy.Money(customer.Balance), buckets, WorstBucket(buckets), Math.Max(0, oldest)));
@@ -962,43 +996,45 @@ public sealed partial class SalesService
     public async Task<IReadOnlyList<SalesCustomerRow>> SalesByCustomerAsync(DateOnly fromDate, DateOnly toDate,
         int top = 50, CancellationToken cancellationToken = default)
     {
+        // نفس قاعدة ربحية العملاء: جوين في القاعدة، ومفيش قايمة معرّفات فواتير في الذاكرة.
         var invoices = await (
             from invoice in _db.Invoices.AsNoTracking()
-            join customer in _db.Customers on invoice.CustomerId equals customer.Id
+            join customer in _db.Customers.AsNoTracking() on invoice.CustomerId equals customer.Id
             where !invoice.IsDeleted && invoice.Status != InvoiceStatus.Cancelled
                   && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
             select new
             {
-                CustomerId = customer.Id, customer.Code, customer.Name, customer.Category,
+                customer.Id, customer.Code, customer.Name, customer.Category,
                 InvoiceId = invoice.Id, invoice.Total, invoice.PaidAmount
             }).ToListAsync(cancellationToken);
 
-        var invoiceIds = invoices.Select(i => i.InvoiceId).ToList();
-        var lines = await _db.InvoiceLines.AsNoTracking().Where(l => invoiceIds.Contains(l.InvoiceId))
-            .Select(l => new { l.InvoiceId, l.ItemId, l.Qty }).ToListAsync(cancellationToken);
-        var itemIds = lines.Where(l => l.ItemId != null).Select(l => l.ItemId!.Value).Distinct().ToList();
-        var costs = await _db.Items.AsNoTracking().Where(i => itemIds.Contains(i.Id))
-            .Select(i => new { i.Id, i.AvgCost }).ToDictionaryAsync(i => i.Id, i => i.AvgCost, cancellationToken);
+        var costs = await (
+            from invoice in _db.Invoices.AsNoTracking()
+            join line in _db.InvoiceLines.AsNoTracking() on invoice.Id equals line.InvoiceId
+            join item in _db.Items.AsNoTracking() on line.ItemId equals (int?)item.Id
+            where !invoice.IsDeleted && invoice.Status != InvoiceStatus.Cancelled
+                  && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
+            select new { invoice.CustomerId, line.Qty, item.AvgCost }).ToListAsync(cancellationToken);
+
+        var costByCustomer = new Dictionary<int, decimal>();
+        foreach (var line in costs)
+        {
+            var value = line.Qty * line.AvgCost;
+            costByCustomer[line.CustomerId] = costByCustomer.TryGetValue(line.CustomerId, out var current)
+                ? current + value
+                : value;
+        }
 
         var rows = new List<SalesCustomerRow>();
-        foreach (var group in invoices.GroupBy(i => new { i.CustomerId, i.Code, i.Name, i.Category }))
+        foreach (var group in invoices.GroupBy(i => new { i.Id, i.Code, i.Name, i.Category }))
         {
             var revenue = RoundingPolicy.Money(group.Sum(i => i.Total));
             var collected = RoundingPolicy.Money(group.Sum(i => i.PaidAmount));
-            var cost = 0m;
-            foreach (var invoice in group)
-            {
-                foreach (var line in lines.Where(l => l.InvoiceId == invoice.InvoiceId))
-                {
-                    if (line.ItemId is int itemId && costs.TryGetValue(itemId, out var avgCost))
-                        cost += line.Qty * avgCost;
-                }
-            }
-            cost = RoundingPolicy.Money(cost);
+            var cost = RoundingPolicy.Money(costByCustomer.TryGetValue(group.Key.Id, out var lineCost) ? lineCost : 0m);
             var profit = RoundingPolicy.Money(revenue - cost);
             var pct = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
 
-            rows.Add(new SalesCustomerRow(group.Key.CustomerId, group.Key.Code, group.Key.Name,
+            rows.Add(new SalesCustomerRow(group.Key.Id, group.Key.Code, group.Key.Name,
                 CategoryLabel(group.Key.Category), revenue, collected, RoundingPolicy.Money(revenue - collected),
                 cost, profit, pct, group.Select(i => i.InvoiceId).Distinct().Count()));
         }

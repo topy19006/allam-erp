@@ -226,51 +226,62 @@ public sealed partial class SalesService
     public async Task<IReadOnlyList<CustomerProfitRow>> CustomerProfitabilityAsync(DateOnly fromDate,
         DateOnly toDate, int top = 100, CancellationToken cancellationToken = default)
     {
-        var invoices = await (
+        // كل حاجة بتيجي من القاعدة بجوين، ومفيش أي قايمة معرّفات في الذاكرة —
+        // الطريقة القديمة كانت بتحط ١٥٠ ألف معرّف فاتورة في IN فتفشل على القواعد الكبيرة.
+        var revenue = await (
             from invoice in _db.Invoices.AsNoTracking()
-            join customer in _db.Customers on invoice.CustomerId equals customer.Id
+            join customer in _db.Customers.AsNoTracking() on invoice.CustomerId equals customer.Id
             where !invoice.IsDeleted && invoice.Status != InvoiceStatus.Cancelled
                   && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
             select new
             {
-                CustomerId = customer.Id, customer.Code, customer.Name,
+                customer.Id, customer.Code, customer.Name,
                 InvoiceId = invoice.Id, invoice.Total, invoice.VatAmount
             }).ToListAsync(cancellationToken);
 
-        var invoiceIds = invoices.Select(i => i.InvoiceId).ToList();
-        var lines = await _db.InvoiceLines.AsNoTracking().Where(l => invoiceIds.Contains(l.InvoiceId))
-            .Select(l => new { l.InvoiceId, l.ItemId, l.Qty }).ToListAsync(cancellationToken);
-        var itemIds = lines.Where(l => l.ItemId != null).Select(l => l.ItemId!.Value).Distinct().ToList();
-        var costs = await _db.Items.AsNoTracking().Where(i => itemIds.Contains(i.Id))
-            .Select(i => new { i.Id, i.AvgCost }).ToDictionaryAsync(i => i.Id, i => i.AvgCost, cancellationToken);
+        var costs = await (
+            from invoice in _db.Invoices.AsNoTracking()
+            join line in _db.InvoiceLines.AsNoTracking() on invoice.Id equals line.InvoiceId
+            join item in _db.Items.AsNoTracking() on line.ItemId equals (int?)item.Id
+            where !invoice.IsDeleted && invoice.Status != InvoiceStatus.Cancelled
+                  && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
+            select new { invoice.CustomerId, line.Qty, item.AvgCost }).ToListAsync(cancellationToken);
 
         var returns = await _db.CreditNotes.AsNoTracking()
             .Where(c => c.IssueDate >= fromDate && c.IssueDate <= toDate)
             .Select(c => new { c.CustomerId, c.Total, c.VatAmount }).ToListAsync(cancellationToken);
 
-        var rows = new List<CustomerProfitRow>();
-        foreach (var group in invoices.GroupBy(i => new { i.CustomerId, i.Code, i.Name }))
+        var costByCustomer = new Dictionary<int, decimal>();
+        foreach (var line in costs)
         {
-            var revenue = RoundingPolicy.Money(group.Sum(i => i.Total - i.VatAmount));
-            var returned = RoundingPolicy.Money(returns.Where(r => r.CustomerId == group.Key.CustomerId)
-                .Sum(r => r.Total - r.VatAmount));
+            var value = line.Qty * line.AvgCost;
+            costByCustomer[line.CustomerId] = costByCustomer.TryGetValue(line.CustomerId, out var current)
+                ? current + value
+                : value;
+        }
 
-            var cost = 0m;
-            foreach (var invoice in group)
-            {
-                foreach (var line in lines.Where(l => l.InvoiceId == invoice.InvoiceId))
-                {
-                    if (line.ItemId is int itemId && costs.TryGetValue(itemId, out var avgCost))
-                        cost += line.Qty * avgCost;
-                }
-            }
+        var returnsByCustomer = new Dictionary<int, decimal>();
+        foreach (var credit in returns)
+        {
+            var value = credit.Total - credit.VatAmount;
+            returnsByCustomer[credit.CustomerId] = returnsByCustomer.TryGetValue(credit.CustomerId, out var current)
+                ? current + value
+                : value;
+        }
 
-            cost = RoundingPolicy.Money(cost);
-            var net = RoundingPolicy.Money(revenue - returned);
+        var rows = new List<CustomerProfitRow>();
+        foreach (var group in revenue.GroupBy(i => new { i.Id, i.Code, i.Name }))
+        {
+            var customerRevenue = RoundingPolicy.Money(group.Sum(i => i.Total - i.VatAmount));
+            var returned = RoundingPolicy.Money(returnsByCustomer.TryGetValue(group.Key.Id, out var credit)
+                ? credit
+                : 0m);
+            var cost = RoundingPolicy.Money(costByCustomer.TryGetValue(group.Key.Id, out var lineCost) ? lineCost : 0m);
+            var net = RoundingPolicy.Money(customerRevenue - returned);
             var profit = RoundingPolicy.Money(net - cost);
             var margin = net > 0m ? RoundingPolicy.Percent(profit / net * 100m) : 0m;
 
-            rows.Add(new CustomerProfitRow(group.Key.CustomerId, group.Key.Code, group.Key.Name, revenue, returned,
+            rows.Add(new CustomerProfitRow(group.Key.Id, group.Key.Code, group.Key.Name, customerRevenue, returned,
                 cost, profit, margin, group.Select(i => i.InvoiceId).Distinct().Count()));
         }
 
