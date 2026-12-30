@@ -16,6 +16,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -25,12 +26,12 @@
             <controls:ReportPrintHeader Grid.Row="0" Grid.ColumnSpan="2" CompanyName="علام تكستايل"
                                         ReportTitle="تقارير المخزون" />
 
-            <StackPanel Grid.Row="1" Grid.Column="0">
+            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2">
                 <TextBlock Text="تقارير المخزون" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
 
-            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+            <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,12,0,0">
                 <ComboBox Width="240" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
                           ItemsSource="{Binding Reports}" DisplayMemberPath="Label"
                           SelectedItem="{Binding SelectedReport}"
