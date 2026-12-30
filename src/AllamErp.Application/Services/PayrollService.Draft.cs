@@ -428,7 +428,7 @@ public sealed partial class PayrollService
         // اللي يتغطى في شهره والباقي يترحّل لشهور جاية (قرار محمد). المكافآت شهرها بس.
         var adjustments = await _db.EmployeeAdjustments.AsNoTracking()
             .Where(a => a.Status == "approved" && a.EffectiveDate <= end
-                        && (a.Kind != "penalty" || a.Amount > a.DeductedAmount))
+                        && (a.Kind != "penalty" || a.Amount - a.DeductedAmount > 0))
             .ToListAsync(cancellationToken);
 
         // سياسة خصم/مكافأة نهاية الخدمة (القسم ٢) — منفصلة عن سياسة صافي المسير القديمة.
@@ -792,7 +792,7 @@ public sealed partial class PayrollService
 
         var penalties = await _db.EmployeeAdjustments
             .Where(a => a.Kind == "penalty" && a.Status == "approved" && a.EffectiveDate <= end
-                        && a.Amount > a.DeductedAmount)
+                        && a.Amount - a.DeductedAmount > 0)
             .OrderBy(a => a.EffectiveDate).ThenBy(a => a.Id)
             .ToListAsync(cancellationToken);
         if (penalties.Count == 0) return;
