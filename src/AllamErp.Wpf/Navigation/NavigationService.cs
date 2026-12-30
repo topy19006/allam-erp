@@ -257,6 +257,7 @@ public sealed class NavigationService
     private static readonly HashSet<string> CostOnlyScreens = new(StringComparer.Ordinal)
     {
         "Payroll", "PayrollRun", "LabourCost", "SilkProfit", "ReportProfitability", "FinancialReport", "Settlement",
+        "ReportOrderActualCost",
         "DepartmentProfits", "OperationModes",
         // مرتبات ومخالصات وربحية عملاء: مش بتتفتح لدور من غير «يشوف التكلفة».
         "HrPayslips", "HrSettlementCalc", "HrLoans", "SalesProfitLost"

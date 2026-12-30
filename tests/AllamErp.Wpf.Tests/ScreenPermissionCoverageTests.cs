@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using AllamErp.Wpf.Navigation;
 using FluentAssertions;
@@ -44,7 +47,8 @@ public sealed class ScreenPermissionCoverageTests
         NavigationService.CostOnlyScreenKeys.Should().Contain(new[]
         {
             "Payroll", "PayrollRun", "HrPayslips", "HrSettlementCalc", "HrLoans",
-            "SalesProfitLost", "ReportProfitability", "DepartmentProfits"
+            "SalesProfitLost", "ReportProfitability", "DepartmentProfits",
+            "ReportOrderActualCost"
         });
     }
 
@@ -64,5 +68,63 @@ public sealed class ScreenPermissionCoverageTests
             .ToList();
 
         missing.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// بوابة ضد التكرار: أي View جديد في Views/Screens لازم يكون مسجّل في التنقل
+    /// (وبالتالي مربوط بقسم في ScreenModules)، إلا اللي في الاستثناءات المعلّلة تحت.
+    /// </summary>
+    [Fact]
+    public void Every_view_file_is_registered_in_navigation()
+    {
+        // مش شاشات تنقل: شاشة «مش مسموح» نفسها، ونموذج إدخال بيتفتح كحوار جوه شاشة الأوامر.
+        var exempt = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "NotAllowedView", "SewingOrderFormView"
+        };
+
+        var registered = NavigationService.Registrations
+            .Select(registration => registration.ViewType.Name)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var screensFolder = Path.Combine(FindRepositoryRoot(), "src", "AllamErp.Wpf", "Views", "Screens");
+        var onDisk = Directory.GetFiles(screensFolder, "*.xaml")
+            .Select(path => Path.GetFileNameWithoutExtension(path))
+            .Where(name => !exempt.Contains(name))
+            .Where(name => !registered.Contains(name))
+            .OrderBy(name => name)
+            .ToList();
+
+        onDisk.Should().BeEmpty(
+            "أي View مش مسجّل في التنقل مش بيتفحص صلاحيته أصلاً — سجّله أو ضيفه للاستثناءات بسبب واضح");
+    }
+
+    [Fact]
+    public void Every_mapped_screen_still_has_a_view_type_that_exists()
+    {
+        var viewTypes = NavigationService.Registrations
+            .Select(registration => registration.ViewType)
+            .ToHashSet();
+
+        var missing = NavigationService.ScreenModuleMap.Keys
+            .Where(key => NavigationService.Registrations.All(registration => registration.Key != key))
+            .OrderBy(key => key)
+            .ToList();
+
+        missing.Should().BeEmpty("خريطة الأقسام فيها شاشة مش مسجّلة في التنقل");
+        viewTypes.Should().NotBeEmpty();
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            if (Directory.Exists(Path.Combine(directory.FullName, "src", "AllamErp.Wpf")))
+                return directory.FullName;
+            directory = directory.Parent;
+        }
+
+        throw new InvalidOperationException("مش لاقي جذر الريبو من " + AppContext.BaseDirectory);
     }
 }
