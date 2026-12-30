@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
@@ -52,7 +53,7 @@ public sealed class DataIntegrityService
         foreach (var entry in unbalanced)
         {
             issues.Add(new IntegrityIssue("journal.unbalanced", "danger", "قيد غير متوازن",
-                $"مدين {entry.Debit:N2} مقابل دائن {entry.Credit:N2}", entry.EntryNumber));
+                $"مدين {entry.Debit.ToString("N2", CultureInfo.InvariantCulture)} مقابل دائن {entry.Credit.ToString("N2", CultureInfo.InvariantCulture)}", entry.EntryNumber));
         }
 
         // ٢) قيود بدون سطور
@@ -75,7 +76,7 @@ public sealed class DataIntegrityService
         foreach (var row in negativeStock)
         {
             issues.Add(new IntegrityIssue("stock.negative", "danger", "رصيد مخزون سالب",
-                $"{row.Name} في {row.NameAr}: {row.Qty:N3}", row.Sku));
+                $"{row.Name} في {row.NameAr}: {row.Qty.ToString("N3", CultureInfo.InvariantCulture)}", row.Sku));
         }
 
         // ٤) خزائن سالبة
@@ -84,7 +85,7 @@ public sealed class DataIntegrityService
         foreach (var box in negativeBoxes)
         {
             issues.Add(new IntegrityIssue("cash.negative", "danger", "رصيد خزينة سالب",
-                $"{box.Name}: {box.Balance:N2}", box.Code));
+                $"{box.Name}: {box.Balance.ToString("N2", CultureInfo.InvariantCulture)}", box.Code));
         }
 
         // ٥) فواتير الإجمالي فيها مش مطابق
@@ -95,7 +96,7 @@ public sealed class DataIntegrityService
         foreach (var invoice in badInvoices)
         {
             issues.Add(new IntegrityIssue("invoice.total", "warn", "إجمالي فاتورة غير مطابق",
-                $"{invoice.Total:N2} ≠ {invoice.Subtotal + invoice.AdditionAmount + invoice.VatAmount:N2}",
+                $"{invoice.Total.ToString("N2", CultureInfo.InvariantCulture)} ≠ {invoice.Subtotal + invoice.AdditionAmount + invoice.VatAmount.ToString("N2", CultureInfo.InvariantCulture)}",
                 invoice.InvoiceNumber, FixKeys.InvoiceTotal));
         }
 
@@ -152,7 +153,7 @@ public sealed class DataIntegrityService
         foreach (var invoice in invoicesWithoutEntry)
         {
             issues.Add(new IntegrityIssue("invoice.noEntry", "danger", "فاتورة من غير قيد محاسبي",
-                $"{invoice.Total:N2} وحالتها {invoice.Status}", invoice.InvoiceNumber));
+                $"{invoice.Total.ToString("N2", CultureInfo.InvariantCulture)} وحالتها {invoice.Status}", invoice.InvoiceNumber));
         }
 
         // ١١) حركات مخزون داخلة من غير تكلفة
@@ -165,7 +166,7 @@ public sealed class DataIntegrityService
         foreach (var movement in movementsWithoutCost)
         {
             issues.Add(new IntegrityIssue("stock.noCost", "warn", "حركة مخزون من غير تكلفة",
-                $"كمية {movement.Qty:N3} بتاريخ {movement.CreatedAt:dd/MM/yyyy} — متوسط التكلفة هيتأثر",
+                $"كمية {movement.Qty.ToString("N3", CultureInfo.InvariantCulture)} بتاريخ {movement.CreatedAt:dd/MM/yyyy} — متوسط التكلفة هيتأثر",
                 movement.Sku));
         }
 
@@ -176,7 +177,7 @@ public sealed class DataIntegrityService
         foreach (var payment in orphanPayments)
         {
             issues.Add(new IntegrityIssue("payment.orphan", "danger", "دفعة مش مربوطة بفاتورة",
-                $"{payment.Amount:N2} بتاريخ {payment.PaymentDate:dd/MM/yyyy}", $"#{payment.Id}"));
+                $"{payment.Amount.ToString("N2", CultureInfo.InvariantCulture)} بتاريخ {payment.PaymentDate:dd/MM/yyyy}", $"#{payment.Id}"));
         }
 
         // ١٣) إجمالي المدفوع في الفاتورة مش مطابق لدفعاتها
@@ -189,7 +190,7 @@ public sealed class DataIntegrityService
         foreach (var invoice in paidMismatch)
         {
             issues.Add(new IntegrityIssue("invoice.paidMismatch", "warn", "المدفوع في الفاتورة مش مطابق للدفعات",
-                $"{invoice.PaidAmount:N2} في الفاتورة مقابل {invoice.Paid:N2} في الدفعات",
+                $"{invoice.PaidAmount.ToString("N2", CultureInfo.InvariantCulture)} في الفاتورة مقابل {invoice.Paid.ToString("N2", CultureInfo.InvariantCulture)} في الدفعات",
                 invoice.InvoiceNumber, FixKeys.InvoicePaid));
         }
 
@@ -287,7 +288,7 @@ public sealed class DataIntegrityService
                     .Where(i => i.Total != i.Subtotal + i.AdditionAmount + i.VatAmount)
                     .Take(500).ToListAsync(cancellationToken);
                 var lines = rows.Select(i =>
-                    $"{i.InvoiceNumber}: {i.Total:N2} ← {i.Subtotal + i.AdditionAmount + i.VatAmount:N2}").ToList();
+                    $"{i.InvoiceNumber}: {i.Total.ToString("N2", CultureInfo.InvariantCulture)} ← {i.Subtotal + i.AdditionAmount + i.VatAmount.ToString("N2", CultureInfo.InvariantCulture)}").ToList();
                 return Result.Success(new FixPreview(fixKey, "تصحيح إجمالي الفواتير", rows.Count, lines));
             }
             case FixKeys.InvoicePaid:
@@ -296,7 +297,7 @@ public sealed class DataIntegrityService
                     .Where(i => i.Payments.Any() && i.PaidAmount != i.Payments.Sum(p => p.Amount))
                     .Take(500).ToListAsync(cancellationToken);
                 var lines = rows.Select(i =>
-                    $"{i.InvoiceNumber}: مدفوع {i.PaidAmount:N2} ← {i.Payments.Sum(p => p.Amount):N2}").ToList();
+                    $"{i.InvoiceNumber}: مدفوع {i.PaidAmount.ToString("N2", CultureInfo.InvariantCulture)} ← {i.Payments.Sum(p => p.Amount).ToString("N2", CultureInfo.InvariantCulture)}").ToList();
                 return Result.Success(new FixPreview(fixKey, "تصحيح المدفوع من الدفعات", rows.Count, lines));
             }
             default:
