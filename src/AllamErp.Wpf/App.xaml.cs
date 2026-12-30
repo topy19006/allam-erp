@@ -29,10 +29,14 @@ public partial class App : System.Windows.Application
 
     protected override async void OnStartup(StartupEventArgs e)
     {
+        // أول سطر: بداية قياس الإقلاع — من هنا لحد «الشاشة جاهزة» كل لحظة بتتسجل في السجل.
+        AllamErp.Wpf.Services.StartupTrace.Start();
+
         base.OnStartup(e);
 
         // الوضع الفاتح/الغامق قبل ما أي نافذة تفتح: الاختيار المحفوظ، وإلا يتبع ويندوز.
         AllamErp.Wpf.Theme.ThemeManager.Initialize();
+        AllamErp.Wpf.Services.StartupTrace.Mark("theme");
 
         // الكولتور هو اللي بيحدد ترتيب يوم/شهر/سنة في DatePicker (مش Language)،
         // فبنثبته قبل أي واجهة عشان التواريخ تطلع يوم/شهر/سنة على أي جهاز.
@@ -156,8 +160,10 @@ public partial class App : System.Windows.Application
 
             _host = builder.Build();
             await _host.StartAsync();
+            AllamErp.Wpf.Services.StartupTrace.Mark("host");
 
             await EnsureDatabaseAsync();
+            AllamErp.Wpf.Services.StartupTrace.Mark("db");
 
             // بند ١٩٤: واجهة التكامل المحلية (localhost) — بتفتح بس لو مفعّلة في الإعدادات.
             try
@@ -201,6 +207,7 @@ public partial class App : System.Windows.Application
             var login = _host.Services.GetRequiredService<LoginWindow>();
             MainWindow = login;
             login.Show();
+            AllamErp.Wpf.Services.StartupTrace.Complete("login");
 
             // بند ٨٣: الفحوصات الثقيلة بتتنفذ في الخلفية بعد ما البرنامج يفتح، مش في وش المستخدم.
             StartMaintenance();

@@ -39,6 +39,11 @@ public partial class ShellWindow : Window
         // آخر حجم وموضع قفل بيهم المستخدم — البرنامج يفتح زي ما سابه.
         AllamErp.Wpf.Services.WindowBounds.Restore(this);
         SizeChanged += (_, _) => _viewModel.SetAutoCompact(ActualWidth < 1100);
+
+        // نهاية قياس الإقلاع: أول لحظة الواجهة بتبقى فاضية بعد ما النافذة اتعرضت — يعني الشاشة
+        // الرئيسية جاهزة للاستخدام فعلاً، مش مجرد إن النافذة اتفتحت.
+        Loaded += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
+            AllamErp.Wpf.Services.StartupTrace.Complete("shell")), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         PreviewKeyDown += OnPreviewKeyDown;
         Closing += (_, _) => AllamErp.Wpf.Services.WindowBounds.Save(this);
     }
