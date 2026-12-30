@@ -77,8 +77,9 @@ public static class ItemLabelDocument
                                 {
                                     card.Item().Text(label.Sku).FontSize(15).Bold();
                                     card.Item().Text(label.Name).FontSize(10).DirectionFromRightToLeft();
-                                    card.Item().Text($"{RoundingPolicy.Quantity(label.Qty).ToString("N2", CultureInfo.InvariantCulture)} {label.Unit}")
-                                        .FontSize(9).FontColor(Colors.Grey.Darken2);
+                                    // الكمية قطع مش فلوس: من غير كسور، وبترتيب عربي (الرقم يمين والوحدة شماله)
+                                    card.Item().Text($"{RoundingPolicy.Quantity(label.Qty).ToString("N0", CultureInfo.InvariantCulture)} {label.Unit}")
+                                        .FontSize(9).FontColor(Colors.Grey.Darken2).DirectionFromRightToLeft();
                                     if (!string.IsNullOrWhiteSpace(label.LotNo) || label.ExpiryDate is not null)
                                     {
                                         var lot = string.IsNullOrWhiteSpace(label.LotNo) ? "—" : label.LotNo;
