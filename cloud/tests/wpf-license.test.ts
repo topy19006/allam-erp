@@ -5,7 +5,7 @@ import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { applyMigrations, createNodeD1, type NodeD1 } from '../scripts/node-d1'
 import { createApp } from '../src/app'
-import { adminCreateLicense, adminDeactivateDevice, adminLicenseDetail, adminSetStatus } from '../src/admin'
+import { adminAttention, adminCreateLicense, adminDeactivateDevice, adminLicenseDetail, adminSetStatus } from '../src/admin'
 import type { Env, RequestMeta } from '../src/handlers'
 import { signLicense, verifyLicense } from '../src/license'
 import {
@@ -252,6 +252,22 @@ describe('تفعيل سيريال النسخة الجديدة', () => {
     const firstDevice = (detail.body as { devices: { id: string; fingerprint: string }[] }).devices[0]
     expect((await adminDeactivateDevice(env, { deviceId: firstDevice.id }, meta)).status).toBe(200)
     expect((await wpfActivate(env, { code: license.code, fingerprint: extra }, meta)).status).toBe(200)
+  })
+
+  it('اللوحة بتنبّه على السيريالات اللي وصلت الحد الأقصى', async () => {
+    const full = await newLicense({ maxDevices: 1 })
+    const roomy = await newLicense({ maxDevices: 3, customerName: 'ورشة تانية' })
+    expect((await wpfActivate(env, { code: full.code, fingerprint: MACHINE_A }, meta)).status).toBe(200)
+    expect((await wpfActivate(env, { code: roomy.code, fingerprint: MACHINE_B }, meta)).status).toBe(200)
+
+    const attention = await adminAttention(env)
+    const capped = (attention.body as { deviceLimit: { code: string; maxDevices: number; devicesUsed: number }[] })
+      .deviceLimit
+    expect(capped.map((row) => row.code)).toContain(full.code)
+    expect(capped.map((row) => row.code)).not.toContain(roomy.code)
+    const row = capped.find((entry) => entry.code === full.code)!
+    expect(row.maxDevices).toBe(1)
+    expect(row.devicesUsed).toBe(1)
   })
 
   it('من غير مفتاح توقيع السيرفر: ٥٠٣ ورسالة مفهومة', async () => {
