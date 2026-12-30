@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
@@ -112,7 +113,7 @@ public sealed partial class PayrollService
         if (loan is null) return Result.Failure(new Error("payroll.loan", "السلفة غير موجودة"));
         if (loan.Remaining > 0m)
             return Result.Failure(new Error("payroll.loan.remaining",
-                $"لسه على الموظف {loan.Remaining:N2} من السلفة — ماينفعش تتقفل"));
+                $"لسه على الموظف {loan.Remaining.ToString("N2", CultureInfo.InvariantCulture)} من السلفة — ماينفعش تتقفل"));
 
         loan.Status = "closed";
         loan.ClosedAt = _clock.Today;
