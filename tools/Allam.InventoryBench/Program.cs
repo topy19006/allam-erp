@@ -323,3 +323,5 @@ FROM seq;");
         public string Display(DateTime value) => value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
     }
 }
+
+// أداة القياس: كل جولة بتشغّل نفس العمليات على نفس القاعدة — الأرقام في docs/Inventory-Engine-Measured.md.
