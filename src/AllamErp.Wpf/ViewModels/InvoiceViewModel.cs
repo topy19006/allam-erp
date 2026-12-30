@@ -526,7 +526,7 @@ public sealed partial class InvoiceViewModel : ObservableObject
             var model = new ThermalReceiptPrintModel(company, data.InvoiceNumber, data.Date, data.CustomerName,
                 data.Lines.Select(l => new InvoicePrintLine(l.LineNo, l.Description, l.Qty, l.UnitPrice, 0m,
                     l.UnitPrice * l.Qty, 0m)).ToList(),
-                data.Total + data.Discount, data.Discount, data.Total, data.Paid, data.Remaining, data.Terms);
+                data.PreDiscountTotal, data.Discount, data.Total, data.Paid, data.Remaining, data.Terms);
 
             var path = Path.Combine(PrintService.PrintFolder, $"invoice-{data.InvoiceNumber}.pdf");
             SalesDocuments.ThermalReceipt(model).GeneratePdf(path);

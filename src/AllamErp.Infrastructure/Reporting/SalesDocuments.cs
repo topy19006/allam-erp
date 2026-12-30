@@ -176,8 +176,9 @@ public static class SalesDocuments
                 // قبل الخصم − الخصم = بعد الخصم. من غير خصم بيطلع سطر واحد بس.
                 if (model.Discount > 0m)
                 {
+                    // السطر الأوسط = الفرق بين السطرين بالظبط (الخصم بالضريبة)، فالطرح بيقفل بالعين
                     TotalLine("الإجمالي قبل الخصم", Money(model.Subtotal), 7);
-                    TotalLine("الخصم", Money(model.Discount), 7);
+                    TotalLine("الخصم شامل الضريبة", Money(model.Subtotal - model.Total), 7);
                     TotalLine("الإجمالي بعد الخصم", $"{Money(model.Total)} {model.CurrencySymbol}", 9, bold: true);
                 }
                 else

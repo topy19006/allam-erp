@@ -68,7 +68,7 @@ Save("05-إيصال-حراري.pdf", SalesDocuments.ThermalReceipt(new ThermalRe
         new InvoicePrintLine(1, "تيشيرت قطن رجالي - أسود - L", 120, 185.00m, 0m, 22200.00m, 3330.00m),
         new InvoicePrintLine(2, "هودي رجالي - رمادي - XL", 40, 420.50m, 500.00m, 16320.00m, 2448.00m)
     },
-    Subtotal: 44798.00m, Discount: 500.00m, Total: 44298.00m, Paid: 30000.00m, Remaining: 14298.00m,
+    Subtotal: 44873.00m, Discount: 500.00m, Total: 44298.00m, Paid: 30000.00m, Remaining: 14298.00m,
     Terms: "الباقي بعد أسبوع")));
 
 // ٦) كشف حساب طرف — مدين/دائن ورصيد فيه سالب
