@@ -169,6 +169,11 @@ public sealed partial class PurchasesQueryService
             .Where(v => v.PartyType == "supplier" && v.PartyId == supplierId && v.VoucherType == "payment")
             .Select(v => new { v.VoucherNumber, v.VoucherDate, v.Amount }).ToListAsync(cancellationToken);
 
+        // مرتجعات المورد بتقلّل اللي علينا له — من غيرها رصيد الكشف كان بيطلع أكبر من رصيد المورد نفسه.
+        var returns = await _db.SupplierReturns.AsNoTracking()
+            .Where(r => r.SupplierId == supplierId)
+            .Select(r => new { r.ReturnNumber, r.ReturnDate, r.Qty, r.UnitCost }).ToListAsync(cancellationToken);
+
         var rows = new List<SupplierStatementRow>();
         foreach (var order in orders)
             rows.Add(new SupplierStatementRow(order.OrderDate, order.PoNumber, "أمر شراء", 0m, 0m, 0m));
@@ -176,6 +181,9 @@ public sealed partial class PurchasesQueryService
             rows.Add(new SupplierStatementRow(bill.BillDate, bill.BillNumber, "فاتورة مورد", 0m, bill.Total, 0m));
         foreach (var payment in payments)
             rows.Add(new SupplierStatementRow(payment.VoucherDate, payment.VoucherNumber, "سداد", payment.Amount, 0m, 0m));
+        foreach (var supplierReturn in returns)
+            rows.Add(new SupplierStatementRow(supplierReturn.ReturnDate, supplierReturn.ReturnNumber, "مرتجع",
+                RoundingPolicy.Money(supplierReturn.Qty * supplierReturn.UnitCost), 0m, 0m));
 
         var ordered = rows.OrderBy(r => r.Date).ToList();
         var running = 0m;
@@ -224,7 +232,7 @@ public sealed partial class PurchasesQueryService
                 x.Id, x.Sku, x.Name, Kind = x.MaterialKind!, x.MinQty, x.AvgCost,
                 Qty = _db.StockBalances.Where(b => b.ItemId == x.Id).Sum(b => (decimal?)b.Qty) ?? 0m
             })
-            .OrderBy(x => x.MinQty > 0m && x.Qty < x.MinQty ? 0 : 1)
+            .OrderBy(x => x.MinQty - x.Qty > 0m && x.MinQty > 0m ? 0 : 1)
             .ThenBy(x => x.Qty)
             .ThenBy(x => x.Id)
             .Take(take)
@@ -248,7 +256,7 @@ public sealed partial class PurchasesQueryService
             Value = (_db.StockBalances.Where(b => b.ItemId == x.Id).Sum(b => (decimal?)b.Qty) ?? 0m) * x.AvgCost
         });
 
-        var low = await rows.CountAsync(x => x.MinQty > 0m && x.Qty < x.MinQty, cancellationToken);
+        var low = await rows.CountAsync(x => x.MinQty - x.Qty > 0m && x.MinQty > 0m, cancellationToken);
         var value = await rows.SumAsync(x => x.Value, cancellationToken);
         return (low, RoundingPolicy.Money(value));
     }

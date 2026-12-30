@@ -285,7 +285,8 @@ public sealed class EvaluationService
         decimal bonusAmount, CancellationToken cancellationToken = default)
     {
         var rows = await _db.EmployeeEvaluations.AsNoTracking()
-            .Where(e => e.Period == month && e.TotalScore >= threshold).ToListAsync(cancellationToken);
+            // مقارنة بالفرق: SQLite بيخزّن decimal كنص، فـ«TotalScore >= threshold» بتقارن نص بنص.
+            .Where(e => e.Period == month && e.TotalScore - threshold >= 0m).ToListAsync(cancellationToken);
         var employees = await _db.Employees.AsNoTracking()
             .ToDictionaryAsync(e => e.Id, e => e.FullName, cancellationToken);
 

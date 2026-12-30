@@ -19,6 +19,8 @@ public static class OldSampleFactory
         public int Suppliers { get; init; } = 200;
         public int Items { get; init; } = 2000;
         public int Orders { get; init; } = 1000;
+        /// <summary>عدد الفواتير التاريخية؛ صفر = قاعدة أرصدة بس (من غير فواتير).</summary>
+        public int Invoices { get; init; } = 400;
         public int Seed { get; init; } = 20261230;
         public int SilkSharePercent { get; init; } = 60;
     }
@@ -27,8 +29,8 @@ public static class OldSampleFactory
     private static readonly string[] OtherOldTables =
     {
         "app_settings", "roles", "users", "backup_log", "orders", "fabric_rolls", "inv_cost_layers",
-        "stock_movements", "production_logs", "audit_log", "order_cost_lines", "invoice_lines",
-        "invoice_payments", "invoice_tax_details", "eta_config", "expenses", "expense_payments",
+        "stock_movements", "production_logs", "audit_log", "order_cost_lines",
+        "eta_config", "expenses", "expense_payments",
         "employees", "payroll_runs", "styles", "style_versions", "style_bom_lines", "sewing_operations",
         "style_routing_steps", "order_sequences", "sewing_order_matrix", "sewing_order_materials",
         "sewing_cutting_logs", "sewing_cutting_details", "sewing_defect_reasons", "employee_stage_rates",
@@ -233,10 +235,75 @@ public static class OldSampleFactory
                     160, 90, "", "", "", random.Next(0, 3000));
         }
 
+        // ---------------- الفواتير التاريخية (مع سطورها وتحصيلاتها)
+        decimal invoicedReceivable = 0m;
+        decimal collectedCash = 0m;
+        var vatRateInt = 140000L; // 14%
+        for (var index = 1; index <= options.Invoices; index++)
+        {
+            var customer = customers[random.Next(customers.Count)];
+            var lineCount = random.Next(1, 4);
+            var issued = DateTime.UtcNow.AddDays(-random.Next(10, 300));
+            decimal subtotal = 0m, vat = 0m;
+            var invoiceId = Insert("invoices",
+                "invoice_number,order_id,customer_id,status,total_amount_int,paid_amount_int,discount_kind,discount_value_int,discount_amount_int,addition_amount_int,addition_note,issued_at,due_date",
+                $"INV-{index:00000}", null, customer.Id, "issued", 0L, 0L, "none", 0L, 0L, 0L, "",
+                Iso(issued), issued.AddDays(30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+            for (var lineNo = 1; lineNo <= lineCount; lineNo++)
+            {
+                var qty = random.Next(1, 500);
+                var price = Math.Round((decimal)(random.NextDouble() * 120 + 5), 2);
+                var net = Math.Round(qty * price, 2);
+                var lineVat = Math.Round(net * 0.14m, 2);
+                subtotal += net;
+                vat += lineVat;
+                Insert("invoice_lines",
+                    "invoice_id,line_no,item_id,description,item_code,unit,qty_x1000,unit_price_int,discount_int,net_int,vat_rate_pct_int,vat_int,total_int,source,created_at",
+                    invoiceId, lineNo, null, $"بند فاتورة {index}-{lineNo}", "", "قطعة", Qty(qty), Money(price), 0L,
+                    Money(net), vatRateInt, Money(lineVat), Money(net + lineVat), "manual", Iso(issued));
+            }
+
+            var total = RoundingPolicy(subtotal + vat);
+            var paidState = random.Next(100);
+            var paid = paidState switch
+            {
+                < 45 => total,
+                < 70 => Math.Round(total * (decimal)(random.NextDouble()), 2),
+                _ => 0m
+            };
+
+            Insert("invoice_tax_details", "invoice_id,subtotal_amount_int,vat_amount_int,vat_rate_pct_int",
+                invoiceId, Money(subtotal), Money(vat), vatRateInt);
+
+            using (var update = connection.CreateCommand())
+            {
+                update.CommandText = "UPDATE invoices SET total_amount_int=$t, paid_amount_int=$p, status=$s WHERE id=$id";
+                update.Parameters.AddWithValue("$t", Money(total));
+                update.Parameters.AddWithValue("$p", Money(paid));
+                update.Parameters.AddWithValue("$s", paid >= total ? "paid" : paid > 0m ? "partially_paid" : "issued");
+                update.Parameters.AddWithValue("$id", invoiceId);
+                update.Transaction = transaction;
+                update.ExecuteNonQuery();
+            }
+
+            if (paid > 0m)
+            {
+                Insert("invoice_payments", "invoice_id,amount_int,method,paid_at", invoiceId, Money(paid),
+                    random.Next(100) < 70 ? "cash" : "bank", Iso(issued.AddDays(random.Next(1, 20))));
+                collectedCash += paid;
+            }
+
+            invoicedReceivable += RoundingPolicy(total - paid);
+        }
+
         // ---------------- دليل الحسابات + الربط (أرصدة متوازنة مطابقة للتفاصيل)
-        var receivable = customers.Sum(c => c.Balance);
+        // لو فيه فواتير: الذمم = مجموع غير المسدد، والخزينة = التحصيلات + رصيد افتتاحي.
+        // لو مفيش فواتير: الذمم = أرصدة الأطراف زي ما هي.
+        var partyReceivable = customers.Sum(c => c.Balance);
+        var receivable = options.Invoices > 0 ? invoicedReceivable : partyReceivable;
         var payable = suppliers.Sum(s => s.Balance);
-        var cash = 50000m;
+        var cash = 50000m + collectedCash;
         var equity = Math.Round(cash + receivable + stockValue - payable, 2);
 
         Insert("accounts", "code,name,account_type,balance_int", "1100", "الخزينة النقدية", "asset", Money(cash));
@@ -272,6 +339,8 @@ public static class OldSampleFactory
         SqliteConnection.ClearAllPools();
         return path;
     }
+
+    private static decimal RoundingPolicy(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
 
     private static long Money(decimal value) => (long)Math.Round(value * 10000m, MidpointRounding.AwayFromZero);
     private static long Qty(decimal value) => (long)Math.Round(value * 1000m, MidpointRounding.AwayFromZero);
@@ -349,5 +418,15 @@ public static class OldSampleFactory
             discount_kind TEXT NOT NULL DEFAULT 'none', discount_value_int INTEGER NOT NULL DEFAULT 0,
             discount_amount_int INTEGER NOT NULL DEFAULT 0, addition_amount_int INTEGER NOT NULL DEFAULT 0,
             addition_note TEXT NOT NULL DEFAULT '', issued_at TEXT NOT NULL, due_date TEXT NOT NULL);
+        CREATE TABLE invoice_lines (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_id INTEGER NOT NULL,
+            line_no INTEGER NOT NULL, item_id INTEGER, description TEXT NOT NULL, item_code TEXT NOT NULL DEFAULT '',
+            unit TEXT NOT NULL DEFAULT '', qty_x1000 INTEGER NOT NULL DEFAULT 0, unit_price_int INTEGER NOT NULL DEFAULT 0,
+            discount_int INTEGER NOT NULL DEFAULT 0, net_int INTEGER NOT NULL DEFAULT 0,
+            vat_rate_pct_int INTEGER NOT NULL DEFAULT 0, vat_int INTEGER NOT NULL DEFAULT 0,
+            total_int INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'manual', created_at TEXT NOT NULL);
+        CREATE TABLE invoice_payments (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_id INTEGER NOT NULL,
+            amount_int INTEGER NOT NULL, method TEXT NOT NULL, paid_at TEXT NOT NULL);
+        CREATE TABLE invoice_tax_details (invoice_id INTEGER PRIMARY KEY, subtotal_amount_int INTEGER NOT NULL,
+            vat_amount_int INTEGER NOT NULL DEFAULT 0, vat_rate_pct_int INTEGER NOT NULL DEFAULT 0);
         """;
 }
