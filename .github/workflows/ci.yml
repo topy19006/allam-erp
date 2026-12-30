@@ -1,10 +1,19 @@
 name: ci
 
 on:
+  # push على main بس. قبل كده كان بيشتغل على كل فرع، فكل كوميت في PR كان بيعمل
+  # تشغيلين لـci (واحد push وواحد pull_request) + تشغيل build-check = ٣ تشغيلات
+  # لنفس الكوميت. دلوقتي: تشغيل واحد للـPR، وواحد على main بعد الدمج.
   push:
-    branches: ["**"]
+    branches: [main]
   pull_request:
     branches: [main]
+    # تغييرات مش كود (توثيق/صور/تقارير) مابتشغّلش الفحص الكامل.
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "audit/**"
+      - "proof-screens.list"
   workflow_dispatch:
 
 concurrency:
