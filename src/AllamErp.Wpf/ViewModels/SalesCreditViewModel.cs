@@ -53,20 +53,42 @@ public sealed partial class SalesCreditViewModel : ObservableObject
 
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
+    private readonly List<CreditBoardUiRow> _allBoard = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyBoardFilter();
+
+    /// <summary>بحث في لوحة الائتمان بالكود أو الاسم أو التليفون — من غير إعادة تحميل.</summary>
+    private void ApplyBoardFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allBoard)
+        {
+            if (term.Length == 0
+                || row.Code.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Phone.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
     [RelayCommand]
     public async Task LoadAsync()
     {
         TodayLabel = _clock.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         var board = await _sales.CreditBoardAsync();
 
-        Rows.Clear();
+        _allBoard.Clear();
         foreach (var row in board)
         {
-            Rows.Add(new CreditBoardUiRow(row.CustomerId, row.Code, row.Name, row.Phone ?? "—", Money(row.Balance),
+            _allBoard.Add(new CreditBoardUiRow(row.CustomerId, row.Code, row.Name, row.Phone ?? "—", Money(row.Balance),
                 row.CreditLimit <= 0m ? "بدون حد" : Money(row.CreditLimit), Money(row.Overdue),
                 row.WorstOverdueDays <= 0 ? "—" : row.WorstOverdueDays.ToString(CultureInfo.InvariantCulture),
                 row.State, row.IsOnHold, row.HoldReason ?? string.Empty));
         }
+        ApplyBoardFilter();
 
         OverdueTotalLabel = Money(board.Sum(r => r.Overdue));
         BlockedCountLabel = board.Count(r => r.IsOnHold).ToString(CultureInfo.InvariantCulture);

@@ -194,14 +194,36 @@ public sealed partial class CreditNotesViewModel : ObservableObject
     private static DateOnly ParseDate(string value, DateOnly fallback) =>
         ArabicInput.TryDate(value, out var parsed) ? parsed : fallback;
 
+    private readonly List<CreditNoteRowItem> _allCreditNotes = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyCreditFilter();
+
+    /// <summary>بحث في الإشعارات بالرقم أو اسم العميل أو سبب الإرجاع — من غير إعادة تحميل.</summary>
+    private void ApplyCreditFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allCreditNotes)
+        {
+            if (term.Length == 0
+                || row.Number.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.CustomerName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Reason.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
     [RelayCommand]
     private async Task RefreshAsync()
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
-        Rows.Clear();
+        _allCreditNotes.Clear();
         foreach (var row in await _sales.ListCreditNotesAsync(ParseDate(FromDate, today.AddMonths(-3)),
                      ParseDate(ToDate, today)))
-            Rows.Add(new CreditNoteRowItem(row));
+            _allCreditNotes.Add(new CreditNoteRowItem(row));
+        ApplyCreditFilter();
     }
 
     [RelayCommand]

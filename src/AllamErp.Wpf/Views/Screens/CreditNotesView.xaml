@@ -16,6 +16,10 @@
                 <TextBlock Text="مرتجع مبيعات (إشعار دائن)" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="بيرجّع أصناف من فاتورة ويخصم من المخزون والحساب"
                            Style="{StaticResource Caption}" Margin="16,0,0,0" VerticalAlignment="Center" />
+                        <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                                 Style="{StaticResource AppTextBox}"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="بحث في الإشعارات" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="إرسال للضريبة" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"

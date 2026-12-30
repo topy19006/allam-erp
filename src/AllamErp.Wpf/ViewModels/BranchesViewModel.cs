@@ -66,15 +66,37 @@ public sealed partial class BranchesViewModel : ObservableObject
         _clock = clock;
     }
 
+    private readonly List<BranchRow> _allBranches = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyBranchFilter();
+
+    /// <summary>بحث في الفروع بالكود أو الاسم أو العنوان — من غير إعادة تحميل.</summary>
+    private void ApplyBranchFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Branches.Clear();
+        foreach (var row in _allBranches)
+        {
+            if (term.Length == 0
+                || row.Code.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Address.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Branches.Add(row);
+        }
+    }
+
     public async Task LoadAsync()
     {
         IsLoading = true;
         try
         {
-            Branches.Clear();
+            _allBranches.Clear();
             foreach (var branch in await _branches.ListAsync())
-                Branches.Add(new BranchRow(branch.Id, branch.Code, branch.Name, branch.Address ?? "—",
+                _allBranches.Add(new BranchRow(branch.Id, branch.Code, branch.Name, branch.Address ?? "—",
                     branch.Phone ?? "—", branch.IsActive));
+            ApplyBranchFilter();
 
             SelectedBranch ??= Branches.FirstOrDefault();
             await LoadLinksAsync();

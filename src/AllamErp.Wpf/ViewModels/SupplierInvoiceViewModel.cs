@@ -105,10 +105,30 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
         SelectedOrder = Orders.FirstOrDefault();
     }
 
+    private readonly List<BillRow> _allBills = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyBillFilter();
+
+    /// <summary>بحث في فواتير الموردين برقم الفاتورة أو اسم المورد — من غير إعادة تحميل.</summary>
+    private void ApplyBillFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Bills.Clear();
+        foreach (var row in _allBills)
+        {
+            if (term.Length == 0
+                || row.Number.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Supplier.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Bills.Add(row);
+        }
+    }
+
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        Bills.Clear();
+        _allBills.Clear();
         var rows = await (
             from bill in _db.SupplierBills.AsNoTracking()
             join supplier in _db.Suppliers.AsNoTracking() on bill.SupplierId equals supplier.Id
@@ -125,12 +145,13 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
 
         foreach (var row in rows)
         {
-            Bills.Add(new BillRow(row.BillNumber, row.Supplier,
+            _allBills.Add(new BillRow(row.BillNumber, row.Supplier,
                 row.BillDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 row.Total.ToString("N2", CultureInfo.InvariantCulture),
                 (row.Total - row.PaidAmount).ToString("N2", CultureInfo.InvariantCulture),
                 row.Status == "paid" ? "مسددة" : "مفتوحة"));
         }
+        ApplyBillFilter();
 
         OpenBillsLabel = rows.Count(r => r.Status != "paid").ToString("N0", CultureInfo.InvariantCulture);
     }

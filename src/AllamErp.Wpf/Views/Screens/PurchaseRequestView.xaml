@@ -16,6 +16,10 @@
                 <TextBlock Text="طلب شراء داخلي" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="الورشة أو المخزن يطلب، المدير يوافق، ويتحول لأمر شراء"
                            Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                        <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                                 Style="{StaticResource AppTextBox}"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="بحث في طلبات الشراء" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Border CornerRadius="{StaticResource PillRadius}" Padding="10,4" Margin="0,0,8,0" VerticalAlignment="Center"

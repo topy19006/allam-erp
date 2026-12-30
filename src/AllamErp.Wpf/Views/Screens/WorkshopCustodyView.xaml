@@ -22,6 +22,10 @@
                 <TextBlock Text="عهدة الخامات في الورشة" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="الخامة اللي خرجت للورشة ومش مستهلكة محسوبة عهدة مفتوحة" TextWrapping="Wrap"
                            Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
+                        <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                                 Style="{StaticResource AppTextBox}"
+                                 Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="بحث في العُهد" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
                 <StackPanel Margin="0,0,12,0" VerticalAlignment="Bottom">

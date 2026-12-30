@@ -92,6 +92,27 @@ public sealed partial class CashBoxesViewModel : ObservableObject
     public ObservableCollection<CashBoxItem> Boxes { get; } = new();
     public ObservableCollection<MovementItem> Movements { get; } = new();
 
+    private readonly List<CashBoxItem> _allBoxes = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyBoxFilter();
+
+    /// <summary>بحث في الخزائن بالاسم أو الكود أو أمين الخزنة — من غير إعادة تحميل.</summary>
+    private void ApplyBoxFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Boxes.Clear();
+        foreach (var row in _allBoxes)
+        {
+            if (term.Length == 0
+                || row.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Code.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Custodian.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Boxes.Add(row);
+        }
+    }
+
     public async Task LoadAsync()
     {
         IsLoading = true;
@@ -99,8 +120,9 @@ public sealed partial class CashBoxesViewModel : ObservableObject
         try
         {
             var boxes = await _cashBoxes.ListAsync();
-            Boxes.Clear();
-            foreach (var box in boxes) Boxes.Add(new CashBoxItem(box));
+            _allBoxes.Clear();
+            foreach (var box in boxes) _allBoxes.Add(new CashBoxItem(box));
+            ApplyBoxFilter();
             TotalBalance = boxes.Sum(b => b.Balance).ToString("N2", CultureInfo.InvariantCulture);
 
             SelectedBox = Boxes.FirstOrDefault();

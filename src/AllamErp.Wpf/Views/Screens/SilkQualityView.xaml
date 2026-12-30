@@ -36,6 +36,10 @@
                 <TextBlock Text="مشاكل الجودة وإعادة الطباعة" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding SelectedJob.Label}" Style="{StaticResource Caption}"
                            VerticalAlignment="Center" Margin="12,0,0,0" />
+            <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                     Style="{StaticResource AppTextBox}"
+                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                     AutomationProperties.Name="بحث في مشاكل الجودة" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <TextBox Style="{StaticResource AppTextBox}" Width="120" Height="34" FlowDirection="LeftToRight"
