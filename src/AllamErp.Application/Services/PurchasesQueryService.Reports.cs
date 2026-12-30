@@ -37,8 +37,8 @@ public sealed record PurchaseRequestRow(int Id, string Number, string Requester,
 public sealed partial class PurchasesQueryService
 {
     /// <summary>The last price each supplier gave for the same item, so the cheapest is visible before ordering.</summary>
-    public async Task<IReadOnlyList<SupplierPriceRow>> SupplierPriceComparisonAsync(string? search,
-        CancellationToken cancellationToken = default)
+    public async Task<CappedList<SupplierPriceRow>> SupplierPriceComparisonAsync(string? search,
+        int take = ListCap.DefaultLimit, CancellationToken cancellationToken = default)
     {
         var term = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
 
@@ -67,6 +67,7 @@ public sealed partial class PurchasesQueryService
             join best in bestPerItem on last.ItemId equals best.ItemId
             select new
             {
+                ItemId = item.Id,
                 item.Sku,
                 item.Name,
                 Supplier = supplier.Name,
@@ -80,26 +81,35 @@ public sealed partial class PurchasesQueryService
             rowsQuery = rowsQuery.Where(x => x.Sku.Contains(term) || x.Name.Contains(term));
         }
 
-        var data = await rowsQuery.OrderBy(x => x.Sku).ThenBy(x => x.UnitPrice).ToListAsync(cancellationToken);
+        // السقف: الشاشة بتاخد أول ٥٠٠ صف، والتصدير بياخد الكل (take كبير).
+        // العدّاد من مجموعات (صنف × مورد) بس — من غير وصلات الأصناف والموردين.
+        var total = await lastLines.CountAsync(cancellationToken);
+        // الترتيب في القاعدة بالصنف (مفتاح مفهرس) عشان السقف ياخد أول ٥٠٠ بسرعة،
+        // وبعدها بنرتّب الـ٥٠٠ المعروضة بالكود أبجديًا للعرض.
+        var data = await rowsQuery.OrderBy(x => x.ItemId).ThenBy(x => x.UnitPrice)
+            .Take(Math.Max(1, take)).ToListAsync(cancellationToken);
 
-        return data.Select(x => new SupplierPriceRow(x.Sku, x.Name, x.Supplier,
+        var rows = data.Select(x => new SupplierPriceRow(x.Sku, x.Name, x.Supplier,
                 RoundingPolicy.Money(x.UnitPrice), x.OrderDate, RoundingPolicy.Money(x.Best),
                 RoundingPolicy.Money(x.UnitPrice - x.Best)))
+            .OrderBy(r => r.Sku).ThenBy(r => r.LastPrice)
             .ToList();
+
+        return new CappedList<SupplierPriceRow>(rows, total);
     }
 
     /// <summary>Orders whose expected date has passed, with how late they are and who is chasing them.</summary>
-    public async Task<IReadOnlyList<DeliveryFollowUpRow>> DeliveryFollowUpAsync(CancellationToken cancellationToken = default)
+    public async Task<CappedList<DeliveryFollowUpRow>> DeliveryFollowUpAsync(
+        int take = ListCap.DefaultLimit, CancellationToken cancellationToken = default)
     {
         var today = _clock.Today;
 
         // الأوامر المفتوحة باستعلام واحد بسيط، والمتبقي لكل أمر باستعلام تجميع واحد على السطور.
         // الـLEFT JOIN على تجميع السطور كان EF بيترجمه لاستعلام فرعي لكل صف (٤٨ ألف مرة) = ٣.٣ ثانية.
-        var orders = await (
+        var query =
             from po in _db.PurchaseOrders.AsNoTracking()
             join supplier in _db.Suppliers.AsNoTracking() on po.SupplierId equals supplier.Id
             where !po.IsDeleted && po.Status != "received" && po.Status != "cancelled"
-            orderby po.ExpectedDate, po.Id
             select new
             {
                 po.Id,
@@ -109,18 +119,38 @@ public sealed partial class PurchasesQueryService
                 po.ExpectedDate,
                 po.Status,
                 po.FollowUpOwner
-            }).ToListAsync(cancellationToken);
+            };
 
-        var remaining = await _db.PurchaseOrderLines.AsNoTracking()
-            .GroupBy(l => l.PoId)
-            .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice) })
-            .ToDictionaryAsync(x => x.PoId, x => x.Value, cancellationToken);
+        // السقف: الشاشة بتاخد أول ٥٠٠ أمر، والتصدير بياخد الكل.
+        var total = await query.CountAsync(cancellationToken);
+        var orders = await query.OrderBy(po => po.ExpectedDate).ThenBy(po => po.Id)
+            .Take(Math.Max(1, take)).ToListAsync(cancellationToken);
 
-        return orders.Select(po => new DeliveryFollowUpRow(po.PoNumber, po.Supplier, po.OrderDate, po.ExpectedDate,
+        // المتبقي للأوامر المعروضة بس — تجميع الـ٤٨٠ ألف سطر كله كان بيكلّف ثانيتين
+        // من غير أي فايدة، لأن الصفوف اللي بتتعرض ٥٠٠.
+        var ids = orders.Select(o => o.Id).ToList();
+        // SQLite بيرفض أكتر من ~٣٠ ألف متغير في الاستعلام، فالتصدير (اللي بياخد الكل)
+        // بيحسب المتبقي بتجميع واحد على كل السطور بدل قايمة مفاتيح طويلة.
+        var remaining = ids.Count > 900
+            ? await _db.PurchaseOrderLines.AsNoTracking()
+                .GroupBy(l => l.PoId)
+                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice) })
+                .ToDictionaryAsync(x => x.PoId, x => x.Value, cancellationToken)
+            : ids.Count == 0
+            ? new Dictionary<int, decimal>()
+            : await _db.PurchaseOrderLines.AsNoTracking()
+                .Where(l => ids.Contains(l.PoId))
+                .GroupBy(l => l.PoId)
+                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice) })
+                .ToDictionaryAsync(x => x.PoId, x => x.Value, cancellationToken);
+
+        var rows = orders.Select(po => new DeliveryFollowUpRow(po.PoNumber, po.Supplier, po.OrderDate, po.ExpectedDate,
                 po.ExpectedDate is { } due && due < today ? today.DayNumber - due.DayNumber : 0,
                 po.Status, string.IsNullOrWhiteSpace(po.FollowUpOwner) ? "—" : po.FollowUpOwner!,
                 RoundingPolicy.Money(remaining.TryGetValue(po.Id, out var value) ? value : 0m)))
             .OrderByDescending(r => r.DaysLate).ToList();
+
+        return new CappedList<DeliveryFollowUpRow>(rows, total);
     }
 
     /// <summary>Supplier statement: every order and invoice on the account, plus the ageing of what is still owed.</summary>
@@ -233,7 +263,14 @@ public sealed partial class PurchasesQueryService
             .Take(Math.Max(1, take)).ToListAsync(cancellationToken);
 
         var ids = orders.Select(o => o.Id).ToList();
-        var remaining = ids.Count == 0
+        // SQLite بيرفض أكتر من ~٣٠ ألف متغير في الاستعلام، فالتصدير (اللي بياخد الكل)
+        // بيحسب المتبقي بتجميع واحد على كل السطور بدل قايمة مفاتيح طويلة.
+        var remaining = ids.Count > 900
+            ? await _db.PurchaseOrderLines.AsNoTracking()
+                .GroupBy(l => l.PoId)
+                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice) })
+                .ToDictionaryAsync(x => x.PoId, x => x.Value, cancellationToken)
+            : ids.Count == 0
             ? new Dictionary<int, decimal>()
             : await _db.PurchaseOrderLines.AsNoTracking()
                 .Where(l => ids.Contains(l.PoId))

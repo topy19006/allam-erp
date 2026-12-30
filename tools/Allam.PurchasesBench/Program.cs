@@ -118,10 +118,14 @@ public static class Program
             (await purchases.OrderLinesAsync(1_001)).Count);
         await Measure("supplier-statement", "PurchasesQueryService.SupplierStatementAsync", async () =>
             (await purchases.SupplierStatementAsync(1_005)).Rows.Count);
-        await Measure("delivery-followup", "PurchasesQueryService.DeliveryFollowUpAsync", async () =>
-            (await purchases.DeliveryFollowUpAsync()).Count);
-        await Measure("price-comparison", "PurchasesQueryService.SupplierPriceComparisonAsync", async () =>
-            (await purchases.SupplierPriceComparisonAsync(null)).Count);
+        await Measure("delivery-followup (capped 500)", "PurchasesQueryService.DeliveryFollowUpAsync", async () =>
+            (await purchases.DeliveryFollowUpAsync()).Items.Count);
+        await Measure("price-comparison (capped 500)", "PurchasesQueryService.SupplierPriceComparisonAsync", async () =>
+            (await purchases.SupplierPriceComparisonAsync(null)).Items.Count);
+        await Measure("export:delivery-all", "PurchasesQueryService.DeliveryFollowUpAsync(int.MaxValue)", async () =>
+            (await purchases.DeliveryFollowUpAsync(int.MaxValue)).Items.Count);
+        await Measure("export:price-all", "PurchasesQueryService.SupplierPriceComparisonAsync(int.MaxValue)", async () =>
+            (await purchases.SupplierPriceComparisonAsync(null, int.MaxValue)).Items.Count);
         await Measure("printing-materials", "PurchasesQueryService.PrintingMaterialsAsync", async () =>
             (await purchases.PrintingMaterialsAsync(null)).Count);
         await Measure("requests", "PurchasesQueryService.RequestsAsync", async () =>
