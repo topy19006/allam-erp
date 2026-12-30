@@ -207,7 +207,7 @@ public sealed class HomeInsightsService
 
         var openInvoices = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.DueDate != null && i.DueDate < today
-                        && i.PaidAmount < i.Total)
+                        && i.Total - i.PaidAmount > 0m)
             .Select(i => new { i.CustomerId, i.Total, i.PaidAmount })
             .ToListAsync(cancellationToken);
         keys.AddRange(openInvoices
@@ -303,7 +303,7 @@ public sealed class HomeInsightsService
         // المفتوحة المتأخرة (مئات الآلاف على قاعدة كبيرة) عشان نطلع ٥ صفوف.
         var top = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.DueDate != null && i.DueDate < today
-                        && i.PaidAmount < i.Total)
+                        && i.Total - i.PaidAmount > 0m)
             .GroupBy(i => i.CustomerId)
             .Select(g => new
             {
@@ -326,7 +326,7 @@ public sealed class HomeInsightsService
         // رقم أقدم فاتورة للخمسة بس (مش لكل العملاء).
         var oldestInvoices = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.DueDate != null && i.DueDate < today
-                        && i.PaidAmount < i.Total && customerIds.Contains(i.CustomerId))
+                        && i.Total - i.PaidAmount > 0m && customerIds.Contains(i.CustomerId))
             .Select(i => new { i.CustomerId, i.InvoiceNumber, Due = i.DueDate!.Value })
             .ToListAsync(cancellationToken);
 
@@ -653,7 +653,7 @@ public sealed class HomeInsightsService
         // المخازن (مئات الآلاف من الصفوف) وتجميعها في الذاكرة.
         var emptyItems = await _db.StockBalances
             .Join(_db.Items, b => b.ItemId, i => i.Id, (b, i) => new { i.Id, i.Name, i.MinQty, i.IsDeleted, b.Qty })
-            .Where(x => !x.IsDeleted && x.MinQty > 0)
+            .Where(x => !x.IsDeleted && x.MinQty - 0m > 0m)
             .GroupBy(x => new { x.Id, x.Name, x.MinQty })
             .Select(g => new { g.Key.Id, g.Key.Name, g.Key.MinQty, Qty = g.Sum(x => (double)x.Qty) })
             .Where(x => x.Qty <= 0)
