@@ -104,7 +104,7 @@ public static class PaperDocuments
                     row.ConstantItem(200).Column(col =>
                     {
                         TotalsLine(col, "قبل الضريبة", Money(model.Subtotal));
-                        TotalsLine(col, $"ضريبة {model.VatRate:0.##}%", Money(model.Vat));
+                        TotalsLine(col, $"ضريبة {model.VatRate.ToString("0.##", CultureInfo.InvariantCulture)}٪", Money(model.Vat));
                         TotalsLine(col, "الإجمالي", Money(model.Total), bold: true);
                         TotalsLine(col, "المدفوع", Money(model.Paid));
                         TotalsLine(col, "المتبقي", Money(model.Total - model.Paid), bold: true);

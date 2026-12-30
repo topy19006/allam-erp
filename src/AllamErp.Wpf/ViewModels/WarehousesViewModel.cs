@@ -146,7 +146,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
                 !string.IsNullOrWhiteSpace(row.Note), row.WarehouseId));
         }
 
-        TreeSummary = $"{tree.BranchItemCount:N0} صنف في الفروع · قيمة الفروع {MoneyFormat.Amount(tree.BranchValue)} ج.م " +
+        TreeSummary = $"{(tree.BranchItemCount).ToString("N0", CultureInfo.InvariantCulture)} صنف في الفروع · قيمة الفروع {MoneyFormat.Amount(tree.BranchValue)} ج.م " +
                       $"· إجمالي المركزي {MoneyFormat.Amount(tree.CentralValue)} ج.م";
 
         TreeBalanced = tree.Balanced;
@@ -172,9 +172,9 @@ public sealed partial class WarehousesViewModel : ObservableObject
         // الفروع مجموعة جزئية من المركزي: الفروع + اللي لسه في المركزي = المركزي.
         // بنقارن نفس الصفوف اللي فوقيها، ولو مااتساووش بنقول الأرقام الحقيقية من غير علامة تطابق.
         TreeEquation = rowSumItems == rowCentralItems && rowSumValue == rowCentralValue
-            ? $"الفروع {rowBranchItems:N0} صنف · {MoneyFormat.Amount(rowBranchValue)} ج.م + المتبقي في المركزي {rowRestItems:N0} صنف · {MoneyFormat.Amount(rowRestValue)} ج.م = المركزي {rowCentralItems:N0} صنف · {MoneyFormat.Amount(rowCentralValue)} ج.م ✓"
-            : $"الفروع {rowBranchItems:N0} صنف · {MoneyFormat.Amount(rowBranchValue)} ج.م + المتبقي في المركزي {rowRestItems:N0} صنف · {MoneyFormat.Amount(rowRestValue)} ج.م = {rowSumItems:N0} صنف · {MoneyFormat.Amount(rowSumValue)} ج.م، " +
-              $"والمركزي مكتوب فيه {rowCentralItems:N0} صنف · {MoneyFormat.Amount(rowCentralValue)} ج.م — الرقمين مش متساويين";
+            ? $"الفروع {(rowBranchItems).ToString("N0", CultureInfo.InvariantCulture)} صنف · {MoneyFormat.Amount(rowBranchValue)} ج.م + المتبقي في المركزي {(rowRestItems).ToString("N0", CultureInfo.InvariantCulture)} صنف · {MoneyFormat.Amount(rowRestValue)} ج.م = المركزي {(rowCentralItems).ToString("N0", CultureInfo.InvariantCulture)} صنف · {MoneyFormat.Amount(rowCentralValue)} ج.م ✓"
+            : $"الفروع {(rowBranchItems).ToString("N0", CultureInfo.InvariantCulture)} صنف · {MoneyFormat.Amount(rowBranchValue)} ج.م + المتبقي في المركزي {(rowRestItems).ToString("N0", CultureInfo.InvariantCulture)} صنف · {MoneyFormat.Amount(rowRestValue)} ج.م = {(rowSumItems).ToString("N0", CultureInfo.InvariantCulture)} صنف · {MoneyFormat.Amount(rowSumValue)} ج.م، " +
+              $"والمركزي مكتوب فيه {(rowCentralItems).ToString("N0", CultureInfo.InvariantCulture)} صنف · {MoneyFormat.Amount(rowCentralValue)} ج.م — الرقمين مش متساويين";
 
         TreeCustodyLine = tree.CustodyMetres <= 0m
             ? string.Empty
@@ -252,18 +252,18 @@ public sealed partial class WarehousesViewModel : ObservableObject
         CustodyBalance = balanceSum.ToString("N2", CultureInfo.InvariantCulture);
         CustodyIn = inSum.ToString("N2", CultureInfo.InvariantCulture);
         CustodyOut = outSum.ToString("N2", CultureInfo.InvariantCulture);
-        CustodyRecords = $"{rows.Count:N0} سجل · {customers:N0} عميل · {rolls:N0} رول";
+        CustodyRecords = $"{(rows.Count).ToString("N0", CultureInfo.InvariantCulture)} سجل · {(customers).ToString("N0", CultureInfo.InvariantCulture)} عميل · {(rolls).ToString("N0", CultureInfo.InvariantCulture)} رول";
         CustodyShortCount = shortCount.ToString("N0", CultureInfo.InvariantCulture);
         CustodyTotalLine =
-            $"الإجمالي: {inSum:N2} م مستلم − {outSum:N2} م مصروف = " +
-            $"{balanceSum:N2} م رصيد · {rows.Count:N0} سجل · {customers:N0} عميل";
+            $"الإجمالي: {(inSum).ToString("N2", CultureInfo.InvariantCulture)} م مستلم − {(outSum).ToString("N2", CultureInfo.InvariantCulture)} م مصروف = " +
+            $"{(balanceSum).ToString("N2", CultureInfo.InvariantCulture)} م رصيد · {(rows.Count).ToString("N0", CultureInfo.InvariantCulture)} سجل · {(customers).ToString("N0", CultureInfo.InvariantCulture)} عميل";
 
         var shortages = await _custody.ShortagesAsync();
         HasShortage = shortages.Count > 0;
         ShortageWarning = HasShortage
-            ? $"تحذير: {shortages.Count:N0} أمر شغال رصيد عميله مش كافي — " +
+            ? $"تحذير: {(shortages.Count).ToString("N0", CultureInfo.InvariantCulture)} أمر شغال رصيد عميله مش كافي — " +
               string.Join(" · ", shortages.Take(3).Select(s =>
-                  $"{s.CustomerName} / {s.OrderNumber} ناقص {s.Shortfall:N2} م"))
+                  $"{s.CustomerName} / {s.OrderNumber} ناقص {(s.Shortfall).ToString("N2", CultureInfo.InvariantCulture)} م"))
             : null;
 
         await LoadPickersAsync();
@@ -336,7 +336,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
             SelectedOrder is { Id: > 0 } ? SelectedOrder.Id : null, null));
 
         Message = result.IsSuccess
-            ? $"اتسجل استلام {metres:N2} م لـ{SelectedCustomer.Label} — رصيد الأمانة بقى {result.Value.Balance:N2} م."
+            ? $"اتسجل استلام {(metres).ToString("N2", CultureInfo.InvariantCulture)} م لـ{SelectedCustomer.Label} — رصيد الأمانة بقى {(result.Value.Balance).ToString("N2", CultureInfo.InvariantCulture)} م."
             : result.Error.Message;
         HasMessage = true;
         if (result.IsSuccess)
@@ -371,7 +371,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
             DateOnly.FromDateTime(DateTime.Today), SelectedOrder is { Id: > 0 } ? SelectedOrder.Id : null, null));
 
         Message = result.IsSuccess
-            ? $"اتصرف {metres:N2} م من أمانة {SelectedCustody.Customer} بسند {result.Value.VoucherNumber}."
+            ? $"اتصرف {(metres).ToString("N2", CultureInfo.InvariantCulture)} م من أمانة {SelectedCustody.Customer} بسند {result.Value.VoucherNumber}."
             : result.Error.Message;
         HasMessage = true;
         if (result.IsSuccess) IssueMetres = "0";
@@ -386,7 +386,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
         HasMessage = false;
         var session = await _custody.StartCountAsync(null, DateOnly.FromDateTime(DateTime.Today));
         Message = session.IsSuccess
-            ? $"اتعملت ورقة جرد أمانة {session.Value.SessionNumber} بـ{session.Value.Lines.Count:N0} سطر — " +
+            ? $"اتعملت ورقة جرد أمانة {session.Value.SessionNumber} بـ{(session.Value.Lines.Count).ToString("N0", CultureInfo.InvariantCulture)} سطر — " +
               "كمّل المعدود واعتمدها من شاشة «أمانة القماش»."
             : session.Error.Message;
         HasMessage = true;
@@ -447,7 +447,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
 
         TransferSummary = RecentTransfers.Count == 0
             ? "مفيش تحويلات داخلية مسجلة"
-            : $"{RecentTransfers.Count:N0} تحويل داخلي مسجل — كل تحويل إيراد لقسم وتكلفة للقسم التاني";
+            : $"{(RecentTransfers.Count).ToString("N0", CultureInfo.InvariantCulture)} تحويل داخلي مسجل — كل تحويل إيراد لقسم وتكلفة للقسم التاني";
     }
 
     [RelayCommand]
@@ -474,7 +474,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
 
         Message = result.IsSuccess
             ? $"اتعمل تحويل {result.Value.TransferNumber}: {result.Value.FromDepartment} → {result.Value.ToDepartment} " +
-              $"بقيمة {result.Value.Value:N2} ج.م — المخزون اتحرك والتحويل اتسجل في أرباح الأقسام."
+              $"بقيمة {(result.Value.Value).ToString("N2", CultureInfo.InvariantCulture)} ج.م — المخزون اتحرك والتحويل اتسجل في أرباح الأقسام."
             : result.Error.Message;
         HasMessage = true;
         if (result.IsSuccess) TransferQty = "0";

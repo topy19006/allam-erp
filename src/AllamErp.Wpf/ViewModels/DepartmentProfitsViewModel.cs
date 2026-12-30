@@ -136,6 +136,9 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
     [ObservableProperty] private string basisTitle = "نسبة من الإيراد";
     [ObservableProperty] private bool isRevenueBasis = true;
     [ObservableProperty] private bool isHoursBasis;
+    [ObservableProperty] private string searchText = string.Empty;
+    [ObservableProperty] private string filterNote = string.Empty;
+    [ObservableProperty] private bool hasFilterNote;
     [ObservableProperty] private string? note;
     [ObservableProperty] private bool hasNote;
 
@@ -213,8 +216,8 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
             if (answer != System.Windows.MessageBoxResult.Yes) return;
 
             var result = await _backfill.ApplyAsync(from, to);
-            BackfillMessage = $"اتعدل {result.UpdatedLines} سطر بإجمالي {result.TotalAmount:N2} — " +
-                              $"الفرق {result.DifferenceBefore:N2} → {result.DifferenceAfter:N2}";
+            BackfillMessage = $"اتعدل {result.UpdatedLines} سطر بإجمالي {(result.TotalAmount).ToString("N2", CultureInfo.InvariantCulture)} — " +
+                              $"الفرق {(result.DifferenceBefore).ToString("N2", CultureInfo.InvariantCulture)} → {(result.DifferenceAfter).ToString("N2", CultureInfo.InvariantCulture)}";
             await LoadAsync();
         }
         catch (Exception ex)
@@ -232,19 +235,11 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
             var to = ParseDate(ToDate, _clock.Today);
             var report = await _service.BuildAsync(from, to);
 
-            Rows.Clear();
-            var maxAbsolute = report.Rows.Count == 0
-                ? 0m
-                : report.Rows.Max(r => Math.Abs(r.ProfitAfterDistribution));
-            foreach (var row in report.Rows)
-                Rows.Add(new DepartmentProfitRowItem(row, maxAbsolute, isTotal: false));
-            Rows.Add(new DepartmentProfitRowItem(report.Total, maxAbsolute, isTotal: true));
-            IsEmpty = report.Rows.Count == 0;
+            _report = report;
+            _allRows.Clear();
+            _allRows.AddRange(report.Rows);
+            ApplyFilter();
 
-            TotalRevenue = MoneyFormat.Amount(report.Total.Revenue);
-            TotalDirectProfit = MoneyFormat.Amount(report.Total.DirectProfit);
-            TotalAfterDistribution = MoneyFormat.Amount(report.Total.ProfitAfterDistribution);
-            LossCount = report.LossCount.ToString(CultureInfo.InvariantCulture);
             SharedCostTotal = MoneyFormat.Amount(report.SharedCostTotal);
             BasisTitle = report.BasisTitle;
             IsRevenueBasis = report.Basis == CostAllocationBasis.Revenue;
@@ -297,6 +292,62 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
     [RelayCommand]
     private Task RefreshAsync() => LoadAsync();
 
+    private readonly List<DepartmentProfitRow> _allRows = new();
+    private DepartmentProfitReport? _report;
+
+    partial void OnSearchTextChanged(string value) => ApplyFilter();
+
+    /// <summary>
+    /// البحث بيعرض الأقسام المطابقة بس، والإجماليات بتتعاد على المعروض — والفلوس المشتركة
+    /// لسه بتتوزّع على كل الأقسام (نصيب القسم مايتغيرش بالبحث). السطر تحت الجدول بيوضّح ده.
+    /// </summary>
+    private void ApplyFilter()
+    {
+        if (_report is null) return;
+
+        var term = (SearchText ?? string.Empty).Trim();
+        var rows = term.Length == 0
+            ? _allRows
+            : _allRows.Where(r => r.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || r.Department.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || r.ModeLabel.Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        var maxAbsolute = rows.Count == 0 ? 0m : rows.Max(r => Math.Abs(r.ProfitAfterDistribution));
+        Rows.Clear();
+        foreach (var row in rows) Rows.Add(new DepartmentProfitRowItem(row, maxAbsolute, isTotal: false));
+        Rows.Add(new DepartmentProfitRowItem(term.Length == 0 ? _report.Total : SumRows(rows), maxAbsolute, isTotal: true));
+
+        IsEmpty = rows.Count == 0;
+        TotalRevenue = MoneyFormat.Amount(term.Length == 0 ? _report.Total.Revenue : rows.Sum(r => r.Revenue));
+        TotalDirectProfit = MoneyFormat.Amount(term.Length == 0 ? _report.Total.DirectProfit : rows.Sum(r => r.DirectProfit));
+        TotalAfterDistribution = MoneyFormat.Amount(term.Length == 0 ? _report.Total.ProfitAfterDistribution : rows.Sum(r => r.ProfitAfterDistribution));
+        LossCount = (term.Length == 0 ? _report.LossCount : rows.Count(r => r.IsLoss)).ToString(CultureInfo.InvariantCulture);
+
+        FilterNote = term.Length == 0
+            ? string.Empty
+            : $"الأرقام فوق لمطابق البحث ({rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من "
+              + $"{_allRows.Count.ToString("N0", CultureInfo.InvariantCulture)} قسم) — التكلفة المشتركة لسه بتتوزّع على كل الأقسام.";
+        HasFilterNote = FilterNote.Length > 0;
+    }
+
+    /// <summary>إجمالي الصفوف المعروضة — بيتحسب من الصفوف نفسها عشان يطابق اللي على الشاشة.</summary>
+    private static DepartmentProfitRow SumRows(IReadOnlyList<DepartmentProfitRow> rows)
+    {
+        var revenue = rows.Sum(r => r.Revenue);
+        var transferIn = rows.Sum(r => r.TransferIn);
+        var directProfit = rows.Sum(r => r.DirectProfit);
+        var after = rows.Sum(r => r.ProfitAfterDistribution);
+        var totalRevenue = revenue + transferIn;
+        return new DepartmentProfitRow("total", "الإجمالي", "—", revenue,
+            rows.Sum(r => r.Materials), rows.Sum(r => r.Labour), rows.Sum(r => r.Waste),
+            rows.Sum(r => r.DirectExpenses), transferIn, rows.Sum(r => r.TransferOut),
+            directProfit,
+            totalRevenue == 0m ? 0m : Math.Round(directProfit / totalRevenue * 100m, 2, MidpointRounding.AwayFromZero),
+            rows.Sum(r => r.SharedShare), after,
+            totalRevenue == 0m ? 0m : Math.Round(after / totalRevenue * 100m, 2, MidpointRounding.AwayFromZero),
+            after < 0m, string.Empty);
+    }
+
     [RelayCommand]
     private async Task UseRevenueBasisAsync()
     {
@@ -321,8 +372,7 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
             return;
         }
 
-        if (!AllamErp.Shared.ArabicInput.TryNumber(TransferAmount, out var amount)
-            && !decimal.TryParse(TransferAmount, NumberStyles.Number, CultureInfo.InvariantCulture, out amount))
+        if (!AllamErp.Shared.ArabicInput.TryNumber(TransferAmount, out var amount))
         {
             TransferError = "قيمة التحويل لازم تكون رقم.";
             return;

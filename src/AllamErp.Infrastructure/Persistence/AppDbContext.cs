@@ -157,7 +157,20 @@ public partial class AppDbContext : DbContext, IAppDbContext
         foreach (var entry in ChangeTracker.Entries())
         {
             if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted)) continue;
-            if (LicenseExemptTypes.Contains(entry.Metadata.ClrType.Name)) continue;
+            if (LicenseExemptTypes.Contains(entry.Metadata.ClrType.Name))
+            {
+                // الإعدادات مش استثناء مفتوح: مسموح بس مفاتيح الترخيص نفسها (علامة آخر ظهور،
+                // رقم الجهاز، السيريال). باقي إعدادات الورشة (أسعار، ضرائب، شعار) كتابة عادية،
+                // وكانت بتعدّي في وضع القراءة لأن الجدول كله كان مستثنى.
+                if (entry.Entity is AppSetting setting
+                    && !setting.Key.StartsWith("license.", StringComparison.OrdinalIgnoreCase))
+                {
+                    blocked.Add(entry);
+                }
+
+                continue;
+            }
+
             blocked.Add(entry);
         }
 
@@ -357,9 +370,12 @@ public partial class AppDbContext : DbContext, IAppDbContext
         // قيد الإجمالي كان بيقارن بالمساواة بعد CAST لـREAL، والـREAL مش بيمثل الكسور العشرية
         // بالظبط (0.1 + 0.2 != 0.3) — فكان بيرفض ~٢٣٪ من الفواتير السليمة. بقى بمقارنة بسماحية
         // قرش واحد، والفحص الدقيق (decimal) بيتم في الكود قبل الحفظ.
+        // على SQLite الأعمدة المالية بقت عدد صحيح بوحدة ١٠^-٤ (٤ خانات)، فسماحية القرش
+        // الواحد (0.01) بقت ١٠٠ وحدة تخزين. على SQL Server القيمة زي ما هي.
+        var centTolerance = Database.IsSqlite() ? "100" : "0.01";
         modelBuilder.Entity<Invoice>().ToTable(t => t.HasCheckConstraint(
             "CK_Invoices_Total",
-            $"ABS({C("[Total]")} - ({C("[Subtotal]")} + {C("[AdditionAmount]")} + {C("[VatAmount]")})) <= 0.01"));
+            $"ABS({C("[Total]")} - ({C("[Subtotal]")} + {C("[AdditionAmount]")} + {C("[VatAmount]")})) <= {centTolerance}"));
         modelBuilder.Entity<StockMovement>().ToTable(t => t.HasCheckConstraint("CK_StockMovements_Qty", $"{C("[Qty]")} <> 0"));
         modelBuilder.Entity<CostLayer>().ToTable(t => t.HasCheckConstraint("CK_CostLayers_QtyRemaining", $"{C("[QtyRemaining]")} >= 0"));
 

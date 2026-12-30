@@ -24,6 +24,13 @@ SAVE_METHOD = re.compile(
     re.S)
 
 
+# تحويل خام بلا تطبيع: decimal.TryParse/int.TryParse بيرفض الأرقام العربية (١٥٠) وبيطلع رسالة مضللة.
+FILTER_METHOD = re.compile(
+    r'(?:public|private|protected|internal)\s+(?:async\s+)?(?:Task<?[^>]*>?|void)\s+'
+    r'(\w*(?:Search|Filter|Find|Query)\w*)\s*\([^)]*\)\s*(?:\{|=>)', re.S)
+RAW_PARSE = re.compile(r'\b(?:decimal|int|double)\.TryParse\s*\(\s*([A-Za-z_][\w\.]*)')
+
+
 def save_method_bodies(text):
     out = []
     for m in SAVE_METHOD.finditer(text):
@@ -41,6 +48,10 @@ def save_method_bodies(text):
                     break
     return out
 TRY_USE = re.compile(r'\bTry(?:Number|Int|Date|Parse\w*)\s*\(\s*([A-Za-z_][\w\.]*)')
+# استدعاء تحقق نتيجته متجاهلة كسطر مستقل: TryNumber(x, out var y);  → النص الغلط بيرجع صفر بصمت.
+IGNORED_TRY = re.compile(r'(?m)^[ \t]*(?:[A-Za-z_][\w]*\.)*Try(?:Number|Int|Date)\s*\(\s*([A-Za-z_][\w\.]*)')
+# قيمة افتراضية بصمت: int.TryParse(Copies, out var n) ? n : 10
+SILENT_DEFAULT = re.compile(r'Try(?:Parse|Number|Int)\s*\(\s*([A-Za-z_][\w\.]*)[^)]*\)\s*\?\s*\w+\s*:\s*-?[0-9]+(?:\.\d+)?m?')
 SKIP_NAMES = {'if', 'for', 'while', 'switch', 'catch', 'return', 'new', 'nameof', 'Math', 'Result'}
 
 
@@ -110,6 +121,41 @@ def main():
                             if depth == 0:
                                 spans.append((b + 1, j))
                                 break
+        def in_save_span(pos):
+            return any(s <= pos < e for s, e in spans)
+
+        for m in IGNORED_TRY.finditer(text):
+            if not in_save_span(m.start()):
+                continue
+            line = text[:m.start()].count('\n') + 1
+            findings.append((rel, line, f'TryNumber({m.group(1)}) بلا فحص', m.group(1).split('.')[-1]))
+
+        for fm in FILTER_METHOD.finditer(text):
+            b = text.find('{', fm.end() - 1)
+            if b < 0:
+                continue
+            depth = 0
+            for j in range(b, len(text)):
+                if text[j] == '{':
+                    depth += 1
+                elif text[j] == '}':
+                    depth -= 1
+                    if depth == 0:
+                        spans.append((b + 1, j))
+                        break
+
+        for m in RAW_PARSE.finditer(text):
+            if not in_save_span(m.start()):
+                continue
+            line = text[:m.start()].count('\n') + 1
+            findings.append((rel, line, 'TryParse خام (بيرفض الأرقام العربية)', m.group(1).split('.')[-1]))
+
+        for m in SILENT_DEFAULT.finditer(text):
+            if not in_save_span(m.start()):
+                continue
+            line = text[:m.start()].count('\n') + 1
+            findings.append((rel, line, 'قيمة افتراضية بصمت', m.group(1).split('.')[-1]))
+
         for m in PARSE_USE.finditer(text):
             fn, arg = m.group(1), m.group(2)
             if fn not in helpers or fn in SKIP_NAMES:

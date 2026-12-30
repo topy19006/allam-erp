@@ -58,6 +58,31 @@ public sealed record SilkCostLineResult(
 }
 
 /// <summary>
+/// تكلفة لون واحد على الشبلونة: حبره للقطعة + فيلمه الموزّع على الكمية.
+/// عمود عرض بس — نفس أرقام بنود الورقة، مش تكلفة زيادة.
+/// </summary>
+public sealed record SilkColorCost(int ColorNo, string Name, long InkUnits, long FilmUnits, int Quantity)
+{
+    public long PerPieceUnits => Quantity > 0 ? (InkUnits / Quantity) + (FilmUnits / Quantity) : 0;
+    public decimal Ink => SilkMoney.Amount(InkUnits);
+    public decimal Film => SilkMoney.Amount(FilmUnits);
+    public decimal Total => SilkMoney.Amount(InkUnits + FilmUnits);
+    public decimal PerPiece => SilkMoney.Amount(PerPieceUnits);
+}
+
+/// <summary>
+/// تكلفة شبلونة واحدة: سعر الشبلونة + الإيمولشن + السنسيتايزر، وإجماليها على الأمر.
+/// عمود عرض بس — نفس أرقام بنود الورقة، مش تكلفة زيادة.
+/// </summary>
+public sealed record SilkScreenCost(int ScreenNo, long PerScreenUnits, int ScreensCount, int Quantity)
+{
+    public long TotalUnits => PerScreenUnits * ScreensCount;
+    public decimal PerScreen => SilkMoney.Amount(PerScreenUnits);
+    public decimal Total => SilkMoney.Amount(TotalUnits);
+    public decimal PerPiece => SilkMoney.Amount(Quantity > 0 ? TotalUnits / Quantity : 0);
+}
+
+/// <summary>
 /// مدخلات ورقة تكلفة أمر السلك سكرين. كل رقم فيها إدخال من الشاشة أو من الإعدادات —
 /// مفيش نسبة ولا سعر ثابت في الكود، والافتراضي صفر لحد ما المستخدم يكتبه.
 /// </summary>
@@ -95,8 +120,29 @@ public sealed record SilkOrderSheet(
     long BreakEvenUnitPriceUnits,
     bool IsLoss,
     bool IsBelowBreakEven,
-    bool BlanksInCost)
+    bool BlanksInCost,
+    IReadOnlyList<SilkColorCost>? Colors = null,
+    IReadOnlyList<SilkScreenCost>? Screens = null)
 {
+    /// <summary>تكلفة الألوان (حبر + فيلم) لكل الأمر — عرض بس.</summary>
+    public decimal ColorsCost => SilkMoney.Amount((Colors ?? Array.Empty<SilkColorCost>()).Sum(c => c.InkUnits + c.FilmUnits));
+
+    /// <summary>تكلفة الشبلونات (شبلونة + إيمولشن + سنسيتايزر) لكل الأمر — عرض بس.</summary>
+    public decimal ScreensCost => SilkMoney.Amount((Screens ?? Array.Empty<SilkScreenCost>()).Sum(c => c.TotalUnits));
+
+    /// <summary>
+    /// الأعمدة الجديدة (ألوان + شبلونات + باقي المواد + عمالة + كهرباء + هالك) لازم تساوي الإجمالي بالقرش.
+    /// </summary>
+    public bool BreakdownMatchesTotal =>
+        ColorsCost + ScreensCost + OtherMaterialsCost + Labour + Overhead + Waste == TotalCost;
+
+    /// <summary>باقي المواد بعد الألوان والشبلونات: بلاكر + بنزين + سولفت + قماش.</summary>
+    public decimal OtherMaterialsCost => SilkMoney.Amount(OtherMaterialsUnits);
+
+    public long OtherMaterialsUnits =>
+        MaterialsUnits - (Colors ?? Array.Empty<SilkColorCost>()).Sum(c => c.InkUnits + c.FilmUnits)
+                        - (Screens ?? Array.Empty<SilkScreenCost>()).Sum(c => c.TotalUnits);
+
     public decimal Materials => SilkMoney.Amount(MaterialsUnits);
     public decimal Labour => SilkMoney.Amount(LabourUnits);
     public decimal Overhead => SilkMoney.Amount(OverheadUnits);
@@ -130,19 +176,21 @@ public static class SilkOrderCosting
         }
 
         var lines = new List<SilkCostLineResult>();
+        var colors = new List<SilkColorCost>();
         long materials = 0, labour = 0, overhead = 0;
 
         // ١) الحبر: لكل لون (جرامات القطعة ÷ ١٠٠٠) × سعر الكيلو، والتقريب مرة واحدة لكل لون.
         var inks = input.Inks ?? Array.Empty<SilkInkSpec>();
+        var filmPerColorUnits = SilkMoney.Units(input.FilmCostPerColor);
         foreach (var ink in inks)
         {
             var perPiece = SilkMoney.Units(ink.GramsPerPiece / 1000m * ink.PricePerKg);
             if (perPiece == 0 && ink.PricePerKg <= 0) continue;
             var total = perPiece * qty;
             materials += total;
-            lines.Add(new SilkCostLineResult(SilkCostKind.Ink,
-                "حبر " + (string.IsNullOrWhiteSpace(ink.Name) ? "#" + ink.ColorNo : ink.Name),
-                false, total, perPiece));
+            var inkName = string.IsNullOrWhiteSpace(ink.Name) ? "#" + ink.ColorNo : ink.Name;
+            lines.Add(new SilkCostLineResult(SilkCostKind.Ink, "حبر " + inkName, false, total, perPiece));
+            colors.Add(new SilkColorCost(ink.ColorNo, inkName, total, filmPerColorUnits, qty));
         }
 
         // ٢) الشبلونة والفيلم والإيمولشن والسنسيتايزر: تكاليف ثابتة على الأمر.
@@ -159,6 +207,13 @@ public static class SilkOrderCosting
             SilkMoney.Units(input.SensitizerCostPerScreen) * screensCount, qty, ref materials);
 
         // ٣) بلاكر مانع الهجرة (بوليستر) والبنزين والتنظيف: إجماليات بيدخلها المستخدم.
+        var screens = new List<SilkScreenCost>();
+        var perScreenUnits = SilkMoney.Units(input.ScreenCostPerScreen)
+                             + SilkMoney.Units(input.EmulsionCostPerScreen)
+                             + SilkMoney.Units(input.SensitizerCostPerScreen);
+        for (var i = 1; i <= screensCount; i++)
+            screens.Add(new SilkScreenCost(i, perScreenUnits, 1, qty));
+
         AddFixed(lines, SilkCostKind.Blocker, "بلاكر مانع هجرة", SilkMoney.Units(input.BlockerCostTotal), qty, ref materials);
         AddFixed(lines, SilkCostKind.Benzine, "بنزين", SilkMoney.Units(input.BenzineCostTotal), qty, ref materials);
         AddFixed(lines, SilkCostKind.Solvent, "تنظيف / سولفت", SilkMoney.Units(input.SolventCostTotal), qty, ref materials);
@@ -212,7 +267,7 @@ public static class SilkOrderCosting
             : profit < 0 ? -100m : 0m;
 
         return new SilkOrderSheet(lines, materials, labour, overhead, waste, totalCost, unitCost, revenue, profit,
-            margin, unitCost, profit < 0, revenue > 0 && revenue < totalCost, blanksInCost);
+            margin, unitCost, profit < 0, revenue > 0 && revenue < totalCost, blanksInCost, colors, screens);
     }
 
     private static void AddFixed(List<SilkCostLineResult> lines, SilkCostKind kind, string title, long total,

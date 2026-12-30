@@ -107,7 +107,7 @@ public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableSc
                     sheet.UsedLengthM.ToString("0.##", CultureInfo.InvariantCulture),
                     sheet.SpoiledLengthM.ToString("0.##", CultureInfo.InvariantCulture),
                     sheet.OrdersLabel,
-                    $"{sheet.PressedGoodQty:N0} / {sheet.PressedDefectQty:N0}",
+                    $"{(sheet.PressedGoodQty).ToString("N0", CultureInfo.InvariantCulture)} / {(sheet.PressedDefectQty).ToString("N0", CultureInfo.InvariantCulture)}",
                     sheet.LastWorkDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—"));
             }
             ApplySheetFilter();
@@ -116,7 +116,7 @@ public sealed partial class DtfSheetsViewModel : ObservableObject, IReloadableSc
             {
                 Message = Sheets.Count == 0
                     ? "مفيش شيتات لسه — اختار أوامر معتمدة واعمل شيت، وبعدها سجّل التشغيل الفعلي."
-                    : $"{Sheets.Count:N0} شيت مسجل.";
+                    : $"{(Sheets.Count).ToString("N0", CultureInfo.InvariantCulture)} شيت مسجل.";
                 MessageTone = "neutral";
             }
         }

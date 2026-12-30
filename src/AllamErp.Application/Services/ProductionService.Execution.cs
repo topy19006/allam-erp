@@ -306,6 +306,9 @@ public sealed partial class ProductionService
         var order = await _db.ProductionOrders.FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
         if (order is null) return Result.Failure<DeliveryNote>(new Error("delivery.order", "أمر التشغيل غير موجود"));
         if (order.Status is "cancelled") return Result.Failure<DeliveryNote>(new Error("delivery.closed", "الأمر ملغي"));
+        if (order.Status is ClosedStatus)
+            return Result.Failure<DeliveryNote>(new Error("delivery.orderClosed",
+                $"الأمر {order.OrderNumber} مقفول — افتحه الأول لو محتاج تسليم كمان"));
 
         var remaining = order.Qty - order.DeliveredQty;
         if (qty > remaining)

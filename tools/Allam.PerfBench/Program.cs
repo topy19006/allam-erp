@@ -65,6 +65,15 @@ public static class Program
 
         var connectionString = $"Data Source={full}";
 
+        // ===== فحص الترقية: تحويل الأعمدة العشرية + مقارنة مجموع كل عمود مالي قبل/بعد =====
+        // بيستخدمه شرط الدمج: مجموع كل عمود قبل الترقية = مجموعه بعدها بالظبط، والنسخة
+        // الاحتياطية اللي الترقية بتاخدها بتتفتح وبتدي نفس المجاميع.
+        if (args.Contains("--upgrade-check"))
+        {
+            await UpgradeCheckAsync(connectionString, full, outJson);
+            return 0;
+        }
+
         // ===== ١) حاوية الخدمات =====
         // التطبيق بيبني الحاوية بـ ValidateOnBuild + ValidateScopes؛ القياس ده بيوري تكلفة الفحص نفسه.
         var noValidate = TimeSync("بناء الحاوية بدون فحص", () => Build(connectionString, false).Dispose());
@@ -133,6 +142,119 @@ public static class Program
         return 0;
     }
 
+
+    // ================= فحص الترقية على قاعدة كبيرة =================
+
+    private static async Task UpgradeCheckAsync(string connectionString, string full, string? outJson)
+    {
+        await using var provider = Build(connectionString, false);
+        using var scope = provider.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var upgrader = scope.ServiceProvider.GetRequiredService<DatabaseUpgradeService>();
+
+        var before = await DecimalSumsAsync(db);
+        Console.WriteLine($"قبل الترقية: {before.Count} عمود عشري في {before.Select(x => x.Table).Distinct().Count()} جدول");
+
+        var sw = Stopwatch.StartNew();
+        var result = await upgrader.UpgradeAsync(DatabaseUpgradeService.DefaultBackupFolder(full));
+        sw.Stop();
+        if (result.IsFailure)
+        {
+            Console.WriteLine("الترقية فشلت: " + result.Error.Message);
+            Environment.ExitCode = 1;
+            return;
+        }
+
+        Console.WriteLine($"الترقية: {sw.ElapsedMilliseconds:N0}ms · خطوات: {result.Value.Steps.Count} · نسخة: {result.Value.BackupPath}");
+        var after = await DecimalSumsAsync(db);
+
+        var rows = new List<object>();
+        var worst = 0m;
+        foreach (var column in before)
+        {
+            var match = after.FirstOrDefault(x => x.Table == column.Table && x.Column == column.Column);
+            var diff = Math.Abs((match.Sum ?? 0m) - (column.Sum ?? 0m));
+            if (diff > worst) worst = diff;
+            rows.Add(new { column.Table, column.Column, Before = column.Sum, After = match.Sum, Diff = diff });
+            if (diff != 0m)
+                Console.WriteLine($"  ✗ {column.Table}.{column.Column}: قبل {column.Sum:N4} بعد {match.Sum:N4} فرق {diff:N4}");
+        }
+
+        Console.WriteLine($"أقصى فرق في أي عمود: {worst:N4}");
+
+        // النسخة الاحتياطية: لازم تتفتح وتدي نفس مجاميع ما قبل الترقية.
+        var backup = result.Value.BackupPath;
+        var backupOk = false;
+        var backupSums = 0;
+        if (backup is not null && File.Exists(backup))
+        {
+            await using var check = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={backup};Mode=ReadOnly");
+            await check.OpenAsync();
+            await using (var command = check.CreateCommand())
+            {
+                command.CommandText = "PRAGMA quick_check;";
+                var quick = Convert.ToString(await command.ExecuteScalarAsync());
+                backupOk = string.Equals(quick, "ok", StringComparison.OrdinalIgnoreCase);
+                Console.WriteLine($"نسخة قبل الترقية: {SizeMb(backup):N0} ميجا · quick_check={quick}");
+            }
+
+            foreach (var column in before)
+            {
+                await using var command = check.CreateCommand();
+                command.CommandText = $"SELECT TOTAL(CAST(\"{column.Column}\" AS REAL)) FROM \"{column.Table}\"";
+                var value = await command.ExecuteScalarAsync();
+                if (value is null or DBNull) continue;
+                var sum = Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+                if (Math.Abs(sum - (column.Sum ?? 0m)) < 0.005m) backupSums++;
+            }
+        }
+
+        if (outJson is not null)
+            await File.WriteAllTextAsync(outJson, JsonSerializer.Serialize(new
+            {
+                database = full, sizeMb = Math.Round(SizeMb(full), 1), upgradeMs = sw.ElapsedMilliseconds,
+                steps = result.Value.Steps, backup, backupQuickCheckOk = backupOk,
+                backupColumnsMatching = backupSums, columnsChecked = before.Count, maxDiff = worst, columns = rows
+            }, new JsonSerializerOptions { WriteIndented = true }));
+
+        Console.WriteLine($"أعمدة النسخة الاحتياطية المطابقة: {backupSums}/{before.Count}");
+        Environment.ExitCode = worst == 0m && backupOk && backupSums == before.Count ? 0 : 1;
+    }
+
+    private static async Task<List<(string Table, string Column, decimal? Sum)>> DecimalSumsAsync(AppDbContext db)
+    {
+        var targets = db.Model.GetEntityTypes()
+            .Where(e => e.GetTableName() is not null)
+            .GroupBy(e => e.GetTableName()!)
+            .ToDictionary(g => g.Key, g => g.SelectMany(e => e.GetProperties())
+                .Where(p => p.ClrType == typeof(decimal) || p.ClrType == typeof(decimal?))
+                .Select(p => p.GetColumnName()).Distinct(StringComparer.OrdinalIgnoreCase).ToList());
+
+        var sums = new List<(string, string, decimal?)>();
+        var connection = db.Database.GetDbConnection();
+        if (connection.State != System.Data.ConnectionState.Open) await connection.OpenAsync();
+
+        foreach (var (table, columns) in targets)
+        {
+            foreach (var column in columns)
+            {
+                await using var typeCommand = connection.CreateCommand();
+                typeCommand.CommandText = $"SELECT type FROM pragma_table_info('{table}') WHERE name = '{column}'";
+                var type = Convert.ToString(await typeCommand.ExecuteScalarAsync());
+                if (string.IsNullOrEmpty(type)) continue;
+
+                await using var command = connection.CreateCommand();
+                command.CommandText = type.StartsWith("INTEGER", StringComparison.OrdinalIgnoreCase)
+                    ? $"SELECT TOTAL(\"{column}\") / 10000.0 FROM \"{table}\""
+                    : $"SELECT TOTAL(CAST(\"{column}\" AS REAL)) FROM \"{table}\"";
+                var value = await command.ExecuteScalarAsync();
+                sums.Add((table, column, value is null or DBNull ? null : Convert.ToDecimal(value, CultureInfo.InvariantCulture)));
+            }
+        }
+
+        return sums;
+    }
+
     // ================= القياسات =================
 
     /// <summary>تجارب استعلامات مجمّعة في القاعدة — بنقيس الترجمة والسرعة قبل ما نغيّر الخدمة.</summary>
@@ -185,6 +307,66 @@ public static class Program
                 .Select(m => (double)m.TotalCost * (m.MovementType == "out" ? -1 : 1))
                 .SumAsync();
             return value;
+        });
+
+        await TryAsync("إجمالي المخزون: SUM(Qty*COALESCE) في SQL", async () =>
+        {
+            var value = await db.StockBalances
+                .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Qty, WarehouseCost = b.AvgCost, ItemCost = i.AvgCost })
+                .Select(x => (double)x.Qty * (double)(x.WarehouseCost ?? x.ItemCost))
+                .SumAsync();
+            return value;
+        });
+
+        await TryAsync("إجمالي المخزون: أرصدة ليها تكلفة بس (بدون join)", async () =>
+        {
+            var value = await db.StockBalances
+                .Where(b => b.AvgCost != null)
+                .Select(b => (double)b.Qty * (double)b.AvgCost!)
+                .SumAsync();
+            return value;
+        });
+
+        await TryAsync("إجمالي المخزون: أرصدة بدون تكلفة (join)", async () =>
+        {
+            var value = await db.StockBalances
+                .Where(b => b.AvgCost == null)
+                .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Qty, i.AvgCost })
+                .Select(x => (double)x.Qty * (double)x.AvgCost)
+                .SumAsync();
+            return value;
+        });
+
+        await TryAsync("إجمالي المخزون بنفس كود الشاشة (decimal)", async () =>
+        {
+            var q = db.StockBalances
+                .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Qty, WarehouseAvgCost = b.AvgCost, ItemAvgCost = i.AvgCost, i.MinQty, i.IsDeleted, i.Sku, i.Name, i.Id })
+                .Where(x => !x.IsDeleted);
+            var total = await q.SumAsync(x => (decimal?)(x.Qty * (x.WarehouseAvgCost ?? x.ItemAvgCost)));
+            var notAvailable = await q.CountAsync(x => x.Qty <= 0m || (x.MinQty > 0m && x.Qty < x.MinQty));
+            return total;
+        });
+
+        await TryAsync("صفحة المخزون: join + OrderBy(Sku) + Take(50)", async () =>
+        {
+            var rows = await db.StockBalances
+                .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.ItemId, i.Sku, i.Name, b.Qty, i.AvgCost })
+                .OrderBy(x => x.Sku).Skip(0).Take(50).ToListAsync();
+            return rows.Count;
+        });
+
+        await TryAsync("صفحة المخزون: join بدون ترتيب + Take(50)", async () =>
+        {
+            var rows = await db.StockBalances
+                .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.ItemId, i.Sku, i.Name, b.Qty, i.AvgCost })
+                .Take(50).ToListAsync();
+            return rows.Count;
+        });
+
+        await TryAsync("صفحة المخزون: OrderBy(Sku) على الأصناف لوحدها", async () =>
+        {
+            var rows = await db.Items.OrderBy(i => i.Sku).Skip(0).Take(50).Select(i => new { i.Id, i.Sku }).ToListAsync();
+            return rows.Count;
         });
 
         await TryAsync("COUNT(*) StockBalances (بدون join)", async () =>
@@ -539,7 +721,14 @@ public static class Program
             return "'قيمة'";
         }
 
-        if (type == typeof(decimal)) return "((i % 900000) + 0.25)";
+        if (type == typeof(decimal))
+        {
+            // الأعمدة المالية على SQLite بقت عدد صحيح بوحدة ١٠^scale (محوّل في ModelConventions)،
+            // فالتوليد لازم يكتب عدد صحيح بنفس الوحدة وإلا القراءة بترجع قيم مقطوعة.
+            var scale = property.GetScale() ?? 4;
+            var factor = (long)Math.Pow(10, scale);
+            return $"CAST(((i % 900000) + 0.25) * {factor} AS INTEGER)";
+        }
         if (type == typeof(double)) return "((i % 900000) + 0.5)";
         if (type == typeof(int)) return "((i % 1000) + 1)";
         if (type == typeof(long)) return "(i * 7)";
