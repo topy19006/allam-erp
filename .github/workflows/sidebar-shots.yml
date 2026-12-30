@@ -1,0 +1,87 @@
+name: sidebar-shots
+
+# لقطات القائمة الجانبية v3 (لايت ودارك) — بتعمل build كامل للأداة الأول،
+# فأي خطأ XAML/C# بيظهر هنا قبل ما اللقطات تتاخد. بتتشغّل يدوي بس.
+on:
+  workflow_dispatch:
+    inputs:
+      width:
+        description: عرض اللقطة (نص المقاس — المسار بيرسم بمقياس ٢)
+        default: '1920'
+      height:
+        description: ارتفاع اللقطة (نص المقاس)
+        default: '1080'
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build snapshot tool (also compiles the WPF app)
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture sidebar — light and dark
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $w = '${{ inputs.width }}'
+          $h = '${{ inputs.height }}'
+          $dir = 'sidebarshots'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          $screens = @('Dashboard', 'Invoice', 'Statements', 'SilkOrders')
+          $themes = @('light', 'dark')
+          $ok = 0
+          foreach ($theme in $themes) {
+            foreach ($screen in $screens) {
+              $out = Join-Path $dir ("{0}-{1}.png" -f $screen, $theme)
+              $a = @('--screen', $screen, '--width', $w, '--height', $h, '--out', $out,
+                     '--exact-render', '--demo-license', '--datacontext-check', '--strict-bindings')
+              if ($theme -eq 'dark') { $a += @('--theme', 'dark') }
+              & $snap @a 2>&1 | Tee-Object -FilePath sidebarshots.log -Append | Out-Null
+              if (Test-Path $out) {
+                Add-Type -AssemblyName System.Drawing
+                $img = [System.Drawing.Image]::FromFile((Resolve-Path $out))
+                Write-Host ("{0} {1}x{2}" -f $out, $img.Width, $img.Height)
+                $img.Dispose()
+                $ok++
+              } else {
+                Write-Host "MISSING $out"
+              }
+            }
+          }
+          "captured=$ok" | Set-Content -Encoding utf8 "$dir/summary.txt"
+          if ($ok -eq 0) { throw 'مفيش ولا لقطة اتلقطت' }
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sidebar-shots
+          path: sidebarshots
+          if-no-files-found: error
+
+      - name: Publish on shots/ui (shots/sidebar)
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path sidebarshots)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          git fetch origin shots/ui --depth=1
+          git checkout -B shots/ui FETCH_HEAD
+          New-Item -ItemType Directory -Force -Path shots/sidebar | Out-Null
+          Copy-Item 'sidebarshots\*.png' 'shots/sidebar' -Force
+          Copy-Item 'sidebarshots\*.txt' 'shots/sidebar' -Force
+          git add shots/sidebar
+          git commit -m 'shots: القائمة الجانبية v3 لايت ودارك' | Out-Null
+          git push origin shots/ui
