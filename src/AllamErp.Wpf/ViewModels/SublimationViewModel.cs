@@ -146,11 +146,11 @@ public sealed partial class SublimationViewModel : ObservableObject
         if (detail is null) return;
 
         PressCardOrder = $"{detail.OrderNumber} — {detail.CustomerName}";
-        PressTemperature = detail.PressTemperatureC > 0m ? $"{detail.PressTemperatureC:N0} °م" : "—";
-        PressSeconds = detail.PressSeconds > 0 ? $"{detail.PressSeconds:N0} ثانية" : "—";
-        PressPressure = detail.PressPressure > 0m ? $"{detail.PressPressure:N2} بار" : "—";
+        PressTemperature = detail.PressTemperatureC > 0m ? $"{detail.PressTemperatureC.ToString("N0", CultureInfo.InvariantCulture)} °م" : "—";
+        PressSeconds = detail.PressSeconds > 0 ? $"{detail.PressSeconds.ToString("N0", CultureInfo.InvariantCulture)} ثانية" : "—";
+        PressPressure = detail.PressPressure > 0m ? $"{detail.PressPressure.ToString("N2", CultureInfo.InvariantCulture)} بار" : "—";
         PressProfile = string.IsNullOrWhiteSpace(detail.PressProfile) ? "—" : detail.PressProfile!;
-        PressMetres = $"{detail.FabricMetres:N2} متر · عرض {detail.RollWidthCm:N0} سم";
+        PressMetres = $"{detail.FabricMetres.ToString("N2", CultureInfo.InvariantCulture)} متر · عرض {detail.RollWidthCm.ToString("N0", CultureInfo.InvariantCulture)} سم";
     }
 
     [RelayCommand]
