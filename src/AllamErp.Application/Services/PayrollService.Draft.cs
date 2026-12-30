@@ -18,7 +18,8 @@ internal sealed record ComputedPayrollLine(Employee Employee, PayrollLine Line,
 /// <summary>حساب شهر كامل قبل أي كتابة: السطور والإجماليات وعدد السجلات المربوطة.</summary>
 internal sealed record PayrollComputation(DateOnly Start, DateOnly End, int MonthDays,
     IReadOnlyList<ComputedPayrollLine> Lines, int LinkedLogs,
-    IReadOnlyList<string> Skipped = null!, int NoRecordDays = 0);
+    IReadOnlyList<string> Skipped = null!, int NoRecordDays = 0,
+    decimal InsuranceIncrease = 0m, decimal InsuranceIncreaseRate = 0m);
 
 /// <summary>
 /// دورة حياة المسير: احتساب مبدئي (مسودة للمراجعة) ← اعتماد (بيرحّل القيد ويقفل الشهر).
@@ -269,7 +270,15 @@ public sealed partial class PayrollService
             if (line is not null) log.PayrollLineId = line.Id;
         }
 
-        var posted = await PostPayrollEntryAsync(run, end, cancellationToken);
+        // نفس الزيادة السنوية بتتحسب من سطور المسير عشان سطر القيد يفضل ظاهر وقت الاعتماد كمان.
+        var approvePolicy = await PolicyAsync(cancellationToken, start.Year);
+        var (approveIncreaseEnabled, approveRate, approveMonth) =
+            await InsuranceAnnualIncreaseSettingsAsync(cancellationToken);
+        var approveIncrease = approveIncreaseEnabled && start.Month == approveMonth
+            ? InsuranceAnnualIncreaseAmount(run.Lines.ToList(), approvePolicy, approveRate)
+            : 0m;
+
+        var posted = await PostPayrollEntryAsync(run, end, cancellationToken, approveIncrease);
         if (posted.IsFailure)
         {
             await transaction.RollbackAsync(cancellationToken);
@@ -429,6 +438,12 @@ public sealed partial class PayrollService
         // سياسة خصم/مكافأة نهاية الخدمة (القسم ٢) — منفصلة عن سياسة صافي المسير القديمة.
         var taxPolicy = await PolicyAsync(cancellationToken, start.Year);
 
+        // الزيادة السنوية لأجر الاشتراك التأميني: إعداد مقفول افتراضيًا، وبتتطبق مرة واحدة في السنة
+        // في الشهر اللي المحاسب اختاره (يناير افتراضيًا).
+        var (increaseEnabled, increaseRatePct, increaseMonth) =
+            await InsuranceAnnualIncreaseSettingsAsync(cancellationToken);
+        var increaseApplies = increaseEnabled && start.Month == increaseMonth && increaseRatePct > 0m;
+
         // الورديات ومدخلات الضريبة والتأمينات: كلها من الإعدادات مش أرقام ثابتة في الكود.
         var shifts = await _db.Shifts.AsNoTracking().ToDictionaryAsync(s => s.Id, cancellationToken);
         var statutory = await LoadStatutoryAsync(cancellationToken);
@@ -541,8 +556,14 @@ public sealed partial class PayrollService
 
             // التأمينات بحساب الدومين اللي بيطبّق الحد الأدنى والحد الأقصى مع بعض؛ الحساب اليدوي
             // هنا كان بيطبّق الحد الأقصى بس، فأي أجر تحت الحد الأدنى كان بيتأمّن على أقل من القانون.
+            // أجر الاشتراك التأميني بيزيد سنويًا بنسبة الإعداد في الشهر المحدد — الأساس بس،
+            // والوعاء الخاضع للضريبة بيفضل زي ما هو.
+            var insurableWage = taxable;
+            if (increaseApplies)
+                insurableWage = RoundingPolicy.Money(taxable * (1m + increaseRatePct / 100m));
+
             var insurance = taxPolicy.SocialInsuranceEnabled
-                ? PayrollTaxCalculator.SocialInsurance(taxable, taxPolicy.EmployeePct, taxPolicy.EmployerPct,
+                ? PayrollTaxCalculator.SocialInsurance(insurableWage, taxPolicy.EmployeePct, taxPolicy.EmployerPct,
                     taxPolicy.MinInsurableWage, taxPolicy.MaxInsurableWage)
                 : (InsurableWage: 0m, EmployeeShare: 0m, EmployerShare: 0m);
             var employeeInsurance = insurance.EmployeeShare;
@@ -622,7 +643,11 @@ public sealed partial class PayrollService
             linked += logs.Count;
         }
 
-        return Result.Success(new PayrollComputation(start, end, monthDays, lines, linked, skipped, totalNoRecord));
+        var increaseAmount = increaseApplies
+            ? InsuranceAnnualIncreaseAmount(lines.Select(item => item.Line).ToList(), taxPolicy, increaseRatePct)
+            : 0m;
+        return Result.Success(new PayrollComputation(start, end, monthDays, lines, linked, skipped, totalNoRecord,
+            increaseAmount, increaseApplies ? increaseRatePct : 0m));
     }
 
     /// <summary>سطور المسير + إجمالياته قبل الحفظ.</summary>
@@ -643,6 +668,47 @@ public sealed partial class PayrollService
         run.TotalEmployeeInsurance = RoundingPolicy.Money(run.Lines.Sum(l => l.EmployeeInsuranceAmount));
         run.TotalEmployerInsurance = RoundingPolicy.Money(run.Lines.Sum(l => l.EmployerInsuranceAmount));
         return run;
+    }
+
+    /// <summary>إعدادات الزيادة السنوية لأجر الاشتراك التأميني — مقفولة افتراضيًا.</summary>
+    private async Task<(bool Enabled, decimal RatePct, int Month)> InsuranceAnnualIncreaseSettingsAsync(
+        CancellationToken cancellationToken)
+    {
+        if (_settings is null) return (false, 0m, 1);
+
+        var enabled = await _settings.GetBoolAsync(AdminSettingKeys.InsuranceAnnualIncreaseEnabled, false,
+            cancellationToken);
+        var rate = await _settings.GetDecimalAsync(AdminSettingKeys.InsuranceAnnualIncreaseRate, 3m,
+            cancellationToken);
+        var month = (int)await _settings.GetDecimalAsync(AdminSettingKeys.InsuranceIncreaseMonth, 1m,
+            cancellationToken);
+        return (enabled, rate, month is >= 1 and <= 12 ? month : 1);
+    }
+
+    /// <summary>
+    /// نصيب الشركة من الزيادة السنوية = فرق حصة الشركة في التأمينات بين الأجر المرفوع والأجر الأصلي
+    /// لكل سطر. بيتحسب من سطور المسير نفسها عشان يطلع نفس الرقم وقت الاحتساب ووقت الاعتماد.
+    /// </summary>
+    private static decimal InsuranceAnnualIncreaseAmount(IReadOnlyList<PayrollLine> lines,
+        PayrollDeductionPolicy policy, decimal ratePct)
+    {
+        if (!policy.SocialInsuranceEnabled || ratePct <= 0m) return 0m;
+
+        var total = 0m;
+        foreach (var line in lines)
+        {
+            var taxable = Math.Max(0m, RoundingPolicy.Money(line.GrossAmount - line.AbsenceDeduction));
+            if (taxable <= 0m) continue;
+
+            var before = PayrollTaxCalculator.SocialInsurance(taxable, policy.EmployeePct, policy.EmployerPct,
+                policy.MinInsurableWage, policy.MaxInsurableWage).EmployerShare;
+            var after = PayrollTaxCalculator.SocialInsurance(
+                RoundingPolicy.Money(taxable * (1m + ratePct / 100m)), policy.EmployeePct, policy.EmployerPct,
+                policy.MinInsurableWage, policy.MaxInsurableWage).EmployerShare;
+            total += after - before;
+        }
+
+        return RoundingPolicy.Money(total);
     }
 
     /// <summary>خصم السلف والأقساط — بيتنفّذ وقت الاعتماد بس، مش وقت الاحتساب المبدئي.</summary>

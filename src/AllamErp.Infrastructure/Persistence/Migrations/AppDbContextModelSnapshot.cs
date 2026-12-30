@@ -4175,7 +4175,7 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Invoices", t =>
                         {
-                            t.HasCheckConstraint("CK_Invoices_Total", "[Total] = [Subtotal] + [AdditionAmount] + [VatAmount]");
+                            t.HasCheckConstraint("CK_Invoices_Total", "ABS([Total] - ([Subtotal] + [AdditionAmount] + [VatAmount])) <= 0.01");
                         });
                 });
 

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Services;
@@ -29,6 +30,7 @@ public sealed partial class SystemStatusViewModel : ObservableObject
     private readonly AllamErp.Application.Abstractions.IAppDbContext _db;
     private readonly AllamErp.Application.Abstractions.IPasswordHasher _hasher;
     private readonly DemoDataService _demo;
+    private readonly PurchasesIntegrityService _integrity;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string headline = "بيتحمّل…";
@@ -43,7 +45,8 @@ public sealed partial class SystemStatusViewModel : ObservableObject
     public SystemStatusViewModel(SystemStatusService status, MaintenanceService maintenance,
         VersionHistoryService versions, SupportBundleService bundle, IActivityTrail trail, ICurrentUser user,
         AllamErp.Application.Abstractions.IAppDbContext db,
-        AllamErp.Application.Abstractions.IPasswordHasher hasher, DemoDataService demo)
+        AllamErp.Application.Abstractions.IPasswordHasher hasher, DemoDataService demo,
+        PurchasesIntegrityService integrity)
     {
         _status = status;
         _maintenance = maintenance;
@@ -54,6 +57,7 @@ public sealed partial class SystemStatusViewModel : ObservableObject
         _db = db;
         _hasher = hasher;
         _demo = demo;
+        _integrity = integrity;
         TrainingState = AllamErp.Wpf.Services.TrainingMode.Describe();
     }
 
@@ -142,6 +146,64 @@ public sealed partial class SystemStatusViewModel : ObservableObject
         {
             IsLoading = false;
         }
+    }
+
+    // ===== فحص صحة بيانات المشتريات (بيشتغل على قاعدة العميل نفسها) =====
+    [ObservableProperty] private string integrityMessage = string.Empty;
+    [ObservableProperty] private string integrityOrders = string.Empty;
+    [ObservableProperty] private string integrityBills = string.Empty;
+    [ObservableProperty] private string integrityReturns = string.Empty;
+    [ObservableProperty] private string integrityImpact = string.Empty;
+    [ObservableProperty] private bool hasIntegrityReport;
+
+    /// <summary>
+    /// بيفحص تكامل بيانات المشتريات: ترويسة أمر الشراء مقابل مجموع سطوره، إجمالي فاتورة المورد
+    /// مقابل سطورها، والكمية المرتجعة مقابل المستلم المقبول — ويعرض العدد والأثر المالي.
+    /// </summary>
+    [RelayCommand]
+    private async Task CheckIntegrityAsync()
+    {
+        var report = await _integrity.CheckAsync();
+        IntegrityOrders = "أوامر الشراء: " + report.OrdersMismatched.ToString("N0", CultureInfo.InvariantCulture) +
+                          " من " + report.OrdersChecked.ToString("N0", CultureInfo.InvariantCulture) +
+                          " (" + report.OrdersMismatchPct.ToString("N2", CultureInfo.InvariantCulture) + "٪)";
+        IntegrityBills = "فواتير الموردين: " + report.BillsMismatched.ToString("N0", CultureInfo.InvariantCulture) +
+                         " من " + report.BillsChecked.ToString("N0", CultureInfo.InvariantCulture) +
+                         " (" + report.BillsMismatchPct.ToString("N2", CultureInfo.InvariantCulture) + "٪)";
+        IntegrityReturns = "مرتجعات فوق المستلم: " + report.ReturnsMismatched.ToString("N0", CultureInfo.InvariantCulture) +
+                           " من " + report.ReturnsChecked.ToString("N0", CultureInfo.InvariantCulture);
+        IntegrityImpact = "الأثر المالي: فرق الأوامر " + report.OrdersDifference.ToString("N2", CultureInfo.InvariantCulture) +
+                          " ج.م · فرق الفواتير " + report.BillsDifference.ToString("N2", CultureInfo.InvariantCulture) +
+                          " ج.م · كمية مرتجعة زيادة " + report.ReturnsExcessQty.ToString("N2", CultureInfo.InvariantCulture);
+        HasIntegrityReport = true;
+        IntegrityMessage = report.IsClean
+            ? "البيانات سليمة — مفيش اختلافات."
+            : "فيه اختلافات — راجعها قبل الإصلاح. الإصلاح بيمشي لصالح السطور وبيتسجل في سجل التدقيق.";
+    }
+
+    /// <summary>إصلاح ترويسات أوامر الشراء وإجماليات فواتير المورد لصالح السطور، بعد تأكيد.</summary>
+    [RelayCommand]
+    private async Task RepairIntegrityAsync()
+    {
+        var proceed = await AllamErp.Wpf.Views.ConfirmDialog.AskAsync(null, "إصلاح بيانات المشتريات",
+            "هيتم تعديل ترويسات أوامر الشراء وإجماليات فواتير المورد لصالح السطور، وكل تعديل هيتسجل في سجل التدقيق. نكمل؟",
+            "إصلاح", danger: true);
+        if (!proceed) return;
+
+        var orders = await _integrity.RepairOrdersAsync();
+        if (orders.IsFailure)
+        {
+            IntegrityMessage = orders.Error.Message;
+            return;
+        }
+
+        var bills = await _integrity.RepairBillsAsync();
+        IntegrityMessage = bills.IsFailure
+            ? bills.Error.Message
+            : "اتصلح " + orders.Value.ToString("N0", CultureInfo.InvariantCulture) + " أمر شراء و" +
+              bills.Value.ToString("N0", CultureInfo.InvariantCulture) + " فاتورة مورد — كل تعديل مسجل في سجل التدقيق.";
+
+        await CheckIntegrityAsync();
     }
 
     [RelayCommand]
