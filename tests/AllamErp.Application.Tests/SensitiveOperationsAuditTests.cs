@@ -1,0 +1,106 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Security;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Entities;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Security;
+using AllamErp.Shared;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace AllamErp.Application.Tests;
+
+/// <summary>
+/// سجل التدقيق للعمليات الحساسة: كل عملية بتحصل فعلاً (مش مجرد وجود نص في السورس)
+/// لازم تسيب صف في AuditLogs بالمفتاح الصح وباسم اللي عملها.
+/// </summary>
+public sealed class SensitiveOperationsAuditTests
+{
+    private sealed class FixedClock : IClock
+    {
+        public DateTime UtcNow { get; set; } = new(2026, 12, 30, 12, 0, 0, DateTimeKind.Utc);
+        public DateOnly Today => DateOnly.FromDateTime(UtcNow);
+    }
+
+    private sealed class Manager : ICurrentUser
+    {
+        public int? UserId => 3;
+        public string? UserName => "manager";
+        public string? FullName => "مدير";
+        public string? RoleName => "مدير النظام";
+        public bool CanViewCost => true;
+        public void SignIn(SessionUser user) { }
+        public void SignOut() { }
+        public bool HasPermission(string moduleKey, PermissionAction action) => true;
+    }
+
+    private static AppDbContext Context(string name) =>
+        new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(name).Options,
+            new PermissionEnforcer(new Manager()));
+
+    private static AuditWriter Writer(AppDbContext db) => new(db, new Manager(), new FixedClock());
+
+    [Fact]
+    public async Task Changing_a_sale_price_is_audited_with_old_and_new_values()
+    {
+        await using var db = Context(nameof(Changing_a_sale_price_is_audited_with_old_and_new_values));
+        db.Items.Add(new Item
+        {
+            Sku = "SKU-1", Name = "صنف", BaseUnit = "قطعة", SalePrice = 100m, AvgCost = 60m,
+            IsActive = true, CreatedAt = new DateTime(2026, 1, 1)
+        });
+        await db.SaveChangesAsync();
+
+        var service = new PriceChangeService(db, Writer(db), new Manager(), new FixedClock());
+        var result = await service.UpdatePricesAsync(1, 120m, null, "زيادة خامات");
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+
+        var row = await db.AuditLogs.AsNoTracking().SingleAsync(a => a.Action == "price.update");
+        row.EntityName.Should().Be(nameof(Item));
+        row.UserId.Should().Be(3, "السجل لازم يقول مين غيّر السعر");
+        row.OldValueJson.Should().Contain("100");
+        row.NewValueJson.Should().Contain("120");
+        row.Reason.Should().Be("زيادة خامات");
+    }
+
+    [Fact]
+    public async Task Saving_the_permission_matrix_is_audited()
+    {
+        await using var db = Context(nameof(Saving_the_permission_matrix_is_audited));
+        db.Roles.Add(new Role { Id = 7, Name = "sales", NameAr = "مبيعات" });
+        await db.SaveChangesAsync();
+
+        var service = new PermissionAdminService(db, Writer(db), new Manager());
+        var cells = Modules.All
+            .Select(module => new PermissionCell(module, module, true, true, true, false))
+            .ToList();
+
+        var result = await service.SaveMatrixAsync(7, cells);
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+
+        var row = await db.AuditLogs.AsNoTracking().SingleAsync(a => a.Action == "permission.save");
+        row.EntityName.Should().Be(nameof(Role));
+        row.UserId.Should().Be(3, "تغيير صلاحيات دور لازم يتسجل باسم اللي عمله");
+    }
+
+    [Fact]
+    public async Task Toggling_cost_visibility_is_audited()
+    {
+        await using var db = Context(nameof(Toggling_cost_visibility_is_audited));
+        db.Roles.Add(new Role { Id = 8, Name = "store", NameAr = "مخزن" });
+        await db.SaveChangesAsync();
+
+        var service = new PermissionAdminService(db, Writer(db), new Manager());
+        var result = await service.SetCanViewCostAsync(8, false);
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+
+        var row = await db.AuditLogs.AsNoTracking().SingleAsync(a => a.Action == "permission.cost");
+        row.EntityName.Should().Be(nameof(Role));
+        row.EntityId.Should().Be("8");
+    }
+}
