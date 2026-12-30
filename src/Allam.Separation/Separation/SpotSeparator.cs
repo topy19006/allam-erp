@@ -1,3 +1,4 @@
+using System.Globalization;
 using Allam.Separation.Core;
 
 namespace Allam.Separation.Separation;
@@ -396,7 +397,7 @@ public static class SpotSeparator
         }
 
         if (counted == 0) return;
-        log.Add($"خلط حبرين: {mixed:N0} بكسل من {counted:N0} ({mixed * 100.0 / counted:0.0}٪) — "
+        log.Add($"خلط حبرين: {mixed.ToString("N0", CultureInfo.InvariantCulture)} بكسل من {counted.ToString("N0", CultureInfo.InvariantCulture)} ({mixed * 100.0 / counted:0.0}٪) — "
             + $"ΔE متوسط {sumBefore / counted:0.00} ← {sumAfter / counted:0.00}.");
     }
 
