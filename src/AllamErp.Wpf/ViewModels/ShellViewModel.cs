@@ -58,6 +58,19 @@ public sealed partial class ShellViewModel : ObservableObject
 
     public ObservableCollection<NavItem> SidebarItems { get; } = new();
 
+    /// <summary>القائمة الجانبية v3: أربع مجموعات بعنوان وعدّاد، والمختصرات فوقهم كبنود سريعة.</summary>
+    public ObservableCollection<NavGroup> SidebarGroups { get; } = new();
+
+    /// <summary>«المختصرات» — بنود بتفتح شاشات موجودة، مش أقسام ليها فروع.</summary>
+    public ObservableCollection<NavItem> ShortcutItems { get; } = new();
+
+    /// <summary>إصدار البرنامج في فوتر القائمة — من الأسمبلي، مش رقم مكتوب.</summary>
+    public string AppVersionLabel =>
+        "v" + (System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "1.0.0");
+
+    /// <summary>حرف الأفاتار في الفوتر.</summary>
+    public string UserInitial => string.IsNullOrWhiteSpace(UserName) ? "م" : UserName.Trim().Substring(0, 1);
+
     /// <summary>عنوان الشاشة اللي على الشريط العلوي — اسم الشاشة نفسها مش اسم القسم.</summary>
     [ObservableProperty] private string currentScreenTitle = "الرئيسية";
 
@@ -109,6 +122,8 @@ public sealed partial class ShellViewModel : ObservableObject
             group.GroupTitle = SidebarGroupOf.TryGetValue(group.Key, out var sidebarGroup) ? sidebarGroup : "الأقسام";
             SidebarItems.Add(group);
         }
+
+        BuildSidebarGroups();
 
         // إعدادات الطباعة (مقاس الورق والهامش وعدد النسخ والطابعات) بتتقرا مرة بعد الدخول
         // عشان المستخدم والجهاز يبقوا معروفين — الطباعة والمستندات بيقروا منها بعد كده.
@@ -338,7 +353,11 @@ public sealed partial class ShellViewModel : ObservableObject
             group.IsCurrent = string.Equals(group.Key, key, StringComparison.Ordinal);
             foreach (var child in group.Children)
                 child.IsCurrent = string.Equals(child.Key, key, StringComparison.Ordinal);
+            group.RaiseCurrentSectionChanged();
         }
+
+        foreach (var shortcut in ShortcutItems)
+            shortcut.IsCurrent = string.Equals(shortcut.Key, key, StringComparison.Ordinal);
     }
 
     private List<NavItem> BuildSidebar()
@@ -564,6 +583,45 @@ public sealed partial class ShellViewModel : ObservableObject
 
     private static NavItem Group(string key, string title, string icon, params NavItem[] children) =>
         new(key, title, icon, null, children);
+
+    /// <summary>
+    /// تجميع القائمة v3: المختصرات (٤ بنود بتفتح شاشات موجودة) + العمل اليومي (٥) + الأقسام (٦) + النظام (٤).
+    /// كل بند هنا مربوط بمفتاح شاشة حقيقي مسجّل — مفيش شاشة مخترعة. الأقسام نفسها ما اتغيرتش، ده عرض فوقها.
+    /// </summary>
+    private void BuildSidebarGroups()
+    {
+        NavItem? Find(string key) => SidebarItems.FirstOrDefault(g => string.Equals(g.Key, key, StringComparison.Ordinal));
+
+        ShortcutItems.Clear();
+        foreach (var (key, title, icon) in new[]
+                 {
+                     ("HomeAlerts", "التنبيهات", "\uE7ED"),
+                     ("PaperCenter", "مركز الطباعة", "\uE749"),
+                     ("OwnerDashboard", "لوحة المالك", "\uE9D2"),
+                     ("ReportProfitability", "تقرير الربحية", "\uE9D9")
+                 })
+            ShortcutItems.Add(new NavItem(key, title, icon));
+
+        SidebarGroups.Clear();
+        var shortcuts = new NavGroup("Shortcuts", "المختصرات");
+        foreach (var shortcut in ShortcutItems) shortcuts.Items.Add(shortcut);
+        SidebarGroups.Add(shortcuts);
+
+        AddGroup("Daily", "العمل اليومي", false, "Sales", "Purchases", "Accounting", "Items", "Parties");
+        AddGroup("Departments", "الأقسام", false, "Sewing", "Production", "Silk", "DtfGroup", "Sublimation", "Paper");
+        AddGroup("System", "النظام", true, "Employees", "Reports", "Insights", "Settings");
+
+        void AddGroup(string key, string title, bool isSystem, params string[] members)
+        {
+            var group = new NavGroup(key, title, isSystem);
+            foreach (var member in members)
+            {
+                if (Find(member) is { } item) group.Items.Add(item);
+            }
+
+            if (group.Items.Count > 0) SidebarGroups.Add(group);
+        }
+    }
 
     private static NavItem Screen(string key, string title) => new(key, title, "\uE8A5");
 
@@ -972,6 +1030,56 @@ public sealed partial class ShellViewModel : ObservableObject
     [RelayCommand]
     private void OpenAlerts() => ShowScreen("HomeAlerts");
 
+    /// <summary>بند من المختصرات: بيفتح شاشته زي أي تنقل تاني (نفس مسار الشل).</summary>
+    [RelayCommand]
+    private void OpenShortcut(string? key)
+    {
+        if (!string.IsNullOrWhiteSpace(key)) ShowScreen(key);
+    }
+
+    /// <summary>فتح/قفل قسم من القائمة: قسم واحد مفتوح بس — فتح قسم بيقفل اللي قبله.</summary>
+    [RelayCommand]
+    private void ToggleSection(NavItem? item)
+    {
+        if (item is null || !item.HasChildren) return;
+        if (item.IsExpanded)
+        {
+            item.IsExpanded = false;
+            return;
+        }
+
+        ExpandOnly(item);
+    }
+
+    /// <summary>فتح/قفل مجموعة كاملة من عنوانها.</summary>
+    [RelayCommand]
+    private void ToggleNavGroup(NavGroup? group)
+    {
+        if (group is not null) group.IsExpanded = !group.IsExpanded;
+    }
+
+    /// <summary>ضغطة على بند في القائمة: قسم ليه فروع يتفتح/يتقفل، وبند مفيهوش فروع بيفتح شاشته.</summary>
+    [RelayCommand]
+    private void ClickNavItem(NavItem? item)
+    {
+        if (item is null) return;
+        if (item.HasChildren)
+        {
+            ToggleSection(item);
+            return;
+        }
+
+        ShowScreen(item.Key);
+    }
+
+    /// <summary>الإجراء السريع «فاتورة»: بيفتح شاشة الفاتورة اللي زرار «جديد» فيها شغّال.</summary>
+    [RelayCommand]
+    private void NewInvoice() => ShowScreen("Invoice");
+
+    /// <summary>الإجراء السريع «عميل»: بيفتح ملف الطرف (شاشة العملاء والموردين).</summary>
+    [RelayCommand]
+    private void OpenCustomer() => ShowScreen("PartyProfile");
+
     [RelayCommand]
     private void Logout() => LogoutRequested?.Invoke(this, EventArgs.Empty);
 
@@ -1008,6 +1116,32 @@ public sealed partial class ShellViewModel : ObservableObject
     }
 }
 
+/// <summary>مجموعة في القائمة الجانبية v3: عنوان + عدّاد + حالة فتح، وبتحتوي أقسام البرنامج.</summary>
+public sealed partial class NavGroup : ObservableObject
+{
+    public NavGroup(string key, string title, bool isSystem = false)
+    {
+        Key = key;
+        Title = title;
+        IsSystem = isSystem;
+    }
+
+    public string Key { get; }
+    public string Title { get; }
+
+    /// <summary>مجموعة «النظام» بتلزق تحت، قدام الفوتر.</summary>
+    public bool IsSystem { get; }
+
+    public ObservableCollection<NavItem> Items { get; } = new();
+
+    /// <summary>عدّاد جنب العنوان — عدد الأقسام اللي جوه المجموعة.</summary>
+    public int Count => Items.Count;
+
+    public string CountLabel => Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    [ObservableProperty] private bool isExpanded = true;
+}
+
 /// <summary>بند في القائمة الجانبية: قسم بيفتح شاشاته جوه الشريط نفسه (accordion) — مش Popup.</summary>
 public sealed partial class NavItem : ObservableObject
 {
@@ -1040,6 +1174,12 @@ public sealed partial class NavItem : ObservableObject
 
     /// <summary>الشاشة المعروضة دلوقتي — بندها بيتلوّن في القائمة.</summary>
     [ObservableProperty] private bool isCurrent;
+
+    /// <summary>القسم اللي جواه الشاشة الحالية — بيدرّج حالة «الأب» (اسم أبيض + علامة على الحرف).</summary>
+    public bool IsCurrentSection => IsCurrent || System.Linq.Enumerable.Any(Children, c => c.IsCurrent);
+
+    /// <summary>بيتنادى بعد ما حالة الأبناء تتغيّر، عشان IsCurrentSection تتحدّث في الواجهة.</summary>
+    public void RaiseCurrentSectionChanged() => OnPropertyChanged(nameof(IsCurrentSection));
 
     /// <summary>«كل شاشات القسم» اتضغط: باقي الشاشات بتظهر في نفس الشريط.</summary>
     [ObservableProperty] private bool showAllChildren;
