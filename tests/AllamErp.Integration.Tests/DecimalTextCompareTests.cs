@@ -90,3 +90,10 @@ public class PayrollTaxBracketOrderTests
         rows.Select(r => r.FromAmount).Should().ContainInOrder(900m, 1000m);
     }
 }
+
+public sealed class FixedClock : IClock
+{
+    public FixedClock(DateOnly day) => UtcNow = new DateTime(day.Year, day.Month, day.Day, 9, 0, 0, DateTimeKind.Utc);
+    public DateTime UtcNow { get; }
+    public DateOnly Today => DateOnly.FromDateTime(UtcNow);
+}
