@@ -243,6 +243,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<AllamErp.Application.Services.DemoDataService>();
         services.AddScoped<DatabaseIndexService>();
         services.AddScoped<SystemStatusService>();
+        services.AddScoped<MonthlySummaryService>();
         services.AddScoped<SupportBundleService>();
         services.AddScoped<StartupHealthService>();
         services.AddScoped<GuardedOperationService>();

@@ -53,6 +53,7 @@ public partial class AppDbContext : DbContext, IAppDbContext
         EnforceLicense();
         EnforcePermissions();
         RefreshRowVersions();
+        SyncMonthlySummaries();
         for (var attempt = 1; ; attempt++)
         {
             try
@@ -77,6 +78,7 @@ public partial class AppDbContext : DbContext, IAppDbContext
         EnforceLicense();
         EnforcePermissions();
         RefreshRowVersions();
+        SyncMonthlySummaries();
         for (var attempt = 1; ; attempt++)
         {
             try
@@ -291,6 +293,7 @@ public partial class AppDbContext : DbContext, IAppDbContext
         // الملخصات الشهرية: صف واحد لكل شهر/قسم ولكل شهر/صنف/مخزن.
         modelBuilder.Entity<MonthlyDepartmentSummary>().HasIndex(x => new { x.Month, x.Department }).IsUnique();
         modelBuilder.Entity<MonthlyItemFlowSummary>().HasIndex(x => new { x.Month, x.ItemId, x.WarehouseId }).IsUnique();
+        modelBuilder.Entity<MonthlyCustomerBalanceSummary>().HasIndex(x => new { x.Month, x.CustomerId }).IsUnique();
 
         modelBuilder.Entity<Role>().HasIndex(x => x.Name).IsUnique();
         modelBuilder.Entity<User>().HasIndex(x => x.UserName).IsUnique();
