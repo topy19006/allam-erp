@@ -371,7 +371,7 @@ public sealed partial class ProductionLogViewModel : ObservableObject
                 Num(group.Sum(l => l.QtyDefect)), Money(group.Sum(l => l.Wage))));
         }
 
-        AnalyticsScope = $"{logs.Count:N0} سطر إنتاج · {Num(totalGood)} قطعة سليمة · أجور {Money(totalWages)}";
+        AnalyticsScope = $"{logs.Count.ToString("N0", CultureInfo.InvariantCulture)} سطر إنتاج · {Num(totalGood)} قطعة سليمة · أجور {Money(totalWages)}";
     }
 
     [RelayCommand]
