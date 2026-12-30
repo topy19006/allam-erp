@@ -94,26 +94,43 @@ public sealed partial class InventoryQueryService
     {
         var items = await _db.Items.AsNoTracking().Where(i => !i.IsDeleted && i.IsActive && i.MinQty > 0m)
             .Select(i => new { i.Id, i.Sku, i.Name, i.MinQty, i.AvgCost }).ToListAsync(cancellationToken);
+
+        // الرصيد بيتجمع في القاعدة مرة واحدة لكل صنف، بدل ما يتلف لف على كل صفوف الأرصدة لكل صنف.
         var balances = await _db.StockBalances.AsNoTracking()
-            .Select(b => new { b.ItemId, b.Qty }).ToListAsync(cancellationToken);
-        var purchases = await (
-            from line in _db.PurchaseOrderLines.AsNoTracking()
-            join po in _db.PurchaseOrders.AsNoTracking() on line.PoId equals po.Id
-            join supplier in _db.Suppliers.AsNoTracking() on po.SupplierId equals supplier.Id
-            where !po.IsDeleted && po.Status != "cancelled"
-            orderby po.OrderDate descending, po.Id descending
-            select new { line.ItemId, line.UnitPrice, Supplier = supplier.Name }).ToListAsync(cancellationToken);
+            .GroupBy(b => b.ItemId)
+            .Select(g => new { ItemId = g.Key, Qty = g.Sum(x => x.Qty) })
+            .ToListAsync(cancellationToken);
+        var onHandByItem = balances.ToDictionary(b => b.ItemId, b => b.Qty);
+
+        // الأصناف اللي فعلاً تحت الحد الأدنى بس — دول اللي محتاجين آخر شراء، مش كل الأصناف.
+        var candidates = items.Where(i => onHandByItem.GetValueOrDefault(i.Id) < i.MinQty).ToList();
+        var candidateIds = candidates.Select(c => c.Id).ToList();
+
+        var lastPurchases = candidateIds.Count == 0
+            ? new List<(int ItemId, decimal UnitPrice, string Supplier, DateOnly OrderDate, int PoId)>()
+            : (await (
+                from line in _db.PurchaseOrderLines.AsNoTracking()
+                join po in _db.PurchaseOrders.AsNoTracking() on line.PoId equals po.Id
+                join supplier in _db.Suppliers.AsNoTracking() on po.SupplierId equals supplier.Id
+                where !po.IsDeleted && po.Status != "cancelled" && candidateIds.Contains(line.ItemId)
+                select new { line.ItemId, line.UnitPrice, Supplier = supplier.Name, po.OrderDate, PoId = po.Id })
+                .ToListAsync(cancellationToken))
+              .Select(x => (x.ItemId, x.UnitPrice, x.Supplier, x.OrderDate, x.PoId)).ToList();
+
+        // آخر شراء لكل صنف: الأحدث بتاريخ الأمر وبعده الأحدث بالمعرّف.
+        var lastByItem = lastPurchases
+            .GroupBy(p => p.ItemId)
+            .ToDictionary(g => g.Key, g => g.OrderByDescending(p => p.OrderDate).ThenByDescending(p => p.PoId).First());
 
         var rows = new List<ReorderRow>();
-        foreach (var item in items)
+        foreach (var item in candidates)
         {
-            var onHand = balances.Where(b => b.ItemId == item.Id).Sum(b => b.Qty);
-            if (onHand >= item.MinQty) continue;
-
+            var onHand = onHandByItem.GetValueOrDefault(item.Id);
             var suggested = RoundingPolicy.Quantity(item.MinQty * 2m - onHand);
-            var last = purchases.FirstOrDefault(p => p.ItemId == item.Id);
+            lastByItem.TryGetValue(item.Id, out var last);
             rows.Add(new ReorderRow(item.Id, item.Sku, item.Name, RoundingPolicy.Quantity(onHand), item.MinQty,
-                suggested, last?.Supplier, last?.UnitPrice ?? item.AvgCost));
+                suggested, lastByItem.ContainsKey(item.Id) ? last.Supplier : null,
+                lastByItem.ContainsKey(item.Id) ? last.UnitPrice : item.AvgCost));
         }
 
         return rows.OrderBy(r => r.Qty - r.MinQty).ToList();
@@ -160,17 +177,22 @@ public sealed partial class InventoryQueryService
         int days, CancellationToken cancellationToken = default)
     {
         var since = DateTime.UtcNow.AddDays(-Math.Abs(days));
-        var rows = await LoadAsync(new InventoryFilter(null, null, null, 1, 5000), cancellationToken);
+        // الصفوف بس — الإجماليات مش مستخدمة هنا، وحسابها بيلف على كل النتائج.
+        var rows = await LoadAsync(new InventoryFilter(null, null, null, 1, 5000), cancellationToken, withSummary: false);
 
-        var movements = await _db.StockMovements.AsNoTracking()
-            .Select(m => new { m.ItemId, m.Qty, m.TotalCost, m.CreatedAt }).ToListAsync(cancellationToken);
+        // آخر حركة لكل صنف: تجميع في القاعدة. قبل كده كان بيسحب ٤٠٠ ألف حركة للذاكرة
+        // ويدوّر على كل صنف فيهم بلفة كاملة (١٥ ألف صنف × ٤٠٠ ألف حركة).
+        var lastMovements = await _db.StockMovements.AsNoTracking()
+            .GroupBy(m => m.ItemId)
+            .Select(g => new { ItemId = g.Key, Last = g.Max(m => m.CreatedAt) })
+            .ToListAsync(cancellationToken);
+        var lastByItem = lastMovements.GroupBy(x => x.ItemId).ToDictionary(g => g.Key, g => g.First().Last);
 
         var dead = new List<DeadStockRow>();
         foreach (var row in rows.Rows)
         {
             if (row.Qty <= 0m) continue;
-            var last = movements.Where(m => m.ItemId == row.ItemId).Select(m => m.CreatedAt)
-                .DefaultIfEmpty(DateTime.MinValue).Max();
+            var last = lastByItem.TryGetValue(row.ItemId, out var at) ? at : DateTime.MinValue;
             if (last >= since) continue;
 
             var idle = last == DateTime.MinValue ? days : (int)(DateTime.UtcNow - last).TotalDays;
@@ -178,7 +200,13 @@ public sealed partial class InventoryQueryService
                 last == DateTime.MinValue ? null : DateOnly.FromDateTime(last), idle));
         }
 
-        var fast = movements.Where(m => m.Qty < 0m && m.CreatedAt >= since)
+        // أسرع ١٠ أصناف خروجاً في الفترة: بنسحب حركات الفترة (من تاريخ محدد) وبنجمع في الذاكرة —
+        // مجموعة صغيرة ومحدودة بالتاريخ، وبكده مفيش أي تجميع عشري على SQLite.
+        var outs = await _db.StockMovements.AsNoTracking()
+            .Where(m => m.Qty < 0m && m.CreatedAt >= since)
+            .Select(m => new { m.ItemId, m.Qty, m.TotalCost })
+            .ToListAsync(cancellationToken);
+        var fast = outs
             .GroupBy(m => m.ItemId)
             .Select(group => new
             {
@@ -190,7 +218,10 @@ public sealed partial class InventoryQueryService
             .Take(10)
             .ToList();
 
-        var names = rows.Rows.ToDictionary(r => r.ItemId, r => (r.Sku, r.Name));
+        // الشاشة بترجع سطر لكل صنف في كل مخزن، فالصنف الواحد ممكن يتكرر — بناخد اسمه مرة واحدة.
+        var names = rows.Rows
+            .GroupBy(r => r.ItemId)
+            .ToDictionary(g => g.Key, g => (g.First().Sku, g.First().Name));
         var fastRows = fast.Where(f => names.ContainsKey(f.ItemId))
             .Select(f => new FastMoverRow(names[f.ItemId].Sku, names[f.ItemId].Name,
                 RoundingPolicy.Quantity(f.QtyOut), RoundingPolicy.Money(f.ValueOut)))

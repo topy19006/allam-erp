@@ -1,0 +1,89 @@
+name: inventory-bench
+
+on:
+  workflow_dispatch:
+    inputs:
+      scale:
+        description: "حجم البيانات: small / med / large"
+        required: false
+        default: "large"
+      items:
+        description: "عدد الأصناف المطلوب (0 = حجم البروفايل)"
+        required: false
+        default: "20000"
+  push:
+    branches: ["inventory-engine", "bench/inventory-*"]
+    paths:
+      - "tools/Allam.InventoryBench/**"
+      - ".github/workflows/inventory-bench.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bench:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build bench tool
+        shell: pwsh
+        run: dotnet build tools/Allam.InventoryBench/Allam.InventoryBench.csproj -c Release 2>&1 | Tee-Object -FilePath bench-build.log
+
+      - name: Run inventory bench
+        shell: pwsh
+        run: |
+          $scale = "${{ github.event.inputs.scale }}"
+          if ([string]::IsNullOrWhiteSpace($scale)) { $scale = "large" }
+          $items = "${{ github.event.inputs.items }}"
+          if ([string]::IsNullOrWhiteSpace($items)) { $items = "20000" }
+          $out = "docs/inventory-bench-$scale.json"
+          dotnet run --project tools/Allam.InventoryBench/Allam.InventoryBench.csproj -c Release -- $scale $out items=$items 2>&1 | Tee-Object -FilePath bench-run.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Show summary
+        if: always()
+        shell: pwsh
+        run: Get-Content bench-run.log -Tail 80
+
+      - name: Upload bench artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inventory-bench-results
+          path: |
+            docs/inventory-bench-*.json
+            docs/inventory-bench-*.md
+            bench-run.log
+            bench-build.log
+          if-no-files-found: warn
+
+      - name: Commit results to branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path docs)) { New-Item -ItemType Directory docs | Out-Null }
+          $files = Get-ChildItem docs -Filter "inventory-bench-*" -ErrorAction SilentlyContinue
+          if (-not $files) { Write-Host "no result files to commit"; exit 0 }
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add docs/inventory-bench-*.json docs/inventory-bench-*.md
+          git commit -m "bench: نتائج مقياس محرك المخزون ($env:GITHUB_RUN_ID)" 2>$null
+          if ($LASTEXITCODE -ne 0) { Write-Host "nothing to commit"; exit 0 }
+          for ($i = 1; $i -le 3; $i++) {
+            git pull --rebase origin $env:GITHUB_REF_NAME 2>$null
+            git push origin HEAD:$env:GITHUB_REF_NAME 2>$null
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 3
+          }
