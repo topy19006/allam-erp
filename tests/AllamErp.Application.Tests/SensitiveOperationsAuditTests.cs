@@ -7,6 +7,7 @@ using AllamErp.Application.Security;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Services;
 using AllamErp.Infrastructure.Security;
 using AllamErp.Shared;
 using FluentAssertions;
