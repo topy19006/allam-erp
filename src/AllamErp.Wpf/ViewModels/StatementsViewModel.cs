@@ -105,7 +105,7 @@ public sealed partial class StatementsViewModel : ObservableObject
             CostCenters.Clear();
             foreach (var row in await _statements.CostCenterReportAsync(monthStart, asOf))
             {
-                CostCenters.Add(new MoneyRowItem($"{row.Name} (مصروفات {row.Expenses:N2} · أجور {row.Wages:N2})", row.Total));
+                CostCenters.Add(new MoneyRowItem($"{row.Name} (مصروفات {row.Expenses.ToString("N2", CultureInfo.InvariantCulture)} · أجور {row.Wages.ToString("N2", CultureInfo.InvariantCulture)})", row.Total));
             }
         }
         finally
