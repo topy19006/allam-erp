@@ -693,24 +693,13 @@ public sealed class Dataset
     }
 
     /// <summary>
-    /// أمر الشراء من سطوره: بنكتب السطور الأول، بنقراها بالـEF (اللي بيعرف يحوّل التخزين
-    /// لأرقام صحيحة مضروبة في 10^scale)، وبنكتب الترويسة من المجموع — عشان الصافي والضريبة
-    /// والإجمالي يطابقوا السطور بالظبط.
+    /// أمر الشراء من سطوره: بنكتب الترويسة بأصفار، بعدين السطور، بعدين نقراها بالـEF
+    /// (اللي بيعرف يحوّل التخزين لأرقام صحيحة مضروبة في 10^scale) ونكتب الترويسة من المجموع —
+    /// عشان الصافي والضريبة والإجمالي يطابقوا السطور بالظبط.
     /// </summary>
     private void SeedPurchases(int count)
     {
         var lineCount = count * 3;
-        _sql.Insert("PurchaseOrderLines", lineCount, i => new Dictionary<string, object?>
-        {
-            ["Id"] = i,
-            ["PoId"] = 1 + (i - 1) % count,
-            ["ItemId"] = 1 + i % Items,
-            ["Qty"] = (decimal)(1 + Mix(i, 42) % 1000),
-            ["ReceivedQty"] = i % 3 == 0 ? (decimal)(1 + Mix(i, 42) % 1000) : 0m,
-            ["UnitPrice"] = Math.Round(5m + Mix(i, 43) % 400, 2),
-            ["VatRatePct"] = 14m
-        });
-
         _sql.Insert("PurchaseOrders", count, i => new Dictionary<string, object?>
         {
             ["Id"] = i,
@@ -726,6 +715,17 @@ public sealed class Dataset
             ["CreatedAt"] = new DateTime(2025, 1, 1)
         });
 
+        _sql.Insert("PurchaseOrderLines", lineCount, i => new Dictionary<string, object?>
+        {
+            ["Id"] = i,
+            ["PoId"] = 1 + (i - 1) % count,
+            ["ItemId"] = 1 + i % Items,
+            ["Qty"] = (decimal)(1 + Mix(i, 42) % 1000),
+            ["ReceivedQty"] = i % 3 == 0 ? (decimal)(1 + Mix(i, 42) % 1000) : 0m,
+            ["UnitPrice"] = Math.Round(5m + Mix(i, 43) % 400, 2),
+            ["VatRatePct"] = 14m
+        });
+
         var lines = _db.PurchaseOrderLines.AsNoTracking()
             .Select(l => new { l.PoId, l.Qty, l.UnitPrice })
             .ToList();
@@ -739,6 +739,8 @@ public sealed class Dataset
         var moneyScale = _scales.TryGetValue(("PurchaseOrders", "Subtotal"), out var known) && known > 0 ? known : 4;
         var factor = Pow10(moneyScale);
         long Stored(decimal value) => (long)Math.Round(value * factor, MidpointRounding.AwayFromZero);
+        // كل التحديثات في معاملة واحدة: ٢٠ ألف جملة UPDATE من غير معاملة بتاخد دقايق.
+        using var transaction = _db.Database.BeginTransaction();
         for (var i = 1; i <= count; i++)
         {
             var vat = Math.Round(subtotal[i] * 14m / 100m, 2, MidpointRounding.AwayFromZero);
@@ -746,6 +748,8 @@ public sealed class Dataset
                 "UPDATE PurchaseOrders SET Subtotal = {0}, VatAmount = {1}, Total = {2} WHERE Id = {3}",
                 Stored(subtotal[i]), Stored(vat), Stored(subtotal[i] + vat), i);
         }
+
+        transaction.Commit();
     }
 
     private void SeedPayroll(int runs)
