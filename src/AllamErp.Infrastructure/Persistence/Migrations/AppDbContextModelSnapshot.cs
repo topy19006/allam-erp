@@ -6694,6 +6694,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("JobId", "IssueDate");
+
                     b.HasIndex("PrintingJobId");
 
                     b.ToTable("PrintingQualityIssues");
@@ -9867,6 +9869,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("date");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ProductionOrderId");
 
                     b.ToTable("WasteLogs");
                 });
