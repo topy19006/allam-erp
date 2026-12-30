@@ -74,6 +74,7 @@ export interface LogRow {
   ts: string
   endpoint: string
   license_id: string | null
+  serial: string | null
   fingerprint: string | null
   ip: string | null
   status: number
@@ -286,6 +287,8 @@ export async function logRequest(
     ts: string
     endpoint: string
     license_id?: string | null
+    /** السيريال نفسه (مش بس المعرّف الداخلي) — عشان سجل الرفض يبقى مفهوم للمالك. */
+    serial?: string | null
     fingerprint?: string | null
     ip?: string | null
     status: number
@@ -294,12 +297,13 @@ export async function logRequest(
 ): Promise<void> {
   await db
     .prepare(
-      'INSERT INTO api_log (ts, endpoint, license_id, fingerprint, ip, status, reason) VALUES (?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO api_log (ts, endpoint, license_id, serial, fingerprint, ip, status, reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
     )
     .bind(
       entry.ts,
       entry.endpoint,
       entry.license_id ?? null,
+      entry.serial ?? null,
       entry.fingerprint ?? null,
       entry.ip ?? null,
       entry.status,

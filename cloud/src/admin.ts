@@ -476,6 +476,7 @@ export async function adminLicenseDetail(
         endpoint: entry.endpoint,
         status: entry.status,
         reason: entry.reason,
+        serial: (entry as { serial?: string | null }).serial ?? license.code,
         fingerprint: entry.fingerprint
       }))
     }
