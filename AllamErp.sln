@@ -1,4 +1,4 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
@@ -38,6 +38,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Allam.Separation.Tests", "tests\Allam.Separation.Tests\Allam.Separation.Tests.csproj", "{4476687B-579A-41FB-9880-E8CBB5B43EE8}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AllamErp.Wpf.Tests", "tests\AllamErp.Wpf.Tests\AllamErp.Wpf.Tests.csproj", "{B7E1C0D2-4A55-4E1B-9C3A-6F2D8E5A1B77}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Allam.OldImport", "tools\Allam.OldImport\Allam.OldImport.csproj", "{7500C0FE-4988-4599-A4C1-FADF09012BC5}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -229,14 +231,27 @@ Global
 		{B7E1C0D2-4A55-4E1B-9C3A-6F2D8E5A1B77}.Release|x64.Build.0 = Release|Any CPU
 		{B7E1C0D2-4A55-4E1B-9C3A-6F2D8E5A1B77}.Release|x86.ActiveCfg = Release|Any CPU
 		{B7E1C0D2-4A55-4E1B-9C3A-6F2D8E5A1B77}.Release|x86.Build.0 = Release|Any CPU
+		{7500C0FE-4988-4599-A4C1-FADF09012BC5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7500C0FE-4988-4599-A4C1-FADF09012BC5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7500C0FE-4988-4599-A4C1-FADF09012BC5}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{7500C0FE-4988-4599-A4C1-FADF09012BC5}.Debug|x64.Build.0 = Debug|Any CPU
+		{7500C0FE-4988-4599-A4C1-FADF09012BC5}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{7500C0FE-4988-4599-A4C1-FADF09012BC5}.Debug|x86.Build.0 = Debug|Any CPU
+		{7500C0FE-4988-4599-A4C1-FADF09012BC5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7500C0FE-4988-4599-A4C1-FADF09012BC5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7500C0FE-4988-4599-A4C1-FADF09012BC5}.Release|x64.ActiveCfg = Release|Any CPU
+		{7500C0FE-4988-4599-A4C1-FADF09012BC5}.Release|x64.Build.0 = Release|Any CPU
+		{7500C0FE-4988-4599-A4C1-FADF09012BC5}.Release|x86.ActiveCfg = Release|Any CPU
+		{7500C0FE-4988-4599-A4C1-FADF09012BC5}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{C2CACB63-20F4-4E42-A8EB-22A2376FE093} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
-		{B7E1C0D2-4A55-4E1B-9C3A-6F2D8E5A1B77} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{4FE61554-A311-4492-8706-50C354706A89} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 		{4476687B-579A-41FB-9880-E8CBB5B43EE8} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{B7E1C0D2-4A55-4E1B-9C3A-6F2D8E5A1B77} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{7500C0FE-4988-4599-A4C1-FADF09012BC5} = {07C2787E-EAC7-C090-1BA3-A61EC2A24D84}
 	EndGlobalSection
 EndGlobal
