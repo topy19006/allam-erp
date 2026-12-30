@@ -507,11 +507,16 @@ public sealed class ScheduledBackupService
     private readonly IClock _clock;
     private readonly IAuditWriter _audit;
     private readonly AuditRetentionService? _retention;
+    private readonly SecurityAuditService? _security;
+
+    /// <summary>عدد الفشل المتتالي اللي بعده بيتعمل تنبيه لكل المستخدمين.</summary>
+    public const int FailureAlertThreshold = 3;
 
     public ScheduledBackupService(BackupService backups, AdminSettingsService settings, AppDbContext db, IClock clock,
-        IAuditWriter audit, AuditRetentionService? retention = null)
+        IAuditWriter audit, AuditRetentionService? retention = null, SecurityAuditService? security = null)
     {
         _retention = retention;
+        _security = security;
         _backups = backups;
         _settings = settings;
         _db = db;
@@ -519,27 +524,33 @@ public sealed class ScheduledBackupService
         _audit = audit;
     }
 
-    /// <summary>لو الجدولة مفعّلة والوقت عدّى والنهاردة مفيش نسخة، بيعمل نسخة ويقلم القديم.</summary>
+    /// <summary>
+    /// لو الجدولة مفعّلة والنهاردة يوم نسخة والوقت عدّى ومفيش محاولة النهاردة، بيعمل نسخة ويقلم القديم.
+    /// المحاولة مرة واحدة في اليوم حتى لو فشلت، عشان «٣ فشل متتالي» يبقى ٣ أيام مش ٣ دورات مؤقت.
+    /// </summary>
     public async Task<Result<string?>> RunDueAsync(CancellationToken cancellationToken = default)
     {
         var schedule = await _settings.BackupScheduleAsync(cancellationToken);
         if (!schedule.Enabled) return Result.Success<string?>(null);
-        if (string.IsNullOrWhiteSpace(schedule.Folder) || !Directory.Exists(schedule.Folder))
-            return Result.Failure<string?>(new Error("backup.folder", "مجلد النسخ الاحتياطي غير موجود"));
-        if (!TimeOnly.TryParseExact(schedule.Time, "HH:mm", out var dueTime))
-            return Result.Failure<string?>(new Error("backup.time", "وقت النسخة غير صحيح"));
-
-        var now = TimeOnly.FromDateTime(DateTime.Now);
-        if (now < dueTime) return Result.Success<string?>(null);
 
         var today = _clock.Today;
-        var lastToday = await _db.BackupLogs.AsNoTracking()
-            .Where(b => b.TriggerType == "scheduled" && b.At >= today.ToDateTime(TimeOnly.MinValue))
-            .AnyAsync(cancellationToken);
-        if (lastToday) return Result.Success<string?>(null);
+        if (!IsScheduledDay(schedule, today)) return Result.Success<string?>(null);
+
+        if (!TimeOnly.TryParseExact(schedule.Time, "HH:mm", out var dueTime))
+            return Result.Failure<string?>(new Error("backup.time", "وقت النسخة غير صحيح"));
+        if (TimeOnly.FromDateTime(DateTime.Now) < dueTime) return Result.Success<string?>(null);
+
+        if (await _settings.BackupLastAttemptAsync(cancellationToken) == today)
+            return Result.Success<string?>(null);
+
+        if (string.IsNullOrWhiteSpace(schedule.Folder) || !Directory.Exists(schedule.Folder))
+            return await FailAsync(schedule, new Error("backup.folder", "مجلد النسخ الاحتياطي غير موجود"), cancellationToken);
 
         var backup = await _backups.BackupAsync(schedule.Folder, "scheduled", cancellationToken);
-        if (backup.IsFailure) return Result.Failure<string?>(backup.Error);
+        if (backup.IsFailure) return await FailAsync(schedule, backup.Error, cancellationToken);
+
+        await _settings.MarkBackupAttemptAsync(today, cancellationToken);
+        await _settings.RegisterBackupSuccessAsync(_clock.UtcNow, cancellationToken);
 
         await PruneAsync(schedule.Folder, schedule.KeepCount, cancellationToken);
         await _audit.WriteAsync("backup.scheduled", nameof(BackupLog), Path.GetFileName(backup.Value),
@@ -556,6 +567,59 @@ public sealed class ScheduledBackupService
             }
         }
         return Result.Success<string?>(backup.Value);
+    }
+
+    /// <summary>النهاردة يوم نسخة؟ اليومي كل يوم، والأسبوعي في اليوم المختار بس.</summary>
+    internal static bool IsScheduledDay(BackupScheduleSettings schedule, DateOnly today) =>
+        !schedule.IsWeekly || today.DayOfWeek == (Enum.TryParse<DayOfWeek>(schedule.Day, ignoreCase: true, out var day)
+            ? day
+            : today.DayOfWeek);
+
+    /// <summary>
+    /// فشل نسخة مجدولة: بيتسجل في سجل النسخ، بيتحسب في عدّاد الفشل المتتالي،
+    /// وبعد ٣ فشل متتالي بيتعمل تنبيه واحد لكل المستخدمين (مش تنبيه كل يوم للأبد).
+    /// </summary>
+    private async Task<Result<string?>> FailAsync(BackupScheduleSettings schedule, Error error,
+        CancellationToken cancellationToken)
+    {
+        await _settings.MarkBackupAttemptAsync(_clock.Today, cancellationToken);
+        var failures = await _settings.RegisterBackupFailureAsync(cancellationToken);
+
+        try
+        {
+            _db.BackupLogs.Add(new BackupLog
+            {
+                FilePath = schedule.Folder,
+                TriggerType = "scheduled-failed",
+                At = _clock.UtcNow,
+                IntegrityOk = false,
+                Note = error.Message
+            });
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception)
+        {
+            // سجل النسخ مش حرج — الفشل نفسه لازم يتقرر ويتحسب حتى لو السجل ما اتكتبش
+        }
+
+        await _audit.WriteAsync("backup.failed", nameof(BackupLog), "scheduled",
+            reason: $"فشل متتالي {failures}: {error.Message}", cancellationToken: cancellationToken);
+
+        if (failures >= FailureAlertThreshold && !await _settings.BackupFailureAlertedAsync(cancellationToken))
+        {
+            await _settings.MarkBackupFailureAlertedAsync(cancellationToken);
+            if (_security is not null)
+            {
+                var folder = string.IsNullOrWhiteSpace(schedule.Folder) ? "مش متحدد" : schedule.Folder;
+                await _security.NotifyEveryoneAsync(
+                    "النسخ الاحتياطي فشل " + failures + " مرات متتالية",
+                    "آخر محاولة: " + error.Message + ". المجلد: " + folder +
+                    ". مفيش نسخة جديدة من " + failures + " أيام — صلّح المجلد أو المساحة واعمل نسخة يدوية.",
+                    "warning", cancellationToken);
+            }
+        }
+
+        return Result.Failure<string?>(error);
     }
 
     /// <summary>
