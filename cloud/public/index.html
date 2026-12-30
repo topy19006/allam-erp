@@ -437,7 +437,12 @@
               '<td class="num">' + (item.kind === 'perpetual' ? '—' : item.expiresAt || '—') + '</td>' +
               '<td><span class="pill ' + (STATUS_CLASS[item.status] || 'muted') + '">' +
               (STATUS_LABEL[item.status] || item.status) + '</span></td>' +
-              '<td class="hide-sm num">' + item.devicesActive + ' / ' + item.maxDevices + '</td>' +
+              '<td class="hide-sm num">' +
+              (item.devicesActive >= item.maxDevices
+                ? '<span class="pill warn" title="السيريال وصل للحد الأقصى — أي جهاز جديد هيترفض لحد ما تفكّ ربط جهاز">' +
+                  '⚠ ' + item.devicesActive + ' / ' + item.maxDevices + '</span>'
+                : item.devicesActive + ' / ' + item.maxDevices) +
+              '</td>' +
               '<td class="hide-sm num">' + (item.lastSeenAt ? item.lastSeenAt.slice(0, 16).replace('T', ' ') : '—') + '</td>' +
               '<td><div class="row-actions">' + actions + '</div></td>' +
               '</tr>'
