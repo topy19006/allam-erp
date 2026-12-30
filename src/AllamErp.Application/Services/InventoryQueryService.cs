@@ -103,11 +103,25 @@ public sealed partial class InventoryQueryService
         // «آخر حركة» في الشاشة معناها آخر حركة مخزون فعلية، مش آخر مرة اتكتب فيها سطر رصيد:
         // الرصيد بيتكتب عند التهيئة/الاستيراد كمان، فالكارت كان بيقول «آخر حركة ٢٧/١٢» وقايمة الحركات فاضية.
         // بنحسبها كاستعلام فرعي على نفس الفلتر بدل ما نسحب كل معرّفات الأصناف للذاكرة.
-        var filteredItemIds = query.Select(x => x.ItemId).Distinct();
-        var movementQuery = _db.StockMovements.AsNoTracking().Where(m => filteredItemIds.Contains(m.ItemId));
-        if (filter.WarehouseId is > 0)
-            movementQuery = movementQuery.Where(m => m.WarehouseId == filter.WarehouseId);
-        var lastMovementUtc = await movementQuery.MaxAsync(m => (DateTime?)m.CreatedAt, cancellationToken);
+        // من غير أي فلتر، «آخر حركة» هي آخر حركة في القاعدة كلها — استعلام واحد على الفهرس
+        // بدل استعلام فرعي على كل أصناف الفلتر. الفلتر لو موجود بنحسبها على الأصناف المفلترة بس.
+        var hasFilter = !string.IsNullOrWhiteSpace(filter.Search) || filter.WarehouseId is > 0
+            || !string.IsNullOrWhiteSpace(filter.Status) || filter.MinQty is not null
+            || filter.MaxQty is not null || filter.BelowMinimumOnly;
+        DateTime? lastMovementUtc;
+        if (!hasFilter)
+        {
+            lastMovementUtc = await _db.StockMovements.AsNoTracking()
+                .MaxAsync(m => (DateTime?)m.CreatedAt, cancellationToken);
+        }
+        else
+        {
+            var filteredItemIds = query.Select(x => x.ItemId).Distinct();
+            var movementQuery = _db.StockMovements.AsNoTracking().Where(m => filteredItemIds.Contains(m.ItemId));
+            if (filter.WarehouseId is > 0)
+                movementQuery = movementQuery.Where(m => m.WarehouseId == filter.WarehouseId);
+            lastMovementUtc = await movementQuery.MaxAsync(m => (DateTime?)m.CreatedAt, cancellationToken);
+        }
 
         // الحركة متسجلة UTC، والتاريخ المعروض يوم محلي.
         var lastMovement = lastMovementUtc is { Year: >= 2000 } utc
