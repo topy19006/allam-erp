@@ -4,7 +4,7 @@
   "Warehouses": 7,
   "Customers": 12000,
   "Suppliers": 4000,
-  "SeedMs": 59218,
+  "SeedMs": 73077,
   "DbBytes": 604794880,
   "BudgetMs": 2000,
   "Measures": [
@@ -12,7 +12,7 @@
       "Name": "items-all",
       "Kind": "read",
       "What": "شاشة تغيير الأسعار: كل الأصناف بالاسم والسعر والتكلفة",
-      "Ms": 46,
+      "Ms": 62,
       "Rows": 20000,
       "Ok": true,
       "Error": null
@@ -21,7 +21,7 @@
       "Name": "items-take-500",
       "Kind": "read",
       "What": "منتقي الأصناف في كارت الصنف (أول ٥٠٠ صنف)",
-      "Ms": 9,
+      "Ms": 13,
       "Rows": 500,
       "Ok": true,
       "Error": null
@@ -30,7 +30,7 @@
       "Name": "item-card-first",
       "Kind": "read",
       "What": "كارت الصنف لأول صنف",
-      "Ms": 54,
+      "Ms": 72,
       "Rows": 26,
       "Ok": true,
       "Error": null
@@ -39,7 +39,7 @@
       "Name": "item-card-middle",
       "Kind": "read",
       "What": "كارت الصنف لصنف في النص",
-      "Ms": 2,
+      "Ms": 3,
       "Rows": 27,
       "Ok": true,
       "Error": null
@@ -48,7 +48,7 @@
       "Name": "item-card-last",
       "Kind": "read",
       "What": "كارت الصنف لآخر صنف",
-      "Ms": 1,
+      "Ms": 2,
       "Rows": 0,
       "Ok": true,
       "Error": null
@@ -57,7 +57,7 @@
       "Name": "stock-list-page1",
       "Kind": "read",
       "What": "حركات المخزون: الصفحة الأولى (٢٠٠ سطر)",
-      "Ms": 603,
+      "Ms": 768,
       "Rows": 200,
       "Ok": true,
       "Error": null
@@ -66,7 +66,7 @@
       "Name": "stock-list-search",
       "Kind": "read",
       "What": "حركات المخزون: بحث «ITM-1» صفحة أولى",
-      "Ms": 286,
+      "Ms": 393,
       "Rows": 200,
       "Ok": true,
       "Error": null
@@ -75,7 +75,7 @@
       "Name": "stock-list-page50",
       "Kind": "read",
       "What": "حركات المخزون: صفحة ٥٠ (ترقيم صفحات بعيد)",
-      "Ms": 482,
+      "Ms": 662,
       "Rows": 200,
       "Ok": true,
       "Error": null
@@ -84,7 +84,7 @@
       "Name": "movements-30d",
       "Kind": "read",
       "What": "حركة المخزون لآخر ٣٠ يوم (بدون بحث)",
-      "Ms": 211,
+      "Ms": 325,
       "Rows": 5000,
       "Ok": true,
       "Error": null
@@ -93,7 +93,7 @@
       "Name": "movements-search",
       "Kind": "read",
       "What": "حركة المخزون ٩٠ يوم + بحث «ITM-»",
-      "Ms": 513,
+      "Ms": 828,
       "Rows": 5000,
       "Ok": true,
       "Error": null
@@ -102,7 +102,7 @@
       "Name": "count-sheet",
       "Kind": "read",
       "What": "ورقة الجرد لمخزن (كل أصناف المخزن)",
-      "Ms": 97,
+      "Ms": 87,
       "Rows": 20000,
       "Ok": true,
       "Error": null
@@ -111,7 +111,7 @@
       "Name": "stock-value",
       "Kind": "read",
       "What": "قيمة المخزون كلها (تقييم)",
-      "Ms": 260,
+      "Ms": 217,
       "Rows": 1,
       "Ok": true,
       "Error": null
@@ -120,7 +120,7 @@
       "Name": "valuation-vs-last",
       "Kind": "read",
       "What": "تقييم الأرصدة مقابل آخر سعر شراء",
-      "Ms": 357,
+      "Ms": 414,
       "Rows": 104978,
       "Ok": true,
       "Error": null
@@ -129,7 +129,7 @@
       "Name": "stock-aging",
       "Kind": "read",
       "What": "أعمار المخزون والتغطية",
-      "Ms": 1156,
+      "Ms": 935,
       "Rows": 104978,
       "Ok": true,
       "Error": null
@@ -138,7 +138,7 @@
       "Name": "dead-and-fast",
       "Kind": "read",
       "What": "الراكد والسريع (٩٠ يوم)",
-      "Ms": 606,
+      "Ms": 767,
       "Rows": 245,
       "Ok": true,
       "Error": null
@@ -147,7 +147,7 @@
       "Name": "reorder",
       "Kind": "read",
       "What": "اقتراحات إعادة الطلب",
-      "Ms": 334,
+      "Ms": 405,
       "Rows": 5000,
       "Ok": true,
       "Error": null
@@ -156,7 +156,7 @@
       "Name": "warehouse-tree",
       "Kind": "read",
       "What": "شجرة المخازن (المركزي والفروع)",
-      "Ms": 173,
+      "Ms": 211,
       "Rows": 7,
       "Ok": true,
       "Error": null
@@ -165,7 +165,7 @@
       "Name": "tree-rows",
       "Kind": "read",
       "What": "ضبط الشجرة: كل المخازن وأبوها",
-      "Ms": 39,
+      "Ms": 11,
       "Rows": 7,
       "Ok": true,
       "Error": null
@@ -174,7 +174,7 @@
       "Name": "custody-table",
       "Kind": "read",
       "What": "جدول أمانة القماش (كل السجلات)",
-      "Ms": 179,
+      "Ms": 241,
       "Rows": 4000,
       "Ok": true,
       "Error": null
@@ -183,7 +183,7 @@
       "Name": "custody-totals",
       "Kind": "read",
       "What": "إجماليات الأمانة",
-      "Ms": 188,
+      "Ms": 265,
       "Rows": 4000,
       "Ok": true,
       "Error": null
@@ -192,7 +192,7 @@
       "Name": "custody-shortages",
       "Kind": "read",
       "What": "أوامر رصيد عميلها مش كافي",
-      "Ms": 6,
+      "Ms": 11,
       "Rows": 0,
       "Ok": true,
       "Error": null
@@ -201,7 +201,7 @@
       "Name": "custody-statement",
       "Kind": "read",
       "What": "كشف حساب عميل في الأمانة",
-      "Ms": 7,
+      "Ms": 11,
       "Rows": 0,
       "Ok": true,
       "Error": null
@@ -210,7 +210,7 @@
       "Name": "custody-vouchers",
       "Kind": "read",
       "What": "سندات الأمانة (٢٠٠ سند)",
-      "Ms": 7,
+      "Ms": 9,
       "Rows": 200,
       "Ok": true,
       "Error": null
@@ -219,7 +219,7 @@
       "Name": "dept-transfers",
       "Kind": "read",
       "What": "آخر التحويلات بين الأقسام (٥٠)",
-      "Ms": 10,
+      "Ms": 20,
       "Rows": 50,
       "Ok": true,
       "Error": null
@@ -228,7 +228,7 @@
       "Name": "workshop-overdue",
       "Kind": "read",
       "What": "العهد المتأخرة في الورشة",
-      "Ms": 60,
+      "Ms": 74,
       "Rows": 1360,
       "Ok": true,
       "Error": null
