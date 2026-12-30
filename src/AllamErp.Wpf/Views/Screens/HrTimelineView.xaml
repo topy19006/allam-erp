@@ -15,12 +15,12 @@
             <StackPanel Grid.Column="0" >
                 <TextBlock Text="ملف الموظف — التايم لاين" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="كل حدث بتاريخه: تعيين، ترقية، راتب، جزاء، إجازة، عقد، تقييم، سلفة" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
-                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
-                         Style="{StaticResource AppTextBox}"
-                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                         AutomationProperties.Name="بحث في أحداث الموظف بالنوع أو العنوان أو التفاصيل" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <TextBox Width="220" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                         VerticalAlignment="Center" Style="{StaticResource AppTextBox}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="بحث في أحداث الموظف بالنوع أو العنوان أو التفاصيل" />
                 <ComboBox Style="{StaticResource AppComboBox}" Width="220" Height="34" Margin="0,0,8,0"
                           ItemsSource="{Binding Employees}" DisplayMemberPath="Value"
                           SelectedItem="{Binding SelectedEmployee}" AutomationProperties.Name="الموظف" />
