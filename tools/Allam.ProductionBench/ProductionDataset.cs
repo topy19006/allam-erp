@@ -55,6 +55,30 @@ public sealed class ProductionDataset
     private static DateOnly Day(int i, int year) => new DateOnly(year, 1, 1).AddDays(Mix(i, 1) % 700);
 
 
+    /// <summary>بيسجّل نوع كل عمود من موديل EF قبل أي إدخال.</summary>
+    private void RegisterModelTypes()
+    {
+        foreach (var entity in _db.Model.GetEntityTypes())
+        {
+            var table = entity.GetTableName();
+            if (table is null) continue;
+            var map = new Dictionary<string, string>();
+            foreach (var property in entity.GetProperties())
+            {
+                var type = property.ClrType;
+                map[property.GetColumnName()] = type == typeof(decimal) ? "decimal"
+                    : type == typeof(DateTime) ? "datetime"
+                    : type == typeof(DateOnly) ? "dateonly"
+                    : type == typeof(bool) ? "bool"
+                    : type == typeof(int) || type == typeof(long) || type == typeof(short) ? "int"
+                    : type == typeof(byte[]) ? "bytes"
+                    : "string";
+            }
+
+            _sql.RegisterTypes(table, map);
+        }
+    }
+
     /// <summary>
     /// بيرجع مفاتيح الجدول المطلوبة: اللي موجود بالفعل (زي المخازن والمراحل الافتراضية) + اللي ناقص بإدخال جديد.
     /// كده إدخال القياس عمره ما يصطدم بمفتاح موجود.
@@ -75,6 +99,8 @@ public sealed class ProductionDataset
 
     public async Task SeedAsync()
     {
+        RegisterModelTypes();
+
         var customers = await EnsureIdsAsync<Customer>(_p.Customers, i => new Dictionary<string, object?>
         {
             ["Id"] = i,

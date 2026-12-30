@@ -10,7 +10,12 @@ public sealed class SqlSeeder
 {
     private readonly DbConnection _connection;
 
+    private readonly Dictionary<string, Dictionary<string, string>> _clr = new(StringComparer.OrdinalIgnoreCase);
+
     public SqlSeeder(DbConnection connection) => _connection = connection;
+
+    /// <summary>أنواع الأعمدة من موديل EF — عشان العمود الناقص ياخد صفر/تاريخ صح مش نص فاضي.</summary>
+    public void RegisterTypes(string table, IReadOnlyDictionary<string, string> columns) => _clr[table] = new(columns);
 
     public sealed record Column(string Name, string Type, bool NotNull, string? Default, bool IsPrimaryKey);
 
@@ -101,7 +106,7 @@ public sealed class SqlSeeder
             {
                 var column = write[c];
                 object? value;
-                if (!values.TryGetValue(column.Name, out value)) value = Default(column.Type);
+                if (!values.TryGetValue(column.Name, out value)) value = Default(table, column);
                 holders[c].Value = value ?? DBNull.Value;
             }
 
@@ -111,6 +116,25 @@ public sealed class SqlSeeder
 
         transaction.Commit();
         return inserted;
+    }
+
+    private object Default(string table, Column column)
+    {
+        if (_clr.TryGetValue(table, out var map) && map.TryGetValue(column.Name, out var clr))
+        {
+            return clr switch
+            {
+                "decimal" => 0m,
+                "int" => 0L,
+                "bool" => 0L,
+                "datetime" => "0001-01-01 00:00:00",
+                "dateonly" => "0001-01-01",
+                "bytes" => Array.Empty<byte>(),
+                _ => string.Empty
+            };
+        }
+
+        return Default(column.Type);
     }
 
     private static object Default(string type) => type.ToUpperInvariant() switch
