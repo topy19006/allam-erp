@@ -103,6 +103,10 @@ public sealed class LicenseService : ILicenseService
 
     public string MachineId { get; }
 
+    /// <summary>كل بصمات الجهاز المقبولة (الحالية والبدائل) — الترخيص بيتقبل بأي واحدة منها.</summary>
+    public IReadOnlyList<string> MachineCandidates()
+        => MachineFingerprint.Candidates().Append(MachineId).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
     public bool IsReadOnly => ReadOnlyReason is not null;
 
     public CloudLicenseSummary? CloudSummary =>
@@ -167,6 +171,14 @@ public sealed class LicenseService : ILicenseService
     /// ده اللي بيخلي مفتاح اللوحة القديم ومفتاح السيرفر الجديد يشتغلوا مع بعض.
     /// </summary>
     public static Result<LicenseInfo> VerifyEnvelope(string envelopeJson, IReadOnlyList<string> publicKeyPems, string machineId)
+        => VerifyEnvelopeForMachines(envelopeJson, publicKeyPems, new[] { machineId });
+
+    /// <summary>
+    /// نفس الفحص لكن بمجموعة بصمات مقبولة: البصمة الحالية + بدائلها (٣ من ٤، والقديمة).
+    /// ده اللي بيخلي تغيير كارت شبكة أو اسم جهاز أو تحديث ويندوز ما يكسرش ترخيص عميل شرعي.
+    /// </summary>
+    public static Result<LicenseInfo> VerifyEnvelopeForMachines(string envelopeJson,
+        IReadOnlyList<string> publicKeyPems, IReadOnlyList<string> machineIds)
     {
         LicenseEnvelope? envelope;
         try
@@ -208,7 +220,9 @@ public sealed class LicenseService : ILicenseService
         if (payload is null)
             return Result.Failure<LicenseInfo>(new Error("license.format", "بيانات الترخيص غير صالحة"));
 
-        if (!string.Equals(payload.MachineId, machineId, StringComparison.OrdinalIgnoreCase))
+        var machineMatches = machineIds.Any(id =>
+            !string.IsNullOrWhiteSpace(id) && string.Equals(payload.MachineId, id, StringComparison.OrdinalIgnoreCase));
+        if (!machineMatches)
             return Result.Failure<LicenseInfo>(new Error("license.machine", "الترخيص مخصص لجهاز آخر"));
 
         var info = new LicenseInfo(payload.LicenseKey, payload.CustomerName, payload.MachineId,
@@ -324,7 +338,7 @@ public sealed class LicenseService : ILicenseService
         }
 
         var value = activation.Value;
-        var verified = VerifyEnvelope(value.EnvelopeJson, TrustedKeys(), MachineId);
+        var verified = VerifyEnvelopeForMachines(value.EnvelopeJson, TrustedKeys(), MachineCandidates());
         if (verified.IsFailure)
         {
             return Result.Failure<LicenseInfo>(verified.Error.Code == "license.signature"
@@ -383,7 +397,26 @@ public sealed class LicenseService : ILicenseService
             return Result.Failure(new Error("license.cloud.disabled", "التفعيل الأونلاين مش متظبّط."));
 
         var check = await _cloud.CheckAsync(record.Serial, MachineId, AppVersion, cancellationToken);
-        if (check.IsFailure) return Result.Failure(check.Error);
+        if (check.IsFailure)
+        {
+            // رفض صريح من السيرفر (الجهاز اتفكّ ربطه أو السيريال اتمسح) ≠ النت مقطوع.
+            // ده قرار نهائي، فبيقفل الكتابة فورًا — الرجوع لمهلة الأوفلاين كان بيدي
+            // جهاز مفكوك ربطه لحد ١٠ أيام شغل كامل.
+            if (IsDefinitiveRejection(check.Error.Code))
+            {
+                record.Status = check.Error.Code == "license.device_deactivated" ? "unbound" : "revoked";
+                record.StatusAtUtc = _clock.UtcNow;
+                _store.Save(record);
+                _record = record;
+                await GetStoredLicenseAsync(cancellationToken);
+                return Result.Failure(new Error(check.Error.Code, check.Error.Message));
+            }
+
+            // فشل شبكة أو رد مؤقت: الحالة المحلية زي ما هي، بس بنعيد حساب المهلة
+            // عشان البرنامج اللي فاتح من غير نت يقفل لوحده لما المهلة تخلص.
+            await GetStoredLicenseAsync(cancellationToken);
+            return Result.Failure(check.Error);
+        }
 
         var value = check.Value;
         if (value.Status == CloudLicenseStatus.Active)
@@ -391,7 +424,7 @@ public sealed class LicenseService : ILicenseService
             if (string.IsNullOrWhiteSpace(value.EnvelopeJson))
                 return Result.Failure(new Error("license.cloud.empty", "السيرفر مبعتش ترخيص في الفحص."));
 
-            var verified = VerifyEnvelope(value.EnvelopeJson, TrustedKeys(), MachineId);
+            var verified = VerifyEnvelopeForMachines(value.EnvelopeJson, TrustedKeys(), MachineCandidates());
             if (verified.IsFailure) return Result.Failure(verified.Error);
 
             var payload = ReadPayload(value.EnvelopeJson);
@@ -480,6 +513,9 @@ public sealed class LicenseService : ILicenseService
         // فحص الساعة قبل أي حاجة: رجوع التاريخ بيمس أي ترخيص.
         await CheckClockAsync(cancellationToken);
 
+        // علامة الجهاز اللي القاعدة اتولدت عليه (بتتكتب مرة واحدة، أول تشغيل).
+        await EnsureDatabaseMachineAsync(cancellationToken);
+
         var record = LoadCloudRecord();
         if (_tamperReason is not null)
         {
@@ -492,7 +528,7 @@ public sealed class LicenseService : ILicenseService
 
         if (record is not null)
         {
-            var verified = VerifyEnvelope(record.EnvelopeJson, TrustedKeys(), MachineId);
+            var verified = VerifyEnvelopeForMachines(record.EnvelopeJson, TrustedKeys(), MachineCandidates());
             if (verified.IsFailure)
             {
                 // السجل مشفّر ومتحقق منه؛ لو التوقيع نفسه مش سليم يبقى حد عبث بالحالة أو بالمفتاح.
@@ -539,12 +575,22 @@ public sealed class LicenseService : ILicenseService
                 return null;
             }
 
+            // قاعدة البيانات دي اتولدت على جهاز تاني: نسخ القاعدة (أو مجلد البرنامج) مش
+            // بيرجّع نسخة تجريبية جديدة — لازم إعادة تفعيل على الجهاز الجديد.
+            if (await DatabaseBelongsToAnotherMachineAsync(cancellationToken))
+            {
+                _cloudReason = "قاعدة البيانات دي شغالة على جهاز تاني — البرنامج في وضع القراءة فقط. "
+                               + "فعّل البرنامج على الجهاز ده بالسيريال من شاشة «الترخيص والتفعيل».";
+                _gate.Set(_cloudReason);
+                return null;
+            }
+
             ApplyTrialState();
             _gate.Set(_trialReason);
             return null;
         }
 
-        if (StoredSignatureProblem(dbRecord, _clock.UtcNow, TrustedKeys()) is not null)
+        if (StoredSignatureProblemForMachines(dbRecord, _clock.UtcNow, TrustedKeys(), MachineCandidates()) is not null)
         {
             _cached = null;
             _expiryReason = null;
@@ -644,6 +690,10 @@ public sealed class LicenseService : ILicenseService
             case "expired":
                 Block("انتهت صلاحية السيريال — البرنامج في وضع القراءة فقط. "
                       + "جدّده من المالك وبعدها افتح «الترخيص والتفعيل» واضغط «فحص السيريال».");
+                return;
+            case "unbound":
+                Block("الجهاز ده اتفكّ ربطه من السيريال — البرنامج في وضع القراءة فقط والبيانات كلها موجودة. "
+                      + "كلّم المالك على واتساب (01012379950) عشان يربط الجهاز تاني.");
                 return;
             case "suspended":
                 if (record.StatusAtUtc is { } since && _clock.UtcNow > since + SuspensionGrace)
@@ -788,6 +838,13 @@ public sealed class LicenseService : ILicenseService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// رفض السيرفر اللي معناه «مش مسموح» مش «مش قادر أرد»: الجهاز اتفكّ ربطه من اللوحة،
+    /// أو السيريال نفسه اتمسح. الاتنين لازم يقفلوا الكتابة على طول مش بعد مهلة الأوفلاين.
+    /// </summary>
+    private static bool IsDefinitiveRejection(string errorCode)
+        => errorCode is "license.device_deactivated" or "license.invalid_code";
+
     private static string StatusName(CloudLicenseStatus status) => status switch
     {
         CloudLicenseStatus.Active => "active",
@@ -876,6 +933,59 @@ public sealed class LicenseService : ILicenseService
         }
     }
 
+
+    /// <summary>
+    /// علامة الجهاز اللي قاعدة البيانات اتولدت عليه. بتتكتب أول تشغيل، وبتستخدم عشان
+    /// نسخ القاعدة لجهاز تاني ما يبقاش «تثبيت جديد» وياخد تجربة كاملة على بيانات غيري.
+    /// </summary>
+    private const string DatabaseMachineKey = "license.databaseMachine";
+
+    private async Task EnsureDatabaseMachineAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var existing = await _db.AppSettings.AsNoTracking()
+                .Where(s => s.Key == DatabaseMachineKey)
+                .Select(s => s.Value)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (string.IsNullOrWhiteSpace(existing))
+                await WriteSettingAsync(DatabaseMachineKey, MachineId, cancellationToken);
+        }
+        catch (Exception)
+        {
+            // علامة إضافية — فشلها مايقفلش البرنامج.
+        }
+    }
+
+    private async Task<bool> DatabaseBelongsToAnotherMachineAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var owner = await _db.AppSettings.AsNoTracking()
+                .Where(s => s.Key == DatabaseMachineKey)
+                .Select(s => s.Value)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (string.IsNullOrWhiteSpace(owner)) return false;
+            if (string.Equals(owner, MachineId, StringComparison.OrdinalIgnoreCase)) return false;
+            return !MachineFingerprint.Candidates().Contains(owner, StringComparer.OrdinalIgnoreCase);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private async Task WriteSettingAsync(string key, string value, CancellationToken cancellationToken)
+    {
+        var updated = await _db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE [AppSettings] SET [Value] = {value} WHERE [Key] = {key}", cancellationToken);
+        if (updated > 0) return;
+
+        await _db.Database.ExecuteSqlInterpolatedAsync(
+            $"INSERT INTO [AppSettings] ([Key], [Value], [DataType]) VALUES ({key}, {value}, {"string"})",
+            cancellationToken);
+    }
+
     private async Task WriteLastSeenAsync(DateTime now, CancellationToken cancellationToken)
     {
         var value = now.ToString("O", CultureInfo.InvariantCulture);
@@ -959,6 +1069,28 @@ public sealed class LicenseService : ILicenseService
 
     public static string? StoredSignatureProblem(LicenseRecord record, DateTime now, string publicKeyPem)
         => StoredSignatureProblem(record, now, new[] { publicKeyPem });
+
+    /// <summary>نفس الفحص لكن بمجموعة بصمات مقبولة — بيستخدم في مسار قاعدة البيانات.</summary>
+    public static string? StoredSignatureProblemForMachines(LicenseRecord record, DateTime now,
+        IReadOnlyList<string> publicKeyPems, IReadOnlyList<string> machineIds)
+    {
+        if (string.IsNullOrWhiteSpace(record.SignedPayload))
+            return "الترخيص المخزّن مش موقّع — أعد تفعيله بكود أو ملف ترخيص";
+
+        if (record.SignedPayload.StartsWith("file:", StringComparison.Ordinal))
+        {
+            var fileCheck = VerifyEnvelopeForMachines(record.SignedPayload["file:".Length..], publicKeyPems, machineIds);
+            return fileCheck.IsFailure ? fileCheck.Error.Message : null;
+        }
+
+        if (record.SignedPayload.StartsWith(CloudPrefix, StringComparison.Ordinal))
+        {
+            var cloudCheck = VerifyEnvelopeForMachines(record.SignedPayload[CloudPrefix.Length..], publicKeyPems, machineIds);
+            return cloudCheck.IsFailure ? cloudCheck.Error.Message : null;
+        }
+
+        return StoredSignatureProblem(record, now, publicKeyPems);
+    }
 
     public static string? StoredSignatureProblem(LicenseRecord record, DateTime now, IReadOnlyList<string> publicKeyPems)
     {
