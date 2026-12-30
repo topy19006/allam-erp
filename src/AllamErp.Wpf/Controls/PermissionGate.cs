@@ -62,14 +62,21 @@ public static class PermissionGate
 
     private static bool FromHost(string module, PermissionAction action)
     {
+        // أي مضيف مش التطبيق (أداة اللقطات، الاختبارات، design-time) بيحط Application.Current
+        // من نوع تاني، والـcast المباشر كان بيرمي InvalidCastException جوه XAML parsing
+        // فالشاشة كلها تقع. هنا بنعدّي بأمان من غير ما نمسك أي استثناء تاني:
+        // لو التطبيق نفسه موجود ورمى حاجة، لازم تبان.
+        if (Application.Current is not App app)
+            return true;
+
         try
         {
-            var user = App.Services.GetService(typeof(ICurrentUser)) as ICurrentUser;
+            var user = app.Services.GetService(typeof(ICurrentUser)) as ICurrentUser;
             return user is null || user.HasPermission(module, action);
         }
         catch (InvalidOperationException)
         {
-            return true; // مفيش host (تصميم أو اختبار): منعرضش زرار غلط
+            return true; // الـhost لسه مابدأش (اختبار/تصميم): مفيش مستخدم، فمنمنعش الشاشة
         }
     }
 }
