@@ -1,3 +1,4 @@
+using System.Globalization;
 using Allam.Separation.Core;
 
 namespace Allam.Separation.Separation;
@@ -20,8 +21,8 @@ public static class FragmentCleaner
         int MinIslandPixels)
     {
         public string Summary =>
-            $"شظايا: {IslandsRemoved:N0} جزيرة اتشالت (من {IslandsBefore:N0} لـ{IslandsAfter:N0}) · "
-            + $"{PixelsRemoved:N0} بكسل ({PixelsBefore - PixelsRemoved:N0} باقي) · الحد {MinIslandPixels} بكسل";
+            $"شظايا: {IslandsRemoved.ToString("N0", CultureInfo.InvariantCulture)} جزيرة اتشالت (من {IslandsBefore.ToString("N0", CultureInfo.InvariantCulture)} لـ{IslandsAfter.ToString("N0", CultureInfo.InvariantCulture)}) · "
+            + $"{PixelsRemoved.ToString("N0", CultureInfo.InvariantCulture)} بكسل ({PixelsBefore - PixelsRemoved.ToString("N0", CultureInfo.InvariantCulture)} باقي) · الحد {MinIslandPixels} بكسل";
     }
 
     /// <summary>بينضف قناع واحد ويرجّع عدد الجزر اللي اتشالت والبكسل اللي اتشال.</summary>
