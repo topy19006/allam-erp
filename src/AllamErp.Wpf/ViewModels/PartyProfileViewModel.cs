@@ -214,7 +214,7 @@ public sealed partial class PartyProfileViewModel : ObservableObject
             var bills = await _db.SupplierBills.AsNoTracking().Where(b => b.SupplierId == partyId)
                 .Select(b => new { b.Total, b.PaidAmount, b.DueDate, b.BillDate }).ToListAsync();
             total = bills.Sum(b => b.Total);
-            foreach (var bill in bills.Where(b => b.PaidAmount < b.Total))
+            foreach (var bill in bills.Where(b => b.Total - b.PaidAmount > 0m))
             {
                 var due = bill.DueDate ?? bill.BillDate;
                 var late = DateOnly.FromDateTime(today).DayNumber - due.DayNumber;
@@ -230,7 +230,7 @@ public sealed partial class PartyProfileViewModel : ObservableObject
             var invoices = await _db.Invoices.AsNoTracking().Where(i => i.CustomerId == partyId && i.Status != "cancelled")
                 .Select(i => new { i.Total, i.PaidAmount, i.DueDate, i.InvoiceDate }).ToListAsync();
             total = invoices.Sum(i => i.Total);
-            foreach (var invoice in invoices.Where(i => i.PaidAmount < i.Total))
+            foreach (var invoice in invoices.Where(i => i.Total - i.PaidAmount > 0m))
             {
                 var due = invoice.DueDate ?? invoice.InvoiceDate;
                 var late = DateOnly.FromDateTime(today).DayNumber - due.DayNumber;

@@ -64,6 +64,10 @@ jobs:
         shell: pwsh
         run: |
           python scripts/save-validation-audit.py 2>&1 | Tee-Object -FilePath save-validation.log
+      - name: Decimal text comparison audit (SQLite stores decimal as TEXT)
+        shell: pwsh
+        run: |
+          python scripts/decimal-text-audit.py --ci
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: XAML RTL / Arabic audit

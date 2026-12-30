@@ -831,7 +831,7 @@ public sealed class PaperDataService
         // ===== المستحقات: كل الفواتير المفتوحة (مش الفترة) — جاري مقابل متأخر =====
         var today = DateOnly.FromDateTime(DateTime.Today);
         var open = await _db.Invoices.AsNoTracking()
-            .Where(i => !i.IsDeleted && i.Total > i.PaidAmount)
+            .Where(i => !i.IsDeleted && i.Total - i.PaidAmount > 0m)
             .Select(i => new { i.Total, i.PaidAmount, i.DueDate })
             .ToListAsync(cancellationToken);
 

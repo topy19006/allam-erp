@@ -72,7 +72,7 @@ public sealed partial class SalesReturnsQualityViewModel : ObservableObject
         if (Invoices.Count == 0)
         {
             var invoices = await _db.Invoices.AsNoTracking()
-                .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Cancelled && i.Total > i.PaidAmount)
+                .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Cancelled && i.Total - i.PaidAmount > 0m)
                 .OrderByDescending(i => i.InvoiceDate).Take(100)
                 .Select(i => new { i.Id, i.InvoiceNumber, i.CustomerId }).ToListAsync();
             var customers = await _db.Customers.AsNoTracking().ToDictionaryAsync(c => c.Id, c => c.Name);

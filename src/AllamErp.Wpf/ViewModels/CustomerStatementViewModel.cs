@@ -192,7 +192,7 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
         var open = await _agingDb.Invoices.AsNoTracking()
-            .Where(i => i.CustomerId == customerId && i.Total > i.PaidAmount
+            .Where(i => i.CustomerId == customerId && i.Total - i.PaidAmount > 0m
                         && i.Status != "cancelled" && i.Status != "draft")
             .Select(i => new { i.Total, i.PaidAmount, i.DueDate, i.InvoiceDate })
             .ToListAsync();

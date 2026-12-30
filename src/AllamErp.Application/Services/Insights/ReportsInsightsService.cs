@@ -175,7 +175,7 @@ public sealed partial class ReportsInsightsService
         var start = today ?? _clock.Today;
 
         var openInvoices = await _db.Invoices
-            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total > i.PaidAmount)
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total - i.PaidAmount > 0m)
             .Select(i => new { i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount })
             .ToListAsync(cancellationToken);
 
