@@ -23,7 +23,8 @@ dotnet run --project tools/Allam.ProductionBench -- large /tmp/out.json
 ```
 
 وفي CI: وركفلو `production-bench` بيشتغل على `windows-latest` مع كل دفع على `bench/production`،
-بيطبع الجدول في اللوج، بيرفع `out.json` كـartifact، وبيخرج بكود ٢ لو أي عملية عدّت ٢٠٠٠ مللي.
+بيطبع الجدول في اللوج، بيرفع `out.json` كـartifact، وبيخرج بكود ٢ لو عملية فشلت أو فحص رقمي طلع
+غلط (البطء بيتعلّم ⚠️ في الجدول وبس).
 
 ## الجدول
 

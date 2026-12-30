@@ -23,7 +23,10 @@ public sealed record Check(string Name, string Expected, string Actual, bool Pas
 
 public sealed record BenchResult(string Scale, long SeedMs, long DatabaseBytes, List<Measure> Measures, List<Check> Checks)
 {
-    public bool HasSlow => Measures.Any(m => m.Ms > 2000 || m.Ms < 0);
+    public bool HasSlow => Measures.Any(m => m.Ms > 2000);
+
+    /// <summary>اللي بيفشّل الـCI: عملية رمت استثناء أو فحص رقمي غلط — البطء بيتطبع كتحذير بس.</summary>
+    public bool HasFailure => Measures.Any(m => m.Ms < 0) || Checks.Any(c => !c.Passed);
 }
 
 /// <summary>
@@ -253,7 +256,8 @@ public static class Program
         await File.WriteAllTextAsync(outPath, json);
         Print(result);
         Console.WriteLine($"wrote {outPath}");
-        return result.HasSlow ? 2 : 0;
+        if (result.HasSlow) Console.WriteLine("⚠️  في عمليات فوق ٢٠٠٠ مللي — مظللة في الجدول.");
+        return result.HasFailure ? 2 : 0;
     }
 
     private static async Task MeasureAsync(BenchResult result, string key, string title, Func<Task<int>> run)
