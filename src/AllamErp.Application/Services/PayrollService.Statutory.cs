@@ -175,10 +175,12 @@ public sealed partial class PayrollService
     private async Task SyncTaxBracketSettingsAsync(CancellationToken cancellationToken)
     {
         var culture = System.Globalization.CultureInfo.InvariantCulture;
-        var brackets = await _db.PayrollTaxBrackets.AsNoTracking()
-            .Where(b => b.IsActive)
+        // الترتيب في الذاكرة: decimal مخزّن نص على SQLite فترتيب SQL بيقلب الشرائح.
+        var brackets = (await _db.PayrollTaxBrackets.AsNoTracking()
+                .Where(b => b.IsActive)
+                .ToListAsync(cancellationToken))
             .OrderBy(b => b.FromAmount)
-            .ToListAsync(cancellationToken);
+            .ToList();
 
         var parts = new List<string>(brackets.Count);
         for (var i = 0; i < brackets.Count; i++)

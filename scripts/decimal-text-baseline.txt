@@ -1,6 +1,5 @@
 src/AllamErp.Application/Services/DataIntegrityService.cs::var negativeBoxes = await _db.CashBoxes.AsNoTracking().Where(b => b.Balance < 0)
 src/AllamErp.Application/Services/DocumentGuardService.cs::.Where(m => m.ReferenceType == nameof(Invoice) && m.ReferenceId == invoiceId && m.Qty < 0m)
-src/AllamErp.Application/Services/HrOpsServices.cs::.Where(e => e.Period == month && e.TotalScore >= threshold).ToListAsync(cancellationToken);
 src/AllamErp.Application/Services/InventoryQueryService.Extras2.cs::.Where(m => m.Qty < 0m && m.CreatedAt >= since)
 src/AllamErp.Application/Services/InventoryQueryService.Extras2.cs::.Where(m => m.Qty < 0m)
 src/AllamErp.Application/Services/InventoryQueryService.Reports.cs::.Where(b => b.QtyRemaining > 0m && b.ExpiryDate != null && b.ExpiryDate <= limit)
@@ -15,15 +14,11 @@ src/AllamErp.Application/Services/InventoryService.cs::.Where(b => issueItemIds.
 src/AllamErp.Application/Services/InvoiceCostingService.cs::&& i.Lines.Any(l => l.ItemId != null && l.Qty > 0m))
 src/AllamErp.Application/Services/InvoiceCostingService.cs::.OrderByDescending(b => b.Qty).ThenBy(b => b.Id)
 src/AllamErp.Application/Services/InvoiceCostingService.cs::.Where(b => b.ItemId == item.Id && b.Qty > 0m)
-src/AllamErp.Application/Services/PayrollService.Statutory.cs::(await _db.PayrollTaxBrackets.AsNoTracking().OrderBy(b => b.FromAmount).ToListAsync(cancellationToken))
 src/AllamErp.Application/Services/PayrollService.Statutory.cs::.OrderBy(b => b.FromAmount)
-src/AllamErp.Application/Services/PayrollService.Statutory.cs::? (await _db.PayrollTaxBrackets.AsNoTracking().Where(b => b.IsActive).OrderBy(b => b.FromAmount)
 src/AllamErp.Application/Services/ProductionService.Planning.cs::if (capacity is not null && capacity.DailyQty > 0m)
-src/AllamErp.Application/Services/ReportsAnalyticsService.cs::.OrderByDescending(g => g.Qty)
 src/AllamErp.Application/Services/SalesService.Commissions.cs::&& !i.CommissionPosted && i.CommissionAmount > 0m
 src/AllamErp.Application/Services/SalesService.Commissions.cs::&& i.CommissionAmount > 0m && i.InvoiceDate >= from && i.InvoiceDate <= to)
 src/AllamErp.Application/Services/SilkScreenService.Extras.cs::.Where(b => b.ItemId == itemId && b.WarehouseId == warehouseId && b.QtyRemaining > 0m
 src/AllamErp.Infrastructure/Reporting/ReportBuilder.cs::.OrderByDescending(x => x.Total)
 src/AllamErp.Wpf/ViewModels/CollectionsViewModel.cs::.OrderByDescending(c => c.Balance)
-src/AllamErp.Wpf/ViewModels/CollectionsViewModel.cs::.Where(c => !c.IsDeleted && c.Balance > 0m)
 src/AllamErp.Wpf/ViewModels/SilkCalculatorViewModel.cs::.Where(j => !j.IsDeleted && j.CustomerId == SelectedCustomer.Id && j.SalePricePerPiece > 0m)
