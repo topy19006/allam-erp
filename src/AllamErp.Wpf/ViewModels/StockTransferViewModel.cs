@@ -6,6 +6,7 @@ using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Shared;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -182,7 +183,10 @@ public sealed partial class StockTransferViewModel : ObservableObject
                 transfer.TransferDate,
                 transfer.Status,
                 Lines = transfer.Lines.Count,
-                Value = transfer.Lines.Sum(l => l.Qty * l.UnitCost)
+                // ضرب عمودين عشريين جوه SQL: كل عامل ÷١٠^٤ الأول (شوف RoundingPolicy.SqlStorageScale).
+                Value = transfer.Lines.Sum(l =>
+                    ((double)l.Qty / RoundingPolicy.SqlStorageScale) *
+                    ((double)l.UnitCost / RoundingPolicy.SqlStorageScale))
             }).Take(200).ToListAsync();
 
         foreach (var row in rows)
