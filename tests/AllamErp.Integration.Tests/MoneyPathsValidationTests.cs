@@ -71,9 +71,13 @@ public sealed class MoneyPathsValidationTests : IDisposable
         await Service<DbSeeder>().SeedAsync();
     }
 
-    private async Task<int> CashBoxAsync(string code = "B-1")
+    private async Task<int> CashBoxAsync(string code = "B-1", decimal balance = 0m)
     {
-        var box = new CashBox { Code = $"{code}-{Guid.NewGuid():N}"[..10], Name = "خزينة اختبار", AccountCode = "1110" };
+        var box = new CashBox
+        {
+            Code = $"{code}-{Guid.NewGuid():N}"[..10], Name = "خزينة اختبار", AccountCode = "1110",
+            Balance = balance
+        };
         Db.CashBoxes.Add(box);
         await Db.SaveChangesAsync();
         return box.Id;
@@ -125,7 +129,8 @@ public sealed class MoneyPathsValidationTests : IDisposable
     public async Task Cash_box_transfer_moves_the_exact_amount_and_rejects_a_negative_one()
     {
         await SeedAsync();
-        var from = await CashBoxAsync("F");
+        // رصيد افتتاحي: التحويل بيتأكد إن الخزنة فيها المبلغ قبل ما يتحرك.
+        var from = await CashBoxAsync("F", balance: 1000m);
         var to = await CashBoxAsync("T");
         var boxes = Service<CashBoxService>();
 
