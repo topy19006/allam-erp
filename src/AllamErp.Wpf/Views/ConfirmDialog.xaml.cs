@@ -4,13 +4,21 @@ using System.Windows.Controls;
 
 namespace AllamErp.Wpf.Views;
 
+/// <summary>نتيجة الديالوج: الزر الأساسي، ولا الزر البديل (زي «Excel» جنب «ملخص»)، ولا إلغاء.</summary>
+public enum ConfirmChoice
+{
+    Confirm,
+    Alternative,
+    Cancel
+}
+
 /// <summary>
 /// ديالوج تأكيد واحد لكل البرنامج: نفس الشكل ونفس الأزرار ونفس الكيبورد في كل الشاشات.
 /// الاستخدام: <c>if (!await ConfirmDialog.ConfirmDeleteAsync(this, "صنف", name)) return;</c>
 /// </summary>
 public partial class ConfirmDialog : Window
 {
-    private bool _confirmed;
+    private ConfirmChoice _choice = ConfirmChoice.Cancel;
 
     public ConfirmDialog()
     {
@@ -25,8 +33,19 @@ public partial class ConfirmDialog : Window
             confirmText, danger: true);
 
     /// <summary>أي تأكيد تاني (طباعة، اعتماد، إلغاء…). بيرجع true لو المستخدم أكد.</summary>
-    public static Task<bool> AskAsync(Window? owner, string title, string body, string confirmText,
+    public static async Task<bool> AskAsync(Window? owner, string title, string body, string confirmText,
         bool danger = false)
+    {
+        var choice = await AskChoiceAsync(owner, title, body, confirmText, null, danger);
+        return choice == ConfirmChoice.Confirm;
+    }
+
+    /// <summary>
+    /// سؤال باختيارين + إلغاء. بيستخدمه سقف الطباعة: «اطبع ملخص» ولا «Excel بكل الصفوف»؟
+    /// الزر البديل بيظهر بس لما يتبعتله نص.
+    /// </summary>
+    public static Task<ConfirmChoice> AskChoiceAsync(Window? owner, string title, string body,
+        string confirmText, string? alternativeText, bool danger = false)
     {
         var dialog = new ConfirmDialog
         {
@@ -46,20 +65,33 @@ public partial class ConfirmDialog : Window
             dialog.IconText.Text = "\uE946";
         }
 
+        if (!string.IsNullOrWhiteSpace(alternativeText))
+        {
+            dialog.AlternativeButton.Content = alternativeText;
+            dialog.AlternativeButton.Visibility = Visibility.Visible;
+        }
+
         dialog.ShowDialog();
-        return Task.FromResult(dialog._confirmed);
+        return Task.FromResult(dialog._choice);
     }
 
     private void OnConfirm(object sender, RoutedEventArgs e)
     {
-        _confirmed = true;
+        _choice = ConfirmChoice.Confirm;
+        DialogResult = true;
+        Close();
+    }
+
+    private void OnAlternative(object sender, RoutedEventArgs e)
+    {
+        _choice = ConfirmChoice.Alternative;
         DialogResult = true;
         Close();
     }
 
     private void OnCancel(object sender, RoutedEventArgs e)
     {
-        _confirmed = false;
+        _choice = ConfirmChoice.Cancel;
         DialogResult = false;
         Close();
     }

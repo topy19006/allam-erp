@@ -1,9 +1,10 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 using System.Globalization;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Common;
 using AllamErp.Infrastructure.Reporting;
+using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -127,10 +128,22 @@ public abstract partial class ReportPageViewModel : ObservableObject
     {
         try
         {
-            var path = await ExportFileAsync(format);
-            if (path is null) return;
-            SetStatus($"اتحفظ: {path}");
-            Open(path);
+            NormalizePeriod();
+            var sections = BuildSections();
+
+            // سقف الطباعة: PDF لتقرير كبير بيتطبع ملخص، والمستخدم بيختار قبلها بنفسه.
+            if (format == "pdf")
+            {
+                var choice = await PrintSizePrompt.AskAsync(ReportTitle, sections);
+                if (choice == PrintSizeChoice.Cancel) return;
+                if (choice == PrintSizeChoice.Excel)
+                {
+                    await ExportWithAsync("xlsx", sections);
+                    return;
+                }
+            }
+
+            await ExportWithAsync(format, sections);
         }
         catch (Exception ex)
         {
@@ -138,12 +151,20 @@ public abstract partial class ReportPageViewModel : ObservableObject
         }
     }
 
+    private async Task ExportWithAsync(string format, IReadOnlyList<ExportSection> sections)
+    {
+        var path = await ExportFileAsync(format, sections);
+        if (path is null) return;
+        SetStatus($"اتحفظ: {path}");
+        Open(path);
+    }
+
     /// <summary>بيطلع الملف بأي صيغة ويرجّع مساره — الطباعة والواتساب والتصدير كلهم بيمروا من هنا.</summary>
-    private async Task<string?> ExportFileAsync(string format)
+    private async Task<string?> ExportFileAsync(string format, IReadOnlyList<ExportSection>? built = null)
     {
         NormalizePeriod();
 
-        var sections = BuildSections();
+        var sections = built ?? BuildSections();
         if (sections.Count == 0)
         {
             SetStatus("مفيش بيانات تتصدّر في الفترة دي.");
@@ -214,7 +235,19 @@ public abstract partial class ReportPageViewModel : ObservableObject
     {
         try
         {
-            var path = await ExportFileAsync("pdf");
+            NormalizePeriod();
+            var sections = BuildSections();
+
+            // قبل الطباعة: لو التقرير أكبر من سقف الطباعة، المستخدم بيختار ملخص ولا Excel.
+            var choice = await PrintSizePrompt.AskAsync(ReportTitle, sections);
+            if (choice == PrintSizeChoice.Cancel) return;
+            if (choice == PrintSizeChoice.Excel)
+            {
+                await ExportWithAsync("xlsx", sections);
+                return;
+            }
+
+            var path = await ExportFileAsync("pdf", sections);
             if (path is null) return;
 
             try
