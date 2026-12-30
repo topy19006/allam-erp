@@ -33,9 +33,9 @@ public static class Program
     public static async Task<int> Main(string[] args)
     {
         var scale = args.ElementAtOrDefault(0) ?? "small";
-        var outPath = args.ElementAtOrDefault(1) ?? $"/tmp/inventory-bench-{scale}.json";
+        var outPath = args.ElementAtOrDefault(1) ?? Path.Combine(Path.GetTempPath(), $"inventory-bench-{scale}.json");
         var profile = BenchProfile.Of(scale);
-        var dbPath = $"/tmp/inventory-bench-{profile.Name}.db";
+        var dbPath = Path.Combine(Path.GetTempPath(), $"inventory-bench-{profile.Name}.db");
         var reuse = args.Contains("reuse") && File.Exists(dbPath);
         var targetItems = args.Where(a => a.StartsWith("items=", StringComparison.Ordinal))
             .Select(a => int.TryParse(a[6..], out var n) ? n : 0).FirstOrDefault();
