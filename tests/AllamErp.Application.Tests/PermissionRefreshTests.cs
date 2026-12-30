@@ -89,6 +89,53 @@ public sealed class PermissionRefreshTests
         user.HasPermission(Modules.Accounting, PermissionAction.Create).Should().BeFalse();
     }
 
+    /// <summary>
+    /// التنقل بين الشاشات بيجبر الصلاحيات تتقرأ من القاعدة فورًا — مش بيستنى الـ١٠ ثواني.
+    /// </summary>
+    [Fact]
+    public async Task Navigation_refresh_applies_the_change_without_waiting_for_the_cache()
+    {
+        var (provider, user, _) = Build();
+        using var _provider = provider;
+
+        await using (var seed = provider.CreateScope().ServiceProvider.GetRequiredService<AppDbContext>())
+        {
+            seed.Roles.Add(new Role { Id = 1, Name = "acc", NameAr = "محاسب" });
+            seed.Users.Add(new User { Id = 1, UserName = "acc", FullName = "محاسب", RoleId = 1, PasswordHash = "H:x", IsActive = true });
+            seed.RolePermissions.Add(new RolePermission { RoleId = 1, ModuleKey = Modules.Accounting, CanView = true, CanCreate = true, CanEdit = true });
+            await seed.SaveChangesAsync();
+        }
+
+        user.SignIn(new SessionUser
+        {
+            UserId = 1, UserName = "acc", FullName = "محاسب", RoleName = "محاسب",
+            Permissions = new Dictionary<string, ModulePermission>
+            {
+                [Modules.Accounting] = new(true, true, true, true)
+            }
+        });
+
+        // زي ما بيحصل في التنقل: الحاجز بيقرأ من القاعدة ويستبدل صلاحيات الجلسة.
+        Enforcer(provider).Refresh();
+        user.HasPermission(Modules.Accounting, PermissionAction.Edit).Should().BeTrue();
+
+        // المدير شال التعديل، والمستخدم لسه في نفس الجلسة.
+        await using (var edit = provider.CreateScope().ServiceProvider.GetRequiredService<AppDbContext>())
+        {
+            var permission = await edit.RolePermissions.FirstAsync(p => p.RoleId == 1 && p.ModuleKey == Modules.Accounting);
+            permission.CanEdit = false;
+            await edit.SaveChangesAsync();
+        }
+
+        Enforcer(provider).Refresh();
+
+        user.HasPermission(Modules.Accounting, PermissionAction.Edit)
+            .Should().BeFalse("التنقل بيحدّث الصلاحيات فورًا من غير انتظار الكاش");
+    }
+
+    private static IPermissionEnforcer Enforcer(ServiceProvider provider) =>
+        (IPermissionEnforcer)provider.CreateScope().ServiceProvider.GetRequiredService<IPermissionEnforcer>();
+
     private static void SaveAccount(ServiceProvider provider)
     {
         using var scope = provider.CreateScope();
