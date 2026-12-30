@@ -51,6 +51,37 @@ public sealed partial class LabourCostViewModel : ObservableObject
 
     public ObservableCollection<LabourCostRow> Rows { get; } = new();
 
+    /// <summary>كل صفوف التكلفة زي ما اتحسبت — البحث بيفلتر منها من غير إعادة حساب.</summary>
+    private readonly List<LabourCostRow> _allRows = new();
+
+    /// <summary>فلتر بحث بالقسم أو المرحلة.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplySearchFilter();
+    }
+
+    /// <summary>زر «امسح البحث» في الحالة الفاضية.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    private void ApplySearchFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.Department.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Stage.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
     [ObservableProperty] private string monthLabel = string.Empty;
     [ObservableProperty] private string totalCurrentLabel = "0.00";
     [ObservableProperty] private string totalPreviousLabel = "0.00";
@@ -119,6 +150,7 @@ public sealed partial class LabourCostViewModel : ObservableObject
             .OrderByDescending(g => g.Current)
             .ToList();
 
+        _allRows.Clear();
         Rows.Clear();
         var rows = new List<(string Department, string Stage, decimal Current, decimal Previous, string Change, decimal Share)>();
         foreach (var group in groups)
@@ -137,9 +169,11 @@ public sealed partial class LabourCostViewModel : ObservableObject
         foreach (var row in rows)
         {
             var height = maxCost <= 0m ? 4d : 140d * (double)(row.Current / maxCost);
-            Rows.Add(new LabourCostRow(row.Department, row.Stage, row.Current, row.Previous, row.Change,
+            _allRows.Add(new LabourCostRow(row.Department, row.Stage, row.Current, row.Previous, row.Change,
                 row.Share, height));
         }
+
+        ApplySearchFilter();
 
         var productionCost = await _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.OrderDate >= monthStart && o.OrderDate <= monthEnd)

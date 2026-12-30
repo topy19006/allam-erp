@@ -90,6 +90,49 @@ public sealed partial class HomeAlertsViewModel : ObservableObject
     public ObservableCollection<AlertRowItem> Open { get; } = new();
     public ObservableCollection<AlertRowItem> Done { get; } = new();
 
+    /// <summary>كل التنبيهات زي ما نزلت — البحث بيفلتر منها من غير رجوع للخدمة.</summary>
+    private readonly List<AlertRowItem> _allOpen = new();
+    private readonly List<AlertRowItem> _allDone = new();
+
+    /// <summary>فلتر بحث في التنبيهات بالعنوان أو التفاصيل.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplySearchFilter();
+    }
+
+    /// <summary>زر «امسح البحث» في الحالة الفاضية.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    private void ApplySearchFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Open.Clear();
+        foreach (var row in _allOpen)
+        {
+            if (term.Length == 0 || Matches(row, term)) Open.Add(row);
+        }
+
+        Done.Clear();
+        foreach (var row in _allDone)
+        {
+            if (term.Length == 0 || Matches(row, term)) Done.Add(row);
+        }
+
+        BuildGroups();
+    }
+
+    private static bool Matches(AlertRowItem row, string term) =>
+        row.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
+        || row.Detail.Contains(term, StringComparison.OrdinalIgnoreCase)
+        || row.Kind.Contains(term, StringComparison.OrdinalIgnoreCase)
+        || row.Pill.Contains(term, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>بند ٤٧: التنبيهات مجمّعة بالخطورة — متأخر، قريب، عادي.</summary>
     public ObservableCollection<AlertGroupItem> Groups { get; } = new();
 
@@ -103,18 +146,20 @@ public sealed partial class HomeAlertsViewModel : ObservableObject
 
             Open.Clear();
             Done.Clear();
+            _allOpen.Clear();
+            _allDone.Clear();
             foreach (var alert in alerts)
             {
                 var row = new AlertRowItem(alert);
-                if (alert.IsDone) Done.Add(row);
-                else Open.Add(row);
+                if (alert.IsDone) _allDone.Add(row);
+                else _allOpen.Add(row);
             }
 
-            OpenCount = Open.Count.ToString("N0", CultureInfo.InvariantCulture);
-            DoneCount = Done.Count.ToString("N0", CultureInfo.InvariantCulture);
-            HasOpen = Open.Count > 0;
+            OpenCount = _allOpen.Count.ToString("N0", CultureInfo.InvariantCulture);
+            DoneCount = _allDone.Count.ToString("N0", CultureInfo.InvariantCulture);
+            HasOpen = _allOpen.Count > 0;
             Subtitle = $"{OpenCount} تنبيه معلّق · {DoneCount} اتعمل";
-            BuildGroups();
+            ApplySearchFilter();
         }
         finally
         {

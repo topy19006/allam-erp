@@ -22,8 +22,14 @@
                 <TextBlock Text="السلف والأقساط" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="قرض بأقساط بيتخصم من المسير — ومتابعة المتبقي لكل عامل" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
-            <Button Grid.Column="1" Content="تحديث" Style="{StaticResource SecondaryButton}"
-                    Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث السلف" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="220" Margin="0,0,8,0"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         FlowDirection="RightToLeft" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="بحث في السلف باسم العامل" />
+                <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
+                        Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث السلف" />
+            </StackPanel>
         </Grid>
 
         <Border Grid.Row="1" Style="{StaticResource MotionCard}" Padding="20,16" Margin="0,0,0,12">
@@ -219,6 +225,9 @@
                 <ui:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="20,0,20,14"
                                Title="مفيش سلف مسجلة"
                                Hint="سجّل قرض من الفورم اللي فوق بالمبلغ وعدد الأقساط وشهر البداية — وهيظهر هنا بالمتبقي والقسط الجاي."
+                               Filtered="{Binding HasSearchFilter}"
+                               ActionText="امسح البحث"
+                               ActionCommand="{Binding ClearSearchCommand}"
                                Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
 
                 <Border Grid.Row="3" Background="{DynamicResource Surface2Brush}" Padding="20,10"

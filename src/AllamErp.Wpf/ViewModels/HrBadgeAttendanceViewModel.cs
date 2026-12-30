@@ -37,6 +37,37 @@ public sealed partial class HrBadgeAttendanceViewModel : ObservableObject
     public ObservableCollection<DeviceUiRow> Devices { get; } = new();
     public ObservableCollection<ShiftFactorUiRow> Shifts { get; } = new();
     public ObservableCollection<AttendanceTodayUiRow> Today { get; } = new();
+
+    /// <summary>حضور اليوم زي ما نزل — البحث بيفلتر منه من غير رجوع للداتابيز.</summary>
+    private readonly List<AttendanceTodayUiRow> _allToday = new();
+
+    /// <summary>فلتر بحث باسم الموظف أو حالته.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplySearchFilter();
+    }
+
+    /// <summary>زر «امسح البحث» في الحالة الفاضية.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    private void ApplySearchFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Today.Clear();
+        foreach (var row in _allToday)
+        {
+            if (term.Length == 0
+                || row.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Status.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Today.Add(row);
+        }
+    }
     public ObservableCollection<KeyValuePair<string, string>> DeviceChoices { get; } = new();
 
     [ObservableProperty] private string badgeCode = string.Empty;
@@ -81,15 +112,17 @@ public sealed partial class HrBadgeAttendanceViewModel : ObservableObject
         }
 
         var day = await _attendance.DayAsync();
-        Today.Clear();
+        _allToday.Clear();
         foreach (var row in day.Rows)
         {
-            Today.Add(new AttendanceTodayUiRow(row.Name, StatusLabel(row.Status),
+            _allToday.Add(new AttendanceTodayUiRow(row.Name, StatusLabel(row.Status),
                 row.CheckIn?.ToString("HH\\:mm") ?? "—", row.CheckOut?.ToString("HH\\:mm") ?? "—",
                 row.LateMinutes == 0 ? "—" : $"{row.LateMinutes} د",
                 row.OvertimeHours == 0m ? "—" : row.OvertimeHours.ToString("0.##", CultureInfo.InvariantCulture),
                 row.Source == "badge" ? $"كارت ({row.Device})" : "يدوي"));
         }
+
+        ApplySearchFilter();
 
         PresentLabel = day.Present.ToString(CultureInfo.InvariantCulture);
         LateLabel = day.Late.ToString(CultureInfo.InvariantCulture);

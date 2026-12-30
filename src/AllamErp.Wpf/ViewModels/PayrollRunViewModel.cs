@@ -190,6 +190,21 @@ public sealed partial class PayrollRunViewModel : ObservableObject
 
     private readonly List<PayrollRunLineItem> _allLines = new();
 
+    /// <summary>فلتر بحث في سطور المسير بالاسم أو القسم — بيشتغل مع فلتر القسم.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplyDepartmentFilter();
+    }
+
+    /// <summary>زر «امسح البحث» في الحالة الفاضية.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
     [ObservableProperty] private DepartmentFilterOption? selectedDepartmentFilter;
 
     partial void OnSelectedDepartmentFilterChanged(DepartmentFilterOption? value) => ApplyDepartmentFilter();
@@ -198,11 +213,15 @@ public sealed partial class PayrollRunViewModel : ObservableObject
     private void ApplyDepartmentFilter()
     {
         var key = SelectedDepartmentFilter?.Key ?? string.Empty;
+        var term = (SearchText ?? string.Empty).Trim();
         Lines.Clear();
         foreach (var line in _allLines)
         {
-            if (key.Length == 0 || AllamErp.Domain.Entities.Departments.KeyFor(line.Department) == key)
-                Lines.Add(line);
+            if (key.Length > 0 && AllamErp.Domain.Entities.Departments.KeyFor(line.Department) != key) continue;
+            if (term.Length > 0
+                && !line.Employee.Contains(term, StringComparison.OrdinalIgnoreCase)
+                && !line.Department.Contains(term, StringComparison.OrdinalIgnoreCase)) continue;
+            Lines.Add(line);
         }
     }
 

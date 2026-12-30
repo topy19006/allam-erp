@@ -59,6 +59,38 @@ public sealed partial class WorkerDuesViewModel : ObservableObject
     public ObservableCollection<DuesEmployeeOption> Employees { get; } = new();
     public ObservableCollection<DuesRow> Rows { get; } = new();
 
+    /// <summary>بنود الفترة بعد فلتر الحالة — البحث بيفلتر منها من غير رجوع للداتابيز.</summary>
+    private readonly List<DuesRow> _allRows = new();
+
+    /// <summary>فلتر بحث في البنود برقم الأمر أو المرحلة أو التاريخ.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    public bool HasSearchFilter => !string.IsNullOrWhiteSpace(SearchText);
+
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearchFilter));
+        ApplySearchFilter();
+    }
+
+    /// <summary>زر «امسح البحث» في الحالة الفاضية.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    private void ApplySearchFilter()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.OrderNumber.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Stage.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Date.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Rows.Add(row);
+        }
+    }
+
     [ObservableProperty] private DuesEmployeeOption? selectedEmployee;
     [ObservableProperty] private string fromText = string.Empty;
     [ObservableProperty] private string toText = string.Empty;
@@ -133,12 +165,15 @@ public sealed partial class WorkerDuesViewModel : ObservableObject
                 log.QtyGood, log.PieceRate, log.Wage, log.PayrollLineId is not null));
         }
 
+        _allRows.Clear();
         foreach (var row in all.Where(r => SelectedStatus == "الكل"
                                            || (SelectedStatus == "مصروف" && r.IsPaid)
                                            || (SelectedStatus == "مستحق" && !r.IsPaid)))
         {
-            Rows.Add(row);
+            _allRows.Add(row);
         }
+
+        ApplySearchFilter();
 
         PaidLabel = all.Where(r => r.IsPaid).Sum(r => r.WageValue).ToString("N2", CultureInfo.InvariantCulture);
         UnpaidLabel = all.Where(r => !r.IsPaid).Sum(r => r.WageValue).ToString("N2", CultureInfo.InvariantCulture);
