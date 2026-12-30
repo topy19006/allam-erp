@@ -59,6 +59,7 @@ public sealed class ProfitGroupItem
         Profit = MoneyFormat.Amount(profit);
         var margin = revenue > 0m ? profit / revenue * 100m : 0m;
         Margin = ArFormat.Percent(margin, "0.0");
+        MarginValue = margin;
         Tone = profit < 0m ? "#B42318" : margin < 10m ? "#8C6420" : "#0B4A38";
     }
 
@@ -68,6 +69,9 @@ public sealed class ProfitGroupItem
     public string Cost { get; }
     public string Profit { get; }
     public string Margin { get; }
+
+    /// <summary>الهامش كرقم — الترتيب بيه، مش بنص النسبة المعروض (اللي فيه عوازل اتجاه و٪).</summary>
+    public decimal MarginValue { get; }
     public string Tone { get; }
 }
 
@@ -136,14 +140,14 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
                      .GroupBy(r => r.Customer)
                      .Select(g => new ProfitGroupItem(g.Key, g.Count(), g.Sum(r => r.Revenue), g.Sum(r => r.Cost),
                          g.Sum(r => r.Profit)))
-                     .OrderBy(g => decimal.Parse(g.Margin.Replace("٪", string.Empty), CultureInfo.InvariantCulture)))
+                     .OrderBy(g => g.MarginValue))
             ByCustomer.Add(group);
 
         foreach (var group in _report.Rows
                      .GroupBy(r => r.Product)
                      .Select(g => new ProfitGroupItem(g.Key, g.Count(), g.Sum(r => r.Revenue), g.Sum(r => r.Cost),
                          g.Sum(r => r.Profit)))
-                     .OrderBy(g => decimal.Parse(g.Margin.Replace("٪", string.Empty), CultureInfo.InvariantCulture)))
+                     .OrderBy(g => g.MarginValue))
             ByProduct.Add(group);
     }
 
