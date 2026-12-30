@@ -542,6 +542,35 @@ public sealed class CloudLicenseTests : IDisposable
             GraceDays = 10
         };
 
+    /// <summary>
+    /// جهاز جديد بيستعيد نسخة: السيريال بيتحفظ في القاعدة وقت التفعيل، فشاشة التفعيل على
+    /// الجهاز الجديد بتلاقيه متعبّي — التفعيل نفسه لسه بيتم على السيرفر (مكان الجهاز).
+    /// </summary>
+    [Fact]
+    public async Task Activation_remembers_the_serial_so_a_restored_device_can_activate_in_one_click()
+    {
+        await Db.Database.EnsureCreatedAsync();
+        _cloud.Activation = new CloudActivation("ALLAM-7K3M-9QRT-2WXZ", "ورشة النور", "annual", 10,
+            Envelope("ALLAM-7K3M-9QRT-2WXZ", "ورشة النور", Service.MachineId, _clock.UtcNow.AddDays(300), 10),
+            _clock.UtcNow);
+
+        var activated = await Service.ActivateSerialAsync("ALLAM-7K3M-9QRT-2WXZ");
+        activated.IsSuccess.Should().BeTrue(activated.IsFailure ? activated.Error.Message : string.Empty);
+
+        (await Service.StoredSerialAsync()).Should().Be("ALLAM-7K3M-9QRT-2WXZ");
+    }
+
+    [Fact]
+    public async Task A_failed_activation_message_carries_the_serial_for_support()
+    {
+        await Db.Database.EnsureCreatedAsync();
+        _cloud.Activation = null;
+
+        var failed = await Service.ActivateSerialAsync("ALLAM-0000-0000-0000");
+        failed.IsFailure.Should().BeTrue();
+        failed.Error.Message.Should().Contain("ALLAM-0000-0000-0000");
+    }
+
     [Fact]
     public void The_app_trusts_both_the_panel_key_and_the_server_key()
     {
