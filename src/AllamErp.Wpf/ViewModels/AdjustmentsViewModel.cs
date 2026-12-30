@@ -42,6 +42,25 @@ public sealed partial class AdjustmentsViewModel : ObservableObject
     [ObservableProperty] private string pendingLabel = "0";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
+    /// <summary>بحث نصي في المكافآت والجزاءات: اسم الموظف أو السبب.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    private readonly List<AdjustmentRow> _allRows = new();
+
+    partial void OnSearchTextChanged(string value) => ApplySearch();
+
+    private void ApplySearch()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        Rows.Clear();
+        foreach (var row in _allRows)
+        {
+            if (term.Length == 0
+                || row.Employee.Contains(term, StringComparison.CurrentCultureIgnoreCase)
+                || (row.Reason ?? string.Empty).Contains(term, StringComparison.CurrentCultureIgnoreCase))
+                Rows.Add(row);
+        }
+    }
 
     public async Task LoadAsync()
     {
@@ -60,20 +79,22 @@ public sealed partial class AdjustmentsViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        Rows.Clear();
+        _allRows.Clear();
         var adjustments = await _db.EmployeeAdjustments.AsNoTracking()
             .OrderByDescending(a => a.Id).Take(150).ToListAsync();
         var employees = await _db.Employees.AsNoTracking().ToDictionaryAsync(e => e.Id, e => e.FullName);
 
         foreach (var adjustment in adjustments)
         {
-            Rows.Add(new AdjustmentRow(adjustment.Id,
+            _allRows.Add(new AdjustmentRow(adjustment.Id,
                 employees.TryGetValue(adjustment.EmployeeId, out var name) ? name : "—",
                 adjustment.Kind == "penalty" ? "جزاء" : "مكافأة",
                 Money(adjustment.Amount), adjustment.Reason,
                 adjustment.EffectiveDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 StatusArabic(adjustment.Status), adjustment.Status == "pending"));
         }
+
+        ApplySearch();
 
         var approved = adjustments.Where(a => a.Status == "approved").ToList();
         BonusTotalLabel = Money(approved.Where(a => a.Kind == "bonus").Sum(a => a.Amount));

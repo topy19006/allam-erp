@@ -10,6 +10,7 @@ public sealed class EmployeeRowItem
 {
     public EmployeeRowItem(EmployeeRow row)
     {
+        Id = row.Id;
         Code = row.Code;
         Name = row.Name;
         Initials = Controls.ProdHr.AvatarTile.Initials(row.Name);
@@ -26,6 +27,7 @@ public sealed class EmployeeRowItem
         StatusKey = row.Status == "active" ? "active" : row.Status == "leave" ? "leave" : "stopped";
     }
 
+    public int Id { get; }
     public string Code { get; }
     public string Name { get; }
     public string Initials { get; }
@@ -46,6 +48,9 @@ public sealed partial class EmployeesViewModel : ObservableObject
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private bool isEmpty;
+    /// <summary>رسالة الشاشة: خطأ تحميل قائمة الموظفين.</summary>
+    [ObservableProperty] private string? message;
+    [ObservableProperty] private bool hasMessage;
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private string departmentFilter = "كل الأقسام";
     [ObservableProperty] private string jobFilter = "كل الوظائف";
@@ -113,6 +118,15 @@ public sealed partial class EmployeesViewModel : ObservableObject
             PageLabel = _page.ToString("N0", CultureInfo.InvariantCulture);
             PageInfo = $"عرض {Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {_total.ToString("N0", CultureInfo.InvariantCulture)} موظفًا";
             IsEmpty = Rows.Count == 0;
+            Message = null;
+            HasMessage = false;
+        }
+        catch (Exception ex)
+        {
+            // الشاشة الرئيسية للقسم: خطأ تحميل بيظهر في بانر واضح بدل ما يضيع في الـlog.
+            Message = $"تعذّر تحميل قائمة الموظفين: {ex.Message}";
+            HasMessage = true;
+            IsEmpty = Rows.Count == 0;
         }
         finally
         {
@@ -134,6 +148,15 @@ public sealed partial class EmployeesViewModel : ObservableObject
         new AllamErp.Wpf.Navigation.SectionShortcut("EmployeeFile", "ملف الموظف"),
         new AllamErp.Wpf.Navigation.SectionShortcut("Settlement", "تصفية الحساب")
     };
+
+    /// <summary>فتح ملف الموظف في شاشة «موظف جديد / تعديل» من صف القائمة — قبل كده القائمة مكانتش بتوصل لأي موظف.</summary>
+    [RelayCommand]
+    private void OpenEmployee(EmployeeRowItem? row)
+    {
+        if (row is null) return;
+        AllamErp.Wpf.Navigation.ScreenRequest.Set("EmployeeEditor", row.Id);
+        AllamErp.Wpf.Navigation.ShellNavigation.Show("EmployeeEditor");
+    }
 
     [RelayCommand]
     private void OpenShortcut(AllamErp.Wpf.Navigation.SectionShortcut? shortcut)

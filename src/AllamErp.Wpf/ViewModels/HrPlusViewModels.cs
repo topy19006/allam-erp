@@ -4,6 +4,7 @@ using AllamErp.Application.Services;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using QuestPDF.Fluent;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -126,7 +127,7 @@ public sealed partial class HrLeavesViewModel : ObservableObject
 }
 
 public sealed record ContractUiRow(int Id, int EmployeeId, string Name, string Type, string Start, string End,
-    string Status, string Days);
+    string Status, string Days, string Salary);
 
 /// <summary>
 /// بند ١٤٨: عقود الموظفين — العقود القريبة من الانتهاء، التجديد، وسجل التجديدات.
@@ -162,7 +163,8 @@ public sealed partial class HrContractsViewModel : ObservableObject
         {
             Expiring.Add(new ContractUiRow(row.Id, row.EmployeeId, row.EmployeeName, TypeLabel(row.ContractType),
                 row.StartDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture), row.EndDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—",
-                StatusLabel(row.Status), row.DaysToExpiry?.ToString(CultureInfo.InvariantCulture) ?? "—"));
+                StatusLabel(row.Status), row.DaysToExpiry?.ToString(CultureInfo.InvariantCulture) ?? "—",
+                row.Salary is null ? "—" : Money(row.Salary.Value)));
         }
 
         ExpiringCountLabel = rows.Count.ToString(CultureInfo.InvariantCulture);
@@ -183,7 +185,8 @@ public sealed partial class HrContractsViewModel : ObservableObject
             EmployeeContracts.Add(new ContractUiRow(row.Id, row.EmployeeId, row.EmployeeName,
                 TypeLabel(row.ContractType), row.StartDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture),
                 row.EndDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—", StatusLabel(row.Status),
-                row.DaysToExpiry?.ToString(CultureInfo.InvariantCulture) ?? "—"));
+                row.DaysToExpiry?.ToString(CultureInfo.InvariantCulture) ?? "—",
+                row.Salary is null ? "—" : Money(row.Salary.Value)));
         }
     }
 
@@ -212,12 +215,40 @@ public sealed partial class HrContractsViewModel : ObservableObject
         if (result.IsSuccess) await LoadAsync();
     }
 
+    /// <summary>طباعة عقد العمل اللي متحدد في القائمة على الورق المعتمد (A4، أسود فقط).</summary>
+    [RelayCommand]
+    private void PrintContract()
+    {
+        if (SelectedContract is null)
+        {
+            Show("اختار عقد من القائمة الأول");
+            return;
+        }
+
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = $"عقد-{SelectedContract.Name}.pdf".Replace('/', '-'),
+            Filter = "PDF (*.pdf)|*.pdf",
+            DefaultExt = ".pdf"
+        };
+        if (dialog.ShowDialog() != true) return;
+
+        var model = new AllamErp.Infrastructure.Reporting.ContractPrintModel(
+            AllamErp.Infrastructure.Reporting.CompanyHeader.Default,
+            SelectedContract.Name, SelectedContract.Type, SelectedContract.Start, SelectedContract.End,
+            SelectedContract.Salary, SelectedContract.Status, _clock.Today);
+        AllamErp.Infrastructure.Reporting.ContractPrints.Employment(model).GeneratePdf(dialog.FileName);
+        Show($"اتطبع العقد: {dialog.FileName}");
+    }
+
     private static string TypeLabel(string type) => type switch
     {
         "fixed_term" => "محدد المدة",
         "temporary" => "مؤقت",
         _ => "دائم"
     };
+
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
     private static string StatusLabel(string status) => status switch
     {
