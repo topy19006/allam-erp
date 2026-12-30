@@ -68,6 +68,9 @@ public sealed class OldSystemImportService
     private readonly Dictionary<string, string> _oldKeyByAccountCode = new(StringComparer.Ordinal);
     private readonly Dictionary<long, string> _designNameByOldOrderId = new();
 
+    /// <summary>اللي المستندات رحّلته على كل حساب قديم (مدين − دائن) — عشان القيد الافتتاحي يبقى الباقي.</summary>
+    private readonly Dictionary<string, decimal> _postedByOldAccount = new(StringComparer.Ordinal);
+
     private decimal _openingInventory;
     private decimal _openingReceivable;
     private decimal _openingReceivableCredit;
@@ -166,10 +169,13 @@ public sealed class OldSystemImportService
                 await ImportItemsAsync(old, report, cancellationToken);
             if (stages.Contains(OldSystemStages.Stock))
                 await ImportStockAsync(old, report, cancellationToken);
-            if (options.PostOpeningEntry && stages.Contains(OldSystemStages.Opening))
-                await PostOpeningAsync(old, report, cancellationToken);
             if (stages.Contains(OldSystemStages.Orders))
                 await ImportOrdersAsync(old, report, cancellationToken);
+            if (stages.Contains(OldSystemStages.Invoices))
+                await ImportInvoicesAsync(old, report, cancellationToken);
+            // القيد الافتتاحي آخر مرحلة دايمًا: بيرحّل "الباقي" بعد ما المستندات رحّلت حصتها.
+            if (options.PostOpeningEntry && stages.Contains(OldSystemStages.Opening))
+                await PostOpeningAsync(old, report, cancellationToken);
 
             await _db.SaveChangesAsync(cancellationToken);
             await WriteImportBatchesAsync(report, cancellationToken);
@@ -181,8 +187,9 @@ public sealed class OldSystemImportService
         catch (Exception ex)
         {
             await transaction.RollbackAsync(cancellationToken);
+            var detail = ex.InnerException?.Message;
             return Result.Failure<OldSystemImportReport>(
-                new Error("import.failed", $"الاستيراد اتوقف واترجع كله: {ex.Message}"));
+                new Error("import.failed", $"الاستيراد اتوقف واترجع كله: {ex.Message}" + (detail is null ? string.Empty : $" — {detail}")));
         }
 
         if (!options.DryRun)
@@ -206,6 +213,7 @@ public sealed class OldSystemImportService
         _newAccountIdByKey.Clear();
         _oldKeyByAccountCode.Clear();
         _designNameByOldOrderId.Clear();
+        _postedByOldAccount.Clear();
         _openingInventory = 0m;
         _openingReceivable = 0m;
         _openingReceivableCredit = 0m;
@@ -985,6 +993,262 @@ public sealed class OldSystemImportService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    // ---------------------------------------------------------------- الفواتير التاريخية
+
+    /// <summary>كود الحساب القديم اللي بيربط على مفتاح منطقي معيّن (زي AccountsReceivable).</summary>
+    private string? OldCodeFor(string accountKey)
+    {
+        foreach (var (code, key) in _oldKeyByAccountCode)
+        {
+            if (string.Equals(key, accountKey, StringComparison.Ordinal)) return code;
+        }
+
+        return null;
+    }
+
+    /// <summary>تسجيل أثر قيد على حساب قديم — القيد الافتتاحي بيرحّل الفرق بعديه.</summary>
+    private void RecordPosted(string accountKey, decimal debit, decimal credit)
+    {
+        var oldCode = OldCodeFor(accountKey);
+        if (oldCode is null) return;
+        _postedByOldAccount.TryGetValue(oldCode, out var current);
+        _postedByOldAccount[oldCode] = current + debit - credit;
+    }
+
+    /// <summary>
+    /// فواتير القديم ← فواتير الجديد بقيودها: كل فاتورة بتترحّل (مدين ذمم / دائن إيراد + ضريبة)،
+    /// وكل تحصيل بيترحّل (مدين خزينة أو بنك / دائن ذمم). بعد كده القيد الافتتاحي بيرحّل باقي
+    /// رصيد كل حساب، فميزان المراجعة في الجديد بيساوي ميزان القديم بالظبط.
+    /// </summary>
+    private async Task ImportInvoicesAsync(OldDatabase old, OldSystemImportReport report,
+        CancellationToken cancellationToken)
+    {
+        var stage = report.Stage(OldSystemStages.Invoices);
+        stage.Ran = true;
+
+        if (!old.HasTable("invoices"))
+        {
+            stage.Notes.Add("مفيش جدول فواتير في القديم — المرحلة اتخطّت");
+            return;
+        }
+
+        var receivablesId = _newAccountIdByKey.GetValueOrDefault(AccountKeys.AccountsReceivable);
+        var revenueId = _newAccountIdByKey.GetValueOrDefault(AccountKeys.SalesRevenue);
+        var vatId = _newAccountIdByKey.GetValueOrDefault(AccountKeys.OutputVat);
+        var cashId = _newAccountIdByKey.GetValueOrDefault(AccountKeys.Cash);
+        var bankId = _newAccountIdByKey.GetValueOrDefault(AccountKeys.Bank);
+
+        if (receivablesId == 0 || revenueId == 0 || vatId == 0 || cashId == 0)
+        {
+            stage.Notes.Add("ربط حسابات الفواتير (ذمم/إيراد/ضريبة/خزينة) ناقص — الفواتير ما اتنقلتش");
+            report.Warnings.Add("الفواتير ما اتنقلتش: ربط الحسابات في الجديد ناقص");
+            return;
+        }
+
+        var rows = old.Rows("invoices");
+        stage.Read = rows.Count;
+        if (rows.Count == 0)
+        {
+            stage.Notes.Add("مفيش فواتير مسجلة في القديم");
+            return;
+        }
+
+        var linesByInvoice = old.Rows("invoice_lines")
+            .GroupBy(l => l.Long("invoice_id") ?? 0)
+            .ToDictionary(g => g.Key, g => g.ToList());
+        var paymentsByInvoice = old.Rows("invoice_payments")
+            .GroupBy(p => p.Long("invoice_id") ?? 0)
+            .ToDictionary(g => g.Key, g => g.ToList());
+        var taxByInvoice = old.Rows("invoice_tax_details")
+            .Where(t => t.Long("invoice_id") is not null)
+            .GroupBy(t => t.Long("invoice_id")!.Value)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        var existing = new HashSet<string>(
+            await _db.Invoices.Select(i => i.InvoiceNumber).ToListAsync(cancellationToken), StringComparer.Ordinal);
+
+        foreach (var row in rows)
+        {
+            var number = row.Text("invoice_number");
+            var key = number ?? $"id={row.Id}";
+            if (number is null)
+            {
+                stage.Reject("invoices", row.Id, key, "رقم الفاتورة فاضي");
+                continue;
+            }
+
+            if (!existing.Add(number))
+            {
+                stage.Skipped++;
+                continue;
+            }
+
+            var customer = ResolveOldCustomer(row.Long("customer_id"));
+            if (customer is null)
+            {
+                stage.Reject("invoices", row.Id, key,
+                    $"عميل الفاتورة (id={row.Long("customer_id")}) مش موجود أو مش اتنقل");
+                continue;
+            }
+
+            var total = row.Money("total_amount_int");
+            if (total <= 0m)
+            {
+                stage.Reject("invoices", row.Id, key, $"إجمالي الفاتورة غير صالح: {total:N2}");
+                continue;
+            }
+
+            var paid = row.Money("paid_amount_int");
+            var discountAmount = row.Money("discount_amount_int");
+            var additionAmount = row.Money("addition_amount_int");
+            var invoiceDate = row.Date("issued_at") ?? report.OpeningDate;
+            var dueDate = row.Date("due_date");
+
+            var tax = taxByInvoice.GetValueOrDefault(row.Id);
+            var vat = tax?.Money("vat_amount_int") ?? 0m;
+            // الجديد عنده قيد CHECK: الإجمالي = الصافي + الإضافات + الضريبة. فالفرعي بيتحسب
+            // من الإجمالي القديم نفسه، ولو رقم الضريبة القديم مختلف بشكل جوهري بيترفض الصف.
+            var subtotal = RoundingPolicy.Money(total - additionAmount - vat);
+            if (subtotal < 0m)
+            {
+                stage.Reject("invoices", row.Id, key,
+                    $"أرقام الفاتورة غير متسقة: إجمالي {total:N2} − إضافات {additionAmount:N2} − ضريبة {vat:N2} = صافي سالب");
+                continue;
+            }
+
+            var oldSubtotal = tax?.Money("subtotal_amount_int");
+            if (oldSubtotal is not null && Math.Abs(oldSubtotal.Value - subtotal) > 0.05m)
+                stage.Notes.Add($"فاتورة {number}: الصافي القديم {oldSubtotal.Value:N2} و المحسوب من الإجمالي {subtotal:N2}");
+
+            var vatRate = tax is null ? 0m : (tax.Long("vat_rate_pct_int") ?? 0L) / 10000m;
+
+            var invoice = new Invoice
+            {
+                InvoiceNumber = number,
+                CustomerId = customer.Id,
+                InvoiceDate = invoiceDate,
+                DueDate = dueDate,
+                Status = MapInvoiceStatus(row.Text("status"), total, paid),
+                Kind = InvoiceKinds.Tax,
+                Subtotal = subtotal,
+                DiscountKind = row.Text("discount_kind") ?? "none",
+                DiscountValue = row.Money("discount_value_int"),
+                DiscountAmount = discountAmount,
+                AdditionAmount = additionAmount,
+                AdditionNote = row.Text("addition_note"),
+                VatAmount = vat,
+                VatRatePct = vatRate,
+                Total = total,
+                BaseTotal = total,
+                PaidAmount = paid,
+                CreatedAt = row.Timestamp("created_at") ?? _clock.UtcNow
+            };
+
+            var lineNo = 0;
+            foreach (var line in linesByInvoice.GetValueOrDefault(row.Id) ?? new List<OldRow>())
+            {
+                lineNo++;
+                var itemOldId = line.Long("item_id");
+                invoice.Lines.Add(new InvoiceLine
+                {
+                    LineNo = (int)(line.Long("line_no") ?? lineNo),
+                    ItemId = itemOldId is not null && _itemsByOldId.TryGetValue(itemOldId.Value, out var item) ? item.Id : null,
+                    Description = line.Text("description"),
+                    Qty = line.Qty("qty_x1000"),
+                    UnitPrice = line.Money("unit_price_int"),
+                    Discount = line.Money("discount_int"),
+                    Net = line.Money("net_int"),
+                    VatRatePct = (line.Long("vat_rate_pct_int") ?? 0L) / 10000m,
+                    Vat = line.Money("vat_int"),
+                    Total = line.Money("total_int")
+                });
+            }
+
+            _db.Invoices.Add(invoice);
+            await _db.SaveChangesAsync(cancellationToken);
+
+            var revenue = subtotal;
+            var entryLines = new List<JournalLineRequest>
+            {
+                new(receivablesId, total, 0m, null, $"فاتورة تاريخية {number}"),
+                new(revenueId, 0m, revenue, null, $"فاتورة تاريخية {number}")
+            };
+            if (vat > 0m) entryLines.Add(new JournalLineRequest(vatId, 0m, vat, null, $"ضريبة فاتورة {number}"));
+
+            var difference = RoundingPolicy.Money(entryLines.Sum(l => l.Debit) - entryLines.Sum(l => l.Credit));
+            if (difference != 0m)
+            {
+                // فرق تقريب من أرقام القديم: بيترحّل على الإيراد عشان القيد يفضل متوازن.
+                var revenueLine = entryLines[1];
+                entryLines[1] = revenueLine with { Credit = RoundingPolicy.Money(revenueLine.Credit + difference) };
+            }
+
+            var posted = await _posting.PostAsync(new PostJournalRequest(invoiceDate, entryLines, "system",
+                $"فاتورة تاريخية {number}", "old_system_import", invoice.Id), cancellationToken);
+            if (posted.IsFailure)
+            {
+                _db.Invoices.Remove(invoice);
+                await _db.SaveChangesAsync(cancellationToken);
+                stage.Reject("invoices", row.Id, key, $"قيد الفاتورة ما اترحّلش: {posted.Error.Message}");
+                continue;
+            }
+
+            invoice.JournalEntryId = posted.Value.Id;
+            RecordPosted(AccountKeys.AccountsReceivable, total, 0m);
+            RecordPosted(AccountKeys.SalesRevenue, 0m, revenue);
+            if (vat > 0m) RecordPosted(AccountKeys.OutputVat, 0m, vat);
+            stage.Imported++;
+
+            foreach (var payment in paymentsByInvoice.GetValueOrDefault(row.Id) ?? new List<OldRow>())
+            {
+                var amount = payment.Money("amount_int");
+                if (amount <= 0m) continue;
+                var method = (payment.Text("method") ?? "cash").ToLowerInvariant();
+                var accountId = method == "bank" && bankId != 0 ? bankId : cashId;
+                var paidAt = payment.Date("paid_at") ?? invoiceDate;
+
+                var paymentEntry = await _posting.PostAsync(new PostJournalRequest(paidAt, new List<JournalLineRequest>
+                {
+                    new(accountId, amount, 0m, null, $"تحصيل فاتورة {number}"),
+                    new(receivablesId, 0m, amount, null, $"تحصيل فاتورة {number}")
+                }, "system", $"تحصيل فاتورة تاريخية {number}", "old_system_import", invoice.Id), cancellationToken);
+
+                if (paymentEntry.IsFailure)
+                {
+                    report.Warnings.Add($"تحصيل فاتورة {number} بمبلغ {amount:N2} ما اترحّلش: {paymentEntry.Error.Message}");
+                    continue;
+                }
+
+                _db.InvoicePayments.Add(new InvoicePayment
+                {
+                    InvoiceId = invoice.Id,
+                    PaymentDate = paidAt,
+                    Amount = amount,
+                    BaseAmount = amount,
+                    Method = method == "bank" ? "bank" : "cash",
+                    JournalEntryId = paymentEntry.Value.Id,
+                    Notes = "مستورد من النظام القديم"
+                });
+                RecordPosted(method == "bank" ? AccountKeys.Bank : AccountKeys.Cash, amount, 0m);
+                RecordPosted(AccountKeys.AccountsReceivable, 0m, amount);
+            }
+
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+
+        if (stage.Imported > 0)
+            stage.Notes.Add($"اتنقلت {stage.Imported} فاتورة بقيودها وتحصيلاتها — القيد الافتتاحي بيرحّل الباقي");
+    }
+
+    private static string MapInvoiceStatus(string? oldStatus, decimal total, decimal paid)
+    {
+        var normalized = (oldStatus ?? string.Empty).ToLowerInvariant();
+        if (normalized is "cancelled" or "void" or "voided") return InvoiceStatus.Cancelled;
+        if (paid >= total && total > 0m) return InvoiceStatus.Paid;
+        if (paid > 0m) return "partially_paid";
+        return InvoiceStatus.Issued;
+    }
+
     // ---------------------------------------------------------------- القيد الافتتاحي
 
     private async Task PostOpeningAsync(OldDatabase old, OldSystemImportReport report,
@@ -993,8 +1257,9 @@ public sealed class OldSystemImportService
         var stage = report.Stage(OldSystemStages.Opening);
         stage.Ran = true;
 
+        // قيود الفواتير بتستخدم نفس نوع المرجع، فالمطابقة لازم تكون على القيد الافتتاحي نفسه.
         var existingOpening = await _db.JournalEntries.AsNoTracking()
-            .Where(e => e.ReferenceType == "old_system_import")
+            .Where(e => e.ReferenceType == "old_system_import" && e.JournalType == "opening")
             .Select(e => e.EntryNumber)
             .FirstOrDefaultAsync(cancellationToken);
         if (existingOpening is not null)
@@ -1025,19 +1290,27 @@ public sealed class OldSystemImportService
                 current.Parties + (party ? 1 : 0));
         }
 
-        var customers = _customersByOldPartyId.Values.DistinctBy(c => c.Id).ToList();
-        foreach (var customer in customers)
+        // لو الفواتير التاريخية اتنقلت، الذمم بقت جاية من المستندات نفسها؛ القيد الافتتاحي
+        // بيرحّل الباقي بس (الفرق بين رصيد الحساب القديم و مجموع اللي الفواتير رحّلته).
+        var invoicesStage = report.Stage(OldSystemStages.Invoices);
+        var documentsRan = invoicesStage.Ran && invoicesStage.Imported > 0;
+
+        if (!documentsRan)
         {
-            if (customer.Balance == 0m) continue;
-            if (customer.Balance > 0m)
+            var customers = _customersByOldPartyId.Values.DistinctBy(c => c.Id).ToList();
+            foreach (var customer in customers)
             {
-                Add(receivablesId, customer.Balance, 0m, party: true);
-                _openingReceivable += customer.Balance;
-            }
-            else
-            {
-                Add(receivablesId, 0m, -customer.Balance, party: true);
-                _openingReceivableCredit += -customer.Balance;
+                if (customer.Balance == 0m) continue;
+                if (customer.Balance > 0m)
+                {
+                    Add(receivablesId, customer.Balance, 0m, party: true);
+                    _openingReceivable += customer.Balance;
+                }
+                else
+                {
+                    Add(receivablesId, 0m, -customer.Balance, party: true);
+                    _openingReceivableCredit += -customer.Balance;
+                }
             }
         }
 
@@ -1064,8 +1337,10 @@ public sealed class OldSystemImportService
         var coveredCodes = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (code, key) in _oldKeyByAccountCode)
         {
-            if (key is AccountKeys.AccountsReceivable or AccountKeys.AccountsPayable or AccountKeys.Inventory)
-                coveredCodes.Add(code);
+            // الموردين والمخزون ليهم تفاصيلهم فوق. الذمم المدينة كمان، إلا لو الفواتير اتنقلت —
+            // ساعتها الحساب بيتحسب بالباقي زي أي حساب تاني.
+            if (key is AccountKeys.AccountsPayable or AccountKeys.Inventory) coveredCodes.Add(code);
+            if (key is AccountKeys.AccountsReceivable && !documentsRan) coveredCodes.Add(code);
         }
 
         var oldBalances = new Dictionary<string, decimal>(StringComparer.Ordinal);
@@ -1096,16 +1371,15 @@ public sealed class OldSystemImportService
 
             var type = row.Text("account_type")?.ToLowerInvariant();
             var debitSide = type is "asset" or "expense";
-            if (balance > 0m)
-            {
-                if (debitSide) Add(accountId, balance, 0m);
-                else Add(accountId, 0m, balance);
-            }
-            else
-            {
-                if (debitSide) Add(accountId, 0m, -balance);
-                else Add(accountId, -balance, 0m);
-            }
+            var signed = debitSide ? balance : -balance;
+
+            // الباقي = رصيد القديم − اللي المستندات رحّلته على نفس الحساب (مدين موجب).
+            var postedOnAccount = _postedByOldAccount.GetValueOrDefault(code);
+            var residual = RoundingPolicy.Money(signed - postedOnAccount);
+            if (residual == 0m) continue;
+
+            if (residual > 0m) Add(accountId, residual, 0m);
+            else Add(accountId, 0m, -residual);
         }
 
         // صافي كل حساب: السطر في القيد إما مدين أو دائن — مش الاتنين مع بعض.
