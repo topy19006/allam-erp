@@ -50,21 +50,28 @@ public static class Program
             db.Database.EnsureCreated();
             // المولّد بيكتب على الاتصال الخام (SqlSeeder) — لازم الاتصال يكون مفتوح.
             db.Database.OpenConnection();
-            var profile = mode == "large" ? BenchProfile.Of("large") : BenchProfile.Of("small");
-            var dataset = new Dataset(db, new SqlSeeder(db.Database.GetDbConnection()), profile);
+            // «نظيفة» = بيانات البذرة الرسمية بتاعة البرنامج بس (اللي بتتحط لأي عميل جديد).
+            // المولّد الصناعي (Dataset) بيولّد أرقام عشوائية مش متوازنة، فمش صالح كمرجع «نظيف».
             await new DbSeeder(db, new Pbkdf2PasswordHasher(), new FixedClock()).SeedAsync();
             db.ChangeTracker.Clear();
-            await dataset.SeedAsync();
-            db.ChangeTracker.Clear();
-            if (items > dataset.Items)
+            var datasetItems = 0;
+            if (mode != "clean")
+            {
+                var profile = mode == "large" ? BenchProfile.Of("large") : BenchProfile.Of("small");
+                var dataset = new Dataset(db, new SqlSeeder(db.Database.GetDbConnection()), profile);
+                await dataset.SeedAsync();
+                db.ChangeTracker.Clear();
+                datasetItems = dataset.Items;
+            }
+            if (items > datasetItems)
             {
                 try
                 {
-                    var extra = items - dataset.Items;
+                    var extra = items - datasetItems;
                     await db.Database.ExecuteSqlRawAsync($@"
 WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < {extra})
 INSERT INTO Items (Id, Sku, Name, NameEn, BaseUnit, SalePrice, AvgCost, MinQty, IsActive, IsDeleted, MaterialKind, CreatedAt, RowVersion)
-SELECT {dataset.Items} + n, printf('ITM-X%05d', n), 'صنف إضافي ' || n, 'Extra item ' || n,
+SELECT {datasetItems} + n, printf('ITM-X%05d', n), 'صنف إضافي ' || n, 'Extra item ' || n,
        'قطعة', 100.0, 50.0, 10.0, 1, 0, 'fabric', '2025-01-01 00:00:00', randomblob(8)
 FROM seq;");
                 }
