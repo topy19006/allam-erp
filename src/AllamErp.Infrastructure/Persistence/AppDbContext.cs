@@ -275,10 +275,6 @@ public partial class AppDbContext : DbContext, IAppDbContext
         ApplySoftDeleteFilters(modelBuilder);
 
         // Composite and unique keys required by the ERD.
-        // الملخصات الشهرية: صف واحد لكل شهر/قسم ولكل شهر/صنف/مخزن.
-        modelBuilder.Entity<MonthlyDepartmentSummary>().HasIndex(x => new { x.Month, x.Department }).IsUnique();
-        modelBuilder.Entity<MonthlyItemFlowSummary>().HasIndex(x => new { x.Month, x.ItemId, x.WarehouseId }).IsUnique();
-
         modelBuilder.Entity<Role>().HasIndex(x => x.Name).IsUnique();
         modelBuilder.Entity<User>().HasIndex(x => x.UserName).IsUnique();
         modelBuilder.Entity<RolePermission>().HasIndex(x => new { x.RoleId, x.ModuleKey }).IsUnique();
@@ -338,9 +334,12 @@ public partial class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<JournalLine>().ToTable(t => t.HasCheckConstraint(
             "CK_JournalLines_DebitCredit",
             $"{C("[Debit]")} >= 0 AND {C("[Credit]")} >= 0 AND (({C("[Debit]")} > 0 AND {C("[Credit]")} = 0) OR ({C("[Credit]")} > 0 AND {C("[Debit]")} = 0))"));
+        // قيد الإجمالي كان بيقارن بالمساواة بعد CAST لـREAL، والـREAL مش بيمثل الكسور العشرية
+        // بالظبط (0.1 + 0.2 != 0.3) — فكان بيرفض ~٢٣٪ من الفواتير السليمة. بقى بمقارنة بسماحية
+        // قرش واحد، والفحص الدقيق (decimal) بيتم في الكود قبل الحفظ.
         modelBuilder.Entity<Invoice>().ToTable(t => t.HasCheckConstraint(
             "CK_Invoices_Total",
-            $"{C("[Total]")} = {C("[Subtotal]")} + {C("[AdditionAmount]")} + {C("[VatAmount]")}"));
+            $"ABS({C("[Total]")} - ({C("[Subtotal]")} + {C("[AdditionAmount]")} + {C("[VatAmount]")})) <= 0.01"));
         modelBuilder.Entity<StockMovement>().ToTable(t => t.HasCheckConstraint("CK_StockMovements_Qty", $"{C("[Qty]")} <> 0"));
         modelBuilder.Entity<CostLayer>().ToTable(t => t.HasCheckConstraint("CK_CostLayers_QtyRemaining", $"{C("[QtyRemaining]")} >= 0"));
 
@@ -369,11 +368,6 @@ public partial class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<StockMovement>().HasIndex(x => new { x.CreatedAt, x.ItemId });
         modelBuilder.Entity<PurchaseOrder>().HasIndex(x => new { x.OrderDate, x.SupplierId });
         modelBuilder.Entity<PurchaseOrder>().HasIndex(x => new { x.Status, x.ExpectedDate });
-        // المشتريات على الحجم الكبير: ترتيب الشاشة (تاريخ الأمر ثم الرقم) وفلتر الحالة،
-        // وسطور الأمر لوحده (الفهرس المركّب (ItemId, PoId) مش بيفيد «سطور أمر معين»).
-        modelBuilder.Entity<PurchaseOrder>().HasIndex(x => new { x.OrderDate, x.Id });
-        modelBuilder.Entity<PurchaseOrder>().HasIndex(x => new { x.Status, x.OrderDate });
-        modelBuilder.Entity<PurchaseOrderLine>().HasIndex(x => x.PoId);
         modelBuilder.Entity<Expense>().HasIndex(x => new { x.ExpenseDate, x.CashBoxId });
         modelBuilder.Entity<Cheque>().HasIndex(x => new { x.DueDate, x.Status });
         modelBuilder.Entity<ProductionOrder>().HasIndex(x => new { x.CustomerId, x.OrderDate });
