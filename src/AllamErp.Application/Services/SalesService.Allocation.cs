@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -104,14 +105,14 @@ public sealed partial class SalesService
             var due = RoundingPolicy.Money(invoice.Total - invoice.PaidAmount);
             if (allocation.Amount > due)
                 return Result.Failure<ManualAllocationResult>(new Error("sales.allocation.exceeds",
-                    $"التخصيص على الفاتورة {invoice.InvoiceNumber} أكبر من المتبقي ({due:N2})"));
+                    $"التخصيص على الفاتورة {invoice.InvoiceNumber} أكبر من المتبقي ({due.ToString("N2", CultureInfo.InvariantCulture)})"));
 
             requested = RoundingPolicy.Money(requested + allocation.Amount);
         }
 
         if (requested > amount)
             return Result.Failure<ManualAllocationResult>(new Error("sales.allocation.over",
-                $"مجموع التخصيص ({requested:N2}) أكبر من المبلغ المحصّل ({amount:N2})"));
+                $"مجموع التخصيص ({requested.ToString("N2", CultureInfo.InvariantCulture)}) أكبر من المبلغ المحصّل ({amount.ToString("N2", CultureInfo.InvariantCulture)})"));
 
         var leftover = RoundingPolicy.Money(amount - requested);
 
@@ -237,7 +238,7 @@ public sealed partial class SalesService
             lastFollowUp.TryGetValue(customer.CustomerId, out var last);
             var message =
                 $"الأستاذ/ة {customer.Name}، تحية طيبة من علام تكستايل.{Environment.NewLine}" +
-                $"عليه/ا مستحقات بقيمة {customer.Overdue:N2} ج.م، أقدمها متأخرة {customer.WorstOverdueDays} يوم.{Environment.NewLine}" +
+                $"عليه/ا مستحقات بقيمة {customer.Overdue.ToString("N2", CultureInfo.InvariantCulture)} ج.م، أقدمها متأخرة {customer.WorstOverdueDays} يوم.{Environment.NewLine}" +
                 $"برجاء التنسيق للسداد في أقرب وقت، ولو فيه استفسار على كشف الحساب احنا تحت أمرك.{Environment.NewLine}" +
                 "شاكرين تعاونكم.";
 
@@ -320,7 +321,7 @@ public sealed partial class SalesService
 
             var message =
                 $"الأستاذ/ة {customer.Name}، مرفق كشف حساب شهر {month:00}/{year}.{Environment.NewLine}" +
-                $"الرصيد في نهاية الشهر: {statement.ClosingBalance:N2} ج.م، عدد الفواتير المفتوحة: {openInvoices}.{Environment.NewLine}" +
+                $"الرصيد في نهاية الشهر: {statement.ClosingBalance.ToString("N2", CultureInfo.InvariantCulture)} ج.م، عدد الفواتير المفتوحة: {openInvoices}.{Environment.NewLine}" +
                 "لو فيه أي فرق برجاء إبلاغنا خلال ٧ أيام، وبعدها يعتبر الكشف مقبول.";
 
             var lastSent = sent.FirstOrDefault(f => f.PartyId == customer.Id);
