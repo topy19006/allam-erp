@@ -67,6 +67,10 @@
                     <TextBlock Text="قسم السبليميشن" Style="{StaticResource PageTitle}" />
                     <TextBlock Text="بالمتر وعرض الرول · أربع مراحل · ربح القسم من أول يوم"
                                Style="{StaticResource Sub}" Margin="0,8,0,0" />
+                    <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                             Style="{StaticResource AppTextBox}"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="بحث في أوامر السبليميشن بالرقم أو العميل أو التصميم" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
                     <Button Content="مخزن الرولات" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
@@ -510,6 +514,13 @@
                         </ScrollViewer>
                     </DockPanel>
                 </Border>
+
+                <ui:EmptyState Grid.ColumnSpan="4" VerticalAlignment="Top" Margin="16,24,16,0"
+                               Title="مفيش أوامر شغالة في الفترة دي"
+                               Hint="غيّر الفترة من فوق، أو امسح البحث، أو ابدأ أمر جديد."
+                               Filtered="{Binding IsSearching}"
+                               ActionCommand="{Binding ClearSearchCommand}"
+                               Visibility="{Binding HasNoBoardResults, Converter={StaticResource BoolToVis}}" />
             </Grid>
 
             <!-- ٦) كارت المكبس + آخر الأوامر -->
@@ -626,6 +637,8 @@
                         <controls:EmptyState Grid.Row="1" Margin="20,16,20,24" VerticalAlignment="Top"
                                              Title="مفيش أوامر سبليميشن خلصت في الفترة دي"
                                              Hint="غيّر الفترة من فوق، أو اضغط «كل الفترات»."
+                                             Filtered="{Binding IsSearching}"
+                                             ActionCommand="{Binding ClearSearchCommand}"
                                              Visibility="{Binding Recent, Converter={StaticResource EmptyCollection}}" />
 
                         <Border Grid.Row="2" Padding="20,12"

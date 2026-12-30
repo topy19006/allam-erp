@@ -106,6 +106,16 @@ public sealed partial class ToolsViewModel : ObservableObject
 
     public ObservableCollection<IssueItem> Issues { get; } = new();
     public ObservableCollection<DiagnosticItemRow> Database { get; } = new();
+
+    private readonly List<IssueItem> _allIssues = new();
+    private readonly List<ErrorRow> _allErrors = new();
+
+    /// <summary>بحث محلي في سجل الأخطاء ونتيجة فحص السلامة — مش بيروح للداتابيز ولا بيعيد التحميل.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش داتا».</summary>
+    [ObservableProperty] private bool isSearching;
+
     public ObservableCollection<DiagnosticItemRow> Clock { get; } = new();
     public ObservableCollection<AttachmentRow> Attachments { get; } = new();
     public ObservableCollection<ErrorRow> Errors { get; } = new();
@@ -210,16 +220,52 @@ public sealed partial class ToolsViewModel : ObservableObject
 
     private async Task LoadErrorsAsync()
     {
-        Errors.Clear();
-        foreach (var log in await _errors.RecentAsync(100)) Errors.Add(new ErrorRow(log));
+        _allErrors.Clear();
+        foreach (var log in await _errors.RecentAsync(100)) _allErrors.Add(new ErrorRow(log));
+        ApplySearch();
     }
+
+    partial void OnSearchTextChanged(string value) => ApplySearch();
+
+    /// <summary>بحث محلي في سجل الأخطاء والمشاكل — من غير إعادة تحميل.</summary>
+    private void ApplySearch()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        IsSearching = term.Length > 0;
+
+        Errors.Clear();
+        foreach (var row in _allErrors)
+        {
+            if (term.Length == 0
+                || row.Message.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Screen.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.User.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.When.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Errors.Add(row);
+        }
+
+        Issues.Clear();
+        foreach (var row in _allIssues)
+        {
+            if (term.Length == 0
+                || row.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Detail.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Reference.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Severity.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Issues.Add(row);
+        }
+    }
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
 
     [RelayCommand]
     private async Task CheckIntegrityAsync()
     {
-        Issues.Clear();
+        _allIssues.Clear();
         var issues = await _integrity.CheckAsync();
-        foreach (var issue in issues) Issues.Add(new IssueItem(issue));
+        foreach (var issue in issues) _allIssues.Add(new IssueItem(issue));
+        ApplySearch();
         StatusMessage = $"الفحص خلص: {issues.Count(i => i.Code != "ok")} مشكلة";
     }
 

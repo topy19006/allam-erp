@@ -133,6 +133,14 @@ public sealed partial class HrTimelineViewModel : ObservableObject
     public ObservableCollection<KeyValuePair<int, string>> Employees { get; } = new();
     public ObservableCollection<TimelineUiRow> Events { get; } = new();
 
+    private readonly List<TimelineUiRow> _allEvents = new();
+
+    /// <summary>بحث محلي في أحداث الموظف — مش بيروح للداتابيز ولا بيعيد التحميل.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش داتا».</summary>
+    [ObservableProperty] private bool isSearching;
+
     [ObservableProperty] private KeyValuePair<int, string> selectedEmployee;
     [ObservableProperty] private string countLabel = "0";
 
@@ -157,15 +165,39 @@ public sealed partial class HrTimelineViewModel : ObservableObject
         if (SelectedEmployee.Key == 0) return;
 
         var events = await _employees.TimelineAsync(SelectedEmployee.Key);
-        Events.Clear();
+        _allEvents.Clear();
         foreach (var item in events)
         {
-            Events.Add(new TimelineUiRow(item.Date.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture), KindLabel(item.Kind), item.Title,
+            _allEvents.Add(new TimelineUiRow(item.Date.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture), KindLabel(item.Kind), item.Title,
                 item.Detail ?? string.Empty));
         }
 
-        CountLabel = events.Count.ToString(CultureInfo.InvariantCulture);
+        ApplySearch();
     }
+
+    partial void OnSearchTextChanged(string value) => ApplySearch();
+
+    /// <summary>بحث محلي في أحداث الموظف بالنوع أو العنوان أو التفاصيل أو التاريخ — من غير إعادة تحميل.</summary>
+    private void ApplySearch()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        IsSearching = term.Length > 0;
+        Events.Clear();
+        foreach (var row in _allEvents)
+        {
+            if (term.Length == 0
+                || row.Kind.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Title.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Detail.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Date.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Events.Add(row);
+        }
+
+        CountLabel = Events.Count.ToString(CultureInfo.InvariantCulture);
+    }
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
 
     private static string KindLabel(string kind) => kind switch
     {

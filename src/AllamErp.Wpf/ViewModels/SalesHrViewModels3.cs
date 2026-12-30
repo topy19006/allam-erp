@@ -207,6 +207,14 @@ public sealed partial class HrTurnoverViewModel : ObservableObject
     public ObservableCollection<TurnoverMonthUiRow> Months { get; } = new();
     public ObservableCollection<string> ExitReasons { get; } = new();
 
+    private readonly List<TurnoverMonthUiRow> _allMonths = new();
+
+    /// <summary>بحث محلي في شهور السنة وأسباب الخروج — مش بيروح للداتابيز ولا بيعيد التحميل.</summary>
+    [ObservableProperty] private string searchText = string.Empty;
+
+    /// <summary>في بحث شغال؟ الـEmptyState بيفرّق بين «مفيش نتائج للبحث» و«مفيش داتا».</summary>
+    [ObservableProperty] private bool isSearching;
+
     [ObservableProperty] private string yearLabel = string.Empty;
     [ObservableProperty] private string turnoverLabel = "0%";
     [ObservableProperty] private string tenureLabel = "0";
@@ -219,16 +227,18 @@ public sealed partial class HrTurnoverViewModel : ObservableObject
         YearLabel = year.ToString(CultureInfo.InvariantCulture);
 
         var report = await _employees.TurnoverAsync(year);
-        Months.Clear();
+        _allMonths.Clear();
         foreach (var month in report.Months)
         {
-            Months.Add(new TurnoverMonthUiRow(month.Month,
+            _allMonths.Add(new TurnoverMonthUiRow(month.Month,
                 month.Hired.ToString(CultureInfo.InvariantCulture),
                 month.Exited.ToString(CultureInfo.InvariantCulture),
                 month.AverageTenureYears.ToString("0.##", CultureInfo.InvariantCulture),
                 month.Headcount.ToString(CultureInfo.InvariantCulture),
                 string.Join("، ", month.ExitReasons)));
         }
+
+        ApplySearch();
 
         ExitReasons.Clear();
         foreach (var reason in report.ExitReasons) ExitReasons.Add(reason);
@@ -237,6 +247,26 @@ public sealed partial class HrTurnoverViewModel : ObservableObject
         TenureLabel = report.AverageTenureYears.ToString("0.##", CultureInfo.InvariantCulture);
         HeadcountLabel = report.EndHeadcount.ToString(CultureInfo.InvariantCulture);
     }
+
+    partial void OnSearchTextChanged(string value) => ApplySearch();
+
+    /// <summary>بحث محلي في الشهور وأسباب الخروج — من غير إعادة تحميل.</summary>
+    private void ApplySearch()
+    {
+        var term = (SearchText ?? string.Empty).Trim();
+        IsSearching = term.Length > 0;
+        Months.Clear();
+        foreach (var row in _allMonths)
+        {
+            if (term.Length == 0
+                || row.Month.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || row.Reasons.Contains(term, StringComparison.OrdinalIgnoreCase))
+                Months.Add(row);
+        }
+    }
+
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
 }
 
 public sealed record FieldCollectionUiRow(int Id, string Receipt, string Customer, string Amount, string Method,
