@@ -205,8 +205,17 @@ public sealed class BackupService
             return (path, plain.Length);
         }
 
-        var encrypted = await BackupCrypto.EncryptFileAsync(path, BackupCrypto.DefaultKeyMaterial(), cancellationToken);
-        return (encrypted, new FileInfo(encrypted).Length);
+        try
+        {
+            var encrypted = await BackupCrypto.EncryptFileAsync(path, BackupCrypto.DefaultKeyMaterial(), cancellationToken);
+            return (encrypted, new FileInfo(encrypted).Length);
+        }
+        catch
+        {
+            // فشل التشفير مايسيبش نسخة صريحة على القرص: الملف العادي بيتمسح قبل ما الخطأ يطلع.
+            TryDelete(path);
+            throw;
+        }
     }
 
     private async Task<bool> EncryptionEnabledAsync(CancellationToken cancellationToken)
