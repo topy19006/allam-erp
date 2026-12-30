@@ -110,10 +110,28 @@ public sealed class PurchasesSeeder
         var suppliers = _profile.Suppliers;
         var linesPerOrder = Math.Max(1, _profile.Lines / _profile.Orders);
 
+        // الترويسة بتتحسب من السطور (زي ما البرنامج بيعمل)، ما عدا ١٪ من الأوامر
+        // بنكسرها عن قصد عشان أداة فحص التكامل يبقى عندها حالات تكتشفها.
+        var linesPerOrderForHeader = linesPerOrder;
+        decimal OrderSubtotal(int order)
+        {
+            var first = (order - 1) * linesPerOrderForHeader + 1;
+            var total = 0m;
+            for (var line = first; line < first + linesPerOrderForHeader; line++)
+            {
+                var qty = (decimal)(1 + Mix(line, 42) % 1000);
+                var price = Math.Round(5m + Mix(line, 43) % 400, 2);
+                total += Math.Round(qty * price, 2);
+            }
+
+            return Math.Round(total, 2);
+        }
+
         _sql.Insert("PurchaseOrders", _profile.Orders, i =>
         {
-            var subtotal = Money(i, 41, 500_000m);
+            var subtotal = OrderSubtotal(i);
             var vat = Math.Round(subtotal * 0.14m, 2);
+            var broken = i % 100 == 7;   // ١٪ ترويسة مكسورة عن قصد
             var status = i % 5 == 0 ? "received" : i % 3 == 0 ? "partially_received" : "open";
             return new Dictionary<string, object?>
             {
@@ -123,9 +141,9 @@ public sealed class PurchasesSeeder
                 ["OrderDate"] = Day(i, 700),
                 ["ExpectedDate"] = Day(i, 700).AddDays(14),
                 ["Status"] = status,
-                ["Subtotal"] = subtotal,
+                ["Subtotal"] = broken ? subtotal - 100m : subtotal,
                 ["VatAmount"] = vat,
-                ["Total"] = subtotal + vat,
+                ["Total"] = broken ? subtotal - 100m + vat : subtotal + vat,
                 ["IsDeleted"] = false,
                 ["CreatedAt"] = new DateTime(2024, 1, 1)
             };

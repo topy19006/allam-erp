@@ -67,6 +67,20 @@ public static class Program
 
         // القياس الحراري: كل قراءة بتتنفذ مرة تسخين (بناء خطة الاستعلام + كاش EF) وبعدها
         // بنقيس النداء التاني — ده اللي المستخدم بيحس بيه لما يفتح الشاشة تاني.
+        if (args.Contains("check"))
+        {
+            var integrity = new PurchasesIntegrityService(db, audit, clock);
+            var report = await integrity.CheckAsync();
+            Console.WriteLine($"orders mismatched: {report.OrdersMismatched}/{report.OrdersChecked} ({report.OrdersMismatchPct}%)");
+            Console.WriteLine($"bills mismatched: {report.BillsMismatched}/{report.BillsChecked} ({report.BillsMismatchPct}%)");
+            Console.WriteLine($"returns mismatched: {report.ReturnsMismatched}/{report.ReturnsChecked} ({report.ReturnsMismatchPct}%)");
+            foreach (var sample in report.Samples.Take(10))
+            {
+                Console.WriteLine($"  {sample.Kind} {sample.Number}: header {sample.HeaderValue:N2} vs lines {sample.LinesValue:N2} (diff {sample.Difference:N2})");
+            }
+            return 0;
+        }
+
         async Task Measure(string name, string path, Func<Task<int>> run, bool warmUp = true)
         {
             if (warmUp)
