@@ -82,8 +82,72 @@ public sealed partial class ReportBuilder
             case "purchaseUse": return await PurchaseUseAsync(from, to, cancellationToken);
             case "yearOverYear": return await YearOverYearAsync(cancellationToken);
             case "dailyOps": return await DailyOpsAsync(cancellationToken);
+            case "management": return (await BuildManagementAsync(from, to, cancellationToken)).Sections;
             default: return new[] { ExportSection.Empty("التقرير") };
         }
+    }
+
+    /// <summary>
+    /// التقرير الإداري الشهري (بند ١٦٦) — نفس الأقسام اللي بتطلع في الـPDF، بس من الفهرس:
+    /// ملخص الشهر وأداء الأقسام والالتزام بالتسليم والتكلفة الفعلية والشراء مقابل الاستهلاك.
+    /// الأرقام بترجع كمان عشان الشاشة تعرضها من نفس الحساب بدل ما تتحسب مرتين.
+    /// </summary>
+    public sealed record ManagementMonthlyReport(IReadOnlyList<ExportSection> Sections, decimal Sales,
+        decimal Collected, int ProducedQty, decimal WasteValue, decimal StockValue, decimal Payroll,
+        decimal GrossProfit);
+
+    public async Task<ManagementMonthlyReport> BuildManagementAsync(DateOnly from, DateOnly to,
+        CancellationToken cancellationToken = default)
+    {
+        var owner = await Insights.OwnerDashboardAsync(cancellationToken);
+        var departments = await DepartmentsAsync(from, to, cancellationToken);
+        var onTime = await OnTimeAsync(from, to, cancellationToken);
+        var costs = await OrderCostAsync(from, to, cancellationToken);
+        var purchases = await PurchaseUseAsync(from, to, cancellationToken);
+
+        var produced = await _db.ProductionLogs.Where(l => l.WorkDate >= from && l.WorkDate <= to)
+            .SumAsync(l => (int?)l.QtyGood, cancellationToken) ?? 0;
+        var wasteValue = await _db.WasteLogs.Where(w => w.WorkDate >= from && w.WorkDate <= to)
+            .SumAsync(w => (decimal?)w.CostValue, cancellationToken) ?? 0m;
+        // الراتب لازم يكون لشهر التقرير نفسه، مش آخر مسير متسجل مهما كان شهره.
+        var payrollMonth = $"{from:yyyy}-{from:MM}";
+        var payroll = await _db.PayrollRuns.Where(r => r.Status != "cancelled" && r.Month == payrollMonth)
+            .OrderByDescending(r => r.CreatedAt).Select(r => r.TotalNet).FirstOrDefaultAsync(cancellationToken);
+
+        var sales = owner.Find("sales")?.Value ?? 0m;
+        var collected = owner.Find("collections")?.Value ?? 0m;
+        var stock = owner.Find("stock")?.Value ?? 0m;
+        var profit = owner.Find("profit")?.Value ?? 0m;
+
+        var sections = new List<ExportSection>
+        {
+            new("ملخص الشهر", new[] { new ExportColumn("البند", 2f), new ExportColumn("القيمة", 1f, true) },
+                new[]
+                {
+                    new[] { "المبيعات", Money(sales) },
+                    new[] { "التحصيل", Money(collected) },
+                    new[] { "الربح الإجمالي", Money(profit) },
+                    new[] { "القطع المنتجة", Count(produced) },
+                    new[] { "قيمة الهالك", Money(wasteValue) },
+                    new[] { "قيمة المخزون", Money(stock) },
+                    new[] { "آخر مسير رواتب", Money(payroll) }
+                }, Array.Empty<string>())
+        };
+
+        sections.AddRange(departments);
+        sections.AddRange(onTime);
+        sections.Add(Head(costs, "أعلى ١٠ أوامر في فرق التكلفة", 10));
+        sections.Add(Head(purchases, "شراء مقابل استهلاك (أعلى ١٠ فروق)", 10));
+
+        return new ManagementMonthlyReport(sections, sales, collected, produced, wasteValue, stock, payroll, profit);
+    }
+
+    /// <summary>أول ١٠ صفوف من تقرير كامل — بنفس أعمدة التقرير الأصلي.</summary>
+    private static ExportSection Head(IReadOnlyList<ExportSection> sections, string title, int take)
+    {
+        var source = sections.FirstOrDefault();
+        if (source is null) return ExportSection.Empty(title);
+        return new ExportSection(title, source.Columns, source.Rows.Take(take).ToList(), source.Summary);
     }
 
     /// <summary>سطر واحد يوضّح إن القسم فاضي لسبب، بدل جدول بعنوان ومفيش تحته ولا صف.</summary>

@@ -34,6 +34,10 @@ public static class Program
         var reuse = args.Contains("reuse") && File.Exists(dbPath);
         _noPdf = args.Contains("nopdf");
         _forcePdf = args.Contains("pdf");
+        _noExport = args.Contains("noexport");
+        _noBaseline = args.Contains("nobaseline");
+        _noServices = args.Contains("noservices");
+        _noChecks = args.Contains("nochecks");
         if (!reuse && File.Exists(dbPath)) File.Delete(dbPath);
 
         var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={dbPath}").Options;
@@ -74,6 +78,8 @@ public static class Program
             }
         }
 
+        if (!_noServices && !args.Contains("quality")) result.Services!.AddRange(await MeasureServicesAsync(db));
+
         if (args.Contains("quality"))
         {
             var outDir = args.FirstOrDefault(a => a.StartsWith("outdir=", StringComparison.Ordinal))?[7..] ?? "/tmp/quality";
@@ -89,13 +95,16 @@ public static class Program
             return 0;
         }
 
-        result.Services!.AddRange(await MeasureServicesAsync(db));
 
-        // ٢) دقة الأرقام مقابل حساب مستقل
-        result.Checks.AddRange(await AccuracyAsync(db, sql));
 
-        // ٣) العربي والإنجليزي: نفس الأرقام تحت ثقافتين
-        result.Checks.AddRange(await CultureChecksAsync(db));
+        if (!_noChecks)
+        {
+            // ٢) دقة الأرقام مقابل حساب مستقل
+            result.Checks.AddRange(await AccuracyAsync(db, sql));
+
+            // ٣) العربي والإنجليزي: نفس الأرقام تحت ثقافتين
+            result.Checks.AddRange(await CultureChecksAsync(db));
+        }
 
         Console.Out.Flush();
         var json = JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
@@ -107,6 +116,10 @@ public static class Program
 
     private static bool _noPdf;
     private static bool _forcePdf;
+    private static bool _noExport;
+    private static bool _noBaseline;
+    private static bool _noServices;
+    private static bool _noChecks;
     private static bool _quiet;
 
     private static async Task<ReportMeasure> MeasureReportAsync(BaselineBuilder baseline, ReportBuilder builder,
@@ -114,8 +127,11 @@ public static class Program
     {
         // قبل: نسخة ReportBuilder اللي كانت في الشاشات. بعد: النسخة الجديدة في Infrastructure.
         // الاتنين على نفس القاعدة وفي نفس العملية، فالمقارنة عادلة.
-        long baselineMs;
-        int baselineRows, baselineSections, baselineEmptySections, baselineColumns, baselineEmptyColumns;
+        // القياس الكبير (١٠٠×) بيقيس النسخة الجديدة بس: النسخة القديمة كانت بتحمّل الجداول
+        // كلها في الذاكرة، فمقارنتها على ٣ مليون صف بتاكل الوقت كله من غير فايدة.
+        long baselineMs = -2;
+        int baselineRows = -2, baselineSections = -2, baselineEmptySections = -2, baselineColumns = -2, baselineEmptyColumns = -2;
+        if (!_noBaseline)
         try
         {
             var watchBaseline = Stopwatch.StartNew();
@@ -149,6 +165,11 @@ public static class Program
                 .Where((column, index) => section.Rows.All(row => index >= row.Count || string.IsNullOrWhiteSpace(row[index])))
                 .Count());
             var blankCells = sections.Sum(s => s.Rows.Sum(r => r.Count(cell => string.IsNullOrWhiteSpace(cell))));
+
+            if (_noExport)
+                return new ReportMeasure(key, title, format, watch.ElapsedMilliseconds, sections.Count, rows, emptySections,
+                    columns, emptyColumns, blankCells, 0, 0, 0, "noexport", 0, 0, 0, string.Empty, 0, string.Empty,
+                    baselineMs, baselineSections, baselineRows, baselineEmptySections, baselineColumns, baselineEmptyColumns);
 
             var pdfPath = $"/tmp/bench-pdf/{key}.pdf";
             var xlsxPath = $"/tmp/bench-xlsx/{key}.xlsx";

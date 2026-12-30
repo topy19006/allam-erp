@@ -77,3 +77,55 @@ dotnet run --project tools/Allam.ReportsBench -- med   /tmp/out.json reuse nopdf
   جولة واحدة على الحجم الكبير.
 - سقف طباعة PDF للتقارير اللي بتعدي آلاف الصفوف (التصدير لـExcel بيتحملها، الطباعة لأ).
 - `management` — التقرير الإداري الشهري لسه مش في الفهرس (بيولّد PDF لوحده).
+
+## ٥) القياس الكبير ١٠٠× (٣٠ ديسمبر ٢٠٢٦)
+
+`large` = 100× بيانات `small`: ١٥٠ ألف فاتورة، ٦٠٠ ألف سطر فاتورة، ٦٠ ألف أمر إنتاج،
+٤٠٠ ألف حركة مخزون، ٤٠٠ ألف سطر إنتاج، ٦٠ ألف أمر صرف، ٢٠٠ ألف قيد — قاعدة SQLite ٥٧٦ ميجا.
+
+التشغيل (البذرة ٤٦ ثانية مرة واحدة، وبعدها القياس على نفس القاعدة):
+
+```
+dotnet run --project tools/Allam.ReportsBench -- large /tmp/out.json            # يبني القاعدة
+dotnet run --project tools/Allam.ReportsBench -- large /tmp/out.json reuse noexport nobaseline noservices nochecks keys=sales,profit,...
+```
+
+الزمن بالمللي ثانية لبناء أقسام التقرير نفسه (من غير تصدير — `noexport`)، ومقارنة النسخة
+القديمة اتشالت على الحجم ده (`nobaseline`) لأنها كانت بتحمّل الجداول كلها في الذاكرة.
+
+### تقارير كانت بتفشل على الحجم الكبير (اتصلحت)
+
+| التقرير | قبل | بعد | السبب |
+|---|---|---|---|
+| cost — تكلفة القطعة الفعلية | فشل: too many SQL variables | ٤٬١٧١ | `Contains` بـ٦٠ ألف id، ثم لف O(أوامر × سطور) |
+| materialUse — استهلاك الخامات | فشل: too many SQL variables | ٢٬١٩٠ | نفس السبب |
+| plan — الخطط مقابل التنفيذ | فشل: too many SQL variables + Overflow | ٥٧٢ | قائمة أوامر في `Contains`، وجمع int عدّى الحد |
+| departments — أداء الأقسام | فشل: too many SQL variables | ٤٬٣٣٠ | قائمة أوامر في فلتر أوامر الطباعة |
+
+### تقارير بطيئة (اتصلحت أو لسه)
+
+| التقرير | قبل | بعد |
+|---|---|---|
+| quality — الجودة والمرتجعات | ١٤٬٧٤٢ | ١٬١١٢ |
+| stock — حركة المخزون | ٥٬٣١٣ | ٢٬٢٧٧ |
+| compare — مقارنة الفترات | ١٥٬٨٧٨ | لسه (أولوية التحسين الجاية) |
+| purchaseUse — الشراء مقابل الاستهلاك | ٤٬٦٠٢ | ٥٬٥٥٦ (لسه) |
+| owner — لوحة المالك | ٢٬٣٦٢ | ٢٬٣٦٢ (لسه) |
+| sales — المبيعات والعملاء | ٢٬١٦٤ | ٢٬١٦٤ (لسه) |
+| payroll — الأجور والمستحقات | ٢٬٠١٤ | ٢٬٠١٤ (لسه) |
+| ledger — دفتر الأستاذ | ١٬٧٧١ | ١٬٧٧١ |
+| profit — ربحية الأمر | ١٬٥٨٣ | ١٬٥٨٣ |
+| yearOverYear — سنة بسنة | ١٬٤١٧ | ١٬٤١٧ |
+| cost — تكلفة التشغيل | ١٬٢٧٤ | ١٬٢٧٤ |
+
+### تحت ثانية
+
+statement ٥٨٩ · production ٥٧٠ · productivity ٦٣٥ · waste ٢١٣ · idle ٣٤٦ · aging ٦٤١ ·
+purchases ٢١٠ · trial ٨٨٨ · income ٨٧٩ · balance-sheet ٧١٥ · receivables-aging ٩٣٦ ·
+tax-summary ٥٨١ · jobs ٤٨٧ · cash ٥٤٥ · supplierAging ١٨ · onTime ٧٢ · lostSales ٥١٥ · dailyOps ٤٦٤
+
+### التقرير الإداري الشهري (management) في الفهرس
+
+`management` بقى مفتاح في الفهرس (مالي، PDF، شاشة `ReportManagement`) وله فرع في `ReportBuilder`،
+و`ManagementReportService` بيصدّر نفس الأقسام منه. على `small`: ٧ أقسام / ٥٥ صف / PDF ٤ صفحات /
+Excel ٨٤ صف. القياس على `large` لسه.
