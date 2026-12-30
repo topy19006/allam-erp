@@ -114,17 +114,24 @@ public sealed class SettlementService
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
     private readonly SettingsService _settings;
+    private readonly JournalPostingService _posting;
+    private readonly IAuditWriter _audit;
 
-    public SettlementService(IAppDbContext db, IClock clock, SettingsService settings)
+    public SettlementService(IAppDbContext db, IClock clock, SettingsService settings,
+        JournalPostingService posting, IAuditWriter audit)
     {
         _db = db;
         _clock = clock;
         _settings = settings;
+        _posting = posting;
+        _audit = audit;
     }
 
     /// <summary>
-    /// حساب المخالصة في تاريخ. النسب (معامل المكافأة وأيام الإجازة) من الإعدادات،
+    /// حساب المخالصة في تاريخ. النسب (معامل المكافأة وحد الشهور) من نفس إعدادات مسير الرواتب،
     /// والنتيجة سطور مفصّلة تنفع للطباعة والتوقيع.
+    /// قبل كده كانت الشاشة بتقرا مفتاحين تانيين (٠٫٥ شهر عن السنة الأولى و١ بعدها) من غير حد أقصى،
+    /// فكانت بتطلع نص المكافأة اللي المسير بيعتمدها — نفس العامل، نفس التاريخ، رقمين مختلفين.
     /// </summary>
     public async Task<SettlementResult?> CalculateAsync(int employeeId, DateOnly? asOf = null,
         CancellationToken cancellationToken = default)
@@ -134,12 +141,17 @@ public sealed class SettlementService
             .FirstOrDefaultAsync(e => e.Id == employeeId && !e.IsDeleted, cancellationToken);
         if (employee is null) return null;
 
-        var lastWage = employee.BaseSalaryOrRate;
-        var years = PayrollTaxCalculator.YearsOfService(employee.HireDate, date);
+        // الأجر المعتمد في المكافأة = الأساسي + البدل الثابت (نفس اللي المسير بيحسب عليه المخصص).
+        var lastWage = RoundingPolicy.Money(employee.BaseSalaryOrRate + employee.FixedAllowance);
+        var years = EndOfServiceCalculator.YearsOfService(employee.HireDate, date);
 
-        var first5 = await _settings.GetDecimalAsync(SettingKeys.EndOfServiceFirst5Months, 0.5m, cancellationToken);
-        var after5 = await _settings.GetDecimalAsync(SettingKeys.EndOfServiceAfter5Months, 1m, cancellationToken);
-        var award = PayrollTaxCalculator.EndOfServiceAward(lastWage, years, first5, after5);
+        var first5 = await _settings.GetDecimalAsync(AdminSettingKeys.EndOfServiceFirstFiveYearsMonths,
+            EndOfServiceCalculator.DefaultFirstFiveYearsMonthsPerYear, cancellationToken);
+        var after5 = await _settings.GetDecimalAsync(AdminSettingKeys.EndOfServiceAfterFiveYearsMonths,
+            EndOfServiceCalculator.DefaultAfterFiveYearsMonthsPerYear, cancellationToken);
+        var maxMonths = await _settings.GetDecimalAsync(AdminSettingKeys.EndOfServiceMaxMonths,
+            EndOfServiceCalculator.DefaultMaxMonths, cancellationToken);
+        var award = EndOfServiceCalculator.Calculate(employee.HireDate, date, lastWage, first5, after5, maxMonths);
 
         var leave = await _db.LeaveBalances.AsNoTracking()
             .FirstOrDefaultAsync(b => b.EmployeeId == employeeId && b.Year == date.Year, cancellationToken);
@@ -189,10 +201,11 @@ public sealed class SettlementService
 
     /// <summary>
     /// تنفيذ التصفية: الموظف بيتقفل، والسلف بتتقفل، والعهدة بتتصفّر —
-    /// بعد ما المستخدم يشوف المخالصة ويطبعها ويتوقّع.
+    /// وكل ده بقيد واحد متوازن على الدفاتر (المستحقات مصروف، والمكافأة من المخصص والباقي مصروف،
+    /// والسلف والعهدة بيتخصموا من المستحق، والصافي على الرواتب المستحقة أو الخزنة لو اتدفع نقدًا).
     /// </summary>
     public async Task<Result> FinalizeAsync(int employeeId, DateOnly date, string exitReason,
-        CancellationToken cancellationToken = default)
+        int? cashBoxId = null, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(exitReason))
             return Result.Failure(new Error("hr.settlement.reason", "سبب الخروج مطلوب"));
@@ -203,6 +216,83 @@ public sealed class SettlementService
 
         var settlement = await CalculateAsync(employeeId, date, cancellationToken);
         if (settlement is null) return Result.Failure(new Error("hr.employee", "الموظف غير موجود"));
+
+        var salariesExpense = await _posting.ResolveAccountIdAsync(AccountKeys.SalariesExpense, cancellationToken);
+        var payable = await _posting.ResolveAccountIdAsync(AccountKeys.SalariesPayable, cancellationToken);
+        var provision = await _posting.ResolveAccountIdAsync(AccountKeys.EndOfServiceProvision, cancellationToken);
+        var eosExpense = await _posting.ResolveAccountIdAsync(AccountKeys.EndOfServiceExpense, cancellationToken);
+        var loans = await _posting.ResolveAccountIdAsync(AccountKeys.LoansReceivable, cancellationToken);
+        var recovery = await _posting.ResolveAccountIdAsync(AccountKeys.OperatingExpenses, cancellationToken);
+        if (salariesExpense is null || payable is null || provision is null || eosExpense is null
+            || loans is null || recovery is null)
+            return Result.Failure(new Error("hr.settlement.mapping", "ربط حسابات المخالصة غير مكتمل"));
+
+        CashBox? box = null;
+        if (cashBoxId is { } boxId)
+        {
+            box = await _db.CashBoxes.FirstOrDefaultAsync(b => b.Id == boxId, cancellationToken);
+            if (box is null) return Result.Failure(new Error("hr.settlement.cashbox", "الخزنة غير موجودة"));
+            if (box.Balance < settlement.NetSettlement)
+                return Result.Failure(new Error("hr.settlement.cashbox",
+                    $"رصيد الخزنة {box.Balance:N2} أقل من صافي المخالصة {settlement.NetSettlement:N2}"));
+        }
+
+        var cashAccount = box is null
+            ? null
+            : await _db.Accounts.Where(a => a.Code == box.AccountCode).Select(a => (int?)a.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+        if (box is not null && cashAccount is null)
+            return Result.Failure(new Error("hr.settlement.cashbox", "حساب الخزينة غير موجود"));
+
+        var provisionBalance = RoundingPolicy.Money(await (
+            from line in _db.JournalLines
+            join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
+            where entry.IsPosted && line.AccountId == provision.Value
+            select line.Credit - line.Debit).SumAsync(cancellationToken));
+        var provisionUsed = Math.Min(settlement.EndOfServiceAward, Math.Max(0m, provisionBalance));
+        var awardExpense = RoundingPolicy.Money(settlement.EndOfServiceAward - provisionUsed);
+
+        var earnings = RoundingPolicy.Money(settlement.LastWage + settlement.LeaveValue + settlement.Bonuses);
+        var earningsAfterPenalties = RoundingPolicy.Money(earnings - settlement.Penalties);
+        var owed = RoundingPolicy.Money(earningsAfterPenalties + settlement.EndOfServiceAward);
+        var offsets = RoundingPolicy.Money(settlement.LoanRemaining + settlement.CustodyValue);
+        var netDue = RoundingPolicy.Money(owed - offsets);
+
+        var lines = new List<JournalLineRequest>();
+        if (earningsAfterPenalties > 0m)
+            lines.Add(new JournalLineRequest(salariesExpense.Value, earningsAfterPenalties, 0m, null,
+                $"مخالصة {employee.FullName}"));
+        if (provisionUsed > 0m)
+            lines.Add(new JournalLineRequest(provision.Value, provisionUsed, 0m, null, "مكافأة نهاية خدمة من المخصص"));
+        if (awardExpense > 0m)
+            lines.Add(new JournalLineRequest(eosExpense.Value, awardExpense, 0m, null, "مكافأة نهاية خدمة"));
+        // الرواتب المستحقة بتتكتب بسطر واحد صافي (مدين أو دائن) — القيد الواحد مابيقبلش نفس الحساب مرتين.
+        var payableNet = RoundingPolicy.Money(owed - offsets - (cashAccount is null ? 0m : netDue));
+        if (payableNet > 0m)
+            lines.Add(new JournalLineRequest(payable.Value, 0m, payableNet, null, $"مستحقات مخالصة {employee.FullName}"));
+        if (payableNet < 0m)
+            lines.Add(new JournalLineRequest(payable.Value, -payableNet, 0m, null, $"خصم سلف وعهدة من مخالصة {employee.FullName}"));
+        if (settlement.LoanRemaining > 0m)
+            lines.Add(new JournalLineRequest(loans.Value, 0m, settlement.LoanRemaining, null, "إقفال سلفة على المخالصة"));
+        if (settlement.CustodyValue > 0m)
+            lines.Add(new JournalLineRequest(recovery.Value, 0m, settlement.CustodyValue, null, "عهدة لم ترجع — استرداد"));
+        if (cashAccount is not null && netDue > 0m)
+            lines.Add(new JournalLineRequest(cashAccount.Value, 0m, netDue, null, "صرف المخالصة من الخزنة"));
+
+        await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
+
+        if (lines.Count > 0)
+        {
+            var posted = await _posting.PostAsync(new PostJournalRequest(date, lines, "system",
+                $"مخالصة نهاية خدمة {employee.FullName}", nameof(Employee), employee.Id), cancellationToken);
+            if (posted.IsFailure)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return Result.Failure(posted.Error);
+            }
+        }
+
+        if (box is not null) box.Balance = RoundingPolicy.Money(box.Balance - netDue);
 
         employee.Status = "terminated";
         employee.TerminationDate = date;
@@ -219,9 +309,9 @@ public sealed class SettlementService
             CreatedAt = _clock.UtcNow
         });
 
-        var loans = await _db.Loans.Where(l => l.EmployeeId == employeeId && l.Status == "active")
+        var openLoans = await _db.Loans.Where(l => l.EmployeeId == employeeId && l.Status == "active")
             .ToListAsync(cancellationToken);
-        foreach (var loan in loans)
+        foreach (var loan in openLoans)
         {
             loan.Status = "settled";
             loan.Remaining = 0m;
@@ -233,6 +323,13 @@ public sealed class SettlementService
         foreach (var contract in contracts) contract.Status = "expired";
 
         await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        await _audit.WriteAsync("hr.settlement", nameof(Employee), employeeId.ToString(),
+            newValueJson: $"net={settlement.NetSettlement};award={settlement.EndOfServiceAward};" +
+                          $"provision={provisionUsed};loans={settlement.LoanRemaining}",
+            reason: exitReason, cancellationToken: cancellationToken);
+
         return Result.Success();
     }
 }

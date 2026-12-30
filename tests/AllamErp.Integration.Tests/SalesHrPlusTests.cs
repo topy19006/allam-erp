@@ -708,8 +708,10 @@ public sealed class SalesHrPlusTests : IDisposable
         var settings = Service<SettingsService>();
         var today = Service<IClock>().Today;
 
-        await settings.SetAsync(SettingKeys.EndOfServiceFirst5Months, "0.5");
-        await settings.SetAsync(SettingKeys.EndOfServiceAfter5Months, "1");
+        // مكافأة نهاية الخدمة بتقرا نفس مفاتيح المسير: شهر عن كل سنة من أول ٥ سنين و١٫٥ بعدها بحد ٢٤ شهر.
+        await settings.SetAsync(AdminSettingKeys.EndOfServiceFirstFiveYearsMonths, "1");
+        await settings.SetAsync(AdminSettingKeys.EndOfServiceAfterFiveYearsMonths, "1.5");
+        await settings.SetAsync(AdminSettingKeys.EndOfServiceMaxMonths, "24");
 
         var employee = new Employee
         {
@@ -729,8 +731,8 @@ public sealed class SalesHrPlusTests : IDisposable
         settlement.Should().NotBeNull();
         settlement!.YearsOfService.Should().BeGreaterThan(5m);
         settlement.LeaveValue.Should().Be(2000m, "١٠ أيام × ٢٠٠");
-        Math.Abs(settlement.EndOfServiceAward - 21000m).Should().BeLessThan(200m,
-            "٥ سنين × ٠.٥ شهر + سنة × شهر = ٣.٥ شهر × ٦٠٠٠");
+        Math.Abs(settlement.EndOfServiceAward - 39000m).Should().BeLessThan(200m,
+            "٥ سنين × شهر + سنة × ١٫٥ شهر = ٦٫٥ شهر × ٦٠٠٠ = ٣٩٬٠٠٠");
 
         (await employees.ChangeSalaryAsync(employee.Id, 7000m, today, "زيادة سنوية")).IsSuccess.Should().BeTrue();
         var timeline = await employees.TimelineAsync(employee.Id);
