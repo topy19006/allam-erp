@@ -19,6 +19,13 @@ import pathlib
 import re
 import sys
 
+# Windows CI runners default the console to cp1252, and the report prints Arabic column
+# headers — without this the script dies with UnicodeEncodeError and fails the build.
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
+
 root = pathlib.Path("src/AllamErp.Wpf")
 if not root.exists():
     print("run me from the repository root")
