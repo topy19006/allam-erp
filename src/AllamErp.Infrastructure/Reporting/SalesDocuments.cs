@@ -160,7 +160,7 @@ public static class SalesDocuments
                     column.Item().Row(row =>
                     {
                         row.RelativeItem().Text(line.Description).FontFamily(ArabicFont).FontSize(7);
-                        row.ConstantItem(38).AlignLeft().Text($"{line.Qty:N0} × {Money(line.UnitPrice)}")
+                        row.ConstantItem(38).AlignLeft().Text($"{(line.Qty).ToString("N0", CultureInfo.InvariantCulture)} × {Money(line.UnitPrice)}")
                             .FontFamily(ArabicFont).FontSize(7);
                         row.ConstantItem(42).AlignLeft().Text(Money(line.Net + line.Vat)).FontFamily(ArabicFont).FontSize(7);
                     });

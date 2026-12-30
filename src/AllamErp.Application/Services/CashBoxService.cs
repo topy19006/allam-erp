@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -139,7 +140,7 @@ public sealed class CashBoxService
 
         if (RoundingPolicy.Money(from.Balance) < request.Amount)
             return Result.Failure<Voucher>(new Error("transfer.balance",
-                $"رصيد {from.Name} لا يكفي (المتاح {from.Balance:N2})"));
+                $"رصيد {from.Name} لا يكفي (المتاح {(from.Balance).ToString("N2", CultureInfo.InvariantCulture)})"));
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
 

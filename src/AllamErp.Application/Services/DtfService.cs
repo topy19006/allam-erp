@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
@@ -609,7 +610,7 @@ public sealed partial class DtfService
                 .SumAsync(l => (int?)l.PressedGoodQty, cancellationToken) ?? 0;
             machines.Add(new DtfMachineCard("press", "المكبس",
                 $"{press.GarmentType} · {press.PressTempC:0}° · {press.PressSeconds:0} ثانية · {press.PiecesPerHour:0} قطعة/ساعة",
-                $"{pressedToday:N0} قطعة النهاردة", "success", false));
+                $"{(pressedToday).ToString("N0", CultureInfo.InvariantCulture)} قطعة النهاردة", "success", false));
         }
 
         var consumables = await _db.DtfConsumables.Where(c => !c.IsDeleted && c.IsActive)
@@ -691,7 +692,7 @@ public sealed partial class DtfService
         foreach (var waiting in openRows.Where(r => r.Stage == DtfStage.PowderCured).Take(5))
         {
             todo.Add(new DtfTodoItem("جاهز للكبس",
-                $"{waiting.OrderNumber} · {waiting.JobName} · {waiting.QtyRequired:N0} قطعة", "warning", waiting.Id));
+                $"{waiting.OrderNumber} · {waiting.JobName} · {(waiting.QtyRequired).ToString("N0", CultureInfo.InvariantCulture)} قطعة", "warning", waiting.Id));
         }
 
         foreach (var late in openRows.Where(r => r.IsLate).Take(5))

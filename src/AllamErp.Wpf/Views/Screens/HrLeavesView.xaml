@@ -12,15 +12,19 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" >
+            <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" >
                 <TextBlock Text="أرصدة الإجازات" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="{Binding YearLabel}" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal">
+            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,12,0,0">
                 <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="220" Margin="0,0,8,0"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          FlowDirection="RightToLeft" VerticalContentAlignment="Center"

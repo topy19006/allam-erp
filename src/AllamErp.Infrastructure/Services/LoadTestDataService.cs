@@ -13,7 +13,7 @@ public sealed record LoadProbe(string Name, double Milliseconds, int Rows)
 {
     public bool IsSlow => Milliseconds > 2000;
 
-    public string Summary => $"{Name}: {Milliseconds:N0}ms ({Rows} صف){(IsSlow ? " — أبطأ من ٢ ثانية" : string.Empty)}";
+    public string Summary => $"{Name}: {(Milliseconds).ToString("N0", CultureInfo.InvariantCulture)}ms ({Rows} صف){(IsSlow ? " — أبطأ من ٢ ثانية" : string.Empty)}";
 }
 
 /// <summary>تقرير اختبار الحمل.</summary>
@@ -104,7 +104,7 @@ public sealed class LoadTestDataService
                 _db.Invoices.AddRange(batch);
                 await _db.SaveChangesAsync(cancellationToken);
                 batch.Clear();
-                progress?.Report(OperationProgress.Of(done, invoices + movements, $"فواتير {done:N0}"));
+                progress?.Report(OperationProgress.Of(done, invoices + movements, $"فواتير {(done).ToString("N0", CultureInfo.InvariantCulture)}"));
                 cancellationToken.ThrowIfCancellationRequested();
             }
         }
@@ -138,7 +138,7 @@ public sealed class LoadTestDataService
                 _db.StockMovements.AddRange(movementBatch);
                 await _db.SaveChangesAsync(cancellationToken);
                 movementBatch.Clear();
-                progress?.Report(OperationProgress.Of(done, invoices + movements, $"حركات {done - invoices:N0}"));
+                progress?.Report(OperationProgress.Of(done, invoices + movements, $"حركات {(done - invoices).ToString("N0", CultureInfo.InvariantCulture)}"));
                 cancellationToken.ThrowIfCancellationRequested();
             }
         }
@@ -209,6 +209,6 @@ public sealed class LoadTestDataService
     {
         var invoices = await _db.Invoices.CountAsync(cancellationToken);
         var movements = await _db.StockMovements.CountAsync(cancellationToken);
-        return $"فواتير {invoices:N0} · حركات مخزون {movements:N0}";
+        return $"فواتير {(invoices).ToString("N0", CultureInfo.InvariantCulture)} · حركات مخزون {(movements).ToString("N0", CultureInfo.InvariantCulture)}";
     }
 }

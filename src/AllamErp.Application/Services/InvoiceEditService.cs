@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
@@ -168,8 +169,8 @@ public sealed class InvoiceEditService
         await transaction.CommitAsync(cancellationToken);
 
         await _audit.WriteAsync("invoice.edit", nameof(Invoice), invoice.Id.ToString(),
-            oldValueJson: $"total={oldBaseTotal:N2};lines={request.Lines.Count}",
-            newValueJson: $"total={newBaseTotal:N2};delta={deltaTotal:N2};lines={request.Lines.Count}",
+            oldValueJson: $"total={(oldBaseTotal).ToString("N2", CultureInfo.InvariantCulture)};lines={request.Lines.Count}",
+            newValueJson: $"total={(newBaseTotal).ToString("N2", CultureInfo.InvariantCulture)};delta={(deltaTotal).ToString("N2", CultureInfo.InvariantCulture)};lines={request.Lines.Count}",
             cancellationToken: cancellationToken);
 
         return Result.Success(invoice);

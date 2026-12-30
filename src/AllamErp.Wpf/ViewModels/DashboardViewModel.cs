@@ -439,13 +439,13 @@ public sealed partial class DashboardViewModel : ObservableObject
 
             Kpis.Clear();
             Kpis.Add(new KpiCardItem("أوامر شغالة", k.OpenOrders.ToString("N0"), "أمر",
-                $"{overview.Kpis.LateOrders:N0} متأخرة", "success", "\uE787", k.OrdersSpark));
+                $"{(overview.Kpis.LateOrders).ToString("N0", CultureInfo.InvariantCulture)} متأخرة", "success", "\uE787", k.OrdersSpark));
             Kpis.Add(new KpiCardItem("أوامر متأخرة", k.LateOrders.ToString("N0"), "أمر",
-                $"{overview.OpenAlerts:N0} تنبيه معلّق", "danger", "\uE7BA", null));
+                $"{(overview.OpenAlerts).ToString("N0", CultureInfo.InvariantCulture)} تنبيه معلّق", "danger", "\uE7BA", null));
             Kpis.Add(new KpiCardItem("مبيعات الشهر", k.MonthSales.ToString("N0"), "ج.م",
                 $"{overview.Goal.SalesPct:0.#}٪ من الهدف", "info", "\uE9D2", k.SalesSpark));
             Kpis.Add(new KpiCardItem("قيمة المخزون", k.StockValue.ToString("N0"), "ج.م",
-                $"{k.ItemsBelowMinimum:N0} تحت الحد", "warning", "\uE7B8", null));
+                $"{(k.ItemsBelowMinimum).ToString("N0", CultureInfo.InvariantCulture)} تحت الحد", "warning", "\uE7B8", null));
 
             // v3: ٣ مؤشرات فوق + كارت المبيعات الغامق
             // v3: مبيعات الشهر + أوامر شاغلة (وكارت «قطع على المراحل» بيتضاف بعد تحميل خطة اليوم)
@@ -495,16 +495,16 @@ public sealed partial class DashboardViewModel : ObservableObject
                     shortage.Level == "حد" ? "0" : "—"));
             }
 
-            DecisionsSummary = $"{Decisions.Count:N0} عناصر معلقة";
+            DecisionsSummary = $"{(Decisions.Count).ToString("N0", CultureInfo.InvariantCulture)} عناصر معلقة";
 
             HeaderAlerts.Clear();
             foreach (var alert in Decisions.Take(3)) HeaderAlerts.Add(alert);
 
             var totals = snapshot.Totals;
-            TotalsCustomers = $"{totals.Customers:N0} عملاء";
-            TotalsOrders = $"{totals.Orders:N0} أوامر نشطة";
+            TotalsCustomers = $"{(totals.Customers).ToString("N0", CultureInfo.InvariantCulture)} عملاء";
+            TotalsOrders = $"{(totals.Orders).ToString("N0", CultureInfo.InvariantCulture)} أوامر نشطة";
             TotalsQty = totals.Qty.ToString("N0");
-            TotalsValue = $"قطعة قيد التنفيذ — قيمة ج.م {totals.Value:N0}";
+            TotalsValue = $"قطعة قيد التنفيذ — قيمة ج.م {(totals.Value).ToString("N0", CultureInfo.InvariantCulture)}";
 
             ProductionSeries.Clear();
             ProductionLabels.Clear();
@@ -513,10 +513,10 @@ public sealed partial class DashboardViewModel : ObservableObject
             {
                 ProductionSeries.Add(day.Qty);
                 ProductionLabels.Add(day.Day);
-                ProductionTooltips.Add($"{day.Day} {day.DateLabel}\n{day.Qty:N0} قطعة");
+                ProductionTooltips.Add($"{day.Day} {day.DateLabel}\n{(day.Qty).ToString("N0", CultureInfo.InvariantCulture)} قطعة");
             }
 
-            ProductionTotal = $"إجمالي {snapshot.ProductionWeek.Sum(d => d.Qty):N0} قطعة";
+            ProductionTotal = $"إجمالي {(snapshot.ProductionWeek.Sum(d => d.Qty)).ToString("N0", CultureInfo.InvariantCulture)} قطعة";
 
             var culture = new CultureInfo("ar-EG");
             TodayLabel = DateTime.Today.ToString("dddd d MMMM yyyy", culture) + " — ملخص تشغيل المصنع";
@@ -559,7 +559,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         GoalSalesRemaining = goal.SalesRemaining.ToString("N0", CultureInfo.InvariantCulture);
         GoalProductionRemaining = goal.ProductionRemaining.ToString("N0", CultureInfo.InvariantCulture);
         GoalDaysLeft = goal.HasGoal
-            ? $"باقي {goal.DaysLeft:N0} يوم من {goal.DaysInMonth:N0}"
+            ? $"باقي {(goal.DaysLeft).ToString("N0", CultureInfo.InvariantCulture)} يوم من {(goal.DaysInMonth).ToString("N0", CultureInfo.InvariantCulture)}"
             : "مفيش هدف متسجل للشهر ده — حدد الهدف";
 
         OpenAlerts = overview.OpenAlerts.ToString("N0", CultureInfo.InvariantCulture);
@@ -578,7 +578,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     private static string CompareText(KpiComparison comparison)
     {
         var arrow = comparison.IsFlat ? "=" : comparison.IsUp ? "▲" : "▼";
-        return $"{arrow} {comparison.CurrentLabel} {comparison.Current:N0} مقابل {comparison.Previous:N0} {comparison.PreviousLabel} ({Math.Abs(comparison.DeltaPct):0.#}٪)";
+        return $"{arrow} {comparison.CurrentLabel} {(comparison.Current).ToString("N0", CultureInfo.InvariantCulture)} مقابل {(comparison.Previous).ToString("N0", CultureInfo.InvariantCulture)} {comparison.PreviousLabel} ({Math.Abs(comparison.DeltaPct):0.#}٪)";
     }
 
     private static string Tone(KpiComparison comparison, bool invert = false)
@@ -644,7 +644,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     [RelayCommand]
     private void OpenStatement(string? customerId)
     {
-        if (!int.TryParse(customerId, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id)) return;
+        if ((string.IsNullOrWhiteSpace(customerId) || !AllamErp.Shared.ArabicInput.TryInt(customerId, out var id))) return;
         ScreenRequest.Set("CustomerStatement", id);
         ShellNavigation.Show("CustomerStatement");
     }
@@ -660,10 +660,6 @@ public sealed partial class DashboardViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveGoalAsync()
     {
-        decimal Parse(string value) => decimal.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed)
-            ? parsed
-            : decimal.TryParse(value, NumberStyles.Any, new CultureInfo("ar-EG"), out var arabic) ? arabic : 0m;
-
         if (!AllamErp.Shared.ArabicInput.TryNumber(GoalSalesTarget, out var salesTarget)
             || !AllamErp.Shared.ArabicInput.TryNumber(GoalProductionTarget, out var productionTarget))
         {
@@ -812,7 +808,7 @@ public sealed partial class DashboardViewModel : ObservableObject
             {
                 o.Customer, o.Due.ToString("N2", CultureInfo.InvariantCulture), o.DaysLate.ToString("N0", CultureInfo.InvariantCulture)
             }).ToList(),
-            new[] { $"إجمالي المتأخرات {overview.Overdue.Sum(o => o.Due):N2} ج.م" });
+            new[] { $"إجمالي المتأخرات {(overview.Overdue.Sum(o => o.Due)).ToString("N2", CultureInfo.InvariantCulture)} ج.م" });
 
         var materials = overview.Materials.Count == 0
             ? ExportSection.Empty("الخامات الحرجة")
@@ -829,7 +825,7 @@ public sealed partial class DashboardViewModel : ObservableObject
             plan.Orders.Select(o => (IReadOnlyList<string>)new[]
             {
                 o.Document, o.Customer, o.Qty.ToString("N0", CultureInfo.InvariantCulture), o.Stage
-            }).ToList(), new[] { $"{plan.Stages.Count:N0} مرحلة مفتوحة · {plan.Workers.Count:N0} عامل" });
+            }).ToList(), new[] { $"{(plan.Stages.Count).ToString("N0", CultureInfo.InvariantCulture)} مرحلة مفتوحة · {(plan.Workers.Count).ToString("N0", CultureInfo.InvariantCulture)} عامل" });
 
         var path = ReportExporter.Pdf("ملخص الأسبوع", $"{DateTime.Today:dd/MM/yyyy} — ملخص تشغيل المصنع",
             new[] { kpis, overdue, materials, today }, header);
@@ -900,7 +896,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         TodayStagesCount = TodayStages.Count.ToString("N0", CultureInfo.InvariantCulture);
         TodayWorkersCount = TodayWorkers.Select(w => w.Worker).Distinct().Count().ToString("N0", CultureInfo.InvariantCulture);
 
-        GreetingSubtitle = $"{TodayOrdersCount} أمر شغال · {TodayStagesCount} مرحلة مفتوحة · {Decisions.Count:N0} محتاجين قرارك";
+        GreetingSubtitle = $"{TodayOrdersCount} أمر شغال · {TodayStagesCount} مرحلة مفتوحة · {(Decisions.Count).ToString("N0", CultureInfo.InvariantCulture)} محتاجين قرارك";
 
         BuildPlanCards();
         BuildQuickStart();
@@ -915,13 +911,13 @@ public sealed partial class DashboardViewModel : ObservableObject
 
         PlanCards.Clear();
         PlanCards.Add(new PlanCardItem("orders", "أوامر مستحقة النهاردة", TodayOrdersCount,
-            late > 0 ? $"{late:N0} أمر متأخر محتاج تدخّل" : "مفيش تأخير النهاردة",
+            late > 0 ? $"{(late).ToString("N0", CultureInfo.InvariantCulture)} أمر متأخر محتاج تدخّل" : "مفيش تأخير النهاردة",
             late > 0 ? "danger" : "success", "\uE787"));
         PlanCards.Add(new PlanCardItem("stages", "مراحل مفتوحة", TodayStagesCount,
-            remaining > 0 ? $"باقي {remaining:N0} قطعة على المراحل" : "مفيش مراحل مفتوحة",
+            remaining > 0 ? $"باقي {(remaining).ToString("N0", CultureInfo.InvariantCulture)} قطعة على المراحل" : "مفيش مراحل مفتوحة",
             TodayStages.Count > 0 ? "info" : "success", "\uE9D5"));
         PlanCards.Add(new PlanCardItem("workers", "عمال مطلوبين على مراحل مفتوحة", TodayWorkersCount,
-            workers > 0 ? $"{workers:N0} عامل على المراحل المفتوحة" : "مفيش عمال مطلوبين",
+            workers > 0 ? $"{(workers).ToString("N0", CultureInfo.InvariantCulture)} عامل على المراحل المفتوحة" : "مفيش عمال مطلوبين",
             workers > 0 ? "warning" : "success", "\uE716"));
     }
 
