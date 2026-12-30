@@ -70,6 +70,40 @@ public sealed class SensitiveOperationsAuditTests
     }
 
     [Fact]
+    public async Task Creating_a_customer_is_audited()
+    {
+        await using var db = Context(nameof(Creating_a_customer_is_audited));
+        var clock = new FixedClock();
+        var service = new CustomerService(db, Writer(db), new Manager(), clock);
+
+        var result = await service.CreateAsync(new CustomerDraft("C-77", "عميل اختبار", "0100", "طنطا",
+            30, "٣٠ يوم", null, null));
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+
+        var row = await db.AuditLogs.AsNoTracking().SingleAsync(a => a.Action == "customer.create");
+        row.EntityName.Should().Be(nameof(Customer));
+        row.EntityId.Should().Be(result.Value.Id.ToString());
+        row.UserId.Should().Be(3, "إضافة عميل لازم تتسجل باسم اللي عملها");
+    }
+
+    [Fact]
+    public async Task Creating_an_item_is_audited()
+    {
+        await using var db = Context(nameof(Creating_an_item_is_audited));
+        var clock = new FixedClock();
+        var service = new ItemService(db, new PriceChangeService(db, Writer(db), new Manager(), clock),
+            Writer(db), new Manager(), clock);
+
+        var result = await service.CreateAsync(new ItemDraft("SKU-77", "صنف اختبار", null, "قطعة", null,
+            25m, 5m, 12m));
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+
+        var row = await db.AuditLogs.AsNoTracking().SingleAsync(a => a.Action == "item.create");
+        row.EntityName.Should().Be(nameof(Item));
+        row.UserId.Should().Be(3, "إضافة صنف لازم تتسجل باسم اللي عملها");
+    }
+
+    [Fact]
     public async Task Registering_a_cheque_is_audited()
     {
         await using var db = Context(nameof(Registering_a_cheque_is_audited));
