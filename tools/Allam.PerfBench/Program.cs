@@ -47,6 +47,8 @@ public static class Program
         var outJson = Arg(args, "--out");
         var reuse = args.Contains("--reuse");
         var probesOnly = args.Contains("--probes-only");
+        var sections = args.Contains("--sections");
+        var experiment = args.Contains("--exp");
         var invoices = int.TryParse(Arg(args, "--invoices"), out var inv) ? inv : 120_000;
 
         var full = Path.GetFullPath(dbPath);
@@ -117,7 +119,8 @@ public static class Program
         }
 
         // ===== ٥) استعلامات الشاشات الحقيقية =====
-        await WithScopeAsync(connectionString, async sp => await RunProbesAsync(sp));
+        if (experiment) await WithScopeAsync(connectionString, ExperimentAsync);
+        await WithScopeAsync(connectionString, async sp => await RunProbesAsync(sp, sections));
 
         Memory.Add(Point("بعد فتح الشاشات"));
         ClearPools();
@@ -132,7 +135,101 @@ public static class Program
 
     // ================= القياسات =================
 
-    private static async Task RunProbesAsync(IServiceProvider root)
+    /// <summary>تجارب استعلامات مجمّعة في القاعدة — بنقيس الترجمة والسرعة قبل ما نغيّر الخدمة.</summary>
+    private static async Task ExperimentAsync(IServiceProvider sp)
+    {
+        var db = sp.GetRequiredService<AppDbContext>();
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        await TryAsync("SUM قيمة المخزون (double في SQL)", async () =>
+        {
+            var value = await db.StockBalances
+                .Join(db.Items, b => b.ItemId, i => i.Id,
+                    (b, i) => new { b.Qty, WarehouseCost = b.AvgCost, ItemCost = i.AvgCost })
+                .Select(x => (double)x.Qty * (double)(x.WarehouseCost ?? x.ItemCost))
+                .SumAsync();
+            return value;
+        });
+
+        await TryAsync("عدد الأصناف تحت الحد الأدنى (SQL)", async () =>
+        {
+            var count = await db.StockBalances
+                .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Qty, i.MinQty })
+                .CountAsync(x => x.MinQty > 0 && (double)x.Qty < (double)x.MinQty);
+            return count;
+        });
+
+        await TryAsync("متأخرات مجمّعة بالعميل (SQL)", async () =>
+        {
+            var rows = await db.Invoices
+                .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.DueDate != null && i.DueDate < today)
+                .GroupBy(i => i.CustomerId)
+                .Select(g => new
+                {
+                    CustomerId = g.Key,
+                    Outstanding = g.Sum(i => (double)i.Total - (double)i.PaidAmount),
+                    Count = g.Count()
+                })
+                .OrderByDescending(x => x.Outstanding)
+                .Take(20)
+                .ToListAsync();
+            return rows.Count;
+        });
+
+        await TryAsync("صافي حركة المخزن (SQL)", async () =>
+        {
+            var from = LocalDayRange.StartUtc(today.AddMonths(-1));
+            var to = LocalDayRange.EndUtcInclusive(today);
+            var value = await db.StockMovements
+                .Where(m => m.CreatedAt >= from && m.CreatedAt <= to)
+                .Select(m => (double)m.TotalCost * (m.MovementType == "out" ? -1 : 1))
+                .SumAsync();
+            return value;
+        });
+
+        await TryAsync("COUNT(*) StockBalances (بدون join)", async () =>
+            await db.StockBalances.CountAsync());
+
+        await TryAsync("SUM(Qty as double) StockBalances (بدون join)", async () =>
+            await db.StockBalances.Select(b => (double)b.Qty).SumAsync());
+
+        await TryAsync("JOIN + COUNT فقط (بدون cast)", async () =>
+            await db.StockBalances.Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Id }).CountAsync());
+
+        await TryAsync("JOIN + COUNT على MinQty>0", async () =>
+            await db.StockBalances.Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Qty, i.MinQty })
+                .CountAsync(x => x.MinQty > 0));
+
+        await TryAsync("خامات حرجة: فلتر الاسم في SQL", async () =>
+        {
+            var rows = await db.StockBalances
+                .Join(db.Items, b => b.ItemId, i => i.Id,
+                    (b, i) => new { i.Id, i.Name, b.Qty, b.WarehouseId })
+                .Where(x => x.Name.Contains("قماش") || x.Name.Contains("حبر") || x.Name.Contains("ورق"))
+                .GroupBy(x => x.Id)
+                .Select(g => new { Id = g.Key, Qty = g.Sum(x => (double)x.Qty) })
+                .ToListAsync();
+            return rows.Count;
+        });
+    }
+
+    private static async Task TryAsync<T>(string name, Func<Task<T>> run)
+    {
+        var watch = Stopwatch.StartNew();
+        try
+        {
+            var value = await run();
+            watch.Stop();
+            Console.WriteLine($"  {name}: {watch.Elapsed.TotalMilliseconds:N0}ms · {value}");
+        }
+        catch (Exception ex)
+        {
+            watch.Stop();
+            Console.WriteLine($"  {name}: فشل — {ex.GetType().Name}: {ex.Message.Split('\n')[0]}");
+        }
+    }
+
+    private static async Task RunProbesAsync(IServiceProvider root, bool sections)
     {
         var inventory = root.GetRequiredService<InventoryQueryService>();
         var parties = root.GetRequiredService<PartiesQueryService>();
@@ -177,6 +274,27 @@ public static class Program
 
         await ProbeAsync("أعمار ديون العملاء", async () =>
             (await sales.AgingAsync("customer", today)).Rows.Count);
+
+        if (!sections) return;
+
+        // تفصيل أجزاء شاشة الرئيسية: أي جزء واخد الوقت الحقيقي (القياس قبل التحسين).
+        await SectionAsync("Home · KPIs", async () => (await insights.LoadKpisAsync(today, monthStart, default)) is null ? 0 : 1);
+        await SectionAsync("Home · متأخرات", async () => (await insights.LoadOverdueAsync(today)).Count);
+        await SectionAsync("Home · الخزينة", async () => (await insights.LoadTreasuryAsync(today)) is null ? 0 : 1);
+        await SectionAsync("Home · الهدف", async () => (await insights.LoadGoalAsync(today)) is null ? 0 : 1);
+        await SectionAsync("Home · العمليات", async () => (await insights.LoadOperationsAsync()).Count);
+        await SectionAsync("Home · خامات حرجة", async () => (await insights.LoadCriticalMaterialsAsync(today)).Count);
+        await SectionAsync("Home · التنبيهات", async () => (await insights.LoadAlertsAsync()).Count);
+        await SectionAsync("Home · كروت", async () => (await insights.LoadCardPreferencesAsync()).Count);
+        await SectionAsync("Home · الملخص كامل", async () => (await insights.LoadOverviewAsync()) is null ? 0 : 1);
+    }
+
+    private static async Task SectionAsync(string name, Func<Task<int>> run)
+    {
+        var cold = await OnceAsync(run);
+        var warm = await OnceAsync(run);
+        Probes.Add(new Probe(name, cold.ms, warm.ms, warm.rows));
+        Console.WriteLine($"  {name}: بارد {cold.ms:N0}ms · دافي {warm.ms:N0}ms · {warm.rows}");
     }
 
     private static async Task ProbeAsync(string name, Func<Task<int>> run)
