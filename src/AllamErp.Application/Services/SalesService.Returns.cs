@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
@@ -77,7 +78,7 @@ public sealed partial class SalesService
         if (amount > remaining)
             return Result.Failure<ReturnWithQualityResult>(new Error("credit.exceeds",
                 credited > 0m
-                    ? $"قيمة المرتجع أكبر من المتبقي على الفاتورة (اترّد قبل كده {credited:N2}، والمتبقي {remaining:N2})"
+                    ? $"قيمة المرتجع أكبر من المتبقي على الفاتورة (اترّد قبل كده {credited.ToString("N2", CultureInfo.InvariantCulture)}، والمتبقي {remaining.ToString("N2", CultureInfo.InvariantCulture)})"
                     : "قيمة المرتجع أكبر من المتبقي على الفاتورة"));
 
         var share = CreditNoteMath.Split(amount, invoice.Total, invoice.VatAmount);
@@ -178,7 +179,7 @@ public sealed partial class SalesService
             {
                 noteLine.ScrapCost = cost;
                 scrapCost = RoundingPolicy.Money(scrapCost + cost);
-                decisions.Add($"{item.Name}: تالف — تكلفة {cost:N2} اتحمّلت على حساب الهالك");
+                decisions.Add($"{item.Name}: تالف — تكلفة {cost.ToString("N2", CultureInfo.InvariantCulture)} اتحمّلت على حساب الهالك");
                 continue;
             }
 
@@ -228,12 +229,12 @@ public sealed partial class SalesService
             if (line.Action == ReturnAction.Rework)
             {
                 reworkCost = RoundingPolicy.Money(reworkCost + cost);
-                decisions.Add($"{item.Name}: إعادة تشغيل — القيمة {cost:N2} رجعت للمخزون وتتحمّل على أمر التشغيل");
+                decisions.Add($"{item.Name}: إعادة تشغيل — القيمة {cost.ToString("N2", CultureInfo.InvariantCulture)} رجعت للمخزون وتتحمّل على أمر التشغيل");
             }
             else
             {
                 restockCost = RoundingPolicy.Money(restockCost + cost);
-                decisions.Add($"{item.Name}: يرجع مخزون — تكلفة {cost:N2}");
+                decisions.Add($"{item.Name}: يرجع مخزون — تكلفة {cost.ToString("N2", CultureInfo.InvariantCulture)}");
             }
         }
 
