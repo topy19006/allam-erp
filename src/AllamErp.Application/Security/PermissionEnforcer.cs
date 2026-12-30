@@ -43,7 +43,7 @@ public static class EntityAccessMap
         Add(Modules.Purchases,
             typeof(PurchaseOrder), typeof(PurchaseOrderLine), typeof(GoodsReceipt), typeof(GoodsReceiptLine),
             typeof(SupplierReturn), typeof(PurchaseRequest), typeof(PurchaseRequestLine), typeof(SupplierBill),
-            typeof(SupplierItem));
+            typeof(SupplierItem), typeof(SupplierItemLastPrice));
 
         // قسم السبلميشن تحت قسم الطباعة: أوامره وبنود تكلفته ومراحله ورولاته وأمانة العملاء.
         Add(Modules.Printing,
