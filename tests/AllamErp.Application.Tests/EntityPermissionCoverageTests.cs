@@ -67,7 +67,10 @@ public sealed class EntityPermissionCoverageTests
     public void Every_entity_in_the_permission_map_rejects_writes_from_a_sales_user()
     {
         var user = new SalesOnlyUser();
-        var entityTypes = EntityAccessMap.ByEntityName().Keys
+        // كيانات قسم المبيعات مسموحة للمستخدم ده (ده دوره)؛ اللي بنختبره هو كل قسم تاني.
+        var entityTypes = EntityAccessMap.ByEntityName()
+            .Where(pair => pair.Value != Modules.Sales)
+            .Select(pair => pair.Key)
             .Select(name => typeof(AllamErp.Domain.Entities.Customer).Assembly.GetTypes()
                 .FirstOrDefault(type => type.Name == name))
             .Where(type => type is not null)
