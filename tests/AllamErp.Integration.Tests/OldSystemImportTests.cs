@@ -370,7 +370,7 @@ public sealed class OldSystemImportTests : IDisposable
         employee.Status.Should().Be("active");
 
         // اللي خرج من القديم بيتنقل بحالة منتهي، مش بيتشال في السكوت.
-        db.Employees.IgnoreQueryFilters().Single(e => e.Code == "EMP-2").Status.Should().Be("terminated");
+        db.Employees.Single(e => e.Code == "EMP-2").Status.Should().Be("terminated");
 
         var shift = db.Shifts.Single(s => s.Name == "صباحي");
         shift.StartTime.Should().Be(new TimeOnly(8, 0));
