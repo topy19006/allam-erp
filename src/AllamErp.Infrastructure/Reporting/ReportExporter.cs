@@ -79,29 +79,29 @@ public static class ReportExporter
         // سقف الطباعة: تقرير بآلاف الصفوف بيطلع مئات صفحات — بنطبع ملخص كل قسم وأول صفوفه،
         // والصفوف الباقية سطرها بيقول «الباقي كذا صف — استخدم التصدير إلى Excel».
         // maxRows: null معناها PDF كامل بكل الصفوف (تقارير صغيرة أو طلب صريح).
-        var plan = PrintCeiling.Plan(sections, maxRows ?? int.MaxValue);
+        var plan = PrintCeiling.Plan(sections, maxRows ?? int.MaxValue, company);
         var printed = plan.PrintableSections;
 
         // بند ١٨٧: الجداول العريضة (أكتر من ٦ أعمدة) تتطبع أفقي، والخط بيصغر لوحده كل ما الأعمدة تزيد
         // عشان الجدول يدخل في الصفحة من غير ما الأعمدة تتقص.
         var widest = printed.Count == 0 ? 0 : printed.Max(section => section.Columns.Count);
         // العميل ممكن يطلب عرضي، وإلا القرار بيتاخد من عدد الأعمدة.
-        var wide = landscape || widest > 6;
-        var bodySize = widest >= 11 ? 7.5f : widest >= 9 ? 8f : 9f;
+        var wide = landscape || PrintLayout.IsLandscape(widest);
+        var bodySize = PrintLayout.BodyFontSize(widest);
 
         Document.Create(container =>
         {
             container.Page(page =>
             {
                 page.Size(wide ? PageSizes.A4.Landscape() : PageSizes.A4);
-                page.Margin(wide ? 18 : 24);
+                page.Margin(wide ? PrintLayout.LandscapeMargin : PrintLayout.PortraitMargin);
                 page.DefaultTextStyle(style => style.FontFamily(PdfDocuments.ArabicFont).FontSize(bodySize));
 
                 page.Header().Element(header => Header(header, company, title, subtitle));
 
-                page.Content().PaddingVertical(8).Column(column =>
+                page.Content().PaddingVertical(PrintLayout.ContentPadding).Column(column =>
                 {
-                    column.Spacing(12);
+                    column.Spacing(PrintLayout.SectionSpacing);
                     if (plan.Notice is not null) column.Item().Element(box => Notice(box, plan.Notice));
 
                     for (var i = 0; i < printed.Count; i++)
@@ -147,21 +147,21 @@ public static class ReportExporter
     {
         container.Column(column =>
         {
-            column.Item().AlignRight().Text(company.Name).FontSize(17).Bold().FontColor(Colors.Black)
+            column.Item().AlignRight().Text(company.Name).FontSize(PrintLayout.HeaderNameSize).Bold().FontColor(Colors.Black)
                 .DirectionFromRightToLeft();
-            column.Item().AlignRight().Text(company.Address).FontSize(8).FontColor(Colors.Grey.Darken2)
+            column.Item().AlignRight().Text(company.Address).FontSize(PrintLayout.HeaderMetaSize).FontColor(Colors.Grey.Darken2)
                 .DirectionFromRightToLeft();
             if (!string.IsNullOrWhiteSpace(company.TaxNumber))
-                column.Item().AlignRight().Text($"الرقم الضريبي: {Ltr(company.TaxNumber)}").FontSize(8)
+                column.Item().AlignRight().Text($"الرقم الضريبي: {Ltr(company.TaxNumber)}").FontSize(PrintLayout.HeaderMetaSize)
                     .FontColor(Colors.Grey.Darken2).DirectionFromRightToLeft();
             if (!string.IsNullOrWhiteSpace(company.Phone))
-                column.Item().AlignRight().Text($"ت: {Ltr(company.Phone)}").FontSize(8)
+                column.Item().AlignRight().Text($"ت: {Ltr(company.Phone)}").FontSize(PrintLayout.HeaderMetaSize)
                     .FontColor(Colors.Grey.Darken2).DirectionFromRightToLeft();
 
-            column.Item().AlignRight().PaddingTop(5).Text(title).FontSize(12).Bold().FontColor(Colors.Black)
+            column.Item().AlignRight().PaddingTop(5).Text(title).FontSize(PrintLayout.HeaderTitleSize).Bold().FontColor(Colors.Black)
                 .DirectionFromRightToLeft();
             if (!string.IsNullOrWhiteSpace(subtitle))
-                column.Item().AlignRight().Text(subtitle).FontSize(8).FontColor(Colors.Grey.Darken2)
+                column.Item().AlignRight().Text(subtitle).FontSize(PrintLayout.HeaderMetaSize).FontColor(Colors.Grey.Darken2)
                     .DirectionFromRightToLeft();
 
             column.Item().PaddingTop(6).LineHorizontal(1).LineColor(Colors.Grey.Lighten1);
@@ -177,7 +177,7 @@ public static class ReportExporter
     private static void AddSection(ColumnDescriptor column, ExportSection section, string title, float bodySize = 9f,
         string? note = null)
     {
-        var cellSize = Math.Max(6.5f, bodySize - 1f);
+        var cellSize = PrintLayout.CellFontSize(bodySize);
         if (!string.Equals(section.Title?.Trim(), title.Trim(), StringComparison.Ordinal))
             column.Item().Text(section.Title).FontSize(11).Bold().FontColor(Colors.Black)
                 .DirectionFromRightToLeft();
@@ -202,7 +202,7 @@ public static class ReportExporter
                 foreach (var col in section.Columns.Reverse())
                 {
                     // رأس الجدول: نص عريض أسود + خط سفلي ١pt، من غير أي تعبئة.
-                    header.Cell().BorderBottom(1).BorderColor(Colors.Black).PaddingVertical(4).PaddingHorizontal(4)
+                    header.Cell().BorderBottom(PrintLayout.HeaderCellBorder).BorderColor(Colors.Black).PaddingVertical(PrintLayout.HeaderCellPaddingVertical).PaddingHorizontal(4)
                         .Text(col.Title).FontSize(cellSize).Bold().FontColor(Colors.Black)
                         .DirectionFromRightToLeft();
                 }
@@ -216,8 +216,8 @@ public static class ReportExporter
                 {
                     var value = PdfSafe(i < row.Count ? row[i] : string.Empty);
                     // فصل الصفوف بخط رفيع رمادي فاتح بدل تظليل متبادل.
-                    var cell = table.Cell().BorderBottom(0.4f).BorderColor(Colors.Grey.Lighten2)
-                        .PaddingVertical(3).PaddingHorizontal(4);
+                    var cell = table.Cell().BorderBottom(PrintLayout.CellBorder).BorderColor(Colors.Grey.Lighten2)
+                        .PaddingVertical(PrintLayout.CellPaddingVertical).PaddingHorizontal(4);
                     var text = cell.Text(value).FontSize(cellSize);
                     text = section.Columns[i].Numeric
                         ? text.DirectionFromLeftToRight()
@@ -272,9 +272,9 @@ public static class ReportExporter
     /// </summary>
     private static void Notice(IContainer container, string text)
     {
-        container.Border(0.8f).BorderColor(Colors.Black).Padding(8).Text(line =>
+        container.Border(PrintLayout.NoticeBorder).BorderColor(Colors.Black).Padding(PrintLayout.NoticePadding).Text(line =>
         {
-            line.DefaultTextStyle(style => style.FontSize(9).Bold().FontColor(Colors.Black));
+            line.DefaultTextStyle(style => style.FontSize(PrintLayout.NoticeFontSize).Bold().FontColor(Colors.Black));
             line.Span(text).DirectionFromRightToLeft();
         });
     }
