@@ -20,6 +20,7 @@ namespace AllamErp.Integration.Tests;
 /// القسم ٣ من قائمة التحسينات: سلامة البيانات والنسخ الاحتياطي — البنود ٥١ إلى ٧٠.
 /// كل اختبار بيبني قاعدة SQLite حقيقية في ملف مؤقت، عشان نتحقق من سلوك الملف مش من InMemory.
 /// </summary>
+[Collection(BackupCryptoStaticsCollection.Name)]
 public sealed class DataSafetyTests : IDisposable
 {
     // مجلد فريد لكل تست، والقاعدة جواه — مش ملف قاعدة في جذر الـtemp يتشاركه كل التشغيلات.
