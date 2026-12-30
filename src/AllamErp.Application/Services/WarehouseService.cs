@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
@@ -117,7 +118,7 @@ public sealed class WarehouseService
             .SumAsync(b => (decimal?)b.Qty, cancellationToken) ?? 0m;
         if (RoundingPolicy.Quantity(stock) != 0m)
             return Result.Failure(new Error("warehouse.stock",
-                $"المخزن فيه رصيد {stock:N2} — مينفعش يتحذف قبل ما يتفضّى"));
+                $"المخزن فيه رصيد {stock.ToString("N2", CultureInfo.InvariantCulture)} — مينفعش يتحذف قبل ما يتفضّى"));
 
         var movements = await _db.StockMovements.CountAsync(m => m.WarehouseId == warehouseId, cancellationToken);
         if (movements > 0)
