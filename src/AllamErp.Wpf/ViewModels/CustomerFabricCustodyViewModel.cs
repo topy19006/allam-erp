@@ -42,9 +42,12 @@ public sealed partial class CustodyCountLineVm : ObservableObject
 
     [ObservableProperty] private string countedMetres;
 
-    public bool TryReadCounted(out decimal value) =>
-        !string.IsNullOrWhiteSpace(CountedMetres)
-        && AllamErp.Shared.ArabicInput.TryNumber(CountedMetres, out value) && value >= 0m;
+    public bool TryReadCounted(out decimal value)
+    {
+        value = 0m;
+        return !string.IsNullOrWhiteSpace(CountedMetres)
+               && AllamErp.Shared.ArabicInput.TryNumber(CountedMetres, out value) && value >= 0m;
+    }
 
     public string VarianceLabel
     {

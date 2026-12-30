@@ -38,6 +38,11 @@ public sealed partial class InvoiceLineEdit : ObservableObject
 
     public bool TryRead(out decimal qtyValue, out decimal priceValue, out decimal vatValue)
     {
+        // لازم يتعيّنوا على كل المسارات: الـ&& بتقصر قبل TryNumber لو الحقل فاضي.
+        qtyValue = 0m;
+        priceValue = 0m;
+        vatValue = 0m;
+
         // الأرقام العربية (١٥٠) لازم تتقري زي 150.
         var okQty = !string.IsNullOrWhiteSpace(Qty) && AllamErp.Shared.ArabicInput.TryNumber(Qty, out qtyValue);
         var okPrice = !string.IsNullOrWhiteSpace(UnitPrice) && AllamErp.Shared.ArabicInput.TryNumber(UnitPrice, out priceValue);
