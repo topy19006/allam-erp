@@ -13,10 +13,11 @@ public sealed record SalesLineRequest(int LineNo, int? ItemId, string? Descripti
     int? ProductionOrderId = null);
 
 public sealed record InvoiceListRow(int Id, string Number, DateOnly Date, string CustomerName, decimal Total,
-    decimal Paid, string Status, int ItemsCount = 0, decimal Remaining = 0m, DateOnly? DueDate = null);
+    decimal Paid, string Status, int ItemsCount = 0, decimal Remaining = 0m, DateOnly? DueDate = null,
+    bool Overdue = false);
 
 public sealed record InvoiceLineRow(int LineNo, string Description, decimal Qty, decimal UnitPrice, decimal Total,
-    decimal VatRatePct = 0m);
+    decimal VatRatePct = 0m, decimal Discount = 0m, decimal Net = 0m);
 
 public sealed record InvoiceDetail(int Id, string Number, string Customer, string CustomerCode, string? Phone,
     string? Address, DateOnly Date, DateOnly? DueDate, string Status, decimal Subtotal, decimal Discount,
@@ -671,11 +672,17 @@ public sealed partial class SalesService
                 .Select(g => new { InvoiceId = g.Key, Count = g.Count() })
                 .ToDictionaryAsync(g => g.InvoiceId, g => g.Count, cancellationToken);
 
-        var items = rows.Select(r => new InvoiceListRow(r.Id, r.InvoiceNumber, r.InvoiceDate, r.CustomerName, r.Total,
-            r.PaidAmount, r.Status,
-            lineCounts.TryGetValue(r.Id, out var count) ? count : 0,
-            RoundingPolicy.Money(r.Total - r.PaidAmount),
-            r.DueDate)).ToList();
+        // «متأخر» على السطر بنفس قاعدة الكارت بالظبط: متبقي موجب + تاريخ استحقاق فات.
+        var today = _clock.Today;
+        var items = rows.Select(r =>
+        {
+            var remaining = RoundingPolicy.Money(r.Total - r.PaidAmount);
+            var overdue = remaining > 0m && r.DueDate is not null && r.DueDate < today;
+            return new InvoiceListRow(r.Id, r.InvoiceNumber, r.InvoiceDate, r.CustomerName, r.Total,
+                r.PaidAmount, r.Status,
+                lineCounts.TryGetValue(r.Id, out var count) ? count : 0,
+                remaining, r.DueDate, overdue);
+        }).ToList();
 
         return new PagedResult<InvoiceListRow>(items, total, request.SafePage, request.SafeSize);
     }
@@ -720,19 +727,20 @@ public sealed partial class SalesService
 
         // بند ٧٢: الملخص كان بيتحسب بعد تحميل كل الصفوف في الذاكرة؛ دلوقتي بيتحسب في SQL
         // على كل الصفوف المفلترة — يعني الأرقام صح مهما كان عدد الفواتير.
+        // تاريخ الاستحقاق الفعلي: الفاتورة اللي ملهاش تاريخ استحقاق بتاخد تاريخها + مهلة العميل،
+        // زي تقرير أعمار الديون بالظبط (InvoiceDueDate).
         var summaryRow = await filtered
+            .WithEffectiveDueDate(_db.Customers)
             .GroupBy(_ => 1)
             .Select(g => new
             {
-                Total = g.Sum(i => i.Total),
-                Paid = g.Sum(i => i.PaidAmount),
+                Total = g.Sum(x => x.Invoice.Total),
+                Paid = g.Sum(x => x.Invoice.PaidAmount),
                 Count = g.Count(),
-                Open = g.Count(i => i.Total > i.PaidAmount),
-                Overdue = g.Count(i => i.Total > i.PaidAmount
-                                       && i.DueDate != null && i.DueDate < today),
-                OverdueAmount = g.Sum(i => i.Total > i.PaidAmount
-                                           && i.DueDate != null && i.DueDate < today
-                    ? i.Total - i.PaidAmount
+                Open = g.Count(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m),
+                Overdue = g.Count(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m && x.DueDate < today),
+                OverdueAmount = g.Sum(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m && x.DueDate < today
+                    ? x.Invoice.Total - x.Invoice.PaidAmount
                     : 0m)
             })
             .FirstOrDefaultAsync(cancellationToken);
@@ -760,7 +768,8 @@ public sealed partial class SalesService
 
         var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == invoice.CustomerId, cancellationToken);
         var lines = await _db.InvoiceLines.Where(l => l.InvoiceId == invoiceId).OrderBy(l => l.LineNo)
-            .Select(l => new InvoiceLineRow(l.LineNo, l.Description ?? "—", l.Qty, l.UnitPrice, l.Total, l.VatRatePct))
+            .Select(l => new InvoiceLineRow(l.LineNo, l.Description ?? "—", l.Qty, l.UnitPrice, l.Total, l.VatRatePct,
+                l.Discount, l.Net))
             .ToListAsync(cancellationToken);
 
         var net = RoundingPolicy.Money(invoice.Subtotal - invoice.DiscountAmount);

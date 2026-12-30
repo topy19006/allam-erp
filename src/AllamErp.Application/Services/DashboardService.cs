@@ -138,8 +138,10 @@ public sealed class DashboardService
             .ToList();
 
         var attentionTotal = lateOrders + belowMinimum
-            + await _db.Invoices.CountAsync(i => !i.IsDeleted && i.DueDate != null && i.DueDate < today
-                && i.Total - i.PaidAmount > 0m && i.Status != "cancelled", cancellationToken);
+            + await _db.Invoices
+                .Where(i => !i.IsDeleted && i.Total - i.PaidAmount > 0m && i.Status != "cancelled")
+                .WithEffectiveDueDate(_db.Customers)
+                .CountAsync(x => x.DueDate < today, cancellationToken);
 
         var kpis = new DashboardKpis(stockValue, RoundingPolicy.Money(monthSales), lateOrders, openOrders,
             belowMinimum, salesSpark, ordersSpark);
