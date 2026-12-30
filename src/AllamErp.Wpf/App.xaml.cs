@@ -104,6 +104,9 @@ public partial class App : System.Windows.Application
                     : null;
 
                 var passwordWindow = new AllamErp.Wpf.Views.DatabasePasswordWindow(databasePath, seededPassphrase);
+                // ملخص لحد شاشة كلمة السر: ده أول حاجة المستخدم بيشوفها بعد الدبل كليك،
+                // وفي CI (من غير تفاعل) هو آخر رقم ممكن نقراه.
+                AllamErp.Wpf.Services.StartupTrace.Complete("password");
                 if (passwordWindow.ShowDialog() != true)
                 {
                     Shutdown(1);
