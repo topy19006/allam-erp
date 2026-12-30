@@ -323,6 +323,11 @@ public sealed class AccountingService
     public async Task<Result<JournalEntry>> PostOpeningBalancesAsync(DateOnly date,
         IReadOnlyList<JournalLineRequest> lines, CancellationToken cancellationToken = default)
     {
+        // ترحيل أرصدة افتتاحية بيكتب قيد في دفتر اليومية: صلاحية تعديل حسابات، مش بس عرض.
+        if (!_currentUser.HasPermission(Modules.Accounting, PermissionAction.Edit))
+            return Result.Failure<JournalEntry>(new Error("opening.permission",
+                "ترحيل الأرصدة الافتتاحية محتاج صلاحية تعديل على الحسابات"));
+
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
         var result = await _posting.PostAsync(new PostJournalRequest(date, lines, "opening", "أرصدة افتتاحية"),
             cancellationToken);

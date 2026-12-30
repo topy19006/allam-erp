@@ -440,6 +440,27 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
             }
         }
 
+        // عدد الألوان والشاشات: نص غلط كان بيتحوّل ١ بصمت.
+        var colorsCount = 1;
+        if (!string.IsNullOrWhiteSpace(ColorsText))
+        {
+            if (!AllamErp.Shared.ArabicInput.TryInt(ColorsText, out colorsCount) || colorsCount < 1)
+            {
+                ErrorMessage = "«عدد الألوان» لازم تكون رقم صحيح من ١ وأكثر.";
+                return;
+            }
+        }
+
+        var screensCount = 1;
+        if (!string.IsNullOrWhiteSpace(ScreensText))
+        {
+            if (!AllamErp.Shared.ArabicInput.TryInt(ScreensText, out screensCount) || screensCount < 1)
+            {
+                ErrorMessage = "«عدد الشاشات» لازم تكون رقم صحيح من ١ وأكثر.";
+                return;
+            }
+        }
+
         var draft = new DepartmentOrderDraft(
             SelectedCustomer.Id,
             string.IsNullOrWhiteSpace(DesignNameText) ? null : DesignNameText,
@@ -452,8 +473,8 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
             ParseDecimal(MachineOwnedText),
             ParseDecimal(MachineOutsourceText),
             ParseDecimal(CustomerGoodsText),
-            AllamErp.Shared.ArabicInput.TryInt(ColorsText, out var colors) ? Math.Max(1, colors) : 1,
-            AllamErp.Shared.ArabicInput.TryInt(ScreensText, out var screens) ? Math.Max(1, screens) : 1);
+            colorsCount,
+            screensCount);
 
         var result = await _source.CreateAsync(draft);
         if (result.IsFailure)

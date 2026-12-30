@@ -31,10 +31,26 @@ public sealed class UpdateService
         _clock = clock;
     }
 
-    public static string CurrentVersion =>
-        Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3)
-        ?? typeof(UpdateService).Assembly.GetName().Version?.ToString(3)
-        ?? "1.0.0";
+    /// <summary>
+    /// الإصدار من مكان واحد: AssemblyInformationalVersion (اللي بييجي من Version في الـcsproj)
+    /// بدل ما كل شاشة تقرأ Assembly.GetName().Version وتطلع رقم مختلف. بيقبل وجود لاحقة
+    /// «+commit» اللي بيضيفها الـSDK وبياخد الرقم اللي قبلها.
+    /// </summary>
+    public static string CurrentVersion
+    {
+        get
+        {
+            var assembly = Assembly.GetEntryAssembly() ?? typeof(UpdateService).Assembly;
+            var informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+            if (!string.IsNullOrWhiteSpace(informational))
+            {
+                var plus = informational.IndexOf('+');
+                return plus > 0 ? informational[..plus] : informational;
+            }
+
+            return assembly.GetName().Version?.ToString(3) ?? "1.0.0";
+        }
+    }
 
     public async Task<UpdateCheck> CheckAsync(CancellationToken cancellationToken = default)
     {

@@ -299,11 +299,27 @@ public static class ReportExporter
 
     // ---------------- Excel ----------------
 
+    /// <summary>أكتر من كده الصفوف بتتكتب بالتدفق بدل ClosedXML.</summary>
+    private const int StreamingThreshold = 5000;
+
     public static string Excel(string title, string subtitle, IReadOnlyList<ExportSection> sections,
         ExportHeader company, string? filePath = null)
     {
         // Excel هو مخرج الصفوف الكاملة: مفيش سقف هنا خالص، عشان التقارير الكبيرة تتفتح كلها وتتفلتر.
         filePath ??= PathFor(title, "xlsx");
+
+        // التقارير الكبيرة بتتكتب بالتدفق: ClosedXML بيكلّف ١٣ ثانية على ١٥٥ ألف صف،
+        // والتدفق بيكتب نفس الصفوف على القرص سطر بسطر. التقارير الصغيرة بتفضل على ClosedXML
+        // عشان التنسيق الكامل (عرض الأعمدة، الأرقام، الهيدر).
+        var totalRows = sections.Sum(s => s.Rows.Count);
+        if (totalRows > StreamingThreshold)
+        {
+            StreamingExcelWriter.WriteSections(filePath, title, company.Name,
+                $"{title} — {subtitle}",
+                sections.Select(s => (s.Title, (IReadOnlyList<string>)s.Columns.Select(c => c.Title).ToList(),
+                    s.Rows)).ToList());
+            return filePath;
+        }
 
         using var workbook = new XLWorkbook();
         var sheet = workbook.Worksheets.Add(SafeSheetName(title));

@@ -219,7 +219,7 @@ public sealed partial class CollectionsViewModel : ObservableObject
         await LoadPeriodAsync();
         Message = "التحصيل اتسجل واتوزّع على الفواتير";
         MessageTone = "success";
-        Summary = $"محصّل {result.Value.Allocated:N2} · غير موزّع {result.Value.Unallocated:N2}";
+        Summary = $"محصّل {(result.Value.Allocated).ToString("N2", CultureInfo.InvariantCulture)} · غير موزّع {(result.Value.Unallocated).ToString("N2", CultureInfo.InvariantCulture)}";
     }
 
     [RelayCommand]

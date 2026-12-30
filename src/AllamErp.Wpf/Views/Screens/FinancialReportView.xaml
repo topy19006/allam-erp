@@ -81,10 +81,14 @@
                         <TextBlock Text="FIN-02" Style="{StaticResource ChipText}" FlowDirection="LeftToRight" />
                     </Border>
                 </Grid>
-                <UniformGrid Grid.Row="1" Columns="4" Margin="{StaticResource CardBodyPadding}">
+                <UniformGrid Grid.Row="1" Columns="5" Margin="{StaticResource CardBodyPadding}">
                     <StackPanel Margin="0,0,12,0">
                         <TextBlock Text="خياطة" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding SewingRevenue}" Style="{StaticResource Meta}" Margin="0,8,0,0" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="طباعة مربوطة بالأوامر" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding LinkedPrintingCost}" Style="{StaticResource Meta}" Margin="0,8,0,0" />
                     </StackPanel>
                     <StackPanel Margin="0,0,12,0">
                         <TextBlock Text="طباعة مستقلة" Style="{StaticResource KpiLabel}" />
@@ -123,10 +127,14 @@
                                    Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight" />
                     </Border>
                 </Grid>
-                <UniformGrid Grid.Row="1" Columns="4" Margin="{StaticResource CardBodyPadding}">
+                <UniformGrid Grid.Row="1" Columns="5" Margin="{StaticResource CardBodyPadding}">
                     <StackPanel Margin="0,0,12,0">
                         <TextBlock Text="خياطة" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding SewingCost}" Style="{StaticResource Meta}" Margin="0,8,0,0" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="طباعة مربوطة بالأوامر" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding LinkedPrintingCost}" Style="{StaticResource Meta}" Margin="0,8,0,0" />
                     </StackPanel>
                     <StackPanel Margin="0,0,12,0">
                         <TextBlock Text="طباعة مستقلة" Style="{StaticResource KpiLabel}" />

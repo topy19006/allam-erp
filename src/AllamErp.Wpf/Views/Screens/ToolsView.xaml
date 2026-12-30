@@ -372,6 +372,7 @@
                                     AutomationProperties.Name="فحص السجل" />
                             <Button Content="حذف نهائي" Style="{StaticResource DangerButton}"
                                     Command="{Binding DeleteHardDeleteCommand}"
+                                        controls:PermissionGate.Module="Settings" controls:PermissionGate.Action="Delete"
                                     AutomationProperties.Name="حذف نهائي" />
                         </StackPanel>
                         <TextBlock Text="{Binding HardDeleteStatus}" Style="{StaticResource CardDescription}" TextWrapping="Wrap" />

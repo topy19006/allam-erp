@@ -213,7 +213,8 @@
                                 <Button Content="استلام" Style="{StaticResource SecondaryButton}" Height="{StaticResource ButtonHeightSmall}" Padding="10,0"
                                         Command="{Binding BulkReceiveCommand}" AutomationProperties.Name="استلام الأوامر المحددة" />
                                 <Button Content="إلغاء" Style="{StaticResource DangerButton}" Height="{StaticResource ButtonHeightSmall}" Padding="10,0"
-                                        Margin="6,0" Command="{Binding BulkCancelCommand}" AutomationProperties.Name="إلغاء الأوامر المحددة" />
+                                        Margin="6,0" Command="{Binding BulkCancelCommand}"
+                                            controls:PermissionGate.Module="Purchases" controls:PermissionGate.Action="Delete" AutomationProperties.Name="إلغاء الأوامر المحددة" />
                                 <Button Content="طباعة" Style="{StaticResource SecondaryButton}" Height="{StaticResource ButtonHeightSmall}" Padding="10,0"
                                         Command="{Binding BulkPrintCommand}" AutomationProperties.Name="طباعة الأوامر المحددة" />
                             </StackPanel>

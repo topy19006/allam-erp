@@ -134,14 +134,14 @@ public sealed partial class PurchasesQueryService
         var remaining = ids.Count > 900
             ? await _db.PurchaseOrderLines.AsNoTracking()
                 .GroupBy(l => l.PoId)
-                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice) })
+                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice / 1m) })
                 .ToDictionaryAsync(x => x.PoId, x => x.Value, cancellationToken)
             : ids.Count == 0
             ? new Dictionary<int, decimal>()
             : await _db.PurchaseOrderLines.AsNoTracking()
                 .Where(l => ids.Contains(l.PoId))
                 .GroupBy(l => l.PoId)
-                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice) })
+                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice / 1m) })
                 .ToDictionaryAsync(x => x.PoId, x => x.Value, cancellationToken);
 
         var rows = orders.Select(po => new DeliveryFollowUpRow(po.PoNumber, po.Supplier, po.OrderDate, po.ExpectedDate,
@@ -268,14 +268,14 @@ public sealed partial class PurchasesQueryService
         var remaining = ids.Count > 900
             ? await _db.PurchaseOrderLines.AsNoTracking()
                 .GroupBy(l => l.PoId)
-                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice) })
+                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice / 1m) })
                 .ToDictionaryAsync(x => x.PoId, x => x.Value, cancellationToken)
             : ids.Count == 0
             ? new Dictionary<int, decimal>()
             : await _db.PurchaseOrderLines.AsNoTracking()
                 .Where(l => ids.Contains(l.PoId))
                 .GroupBy(l => l.PoId)
-                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice) })
+                .Select(g => new { PoId = g.Key, Value = g.Sum(l => (l.Qty - l.ReceivedQty) * l.UnitPrice / 1m) })
                 .ToDictionaryAsync(x => x.PoId, x => x.Value, cancellationToken);
 
         return orders.Select(po => new OpenPurchaseOrderRow(po.Id, po.PoNumber, po.Supplier, po.OrderDate,

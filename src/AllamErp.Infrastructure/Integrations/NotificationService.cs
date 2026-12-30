@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Shared;
 using AllamErp.Domain.Entities;
@@ -132,7 +133,7 @@ public sealed class NotificationService
                     continue;
                 }
 
-                var body = $"{setting.Title}: {item.Ref} — {item.Amount:N2} ج.م\n{company}";
+                var body = $"{setting.Title}: {item.Ref} — {(item.Amount).ToString("N2", CultureInfo.InvariantCulture)} ج.م\n{company}";
                 var result = await _messaging.SendAsync(new OutboundRequest(setting.Channel, setting.Kind,
                     setting.Recipient, body, Subject: setting.Title, RelatedType: setting.Kind),
                     cancellationToken);
