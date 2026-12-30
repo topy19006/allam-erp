@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Backup;
@@ -90,7 +91,7 @@ public sealed class DataSafetyMonitor
         if (lastDb is { DangerCount: > 0 }) alerts.Add("فحص ملف القاعدة فيه مشكلة: " + SafeText(lastDb.Summary));
         if (lastRestore is { Ok: false }) alerts.Add("آخر تجربة استعادة فشلت: " + SafeText(lastRestore.Note));
         if (size.OverLimit)
-            alerts.Add($"حجم القاعدة {size.FileMegabytes:N0} ميجا وعدّى الحد ({size.LimitMegabytes} ميجا)");
+            alerts.Add($"حجم القاعدة {size.FileMegabytes.ToString("N0", CultureInfo.InvariantCulture)} ميجا وعدّى الحد ({size.LimitMegabytes} ميجا)");
 
         return new SafetyStatus(alerts.Count > 0, alerts, lastData?.At, lastData?.DangerCount ?? 0,
             lastDb?.At, lastDb is null || lastDb.DangerCount == 0, lastRestore?.At, lastRestore?.Ok, backup, size);
