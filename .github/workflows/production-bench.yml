@@ -1,0 +1,45 @@
+name: production-bench
+
+# مقياس محرك الإنتاج والسلك سكرين على الحجم الكبير — بيشتغل يدوي، وبيطبع الجدول في اللوج،
+# وبيحفظ JSON كـartifact. أي عملية أبطأ من ٢ ثانية بترجع كود خروج ٢.
+on:
+  workflow_dispatch:
+    inputs:
+      scale:
+        description: "small أو large"
+        default: "large"
+  push:
+    branches: ["bench/production"]
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Run production bench
+        shell: pwsh
+        run: |
+          $scale = "${{ github.event.inputs.scale }}"
+          if (-not $scale) { $scale = "large" }
+          dotnet run --project tools/Allam.ProductionBench -c Release -- $scale out.json 2>&1 | Tee-Object -FilePath bench.log
+          $code = $LASTEXITCODE
+          Write-Host "bench exit code: $code"
+          if (-not (Test-Path out.json)) { exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: production-bench
+          path: |
+            out.json
+            bench.log
+          retention-days: 14
