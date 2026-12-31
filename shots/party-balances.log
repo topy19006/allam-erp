@@ -1,0 +1,117 @@
+21:09:46.961 start
+app log: D:\a\allam-erp\allam-erp\app-logs
+di-check=ok
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'DtfOrder' has a global query filter defined and is the required end of a relationship with the entity 'DtfOrderCostLine'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'DtfOrder' has a global query filter defined and is the required end of a relationship with the entity 'DtfOrderDesign'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'DtfSheet' has a global query filter defined and is the required end of a relationship with the entity 'DtfSheetLog'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'DtfSheet' has a global query filter defined and is the required end of a relationship with the entity 'DtfSheetOrder'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'DtfOrder' has a global query filter defined and is the required end of a relationship with the entity 'DtfStageEvent'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'Invoice' has a global query filter defined and is the required end of a relationship with the entity 'InvoiceInstallment'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'Invoice' has a global query filter defined and is the required end of a relationship with the entity 'InvoiceLine'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'Invoice' has a global query filter defined and is the required end of a relationship with the entity 'InvoicePayment'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'ProductionOrder' has a global query filter defined and is the required end of a relationship with the entity 'OrderCostLine'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'ProductionOrder' has a global query filter defined and is the required end of a relationship with the entity 'OrderStageProgress'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'PrintingJob' has a global query filter defined and is the required end of a relationship with the entity 'PrintingCostLine'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'PrintingJob' has a global query filter defined and is the required end of a relationship with the entity 'PrintingFabricColor'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'PrintingJob' has a global query filter defined and is the required end of a relationship with the entity 'PrintingJobColor'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'PrintingJob' has a global query filter defined and is the required end of a relationship with the entity 'PrintingJobSize'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'PrintingJob' has a global query filter defined and is the required end of a relationship with the entity 'PrintingMaterialIssue'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'PrintingJob' has a global query filter defined and is the required end of a relationship with the entity 'PrintingOrderPayment'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'PrintingJob' has a global query filter defined and is the required end of a relationship with the entity 'PrintingSettlement'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'PurchaseOrder' has a global query filter defined and is the required end of a relationship with the entity 'PurchaseOrderLine'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'Quote' has a global query filter defined and is the required end of a relationship with the entity 'QuoteLine'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'SublimationOrder' has a global query filter defined and is the required end of a relationship with the entity 'SublimationCostLine'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'SublimationOrder' has a global query filter defined and is the required end of a relationship with the entity 'SublimationStageLog'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (6ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\a\allam-erp\allam-erp
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "c"."Id", "c"."Code", "c"."Name", "c"."OpeningBalance", "c"."Balance"
+      FROM "Customers" AS "c"
+      WHERE NOT ("c"."IsDeleted")
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "i"."CustomerId", COALESCE(SUM("i"."Total"), 0) AS "Total"
+      FROM "Invoices" AS "i"
+      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled'
+      GROUP BY "i"."CustomerId"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "i"."InvoiceId", COALESCE(SUM("i"."Amount"), 0) AS "Amount"
+      FROM "InvoicePayments" AS "i"
+      GROUP BY "i"."InvoiceId"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "i"."Id", "i"."CustomerId"
+      FROM "Invoices" AS "i"
+      WHERE NOT ("i"."IsDeleted")
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "v"."TargetId" AS "InvoiceId", COALESCE(SUM("v"."Amount"), 0) AS "Amount"
+      FROM "VoucherAllocations" AS "v"
+      WHERE "v"."TargetType" = 'invoice'
+      GROUP BY "v"."TargetId"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "c"."CustomerId", COALESCE(SUM("c"."Total"), 0) AS "Total"
+      FROM "CreditNotes" AS "c"
+      GROUP BY "c"."CustomerId"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "s"."Id", "s"."Code", "s"."Name", "s"."Balance"
+      FROM "Suppliers" AS "s"
+      WHERE NOT ("s"."IsDeleted")
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "s"."SupplierId", COALESCE(SUM("s"."Total"), 0) AS "Total"
+      FROM "SupplierBills" AS "s"
+      GROUP BY "s"."SupplierId"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "v"."PartyId" AS "SupplierId", COALESCE(SUM("v"."Amount"), 0) AS "Total"
+      FROM "Vouchers" AS "v"
+      WHERE "v"."VoucherType" = 'payment' AND "v"."PartyType" = 'supplier' AND "v"."Status" <> 'cancelled'
+      GROUP BY "v"."PartyId"
+MISMATCH customer C-0001 ورشة النور للملابس: stored=7467 computed=68667
+MISMATCH customer C-0002 براند ستريت وير: stored=8019.9 computed=59779.9
+MISMATCH customer DEMO-003 مصنع الدلتا للطباعة: stored=0 computed=53160
+MISMATCH supplier SUP-001 مصنع الأقمشة الحديثة: stored=41800 computed=0
+MISMATCH supplier SUP-002 شركة النصر للأصباغ: stored=12650 computed=0
+MISMATCH supplier SUP-003 مؤسسة الشرق للخيوط: stored=7320 computed=0
+MISMATCH supplier SUP-004 مصنع الدلتا للأزرار: stored=2400 computed=0
+party-balances rows=8 mismatched=7
+21:09:48.770 done 8
+21:09:48.772 process exit
