@@ -53,8 +53,8 @@ public static class EntranceMotion
             element.Opacity = 0;
             slide.Y = OffsetY;
 
-            SpringMotion.Attach(element, SpringProperty.Opacity, 1, SpringProfile.Surface, delay);
-            SpringMotion.Attach(element, SpringProperty.TranslateY, 0, SpringProfile.Surface, delay);
+            SpringMotion.Attach(element, SpringProperty.Opacity, 1, SpringProfile.Surface, delay, null);
+            SpringMotion.Attach(element, SpringProperty.TranslateY, 0, SpringProfile.Surface, delay, null);
         }
     }
 
