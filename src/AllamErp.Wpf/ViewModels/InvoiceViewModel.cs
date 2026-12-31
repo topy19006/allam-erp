@@ -124,7 +124,7 @@ public sealed partial class InvoiceViewModel : ObservableObject
     [ObservableProperty] private string customerAddress = "—";
     [ObservableProperty] private string invoiceDate = "—";
     [ObservableProperty] private string dueDate = "—";
-    [ObservableProperty] private string subtotal = "0.00";
+    [ObservableProperty] private string subtotal = "—";
     [ObservableProperty] private string discount = "0.00";
 
     /// <summary>
@@ -137,13 +137,13 @@ public sealed partial class InvoiceViewModel : ObservableObject
             : Discount.TrimStart('-');
 
     partial void OnDiscountChanged(string value) => OnPropertyChanged(nameof(DiscountDisplay));
-    [ObservableProperty] private string net = "0.00";
+    [ObservableProperty] private string net = "—";
     [ObservableProperty] private string vat = "0.00";
     [ObservableProperty] private string total = "0.00";
     [ObservableProperty] private string paid = "0.00";
     [ObservableProperty] private string remaining = "0.00";
-    [ObservableProperty] private string linesTotalQty = "0";
-    [ObservableProperty] private string linesTotalAmount = "0.00";
+    [ObservableProperty] private string linesTotalQty = "—";
+    [ObservableProperty] private string linesTotalAmount = "—";
     [ObservableProperty] private double paidPercent;
     [ObservableProperty] private string paidPercentLabel = "تم تحصيل 0%";
     [ObservableProperty] private double paidBarWidth;
@@ -171,6 +171,17 @@ public sealed partial class InvoiceViewModel : ObservableObject
     [ObservableProperty] private string message = string.Empty;
     [ObservableProperty] private bool hasMessage;
     [ObservableProperty] private string messageTone = "neutral";
+
+    /// <summary>
+    /// تفاصيل أمر التشغيل المربوط بالفاتورة: رقم الأمر وتاريخه وتاريخ التسليم وشروط السداد والمندوب.
+    /// كلها بتتقري من ProductionOrder وSalesRepresentative الموجودين — مفيش أي عمود جديد على الفاتورة.
+    /// </summary>
+    [ObservableProperty] private string orderNumber = "—";
+    [ObservableProperty] private string orderDate = "—";
+    [ObservableProperty] private string orderDueDate = "—";
+    [ObservableProperty] private string orderPaymentTerms = "—";
+    [ObservableProperty] private string salesRepName = "—";
+    [ObservableProperty] private bool hasOrderDetails;
 
     [ObservableProperty] private bool hasAttachments;
     [ObservableProperty] private bool hasPayments;
@@ -294,6 +305,8 @@ public sealed partial class InvoiceViewModel : ObservableObject
         DiscountValue = (invoice?.DiscountValue ?? 0m).ToString("0.##", CultureInfo.InvariantCulture);
         Notes = invoice?.AdditionNote ?? string.Empty;
 
+        await LoadOrderDetailsAsync(invoice);
+
         var block = await _guard.InvoiceAsync(invoiceId);
         CanEdit = block.CanEdit;
         EditBlockReason = block.Reason ?? string.Empty;
@@ -302,6 +315,45 @@ public sealed partial class InvoiceViewModel : ObservableObject
         await LoadPaymentsAsync(invoiceId);
         await LoadAttachmentsAsync(invoiceId);
         IsEditing = false;
+    }
+
+    /// <summary>
+    /// كارت «تفاصيل الأمر»: بيتقري من أمر التشغيل والمندوب المربوطين بالفاتورة.
+    /// لو الفاتورة مش مربوطة بأمر ولا مندوب الكارت بيتخفي — مفيش صفوف فاضية.
+    /// </summary>
+    private async Task LoadOrderDetailsAsync(AllamErp.Domain.Entities.Invoice? invoice)
+    {
+        OrderNumber = "—";
+        OrderDate = "—";
+        OrderDueDate = "—";
+        OrderPaymentTerms = "—";
+        SalesRepName = "—";
+        HasOrderDetails = false;
+
+        if (invoice is null) return;
+
+        if (invoice.ProductionOrderId is int orderId)
+        {
+            var order = await _db.ProductionOrders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId);
+            if (order is not null)
+            {
+                OrderNumber = order.OrderNumber;
+                OrderDate = order.OrderDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+                OrderDueDate = order.DueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+                OrderPaymentTerms = string.IsNullOrWhiteSpace(order.PaymentTermsNote) ? "—" : order.PaymentTermsNote!;
+                HasOrderDetails = true;
+            }
+        }
+
+        if (invoice.SalesRepId is int repId)
+        {
+            var rep = await _db.SalesRepresentatives.AsNoTracking().FirstOrDefaultAsync(r => r.Id == repId);
+            if (rep is not null)
+            {
+                SalesRepName = rep.Name;
+                HasOrderDetails = true;
+            }
+        }
     }
 
     private async Task LoadPaymentsAsync(int invoiceId)

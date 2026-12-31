@@ -82,13 +82,13 @@
                               AutomationProperties.Name="المبيعات حسب الصنف مع مقارنة بالفترة السابقة">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*" MinWidth="110" />
-                            <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="0.7*" MinWidth="55"
+                            <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="Auto" MinWidth="55"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="1*" MinWidth="85"
+                            <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="Auto" MinWidth="85"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الفترة السابقة" Binding="{Binding PreviousLabel}" Width="1.1*" MinWidth="85"
+                            <DataGridTextColumn Header="الفترة السابقة" Binding="{Binding PreviousLabel}" Width="Auto" MinWidth="85"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTemplateColumn Header="التغيير" Width="0.9*" MinWidth="65">
@@ -115,10 +115,10 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="1*" MinWidth="85"
+                            <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="Auto" MinWidth="85"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="0.8*" MinWidth="60"
+                            <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="Auto" MinWidth="60"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>

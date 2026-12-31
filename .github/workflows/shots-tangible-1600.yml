@@ -5,7 +5,7 @@ name: shots-tangible-1600
 on:
   workflow_dispatch:
   push:
-    branches: [ ui/tangible-parties, fix/purchases-date-filter ]
+    branches: [ ui/tangible-parties, fix/purchases-date-filter, ui/date-range-row ]
 
 permissions:
   contents: write

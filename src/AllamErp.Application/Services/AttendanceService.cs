@@ -341,6 +341,13 @@ public sealed class AttendanceService
     }
 
     /// <summary>
+    /// عدد الغياب النهارده بنفس حساب شاشة الحضور بالظبط (موظف نشط من غير سجل حضور لليوم).
+    /// أي شارة أو كارت بيعرض «غياب النهارده» لازم ينادي الدالة دي — مفيش حساب تاني.
+    /// </summary>
+    public async Task<int> AbsentCountAsync(DateOnly? date = null, CancellationToken cancellationToken = default) =>
+        (await DayAsync(date, cancellationToken)).Absent;
+
+    /// <summary>
     /// معاينة خصم الشهر قبل المسير: غياب (بأساس ٢٦/٣٠/أيام الشهر/أيام العمل من قواعد المسير)
     /// + خصم التأخير من الوردية. الأرقام دي معاينة — اللي بيتخصم فعليًا هو المسير.
     /// </summary>

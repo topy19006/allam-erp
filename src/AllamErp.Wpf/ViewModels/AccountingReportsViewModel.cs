@@ -161,8 +161,8 @@ public sealed partial class AccountingReportsViewModel : ReportPageViewModel
     [ObservableProperty] private bool isFxReport;
     [ObservableProperty] private bool isPricesReport;
     [ObservableProperty] private bool isGapsReport;
-    [ObservableProperty] private string vatOutput = "0.00";
-    [ObservableProperty] private string vatInput = "0.00";
+    [ObservableProperty] private string vatOutput = "—";
+    [ObservableProperty] private string vatInput = "—";
     [ObservableProperty] private string vatState = string.Empty;
     [ObservableProperty] private string annualState = string.Empty;
 

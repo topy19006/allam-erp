@@ -88,6 +88,32 @@ public sealed class KpiCardItem
     private static Brush Tone(string hex) => (Brush)new BrushConverter().ConvertFromString(hex)!;
 }
 
+/// <summary>صف كارت «أحدث الفواتير»: رقم الفاتورة وعميلها ومبلغها وحالتها بلون.</summary>
+public sealed class RecentInvoiceItem
+{
+    public RecentInvoiceItem(string number, string customer, string amount, string status, string tone)
+    {
+        Number = number;
+        Customer = customer;
+        Amount = amount;
+        Status = status;
+        (PillBackground, PillForeground) = tone switch
+        {
+            "danger" => ("#FBEFEC", "#B4433A"),
+            "warning" => ("#FBF3E4", "#B07B2E"),
+            "neutral" => ("#EFEDE6", "#6B6259"),
+            _ => ("#EDF3F0", "#226755")
+        };
+    }
+
+    public string Number { get; }
+    public string Customer { get; }
+    public string Amount { get; }
+    public string Status { get; }
+    public string PillBackground { get; }
+    public string PillForeground { get; }
+}
+
 public sealed class ActiveOrderItem
 {
     public ActiveOrderItem(string document, string customer, string product, int qty, string stage, string due, string status, string tone)
@@ -302,6 +328,9 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string totalsQty = string.Empty;
     [ObservableProperty] private string totalsValue = string.Empty;
     [ObservableProperty] private bool hasOrders;
+    [ObservableProperty] private bool hasRecentInvoices;
+    [ObservableProperty] private string recentInvoicesSummary = string.Empty;
+    [ObservableProperty] private string recentInvoicesValue = string.Empty;
 
     // التابات
     /// <summary>عدد أعمدة كروت KPI: ٤ على العريض، ٢ في النص، ١ على الضيق.</summary>
@@ -372,6 +401,7 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     public ObservableCollection<KpiCardItem> Kpis { get; } = new();
     public ObservableCollection<ActiveOrderItem> Orders { get; } = new();
+    public ObservableCollection<RecentInvoiceItem> RecentInvoices { get; } = new();
     public ObservableCollection<DecisionItem> Decisions { get; } = new();
     [ObservableProperty] private string decisionsSummary = string.Empty;
     public ObservableCollection<double> ProductionSeries { get; } = new();
@@ -480,6 +510,18 @@ public sealed partial class DashboardViewModel : ObservableObject
             }
 
             HasOrders = Orders.Count > 0;
+
+            RecentInvoices.Clear();
+            foreach (var row in snapshot.RecentInvoices)
+            {
+                RecentInvoices.Add(new RecentInvoiceItem(row.Number, row.Customer, row.Amount, row.Status, row.Tone));
+            }
+
+            HasRecentInvoices = RecentInvoices.Count > 0;
+            RecentInvoicesSummary = $"{snapshot.InvoiceCount} فاتورة";
+            RecentInvoicesValue = RecentInvoices.Count == 0
+                ? "مفيش فواتير مسجّلة"
+                : $"قيمة آخر {RecentInvoices.Count} فواتير: {snapshot.InvoiceTotal.ToString("N2", CultureInfo.InvariantCulture)} ج.م";
 
             Decisions.Clear();
             foreach (var late in Orders.Where(o => o.Status == "متأخر").Take(2))

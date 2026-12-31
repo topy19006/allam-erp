@@ -212,8 +212,8 @@ public sealed partial class SalesProfitLostViewModel : ObservableObject
 
     [ObservableProperty] private string fromDate = string.Empty;
     [ObservableProperty] private string toDate = string.Empty;
-    [ObservableProperty] private string lostValueLabel = "0.00";
-    [ObservableProperty] private string cancelledValueLabel = "0.00";
+    [ObservableProperty] private string lostValueLabel = "—";
+    [ObservableProperty] private string cancelledValueLabel = "—";
 
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 

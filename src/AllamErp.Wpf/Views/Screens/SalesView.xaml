@@ -251,15 +251,32 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <Grid Grid.Row="0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                    <TextBlock Text="من تاريخ" Style="{StaticResource Caption}" />
+                                    <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
+                                             HorizontalAlignment="Stretch" VerticalContentAlignment="Center"
+                                             FlowDirection="LeftToRight" TextAlignment="Left"
+                                             Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="من تاريخ" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                    <TextBlock Text="إلى تاريخ" Style="{StaticResource Caption}" />
+                                    <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
+                                             HorizontalAlignment="Stretch" VerticalContentAlignment="Center"
+                                             FlowDirection="LeftToRight" TextAlignment="Left"
+                                             Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="إلى تاريخ" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Margin="0,0,12,0">
                                     <TextBlock Text="الإجمالي من" Style="{StaticResource Caption}" />
                                     <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
                                              HorizontalAlignment="Stretch" VerticalContentAlignment="Center"
@@ -267,7 +284,7 @@
                                              Text="{Binding MinTotalText, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="الإجمالي من"  ui:Input.NumericOnly="True"/>
                                 </StackPanel>
-                                <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                                <StackPanel Grid.Column="3">
                                     <TextBlock Text="الإجمالي إلى" Style="{StaticResource Caption}" />
                                     <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
                                              HorizontalAlignment="Stretch" VerticalContentAlignment="Center"
@@ -275,18 +292,18 @@
                                              Text="{Binding MaxTotalText, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="الإجمالي إلى"  ui:Input.NumericOnly="True"/>
                                 </StackPanel>
-                                <CheckBox Grid.Column="2" Content="عليه متبقي" VerticalAlignment="Bottom" Margin="0,0,16,10"
-                                          IsChecked="{Binding RemainingOnly}" />
-                                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,2">
-                                    <Button Content="طبّق" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
-                                            Command="{Binding ApplyAdvancedCommand}"
-                                            AutomationProperties.Name="تطبيق التصفية المتقدمة" />
-                                    <Button Content="امسح" Style="{StaticResource SecondaryButton}"
-                                            Command="{Binding ClearAdvancedCommand}"
-                                            AutomationProperties.Name="مسح التصفية المتقدمة" />
-                                </StackPanel>
                             </Grid>
-                            <TextBlock Grid.Row="1" Text="{Binding AdvancedSummary}" Style="{StaticResource Caption}"
+                            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Left" Margin="0,12,0,0">
+                                <CheckBox Content="عليه متبقي" VerticalAlignment="Center" Margin="0,0,16,0"
+                                          IsChecked="{Binding RemainingOnly}" />
+                                <Button Content="طبّق" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                                        Command="{Binding ApplyAdvancedCommand}"
+                                        AutomationProperties.Name="تطبيق التصفية المتقدمة" />
+                                <Button Content="امسح" Style="{StaticResource SecondaryButton}"
+                                        Command="{Binding ClearAdvancedCommand}"
+                                        AutomationProperties.Name="مسح التصفية المتقدمة" />
+                            </StackPanel>
+                            <TextBlock Grid.Row="2" Text="{Binding AdvancedSummary}" Style="{StaticResource Caption}"
                                        Margin="0,10,0,0" TextTrimming="CharacterEllipsis"
                                        Visibility="{Binding HasAdvanced, Converter={StaticResource BoolToVis}}" />
                         </Grid>

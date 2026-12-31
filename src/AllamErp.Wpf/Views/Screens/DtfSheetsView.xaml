@@ -280,9 +280,9 @@
                             <DataGridTextColumn Header="الطابعة" Binding="{Binding PrinterName}" Width="1.3*" MinWidth="120" />
                             <DataGridTextColumn Header="الجودة" Binding="{Binding QualityLabel}" Width="0.7*" MinWidth="70" />
                             <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="0.8*" MinWidth="80" />
-                            <DataGridTextColumn Header="مخطط (م)" Binding="{Binding PlannedLength}" ElementStyle="{StaticResource NumericCell}" Width="0.8*" MinWidth="80" />
-                            <DataGridTextColumn Header="مطبوع (م)" Binding="{Binding UsedLength}" ElementStyle="{StaticResource NumericCell}" Width="0.8*" MinWidth="80" />
-                            <DataGridTextColumn Header="تالف (م)" Binding="{Binding SpoiledLength}" ElementStyle="{StaticResource NumericCell}" Width="0.8*" MinWidth="80" />
+                            <DataGridTextColumn Header="مخطط (م)" Binding="{Binding PlannedLength}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="80" />
+                            <DataGridTextColumn Header="مطبوع (م)" Binding="{Binding UsedLength}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="80" />
+                            <DataGridTextColumn Header="تالف (م)" Binding="{Binding SpoiledLength}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="80" />
                             <DataGridTextColumn Header="الأوامر" Binding="{Binding OrdersLabel}" Width="2*" MinWidth="160" />
                             <DataGridTextColumn Header="مكبوس سليم/تالف" Binding="{Binding PressedText}" Width="1*" MinWidth="100" />
                             <DataGridTextColumn Header="آخر تشغيل" Binding="{Binding LastWorkDate}" Width="0.9*" MinWidth="90" />

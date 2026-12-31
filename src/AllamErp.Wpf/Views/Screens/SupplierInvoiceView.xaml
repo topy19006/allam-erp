@@ -162,16 +162,16 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*" />
-                        <DataGridTextColumn Header="كمية الأمر" Binding="{Binding OrderedQty}" Width="1*"
+                        <DataGridTextColumn Header="كمية الأمر" Binding="{Binding OrderedQty}" Width="Auto" MinWidth="72"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="سعر الأمر" Binding="{Binding OrderedPrice}" Width="1*"
+                        <DataGridTextColumn Header="سعر الأمر" Binding="{Binding OrderedPrice}" Width="Auto" MinWidth="72"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="المستلم" Binding="{Binding ReceivedQty}" Width="1*"
+                        <DataGridTextColumn Header="المستلم" Binding="{Binding ReceivedQty}" Width="Auto" MinWidth="72"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="سعر المستلم" Binding="{Binding ReceivedPrice}" Width="1.1*"
+                        <DataGridTextColumn Header="سعر المستلم" Binding="{Binding ReceivedPrice}" Width="Auto" MinWidth="72"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTemplateColumn Header="فرق الكمية" Width="1.1*">

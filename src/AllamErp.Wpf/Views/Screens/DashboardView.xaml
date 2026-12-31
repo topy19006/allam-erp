@@ -360,7 +360,7 @@
                                 <DataGridTextColumn Header="الأمر" Binding="{Binding Document}" Width="0.9*" MinWidth="90" />
                                 <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="120" />
                                 <DataGridTextColumn Header="المنتج" Binding="{Binding Product}" Width="1.4*" MinWidth="110" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="0.7*" MinWidth="70"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="70"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="0.9*" MinWidth="85" />
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="0.9*" MinWidth="85" />
                             </DataGrid.Columns>
@@ -386,7 +386,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="1.6*" MinWidth="100" />
                                     <DataGridTextColumn Header="أوامر" Binding="{Binding Orders}" Width="0.8*" MinWidth="65" />
-                                    <DataGridTextColumn Header="باقي قطع" Binding="{Binding QtyRemaining}" Width="1*" MinWidth="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                    <DataGridTextColumn Header="باقي قطع" Binding="{Binding QtyRemaining}" Width="Auto" MinWidth="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </StackPanel>
@@ -407,7 +407,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="1.4*" MinWidth="90" />
                                     <DataGridTextColumn Header="العامل" Binding="{Binding Worker}" Width="1.6*" MinWidth="110" />
-                                    <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="1*" MinWidth="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                    <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="Auto" MinWidth="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </StackPanel>
@@ -463,13 +463,22 @@
                                 </Border>
                             </Grid>
 
-                            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
-                                <TextBlock Text="{Binding HeroSalesValue}" Style="{StaticResource HeroValue}" />
-                                <TextBlock Text="ج.م" Style="{StaticResource Label}" Margin="8,0,0,10"
-                                           VerticalAlignment="Bottom" Foreground="{DynamicResource HeroMutedBrush}" />
-                            </StackPanel>
+                            <!-- صف الرقم: على العريض الرقم لوحده، وعلى الضيق هدف الشهر بيتنقل جنبه -->
+                            <Grid Grid.Row="1" Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Bottom">
+                                    <TextBlock Text="{Binding HeroSalesValue}" Style="{StaticResource HeroValue}" />
+                                    <TextBlock Text="ج.م" Style="{StaticResource Label}" Margin="8,0,0,10"
+                                               VerticalAlignment="Bottom" Foreground="{DynamicResource HeroMutedBrush}" />
+                                </StackPanel>
+                                <StackPanel x:Name="HeroGoalInline" Grid.Column="1" VerticalAlignment="Bottom"
+                                            Margin="16,0,0,4" Visibility="Collapsed" />
+                            </Grid>
 
-                            <UniformGrid Grid.Row="2" Columns="3" Margin="0,18,0,0">
+                            <UniformGrid x:Name="HeroStats" Grid.Row="2" Columns="3" Margin="0,18,0,0">
                                 <StackPanel>
                                     <TextBlock Text="قيمة المخزون" Style="{StaticResource Hint}"
                                                Foreground="{DynamicResource HeroMutedBrush}" />
@@ -490,19 +499,23 @@
                                 </StackPanel>
                             </UniformGrid>
 
-                            <Grid Grid.Row="3" Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="هدف الشهر" Style="{StaticResource Hint}"
-                                           Foreground="{DynamicResource HeroMutedBrush}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="{Binding HeroTargetPct}" Style="{StaticResource Label}"
-                                           Foreground="{DynamicResource HeroTextBrush}" FlowDirection="LeftToRight" />
-                            </Grid>
-
-                            <ProgressBar Grid.Row="4" Style="{StaticResource HeroGoalBar}" Height="4" Minimum="0"
-                                         Maximum="100" Value="{Binding HeroTargetPercent, Mode=OneWay}" Margin="0,8,0,0" />
+                            <!-- هدف الشهر: بلوك واحد بيتنقل بين تحت الرقم (عريض) وجنب الرقم (ضيق) -->
+                            <StackPanel x:Name="HeroGoalBottom" Grid.Row="3" Margin="0,18,0,0">
+                                <StackPanel x:Name="HeroGoalPanel">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="هدف الشهر" Style="{StaticResource Hint}"
+                                                   Foreground="{DynamicResource HeroMutedBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding HeroTargetPct}" Style="{StaticResource Label}"
+                                                   Foreground="{DynamicResource HeroTextBrush}" FlowDirection="LeftToRight" />
+                                    </Grid>
+                                    <ProgressBar Style="{StaticResource HeroGoalBar}" Height="4" Minimum="0"
+                                                 Maximum="100" Value="{Binding HeroTargetPercent, Mode=OneWay}" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </StackPanel>
                         </Grid>
                     </Border>
 
@@ -652,11 +665,11 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="أحدث الفواتير" Style="{StaticResource CardTitle}" />
-                                    <TextBlock Text="{Binding TotalsValue}" Style="{StaticResource CardDescription}"
+                                    <TextBlock Text="{Binding RecentInvoicesValue}" Style="{StaticResource CardDescription}"
                                                Margin="0,4,0,0" />
                                 </StackPanel>
                                 <Border Grid.Column="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding TotalsOrders}" Style="{StaticResource ChipText}" />
+                                    <TextBlock Text="{Binding RecentInvoicesSummary}" Style="{StaticResource ChipText}" />
                                 </Border>
                             </Grid>
 
@@ -665,24 +678,20 @@
                                  وتقص أول خانة (OP-1042 → 1042 و01/01/2027 → /01/2027). -->
                             <Grid Grid.Row="1" Margin="16,12,16,0">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="84" />
-                                    <ColumnDefinition Width="*" MinWidth="90" />
-                                    <ColumnDefinition Width="52" />
-                                    <ColumnDefinition Width="58" />
-                                    <ColumnDefinition Width="96" />
-                                    <ColumnDefinition Width="92" />
+                                    <ColumnDefinition Width="128" />
+                                    <ColumnDefinition Width="*" MinWidth="110" />
+                                    <ColumnDefinition Width="104" />
+                                    <ColumnDefinition Width="104" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="الفاتورة" Style="{StaticResource ColumnHeader}" />
                                 <TextBlock Grid.Column="1" Text="العميل" Style="{StaticResource ColumnHeader}" Margin="6,0,6,0" />
-                                <TextBlock Grid.Column="2" Text="الكمية" Style="{StaticResource ColumnHeader}" />
-                                <TextBlock Grid.Column="3" Text="المرحلة" Style="{StaticResource ColumnHeader}" />
-                                <TextBlock Grid.Column="4" Text="التسليم" Style="{StaticResource ColumnHeader}" />
-                                <TextBlock Grid.Column="5" Text="الحالة" Style="{StaticResource ColumnHeader}" />
+                                <TextBlock Grid.Column="2" Text="المبلغ" Style="{StaticResource ColumnHeader}" />
+                                <TextBlock Grid.Column="3" Text="الحالة" Style="{StaticResource ColumnHeader}" />
                             </Grid>
 
                             <ScrollViewer Grid.Row="2" MaxHeight="300" VerticalScrollBarVisibility="Auto"
                                           HorizontalScrollBarVisibility="Auto" Margin="16,4,16,12">
-                                <ItemsControl ItemsSource="{Binding Orders}">
+                                <ItemsControl ItemsSource="{Binding RecentInvoices}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <!-- صف القايمة: بيتلوّن تحت المؤشر زي صفوف الجداول (MotionRow) -->
@@ -700,32 +709,26 @@
                                                 </Border.Style>
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="84" />
-                                                        <ColumnDefinition Width="*" MinWidth="90" />
-                                                        <ColumnDefinition Width="52" />
-                                                        <ColumnDefinition Width="58" />
-                                                        <ColumnDefinition Width="96" />
-                                                        <ColumnDefinition Width="92" />
+                                                        <ColumnDefinition Width="128" />
+                                                        <ColumnDefinition Width="*" MinWidth="110" />
+                                                        <ColumnDefinition Width="104" />
+                                                        <ColumnDefinition Width="104" />
                                                     </Grid.ColumnDefinitions>
                                                     <Border Grid.Column="0" Background="{DynamicResource NeutralSoftBrush}"
                                                             CornerRadius="6" Padding="8,4" HorizontalAlignment="Right">
-                                                        <TextBlock Text="{Binding Document}" FontSize="{StaticResource FontXs}"
+                                                        <TextBlock Text="{Binding Number}" FontSize="{StaticResource FontXs}"
                                                                    Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight" />
                                                     </Border>
                                                     <TextBlock Grid.Column="1" Text="{Binding Customer}"
                                                                Style="{StaticResource TableCell}" Margin="6,0,6,0" />
-                                                    <TextBlock Grid.Column="2" Text="{Binding Qty}"
+                                                    <TextBlock Grid.Column="2" Text="{Binding Amount}"
                                                                Style="{StaticResource InvoiceCell}" />
-                                                    <TextBlock Grid.Column="3" Text="{Binding Stage}"
-                                                               Style="{StaticResource TableCell}" />
-                                                    <TextBlock Grid.Column="4" Text="{Binding Due}"
-                                                               Style="{StaticResource InvoiceDateCell}" />
-                                                    <Border Grid.Column="5" Style="{StaticResource MotionPill}"
+                                                    <Border Grid.Column="3" Style="{StaticResource MotionPill}"
                                                             Background="{Binding PillBackground}" HorizontalAlignment="Right">
                                                         <StackPanel Orientation="Horizontal">
                                                             <Ellipse Width="6" Height="6" VerticalAlignment="Center"
                                                                      Fill="{Binding PillForeground}" />
-                                                            <TextBlock Text="{Binding Status, Converter={StaticResource StatusToArabic}}"
+                                                            <TextBlock Text="{Binding Status}"
                                                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
                                                                        Foreground="{Binding PillForeground}" Margin="4,0,0,0" />
                                                         </StackPanel>

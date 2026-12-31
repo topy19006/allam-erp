@@ -116,7 +116,12 @@ public static class PaperDocuments
                         }
                         TotalsLine(col, "الإجمالي", Money(model.Total), bold: true);
                         TotalsLine(col, "المدفوع", Money(model.Paid));
-                        TotalsLine(col, "المتبقي", Money(model.Total - model.Paid), bold: true);
+                        if (model.Credited > 0m)
+                        {
+                            TotalsLine(col, "مرتجعات (إشعارات دائنة)", Money(model.Credited));
+                        }
+                        // المتبقي = الإجمالي − المدفوع − الإشعارات الدائنة، نفس قاعدة InvoiceDetail.Remaining.
+                        TotalsLine(col, "المتبقي", Money(model.Total - model.Paid - model.Credited), bold: true);
                     });
                 });
 

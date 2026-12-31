@@ -209,8 +209,12 @@ public sealed partial class ProductionDistributionViewModel : ObservableObject
         ApplyRowFilter();
 
         OrderQtyLabel = order.Qty.ToString("N0", CultureInfo.InvariantCulture);
-        var overall = progress.Select(p => p.QtyCompleted).DefaultIfEmpty(0).Max();
-        RemainingLabel = Math.Max(0, order.Qty - overall).ToString("N0", CultureInfo.InvariantCulture);
+        // «المتبقي للتسليم» = كمية الأمر − اللي اتحمّل فعلاً على العربية (DeliveryNotes).
+        // إنجاز المراحل مش تسليم، ومش هيتقال عليه تسليم.
+        var delivered = await _db.DeliveryNotes.AsNoTracking()
+            .Where(d => d.ProductionOrderId == order.Id)
+            .SumAsync(d => (int?)d.Qty) ?? 0;
+        RemainingLabel = Math.Max(0, order.Qty - delivered).ToString("N0", CultureInfo.InvariantCulture);
         WorkersLabel = workerCount.ToString("N0", CultureInfo.InvariantCulture);
     }
 

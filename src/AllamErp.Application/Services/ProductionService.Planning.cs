@@ -3,6 +3,7 @@ using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Domain.Calculators;
 
 namespace AllamErp.Application.Services;
 
@@ -268,9 +269,17 @@ public sealed partial class ProductionService
         if (pageSize < 1) pageSize = ListCap.DefaultLimit;
 
         var today = _clock.Today;
+        // نفس تعريف ProductionLate: الميعاد عدّى && فيه متبقي على آخر مرحلة نشطة && الأمر مفتوح.
+        var lastStageId = await _db.ProductionStages.AsNoTracking().Where(s => s.IsActive)
+            .OrderByDescending(s => s.SortOrder).Select(s => (int?)s.Id)
+            .FirstOrDefaultAsync(cancellationToken) ?? 0;
+
         var lateQuery = _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.DueDate < today
-                        && o.Status != "delivered" && o.Status != "cancelled" && o.Status != "closed");
+                        && !ProductionLate.ClosedStatuses.Contains(o.Status)
+                        && o.Qty > _db.OrderStageProgress
+                            .Where(p => p.ProductionOrderId == o.Id && p.StageId == lastStageId)
+                            .Select(p => p.QtyCompleted).FirstOrDefault());
 
         if (!string.IsNullOrWhiteSpace(department) && department is not ("all" or "كل الأقسام"))
         {

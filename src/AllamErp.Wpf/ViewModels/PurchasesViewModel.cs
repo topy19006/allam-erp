@@ -84,12 +84,12 @@ public sealed partial class PurchasesViewModel : ObservableObject
     [ObservableProperty] private string fromDate;
     [ObservableProperty] private string toDate;
     [ObservableProperty] private string subtitle = string.Empty;
-    [ObservableProperty] private string monthTotalLabel = "0";
-    [ObservableProperty] private string monthCountLabel = "0";
-    [ObservableProperty] private string payableLabel = "0";
-    [ObservableProperty] private string openCountLabel = "0";
-    [ObservableProperty] private string openValueLabel = "0";
-    [ObservableProperty] private string lateLabel = "0";
+    [ObservableProperty] private string monthTotalLabel = "—";
+    [ObservableProperty] private string monthCountLabel = "—";
+    [ObservableProperty] private string payableLabel = "—";
+    [ObservableProperty] private string openCountLabel = "—";
+    [ObservableProperty] private string openValueLabel = "—";
+    [ObservableProperty] private string lateLabel = "—";
     [ObservableProperty] private string pageLabel = "1";
     [ObservableProperty] private string pageInfo = string.Empty;
     [ObservableProperty] private string resultsLabel = "0 نتيجة";

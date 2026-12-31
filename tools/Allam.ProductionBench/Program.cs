@@ -150,8 +150,10 @@ public static class Program
             var rows = 0;
             foreach (var id in orderIds.Take(50))
             {
-                var variance = await production.VarianceAsync(id);
-                if (variance.Estimated != 0m || variance.Actual != 0m) rows++;
+                // VarianceAsync اتشالت (كانت تعريف تالت للتكلفة الفعلية) — البنش بيقيس الدالة اللي
+                // الشاشات بتستخدمها فعلاً: CostVarianceAsync على بنود التكلفة.
+                var variance = await production.CostVarianceAsync(id);
+                if (variance is not null && (variance.EstimatedTotal != 0m || variance.ActualTotal != 0m)) rows++;
             }
             return rows;
         });

@@ -1,5 +1,6 @@
 using AllamErp.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Domain.Calculators;
 
 namespace AllamErp.Application.Services;
 
@@ -178,7 +179,7 @@ public sealed partial class ProductionService
         if (pageSize < 1) pageSize = ListCap.DefaultLimit;
 
         var scope = _db.ProductionOrders.AsNoTracking()
-            .Where(o => !o.IsDeleted && o.Status != "delivered" && o.Status != "cancelled" && o.Status != "closed");
+            .Where(o => !o.IsDeleted && !ProductionLate.ClosedStatuses.Contains(o.Status));
 
         if (!string.IsNullOrWhiteSpace(department) && department is not ("all" or "كل الأقسام"))
         {
@@ -211,6 +212,7 @@ public sealed partial class ProductionService
                        from last in lastJoin.DefaultIfEmpty()
                        let completed = last == null ? 0 : last.QtyCompleted
                        let remaining = o.Qty - (last == null ? 0 : last.QtyCompleted)
+                       // نفس تعريف ProductionLate.IsLate (النطاق فوق مستثني منه الحالات المقفولة).
                        let isLate = o.DueDate < today && o.Qty - (last == null ? 0 : last.QtyCompleted) > 0
                        select new { Order = o, Completed = completed, Remaining = remaining, IsLate = isLate };
 
