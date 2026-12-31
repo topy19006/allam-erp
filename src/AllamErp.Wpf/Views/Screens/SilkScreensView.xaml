@@ -168,7 +168,7 @@
                 <Grid Grid.Row="2" Margin="8,0,8,0">
                     <DataGrid ItemsSource="{Binding Screens}" SelectedItem="{Binding SelectedScreen}"
                               MaxHeight="430" VerticalScrollBarVisibility="Auto"
-                              Visibility="{Binding Screens, Converter={StaticResource FilledCollection}}"
+                              Visibility="{Binding Screens.Count, Converter={StaticResource FilledCollection}}"
                               AutomationProperties.Name="جدول الشبلونات">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="رقم الشبلونة" Binding="{Binding ScreenNo}" Width="140"

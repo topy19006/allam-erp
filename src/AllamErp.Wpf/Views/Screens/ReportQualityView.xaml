@@ -6,7 +6,7 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <Grid controls:ScrollKeeper.Track="True">
-        <StackPanel>
+        <StackPanel controls:TangibleReveal.Stagger="True">
 
             <!-- ١) الهيدر -->
             <Grid Margin="{StaticResource StackGap}">
@@ -33,28 +33,28 @@
 
             <!-- ٢) الكروت: ٤ كحد أقصى -->
             <UniformGrid Columns="4" Margin="{StaticResource StackGap}">
-                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="عدد المشاكل" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding TotalIssues}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
                                    Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="الكمية المتأثرة" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding TotalQty}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
                                    Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="تكلفة المشاكل" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding TotalCost}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
                                    Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MotionCard}" Padding="16,12">
+                <Border Style="{StaticResource MotionCard}" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="عيوب لكل 1000 قطعة" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding DefectsPer1000}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"

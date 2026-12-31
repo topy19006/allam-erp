@@ -6,7 +6,7 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <Grid controls:ScrollKeeper.Track="True">
-        <StackPanel>
+        <StackPanel controls:TangibleReveal.Stagger="True">
 
             <!-- ١) الهيدر -->
             <Grid Margin="{StaticResource StackGap}">
@@ -28,21 +28,21 @@
 
             <!-- ٢) الكروت -->
             <UniformGrid Columns="3" Margin="{StaticResource StackGap}">
-                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="كمية الهالك (قطعة)" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding TotalQty}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
                                    Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="قيمة الهالك (ج.م)" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding TotalValue}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
                                    Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MotionCard}" Padding="16,12">
+                <Border Style="{StaticResource MotionCard}" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="أكبر سبب خسارة" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding TopReason}" Style="{StaticResource CardTitle}"

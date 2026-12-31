@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.BranchesView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
@@ -13,7 +14,7 @@
         <CornerRadius x:Key="CardFooterRadius">0,0,18,18</CornerRadius>
     </UserControl.Resources>
 
-    <StackPanel Margin="{StaticResource StackGap}">
+    <StackPanel controls:TangibleReveal.Stagger="True" Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر: العنوان يمين، الأدوات شمال، سطر واحد -->
         <Grid Margin="{StaticResource StackGap}">
@@ -42,28 +43,28 @@
 
         <!-- ٢) الكروت: ٤ كحد أقصى -->
         <UniformGrid Columns="4" Margin="{StaticResource StackGap}">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="{StaticResource CardPadding}">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
                 <StackPanel>
                     <TextBlock Text="عدد الفروع" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding Branches.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="{StaticResource GapTight}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="{StaticResource CardPadding}">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
                 <StackPanel>
                     <TextBlock Text="مخازن" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding Warehouses.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="{StaticResource GapTight}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="{StaticResource CardPadding}">
+            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
                 <StackPanel>
                     <TextBlock Text="خزائن" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding CashBoxes.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                Margin="{StaticResource GapTight}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
+            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
                 <StackPanel>
                     <TextBlock Text="أسطر التقرير" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding Report.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"

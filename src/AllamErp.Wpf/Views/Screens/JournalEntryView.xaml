@@ -2,8 +2,9 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
-    <Grid>
+    <Grid ui:TangibleMotion.Entrance="True">
         <StackPanel Margin="{StaticResource StackGap}">
 
             <!-- ١) الهيدر: عنوان الصفحة 34/800 يمين، الأفعال شمال على نفس السطر -->
@@ -26,7 +27,7 @@
             </Grid>
 
             <!-- ٢) هيدر القيد: التاريخ والبيان -->
-            <Border Style="{StaticResource Card}" Margin="{StaticResource StackGap}">
+            <Border ui:TangibleMotion.Glass="True" Style="{StaticResource Card}" Margin="{StaticResource StackGap}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />

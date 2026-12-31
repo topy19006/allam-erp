@@ -193,7 +193,8 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <Border Height="{StaticResource NavRailWidth}" VerticalAlignment="Top"
+                <Border Width="{StaticResource NavRailWidth}" HorizontalAlignment="Left"
+                        VerticalAlignment="Stretch"
                         Background="{Binding SectionAccentBrush}" Grid.RowSpan="3" />
 
                 <!-- بانر خطأ مفهوم بدل MessageBox -->
