@@ -114,8 +114,13 @@
                     <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="16,0">
                         <TextBlock Text="إجمالي مبيعات الشهر" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <TextBlock ui:Counter.Value="{Binding TotalNumeric}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
-                                       Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight" />
+                            <controls:AnimatedNumber Text="{Binding TotalLabel}"
+                                                 TextElement.FontFamily="{StaticResource NumFont}"
+                                                 TextElement.FontSize="{StaticResource CardNumberSize}"
+                                                 TextElement.FontWeight="Bold"
+                                                 TextElement.Foreground="{DynamicResource InkBrush}"
+                                                 HorizontalContentAlignment="Left"
+                                                 AutomationProperties.Name="إجمالي مبيعات الشهر" />
                             <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,3" VerticalAlignment="Bottom" />
                         </StackPanel>
                         <TextBlock Text="{Binding TotalHint}" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"
@@ -124,8 +129,13 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="16,0">
                         <TextBlock Text="المحصّل" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <TextBlock ui:Counter.Value="{Binding CollectedNumeric}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                            <controls:AnimatedNumber Text="{Binding CollectedLabel}"
+                                                 TextElement.FontFamily="{StaticResource NumFont}"
+                                                 TextElement.FontSize="{StaticResource CardNumberSize}"
+                                                 TextElement.FontWeight="Bold"
+                                                 TextElement.Foreground="{DynamicResource PrimaryBrush}"
+                                                 HorizontalContentAlignment="Left"
+                                                 AutomationProperties.Name="المحصّل" />
                             <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,3" VerticalAlignment="Bottom" />
                         </StackPanel>
                         <TextBlock Text="{Binding CollectedHint}" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"
@@ -134,8 +144,13 @@
                     <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="16,0">
                         <TextBlock Text="المستحق" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <TextBlock ui:Counter.Value="{Binding OutstandingNumeric}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
-                                       Foreground="{DynamicResource WarningBrush}" FlowDirection="LeftToRight" />
+                            <controls:AnimatedNumber Text="{Binding OutstandingLabel}"
+                                                 TextElement.FontFamily="{StaticResource NumFont}"
+                                                 TextElement.FontSize="{StaticResource CardNumberSize}"
+                                                 TextElement.FontWeight="Bold"
+                                                 TextElement.Foreground="{DynamicResource WarningBrush}"
+                                                 HorizontalContentAlignment="Left"
+                                                 AutomationProperties.Name="المستحق" />
                             <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,3" VerticalAlignment="Bottom" />
                         </StackPanel>
                         <TextBlock Text="{Binding OutstandingHint}" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"
@@ -144,8 +159,13 @@
                     <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="16,0">
                         <TextBlock Text="متأخر السداد" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <TextBlock ui:Counter.Value="{Binding OverdueNumeric}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
-                                       Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight" />
+                            <controls:AnimatedNumber Text="{Binding OverdueLabel}"
+                                                 TextElement.FontFamily="{StaticResource NumFont}"
+                                                 TextElement.FontSize="{StaticResource CardNumberSize}"
+                                                 TextElement.FontWeight="Bold"
+                                                 TextElement.Foreground="{DynamicResource DangerBrush}"
+                                                 HorizontalContentAlignment="Left"
+                                                 AutomationProperties.Name="متأخر السداد" />
                             <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,3" VerticalAlignment="Bottom" />
                         </StackPanel>
                         <TextBlock Text="{Binding OverdueHint}" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"

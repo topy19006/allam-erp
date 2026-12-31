@@ -61,17 +61,6 @@ public sealed partial class SalesViewModel : ObservableObject
     [ObservableProperty] private string collectedLabel = "0";
     [ObservableProperty] private string outstandingLabel = "0";
     [ObservableProperty] private string overdueLabel = "0";
-    /// <summary>نفس أرقام الملخص كقيمة رقمية — العدّاد بيرسمها من صفر زي الرئيسية.</summary>
-    public double TotalNumeric => ParseNumber(TotalLabel);
-    public double CollectedNumeric => ParseNumber(CollectedLabel);
-    public double OutstandingNumeric => ParseNumber(OutstandingLabel);
-    public double OverdueNumeric => ParseNumber(OverdueLabel);
-
-    /// <summary>الرقم من نص العرض المنسّق (نفس اللي المستخدم شايفه) — مفيش حساب جديد.</summary>
-    private static double ParseNumber(string? text) =>
-        double.TryParse((text ?? string.Empty).Replace(",", string.Empty), NumberStyles.Any,
-            CultureInfo.InvariantCulture, out var value) ? value : 0d;
-
     [ObservableProperty] private string collectedHint = string.Empty;
     [ObservableProperty] private string outstandingHint = string.Empty;
     [ObservableProperty] private string overdueHint = string.Empty;
@@ -140,10 +129,6 @@ public sealed partial class SalesViewModel : ObservableObject
             CollectedLabel = s.Collected.ToString("N0", CultureInfo.InvariantCulture);
             OutstandingLabel = s.Outstanding.ToString("N0", CultureInfo.InvariantCulture);
             OverdueLabel = s.Overdue.ToString("N0", CultureInfo.InvariantCulture);
-            OnPropertyChanged(nameof(TotalNumeric));
-            OnPropertyChanged(nameof(CollectedNumeric));
-            OnPropertyChanged(nameof(OutstandingNumeric));
-            OnPropertyChanged(nameof(OverdueNumeric));
 
             var rate = s.Total <= 0 ? 0 : (int)Math.Round(s.Collected / s.Total * 100);
             TotalHint = $"{s.InvoiceCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة";
