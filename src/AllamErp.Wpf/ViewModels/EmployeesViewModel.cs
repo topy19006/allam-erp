@@ -45,6 +45,7 @@ public sealed partial class EmployeesViewModel : ObservableObject
     private const int PageSize = 12;
 
     private readonly EmployeesQueryService _employees;
+    private readonly AttendanceService _attendance;
 
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private bool isEmpty;
@@ -62,7 +63,11 @@ public sealed partial class EmployeesViewModel : ObservableObject
     private int _page = 1;
     private int _total;
 
-    public EmployeesViewModel(EmployeesQueryService employees) => _employees = employees;
+    public EmployeesViewModel(EmployeesQueryService employees, AttendanceService attendance)
+    {
+        _employees = employees;
+        _attendance = attendance;
+    }
 
     public ObservableCollection<EmployeeRowItem> Rows { get; } = new();
     public ObservableCollection<string> DepartmentOptions { get; } = new() { "كل الأقسام" };
@@ -107,13 +112,15 @@ public sealed partial class EmployeesViewModel : ObservableObject
                 }
             }
 
-            AbsentTodayLabel = page.Summary.OnLeave.ToString("N0", CultureInfo.InvariantCulture);
+            // نفس رقم شاشة الحضور بالظبط — بنفس الدالة، مش بحساب تاني.
+            AbsentTodayLabel = (await _attendance.AbsentCountAsync())
+                .ToString("N0", CultureInfo.InvariantCulture);
 
             _total = page.TotalCount;
             var s = page.Summary;
             Subtitle = $"{s.Total.ToString("N0", CultureInfo.InvariantCulture)} موظف · " +
                        $"{s.Departments.ToString("N0", CultureInfo.InvariantCulture)} أقسام · إجمالي رواتب الشهر " +
-                       $"{s.MonthlySalaries.ToString("N0", CultureInfo.InvariantCulture)} ج.م";
+                       $"صافي مسير الشهر {s.PayrollNetThisMonth.ToString("N0", CultureInfo.InvariantCulture)} ج.م";
 
             PageLabel = _page.ToString("N0", CultureInfo.InvariantCulture);
             PageInfo = $"عرض {Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {_total.ToString("N0", CultureInfo.InvariantCulture)} موظفًا";

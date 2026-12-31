@@ -47,21 +47,21 @@
         <UniformGrid Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="إجمالي المقدر" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="مقدر قسم الخياطة · آخر 120 أمر" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding TotalEstimatedLabel}" Style="{StaticResource KpiNumber}"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="إجمالي الفعلي" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="فعلي قسم الخياطة · آخر 120 أمر" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding TotalActualLabel}" Style="{StaticResource KpiNumber}"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="إجمالي الفرق" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="فرق قسم الخياطة · آخر 120 أمر" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding TotalVarianceLabel}" Style="{StaticResource KpiNumber}"
                                Foreground="{Binding TotalVarianceBrush}" Margin="0,8,0,0" />
                 </StackPanel>

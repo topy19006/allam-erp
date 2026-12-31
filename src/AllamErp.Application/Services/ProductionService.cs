@@ -306,7 +306,8 @@ public sealed partial class ProductionService
             .Select(o => new ProductionOrder
             {
                 Id = o.Id, OrderNumber = o.OrderNumber, ProductName = o.ProductName,
-                CustomerId = o.CustomerId, Department = o.Department, DueDate = o.DueDate, Qty = o.Qty
+                CustomerId = o.CustomerId, Department = o.Department, DueDate = o.DueDate, Qty = o.Qty,
+                Status = o.Status
             })
             .ToListAsync(cancellationToken);
         var progressRows = await (from progress in _db.OrderStageProgress.AsNoTracking()
@@ -327,6 +328,23 @@ public sealed partial class ProductionService
             .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
 
         var today = _clock.Today;
+
+        // «متأخر» بقى تعريف واحد (ProductionLate): المتبقي على آخر مرحلة نشطة، مش أي مرحلة.
+        var lastStageId = stages.Count > 0 ? stages[^1].Id : 0;
+        var lastDoneByOrder = new Dictionary<int, int>();
+        foreach (var pair in progressByOrder)
+        {
+            var doneAtLast = 0;
+            for (var i = 0; i < pair.Value.Length; i++)
+            {
+                if (pair.Value[i].StageId != lastStageId) continue;
+                doneAtLast = pair.Value[i].QtyCompleted;
+                break;
+            }
+
+            lastDoneByOrder[pair.Key] = doneAtLast;
+        }
+
         var readyKey = "ready";
         var buckets = stages.ToDictionary(s => s.Id, _ => new List<KanbanCard>());
         var ready = new List<KanbanCard>();
@@ -360,7 +378,9 @@ public sealed partial class ProductionService
             var card = new KanbanCard(order.Id, order.OrderNumber, order.ProductName,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
                 order.Department, order.DueDate, order.Qty, completed,
-                order.DueDate < today && currentStage is not null);
+                ProductionLate.IsLate(order.DueDate, order.Qty,
+                    lastDoneByOrder.TryGetValue(order.Id, out var doneAtLast) ? doneAtLast : 0,
+                    order.Status, today));
 
             if (currentStage is null) ready.Add(card);
             else buckets[currentStage.Id].Add(card);
@@ -372,45 +392,47 @@ public sealed partial class ProductionService
             .ToList();
         columns.Add(new KanbanColumn(readyKey, "جاهز للتسليم", ready.OrderBy(c => c.DueDate).ToList()));
 
-        var activePieces = orders.Sum(o => o.Qty);
+        // «قطعة تحت التشغيل» = المتبقي فعلاً على آخر مرحلة، مش كمية الأمر كاملة.
+        var activePieces = orders.Sum(o => Math.Max(0, o.Qty -
+            (lastDoneByOrder.TryGetValue(o.Id, out var remainingDone) ? remainingDone : 0)));
         var late = columns.SelectMany(c => c.Cards).Count(c => c.IsOverdue);
         return new KanbanBoard(columns, orders.Count, activePieces, late);
     }
 
-    /// <summary>Estimated vs actual cost and the variance for one order.</summary>
-    public async Task<(decimal Estimated, decimal Actual, decimal Variance, decimal VariancePct)> VarianceAsync(
-        int orderId, CancellationToken cancellationToken = default)
-    {
-        var order = await _db.ProductionOrders.Include(o => o.CostLines)
-            .FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
-        if (order is null) return (0m, 0m, 0m, 0m);
-
-        var estimated = order.CostLines.Count > 0
-            ? RoundingPolicy.Money(order.CostLines.Sum(c => c.Estimated))
-            : order.EstimatedCost;
-
-        // join بدل Any مترابطة: الـAny كانت بتعمل استعلام فرعي لكل سطر في ٥٠٠ ألف سطر خامات.
-        var issued = await (from line in _db.MaterialIssueLines.AsNoTracking()
-                            join issue in _db.MaterialIssues.AsNoTracking() on line.IssueId equals issue.Id
-                            where issue.ProductionOrderId == orderId
-                            select (decimal?)line.TotalCost).SumAsync(cancellationToken) ?? 0m;
-
-        var wages = await _db.ProductionLogs
-            .Where(l => l.ProductionOrderId == orderId)
-            .SumAsync(l => l.Wage, cancellationToken);
-
-        var waste = await _db.WasteLogs
-            .Where(w => w.ProductionOrderId == orderId)
-            .SumAsync(w => w.CostValue, cancellationToken);
-
-        var actual = RoundingPolicy.Money(issued + wages + waste);
-        var variance = RoundingPolicy.Money(actual - estimated);
-        var variancePct = estimated > 0m ? RoundingPolicy.Percent(variance / estimated * 100m) : 0m;
-
-        return (estimated, actual, variance, variancePct);
-    }
 
     /// <summary>Suggested prices at the standard margin steps plus the break-even quantity.</summary>
+    /// <summary>
+    /// عدد المراحل الشغالة النهارده على أوامر مفتوحة — بنفس نطاق اللوحة (حالة الأمر + القسم + فترة الشهر)،
+    /// عشان الرقم ما يبقاش مختلف عن كروت اللوحة.
+    /// </summary>
+    public async Task<int> ActiveStagesTodayAsync(string? department = null, DateOnly? month = null,
+        CancellationToken cancellationToken = default)
+    {
+        var today = _clock.Today;
+        var orders = _db.ProductionOrders.AsNoTracking()
+            .Where(o => !o.IsDeleted && !ProductionLate.ClosedStatuses.Contains(o.Status));
+
+        if (!string.IsNullOrWhiteSpace(department) && department != "all")
+        {
+            orders = orders.Where(o => o.Department == department);
+        }
+
+        if (month is { } m)
+        {
+            var from = new DateOnly(m.Year, m.Month, 1);
+            var to = from.AddMonths(1);
+            orders = orders.Where(o => o.OrderDate >= from && o.OrderDate < to);
+        }
+
+        return await (from progress in _db.OrderStageProgress.AsNoTracking()
+                      join stage in _db.ProductionStages.AsNoTracking() on progress.StageId equals stage.Id
+                      join order in orders on progress.ProductionOrderId equals order.Id
+                      where stage.IsActive && progress.Status != "done"
+                            && progress.StartDate != null && progress.StartDate <= today
+                            && (progress.EndDate == null || progress.EndDate >= today)
+                      select progress).CountAsync(cancellationToken);
+    }
+
     public static IReadOnlyList<(decimal MarginPct, decimal SuggestedPrice)> SuggestedPrices(decimal unitCost,
         decimal fixedCost, int quantity, IEnumerable<decimal> margins)
     {
