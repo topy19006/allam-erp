@@ -216,8 +216,8 @@ public sealed partial class DepartmentProfitsViewModel : ObservableObject, IRelo
             if (answer != System.Windows.MessageBoxResult.Yes) return;
 
             var result = await _backfill.ApplyAsync(from, to);
-            BackfillMessage = $"اتعدل {result.UpdatedLines} سطر بإجمالي {(result.TotalAmount).ToString("N2", CultureInfo.InvariantCulture)} — " +
-                              $"الفرق {(result.DifferenceBefore).ToString("N2", CultureInfo.InvariantCulture)} → {(result.DifferenceAfter).ToString("N2", CultureInfo.InvariantCulture)}";
+            BackfillMessage = $"اتعدل {result.UpdatedLines} سطر بإجمالي {ArFormat.Number((result.TotalAmount), "N2")} — " +
+                              $"الفرق {ArFormat.Number((result.DifferenceBefore), "N2")} → {ArFormat.Number((result.DifferenceAfter), "N2")}";
             await LoadAsync();
         }
         catch (Exception ex)

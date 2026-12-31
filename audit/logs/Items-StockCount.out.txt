@@ -1,4 +1,4 @@
-17:04:53.076 start
+20:04:25.422 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,13 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@key='?' (Size = 27)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -58,7 +64,7 @@ info: Microsoft.Hosting.Lifetime[0]
 info: Microsoft.Hosting.Lifetime[0]
       Content root path: D:\a\allam-erp\allam-erp
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT COUNT(*) FROM "sqlite_master" WHERE "type" = 'table' AND "rootpage" IS NOT NULL;
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
@@ -113,7 +119,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "Shifts" AS "s")
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT EXISTS (
           SELECT 1
           FROM "FiscalYears" AS "f"
@@ -226,7 +232,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-17:04:55.454 resolving shell window
+20:04:26.864 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -319,7 +325,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'Data.SizeLimitMegabytes'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
       FROM "Users" AS "u"
       WHERE "u"."Id" = @userId
@@ -334,7 +340,56 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-17:04:56.008 shell resolved
+20:04:27.196 shell resolved
+RAIL|show id=NavSectionButton_Dashboard rowH=38 scale=1 host=Grid children=3 rail=3x18 op=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 51)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 46)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 46)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 27)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 59)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 53)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 47)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 57)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -524,7 +579,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (5ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(ef_sum(CAST("p"."QtyGood" AS TEXT)), '0.0')
       FROM "ProductionLogs" AS "p"
       WHERE "p"."WorkDate" >= @monthStart AND "p"."WorkDate" <= @today
@@ -653,8 +708,51 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-17:04:58.547 window forced to 1600x931 (client 1600x900), actual 1600x931
-17:04:58.548 shell initialized after 0 ms (completed=True)
+RAIL|retry done ticks=1 visible=True
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 51)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 46)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 46)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 59)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 53)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 47)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 57)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+20:04:28.976 window forced to 1600x931 (client 1600x900), actual 1600x931
+20:04:28.977 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -671,6 +769,12 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 43)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "w"."Id", "w"."BranchId", "w"."Code", "w"."IsDeleted", "w"."Kind", "w"."NameAr", "w"."ParentWarehouseId", "w"."ResponsibleName"
@@ -695,11 +799,21 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "s"."WarehouseId" = @SelectedWarehouse_Id
       ORDER BY "s"."Id" DESC
       LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 43)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
+      FROM "AppSettings" AS "a"
+      WHERE "a"."Key" = @key
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 43), @p1='?' (Size = 6), @p2='?' (DbType = Int64), @p3='?' (DbType = Int64), @p4='?' (Size = 697)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "AppSettings" ("Key", "DataType", "MaxValue", "MinValue", "Value")
+      VALUES (@p0, @p1, @p2, @p3, @p4);
 DATACONTEXT StockCount view=StockCountView dc=StockCountViewModel binding-errors=0
-17:05:02.104 DATACONTEXT StockCount view=StockCountView dc=StockCountViewModel binding-errors=0
-17:05:02.104 window 1600x931 view StockCountView
-17:05:02.745 title bar 39px — window 1600x939, content 900px requested
-17:05:02.792 captured 1600x900 content 96%
-17:05:02.831 rendered StockCount
-17:05:02.865 done 0
-17:05:02.867 process exit
+20:04:32.611 DATACONTEXT StockCount view=StockCountView dc=StockCountViewModel binding-errors=0
+20:04:32.612 window 1600x931 view StockCountView
+20:04:33.253 title bar 39px — window 1600x939, content 900px requested
+20:04:33.394 captured 1600x900 content 96%
+20:04:33.418 rendered StockCount
+20:04:33.437 done 0
+20:04:33.439 process exit

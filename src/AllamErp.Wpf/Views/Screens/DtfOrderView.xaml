@@ -176,6 +176,10 @@
                                 </StackPanel>
 
                                 <StackPanel Grid.Row="4" Grid.Column="0" Margin="0,0,10,12">
+                                    <TextBlock Text="تاريخ الأمر" Style="{StaticResource FieldCap}" />
+                                    <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding OrderDate}"
+                                                FlowDirection="LeftToRight" Margin="0,0,0,8"
+                                                AutomationProperties.Name="تاريخ أمر DTF" />
                                     <TextBlock Text="تاريخ التسليم" Style="{StaticResource FieldCap}" />
                                     <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
                                              Text="{Binding DueDate, UpdateSourceTrigger=PropertyChanged}"

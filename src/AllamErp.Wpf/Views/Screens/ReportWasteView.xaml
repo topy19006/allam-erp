@@ -31,15 +31,15 @@
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="كمية الهالك (قطعة)" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TotalQty}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
-                                   Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
+ <controls:AnimatedNumber Text="{Binding TotalQty}" TextElement.FontSize="{StaticResource FontH2}"
+ TextElement.Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="قيمة الهالك (ج.م)" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TotalValue}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
-                                   Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
+ <controls:AnimatedNumber Text="{Binding TotalValue}" TextElement.FontSize="{StaticResource FontH2}"
+ TextElement.Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="16,12" controls:Spotlight.On="True">
@@ -68,9 +68,9 @@
                                                  RingThickness="26"
                                                  AutomationProperties.Name="دونات أسباب الهالك" />
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding TotalValue}" Style="{StaticResource NumberInCard}"
-                                           FontSize="{StaticResource FontXl}" FlowDirection="LeftToRight"
-                                           HorizontalAlignment="Center" Foreground="{DynamicResource DangerBrush}" />
+                                <controls:AnimatedNumber Text="{Binding TotalValue}" 
+                                           TextElement.FontSize="{StaticResource FontXl}" FlowDirection="LeftToRight"
+ HorizontalAlignment="Center" TextElement.Foreground="{DynamicResource DangerBrush}" Style="{StaticResource AnimatedNumberInCard}" />
                                 <TextBlock Text="إجمالي قيمة الهالك (ج.م)" Style="{StaticResource Caption}"
                                            HorizontalAlignment="Center" Margin="0,4,0,0" />
                             </StackPanel>
@@ -150,10 +150,10 @@
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول الهالك لكل مرحلة">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="0.9*"
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.1*"
+                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
@@ -192,13 +192,13 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" />
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="1.2*" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="0.9*"
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1.1*"
+                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="0.9*"
+                                <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="Auto" MinWidth="96"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
@@ -229,9 +229,25 @@
                        Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" TextWrapping="Wrap" />
         </StackPanel>
 
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
         <Border Background="{DynamicResource BackgroundBrush}"
-                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
             <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
         </Border>
     </Grid>
 </UserControl>

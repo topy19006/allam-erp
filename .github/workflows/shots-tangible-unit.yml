@@ -9,6 +9,7 @@ on:
       - topy19006-patch-33
       - topy19006-patch-34
       - topy19006-patch-35
+      - topy19006-patch-37
   workflow_dispatch:
 
 permissions:
@@ -33,6 +34,8 @@ jobs:
             '*patch-33' { $label = 'sales';      $screens = 'Sales,Quotes,Collections,SalesAnalysis,TopCustomers,SalesReps' }
             '*patch-34' { $label = 'production'; $screens = 'Production,ProductionStages,ProductionSchedule,ProductionDailyEntry,ProductionLog,SewingOrders' }
             '*patch-35' { $label = 'employees';  $screens = 'Employees,Payroll,PayrollRun,Attendance,EmployeeFile,HrPayslips' }
+            # PR الفترة: شاشة المبيعات بس، مع اللقطة الإضافية للبانل المتقدم مفتوح (فلتر sales).
+            '*patch-37' { $label = 'sales';      $screens = 'Sales' }
             default     { throw "فرع غير معروف للقطات: $branch" }
           }
           "LABEL=$label" | Tee-Object -FilePath $env:GITHUB_ENV -Append
@@ -58,6 +61,20 @@ jobs:
               & $snap @cli 2>&1 | Tee-Object -FilePath shots/capture.log -Append | Out-Host
               if (-not (Test-Path $out)) { Write-Host "MISSING $screen/$theme" }
             }
+          }
+
+      - name: Extra shot — advanced filter panel open (glass surface)
+        if: env.LABEL == 'sales'
+        shell: pwsh
+        run: |
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          foreach ($theme in @('light','dark')) {
+            $out = "shots/sales-filters-$theme.png"
+            $cli = @('--screen', 'Sales', '--width', '1600', '--height', '1000', '--out', $out, '--exact-render',
+                     '--click', 'تصفية متقدمة')
+            if ($theme -eq 'dark') { $cli += @('--theme', 'dark') }
+            & $snap @cli 2>&1 | Tee-Object -FilePath shots/capture.log -Append | Out-Host
+            if (-not (Test-Path $out)) { Write-Host "MISSING sales-filters/$theme" }
           }
 
       - name: Publish the shots on a per-run branch

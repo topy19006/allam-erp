@@ -172,9 +172,23 @@ public sealed class Skeleton : Border
 
         _band.Width = band;
         _band.Background = Effects.Brush("FxSkeletonSweepBrush");
-        _bandSlide.X = -band;
 
-        var animation = new DoubleAnimation(-band, width + band, Effects.Time("FxSkeletonSweep", 1400))
+        // الموجة بتمشي مع اتجاه القراءة: في العربي (RTL) بتدخل من اليمين وتخرج شمال،
+        // زي ما بتدخل من الشمال وتخرج يمين في LTR. الإشارة بتتحسب من FlowDirection
+        // مش رقم ثابت، عشان الحركة تفضل صح لو التطبيق اتشغّل LTR.
+        //
+        // الإزاحة بتتحسب من مكان الشريط الحقيقي مش من صفر: WPF بيعكس محاذاة
+        // HorizontalAlignment.Left في RTL، فالشريط بيقف على اليمين — والإزاحة من
+        // صفر كانت بتخليه يبدأ من نص الهيكل ويخرج بره اليمين بدل ما يعدّي مرة واحدة.
+        _bandSlide.BeginAnimation(TranslateTransform.XProperty, null);
+        _bandSlide.X = 0;
+        var rtl = FlowDirection == System.Windows.FlowDirection.RightToLeft;
+        var baseX = BandBaseX(rtl ? width - band : 0);
+        var from = (rtl ? width + band : -band) - baseX;
+        var to = (rtl ? -band : width + band) - baseX;
+        _bandSlide.X = from;
+
+        var animation = new DoubleAnimation(from, to, Effects.Time("FxSkeletonSweep", 1400))
         {
             RepeatBehavior = RepeatBehavior.Forever,
             EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
@@ -205,6 +219,23 @@ public sealed class Skeleton : Border
             _held = false;
             Effects.Leave();
             _band.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    /// <summary>
+    /// مكان الشريط الأساسي (قبل الإزاحة) جوه الهيكل — بيتقاس من الشجرة المرسومة،
+    /// عشان يبقى صح في LTR وRTL من غير ما نفترض اتجاه المحاذاة.
+    /// </summary>
+    private double BandBaseX(double fallback)
+    {
+        try
+        {
+            return _band.TranslatePoint(new Point(0, 0), this).X;
+        }
+        catch (InvalidOperationException)
+        {
+            // مش متحمّل في شجرة (اختبار/أداة): نرجع التقدير الحسابي
+            return fallback;
         }
     }
 

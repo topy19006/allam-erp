@@ -68,6 +68,33 @@ public sealed partial class CashBoxesViewModel : ObservableObject
     private readonly IClock _clock;
 
     [ObservableProperty] private bool isLoading = true;
+
+    /// <summary>
+    /// أول تحميل ناجح خلص؟ قبل كده مفيش أرقام على الشاشة، فالهيكل الرمادي هو اللي بيتعرض؛ وبعديه
+    /// أي تحميل تاني «تحديث» فوق أرقام موجودة — لازم تبان قديمة لحد ما الجديدة توصل.
+    /// </summary>
+    private bool _hasLoadedOnce;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => IsLoading && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => IsLoading && _hasLoadedOnce;
+
+    partial void OnIsLoadingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
+    /// <summary>التحميل نجح وطلع بيانات — من هنا ورايح أي تحميل تاني «تحديث».</summary>
+    private void MarkLoaded()
+    {
+        if (_hasLoadedOnce) return;
+        _hasLoadedOnce = true;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private CashBoxItem? selectedBox;
     [ObservableProperty] private CashBoxItem? transferFrom;
@@ -81,7 +108,7 @@ public sealed partial class CashBoxesViewModel : ObservableObject
     [ObservableProperty] private string newAccountCode = "1110";
     [ObservableProperty] private string newType = "cash";
     [ObservableProperty] private string newCustodian = string.Empty;
-    [ObservableProperty] private string totalBalance = "0";
+    [ObservableProperty] private string totalBalance = "—";
 
     public CashBoxesViewModel(CashBoxService cashBoxes, IClock clock)
     {
@@ -129,6 +156,7 @@ public sealed partial class CashBoxesViewModel : ObservableObject
             TransferFrom = Boxes.FirstOrDefault();
             TransferTo = Boxes.Skip(1).FirstOrDefault();
             await LoadMovementsAsync();
+            MarkLoaded();
         }
         finally
         {
@@ -206,7 +234,7 @@ public sealed partial class CashBoxesViewModel : ObservableObject
         }
 
         // بند ١٤٥: خطوتين — مراجعة الملخص الأول، وبعدها تأكيد الترحيل.
-        TransferSummary = $"هيتحوّل {(amount).ToString("N2", CultureInfo.InvariantCulture)} ج.م من «{TransferFrom.Name}» إلى «{TransferTo.Name}» النهاردة، والحركة هتظهر في الخزنتين بنفس رقم السند.";
+        TransferSummary = $"هيتحوّل {ArFormat.Number((amount), "N2")} ج.م من «{TransferFrom.Name}» إلى «{TransferTo.Name}» النهاردة، والحركة هتظهر في الخزنتين بنفس رقم السند.";
         IsConfirmingTransfer = true;
         return;
     }
@@ -234,7 +262,7 @@ public sealed partial class CashBoxesViewModel : ObservableObject
             new CashBoxTransfer(TransferFrom.Id, TransferTo.Id, amount, _clock.Today, "تحويل من الشاشة"));
 
         StatusMessage = result.IsSuccess
-            ? $"اتعمل تحويل {(amount).ToString("N2", CultureInfo.InvariantCulture)} من {TransferFrom.Name} إلى {TransferTo.Name}"
+            ? $"اتعمل تحويل {ArFormat.Number((amount), "N2")} من {TransferFrom.Name} إلى {TransferTo.Name}"
             : result.Error.Message;
         TransferAmount = string.Empty;
         await LoadAsync();

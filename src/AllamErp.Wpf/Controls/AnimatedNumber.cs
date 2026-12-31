@@ -51,8 +51,14 @@ public sealed class AnimatedNumber : Panel
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure, OnSourceChanged));
 
     /// <summary>أول قيمة بتظهر بتلف من صفر (زي Counter القديم) — مقفولة في الاختبارات.</summary>
+    /// <summary>
+    /// أول ظهور: لف من صفر (true) أو القيمة النهائية على طول (false، الافتراضي).
+    /// الافتراضي «على طول» عن قصد: شاشة الفلوس أول ثانية لازم تعرض أرقامها الحقيقية،
+    /// وأي رقم بيلف مع كل فتحة شاشة كان بيوصل بسقف الحركة (٤٠ عنصر) في الشاشات اللي
+    /// فيها عشرات الأرقام. اللف بيفضل بيحصل عند تغيّر القيمة.
+    /// </summary>
     public static readonly DependencyProperty AnimateOnLoadProperty = DependencyProperty.Register(
-        nameof(AnimateOnLoad), typeof(bool), typeof(AnimatedNumber), new PropertyMetadata(true));
+        nameof(AnimateOnLoad), typeof(bool), typeof(AnimatedNumber), new PropertyMetadata(false));
 
     /// <summary>مكان الأرقام جوه العرض المتاح: يمين (افتراضي) أو شمال أو نص.</summary>
     public static readonly DependencyProperty HorizontalContentAlignmentProperty = DependencyProperty.Register(
@@ -134,7 +140,13 @@ public sealed class AnimatedNumber : Panel
     /// <summary>مكان كل خانة رقم بوحدة «خانة» (0..9) — بيقرا الترانسفورم نفسه.</summary>
     public IReadOnlyList<double> DigitPositions =>
         _cells.Where(cell => cell.IsDigit)
-              .Select(cell => cell.Shift is null || _cellHeight <= 0 ? cell.Target : -cell.Shift.Y / _cellHeight)
+              .Select(cell =>
+              {
+                  if (_cellHeight <= 0) return cell.Target;
+                  var baseOffset = cell.Strip is null ? -cell.Target * _cellHeight : cell.Strip.Margin.Top;
+                  var delta = cell.Shift?.Y ?? 0;
+                  return -(baseOffset + delta) / _cellHeight;
+              })
               .ToList();
 
     /// <summary>مواضع الخانات بعد التخطيط (اختبار الترتيب من الشمال لليمين).</summary>
@@ -268,9 +280,9 @@ public sealed class AnimatedNumber : Panel
             return;
         }
 
-        if (SameShape(previous, text))
+        if (SameShape(StripIsolation(previous), StripIsolation(text)))
         {
-            RollDigits(text);
+            RollDigits(StripIsolation(text));
             return;
         }
 
@@ -278,6 +290,22 @@ public sealed class AnimatedNumber : Panel
         // فبنعيد البناء وندخل بتلاشي بدل ما نلف أرقام مش بتاعت بعض.
         _buildMode = BuildMode.Fade;
         InvalidateMeasure();
+    }
+
+    /// <summary>بيشيل محارف العزل والاتجاه اللي مش بتترسم (U+202A..U+202E، U+2066..U+2069، U+200E/U+200F).</summary>
+    private static string StripIsolation(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return string.Empty;
+        var builder = new System.Text.StringBuilder(text.Length);
+        foreach (var ch in text)
+        {
+            if (ch is '\u202A' or '\u202B' or '\u202C' or '\u202D' or '\u202E'
+                or '\u2066' or '\u2067' or '\u2068' or '\u2069'
+                or '\u200E' or '\u200F') continue;
+            builder.Append(ch);
+        }
+
+        return builder.ToString();
     }
 
     private static bool SameShape(string previous, string next)
@@ -364,10 +392,19 @@ public sealed class AnimatedNumber : Panel
 
         // أول بناء: AnimateOnLoad ساعتها هو الحقيقة (مش القيمة اللي كانت وقت تغيير الـValue).
         var mode = _built ? _buildMode : AnimateOnLoad ? BuildMode.FromZero : BuildMode.Instant;
+
+        // التلاشي بيبدأ من Opacity=0 ويستنى سبرينج. لو العنصر لسه مش محمّل (أو الرسم
+        // بيحصل قبل ما محرك الحركة يدور — زي أداة اللقطات) مفيش سبرينج هيلحق يشتغل،
+        // فالشاشة تفضل شفافة. في الحالة دي بنبني على طول.
+        if (mode == BuildMode.Fade && !IsLoaded) mode = BuildMode.Instant;
+
         _built = true;
         _buildMode = BuildMode.Instant;
 
-        if (!IsNumericText(text))
+        // محارف العزل (U+202A/U+202C وغيرها) جاية مع نصوص MoneyFormat/Ltr — لو خدت خانة
+        // بتزحزح الرقم كله وبيبان فاضي، فبنشيلها قبل التقسيم.
+        var cellText = StripIsolation(text);
+        if (!IsNumericText(cellText))
         {
             BuildFallback(text, mode != BuildMode.Instant);
             return;
@@ -377,10 +414,17 @@ public sealed class AnimatedNumber : Panel
         _cellHeight = metrics.Height;
         _cellWidth = metrics.Width;
 
-        var fromZero = mode == BuildMode.FromZero;
-        for (var i = 0; i < text.Length; i++)
+        // مقاس مش متاح (خط لسه ماستقرش/عرض صفر): نص عادي بدل خانات بتترسم فاضية.
+        if (_cellHeight <= 0 || _cellWidth <= 0)
         {
-            var ch = text[i];
+            BuildFallback(text, mode != BuildMode.Instant);
+            return;
+        }
+
+        var fromZero = mode == BuildMode.FromZero;
+        for (var i = 0; i < cellText.Length; i++)
+        {
+            var ch = cellText[i];
             if (char.IsAsciiDigit(ch)) AddDigitCell(ch - '0', fromZero);
             else AddStaticCell(ch);
         }
@@ -412,21 +456,37 @@ public sealed class AnimatedNumber : Panel
 
     private void AddDigitCell(int digit, bool fromZero)
     {
-        var strip = new TextBlock
+        // الخانة = سطمبة من ١٠ سطور، كل سطر بارتفاع الخانة بالظبط، جوه Border بيقص.
+        // مابنعتمدش على LineHeight في TextBlock واحد: لو الـpitch الفعلي ماطابقش
+        // ارتفاع الخانة، الحركة بتوقف بين سطرين والرقم بيبان فاضي.
+        var strip = new StackPanel
         {
-            Text = "0\n1\n2\n3\n4\n5\n6\n7\n8\n9",
-            FontFamily = EffectiveFontFamily(),
-            FontSize = EffectiveFontSize(),
-            FontWeight = EffectiveFontWeight(),
-            FontStyle = EffectiveFontStyle(),
-            LineHeight = _cellHeight,
-            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
-            TextAlignment = TextAlignment.Center,
-            TextWrapping = TextWrapping.NoWrap,
+            Orientation = Orientation.Vertical,
             Width = _cellWidth,
             IsHitTestVisible = false
         };
-        Typography.SetNumeralAlignment(strip, FontNumeralAlignment.Tabular);
+
+        for (var line = 0; line <= 9; line++)
+        {
+            var block = new TextBlock
+            {
+                Text = line.ToString(CultureInfo.InvariantCulture),
+                FontFamily = EffectiveFontFamily(),
+                FontSize = EffectiveFontSize(),
+                FontWeight = EffectiveFontWeight(),
+                FontStyle = EffectiveFontStyle(),
+                Foreground = TextElement.GetForeground(this),
+                Width = _cellWidth,
+                Height = _cellHeight,
+                TextAlignment = TextAlignment.Center,
+                TextWrapping = TextWrapping.NoWrap,
+                Padding = new Thickness(0),
+                Margin = new Thickness(0),
+                IsHitTestVisible = false
+            };
+            Typography.SetNumeralAlignment(block, FontNumeralAlignment.Tabular);
+            strip.Children.Add(block);
+        }
 
         var shift = new TranslateTransform();
         strip.RenderTransform = shift;
@@ -440,7 +500,10 @@ public sealed class AnimatedNumber : Panel
         };
 
         var cell = new Cell { Element = host, Strip = strip, Shift = shift, IsDigit = true, Target = fromZero ? 0 : digit };
-        shift.Y = -cell.Target * _cellHeight;
+        // الإزاحة الثابتة في الـlayout (Margin) — مش في RenderTransform: الترانسفورم
+        // بيتصفّر لما محرك الحركة يتعامل مع العنصر، والرقم كان بيقف على السطر صفر.
+        strip.Margin = new Thickness(0, -cell.Target * _cellHeight, 0, 0);
+        shift.Y = 0;
         _cells.Add(cell);
         InternalChildren.Add(host);
 
@@ -488,12 +551,17 @@ public sealed class AnimatedNumber : Panel
             return;
         }
 
+        var from = cell.Target;
         cell.Target = digit;
         if (cell.Strip is null) return;
 
+        // الأساس في الـlayout (من الرقم القديم)، والترانسفورم بيلف الفرق بس.
+        cell.Strip.Margin = new Thickness(0, -from * _cellHeight, 0, 0);
+        if (cell.Shift is not null) cell.Shift.Y = 0;
+
         // المحرك المشترك بيتولّى السقف وتقليل الحركة والجهاز البطيء لوحده
         // (بيرجع لمدد v6 بنفس الشكل في الحالات دي).
-        Track(SpringMotion.Attach(cell.Strip, SpringProperty.TranslateY, -digit * _cellHeight,
+        Track(SpringMotion.Attach(cell.Strip, SpringProperty.TranslateY, -(digit - from) * _cellHeight,
             SpringProfile.Surface, 0, OnSpringCompleted));
     }
 
@@ -501,7 +569,19 @@ public sealed class AnimatedNumber : Panel
     {
         if (cell.Strip is not null) SpringMotion.Detach(cell.Strip);
         cell.Target = digit;
-        if (cell.Shift is not null) cell.Shift.Y = -digit * _cellHeight;
+        if (cell.Strip is not null) cell.Strip.Margin = new Thickness(0, -digit * _cellHeight, 0, 0);
+        if (cell.Shift is not null) cell.Shift.Y = 0;
+    }
+
+    /// <summary>بعد ما الحركة تستقر: الإزاحة ترجع للـlayout والترانسفورم يتصفّر.</summary>
+    private void SettleCells()
+    {
+        foreach (var cell in _cells)
+        {
+            if (cell.Strip is null) continue;
+            cell.Strip.Margin = new Thickness(0, -cell.Target * _cellHeight, 0, 0);
+            if (cell.Shift is not null) cell.Shift.Y = 0;
+        }
     }
 
     private void FadeIn()
@@ -520,6 +600,7 @@ public sealed class AnimatedNumber : Panel
     {
         _springs.RemoveAll(spring => !spring.IsActive);
         if (_springs.Count > 0) return;
+        SettleCells();
         Settled?.Invoke(this, EventArgs.Empty);
     }
 
@@ -571,8 +652,9 @@ public sealed class AnimatedNumber : Panel
             width = Math.Max(width, probe.DesiredSize.Width);
         }
 
-        // الخانة مربعة القدر مش مربعة الشكل: العرض بيسع أعرض رقم، والارتفاع سطر واحد.
-        return (Math.Ceiling(width) + 0.5, Math.Ceiling(height));
+        // الخانة مربعة القدر مش مربعة الشكل: العرض بيسع أعرض رقم، والارتفاع سطر واحد
+        // طبيعي للخط. من غير Math.Ceiling: تقريب لتحت كان بيقص السطر جوه الخانة.
+        return (Math.Ceiling(width) + 0.5, Math.Max(height, 1));
     }
 
     private enum BuildMode

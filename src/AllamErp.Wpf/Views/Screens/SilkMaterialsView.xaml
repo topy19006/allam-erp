@@ -71,10 +71,12 @@
                          AutomationProperties.Name="بحث في سندات الخامات" />
                 <TextBlock Text="التكلفة الفعلية للأمر" Style="{StaticResource Caption}" Margin="12,0,4,0"
                            VerticalAlignment="Center" />
-                <TextBlock Text="{Binding JobCostLabel}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontSection}"
-                           VerticalAlignment="Center" Foreground="{DynamicResource PrimaryBrush}" />
+ <ui:AnimatedNumber Text="{Binding JobCostLabel}" TextElement.FontSize="{StaticResource FontSection}"
+ VerticalAlignment="Center" TextElement.Foreground="{DynamicResource PrimaryBrush}" Style="{StaticResource AnimatedNumberInCard}" />
             </StackPanel>
-            <Button Grid.Column="1" Content="رجوع" Style="{StaticResource SecondaryButton}"
+            <!-- TabIndex ٩٩: حقل البحث في نفس الهيدر، فالرجوع بيتأخّر بعد الحقول كلها.
+                 (مكانه البصري زي ما هو — الترتيب بس.) -->
+            <Button Grid.Column="1" Content="رجوع" Style="{StaticResource SecondaryButton}" TabIndex="99"
                     Command="{Binding BackCommand}" AutomationProperties.Name="رجوع لقسم السلك سكرين" />
         </Grid>
 

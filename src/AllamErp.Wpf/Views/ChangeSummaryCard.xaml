@@ -17,19 +17,28 @@
                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                     <TextBlock Text="اللي اتغير من آخر مرة" Style="{StaticResource CardTitle}" />
                     <TextBlock x:Name="SubtitleText" Style="{StaticResource Caption}" TextWrapping="Wrap"
-                               Margin="0,4,0,0" />
+                               Margin="0,4,0,0" Text="بنجهّز أرقام التقارير…" />
                 </StackPanel>
 
                 <Border Grid.Column="1" Width="{StaticResource IconBoxSize}" Height="{StaticResource IconBoxSize}"
                         CornerRadius="{StaticResource ControlRadius}" Background="{DynamicResource PrimarySoftBrush}"
                         VerticalAlignment="Top" Margin="10,0,0,0">
-                    <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}"
-                               FontSize="{StaticResource FontLg}" Foreground="{DynamicResource PrimaryBrush}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <!-- سهم صاعد مرسوم بدل جليف الخط: كان بيتقري كأيقونة صورة مكسورة في المقاس الصغير. -->
+                    <Viewbox Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Canvas Width="16" Height="16">
+                            <Path Data="M1,12 L5.5,7 L9,9.5 L14.5,3.5"
+                                  Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                            <Path Data="M10.5,3.5 L14.5,3.5 L14.5,7.5"
+                                  Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="1.6"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                        </Canvas>
+                    </Viewbox>
                 </Border>
             </Grid>
 
-            <ItemsControl x:Name="RowsHost" Margin="0,12,0,0" AutomationProperties.Name="أرقام اتغيرت من آخر مرة">
+            <ItemsControl x:Name="RowsHost" Margin="0,12,0,0" AutomationProperties.Name="أرقام اتغيرت من آخر مرة"
+                          Visibility="Collapsed">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Grid Margin="0,0,0,12" AutomationProperties.Name="{Binding AutomationName}">
@@ -70,12 +79,22 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
+            <!-- هيكل تحميل ساكن: الكارت مايفضلش فاضي أبدًا وهو بيجيب الأرقام. -->
+            <StackPanel x:Name="LoadingHost" Margin="0,14,0,0" AutomationProperties.Name="بنجهّز أرقام التقارير">
+                <Border Height="12" CornerRadius="6" Margin="0,0,0,12"
+                        Background="{DynamicResource NeutralSoftBrush}" />
+                <Border Height="12" CornerRadius="6" Width="240" HorizontalAlignment="Right" Margin="0,0,0,12"
+                        Background="{DynamicResource NeutralSoftBrush}" />
+                <Border Height="12" CornerRadius="6" Width="180" HorizontalAlignment="Right"
+                        Background="{DynamicResource NeutralSoftBrush}" />
+            </StackPanel>
+
             <TextBlock x:Name="EmptyText" Style="{StaticResource Caption}" TextWrapping="Wrap"
                        Margin="0,6,0,0" Visibility="Collapsed" />
 
             <Button x:Name="PeriodButton" Content="فان فترة تانية" Style="{StaticResource GhostButton}"
                     HorizontalAlignment="Left" Margin="0,4,0,0" Click="OnTogglePeriod"
-                    AutomationProperties.Name="قارن بفترة تانية" />
+                    AutomationProperties.Name="قارن بفترة تانية" Visibility="Collapsed" />
         </StackPanel>
     </Border>
 </UserControl>

@@ -397,6 +397,93 @@ public sealed partial class PayrollService
         return total;
     }
 
+    /// <summary>
+    /// أيام المسير لموظف واحد: حضور/غياب/إجازة/بدون سجل — بنفس منطق <see cref="BuildComputationAsync"/>.
+    /// الغياب هنا هو الغياب اللي الخصم اتحسب عليه فعلًا، يعني المسجّل + الأيام اللي ملهاش سجل
+    /// لما يكون اختيار المسير «تخصمها كغياب». أي شاشة بتعرض أيام (المسير، تشغيل الرواتب، كشف الراتب)
+    /// لازم تقرأ من هنا — قبل كده كل واحدة كانت بتعدّ سطور الحضور بنفسها، فكانت بتعرض ٢ يوم
+    /// جنب خصم ٨ أيام من غير ما حد يفهم الفرق.
+    /// </summary>
+    public sealed record PayrollDayCounts(int Present, int Absent, int Leave, int NoRecord, int WorkingDays);
+
+    public async Task<IReadOnlyDictionary<int, PayrollDayCounts>> DayCountsAsync(int payrollRunId,
+        CancellationToken cancellationToken = default)
+    {
+        var month = await _db.PayrollRuns.AsNoTracking()
+            .Where(r => r.Id == payrollRunId)
+            .Select(r => r.Month)
+            .FirstOrDefaultAsync(cancellationToken);
+        return month is null
+            ? new Dictionary<int, PayrollDayCounts>()
+            : await DayCountsAsync(month, null, cancellationToken);
+    }
+
+    /// <summary>
+    /// نفس العدّ لشهر من غير مسير محفوظ (شاشة الحضور بتعاين الشهر قبل ما المسير يتعمل):
+    /// بيستخدم الاختيار المحفوظ مع مسير الشهر لو موجود، وإلا «بدون خصم».
+    /// </summary>
+    public async Task<IReadOnlyDictionary<int, PayrollDayCounts>> DayCountsAsync(string month,
+        string? noRecordPolicy = null, CancellationToken cancellationToken = default)
+    {
+        var counts = new Dictionary<int, PayrollDayCounts>();
+        if (!TryParseMonth(month, out var start)) return counts;
+
+        var end = MonthEnd(start);
+        string? stored = noRecordPolicy;
+        if (stored is null && _settings is not null)
+        {
+            var runId = await _db.PayrollRuns.AsNoTracking()
+                .Where(r => r.Month == month)
+                .Select(r => (int?)r.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (runId is not null)
+                stored = await _settings.GetAsync(NoRecordPolicyKeyPrefix + runId.Value, cancellationToken);
+        }
+
+        var policy = NormalizeNoRecordPolicy(stored) ?? NoRecordLeave;
+
+        var employees = await _db.Employees.AsNoTracking()
+            .Where(e => !e.IsDeleted && e.Status == "active")
+            .Select(e => new { e.Id, e.PayType })
+            .ToListAsync(cancellationToken);
+
+        var attendance = await _db.Attendance.AsNoTracking()
+            .Where(a => a.WorkDate >= start && a.WorkDate <= end)
+            .Select(a => new { a.EmployeeId, a.WorkDate, a.Status })
+            .ToListAsync(cancellationToken);
+
+        var weekendRaw = _settings is null ? null : await _settings.GetAsync(SettingKeys.WeekendDay, cancellationToken);
+        var weekendDay = int.TryParse(weekendRaw, System.Globalization.NumberStyles.Integer,
+            System.Globalization.CultureInfo.InvariantCulture, out var parsed) && parsed is >= 0 and <= 6 ? parsed : 5;
+        var workingDays = await WorkingDaysInMonthAsync(start, end, cancellationToken);
+
+        var recorded = attendance.Select(a => (a.EmployeeId, a.WorkDate)).ToHashSet();
+        foreach (var employee in employees)
+        {
+            var rows = attendance.Where(a => a.EmployeeId == employee.Id).ToList();
+            var present = rows.Count(a => a.Status == "present");
+            var absent = rows.Count(a => a.Status == "absent");
+            var leave = rows.Count(a => a.Status == "leave");
+            var noRecord = 0;
+
+            if (employee.PayType == "monthly")
+            {
+                for (var day = start; day <= end; day = day.AddDays(1))
+                {
+                    if ((int)day.DayOfWeek == weekendDay) continue;
+                    if (recorded.Contains((employee.Id, day))) continue;
+                    noRecord++;
+                }
+
+                if (policy == NoRecordAbsent) absent += noRecord;
+            }
+
+            counts[employee.Id] = new PayrollDayCounts(present, absent, leave, noRecord, workingDays);
+        }
+
+        return counts;
+    }
+
     /// <summary>حساب كل سطور الشهر قبل أي كتابة — نفس الحساب بيستخدمه الاحتساب المباشر والمسودة.</summary>
     private async Task<Result<PayrollComputation>> BuildComputationAsync(string month, DateOnly start,
         string absenceBasis, string noRecordPolicy, CancellationToken cancellationToken)

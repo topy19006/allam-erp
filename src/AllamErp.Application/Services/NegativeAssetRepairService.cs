@@ -49,16 +49,20 @@ public sealed class NegativeAssetRepairService
         _clock = clock;
     }
 
-    /// <summary>قيمة المخزون الحالية من أرصدة المخزن × متوسط التكلفة.</summary>
+    /// <summary>
+    /// قيمة المخزون اللي بيترحّل بيها قيد المخزون الافتتاحي — بنفس رقم الشاشات بالحرف:
+    /// كل الأرصدة (موجب وسالب) × (تكلفة المخزن لو متسجّلة، وإلا متوسط تكلفة الصنف).
+    /// قبل كده كان بيستثني الأرصدة السالبة وياخد متوسط الصنف بس، فالدفاتر كانت بتختلف عن الشاشة.
+    /// </summary>
     public async Task<decimal> StockValueAsync(CancellationToken cancellationToken = default)
     {
         var rows = await (
             from balance in _db.StockBalances
             join item in _db.Items on balance.ItemId equals item.Id
-            where balance.Qty > 0m
-            select new { balance.Qty, item.AvgCost }).ToListAsync(cancellationToken);
+            select new { balance.Qty, ItemAvgCost = item.AvgCost, WarehouseAvgCost = balance.AvgCost })
+            .ToListAsync(cancellationToken);
 
-        return RoundingPolicy.Money(rows.Sum(r => r.Qty * r.AvgCost));
+        return RoundingPolicy.Money(rows.Sum(r => r.Qty * (r.WarehouseAvgCost ?? r.ItemAvgCost)));
     }
 
     /// <summary>الأصول السالبة في تاريخ، ومعاها القيمة المقترحة لقيد الافتتاح.</summary>

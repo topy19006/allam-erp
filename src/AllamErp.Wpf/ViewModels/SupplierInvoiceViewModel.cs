@@ -43,9 +43,9 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
     [ObservableProperty] private string billValue = "0";
     [ObservableProperty] private string billDate = DateTime.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     [ObservableProperty] private string dueDate = DateTime.Today.AddDays(30).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
-    [ObservableProperty] private string receivedValue = "0";
-    [ObservableProperty] private string varianceLabel = "0";
-    [ObservableProperty] private string openBillsLabel = "0";
+    [ObservableProperty] private string receivedValue = "—";
+    [ObservableProperty] private string varianceLabel = "—";
+    [ObservableProperty] private string openBillsLabel = "—";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
     [ObservableProperty] private string matchHint = "اختار أمر الشراء وشوف المطابقة جنب بعض";
@@ -195,7 +195,8 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
 
         var receivedValue = received.Sum(l => l.AcceptedQty * l.UnitPrice + l.AllocatedLandedCost);
         ReceivedValue = MoneyFormat.Amount(receivedValue);
-        VarianceLabel = (value - receivedValue).ToString("N2", CultureInfo.InvariantCulture);
+        // الفرق ممكن يبقى سالب (فاتورة أقل من الاستلام)، فبيمشي على MoneyFormat زي ReceivedValue.
+        VarianceLabel = MoneyFormat.Amount(value - receivedValue);
         HasMessage = true;
         Message = received.Count == 0
             ? "الأمر ده مفيش عليه استلام — سجّل الاستلام الأول."
@@ -243,7 +244,7 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
         }
 
         Message = $"اتسجلت الفاتورة {saved.Value.Bill.BillNumber} والمطابقة فرقها " +
-                  saved.Value.PriceVariance.ToString("N2", CultureInfo.InvariantCulture) + " ج.م واترحّلت للحسابات.";
+                  ArFormat.Number(saved.Value.PriceVariance, "N2") + " ج.م واترحّلت للحسابات.";
         HasMessage = true;
         await RefreshAsync();
     }

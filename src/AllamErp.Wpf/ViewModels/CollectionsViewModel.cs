@@ -64,9 +64,9 @@ public sealed partial class CollectionsViewModel : ObservableObject
     // شريط التحصيل: المتوقع / المحصّل / المتبقي للفترة + شريط تقدم
     [ObservableProperty] private string fromDate = string.Empty;
     [ObservableProperty] private string toDate = string.Empty;
-    [ObservableProperty] private string expectedLabel = "0.00";
-    [ObservableProperty] private string collectedLabel = "0.00";
-    [ObservableProperty] private string remainingLabel = "0.00";
+    [ObservableProperty] private string expectedLabel = "—";
+    [ObservableProperty] private string collectedLabel = "—";
+    [ObservableProperty] private string remainingLabel = "—";
     [ObservableProperty] private double progressPct;
     [ObservableProperty] private string periodLabel = string.Empty;
     [ObservableProperty] private string summary = string.Empty;
@@ -221,7 +221,7 @@ public sealed partial class CollectionsViewModel : ObservableObject
         await LoadPeriodAsync();
         Message = "التحصيل اتسجل واتوزّع على الفواتير";
         MessageTone = "success";
-        Summary = $"محصّل {(result.Value.Allocated).ToString("N2", CultureInfo.InvariantCulture)} · غير موزّع {(result.Value.Unallocated).ToString("N2", CultureInfo.InvariantCulture)}";
+        Summary = $"محصّل {ArFormat.Number((result.Value.Allocated), "N2")} · غير موزّع {ArFormat.Number((result.Value.Unallocated), "N2")}";
     }
 
     [RelayCommand]

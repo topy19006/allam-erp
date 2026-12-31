@@ -1,3 +1,4 @@
+using AllamErp.Wpf.Controls;
 using System.Windows.Controls;
 using AllamErp.Wpf.ViewModels;
 
@@ -22,5 +23,6 @@ public partial class OpeningBalancesView : UserControl
     {
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
+        EntranceMotion.Play(this);
     }
 }

@@ -35,7 +35,14 @@ public sealed record SilkQualityTypeStat(string IssueType, int Times, int Qty, i
 
 public sealed record SilkProfitRow(int JobId, string JobNumber, string JobTitle, string CustomerName,
     int EffectiveQty, decimal Revenue, decimal Materials, decimal Labor, decimal Waste, decimal Profit,
-    decimal ProfitPct, decimal EstimatedCost, bool IsLoss, bool CostMissing = false);
+    decimal ProfitPct, decimal EstimatedCost, bool IsLoss, bool CostMissing = false,
+    // false = مفيش أجر قطعة مسجّل على أي سطر مرحلة، يعني العمالة مش داخلة في التكلفة
+    // والهامش محسوب على الخامات والهالك بس. الشاشة لازم تقول كده.
+    bool LaborRecorded = true,
+    // تكلفة الماكينة (كهرباء/إيجار/إهلاك) — جزء من التعريف الواحد مش رقم منفصل.
+    decimal Machine = 0m,
+    // false = الخامات اللي في الصف تقديرية، مفيش سند صرف فعلي على الأمر.
+    bool MaterialsActual = false);
 
 public sealed record SilkProductivity(int Jobs, int Pieces, int Defects, int ReprintPieces, decimal Hours,
     decimal PiecesPerHour, decimal DefectPct, decimal ReprintRate, decimal Revenue);
@@ -753,9 +760,12 @@ public sealed partial class SilkScreenService
     {
         var utcRange1 = LocalDayRange.StartUtc(from);
         var utcRange2 = LocalDayRange.EndUtcInclusive(to);
+
+        // الفلتر على تاريخ الأمر مش على تاريخ التسجيل: أمر تاريخه قديم واتسجل الشهر ده
+        // كان بيظهر هنا ويغيب عن لوحة الأوامر اللي بتقرا تاريخ الأمر — نفس الفترة مجموعتين.
+        // الأمر بقى له أمر إنتاج دايماً، فتاريخه هو تاريخ أمر الإنتاج.
         var jobs = await _db.PrintingJobs.AsNoTracking()
-            .Where(j => !j.IsDeleted && j.CreatedAt >= utcRange1
-                        && j.CreatedAt <= utcRange2)
+            .Where(j => !j.IsDeleted && j.OrderDate >= from && j.OrderDate <= to)
             .ToListAsync(cancellationToken);
 
         if (jobs.Count == 0) return Array.Empty<SilkProfitRow>();
@@ -770,13 +780,9 @@ public sealed partial class SilkScreenService
             .GroupBy(p => p.JobId).Select(g => new { JobId = g.Key, Paid = g.Sum(x => x.Amount) })
             .ToDictionaryAsync(x => x.JobId, x => x.Paid, cancellationToken);
 
-        var wages = await _db.PrintingStageLogs.Where(l => jobIds.Contains(l.JobId))
-            .GroupBy(l => l.JobId).Select(g => new { JobId = g.Key, Wage = g.Sum(x => x.Wage) })
-            .ToDictionaryAsync(x => x.JobId, x => x.Wage, cancellationToken);
-
-        var issues = await _db.PrintingQualityIssues.Where(q => jobIds.Contains(q.JobId))
-            .GroupBy(q => q.JobId).Select(g => new { JobId = g.Key, Waste = g.Sum(x => x.Cost + x.ReprintCost) })
-            .ToDictionaryAsync(x => x.JobId, x => x.Waste, cancellationToken);
+        // التكلفة كلها من التعريف الواحد — نفس اللي شاشة ربحية الأمر بتقرا منه،
+        // عشان أمر واحد ما يطلعش برقمين مختلفين على شاشتين.
+        var costs = await new PrintingJobCostService(_db).ComputeAsync(jobIds, cancellationToken);
 
         var rows = new List<SilkProfitRow>(jobs.Count);
         foreach (var job in jobs)
@@ -784,19 +790,24 @@ public sealed partial class SilkScreenService
             var paid = payments.TryGetValue(job.Id, out var p) ? p : 0m;
             var figures = PrintingJobAccounting.Summarize(job.QtyRequired, job.QtyPrinted, job.CostPerPiece,
                 job.SalePricePerPiece, paid);
-            var labor = wages.TryGetValue(job.Id, out var w) ? w : 0m;
-            var waste = issues.TryGetValue(job.Id, out var i) ? i : 0m;
-            var materials = job.MaterialActualCost > 0m ? job.MaterialActualCost : figures.TotalCost;
+            var cost = costs.TryGetValue(job.Id, out var c) ? c : null;
+            var labor = cost?.Labour ?? 0m;
+            var waste = cost?.Waste ?? 0m;
+            var machine = cost?.Machine ?? 0m;
+            var materials = cost is null ? figures.TotalCost : RoundingPolicy.Money(cost.Materials + cost.Other);
             var revenue = figures.TotalDue;
             // مفيش خامات ولا عمالة ولا هالك = التكلفة مش مسجّلة. مانطلعش ربح = إيراد وهامش ١٠٠٪.
             var costMissing = revenue > 0m && materials + labor + waste == 0m;
-            var profit = costMissing ? 0m : RoundingPolicy.Money(revenue - materials - labor - waste);
+            var profit = costMissing
+                ? 0m
+                : RoundingPolicy.Money(revenue - (cost?.Total ?? materials + labor + waste));
             var pct = !costMissing && revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
 
             rows.Add(new SilkProfitRow(job.Id, job.JobNumber, job.DesignName ?? "—",
                 customers.TryGetValue(job.CustomerId, out var name) ? name : "—", figures.EffectiveQty,
                 revenue, RoundingPolicy.Money(materials), RoundingPolicy.Money(labor), RoundingPolicy.Money(waste),
-                profit, pct, figures.TotalCost, profit < 0m, costMissing));
+                profit, pct, figures.TotalCost, profit < 0m, costMissing,
+                cost?.LaborRecorded ?? false, machine, cost?.MaterialsActual ?? false));
         }
 
         return rows.OrderByDescending(r => r.Profit).ToList();

@@ -97,7 +97,7 @@ public static class PaperDocuments
                 {
                     row.RelativeItem().Column(col =>
                     {
-                        AllamPaperV2.GrandTotal(col.Item(), "الإجمالي المستحق", model.Total);
+                        AllamPaperV2.GrandTotal(col.Item(), "إجمالي الفاتورة", model.Total);
                         col.Item().PaddingTop(3).Element(c => AllamPaperV2.Caption(c, $"المبلغ كتابةً: {model.AmountInWords}"));
                     });
 
@@ -116,7 +116,12 @@ public static class PaperDocuments
                         }
                         TotalsLine(col, "الإجمالي", Money(model.Total), bold: true);
                         TotalsLine(col, "المدفوع", Money(model.Paid));
-                        TotalsLine(col, "المتبقي", Money(model.Total - model.Paid), bold: true);
+                        if (model.Credited > 0m)
+                        {
+                            TotalsLine(col, "مرتجعات (إشعارات دائنة)", Money(model.Credited));
+                        }
+                        // المتبقي = الإجمالي − المدفوع − الإشعارات الدائنة، نفس قاعدة InvoiceDetail.Remaining.
+                        TotalsLine(col, "المتبقي", Money(model.Total - model.Paid - model.Credited), bold: true);
                     });
                 });
 

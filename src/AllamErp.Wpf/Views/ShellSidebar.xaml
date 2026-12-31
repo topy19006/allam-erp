@@ -94,7 +94,8 @@
                                 </Grid.RenderTransform>
                                 <Border x:Name="Fill" CornerRadius="{StaticResource SbRowRadius}"
                                         Background="{DynamicResource SidebarHoverBrush}" Opacity="0" />
-                                <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
+                                <!-- ٢ = النص فوق المؤشر الواحد (ActivePill على ZIndex 1) -->
+                                <ContentPresenter Panel.ZIndex="2" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
                             </Grid>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
@@ -174,7 +175,7 @@
                             <Grid x:Name="Root" Background="Transparent">
                                 <Border x:Name="Fill" CornerRadius="{StaticResource SbChildRadius}"
                                         Background="{DynamicResource SidebarHoverBrush}" Opacity="0" />
-                                <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
+                                <ContentPresenter Panel.ZIndex="2" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
                             </Grid>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
@@ -317,14 +318,14 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Grid x:Name="Root" Background="{StaticResource SbPrimaryGradient}" RenderTransformOrigin="0.5,0.5">
+                            <Grid x:Name="Root" Background="{DynamicResource PrimaryBrush}" RenderTransformOrigin="0.5,0.5">
                                 <Grid.RenderTransform>
                                     <TransformGroup>
                                         <ScaleTransform ScaleX="1" ScaleY="1" />
                                         <TranslateTransform Y="0" />
                                     </TransformGroup>
                                 </Grid.RenderTransform>
-                                <Border CornerRadius="{StaticResource SbQuickButtonRadius}" Background="{StaticResource SbPrimaryGradient}" />
+                                <Border CornerRadius="{StaticResource SbQuickButtonRadius}" Background="{DynamicResource PrimaryBrush}" />
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Grid>
                             <ControlTemplate.Triggers>
@@ -564,10 +565,8 @@
                                  VerticalContentAlignment="Center" Padding="0"
                                  AutomationProperties.AutomationId="SidebarSearch"
                                  AutomationProperties.Name="بحث في البرنامج" />
-                        <TextBlock Text="ابحث في البرنامج" FontSize="{StaticResource FontMicro}"
-                                   Foreground="{DynamicResource SidebarIconBrush}" VerticalAlignment="Center"
-                                   IsHitTestVisible="False"
-                                   Visibility="{Binding Text, ElementName=SidebarSearch, Converter={StaticResource Placeholder}}" />
+                        <!-- النص الإرشادي بييجي من تمبلت AppTextBox (بياخد AutomationProperties.Name)،
+                             فالنصblock الزيادة كان بيطلع نسخة تانية خافتة تحت شارة Ctrl K. -->
                     </Grid>
                     <Border Grid.Column="2" CornerRadius="{StaticResource SbIconSquareRadius}" Padding="4,1"
                             Background="{DynamicResource SidebarHoverBrush}"
@@ -580,8 +579,27 @@
             </Border>
 
             <!-- ===== الـnav: مجموعات بعنوان وعدّاد، قسم واحد مفتوح بفروعه ===== -->
-            <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+            <ScrollViewer x:Name="NavScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                           Padding="0,10,0,16" AutomationProperties.AutomationId="SidebarNav">
+                <Grid x:Name="NavRailLayer">
+                <!-- خلفية البند النشط: عنصر واحد بيسافر بين البنود (نفس فكرة الشريط تحت)،
+                     مش خلفية في كل صف بتختفي وتظهر. العرض والطول من الصف نفسه بـStretch،
+                     فالـRTL مالوش أي تأثير على مكانها — الحركة رأسية بس.
+                     ZIndex 1 في الكود: فوق خلفية التحويم (٠) وتحت النص (٢). -->
+                <Border x:Name="ActivePill" CornerRadius="{StaticResource SbRowRadius}"
+                        Background="{DynamicResource SidebarActiveBrush}"
+                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                        Margin="0" IsHitTestVisible="False" Opacity="0"
+                        RenderTransformOrigin="0.5,0.5"
+                        AutomationProperties.AutomationId="ActivePill"
+                        AutomationProperties.Name="البند النشط">
+                    <Border.RenderTransform>
+                        <TransformGroup>
+                            <ScaleTransform x:Name="PillScale" ScaleX="1" ScaleY="1" />
+                            <TranslateTransform x:Name="PillTranslate" X="0" Y="0" />
+                        </TransformGroup>
+                    </Border.RenderTransform>
+                </Border>
                 <ItemsControl ItemsSource="{Binding SidebarGroups}">
                     <!-- اسم كل حاوية في شجرة الوصول: من غير كده UIA بيقرا اسم النوع NavGroup -->
                     <ItemsControl.ItemContainerStyle>
@@ -653,12 +671,6 @@
                                                             <ColumnDefinition Width="Auto" />
                                                         </Grid.ColumnDefinitions>
 
-                                                        <!-- علامة القسم الحالي: شريط ٣×١٨ على حرف الصف -->
-                                                        <Border x:Name="RowRail" Grid.Column="0" Width="{StaticResource SbRailWidth}"
-                                                                Height="{StaticResource SbRailHeight}" CornerRadius="{StaticResource SbRailRadius}"
-                                                                Background="{StaticResource SbAccentBrush}" Opacity="0"
-                                                                HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                                Margin="0,0,-7,0" />
 
                                                         <Border x:Name="IconSq" Grid.Column="0" Width="{StaticResource SbIconSquare}"
                                                                 Height="{StaticResource SbIconSquare}"
@@ -676,7 +688,8 @@
                                                                    FontSize="{StaticResource FontNavItem}" FontWeight="Medium"
                                                                    Foreground="{DynamicResource SidebarTextBrush}"
                                                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                                                   TextWrapping="NoWrap" />
+                                                                   TextWrapping="NoWrap"
+                                                                   Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource InverseBoolToVisibility}}" />
 
                                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                                             <Border Background="{DynamicResource SidebarBadgeBrush}"
@@ -711,6 +724,8 @@
                                                 </Button>
 
                                                 <!-- فروع القسم: حاوية بحد وشريط رأسي، وبعدها «كل شاشات القسم (N)» -->
+                                                <!-- في الوضع المطوي مفيش عرض للفروع (٦٤px = أيقونة + سهم)، فبتختفي كلها -->
+                                                <StackPanel Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource InverseBoolToVisibility}}">
                                                 <Border x:Name="Kids" controls:NavReveal.IsOpen="{Binding IsExpanded}"
                                                         Margin="{StaticResource SbKidsMargin}"
                                                         CornerRadius="{StaticResource SbKidsRadius}" Padding="4"
@@ -739,25 +754,16 @@
                                                                                     <ColumnDefinition Width="44" />
                                                                                     <ColumnDefinition Width="*" />
                                                                                 </Grid.ColumnDefinitions>
-                                                                                <Border x:Name="ChildPill" Grid.ColumnSpan="2" CornerRadius="{StaticResource SbChildRadius}"
-                                                                                        Background="{DynamicResource SidebarActiveBrush}" Opacity="0" />
-                                                                                <Border x:Name="ChildRail" Grid.ColumnSpan="2" Width="{StaticResource SbRailWidth}"
-                                                                                        Height="{StaticResource SbChildRailHeight}"
-                                                                                        CornerRadius="{StaticResource SbChildRailRadius}"
-                                                                                        Background="{StaticResource SbAccentBrush}" Opacity="0"
-                                                                                        HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                                                        Margin="0,0,14,0" />
                                                                                 <TextBlock x:Name="ChildLabel" Grid.Column="1" Text="{Binding Title}"
                                                                                            FontSize="{StaticResource FontNavChild}" FontWeight="Normal"
                                                                                            Foreground="{DynamicResource SidebarTextBrush}"
                                                                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                                                                           TextWrapping="NoWrap" />
+                                                                                           TextWrapping="NoWrap"
+                                                                                           Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource InverseBoolToVisibility}}" />
                                                                             </Grid>
                                                                         </Button>
                                                                         <DataTemplate.Triggers>
                                                                             <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                                                <Setter TargetName="ChildPill" Property="Opacity" Value="1" />
-                                                                                <Setter TargetName="ChildRail" Property="Opacity" Value="1" />
                                                                                 <Setter TargetName="ChildLabel" Property="Foreground" Value="{DynamicResource HeroTextBrush}" />
                                                                                 <Setter TargetName="ChildLabel" Property="FontWeight" Value="Medium" />
                                                                             </DataTrigger>
@@ -785,24 +791,24 @@
                                                                 </Button.Style>
                                                                 <TextBlock Text="{Binding MoreChildrenLabel}" FontSize="{StaticResource FontMicro}"
                                                                            FontWeight="Medium" Foreground="{StaticResource SbAccentBrush}"
-                                                                           Margin="44,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                                           Margin="44,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                                           Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource InverseBoolToVisibility}}" />
                                                             </Button>
                                                         </StackPanel>
                                                     </Grid>
                                                 </Border>
+                                                </StackPanel>
                                             </StackPanel>
 
                                             <DataTemplate.Triggers>
                                                 <!-- القسم اللي جواه الشاشة الحالية: اسم أبيض + مربع أخضر + العلامة -->
                                                 <DataTrigger Binding="{Binding IsCurrentSection}" Value="True">
-                                                    <Setter TargetName="RowRail" Property="Opacity" Value="1" />
                                                     <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource HeroTextBrush}" />
                                                     <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
                                                     <Setter TargetName="IconGlyph" Property="Foreground" Value="{StaticResource SbAccentBrush}" />
                                                     <Setter TargetName="IconSq" Property="Background" Value="{StaticResource SbAccentSoftBrush}" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                    <Setter TargetName="RowRail" Property="Opacity" Value="1" />
                                                     <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource HeroTextBrush}" />
                                                     <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
                                                 </DataTrigger>
@@ -861,6 +867,21 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <!-- شريط التنقل الواحد: عنصر واحد بيسافر بين البنود (layout animation) بدل ما يختفي ويظهر.
+                     Transform وOpacity بس: Translate للحركة، وScale لفرق الطول بين بند القسم ١٨ والفرع ١٣. -->
+                <Border x:Name="ActiveRail" Width="{StaticResource SbRailWidth}" Height="{StaticResource SbRailHeight}"
+                        CornerRadius="{StaticResource SbRailRadius}" Background="{StaticResource SbAccentBrush}"
+                        HorizontalAlignment="Left" VerticalAlignment="Top"
+                        IsHitTestVisible="False" Opacity="0" RenderTransformOrigin="0.5,0.5"
+                        AutomationProperties.AutomationId="ActiveRail">
+                    <Border.RenderTransform>
+                        <TransformGroup>
+                            <ScaleTransform x:Name="RailScale" ScaleX="1" ScaleY="1" />
+                            <TranslateTransform x:Name="RailTranslate" X="0" Y="0" />
+                        </TransformGroup>
+                    </Border.RenderTransform>
+                </Border>
+                </Grid>
             </ScrollViewer>
 
             <!-- ===== الفوتر ٦٤: اتصال + نسخة احتياطية، ثم المستخدم + الإصدار ===== -->

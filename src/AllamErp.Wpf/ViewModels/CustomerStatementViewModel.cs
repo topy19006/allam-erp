@@ -64,8 +64,8 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
     [ObservableProperty] private string balanceLabel = "الرصيد";
     [ObservableProperty] private string balance = "0.00";
     [ObservableProperty] private string creditBalance = "0.00";
-    [ObservableProperty] private string totalDebit = "0.00";
-    [ObservableProperty] private string totalCredit = "0.00";
+    [ObservableProperty] private string totalDebit = "—";
+    [ObservableProperty] private string totalCredit = "—";
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private CustomerOption? selectedCustomer;
 
@@ -73,11 +73,11 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
     [ObservableProperty] private string summaryNote = string.Empty;
 
     // ملخص أعمار الديون فوق الكشف (بند ١٠٩)
-    [ObservableProperty] private string agingCurrent = "0.00";
-    [ObservableProperty] private string aging30 = "0.00";
-    [ObservableProperty] private string aging60 = "0.00";
-    [ObservableProperty] private string aging90 = "0.00";
-    [ObservableProperty] private string agingOver90 = "0.00";
+    [ObservableProperty] private string agingCurrent = "—";
+    [ObservableProperty] private string aging30 = "—";
+    [ObservableProperty] private string aging60 = "—";
+    [ObservableProperty] private string aging90 = "—";
+    [ObservableProperty] private string agingOver90 = "—";
 
     private readonly AppDbContext _agingDb;
 
@@ -164,8 +164,9 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
                 await LoadAgingAsync(SelectedCustomer.Id);
 
                 BalanceLabel = $"الرصيد حتى {_statement.To:dd/MM/yyyy}";
-                Subtitle = $"{PeriodLabel} · {(_statement.Rows.Count).ToString("N0", CultureInfo.InvariantCulture)} حركة · {BalanceLabel} {(_statement.Balance).ToString("N2", CultureInfo.InvariantCulture)} ج.م";
+                Subtitle = $"{PeriodLabel} · {(_statement.Rows.Count).ToString("N0", CultureInfo.InvariantCulture)} حركة · {BalanceLabel} {ArFormat.Number((_statement.Balance), "N2")} ج.م";
                 SetStatus(string.Empty);
+                MarkUpdated();
             }
             finally
             {
@@ -222,7 +223,7 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
             new ExportSection($"كشف حساب — {_statement.Customer}",
                 columns, rows, new[]
                 {
-                    $"مدين {(_statement.TotalDebit).ToString("N2", CultureInfo.InvariantCulture)}", $"دائن {(_statement.TotalCredit).ToString("N2", CultureInfo.InvariantCulture)}",
+                    $"مدين {ArFormat.Number((_statement.TotalDebit), "N2")}", $"دائن {ArFormat.Number((_statement.TotalCredit), "N2")}",
                     $"{BalanceLabel} {(_statement.Balance).ToString("N2", CultureInfo.InvariantCulture)}", _statement.Phone
                 })
         };

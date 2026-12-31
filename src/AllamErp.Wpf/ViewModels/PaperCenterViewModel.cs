@@ -62,6 +62,10 @@ public sealed partial class PaperCenterViewModel : ObservableObject
             "المبلغ كتابةً والخزينة وطريقة الدفع", true));
         Types.Add(new PaperTypeRow(PaperKind.Delivery, "إذن تسليم",
             "المحتويات والكراتين والمستندات المرافقة", true));
+        Types.Add(new PaperTypeRow(PaperKind.PurchaseOrder, "أمر شراء",
+            "بيانات المورد والبنود وقبل الضريبة والضريبة والإجمالي", true));
+        Types.Add(new PaperTypeRow(PaperKind.GoodsReceipt, "إذن استلام",
+            "المورد وأمر الشراء والكميات المستلمة والمرفوضة وتوقيعات الاستلام", true));
         Types.Add(new PaperTypeRow(PaperKind.Report, "تقرير المبيعات والإنتاج",
             "أرقام الفترة، الإيراد الشهري، أوامر الشهر، المستحقات، وأفضل العملاء", false));
     }
@@ -289,6 +293,52 @@ public sealed partial class PaperCenterViewModel : ObservableObject
                     r.Amount.ToString("N2", CultureInfo.InvariantCulture))).ToList();
             }
 
+            case PaperKind.PurchaseOrder:
+            {
+                var query = from order in _db.PurchaseOrders.AsNoTracking()
+                            join supplier in _db.Suppliers.AsNoTracking() on order.SupplierId equals supplier.Id
+                            where !order.IsDeleted
+                            select new
+                            {
+                                order.Id, order.PoNumber, order.OrderDate, order.Total,
+                                SupplierName = supplier.Name
+                            };
+
+                if (hasTerm)
+                {
+                    query = query.Where(x => x.PoNumber.Contains(term!) || x.SupplierName.Contains(term!));
+                }
+
+                var rows = await query.OrderByDescending(x => x.OrderDate).ThenByDescending(x => x.Id)
+                    .Take(pageSize).ToListAsync();
+
+                return rows.Select(r => new PaperRecordRow(r.Id, r.PoNumber, r.SupplierName,
+                    r.OrderDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), "أمر شراء",
+                    r.Total.ToString("N2", CultureInfo.InvariantCulture))).ToList();
+            }
+
+            case PaperKind.GoodsReceipt:
+            {
+                var query = from receipt in _db.GoodsReceipts.AsNoTracking()
+                            join supplier in _db.Suppliers.AsNoTracking() on receipt.SupplierId equals supplier.Id
+                            select new
+                            {
+                                receipt.Id, receipt.ReceiptNumber, receipt.ReceiptDate,
+                                SupplierName = supplier.Name
+                            };
+
+                if (hasTerm)
+                {
+                    query = query.Where(x => x.ReceiptNumber.Contains(term!) || x.SupplierName.Contains(term!));
+                }
+
+                var rows = await query.OrderByDescending(x => x.ReceiptDate).ThenByDescending(x => x.Id)
+                    .Take(pageSize).ToListAsync();
+
+                return rows.Select(r => new PaperRecordRow(r.Id, r.ReceiptNumber, r.SupplierName,
+                    r.ReceiptDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), "إذن استلام", "")).ToList();
+            }
+
             case PaperKind.Delivery:
             {
                 var query = from note in _db.DeliveryNotes.AsNoTracking()
@@ -334,6 +384,11 @@ public sealed partial class PaperCenterViewModel : ObservableObject
             StatusMessage = "اختار السجل الأول من القايمة.";
             return;
         }
+
+        // الفاتورة الضريبية بس: تنبيه بيانات الشركة الناقصة (مرة في الجلسة، ومش بيمنع).
+        if (SelectedType.Kind == PaperKind.Invoice &&
+            !await CompanyDataNotice.AllowPrintAsync(System.Windows.Application.Current?.MainWindow, _db))
+            return;
 
         IsLoading = true;
         try

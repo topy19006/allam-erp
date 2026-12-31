@@ -38,7 +38,7 @@ public sealed partial class InventoryService
 
         var balances = await _db.StockBalances.AsNoTracking()
             .Where(b => b.WarehouseId == warehouseId)
-            .Select(b => new { b.ItemId, b.Qty })
+            .Select(b => new { b.ItemId, b.Qty, b.AvgCost })
             .ToListAsync(cancellationToken);
 
         // الورقة بتشمل كل الأصناف النشطة، والصنف اللي ملهوش صف رصيد في المخزن ده بيظهر برصيد صفر.
@@ -47,11 +47,19 @@ public sealed partial class InventoryService
         var onHandByItem = balances.GroupBy(b => b.ItemId)
             .ToDictionary(g => g.Key, g => g.Sum(b => b.Qty));
 
+        // قيمة الفرق في الشيت بتتقيّم بتكلفة المخزن اللي بيتجرد، وإلا متوسط الصنف — نفس قاعدة
+        // التسوية اللي بترحّل القيد ونفس قاعدة قيمة المخزون في كل الشاشات. قبل كده الشيت كان
+        // بيعرض قيمة بمتوسط الصنف والقيد بيرحّل بمتوسط المخزن، فنفس الفرق كان بيطلع برقمين.
+        var costByItem = balances.Where(b => b.AvgCost != null)
+            .GroupBy(b => b.ItemId)
+            .ToDictionary(g => g.Key, g => g.First().AvgCost!.Value);
+
         return items.Select(item =>
         {
             var onHand = onHandByItem.TryGetValue(item.Id, out var qty) ? qty : 0m;
+            var cost = costByItem.TryGetValue(item.Id, out var warehouseCost) ? warehouseCost : item.AvgCost;
             return new CountSheetRow(item.Id, item.Sku, item.Name, item.BaseUnit ?? "قطعة",
-                blind ? null : RoundingPolicy.Quantity(onHand), RoundingPolicy.Quantity(onHand), item.AvgCost);
+                blind ? null : RoundingPolicy.Quantity(onHand), RoundingPolicy.Quantity(onHand), cost);
         }).ToList();
     }
 

@@ -218,8 +218,8 @@ public sealed partial class PayrollViewModel : ObservableObject
 
         var employees = await _db.Employees.AsNoTracking()
             .ToDictionaryAsync(e => e.Id, e => (e.FullName, e.PayType));
-        // أيام الغياب لازم تكون بتاعة شهر المسير نفسه — قبل كده كانت بتعدّ غياب كل الشهور.
-        var absenceByEmployee = await AbsenceDaysAsync(run.Month);
+        // أيام الغياب من نفس مصدر الخصم في المسير — مش عدّ تاني من سطور الحضور.
+        var absenceByEmployee = await AbsenceDaysAsync(run);
 
         foreach (var line in run.Lines.OrderBy(l => l.Id))
         {
@@ -241,7 +241,8 @@ public sealed partial class PayrollViewModel : ObservableObject
 
         ApplySearchFilter();
 
-        TotalNet = Money(run.Lines.Sum(l => l.NetPay));
+        // الصافي بيتحسب في RecalculateTotals من نفس صفوف المسير اللي الجدول بيعرضها —
+        // مصدر واحد للكارت وللفوتر، ومفيش رقمين لنفس المرتب على نفس الشاشة.
         TotalAbsence = Money(run.Lines.Sum(l => l.AbsenceDeduction));
         TotalCarried = "0.00";
         EmployeesLabel = _allLines.Count.ToString("N0", CultureInfo.InvariantCulture) + " موظف";
@@ -277,17 +278,14 @@ public sealed partial class PayrollViewModel : ObservableObject
         if (match is not null) SelectedBasis = match;
     }
 
-    /// <summary>أيام الغياب لكل موظف في شهر المسير بس.</summary>
-    private async Task<Dictionary<int, int>> AbsenceDaysAsync(string month)
+    /// <summary>
+    /// أيام الغياب لكل موظف من `PayrollService.DayCountsAsync` — نفس الأيام اللي الخصم اتحسب عليها،
+    /// فعمود «غياب» بقى يفسّر مبلغ الخصم اللي جنبه بدل ما يعرض رقم أصغر منه.
+    /// </summary>
+    private async Task<Dictionary<int, int>> AbsenceDaysAsync(PayrollRun run)
     {
-        if (!PayrollService.TryParseMonth(month, out var start)) return new Dictionary<int, int>();
-
-        var end = PayrollService.MonthEnd(start);
-        return await _db.Attendance.AsNoTracking()
-            .Where(a => a.Status == "absent" && a.WorkDate >= start && a.WorkDate <= end)
-            .GroupBy(a => a.EmployeeId)
-            .Select(g => new { EmployeeId = g.Key, Days = g.Count() })
-            .ToDictionaryAsync(x => x.EmployeeId, x => x.Days);
+        var counts = await _payroll.DayCountsAsync(run.Id);
+        return counts.ToDictionary(x => x.Key, x => x.Value.Absent);
     }
 
     private async Task LoadEmployeesAsync()

@@ -17,17 +17,26 @@ public sealed class SilkProfitRowItem
         CustomerName = row.CustomerName;
         Qty = row.EffectiveQty.ToString("N0", CultureInfo.InvariantCulture);
         Revenue = MoneyFormat.Amount(row.Revenue);
-        Materials = row.Materials.ToString("N2", CultureInfo.InvariantCulture);
-        Labor = row.Labor.ToString("N2", CultureInfo.InvariantCulture);
+        // مفيش سند صرف فعلي على الأمر = الخامات تقديرية، والشاشة لازم تقول كده.
+        Materials = row.MaterialsActual
+            ? row.Materials.ToString("N2", CultureInfo.InvariantCulture)
+            : row.Materials.ToString("N2", CultureInfo.InvariantCulture) + " (تقديري)";
+        // العمالة مش مسجّلة = الأمر مش بيتحمّل عليه أجر، فالهامش على الخامات والهالك بس.
+        Labor = row.LaborRecorded ? ArFormat.Number(row.Labor, "N2") : "مش مسجّلة";
         Waste = row.Waste.ToString("N2", CultureInfo.InvariantCulture);
+        // التكلفة التقديرية اللي الشاشة بتقارن بيها: تكلفة أمر الإنتاج التقديرية وقت الإنشاء.
+        EstimatedCost = row.EstimatedCost.ToString("N2", CultureInfo.InvariantCulture);
         // تكلفة مش مسجّلة: مفيش ربح ولا هامش يتعرضوا — الرقم كان بيطلع = الإيراد وهامش ١٠٠٪.
         Profit = row.CostMissing ? "—" : MoneyFormat.Amount(row.Profit);
-        ProfitPct = row.CostMissing ? "—" : ArFormat.Percent(row.ProfitPct, "N1");
+        ProfitPct = row.CostMissing ? "—"
+            : row.LaborRecorded ? ArFormat.Percent(row.ProfitPct, "N1")
+            : ArFormat.Percent(row.ProfitPct, "N1") + " *";
         // نفس معايير تنبيه الهامش في الفواتير: أخضر فوق ٢٠٪، برتقالي ١٠-٢٠٪، أحمر تحت ١٠٪
         MarginTone = row.CostMissing ? "warning"
             : row.ProfitPct < 0m ? "danger" : row.ProfitPct < 10m ? "danger"
             : row.ProfitPct < 20m ? "warning" : "success";
         Status = row.CostMissing ? "التكلفة غير مسجّلة"
+            : !row.LaborRecorded ? "هامش على الخامات بس"
             : row.ProfitPct < 0m ? "خسران" : row.ProfitPct < 20m ? "هامش ضعيف" : "مربح";
         StatusTone = MarginTone;
     }
@@ -40,6 +49,7 @@ public sealed class SilkProfitRowItem
     public string Materials { get; }
     public string Labor { get; }
     public string Waste { get; }
+    public string EstimatedCost { get; }
     public string Profit { get; }
     public string ProfitPct { get; }
     public string MarginTone { get; }

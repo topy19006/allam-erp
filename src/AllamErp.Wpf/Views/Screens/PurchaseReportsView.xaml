@@ -61,35 +61,58 @@
         </Grid>
 
         <!-- ٢) الكروت -->
-        <UniformGrid Columns="4" Margin="0,0,0,12">
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <!--
+                كارت «السطور» بيفضل لوحده في «أسعار اتغيرت». الـUniformGrid القديم كان بيرمي
+                العناصر المخفية من الحساب فالكارت الوحيد بياخد العرض كله — الـGrid بأعمدة نجمة
+                بيسيب مكانها فاضي، فالعمود بيتمدّد هنا لما كروت القيمة تتخفي عشان الشكل يفضل زي القديم.
+            -->
+            <Border Grid.Column="0" Margin="0,0,8,0" Padding="14,12">
+                <Border.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource MotionCard}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ShowValueKpis}" Value="False">
+                                <Setter Property="Grid.ColumnSpan" Value="4" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
                 <StackPanel>
                     <TextBlock Text="السطور" Style="{StaticResource KpiLabel}" />
                     <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding RowsLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Grid.Column="1" Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12"
+                    Visibility="{Binding ShowValueKpis, Converter={StaticResource BoolToVis}}">
                 <StackPanel>
                     <TextBlock Text="الإجمالي" Style="{StaticResource KpiLabel}" />
                     <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding TotalLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
                                Foreground="{DynamicResource PrimaryBrush}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
+            <Border Grid.Column="2" Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12"
+                    Visibility="{Binding ShowValueKpis, Converter={StaticResource BoolToVis}}">
                 <StackPanel>
                     <TextBlock Text="متأخر / حالي" Style="{StaticResource KpiLabel}" />
                     <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding LateLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
                                Foreground="{DynamicResource InkBrush}" />
                 </StackPanel>
             </Border>
-            <Border Style="{StaticResource MotionCard}" Padding="14,12">
+            <Border Grid.Column="3" Style="{StaticResource MotionCard}" Padding="14,12"
+                    Visibility="{Binding ShowValueKpis, Converter={StaticResource BoolToVis}}">
                 <StackPanel>
                     <TextBlock Text="مستحق حالي" Style="{StaticResource KpiLabel}" />
                     <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding CurrentLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
                                Foreground="{DynamicResource InkBrush}" />
                 </StackPanel>
             </Border>
-        </UniformGrid>
+        </Grid>
 
         <!-- ٣) الجدول: عنوان + شارة عدد + جدول ٤٤px + حالة فاضية -->
         <Border Style="{StaticResource Card}" Padding="0">

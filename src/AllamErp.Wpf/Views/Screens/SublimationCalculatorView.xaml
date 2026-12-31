@@ -50,7 +50,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="{StaticResource StackGap}">
+        <StackPanel Margin="{StaticResource StackGap}" ui:TangibleMotion.Entrance="True">
 
             <!-- ١) الهيدر -->
             <Grid Margin="0,0,0,4">
@@ -76,7 +76,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- ٢) المدخلات -->
-                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}" Margin="0,0,16,0"
+                <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="0,0,16,0"
                         VerticalAlignment="Top">
                     <StackPanel>
                         <TextBlock Text="المقاس والكمية" Style="{StaticResource CardTitle}" />
@@ -225,7 +225,7 @@
 
                 <!-- ٣) النتيجة -->
                 <StackPanel Grid.Column="1">
-                    <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}" Margin="0,0,0,16">
+                    <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="0,0,0,16">
                         <StackPanel>
                             <TextBlock Text="التكلفة وسعر البيع المطلوب" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="التكلفة من مدخلاتك — والسعر من الهامش اللي انت واقف عليه"
@@ -326,7 +326,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,16">
+                    <Border Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,0,16">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -354,9 +354,9 @@
                                           AutomationProperties.Name="جدول هوامش الربح">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="الهامش" Binding="{Binding MarginLabel}" Width="1*" />
-                                        <DataGridTextColumn Header="سعر المتر" Binding="{Binding PricePerMetre}" Width="1*" EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="إجمالي الطلب" Binding="{Binding TotalRevenue}" Width="1.2*" EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                        <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="1*" ElementStyle="{StaticResource NumericCell}" />
+                                        <DataGridTextColumn Header="سعر المتر" Binding="{Binding PricePerMetre}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                        <DataGridTextColumn Header="إجمالي الطلب" Binding="{Binding TotalRevenue}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                        <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />
                                     </DataGrid.Columns>
                                 </DataGrid>
                                 <ui:EmptyState VerticalAlignment="Top" Margin="20,16,20,24"
@@ -371,7 +371,7 @@
                         </Grid>
                     </Border>
 
-                    <Border Style="{StaticResource Card}" Padding="0">
+                    <Border Style="{StaticResource MotionCard}" Padding="0">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -394,9 +394,9 @@
                                       AutomationProperties.Name="بنود تكلفة حاسبة السبليميشن">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="البند" Binding="{Binding Label}" Width="2*" />
-                                    <DataGridTextColumn Header="البوكيه" Binding="{Binding BucketLabel}" Width="0.9*" ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="للمتر" Binding="{Binding PerMetre}" Width="0.9*" ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="إجمالي الطلب" Binding="{Binding Total}" Width="1.1*" EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                    <DataGridTextColumn Header="البوكيه" Binding="{Binding BucketLabel}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />
+                                    <DataGridTextColumn Header="للمتر" Binding="{Binding PerMetre}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />
+                                    <DataGridTextColumn Header="إجمالي الطلب" Binding="{Binding Total}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}" />
                                     <DataGridTextColumn Header="الأساس" Binding="{Binding Basis}" Width="1.6*" />
                                 </DataGrid.Columns>
                             </DataGrid>

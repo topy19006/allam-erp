@@ -17,12 +17,17 @@ public sealed class PaperPayrollData
     private readonly IAppDbContext _db;
     private readonly PaperSettings _settings;
     private readonly PayslipService _payslips;
+    private readonly PayrollService _payroll;
+    private readonly IClock _clock;
 
-    public PaperPayrollData(IAppDbContext db, PaperSettings settings, PayslipService payslips)
+    public PaperPayrollData(IAppDbContext db, PaperSettings settings, PayslipService payslips,
+        PayrollService payroll, IClock? clock = null)
     {
         _db = db;
         _settings = settings;
         _payslips = payslips;
+        _clock = clock ?? new SystemClock();
+        _payroll = payroll;
     }
 
     /// <summary>
@@ -66,17 +71,23 @@ public sealed class PaperPayrollData
             .FirstOrDefaultAsync(e => e.Id == employeeId, cancellationToken);
 
         if (!PayrollService.TryParseMonth(detail.Month, out var start))
-            start = new DateOnly(DateTime.Today.Year, DateTime.Today.Month, 1);
+            start = new DateOnly(_clock.Today.Year, _clock.Today.Month, 1);
         var end = PayrollService.MonthEnd(start);
 
         var attendance = await _db.Attendance.AsNoTracking()
             .Where(a => a.EmployeeId == employeeId && a.WorkDate >= start && a.WorkDate <= end)
             .ToListAsync(cancellationToken);
 
+        // أيام الغياب من نفس مصدر خصم المسير (`DayCountsAsync`): المسجّل + الأيام اللي ملهاش سجل
+        // لما يكون الاختيار «تخصمها كغياب». قبل كده الكشف كان بيعدّ سطور الحضور لوحده،
+        // فكان بيعرض ٢ يوم غياب جنب خصم محسوب على ٨.
+        var dayCounts = await _payroll.DayCountsAsync(payrollRunId, cancellationToken);
+        var countedDays = dayCounts.TryGetValue(employeeId, out var counted) ? counted : null;
+
         var summary = new PayslipAttendanceSummary(
             MonthDays: end.Day,
             PresentDays: attendance.Count(a => a.Status == "present"),
-            AbsentDays: attendance.Count(a => a.Status == "absent"),
+            AbsentDays: countedDays?.Absent ?? attendance.Count(a => a.Status == "absent"),
             LeaveDays: attendance.Count(a => a.Status == "leave"),
             HolidayDays: attendance.Count(a => a.Status is "holiday" or "mission"),
             OvertimeHours: attendance.Sum(a => a.OvertimeHours),

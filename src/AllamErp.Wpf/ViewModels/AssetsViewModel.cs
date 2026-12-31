@@ -51,6 +51,33 @@ public sealed partial class AssetsViewModel : ObservableObject
     private readonly IClock _clock;
 
     [ObservableProperty] private bool isLoading = true;
+
+    /// <summary>
+    /// أول تحميل ناجح خلص؟ قبل كده مفيش أرقام على الشاشة، فالهيكل الرمادي هو اللي بيتعرض؛ وبعديه
+    /// أي تحميل تاني «تحديث» فوق أرقام موجودة — لازم تبان قديمة لحد ما الجديدة توصل.
+    /// </summary>
+    private bool _hasLoadedOnce;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => IsLoading && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => IsLoading && _hasLoadedOnce;
+
+    partial void OnIsLoadingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
+    /// <summary>التحميل نجح وطلع بيانات — من هنا ورايح أي تحميل تاني «تحديث».</summary>
+    private void MarkLoaded()
+    {
+        if (_hasLoadedOnce) return;
+        _hasLoadedOnce = true;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private string code = string.Empty;
     [ObservableProperty] private string name = string.Empty;
@@ -119,6 +146,7 @@ public sealed partial class AssetsViewModel : ObservableObject
             ApplyFilter();
             TotalAssets = rows.Sum(r => r.Cost).ToString("N2", CultureInfo.InvariantCulture);
             TotalBookValue = rows.Sum(r => r.BookValue).ToString("N2", CultureInfo.InvariantCulture);
+            MarkLoaded();
         }
         finally
         {
@@ -154,7 +182,7 @@ public sealed partial class AssetsViewModel : ObservableObject
     {
         var result = await _assets.DepreciateMonthAsync(Month);
         StatusMessage = result.IsSuccess
-            ? (result.Value == 0m ? "الشهر ده اتعمل خلاص" : $"اترحّل إهلاك {(result.Value).ToString("N2", CultureInfo.InvariantCulture)} للشهر {Month}")
+            ? (result.Value == 0m ? "الشهر ده اتعمل خلاص" : $"اترحّل إهلاك {ArFormat.Number((result.Value), "N2")} للشهر {Month}")
             : result.Error.Message;
         await LoadAsync();
     }

@@ -52,6 +52,7 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
     [ObservableProperty] private string h6 = "الفرق";
     [ObservableProperty] private string h7 = "ملاحظة";
     [ObservableProperty] private string subtitle = string.Empty;
+    [ObservableProperty] private bool showValueKpis = true;
     [ObservableProperty] private string currentLabel = "0";
     [ObservableProperty] private string lateLabel = "0";
     [ObservableProperty] private string totalLabel = "0";
@@ -115,6 +116,9 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
         Rows.Clear();
         var key = SelectedReport?.Key ?? "prices";
         IsStatement = key == "statement";
+        // تقرير «أسعار اتغيرت» مفيهوش إجمالي قيمة ولا متأخر/مستحق — الكروت دي كانت بتتعرض
+        // بـ«0.00» ثابت، يعني رقم كداب. بنخفيها بدل ما نعرض صفر مش حقيقي.
+        ShowValueKpis = key != "prices";
 
         if (key == "prices")
         {

@@ -128,13 +128,28 @@ public sealed partial class ProductionService
                             .SumAsync(c => c.Amount, cancellationToken)
                         + await _db.PrintingStageLogs.Where(s => jobIds.Contains(s.JobId))
                             .SumAsync(s => s.Wage, cancellationToken)
-                        + await (from line in _db.MaterialIssueLines
-                                 join issue in _db.MaterialIssues on line.IssueId equals issue.Id
-                                 where issue.PrintingJobId != null && jobIds.Contains(issue.PrintingJobId.Value)
-                                 select line.TotalCost).SumAsync(cancellationToken);
+                        // خامات الطباعة من جداول صرف الطباعة (+ صرف المخزن على الأمر)،
+                        // مش من جدول صرف أوامر الإنتاج — نفس مصدر شاشة الربحية.
+                        + (await PrintingMaterialCost.ByJobAsync(_db, jobIds, cancellationToken)).Values.Sum();
         }
 
-        var cost = RoundingPolicy.Money(materials + wages + waste + printing);
+        // شغل السبليميشن المرتبط بالأمر: تكلفته من ورقة تكلفة أمر السبليميشن (خامات + عمالة +
+        // مصاريف + هالك للقسم). كانت مش داخلة في التكلفة الفعلية خالص، فأي أمر بيعدي على
+        // السبليميشن كان بيتقفل بتكلفة ناقصة وربح أعلى من الحقيقة.
+        var sublimation = await _db.SublimationOrders
+            .Where(o => o.ProductionOrderId == order.Id && !o.IsDeleted
+                        && o.Status != SublimationStatus.Cancelled)
+            .SumAsync(o => (decimal?)o.TotalCost, cancellationToken) ?? 0m;
+
+        // مكن الأمر: نفس اللي تقرير الأقسام و`DepartmentOrderSources` بيضيفوه (إهلاك داخلي
+        // أو مصنعية خارجية للقطعة). قبل كده الإغلاق كان بيحسب خامات وأجور وهالك وطباعة بس،
+        // فالتكلفة الفعلية المخزّنة على الأمر كانت أقل من تكلفة نفس الأمر في تقرير الأقسام
+        // بنسبة المكن، والربح المخزّن أعلى من الحقيقة.
+        var machineRate = order.MachineOwned ? order.MachineDepreciationPerUnit : order.MachineOutsourcePerUnit;
+        var machine = RoundingPolicy.Money(machineRate * order.Qty);
+
+        var cost = RoundingPolicy.Money(materials + wages + waste + printing + machine
+                                        + RoundingPolicy.Money(sublimation));
         var revenue = RoundingPolicy.Money(order.DeliveredQty * order.SalePrice);
         return (cost, revenue);
     }

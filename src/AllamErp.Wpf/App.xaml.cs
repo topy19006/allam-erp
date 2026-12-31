@@ -24,8 +24,18 @@ public partial class App : System.Windows.Application
     private IHost? _host;
     private SingleInstanceLock? _instanceLock;
 
+    /// <summary>
+    /// أداة اللقطات بتبني الـhost بتاعها بنفسها (مش بتمر على <see cref="OnStartup"/>)، فبتقول
+    /// للتطبيق يقرا من الـprovider بتاعها. داخلي ومتاح للأداة بـInternalsVisibleTo — مش سطح عام.
+    /// </summary>
+    private static IServiceProvider? _externalHost;
+
+    internal static void UseExternalHost(IServiceProvider provider) => _externalHost = provider;
+
     public static IServiceProvider Services =>
-        ((App)Current)._host?.Services ?? throw new InvalidOperationException("host is not started");
+        _externalHost
+        ?? ((App)Current)._host?.Services
+        ?? throw new InvalidOperationException("host is not started");
 
     protected override async void OnStartup(StartupEventArgs e)
     {

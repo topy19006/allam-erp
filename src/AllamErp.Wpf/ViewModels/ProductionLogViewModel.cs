@@ -126,6 +126,11 @@ public sealed partial class ProductionLogViewModel : ObservableObject
     [ObservableProperty] private string toFilterText = string.Empty;
     [ObservableProperty] private string resultCountLabel = "0 سطر";
     [ObservableProperty] private bool hasRows;
+    /// <summary>
+    /// فيه فلتر شغّال؟ الفترة الافتراضية (الشهر) مش فلتر — الحالة الفاضية معناها «مفيش سطور في الشهر»
+    /// مش «مفيش نتائج بحث».
+    /// </summary>
+    [ObservableProperty] private bool hasFilter;
     [ObservableProperty] private string qtyGood = "0";
     [ObservableProperty] private string qtyDefect = "0";
     [ObservableProperty] private string? message;
@@ -277,6 +282,10 @@ public sealed partial class ProductionLogViewModel : ObservableObject
         }
 
         HasRows = Rows.Count > 0;
+        HasFilter = !string.IsNullOrWhiteSpace(SearchText)
+                    || SelectedStageFilter is not null
+                    || SelectedEmployeeFilter is not null
+                    || SelectedStatusFilter != "كل الحالات";
         ResultCountLabel = Rows.Count.ToString("N0", CultureInfo.InvariantCulture) + " سطر";
     }
 

@@ -101,7 +101,7 @@ public sealed class AnimatedNumberTests : IDisposable
             AnimatedNumber.StepForTests(40);
             number.DigitPositions.Should().NotEqual(new[] { 4d, 8d, 6d, 9d, 4d, 0d }, "لسه في نص الحركة");
 
-            AnimatedNumber.StepForTests(600);
+            Settle(number);
             number.DigitPositions.Should().Equal(4d, 8d, 6d, 9d, 4d, 0d);
             number.IsAnimating.Should().BeFalse();
         });
@@ -152,7 +152,7 @@ public sealed class AnimatedNumberTests : IDisposable
             number.DigitCellCount.Should().Be(4, "الفواصل والأرقام اتبنوا من جديد");
             number.DigitPositions.Should().Equal(1d, 0d, 0d, 0d);
 
-            AnimatedNumber.StepForTests(600);
+            Settle(number);
             number.Opacity.Should().Be(1);
             number.IsAnimating.Should().BeFalse();
         });
@@ -292,10 +292,22 @@ public sealed class AnimatedNumberTests : IDisposable
     /// </summary>
     [ThreadStatic] private static Border? _host;
 
+    /// <summary>
+    /// بيدوّر ساعة المحرك بإطارات صغيرة لحد ما الحركة تستقر. المحرك بيقص أي خطوة
+    /// أكبر من ٢٥٠ms لإطار واحد (وقفة مش إطار)، فخطوة واحدة كبيرة مش بتنهي الحركة.
+    /// </summary>
+    private static void Settle(AnimatedNumber number, int frames = 60)
+    {
+        for (var i = 0; i < frames && number.IsAnimating; i++) AnimatedNumber.StepForTests(16);
+    }
+
     private static AnimatedNumber Layout(AnimatedNumber number)
     {
         _host ??= new Border { Width = 400, Height = 60 };
-        if (!ReferenceEquals(_host.Child, number)) _host.Child = number;
+        // نفس العنصر على نفس المضيف: لازم نفكّه ونعيد ضمّه، وإلا WPF بيرجّع قياس
+        // مخزّن ومابيشغّلش Build — فإعادة التخطيط بعد تغيير القيمة مش بتوصل.
+        if (ReferenceEquals(_host.Child, number)) _host.Child = null;
+        _host.Child = number;
         _host.Measure(new Size(400, 60));
         _host.Arrange(new Rect(0, 0, 400, 60));
         return number;
