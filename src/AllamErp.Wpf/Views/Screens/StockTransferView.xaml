@@ -137,8 +137,16 @@
                 <DataGrid ItemsSource="{Binding Lines}" MaxHeight="{StaticResource TableMaxXs}"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="أصناف التحويل">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1.1*"
-                                            ElementStyle="{StaticResource MoneyText}" />
+<DataGridTemplateColumn Header="الكود" Width="1.1*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <!-- الكود بيتحاذى على حافة عموده اليمين صريحاً، فمش بيلزق
+                                             في اسم الصنف اللي في العمود اللي جنبه. -->
+                                        <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2.4*"
                                             ElementStyle="{StaticResource TableCellStrong}" />
                         <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="1*"
@@ -198,8 +206,16 @@
                 <DataGrid ItemsSource="{Binding Lines}" MaxHeight="{StaticResource TableMaxSm}"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="مراجعة أصناف التحويل">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1.1*"
-                                            ElementStyle="{StaticResource MoneyText}" />
+<DataGridTemplateColumn Header="الكود" Width="1.1*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <!-- الكود بيتحاذى على حافة عموده اليمين صريحاً، فمش بيلزق
+                                             في اسم الصنف اللي في العمود اللي جنبه. -->
+                                        <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2.4*"
                                             ElementStyle="{StaticResource TableCellStrong}" />
                         <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="1*"
