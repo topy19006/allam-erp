@@ -198,6 +198,14 @@ public sealed partial class PurchasesQueryService
             else days90 += open;
         }
 
+        // رصيد المورد ممكن يكون أكبر من فواتيره المفتوحة: رصيد افتتاحي أو حركة مُدخلة يدوي.
+        // الجزء اللي مالوش فاتورة كان بيختفي من الأعمار — الكشف كان بيعرض رصيد ١٢٬٦٥٠
+        // وكل خانة عمرها صفر على نفس السطر. بيتحسب «غير مستحق» في الخانة الجارية،
+        // نفس قاعدة تقرير أعمار الموردين.
+        var billed = RoundingPolicy.Money(current + days30 + days60 + days90);
+        var unbilled = RoundingPolicy.Money((supplier?.Balance ?? 0m) - billed);
+        if (unbilled > 0m) current = RoundingPolicy.Money(current + unbilled);
+
         var aging = new SupplierAging(RoundingPolicy.Money(current), RoundingPolicy.Money(days30),
             RoundingPolicy.Money(days60), RoundingPolicy.Money(days90),
             RoundingPolicy.Money(current + days30 + days60 + days90));
