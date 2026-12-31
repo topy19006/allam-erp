@@ -149,6 +149,7 @@ public sealed partial class AccountingReportsViewModel : ReportPageViewModel
                 or nameof(IsTodayPreset) or nameof(IsWeekPreset) or nameof(IsCustomPreset))
             {
                 OnPropertyChanged(nameof(HasFilter));
+                OnPropertyChanged(nameof(ClearFilterText));
             }
         };
     }
@@ -157,6 +158,9 @@ public sealed partial class AccountingReportsViewModel : ReportPageViewModel
     /// فيه فلتر فعّله المستخدم بنفسه؟ الفترة الافتراضية هي «الشهر الحالي» (يوم أول الشهر → النهارده)،
     /// فأي حاجة غيرها معناها إنه غيّر الفلتر بنفسه.
     /// </summary>
+    /// <summary>نص زرار الحالة الفاضية — فاضي لما مفيش فلتر، فالزرار يختفي بدل ما يبان وهو مالوش لازمة.</summary>
+    public string ClearFilterText => HasFilter ? "امسح الفلتر" : string.Empty;
+
     public bool HasFilter
     {
         get
