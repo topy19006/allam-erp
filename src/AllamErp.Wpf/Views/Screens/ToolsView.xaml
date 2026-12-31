@@ -125,6 +125,19 @@
                                 <DataGridTextColumn Header="المشكلة" Binding="{Binding Title}" Width="220" />
                                 <DataGridTextColumn Header="التفاصيل" Binding="{Binding Detail}" Width="*" MinWidth="180" />
                                 <DataGridTextColumn Header="المرجع" Binding="{Binding Reference}" Width="160" />
+                                <DataGridTemplateColumn Header="إصلاح" Width="110">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="إصلاح" Style="{StaticResource SecondaryButton}"
+                                                    Height="26" Padding="10,0" Margin="2"
+                                                    AutomationProperties.Name="إصلاح المشكلة"
+                                                    Visibility="{Binding CanFix, Converter={StaticResource BoolToVis}}"
+                                                    Command="{Binding DataContext.FixIssueCommand,
+                                                              RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                                    CommandParameter="{Binding}" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
                             <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"

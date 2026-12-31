@@ -2382,6 +2382,38 @@ public static class Program
             db.Invoices.Add(invoice);
             await db.SaveChangesAsync();
 
+            // الفاتورة المدفوعة لازم يكون ليها **مستند** بتاريخها: سند قبض مربوط بالفاتورة.
+            // قبل كده كان PaidAmount بيتكتب لوحده، فالكشف وأعمار الديون (اللي بيقروا مستندات مؤرخة)
+            // كانوا بيعرضوا العميل مدين بمبلغ دفعه فعلًا — والفحص كان بيطلع تحذير في بيانات العرض نفسها.
+            var paid = invoice.PaidAmount;
+            if (paid > 0m)
+            {
+                var cashBox = await db.CashBoxes.OrderBy(b => b.Id).FirstAsync();
+                var receipt = new Voucher
+                {
+                    VoucherNumber = $"RV-DEMO-{invoice.InvoiceNumber}",
+                    VoucherType = "receipt",
+                    CashBoxId = cashBox.Id,
+                    PartyType = "customer",
+                    PartyId = invoice.CustomerId,
+                    Amount = paid,
+                    CurrencyCode = CurrencyCodes.Base,
+                    FxRate = 1m,
+                    BaseAmount = paid,
+                    PaymentMethod = "cash",
+                    VoucherDate = invoice.InvoiceDate,
+                    Status = "posted",
+                    CreatedAt = DateTime.UtcNow
+                };
+                db.Vouchers.Add(receipt);
+                await db.SaveChangesAsync();
+                db.VoucherAllocations.Add(new VoucherAllocation
+                {
+                    VoucherId = receipt.Id, TargetType = "invoice", TargetId = invoice.Id, Amount = paid
+                });
+                await db.SaveChangesAsync();
+            }
+
             db.InvoiceLines.Add(new InvoiceLine
             {
                 InvoiceId = invoice.Id,

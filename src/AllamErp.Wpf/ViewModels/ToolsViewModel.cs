@@ -20,12 +20,16 @@ public sealed class IssueItem
         Title = issue.Title;
         Detail = issue.Detail;
         Reference = issue.Reference ?? "—";
+        FixKey = issue.FixKey;
+        CanFix = issue.HasFix;
     }
 
     public string Severity { get; }
     public string Title { get; }
     public string Detail { get; }
     public string Reference { get; }
+    public string? FixKey { get; }
+    public bool CanFix { get; }
 }
 
 public sealed class DiagnosticItemRow
@@ -267,6 +271,40 @@ public sealed partial class ToolsViewModel : ObservableObject
         foreach (var issue in issues) _allIssues.Add(new IssueItem(issue));
         ApplySearch();
         StatusMessage = $"الفحص خلص: {issues.Count(i => i.Code != "ok")} مشكلة";
+    }
+
+    /// <summary>
+    /// إصلاح مشكلة من الجدول: معاينة الأول (بنقول هنغيّر إيه بالظبط)، وبعد موافقة المستخدم بيتنفذ.
+    /// </summary>
+    [RelayCommand]
+    private async Task FixIssueAsync(IssueItem? item)
+    {
+        if (item?.FixKey is null) return;
+        try
+        {
+            var preview = await _integrity.PreviewFixAsync(item.FixKey);
+            if (preview.IsFailure)
+            {
+                StatusMessage = preview.Error.Message;
+                return;
+            }
+
+            var body = preview.Value.Affected == 0
+                ? "مفيش سجلات محتاجة إصلاح."
+                : string.Join("\n", preview.Value.Lines.Take(8));
+            if (preview.Value.Affected > 8) body += $"\n… و{preview.Value.Affected - 8} كمان";
+            var ok = await Views.ConfirmDialog.AskAsync(null, preview.Value.Title,
+                $"هيتغيّر {preview.Value.Affected} سجل:\n{body}", "نفّذ الإصلاح");
+            if (!ok) return;
+
+            var applied = await _integrity.ApplyFixAsync(item.FixKey);
+            StatusMessage = applied.IsSuccess ? applied.Value : applied.Error.Message;
+            await CheckIntegrityAsync();
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = AllamErp.Application.Services.FriendlyErrors.Message(ex);
+        }
     }
 
     [RelayCommand]

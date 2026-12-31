@@ -122,7 +122,7 @@ public sealed partial class ReportsInsightsService
         var ids = rows.Select(r => r.Id).ToList();
         var (paidAsOf, hasPayments) = await InvoicePaymentLedger.ForInvoicesAsync(_db, ids, asOf, cancellationToken);
         return RoundingPolicy.Money(rows.Sum(r => Math.Max(0m,
-            r.Total - InvoicePaymentLedger.PaidFor(r.Id, r.PaidAmount, paidAsOf, hasPayments))));
+            r.Total - (hasPayments.Contains(r.Id) ? paidAsOf.GetValueOrDefault(r.Id) : r.PaidAmount))));
     }
 
     public async Task<decimal> PayablesAsync(CancellationToken cancellationToken = default)
