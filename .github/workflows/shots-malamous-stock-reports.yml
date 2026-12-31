@@ -6,7 +6,7 @@ name: shots-malamous-stock-reports
 on:
   workflow_dispatch:
   push:
-    branches: [ ui/malamous-stock-reports ]
+    branches: [ ui/malamous-stock-reports, ci/shots-sqlserver-1600 ]
 
 permissions:
   contents: write
@@ -58,6 +58,20 @@ jobs:
             }
           }
           "missing=$($missing.Count) of $($jobs.Count)" | Tee-Object -FilePath shots/summary.txt
+
+      # نفس الشاشة على الاتصال الافتراضي للأداة (SQL Server LocalDB): بتثبت إن قيمة المخزون
+      # صح على الـproviderين، مش على SQLite بس.
+      - name: Capture the stock screen on SQL Server (LocalDB)
+        shell: pwsh
+        run: |
+          Remove-Item Env:\ALLAM_ERP_CONNECTION -ErrorAction SilentlyContinue
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          # مقاس مختلف عن لقطة SQLite (١٦٠٠×٩٠٠ بدل ١٩٢٠×١٠٨٠) عشان الملف يبقى مختلف بالبايت
+          # ويبان إنه تشغيل تاني فعلاً، مش نفس الصورة.
+          & $snap --screen Stock --width 1600 --height 900 --out shots/stock-sqlserver-1600x900.png --exact-render 2>&1 |
+            Tee-Object -FilePath shots/sqlserver.log -Append | Out-Host
+          Write-Host "sqlserver exit=$LASTEXITCODE provider=default(SQL Server LocalDB) connection=unset"
+          if (-not (Test-Path shots/stock-sqlserver-1600x900.png)) { Write-Host 'MISSING stock-sqlserver-1600x900.png' }
 
       - name: Motion check on the stock screen
         shell: pwsh
