@@ -28,12 +28,14 @@ public sealed partial class DataIntegrityService
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
     private readonly IAuditWriter _audit;
+    private readonly VoucherService? _vouchers;
 
-    public DataIntegrityService(IAppDbContext db, IClock clock, IAuditWriter audit)
+    public DataIntegrityService(IAppDbContext db, IClock clock, IAuditWriter audit, VoucherService? vouchers = null)
     {
         _db = db;
         _clock = clock;
         _audit = audit;
+        _vouchers = vouchers;
     }
 
     public async Task<List<IntegrityIssue>> CheckAsync(CancellationToken cancellationToken = default)
@@ -194,6 +196,29 @@ public sealed partial class DataIntegrityService
                 invoice.InvoiceNumber, FixKeys.InvoicePaid));
         }
 
+        // ١٣ب) دفعة مسجّلة على الفاتورة من غير أي مستند بتاريخها: مش سند قبض ولا دفعة مربوطة.
+        // الرقم ده مش بيتخصم في أي تقرير بتاريخ (الكشف وأعمار الديون)، فبيبقى العميل مدين بمبلغ
+        // دفعه فعلًا. الإصلاح بيعمل سند قبض بالمبلغ بتاريخ الفاتورة ويربطه بيها.
+        var allocatedInvoiceIds = await _db.VoucherAllocations.AsNoTracking()
+            .Where(a => a.TargetType == "invoice")
+            .Select(a => a.TargetId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        var allocated = allocatedInvoiceIds.ToHashSet();
+        var undatedPayments = await _db.Invoices.AsNoTracking()
+            .Where(i => !i.IsDeleted && i.PaidAmount > 0m && !i.Payments.Any())
+            .Select(i => new { i.Id, i.InvoiceNumber, i.InvoiceDate, i.PaidAmount, i.CustomerId })
+            .Take(200)
+            .ToListAsync(cancellationToken);
+        foreach (var invoice in undatedPayments.Where(i => !allocated.Contains(i.Id)))
+        {
+            issues.Add(new IntegrityIssue("invoice.undatedPayment", "danger",
+                "دفعة مسجلة من غير سند قبض",
+                $"{(invoice.PaidAmount).ToString("N2", CultureInfo.InvariantCulture)} على فاتورة بتاريخ " +
+                $"{invoice.InvoiceDate:dd/MM/yyyy} — مفيش سند قبض ولا دفعة مربوطة بالفاتورة",
+                invoice.InvoiceNumber, FixKeys.InvoiceUndatedReceipt));
+        }
+
         // ١٤) مراجع يتيمة في القيود (المرجع مش موجود)
         var orphanReferences = await _db.JournalEntries.AsNoTracking()
             .Where(e => e.ReferenceType != null && e.ReferenceId != null)
@@ -300,6 +325,13 @@ public sealed partial class DataIntegrityService
                     $"{i.InvoiceNumber}: مدفوع {(i.PaidAmount).ToString("N2", CultureInfo.InvariantCulture)} ← {(i.Payments.Sum(p => p.Amount)).ToString("N2", CultureInfo.InvariantCulture)}").ToList();
                 return Result.Success(new FixPreview(fixKey, "تصحيح المدفوع من الدفعات", rows.Count, lines));
             }
+            case FixKeys.InvoiceUndatedReceipt:
+            {
+                var rows = await UndatedPaymentInvoicesAsync(cancellationToken);
+                var lines = rows.Select(i =>
+                    $"{i.InvoiceNumber} ({i.InvoiceDate:dd/MM/yyyy}): سند قبض بمبلغ {(i.PaidAmount).ToString("N2", CultureInfo.InvariantCulture)}").ToList();
+                return Result.Success(new FixPreview(fixKey, "عمل سند قبض للدفعات المسجلة من غير مستند", rows.Count, lines));
+            }
             default:
                 return Result.Failure<FixPreview>(new Error("fix.unknown", "مفيش إصلاح آمن للمشكلة دي — محتاجة تدخل يدوي"));
         }
@@ -332,6 +364,28 @@ public sealed partial class DataIntegrityService
                 await _db.SaveChangesAsync(cancellationToken);
                 break;
             }
+            case FixKeys.InvoiceUndatedReceipt:
+            {
+                if (_vouchers is null)
+                    return Result.Failure<string>(new Error("fix.vouchers", "الإصلاح ده محتاج خدمة السندات — شغّله من شاشة الأدوات"));
+                var cashBoxId = await _db.CashBoxes.Select(b => (int?)b.Id).FirstOrDefaultAsync(cancellationToken);
+                if (cashBoxId is null)
+                    return Result.Failure<string>(new Error("fix.cashbox", "مفيش خزينة مفتوحة عشان يتعمل عليها سند القبض"));
+                var rows = await UndatedPaymentInvoicesAsync(cancellationToken);
+                foreach (var invoice in rows)
+                {
+                    var created = await _vouchers.CreateReceiptAsync(invoice.CustomerId, cashBoxId.Value, invoice.PaidAmount,
+                        invoice.InvoiceDate, new[] { new VoucherAllocationRequest(invoice.Id, invoice.PaidAmount) },
+                        cancellationToken);
+                    if (created.IsFailure) return Result.Failure<string>(created.Error);
+                    // السند بيرفع PaidAmount تاني، فبنرجّعه لمجموع الدفعات المؤرخة (اللي بقى يشمل السند الجديد)
+                    invoice.PaidAmount = await _db.VoucherAllocations
+                        .Where(a => a.TargetType == "invoice" && a.TargetId == invoice.Id)
+                        .SumAsync(a => (decimal?)a.Amount, cancellationToken) ?? 0m;
+                }
+                await _db.SaveChangesAsync(cancellationToken);
+                break;
+            }
             default:
                 return Result.Failure<string>(new Error("fix.unknown", "مفيش إصلاح آمن للمشكلة دي — محتاجة تدخل يدوي"));
         }
@@ -339,6 +393,18 @@ public sealed partial class DataIntegrityService
         await _audit.WriteAsync("integrity.fix", "DataIntegrityService", fixKey,
             newValueJson: $"affected={preview.Value.Affected}", cancellationToken: cancellationToken);
         return Result.Success($"اتصلّح {preview.Value.Affected} سجل");
+    }
+
+    /// <summary>فواتير عليها PaidAmount من غير أي مستند دفعة (لا سند قبض ولا InvoicePayment).</summary>
+    private async Task<List<Invoice>> UndatedPaymentInvoicesAsync(CancellationToken cancellationToken)
+    {
+        var allocated = (await _db.VoucherAllocations.AsNoTracking()
+            .Where(a => a.TargetType == "invoice").Select(a => a.TargetId).Distinct()
+            .ToListAsync(cancellationToken)).ToHashSet();
+        var rows = await _db.Invoices
+            .Where(i => !i.IsDeleted && i.PaidAmount > 0m && !i.Payments.Any())
+            .Take(200).ToListAsync(cancellationToken);
+        return rows.Where(i => !allocated.Contains(i.Id)).ToList();
     }
 
     private static string? Cut(string? value) =>
@@ -360,4 +426,6 @@ public static class FixKeys
 {
     public const string InvoiceTotal = "invoice.recalc-total";
     public const string InvoicePaid = "invoice.recalc-paid";
+    /// <summary>عمل سند قبض بتاريخ الفاتورة للمبلغ المسجّل عليها من غير مستند.</summary>
+    public const string InvoiceUndatedReceipt = "invoice.create-receipt";
 }
