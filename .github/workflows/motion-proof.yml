@@ -1,0 +1,141 @@
+name: motion-proof
+
+# إثبات الحركة والأداء للاتجاه «ملموس»: زمن الانتقال والتجاوز وعدد العناصر المتحركة
+# والـFPS وأول رسم والذاكرة، وfallback «تقليل الحركة» — كله من تشغيل حقيقي على ويندوز.
+# تشغيل يدوي: مش بوابة على كل push (بياخد ~١٠ دقايق).
+on:
+  workflow_dispatch:
+    inputs:
+      screens:
+        description: "شاشات القياس مفصولة بفاصلة"
+        required: false
+        default: "Dashboard,Stock,SilkJob"
+      gate:
+        description: "يفشل التشغيل لو القياسات بره المواصفة (true/false)"
+        required: false
+        default: "false"
+      repeats:
+        description: "عدد تكرار كل انتقال (الوسيط هو الرقم المعتمد)"
+        required: false
+        default: "3"
+
+permissions:
+  contents: write
+
+jobs:
+  motion:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish the snapshot tool
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          if (-not (Test-Path publish-snapshot\AllamErp.UiSnapshot.exe)) { throw 'أداة اللقطات ما اتبنتش' }
+
+      - name: Measure motion (light)
+        shell: pwsh
+        run: |
+          $screens = '${{ inputs.screens }}'
+          if ([string]::IsNullOrWhiteSpace($screens)) { $screens = 'Dashboard,Stock,SilkJob' }
+          $extra = @()
+          if ('${{ inputs.gate }}' -eq 'true') { $extra += '--gate' }
+          & publish-snapshot\AllamErp.UiSnapshot.exe --screen Dashboard --motion-proof --screens $screens `
+            --repeats '${{ inputs.repeats }}' --out-dir motion-light @extra 2>&1 |
+            Tee-Object -FilePath motion-light.log | Out-Null
+          if (-not (Test-Path motion-light/motion-proof.md)) { throw 'مفيش تقرير حركة (light)' }
+
+      - name: Measure motion (dark)
+        shell: pwsh
+        run: |
+          $screens = '${{ inputs.screens }}'
+          if ([string]::IsNullOrWhiteSpace($screens)) { $screens = 'Dashboard,Stock,SilkJob' }
+          & publish-snapshot\AllamErp.UiSnapshot.exe --screen Dashboard --theme dark --motion-proof `
+            --screens $screens --repeats '${{ inputs.repeats }}' --out-dir motion-dark 2>&1 |
+            Tee-Object -FilePath motion-dark.log | Out-Null
+          if (-not (Test-Path motion-dark/motion-proof.md)) { throw 'مفيش تقرير حركة (dark)' }
+
+      - name: Measure motion on a weak device (2 cores, capped heap)
+        # محاكاة جهاز ضعيف: تقييد الأنوية بيتعمل جوه الأداة، وحد الذاكرة من البيئة.
+        env:
+          DOTNET_GCHeapHardLimit: "0x60000000"
+          DOTNET_gcServer: "0"
+        shell: pwsh
+        run: |
+          $screens = '${{ inputs.screens }}'
+          if ([string]::IsNullOrWhiteSpace($screens)) { $screens = 'Dashboard,Stock,SilkJob' }
+          & publish-snapshot\AllamErp.UiSnapshot.exe --screen Dashboard --motion-proof --weak `
+            --screens $screens --repeats '${{ inputs.repeats }}' --out-dir motion-weak 2>&1 |
+            Tee-Object -FilePath motion-weak.log | Out-Null
+          if (-not (Test-Path motion-weak/motion-proof.md)) { throw 'مفيش تقرير حركة (weak)' }
+
+      - name: Publish the report
+        if: always()
+        shell: pwsh
+        run: |
+          $md = New-Object System.Collections.Generic.List[string]
+          $md.Add('# إثبات الحركة والأداء')
+          $md.Add('')
+          foreach ($mode in @('light', 'dark', 'weak')) {
+            $file = "motion-$mode/motion-proof.md"
+            if (-not (Test-Path $file)) { $md.Add("## $mode — مفيش تقرير"); continue }
+            $md.Add("## $mode")
+            $md.Add('')
+            $md.Add((Get-Content $file -Raw))
+            $md.Add('')
+          }
+          $md | Set-Content -Path motion-proof-all.md -Encoding utf8
+          Get-Content motion-proof-all.md | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          $json = @()
+          foreach ($mode in @('light', 'dark', 'weak')) {
+            $f = "motion-$mode/motion-proof.json"
+            if (Test-Path $f) { $json += [pscustomobject]@{ mode = $mode; report = (Get-Content $f -Raw | ConvertFrom-Json) } }
+          }
+          $json | ConvertTo-Json -Depth 8 | Set-Content -Path motion-proof-all.json -Encoding utf8
+
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: motion-proof
+          path: |
+            motion-light
+            motion-dark
+            motion-weak
+            motion-proof-all.md
+            motion-proof-all.json
+          if-no-files-found: warn
+
+      - name: Publish the report on a readable branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path motion-proof-all.md)) { Write-Host 'مفيش تقرير للنشر'; exit 0 }
+          $stash = Join-Path $env:RUNNER_TEMP 'motion-proof'
+          New-Item -ItemType Directory -Force -Path $stash | Out-Null
+          Copy-Item motion-proof-all.md $stash -Force
+          if (Test-Path motion-proof-all.json) { Copy-Item motion-proof-all.json $stash -Force }
+          foreach ($mode in @('light', 'dark', 'weak')) {
+            if (Test-Path "motion-$mode") { Copy-Item "motion-$mode" $stash -Recurse -Force }
+          }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          $branch = "proof/motion-$env:GITHUB_RUN_ID"
+          git checkout --orphan $branch
+          git rm -rf . --quiet
+          Copy-Item "$stash\*" . -Recurse -Force
+          git add -f .
+          git commit -m "motion proof ($env:GITHUB_RUN_ID)"
+          for ($i = 1; $i -le 3; $i++) {
+            git push origin "HEAD:refs/heads/$branch"
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 3
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'نشر تقرير الحركة فشل' }
+          "LINK|https://github.com/topy19006/allam-erp/blob/$branch/motion-proof-all.md" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
