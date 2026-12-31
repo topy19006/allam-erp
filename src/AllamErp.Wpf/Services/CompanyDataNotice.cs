@@ -20,8 +20,8 @@ public static class CompanyDataNotice
     /// <summary>بيرجع false بس لو المستخدم اختار يرجع ويصلّح البيانات الأول.</summary>
     public static async Task<bool> AllowPrintAsync(Window? owner, IAppDbContext db)
     {
-        if (_shownThisSession) return true;
-
+        // البيانات بتتقرا في كل طباعة — مش مرة واحدة. يعني لو محمد دخل الأرقام وحفظها،
+        // التنبيه بيختفي في نفس الجلسة فورًا؛ والفلاج بيمنع تكرار الديالوج بس مش بيتخطى الفحص.
         var taxNo = await db.AppSettings.AsNoTracking()
             .Where(setting => setting.Key == SettingKeys.CompanyTaxNo)
             .Select(setting => setting.Value).FirstOrDefaultAsync();
@@ -32,9 +32,16 @@ public static class CompanyDataNotice
         var missing = new List<string>();
         if (string.IsNullOrWhiteSpace(taxNo)) missing.Add("البطاقة الضريبية");
         if (string.IsNullOrWhiteSpace(commercialRegNo)) missing.Add("السجل التجاري");
-        if (missing.Count == 0) return true;
+
+        // البيانات اتكملت: التنبيه بيتشال فورًا، ولو نقصت تاني في نفس الجلسة يرجع يظهر مرة واحدة.
+        if (missing.Count == 0)
+        {
+            _shownThisSession = false;
+            return true;
+        }
 
         // مرة واحدة في الجلسة: اللي بيطبع ٢٠ فاتورة مش محتاج ٢٠ تحذير.
+        if (_shownThisSession) return true;
         _shownThisSession = true;
 
         var body =
