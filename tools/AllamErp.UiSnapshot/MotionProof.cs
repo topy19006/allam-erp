@@ -57,6 +57,16 @@ public static class MotionProof
         public int Moving;
     }
 
+    /// <summary>حالة عنصر في لقطة واحدة — بنقارنها باللقطة اللي قبلها عشان نعرف هو اتحرك فعلًا ولا لأ.</summary>
+    struct ElementState
+    {
+        public double Opacity;
+        public double X;
+        public double Y;
+        public double ScaleX;
+        public double ScaleY;
+    }
+
     sealed class TransitionRun
     {
         public string From = "";
@@ -289,6 +299,7 @@ public static class MotionProof
         var result = new TransitionRun { From = from, To = to };
         var frames = new List<FrameSample>();
         var bounds = new Dictionary<DependencyObject, Rect>();
+        var states = new Dictionary<DependencyObject, ElementState>();
         var layoutMovers = new HashSet<DependencyObject>();
         var watch = new Stopwatch();
         var sampling = false;
@@ -309,7 +320,7 @@ public static class MotionProof
 
             // عدّ العناصر المتحركة تقيل نسبيًا، فبيتعمل كل تاني إطار عشان ما يشوّشش قياس الـFPS.
             tick++;
-            if (tick % 2 == 0) sample.Moving = CountMoving(host, bounds, layoutMovers);
+            if (tick % 2 == 0) sample.Moving = CountMoving(host, bounds, layoutMovers, states);
             frames.Add(sample);
         };
 
@@ -366,8 +377,16 @@ public static class MotionProof
         return result;
     }
 
-    /// <summary>عدد العناصر اللي عليها حركة دلوقتي: شفافية أقل من ١ أو ترانسفورم مش الحياد.</summary>
-    static int CountMoving(DependencyObject root, Dictionary<DependencyObject, Rect> bounds, HashSet<DependencyObject> layoutMovers)
+    /// <summary>
+    /// عدد العناصر اللي **بتتحرك فعلًا** بين اللقطة دي واللي قبلها.
+    ///
+    /// قبل كده كان بيعتبر أي عنصر عليه `RenderTransform` مش حيادي «متحرك» — يعني ترانسفورم ثابت
+    /// زي `TranslateTransform Y=12` كان بيتحسب حركة، والرقم كان بيطلع أكبر من الحقيقة
+    /// (Stock طلع ٣٧ وهو مش كده). دلوقتي بنقارن شفافية وإزاحة وتكبير كل عنصر باللقطة اللي فاتت،
+    /// والعنصر بيتحسب بس لو اتغيّر فعلًا. أول لقطة مابتتحسبش (مفيش اللي نقارن بيه).
+    /// </summary>
+    static int CountMoving(DependencyObject root, Dictionary<DependencyObject, Rect> bounds,
+        HashSet<DependencyObject> layoutMovers, Dictionary<DependencyObject, ElementState> states)
     {
         var moving = 0;
         var count = VisualTreeHelper.GetChildrenCount(root);
@@ -376,21 +395,63 @@ public static class MotionProof
             var child = VisualTreeHelper.GetChild(root, i);
             if (child is FrameworkElement element)
             {
-                var isMoving = element.Opacity < 0.995 || HasMotion(element.RenderTransform);
+                var current = new ElementState { Opacity = element.Opacity };
+                var transform = element.RenderTransform;
+                if (transform is TranslateTransform translate)
+                {
+                    current.X = translate.X;
+                    current.Y = translate.Y;
+                    current.ScaleX = 1;
+                    current.ScaleY = 1;
+                }
+                else if (transform is ScaleTransform scaleTransform)
+                {
+                    current.ScaleX = scaleTransform.ScaleX;
+                    current.ScaleY = scaleTransform.ScaleY;
+                }
+                else if (transform is TransformGroup group)
+                {
+                    foreach (var inner in group.Children)
+                    {
+                        if (inner is TranslateTransform t)
+                        {
+                            current.X += t.X;
+                            current.Y += t.Y;
+                        }
+                        else if (inner is ScaleTransform sc)
+                        {
+                            current.ScaleX = sc.ScaleX;
+                            current.ScaleY = sc.ScaleY;
+                        }
+                    }
+                }
+
+                var isMoving = false;
+                if (states.TryGetValue(element, out var previous))
+                {
+                    isMoving = Math.Abs(previous.Opacity - current.Opacity) > 0.001
+                               || Math.Abs(previous.X - current.X) > 0.05
+                               || Math.Abs(previous.Y - current.Y) > 0.05
+                               || Math.Abs(previous.ScaleX - current.ScaleX) > 0.0005
+                               || Math.Abs(previous.ScaleY - current.ScaleY) > 0.0005;
+                }
+
+                states[element] = current;
+
                 if (isMoving)
                 {
                     moving++;
-                    var current = new Rect(0, 0, element.ActualWidth, element.ActualHeight);
-                    if (bounds.TryGetValue(element, out var previous))
+                    var box = new Rect(0, 0, element.ActualWidth, element.ActualHeight);
+                    if (bounds.TryGetValue(element, out var previousBox))
                     {
-                        if (Math.Abs(previous.Width - current.Width) > 1 || Math.Abs(previous.Height - current.Height) > 1)
+                        if (Math.Abs(previousBox.Width - box.Width) > 1 || Math.Abs(previousBox.Height - box.Height) > 1)
                             layoutMovers.Add(element);
                     }
-                    bounds[element] = current;
+                    bounds[element] = box;
                 }
             }
 
-            moving += CountMoving(child, bounds, layoutMovers);
+            moving += CountMoving(child, bounds, layoutMovers, states);
         }
 
         return moving;
