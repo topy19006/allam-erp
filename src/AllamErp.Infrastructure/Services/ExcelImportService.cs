@@ -1,6 +1,7 @@
 using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Persistence;
@@ -479,8 +480,10 @@ public sealed class ExcelImportService
                     customersByCode.TryGetValue(code, out var customer);
                     if (customer is null)
                         return Result.Failure<int>(new Error("import.missing", $"العميل {code} غير موجود"));
+                    // الرصيد الافتتاحي بيتغيّر بالفرق مش بالاستبدال: الرصيد مشتق من
+                    // الافتتاحي + مستندات العميل، فالاستبدال بيمسح اللي المستندات كتبته.
+                    customer.Balance = RoundingPolicy.Money(customer.Balance - customer.OpeningBalance + amount);
                     customer.OpeningBalance = amount;
-                    customer.Balance = amount;
                     if (amount > 0m) customerLines.Add(new JournalLineRequest(receivablesId.Value, amount, 0m, null, "رصيد افتتاحي"));
                     else equityDebit += -amount;
                     created++;
@@ -491,7 +494,8 @@ public sealed class ExcelImportService
                     suppliersByCode.TryGetValue(code, out var supplier);
                     if (supplier is null)
                         return Result.Failure<int>(new Error("import.missing", $"المورد {code} غير موجود"));
-                    supplier.Balance = amount;
+                    supplier.Balance = RoundingPolicy.Money(supplier.Balance - supplier.OpeningBalance + amount);
+                    supplier.OpeningBalance = amount;
                     if (amount > 0m) supplierLines.Add(new JournalLineRequest(payablesId.Value, 0m, amount, null, "رصيد افتتاحي"));
                     else equityCredit += -amount;
                     created++;
