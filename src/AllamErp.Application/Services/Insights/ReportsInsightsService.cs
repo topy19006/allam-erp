@@ -61,6 +61,9 @@ public sealed partial class ReportsInsightsService
 
         // الاتنين من لقطة واحدة: تحميل ١٥٠ ألف فاتورة ودفعاتها مرتين كان بيكلف ١.٨ ثانية.
         var (receivables, prevReceivables) = await ReceivablesForTwoDatesAsync(today, prevMonthEnd, cancellationToken);
+        // أرصدة افتتاحية مش مرتبطة بفواتير — سطر منفصل معلّم، مش مدموج في المستحق.
+        var receivablesOpening = await InvoicePaymentLedger.OpeningBalancesAsync(_db, today, cancellationToken);
+        var prevReceivablesOpening = await InvoicePaymentLedger.OpeningBalancesAsync(_db, prevMonthEnd, cancellationToken);
         var payables = await PayablesAsync(cancellationToken);
         var stockValue = await StockValueAsync(cancellationToken);
 
@@ -69,7 +72,7 @@ public sealed partial class ReportsInsightsService
             .OrderBy(o => o.DueDate)
             .ToListAsync(cancellationToken);
 
-        var (grossProfit, _) = await InvoiceProfitAsync(monthStart, today, cancellationToken);
+        var (grossProfit, profitMissingCost) = await InvoiceProfitAsync(monthStart, today, cancellationToken);
         var (prevGrossProfit, _) = await InvoiceProfitAsync(prevMonthStart, prevSameDay, cancellationToken);
 
         var numbers = new List<OwnerNumber>
@@ -78,6 +81,8 @@ public sealed partial class ReportsInsightsService
             new("collections", "التحصيل", RoundingPolicy.Money(collections), RoundingPolicy.Money(prevCollections)),
             new("receivables", "المستحق على العملاء", RoundingPolicy.Money(receivables), RoundingPolicy.Money(prevReceivables),
                 "ج.م", HigherIsBetter: false),
+            new("receivablesOpening", "رصيد افتتاحي غير مرتبط بفواتير", RoundingPolicy.Money(receivablesOpening),
+                RoundingPolicy.Money(prevReceivablesOpening), "ج.م", HigherIsBetter: false),
             new("payables", "المستحق للموردين", RoundingPolicy.Money(payables), RoundingPolicy.Money(payables), "ج.م",
                 HigherIsBetter: false),
             new("stock", "قيمة المخزون", RoundingPolicy.Money(stockValue), RoundingPolicy.Money(stockValue)),
@@ -104,6 +109,11 @@ public sealed partial class ReportsInsightsService
             alerts.Add(new OwnerAlertRow("stock", "مخزون سالب", $"{negative} رصيد صنف تحت الصفر"));
         if (receivables > 0m && collections < receivables * 0.1m)
             alerts.Add(new OwnerAlertRow("cash", "تحصيل ضعيف", "التحصيل الشهر ده أقل من ١٠٪ من المستحق"));
+        // الربح اللي فوق محسوب على تكلفة البضاعة المرحّلة؛ فاتورة من غير تكلفة بتبقى ربحها = إيرادها.
+        // بننبّه بعددها بدل ما الرقم يفضل يبان نهائي وهو ناقص.
+        if (profitMissingCost > 0)
+            alerts.Add(new OwnerAlertRow("profit", "ربح غير مكتمل",
+                $"{profitMissingCost} فاتورة من غير تكلفة بضاعة مرحّلة — الربح الإجمالي المعروض أعلى من الحقيقي"));
 
         // أسماء الشهور باللاتيني زي الأرقام — الـWPF بيعمل NumberSubstitution على ar-EG فيقلب السنة لأرقام عربية.
         var culture = System.Globalization.CultureInfo.InvariantCulture;
@@ -111,9 +121,20 @@ public sealed partial class ReportsInsightsService
             prevMonthStart.ToString("MMMM yyyy", culture), numbers, lateRows, alerts);
     }
 
-    private async Task<decimal> SumInvoicesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
-        await _db.Invoices.Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to)
-            .SumAsync(i => (decimal?)i.Total, cancellationToken) ?? 0m;
+    /// <summary>
+    /// مبيعات الفترة بنفس أساس صف «الربح» ودفتر المبيعات: (الأساس + الإضافات) × سعر الصرف —
+    /// بدون ضريبة وبالعملة الأساسية. قبل كده كان بيجمع `Total` شامل الضريبة وبعملة الفاتورة،
+    /// فالهامش كان بيطلع أقل من الحقيقي ورقم المبيعات كان يختلف عن إيراد الدفتر.
+    /// </summary>
+    private async Task<decimal> SumInvoicesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        var rows = await _db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to)
+            .Select(i => new { i.Subtotal, i.AdditionAmount, i.FxRate })
+            .ToListAsync(cancellationToken);
+        return RoundingPolicy.Money(rows.Sum(r =>
+            (r.Subtotal + r.AdditionAmount) * (r.FxRate <= 0m ? 1m : r.FxRate)));
+    }
 
     /// <summary>
     /// ربح الفواتير على نفس أساس صف «المبيعات»: صافي الفاتورة (بدون ضريبة) ناقص تكلفة البضاعة المرحّلة،
@@ -145,15 +166,9 @@ public sealed partial class ReportsInsightsService
     /// <summary>المستحق على العملاء: رصيد كل فاتورة غير مسددة، مش رصيد الطرف المكتوب.</summary>
     public async Task<decimal> ReceivablesAsync(DateOnly asOf, CancellationToken cancellationToken = default)
     {
-        // نفس قاعدة الكشف: المتبقي وقت التاريخ = الإجمالي − تحصيلات تاريخها ≤ asOf
-        // (PaidAmount الجاري بيتحدث لحظة التحصيل، فدفعة بتاريخ لاحق بتقلّل مستحق تاريخ قديم).
-        var rows = await _db.Invoices
-            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate <= asOf)
-            .Select(i => new { i.Id, i.Total, i.PaidAmount })
-            .ToListAsync(cancellationToken);
-        var (paidAsOf, hasPayments) = await InvoicePaymentLedger.ForInvoicesUpToAsync(_db, asOf, asOf, cancellationToken);
-        return RoundingPolicy.Money(rows.Sum(r => Math.Max(0m,
-            r.Total - (hasPayments.Contains(r.Id) ? paidAsOf.GetValueOrDefault(r.Id) : r.PaidAmount))));
+        // مصدر واحد: InvoicePaymentLedger (دفعات الفواتير + سندات القبض بتاريخ، والإشعارات الدائنة).
+        var open = await InvoicePaymentLedger.OpenInvoicesAsync(_db, asOf, cancellationToken);
+        return RoundingPolicy.Money(open.Sum(i => i.Remaining));
     }
 
     /// <summary>المستحق على العملاء في تاريخين من قراءة واحدة للفواتير والدفعات.</summary>
@@ -167,6 +182,13 @@ public sealed partial class ReportsInsightsService
             .ToListAsync(cancellationToken);
         var payments = await InvoicePaymentLedger.RowsUpToAsync(_db, upTo, cancellationToken);
 
+        // الإشعارات الدائنة جزء من نفس القاعدة (بتقلّل مستحق الفاتورة)، وبدونها الرقم هنا
+        // كان بيطلع أكبر من شاشة أعمار الديون لنفس العميل.
+        var credits = await _db.CreditNotes.AsNoTracking()
+            .Where(c => c.Status != "cancelled" && c.IssueDate <= upTo)
+            .Select(c => new { c.InvoiceId, c.IssueDate, c.Total })
+            .ToListAsync(cancellationToken);
+
         var hasPayments = payments.Select(p => p.InvoiceId).ToHashSet();
         decimal Balance(DateOnly asOf)
         {
@@ -177,32 +199,42 @@ public sealed partial class ReportsInsightsService
                 paid[payment.InvoiceId] = paid.GetValueOrDefault(payment.InvoiceId) + payment.Amount;
             }
 
+            var credited = new Dictionary<int, decimal>();
+            foreach (var credit in credits)
+            {
+                if (credit.IssueDate > asOf) continue;
+                credited[credit.InvoiceId] = credited.GetValueOrDefault(credit.InvoiceId) + credit.Total;
+            }
+
             return RoundingPolicy.Money(invoices
                 .Where(i => i.InvoiceDate <= asOf)
-                .Sum(i => Math.Max(0m, i.Total - (hasPayments.Contains(i.Id) ? paid.GetValueOrDefault(i.Id) : i.PaidAmount))));
+                .Sum(i => Math.Max(0m, i.Total
+                    - (hasPayments.Contains(i.Id) ? paid.GetValueOrDefault(i.Id) : i.PaidAmount)
+                    - credited.GetValueOrDefault(i.Id))));
         }
 
         return (Balance(first), Balance(second));
     }
 
-    public async Task<decimal> PayablesAsync(CancellationToken cancellationToken = default)
-    {
-        var bills = await _db.SupplierBills
-            .Select(b => new { b.Total, b.PaidAmount, b.Status })
-            .ToListAsync(cancellationToken);
-        var open = bills.Where(b => b.Status != "cancelled").Sum(b => Math.Max(0m, b.Total - b.PaidAmount));
-        if (open > 0m) return RoundingPolicy.Money(open);
-        var balances = await _db.Suppliers.Where(s => !s.IsDeleted)
-            .SumAsync(s => (decimal?)s.Balance, cancellationToken) ?? 0m;
-        return RoundingPolicy.Money(Math.Max(0m, balances));
-    }
+    /// <summary>
+    /// المستحق للموردين — من نفس مصدر شاشة المشتريات (<see cref="SupplierPayablesLedger"/>):
+    /// فواتير الموردين غير المسددة، وبيرجع للأرصدة المخزّنة بس لو مفيش فواتير خالص.
+    /// </summary>
+    public async Task<decimal> PayablesAsync(CancellationToken cancellationToken = default) =>
+        (await SupplierPayablesLedger.ComputeAsync(_db, cancellationToken)).Total;
 
+    /// <summary>
+    /// قيمة المخزون بمصدر واحد في البرنامج: تكلفة المخزن لو متسجّلة، وإلا متوسط تكلفة الصنف
+    /// (نفس قاعدة كارت الرئيسية وشاشة المخزون وInventoryService). قبل كده كانت بتقرا متوسط
+    /// الصنف بس، فرقم «قيمة المخزون» في لوحة المالك كان بيختلف عن الرئيسية والمخزون.
+    /// </summary>
     public async Task<decimal> StockValueAsync(CancellationToken cancellationToken = default)
     {
         var rows = await (from balance in _db.StockBalances
                           join item in _db.Items on balance.ItemId equals item.Id
-                          select new { balance.Qty, item.AvgCost }).ToListAsync(cancellationToken);
-        return RoundingPolicy.Money(rows.Sum(r => r.Qty * r.AvgCost));
+                          select new { balance.Qty, ItemAvgCost = item.AvgCost, WarehouseAvgCost = balance.AvgCost })
+            .ToListAsync(cancellationToken);
+        return RoundingPolicy.Money(rows.Sum(r => r.Qty * (r.WarehouseAvgCost ?? r.ItemAvgCost)));
     }
 
     /// <summary>الربح الإجمالي من الدفاتر: إيراد − تكلفة البضاعة المباعة، من القيود المرحّلة.</summary>
@@ -355,35 +387,39 @@ public sealed partial class ReportsInsightsService
     {
         var asOf = today ?? _clock.Today;
         var suppliers = await _db.Suppliers.Where(s => !s.IsDeleted)
-            .Select(s => new { s.Id, s.Name, s.Phone, s.PaymentTermsDays, s.Balance }).ToListAsync(cancellationToken);
-        var bills = await _db.SupplierBills.Where(b => b.Status != "cancelled")
-            .Select(b => new { b.SupplierId, b.BillDate, b.DueDate, b.Total, b.PaidAmount }).ToListAsync(cancellationToken);
+            .Select(s => new { s.Id, s.Name, s.Phone }).ToListAsync(cancellationToken);
+
+        // نفس مصدر لوحة المالك وشاشة المشتريات: SupplierPayablesLedger.
+        // قبل كده التقرير ده كان بيحسب بقاعدة رابعة (فواتير المورد + رصيده كبديل)،
+        // فكان ممكن يطلع رقم مختلف عن «المستحق للموردين» في الشاشتين التانيين.
+        var payables = (await SupplierPayablesLedger.LinesAsync(_db, cancellationToken))
+            .ToDictionary(line => line.SupplierId);
 
         var rows = new List<SupplierAgingRow>();
+        var openingOnlyTotal = 0m;
         foreach (var supplier in suppliers)
         {
-            var open = bills.Where(b => b.SupplierId == supplier.Id)
-                .Select(b => ((DateOnly?)(b.DueDate ?? b.BillDate.AddDays(supplier.PaymentTermsDays)),
-                    RoundingPolicy.Money(b.Total - b.PaidAmount)))
-                .Where(b => b.Item2 > 0m)
-                .ToList();
-            // رصيد مورد من غير فواتير مفتوحة (رصيد افتتاحي أو مُدخل يدوي) لازم يتحسب «غير مستحق».
-            // قبل كده كان بيتحسب في الإجمالي بس ومن غير أي خانة، فالجدول كان بيقرا إجمالي 41,800
-            // وكل الخانات صفر — وتقرير أعمار تاني (شاشة الحسابات) كان بيحط نفس الرصيد في «غير مستحق».
-            if (open.Count == 0 && supplier.Balance > 0m)
-                open.Add((null, RoundingPolicy.Money(supplier.Balance)));
-            if (open.Count == 0) continue;
+            if (!payables.TryGetValue(supplier.Id, out var line)) continue;
+
+            var open = line.Bills.Select(b => ((DateOnly?)b.DueDate, b.Remaining)).ToList();
+            var total = line.Total;
+            if (total <= 0m) continue;
 
             var buckets = PartyAging.Bucket(open, asOf);
-            var total = open.Sum(b => b.Item2);
             var late = buckets.Days31To60 + buckets.Days61To90 + buckets.Over90;
             var oldest = open.Count == 0
                 ? 0
                 : open.Max(b => b.Item1 is { } due ? Math.Max(0, asOf.DayNumber - due.DayNumber) : 0);
-            var weekly = total <= 0m ? 0m : RoundingPolicy.Money(total / 4m);
-            var plan = late > 0m
-                ? $"سداد {(weekly).ToString("N2", CultureInfo.InvariantCulture)} أسبوعيًا لمدة ٤ أسابيع — فيه {(late).ToString("N2", CultureInfo.InvariantCulture)} متأخر"
-                : total > 0m ? $"سداد {(weekly).ToString("N2", CultureInfo.InvariantCulture)} أسبوعيًا خلال الشهر" : "مفيش مستحق";
+            var weekly = RoundingPolicy.Money(total / 4m);
+            // المورد اللي مالوش فواتير خالص: رقمه رصيد افتتاحي — بنسمّيه على الشاشة بدل ما
+            // يتعرض كأنه فواتير مستحقة، ومش بيدخل في خانات الأعمار.
+            var plan = line.FromStoredBalance
+                ? "رصيد افتتاحي غير مرتبط بفواتير"
+                : late > 0m
+                    ? $"سداد {(weekly).ToString("N2", CultureInfo.InvariantCulture)} أسبوعيًا لمدة ٤ أسابيع — فيه {(late).ToString("N2", CultureInfo.InvariantCulture)} متأخر"
+                    : $"سداد {(weekly).ToString("N2", CultureInfo.InvariantCulture)} أسبوعيًا خلال الشهر";
+
+            if (line.FromStoredBalance) openingOnlyTotal += total;
 
             rows.Add(new SupplierAgingRow(supplier.Id, supplier.Name, supplier.Phone, buckets.Current,
                 buckets.Days1To30, RoundingPolicy.Money(late), buckets.Over90, RoundingPolicy.Money(total), weekly,
@@ -392,6 +428,7 @@ public sealed partial class ReportsInsightsService
 
         var sorted = rows.OrderByDescending(r => r.Total).ToList();
         return new SupplierAgingReport(asOf, sorted, RoundingPolicy.Money(sorted.Sum(r => r.Total)),
-            RoundingPolicy.Money(sorted.Sum(r => r.Late)), RoundingPolicy.Money(sorted.Sum(r => r.DueSoon)));
+            RoundingPolicy.Money(sorted.Sum(r => r.Late)), RoundingPolicy.Money(sorted.Sum(r => r.DueSoon)),
+            RoundingPolicy.Money(openingOnlyTotal));
     }
 }

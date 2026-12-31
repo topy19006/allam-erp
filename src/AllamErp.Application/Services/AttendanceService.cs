@@ -43,15 +43,17 @@ public sealed class AttendanceService
     private readonly IAuditWriter _audit;
     private readonly IClock _clock;
     private readonly SettingsService _settings;
+    private readonly PayrollService _payroll;
 
     public AttendanceService(IAppDbContext db, ICurrentUser currentUser, IAuditWriter audit, IClock clock,
-        SettingsService settings)
+        SettingsService settings, PayrollService payroll)
     {
         _db = db;
         _currentUser = currentUser;
         _audit = audit;
         _clock = clock;
         _settings = settings;
+        _payroll = payroll;
     }
 
     public async Task<Result<AttendanceDevice>> RegisterDeviceAsync(string code, string name, string? location,
@@ -361,12 +363,19 @@ public sealed class AttendanceService
         // فهرسة الحضور مرة واحدة: كان كل موظف بيمسح كل سجلات الشهر (٥٠٠٠ × ١٥٠ ألف).
         var attendanceByEmployee = attendance.ToLookup(a => a.EmployeeId);
 
+        // أيام الغياب من نفس مصدر المسير (`PayrollService.DayCountsAsync`): المسجّل + الأيام اللي
+        // ملهاش سجل لما يكون اختيار الشهر «تخصمها كغياب». قبل كده المعاينة كانت بتعدّ الغياب المسجّل
+        // بس، فكانت بتعرض خصم أقل من اللي المسير بيخصمه فعلاً لنفس الشهر.
+        var payrollDays = await _payroll.DayCountsAsync(month, null, cancellationToken);
+
         var rows = new List<AttendanceMonthRow>(employees.Count);
         foreach (var employee in employees)
         {
             var records = attendanceByEmployee[employee.Id].ToList();
             var shift = ResolveShift(employee, shifts);
-            var absentDays = records.Count(r => AttendanceStatus.CountsAsAbsence(r.Status));
+            var absentDays = payrollDays.TryGetValue(employee.Id, out var countedDays)
+                ? countedDays.Absent
+                : records.Count(r => AttendanceStatus.CountsAsAbsence(r.Status));
             var lateMinutes = records.Sum(r => r.LateMinutes);
             var lateDays = records.Count(r => r.LateMinutes > 0);
             var earlyMinutes = records.Sum(r => AttendancePolicy.EarlyLeaveMinutes(shift, r.CheckOut));

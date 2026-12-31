@@ -306,63 +306,34 @@ public sealed class HomeInsightsService
     public async Task<IReadOnlyList<OverdueCustomerRow>> LoadOverdueAsync(DateOnly today,
         CancellationToken cancellationToken = default)
     {
-        // التجميع في القاعدة: الشاشة بتعرض أعلى ٥ عملاء بس، وكان بيتم تحميل كل الفواتير
-        // المفتوحة المتأخرة (مئات الآلاف على قاعدة كبيرة) عشان نطلع ٥ صفوف.
-        var top = await _db.Invoices
-            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total - i.PaidAmount > 0m)
-            .GroupJoin(_db.Customers, i => i.CustomerId, c => c.Id, (i, cs) => new { Invoice = i, Customers = cs })
-            .SelectMany(x => x.Customers.DefaultIfEmpty(), (x, c) => new
-            {
-                Invoice = x.Invoice,
-                DueDate = x.Invoice.DueDate ?? x.Invoice.InvoiceDate.AddDays(c == null ? 0 : c.PaymentTermsDays)
-            })
-            .Where(x => x.DueDate < today)
-            .GroupBy(x => x.Invoice.CustomerId)
+        // مصدر واحد للمستحق: InvoicePaymentLedger (دفعات الفواتير + سندات القبض بتاريخ،
+        // والإشعارات الدائنة، والتقييد عند صفر) — نفس اللي بيغذّي لوحة المالك وأعمار الديون.
+        // قبل كده الكارت ده كان بيحسب Total − PaidAmount الجاري من غير تواريخ، فكان بيطلع
+        // رقم تالت لنفس العميل.
+        var open = await InvoicePaymentLedger.OpenInvoicesAsync(_db, today, cancellationToken, dueBefore: today);
+        var overdue = open.Where(i => i.DueDate < today).ToList();
+        if (overdue.Count == 0) return Array.Empty<OverdueCustomerRow>();
+
+        var top = overdue
+            .GroupBy(i => i.CustomerId)
             .Select(g => new
             {
                 CustomerId = g.Key,
-                Due = g.Sum(x => (double)x.Invoice.Total - (double)x.Invoice.PaidAmount),
-                OldestDue = g.Min(x => x.DueDate)
+                Due = g.Sum(x => x.Remaining),
+                Oldest = g.OrderBy(x => x.DueDate).First()
             })
-            .Where(x => x.Due > 0)
             .OrderByDescending(x => x.Due)
             .Take(5)
-            .ToListAsync(cancellationToken);
-
-        if (top.Count == 0) return Array.Empty<OverdueCustomerRow>();
+            .ToList();
 
         var customerIds = top.Select(x => x.CustomerId).ToList();
         var names = await _db.Customers
             .Where(c => customerIds.Contains(c.Id))
             .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
 
-        // رقم أقدم فاتورة للخمسة بس (مش لكل العملاء).
-        var oldestInvoices = await _db.Invoices
-            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total - i.PaidAmount > 0m
-                        && customerIds.Contains(i.CustomerId))
-            .GroupJoin(_db.Customers, i => i.CustomerId, c => c.Id, (i, cs) => new { Invoice = i, Customers = cs })
-            .SelectMany(x => x.Customers.DefaultIfEmpty(), (x, c) => new
-            {
-                Invoice = x.Invoice,
-                DueDate = x.Invoice.DueDate ?? x.Invoice.InvoiceDate.AddDays(c == null ? 0 : c.PaymentTermsDays)
-            })
-            .Where(x => x.DueDate < today)
-            .Select(x => new { x.Invoice.CustomerId, x.Invoice.InvoiceNumber, Due = x.DueDate })
-            .ToListAsync(cancellationToken);
-
-        return top.Select(x =>
-        {
-            var oldest = oldestInvoices
-                .Where(i => i.CustomerId == x.CustomerId)
-                .OrderBy(i => i.Due)
-                .FirstOrDefault();
-            var due = RoundingPolicy.Money((decimal)x.Due);
-            var daysLate = oldest is null ? 0 : today.DayNumber - oldest.Due.DayNumber;
-            return new OverdueCustomerRow(x.CustomerId,
+        return top.Select(x => new OverdueCustomerRow(x.CustomerId,
                 names.TryGetValue(x.CustomerId, out var name) ? name : $"عميل #{x.CustomerId}",
-                due, daysLate, oldest?.InvoiceNumber ?? "—");
-        })
-            .Where(row => row.Due > 0m)
+                RoundingPolicy.Money(x.Due), today.DayNumber - x.Oldest.DueDate.DayNumber, x.Oldest.InvoiceNumber))
             .OrderByDescending(row => row.Due)
             .ThenByDescending(row => row.DaysLate)
             .ToList();

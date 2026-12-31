@@ -1,5 +1,6 @@
 using System.Globalization;
 using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
 using AllamErp.Shared;
@@ -497,6 +498,19 @@ public sealed class PaperDataService
 
     // ===== ٠٤ — ورقة التكلفة =====
 
+    /// <summary>
+    /// ملاحظة الورقة: تنبيه التقديري + نقطة التعادل. التنبيه الأول عشان اللي بيقرأ الورقة
+    /// يعرف إن التكلفة والهامش مبنيين على تقديرات مش على صرف فعلي.
+    /// </summary>
+    private static string? CostSheetNote(int estimatedLines, int totalLines, decimal breakEven)
+    {
+        var parts = new List<string>();
+        if (estimatedLines > 0)
+            parts.Add($"تنبيه: {estimatedLines} بند من {totalLines} بالتقديري (مفيش صرف فعلي مسجّل) — التكلفة والهامش مش نهائيين.");
+        if (breakEven > 0) parts.Add($"نقطة التعادل: {Q(Math.Round(breakEven))} قطعة");
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
     public async Task<CostSheetPaperModel?> CostSheetAsync(int orderId, CancellationToken cancellationToken = default)
     {
         var order = await _db.ProductionOrders.AsNoTracking()
@@ -509,6 +523,10 @@ public sealed class PaperDataService
         var costLines = await _db.OrderCostLines.AsNoTracking()
             .Where(c => c.ProductionOrderId == orderId)
             .ToListAsync(cancellationToken);
+
+        // البنود اللي ملهاش تكلفة فعلية بتتحسب بالتقديري — الورقة لازم تقول كده صريح،
+        // وإلا الهامش المطبوع بيبان نهائي وهو مبني على تقديرات.
+        var estimatedLines = costLines.Count(c => c.Actual <= 0m);
 
         var totalCost = costLines.Sum(c => c.Actual > 0 ? c.Actual : c.Estimated);
         var qty = order.Qty <= 0 ? 1 : order.Qty;
@@ -558,14 +576,14 @@ public sealed class PaperDataService
             order.ProductName ?? "—",
             new PaperStrip(new (string, string)[]
             {
-                ("تكلفة القطعة", M(perPiece)),
+                (estimatedLines > 0 ? "تكلفة القطعة (تقديرية)" : "تكلفة القطعة", M(perPiece)),
                 ("سعر البيع", M(revenue)),
                 ("الربح", M(profit)),
                 ("الهامش", P(margin))
             }),
             lines,
             scenarios,
-            breakEven > 0 ? $"نقطة التعادل: {Q(Math.Round(breakEven))} قطعة" : null,
+            CostSheetNote(estimatedLines, costLines.Count, breakEven),
             await _settings.SignaturesAsync("costsheet", cancellationToken),
             await _settings.FooterAsync(cancellationToken),
             perPiece);
@@ -764,6 +782,10 @@ public sealed class PaperDataService
 
     // ===== ٠٧ — تقرير المبيعات والإنتاج =====
 
+    /// <summary>صافي المستند بالعملة الأساسية: (الأساس + الإضافات) × سعر الصرف.</summary>
+    private static decimal BaseNet(decimal net, decimal addition, decimal fxRate) =>
+        (net + addition) * (fxRate <= 0m ? 1m : fxRate);
+
     /// <summary>أسماء الشهور بالعربي للرسمة بس — الجداول بتكتب التواريخ DD/MM/YYYY.</summary>
     private static readonly string[] MonthNames =
     {
@@ -786,7 +808,11 @@ public sealed class PaperDataService
 
         var invoices = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.InvoiceDate >= queryFrom && i.InvoiceDate <= to)
-            .Select(i => new { i.InvoiceNumber, i.CustomerId, i.InvoiceDate, i.Total, i.PaidAmount, i.ProductionOrderId })
+            .Select(i => new
+            {
+                i.InvoiceNumber, i.CustomerId, i.InvoiceDate, i.Total, i.PaidAmount, i.ProductionOrderId,
+                i.Subtotal, i.AdditionAmount, i.FxRate
+            })
             .ToListAsync(cancellationToken);
 
         var orders = await _db.ProductionOrders.AsNoTracking()
@@ -800,8 +826,11 @@ public sealed class PaperDataService
 
         var periodInvoices = invoices.Where(i => i.InvoiceDate >= from).ToList();
 
-        var revenue = periodInvoices.Sum(i => i.Total);
-        var collected = periodInvoices.Sum(i => i.PaidAmount);
+        // الإيراد والمحصّل بالعملة الأساسية وبدون ضريبة — نفس أساس الدفتر ولوحة المالك.
+        // قبل كده كان `Total` بعملة المستند، ففاتورة دولار كانت بتتحسب بعملتها.
+        var revenue = RoundingPolicy.Money(periodInvoices.Sum(i => BaseNet(i.Subtotal, i.AdditionAmount, i.FxRate)));
+        var collected = RoundingPolicy.Money(periodInvoices.Sum(i => BaseNet(i.PaidAmount, 0m, i.FxRate)));
+        var estimatedOrders = orders.Count(o => o.ActualCost <= 0m && o.EstimatedCost > 0m);
         var cost = orders.Sum(o => o.ActualCost > 0 ? o.ActualCost : o.EstimatedCost);
         var margin = revenue <= 0 ? 0m : (revenue - cost) / revenue * 100m;
         var pieces = orders.Sum(o => o.Qty);
@@ -811,7 +840,8 @@ public sealed class PaperDataService
         foreach (var invoice in invoices)
         {
             var index = (invoice.InvoiceDate.Year - chartStart.Year) * 12 + invoice.InvoiceDate.Month - chartStart.Month;
-            if (index is >= 0 and < 12) buckets[index] += invoice.Total;
+            if (index is >= 0 and < 12)
+                buckets[index] += BaseNet(invoice.Subtotal, invoice.AdditionAmount, invoice.FxRate);
         }
 
         var months = Enumerable.Range(0, 12)
@@ -851,15 +881,16 @@ public sealed class PaperDataService
 
         // ===== المستحقات: كل الفواتير المفتوحة (مش الفترة) — جاري مقابل متأخر =====
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var open = await _db.Invoices.AsNoTracking()
-            .Where(i => !i.IsDeleted && i.Total - i.PaidAmount > 0m)
-            .Select(i => new { i.Total, i.PaidAmount, i.DueDate })
-            .ToListAsync(cancellationToken);
 
-        var current = open.Where(i => i.DueDate is not { } due || due >= today).ToList();
-        var overdue = open.Where(i => i.DueDate is { } due && due < today).ToList();
-        var dueCurrent = current.Sum(i => i.Total - i.PaidAmount);
-        var dueOverdue = overdue.Sum(i => i.Total - i.PaidAmount);
+        // المستحقات بنفس مصدر الأعمار والرئيسية وكشف الحساب: المتبقي بعد دفعات الفواتير
+        // وسندات القبض والإشعارات الدائنة. قبل كده كانت `Total − PaidAmount`، ففاتورة مسددة
+        // بسند قبض كانت بتظهر متأخرة في الورقة المطبوعة.
+        var open = await InvoicePaymentLedger.OpenInvoicesAsync(_db, today, cancellationToken);
+
+        var current = open.Where(i => i.DueDate >= today).ToList();
+        var overdue = open.Where(i => i.DueDate < today).ToList();
+        var dueCurrent = RoundingPolicy.Money(current.Sum(i => i.Remaining));
+        var dueOverdue = RoundingPolicy.Money(overdue.Sum(i => i.Remaining));
 
         // ===== أفضل العملاء: بالإيراد خلال الفترة =====
         const int shownCustomers = 5;
@@ -873,7 +904,7 @@ public sealed class PaperDataService
                 Name = CustomerName(names, g.Key),
                 Orders = orderCountByCustomer.TryGetValue(g.Key, out var count) ? count : 0,
                 Qty = qtyByCustomer.TryGetValue(g.Key, out var qty) ? qty : 0,
-                Revenue = g.Sum(i => i.Total)
+                Revenue = g.Sum(i => BaseNet(i.Subtotal, i.AdditionAmount, i.FxRate))
             })
             .OrderByDescending(c => c.Revenue)
             .Take(shownCustomers)
@@ -887,11 +918,18 @@ public sealed class PaperDataService
 
         // الملاحظة: من الإعدادات، ولو مش متسجلة بتتكتب حقيقة محسوبة من أعمار المستحقات.
         var note = await _settings.TextAsync("doc.report.note", cancellationToken);
+        // تكلفة مبنية على تقدير: الورقة لازم تقول كده، وإلا الهامش المطبوع يبان نهائي.
+        if (estimatedOrders > 0)
+        {
+            var warning = $"تنبيه: تكلفة {estimatedOrders} أمر من {orders.Count} بالتقديري (مفيش تكلفة فعلية مسجّلة) — الهامش مش نهائي.";
+            note = string.IsNullOrWhiteSpace(note) ? warning : warning + " " + note;
+        }
+
         if (string.IsNullOrWhiteSpace(note) && overdue.Count > 0)
         {
-            var oldest = overdue.Where(i => i.DueDate is not null).Min(i => i.DueDate);
+            var oldest = overdue.Min(i => i.DueDate);
             note = $"المتأخر {M(dueOverdue)} على {overdue.Count} فاتورة — أقدم استحقاق " +
-                   $"{oldest!.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}.";
+                   $"{oldest.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}.";
         }
 
         return new SalesReportPaperModel(

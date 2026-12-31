@@ -305,16 +305,30 @@ public sealed partial class ReportBuilder
         var rows = report.Rows.Select(r => (IReadOnlyList<string>)new[]
         {
             r.OrderNumber, r.Customer, r.Qty.ToString("N0", Culture), Money(r.Revenue), Money(r.Materials),
-            Money(r.Labor), Money(r.Waste), Money(r.Cost), Money(r.Profit), Pct(r.MarginPct),
+            Money(r.Labor), Money(r.Waste),
+            r.CostBasis == "unrecorded" ? "غير مسجّلة" : Money(r.Cost), Money(r.Profit),
+            r.CostBasis == "unrecorded" ? "—" : Pct(r.MarginPct),
             Money(r.ProfitPerPiece)
         }).ToList();
+
+        var unrecorded = report.Rows.Count(r => r.CostBasis == "unrecorded");
+        var footers = unrecorded > 0
+            ? new[]
+            {
+                $"الإيراد {Money(report.Revenue)}", $"التكلفة {Money(report.Cost)}", $"الربح {Money(report.Profit)}",
+                $"النسبة مش محسوبة — {unrecorded} أمر بتكلفة غير مسجّلة"
+            }
+            : new[]
+            {
+                $"الإيراد {Money(report.Revenue)}", $"التكلفة {Money(report.Cost)}", $"الربح {Money(report.Profit)}"
+            };
 
         return new[]
         {
             Section("ربحية كل أمر",
                 new[] { ("الأمر", 1.2f, false), ("العميل", 1.8f, false), ("الكمية", 0.8f, true), ("الإيراد", 1f, true), ("خامات", 1f, true), ("عمالة", 1f, true), ("هالك", 0.9f, true), ("التكلفة", 1f, true), ("الربح", 1f, true), ("النسبة", 0.8f, true), ("ربح القطعة", 1f, true) },
                 rows,
-                $"الإيراد {Money(report.Revenue)}", $"التكلفة {Money(report.Cost)}", $"الربح {Money(report.Profit)}")
+                footers)
         };
     }
 
@@ -501,7 +515,11 @@ public sealed partial class ReportBuilder
             .Select(r => (IReadOnlyList<string>)new[]
             {
                 r.OrderNumber, r.Customer, r.Qty.ToString("N0", Culture), Money(r.Materials), Money(r.Labor),
-                Money(r.Waste), Money(r.Cost), Money(r.CostPerPiece), Money(r.Revenue), Money(r.Profit), Pct(r.MarginPct)
+                Money(r.Waste),
+                r.CostBasis == "unrecorded" ? "غير مسجّلة" : Money(r.Cost),
+                r.CostBasis == "unrecorded" ? "—" : Money(r.CostPerPiece),
+                Money(r.Revenue), Money(r.Profit),
+                r.CostBasis == "unrecorded" ? "—" : Pct(r.MarginPct)
             }).ToList();
 
         return new[]

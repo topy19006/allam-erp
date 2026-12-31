@@ -9,7 +9,7 @@ namespace AllamErp.Application.Services;
 /// <summary>سطر ربحية أمر: إيراد ناقص خامات وعمالة وهالك، والربح ونسبته، وربح القطعة.</summary>
 public sealed record ProfitRow(int OrderId, string OrderNumber, string Customer, string Product, int Qty, decimal Revenue,
     decimal Materials, decimal Labor, decimal Waste, decimal Cost, decimal Profit, decimal MarginPct,
-    decimal ProfitPerPiece, decimal CostPerPiece, string Status);
+    decimal ProfitPerPiece, decimal CostPerPiece, string Status, string CostBasis = "actual");
 
 public sealed record ProfitabilityReport(DateOnly From, DateOnly To, IReadOnlyList<ProfitRow> Rows,
     decimal Revenue, decimal Cost, decimal Profit, decimal MarginPct);
@@ -166,11 +166,16 @@ public sealed class ReportsAnalyticsService
             var margin = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
             var pieces = Math.Max(1, billedQty);
 
+            // تكلفة صفر على أمر ليه إيراد مش تكلفة حقيقية: مفيش صرف خامات ولا أجور ولا هالك مسجّلين،
+            // فالهامش بيطلع ١٠٠٪ والربح = الإيراد. بنعلّم الصف «unrecorded» عشان الشاشة والتصدير
+            // ينبّهوا بدل ما يعرضوا رقم نهائي مضلّل (نفس قاعدة التكلفة التقديرية في أوامر الأقسام).
+            var costBasis = revenue > 0m && cost == 0m ? "unrecorded" : "actual";
+
             rows.Add(new ProfitRow(order.Id, order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "عميل",
                 string.IsNullOrWhiteSpace(order.ProductName) ? "بدون صنف" : order.ProductName!,
                 billedQty, revenue, materialsCost, laborCost, wasteCost, cost, profit, margin,
-                RoundingPolicy.Money(profit / pieces), RoundingPolicy.Money(cost / pieces), order.Status));
+                RoundingPolicy.Money(profit / pieces), RoundingPolicy.Money(cost / pieces), order.Status, costBasis));
         }
 
         var totalRevenue = RoundingPolicy.Money(rows.Sum(r => r.Revenue));

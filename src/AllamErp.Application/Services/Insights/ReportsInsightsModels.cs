@@ -53,7 +53,7 @@ public sealed record SupplierAgingRow(int SupplierId, string Supplier, string? P
     decimal Late, decimal Older, decimal Total, decimal SuggestedWeekly, int OldestDays, string Plan);
 
 public sealed record SupplierAgingReport(DateOnly Today, IReadOnlyList<SupplierAgingRow> Rows, decimal Total,
-    decimal TotalLate, decimal TotalDueSoon);
+    decimal TotalLate, decimal TotalDueSoon, decimal OpeningOnlyTotal = 0m);
 
 // ===== بند ١٥٨: تكلفة القطعة الفعلية لكل أمر =====
 

@@ -195,6 +195,12 @@ public sealed class SublimationService
             CustomerCustodyId = request.CustomerCustodyId,
             ProductionOrderId = request.ProductionOrderId,
             SalePricePerMetre = request.SalePricePerMetre,
+            // الإيراد بيتكتب مع الأمر نفسه: السعر × الأمتار معروف لحظة الإنشاء، ومكانه هنا مش على
+            // ورقة التكلفة. قبل كده كان بيتحفظ في SaveCostAsync بس، فأي أمر ما اتفتحش عليه ورقة
+            // تكلفة كان إيراده صفر في لوحة القسم وفي تقرير أرباح الأقسام.
+            // الربح والهامش بيفضلوا صفر لحد ما التكلفة تتسجل — صفر يعني «التكلفة مش معروفة»،
+            // مش هامش ١٠٠٪.
+            Revenue = RoundingPolicy.Money(RoundingPolicy.Quantity(request.FabricMetres) * request.SalePricePerMetre),
             PressTemperatureC = request.PressTemperatureC,
             PressSeconds = request.PressSeconds,
             PressPressure = request.PressPressure,
@@ -419,6 +425,11 @@ public sealed class SublimationService
             take: 50, cancellationToken);
 
         var active = orders.Where(o => SublimationStatus.Stages.Contains(o.Status)).ToList();
+
+        // المؤشرات المالية على الأوامر غير الملغية بس — نفس منطق SublimationLedgerSource بالحرف.
+        // قبل كده اللوحة كانت بتجمع الملغية وتقرير أرباح الأقسام بيستثنيها، فنفس إيراد الفترة
+        // كان بيظهر برقمين مختلفين.
+        var counted = orders.Where(o => o.Status != SublimationStatus.Cancelled).ToList();
         return new SublimationBoard(
             running,
             recent,
@@ -427,8 +438,8 @@ public sealed class SublimationService
             rows.Count(r => r.Status == SublimationStatus.Pressing),
             rows.Count(r => r.Status == SublimationStatus.Finishing),
             RoundingPolicy.Quantity(active.Sum(o => o.FabricMetres)),
-            RoundingPolicy.Money(orders.Sum(o => o.Revenue)),
-            RoundingPolicy.Money(orders.Sum(o => o.Profit)));
+            RoundingPolicy.Money(counted.Sum(o => o.Revenue)),
+            RoundingPolicy.Money(counted.Sum(o => o.Profit)));
     }
 
     public async Task<SublimationOrderDetail?> LoadAsync(int orderId, CancellationToken cancellationToken = default)

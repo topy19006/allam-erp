@@ -17,12 +17,15 @@ public sealed class PaperPayrollData
     private readonly IAppDbContext _db;
     private readonly PaperSettings _settings;
     private readonly PayslipService _payslips;
+    private readonly PayrollService _payroll;
 
-    public PaperPayrollData(IAppDbContext db, PaperSettings settings, PayslipService payslips)
+    public PaperPayrollData(IAppDbContext db, PaperSettings settings, PayslipService payslips,
+        PayrollService payroll)
     {
         _db = db;
         _settings = settings;
         _payslips = payslips;
+        _payroll = payroll;
     }
 
     /// <summary>
@@ -73,10 +76,16 @@ public sealed class PaperPayrollData
             .Where(a => a.EmployeeId == employeeId && a.WorkDate >= start && a.WorkDate <= end)
             .ToListAsync(cancellationToken);
 
+        // أيام الغياب من نفس مصدر خصم المسير (`DayCountsAsync`): المسجّل + الأيام اللي ملهاش سجل
+        // لما يكون الاختيار «تخصمها كغياب». قبل كده الكشف كان بيعدّ سطور الحضور لوحده،
+        // فكان بيعرض ٢ يوم غياب جنب خصم محسوب على ٨.
+        var dayCounts = await _payroll.DayCountsAsync(payrollRunId, cancellationToken);
+        var countedDays = dayCounts.TryGetValue(employeeId, out var counted) ? counted : null;
+
         var summary = new PayslipAttendanceSummary(
             MonthDays: end.Day,
             PresentDays: attendance.Count(a => a.Status == "present"),
-            AbsentDays: attendance.Count(a => a.Status == "absent"),
+            AbsentDays: countedDays?.Absent ?? attendance.Count(a => a.Status == "absent"),
             LeaveDays: attendance.Count(a => a.Status == "leave"),
             HolidayDays: attendance.Count(a => a.Status is "holiday" or "mission"),
             OvertimeHours: attendance.Sum(a => a.OvertimeHours),

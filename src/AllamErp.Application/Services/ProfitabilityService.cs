@@ -73,9 +73,8 @@ public sealed class ProfitabilityService
 
         var revenue = PrintingCostingService.AmountDue(job.SalePricePerPiece, job.QtyRequired, job.QtyPrinted);
         var costLines = job.CostLines.Sum(c => c.Amount);
-        var materials = await _db.MaterialIssueLines
-            .Where(l => _db.MaterialIssues.Any(m => m.Id == l.IssueId && m.PrintingJobId == jobId))
-            .SumAsync(l => l.TotalCost, cancellationToken);
+        // خامات الطباعة من جداول صرف الطباعة (ومن صرف المخزن العام على الأمر) — مش من صرف أوامر الإنتاج.
+        var materials = await PrintingMaterialCost.ForJobAsync(_db, jobId, cancellationToken);
         var wages = await _db.PrintingStageLogs.Where(s => s.JobId == jobId).SumAsync(s => s.Wage, cancellationToken);
         var cost = RoundingPolicy.Money(costLines + materials + wages);
 
@@ -271,10 +270,7 @@ public sealed class ProfitabilityService
 
         var costLines = await _db.PrintingCostLines.Where(c => jobIds.Contains(c.JobId))
             .SumAsync(c => c.Amount, cancellationToken);
-        var materials = await _db.MaterialIssueLines
-            .Where(l => _db.MaterialIssues.Any(m => m.Id == l.IssueId && m.PrintingJobId != null
-                                                    && jobIds.Contains(m.PrintingJobId.Value)))
-            .SumAsync(l => l.TotalCost, cancellationToken);
+        var materials = (await PrintingMaterialCost.ByJobAsync(_db, jobIds, cancellationToken)).Values.Sum();
         var wages = await _db.PrintingStageLogs.Where(s => jobIds.Contains(s.JobId))
             .SumAsync(s => s.Wage, cancellationToken);
 
@@ -308,16 +304,7 @@ public sealed class ProfitabilityService
         return rows.GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.Sum(r => r.Amount));
     }
 
-    private async Task<Dictionary<int, decimal>> MaterialCostByJobAsync(IReadOnlyList<int> jobIds,
-        CancellationToken cancellationToken)
-    {
-        if (jobIds.Count == 0) return new Dictionary<int, decimal>();
-
-        var rows = await (from line in _db.MaterialIssueLines.AsNoTracking()
-                          join issue in _db.MaterialIssues.AsNoTracking() on line.IssueId equals issue.Id
-                          where issue.PrintingJobId != null && jobIds.Contains(issue.PrintingJobId.Value)
-                          select new KeyAmount { Key = issue.PrintingJobId!.Value, Amount = line.TotalCost })
-            .ToListAsync(cancellationToken);
-        return rows.GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.Sum(r => r.Amount));
-    }
+    private Task<Dictionary<int, decimal>> MaterialCostByJobAsync(IReadOnlyList<int> jobIds,
+        CancellationToken cancellationToken) =>
+        PrintingMaterialCost.ByJobAsync(_db, jobIds, cancellationToken);
 }

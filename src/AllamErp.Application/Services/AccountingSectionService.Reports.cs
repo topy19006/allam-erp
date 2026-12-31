@@ -143,14 +143,18 @@ public sealed partial class AccountingSectionService
                 select new { entry.EntryDate, line.AccountId, line.Debit, line.Credit })
             .ToListAsync(cancellationToken);
 
+        // أعمدة المستندات لازم تقارن بالدفاتر على نفس الأساس: الملغي مستثنى (الدفتر بيرفض ترحيله)
+        // والمبلغ بالعملة الأساسية (× سعر الصرف). قبل كده كانت بتجمع `Subtotal` بعملة المستند
+        // ومن غير استثناء الملغي، فالمحاسب كان بيشوف فرق في الإقرار مش موجود في الدفاتر.
         var invoices = await _db.Invoices.AsNoTracking()
-            .Where(i => !i.IsDeleted && i.InvoiceDate >= yearStart && i.InvoiceDate <= yearEnd)
-            .Select(i => new { i.InvoiceDate, i.Subtotal, i.VatAmount })
+            .Where(i => !i.IsDeleted && i.Status != "cancelled"
+                        && i.InvoiceDate >= yearStart && i.InvoiceDate <= yearEnd)
+            .Select(i => new { i.InvoiceDate, i.Subtotal, i.VatAmount, i.FxRate })
             .ToListAsync(cancellationToken);
 
         var bills = await _db.SupplierBills.AsNoTracking()
-            .Where(b => b.BillDate >= yearStart && b.BillDate <= yearEnd)
-            .Select(b => new { b.BillDate, b.Subtotal, b.VatAmount })
+            .Where(b => b.Status != "cancelled" && b.BillDate >= yearStart && b.BillDate <= yearEnd)
+            .Select(b => new { b.BillDate, b.Subtotal, b.VatAmount, b.FxRate })
             .ToListAsync(cancellationToken);
 
         var months = new List<VatMonthRow>(12);
@@ -169,9 +173,9 @@ public sealed partial class AccountingSectionService
             months.Add(new VatMonthRow(
                 month,
                 MonthName(month),
-                RoundingPolicy.Money(monthInvoices.Sum(i => i.Subtotal)),
+                RoundingPolicy.Money(monthInvoices.Sum(i => i.Subtotal * BaseFx(i.FxRate))),
                 output,
-                RoundingPolicy.Money(monthBills.Sum(b => b.Subtotal)),
+                RoundingPolicy.Money(monthBills.Sum(b => b.Subtotal * BaseFx(b.FxRate))),
                 input,
                 monthInvoices.Count,
                 monthBills.Count));
@@ -179,6 +183,9 @@ public sealed partial class AccountingSectionService
 
         return new VatYearReport(year, months);
     }
+
+    /// <summary>سعر الصرف المستخدم في القيد: أقل من أو يساوي صفر معناه عملة أساسية.</summary>
+    private static decimal BaseFx(decimal fxRate) => fxRate <= 0m ? 1m : fxRate;
 
     private static string MonthName(int month) => month switch
     {

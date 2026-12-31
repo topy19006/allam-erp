@@ -150,7 +150,7 @@ public sealed partial class InventoryQueryService
             select new
             {
                 item.Id, item.Sku, item.Name, Unit = item.BaseUnit ?? "قطعة",
-                balance.Qty, item.AvgCost, balance.WarehouseId
+                balance.Qty, ItemAvgCost = item.AvgCost, WarehouseAvgCost = balance.AvgCost, balance.WarehouseId
             }).ToListAsync(cancellationToken);
 
         var purchases = await (
@@ -162,13 +162,15 @@ public sealed partial class InventoryQueryService
 
         return balances.Select(row =>
         {
+            // نفس مصدر قيمة المخزون في كل الشاشات: تكلفة المخزن أولًا وإلا متوسط الصنف.
+            var unitCost = row.WarehouseAvgCost ?? row.ItemAvgCost;
             var last = purchases.FirstOrDefault(p => p.ItemId == row.Id)?.UnitPrice;
-            var difference = last is null ? (decimal?)null : RoundingPolicy.Money(last.Value - row.AvgCost);
-            var percent = last is null || row.AvgCost <= 0m
+            var difference = last is null ? (decimal?)null : RoundingPolicy.Money(last.Value - unitCost);
+            var percent = last is null || unitCost <= 0m
                 ? (decimal?)null
-                : RoundingPolicy.Percent((last.Value - row.AvgCost) / row.AvgCost * 100m);
-            return new ValuationRow(row.Sku, row.Name, RoundingPolicy.Quantity(row.Qty), row.AvgCost,
-                RoundingPolicy.Money(row.Qty * row.AvgCost), last, difference, percent);
+                : RoundingPolicy.Percent((last.Value - unitCost) / unitCost * 100m);
+            return new ValuationRow(row.Sku, row.Name, RoundingPolicy.Quantity(row.Qty), unitCost,
+                RoundingPolicy.Money(row.Qty * unitCost), last, difference, percent);
         }).OrderBy(r => r.Sku, StringComparer.Ordinal).ToList();
     }
 

@@ -47,9 +47,10 @@ public sealed record StatementResult(string PartyName, string PartyCode, string 
     IReadOnlyList<PartyStatementRow> Rows);
 
 public sealed record AgingRow(int PartyId, string Code, string Name, string Phone, decimal Balance,
-    AgingBuckets Buckets, string WorstBucket, int OldestDays);
+    AgingBuckets Buckets, string WorstBucket, int OldestDays, decimal OpeningOnly = 0m);
 
-public sealed record AgingResult(string Kind, DateOnly AsOf, AgingBuckets Total, IReadOnlyList<AgingRow> Rows);
+public sealed record AgingResult(string Kind, DateOnly AsOf, AgingBuckets Total, IReadOnlyList<AgingRow> Rows,
+    decimal OpeningOnlyTotal = 0m);
 
 public sealed record CollectionAllocation(int InvoiceId, string InvoiceNumber, DateOnly InvoiceDate, decimal Amount);
 
@@ -505,15 +506,22 @@ public sealed partial class SalesService
             cancellationToken);
         if (customer is null) return null;
 
+        // الملغي مستثنى من الطرفين: الفاتورة الملغية مش مستحق، والإشعار الملغي مش خصم.
         var invoices = await _db.Invoices.AsNoTracking()
-            .Where(i => i.CustomerId == partyId && !i.IsDeleted && i.InvoiceDate <= to)
-            .Select(i => new { i.Id, i.InvoiceNumber, i.InvoiceDate, i.Total }).ToListAsync(cancellationToken);
+            .Where(i => i.CustomerId == partyId && !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate <= to)
+            .Select(i => new { i.Id, i.InvoiceNumber, i.InvoiceDate, i.Total, i.PaidAmount })
+            .ToListAsync(cancellationToken);
         var invoiceIds = invoices.Select(i => i.Id).ToList();
-        var invoicePayments = await _db.InvoicePayments.AsNoTracking()
-            .Where(p => p.PaymentDate <= to && invoiceIds.Contains(p.InvoiceId))
-            .Select(p => new { p.PaymentDate, p.Amount, p.InvoiceId }).ToListAsync(cancellationToken);
+
+        // الدفعات من نفس مصدر الأعمار والرئيسية (`InvoicePaymentLedger`): دفعات الفواتير
+        // **وسندات القبض المرصودة**. قبل كده الكشف كان بيقرا `InvoicePayments` بس، فكل تحصيل
+        // اتسجل بسند قبض كان بيفضل ظاهر كأنه مستحق — ورصيد الكشف ما كانش يطابق المستحق.
+        var datedPayments = await InvoicePaymentLedger.RowsUpToAsync(_db, to, cancellationToken);
+        var invoicePayments = datedPayments.Where(p => invoiceIds.Contains(p.InvoiceId)).ToList();
+        var paidInvoiceIds = invoicePayments.Select(p => p.InvoiceId).ToHashSet();
+
         var credits = await _db.CreditNotes.AsNoTracking()
-            .Where(c => c.CustomerId == partyId && c.IssueDate <= to)
+            .Where(c => c.CustomerId == partyId && c.Status != "cancelled" && c.IssueDate <= to)
             .Select(c => new { c.NoteNumber, c.IssueDate, c.Total }).ToListAsync(cancellationToken);
 
         var invoiceNumbers = invoices.ToDictionary(i => i.Id, i => i.InvoiceNumber);
@@ -525,8 +533,16 @@ public sealed partial class SalesService
         foreach (var note in credits)
             customerRows.Add(new PartyStatementRow(note.IssueDate, "credit", note.NoteNumber, "إشعار دائن", 0m, note.Total, 0m));
         foreach (var payment in invoicePayments)
-            customerRows.Add(new PartyStatementRow(payment.PaymentDate, "payment", "—",
+            customerRows.Add(new PartyStatementRow(payment.Date, "payment", "—",
                 $"تحصيل فاتورة {invoiceNumbers.GetValueOrDefault(payment.InvoiceId, "—")}", 0m, payment.Amount, 0m));
+
+        // فاتورة عليها دفعة في رصيدها من غير مستند مؤرخ (بيانات مستوردة أو مدخلة يدوي):
+        // بتتعرض كدفعة بتاريخ الفاتورة — نفس القاعدة اللي المستحق بيستخدمها، وإلا الكشف
+        // كان بيطلع أعلى من الأعمار بنفس المبالغ دي.
+        foreach (var invoice in invoices.Where(i => !paidInvoiceIds.Contains(i.Id) && i.PaidAmount > 0m))
+            customerRows.Add(new PartyStatementRow(invoice.InvoiceDate, "payment", "—",
+                $"دفعة مسجلة على فاتورة {invoice.InvoiceNumber}", 0m,
+                RoundingPolicy.Money(invoice.PaidAmount), 0m));
 
         var result = BuildStatement(customer.Name, customer.Code, "customer", from, to, customerRows);
         return customer.OpeningBalance == 0m
@@ -569,32 +585,37 @@ public sealed partial class SalesService
         if (kind == "supplier")
         {
             var suppliers = await _db.Suppliers.AsNoTracking().Where(s => !s.IsDeleted)
-                .Select(s => new { s.Id, s.Code, s.Name, s.Phone, s.Balance, s.PaymentTermsDays })
+                .Select(s => new { s.Id, s.Code, s.Name, s.Phone, s.Balance })
                 .ToListAsync(cancellationToken);
 
-            var bills = await _db.SupplierBills.AsNoTracking()
-                .Where(b => b.BillDate <= asOf && b.Status != "paid")
-                .Select(b => new { b.SupplierId, b.BillDate, b.DueDate, b.Total, b.PaidAmount })
-                .ToListAsync(cancellationToken);
+            // نفس مصدر لوحة المالك وشاشة المشتريات وتقرير أعمار الموردين: SupplierPayablesLedger.
+            // قبل كده الشاشة دي كانت بتقرا فواتير الموردين لوحدها بـ`Status != "paid"` من غير
+            // استثناء الملغي، فكانت بتطلع رقم رابع لنفس «المستحق للموردين».
+            var payables = (await SupplierPayablesLedger.LinesAsync(_db, cancellationToken))
+                .ToDictionary(line => line.SupplierId);
 
             foreach (var supplier in suppliers)
             {
-                var documents = bills.Where(b => b.SupplierId == supplier.Id)
-                    .Select(b => ((DateOnly?)(b.DueDate ?? b.BillDate.AddDays(supplier.PaymentTermsDays)),
-                        RoundingPolicy.Money(b.Total - b.PaidAmount)))
+                if (!payables.TryGetValue(supplier.Id, out var payable)) continue;
+
+                var documents = payable.Bills
+                    .Select(b => ((DateOnly?)b.DueDate, b.Remaining))
                     .ToList();
-                if (documents.Count == 0 && supplier.Balance != 0m)
-                    documents.Add((null, supplier.Balance));
+
+                // رصيد مخزّن من غير فواتير = رصيد افتتاحي: بيتعرض سطر منفصل معلّم ومش بيتجمع
+                // مع الأعمار، عشان مايختفيش ومايتحسبش مرتين.
+                var openingOnly = payable.FromStoredBalance ? payable.Total : 0m;
 
                 var buckets = PartyAging.Bucket(documents, asOf);
-                if (buckets.Total == 0m && supplier.Balance == 0m) continue;
+                if (buckets.Total == 0m && openingOnly == 0m) continue;
 
-                var oldest = bills.Where(b => b.SupplierId == supplier.Id && b.Total - b.PaidAmount > 0m)
-                    .Select(b => asOf.DayNumber - (b.DueDate ?? b.BillDate).DayNumber)
+                var oldest = documents
+                    .Select(b => asOf.DayNumber - (b.Item1 ?? asOf).DayNumber)
                     .DefaultIfEmpty(0).Max();
 
                 rows.Add(new AgingRow(supplier.Id, supplier.Code, supplier.Name, supplier.Phone ?? "—",
-                    RoundingPolicy.Money(supplier.Balance), buckets, WorstBucket(buckets), Math.Max(0, oldest)));
+                    RoundingPolicy.Money(supplier.Balance), buckets, WorstBucket(buckets), Math.Max(0, oldest),
+                    openingOnly));
             }
         }
         else
@@ -603,33 +624,15 @@ public sealed partial class SalesService
                 .Select(c => new { c.Id, c.Code, c.Name, c.Phone, c.Balance, c.PaymentTermsDays })
                 .ToListAsync(cancellationToken);
 
-            // المتبقي بيتحسب من التحصيلات اللي تاريخها لحد اليوم المطلوب — مش من PaidAmount
-            // (رقم جاري بيتحدث لحظة التحصيل، فدفعة بتاريخ لاحق كانت بتقلّل متأخرات فترة قديمة).
-            var invoices = await _db.Invoices.AsNoTracking()
-                .Where(i => !i.IsDeleted && i.InvoiceDate <= asOf
-                            && i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Paid)
-                .Select(i => new { i.Id, i.CustomerId, i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount })
-                .ToListAsync(cancellationToken);
-
-            var paidByInvoice = await _db.InvoicePayments.AsNoTracking()
-                .Where(p => p.PaymentDate <= asOf)
-                .GroupBy(p => p.InvoiceId)
-                .Select(g => new { InvoiceId = g.Key, Total = g.Sum(x => x.Amount) })
-                .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
-
-            // الإشعارات الدائنة بتقلّل المستحق على الفاتورة، ورصيد العميل بيتقلّل بيها كمان —
-            // من غير الخصم هنا الأعمار كانت بتطلع أكبر من رصيد العميل بإجمالي الإشعارات المفتوحة.
-            // نفس المبلغ، بس التجميع في القاعدة: صف واحد لكل فاتورة بدل تحميل كل الإشعارات
-            // في الذاكرة وتجميعها هنا (ده اللي ضاعف زمن شاشة الأعمار).
-            var creditedByInvoice = await _db.CreditNotes.AsNoTracking()
-                .Where(c => c.Status != "cancelled" && c.IssueDate <= asOf)
-                .GroupBy(c => c.InvoiceId)
-                .Select(g => new { InvoiceId = g.Key, Total = g.Sum(x => x.Total) })
-                .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
+            // المستحق بيتقرا من InvoicePaymentLedger — نفس مصدر لوحة المالك والرئيسية:
+            // دفعات الفواتير + سندات القبض المرصودة بتاريخ، والإشعارات الدائنة، والتقييد عند صفر.
+            // قبل كده الشاشة دي كانت بتقرا دفعات الفواتير بس (من غير سندات القبض)، فكانت
+            // بتطلع متأخرات أكبر من اللوحة لنفس العميل.
+            var openInvoices = await InvoicePaymentLedger.OpenInvoicesAsync(_db, asOf, cancellationToken);
 
             // تجميع المستندات مرة واحدة بالعميل: البحث الخطي لكل عميل كان بيخلي الشاشة
             // تقرا ٦٠ ألف فاتورة × ١٢ ألف عميل.
-            var byCustomer = invoices.GroupBy(i => i.CustomerId)
+            var byCustomer = openInvoices.GroupBy(i => i.CustomerId)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
             foreach (var customer in customers)
@@ -640,38 +643,29 @@ public sealed partial class SalesService
                 if (customerInvoices is not null)
                 {
                     foreach (var invoice in customerInvoices)
-                    {
-                        var credit = creditedByInvoice.TryGetValue(invoice.Id, out var creditedAmount)
-                            ? creditedAmount
-                            : 0m;
-                        var paid = paidByInvoice.TryGetValue(invoice.Id, out var paidAmount)
-                            ? paidAmount
-                            : invoice.PaidAmount;
-                        documents.Add(((DateOnly?)(invoice.DueDate ?? invoice.InvoiceDate.AddDays(customer.PaymentTermsDays)),
-                            RoundingPolicy.Money(invoice.Total - paid - credit)));
-                    }
+                        documents.Add((invoice.DueDate, invoice.Remaining));
                 }
 
-                if (documents.Count == 0 && customer.Balance != 0m)
-                    documents.Add((null, customer.Balance));
+                // رصيد مخزّن من غير فواتير = رصيد افتتاحي: بيتعرض سطر منفصل معلّم ومش بيتجمع
+                // مع الأعمار، عشان مايختفيش ومايتحسبش مرتين.
+                var openingOnly = documents.Count == 0 ? RoundingPolicy.Money(customer.Balance) : 0m;
 
                 var buckets = PartyAging.Bucket(documents, asOf);
                 if (buckets.Total == 0m && customer.Balance == 0m) continue;
 
                 var oldest = customerInvoices is null
                     ? 0
-                    : customerInvoices.Where(i => i.Total - i.PaidAmount
-                                                  - (creditedByInvoice.TryGetValue(i.Id, out var c) ? c : 0m) > 0m)
-                        .Select(i => asOf.DayNumber - (i.DueDate ?? i.InvoiceDate).DayNumber)
-                        .DefaultIfEmpty(0).Max();
+                    : customerInvoices.Select(i => asOf.DayNumber - i.DueDate.DayNumber).DefaultIfEmpty(0).Max();
 
                 rows.Add(new AgingRow(customer.Id, customer.Code, customer.Name, customer.Phone ?? "—",
-                    RoundingPolicy.Money(customer.Balance), buckets, WorstBucket(buckets), Math.Max(0, oldest)));
+                    RoundingPolicy.Money(customer.Balance), buckets, WorstBucket(buckets), Math.Max(0, oldest),
+                    openingOnly));
             }
         }
 
         var total = rows.Aggregate(AgingBuckets.Empty, (current, row) => current.Add(row.Buckets));
-        return new AgingResult(kind, asOf, total, rows.OrderByDescending(r => r.Buckets.Total).ToList());
+        return new AgingResult(kind, asOf, total, rows.OrderByDescending(r => r.Buckets.Total).ToList(),
+            RoundingPolicy.Money(rows.Sum(r => r.OpeningOnly)));
     }
 
     private static string WorstBucket(AgingBuckets buckets)
