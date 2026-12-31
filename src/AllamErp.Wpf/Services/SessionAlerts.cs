@@ -2,6 +2,7 @@ using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Persistence;
+using AllamErp.Shared;
 using AllamErp.Wpf.Controls;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -45,24 +46,21 @@ public static class SessionAlerts
     {
         var result = new List<SessionAlert>();
 
-        AddGroup(result, alerts, LateCustomerKind, "فواتير متأخرة", NotificationKind.Warning,
-            "عميل متأخر", "افتح كشف الحساب", "CustomerStatement",
+        AddGroup(result, alerts, LateCustomerKind,
             one: alert => new SessionAlert(alert.Key, NotificationKind.Warning, "فاتورة متأخرة", alert.Detail,
                 "افتح كشف الحساب", "CustomerStatement"),
             many: count => new SessionAlert("late-customer:all", NotificationKind.Warning, "فواتير متأخرة",
                 $"{count.ToString("N0", CultureInfo.InvariantCulture)} عميل عليهم متأخرات — افتح كشف الحساب",
                 "افتح المتأخرات", "CustomerStatement"));
 
-        AddGroup(result, alerts, OutOfStockKind, "أصناف تحت الحد الأدنى", NotificationKind.Warning,
-            "صنف خلص", "افتح المخزون", "Items",
+        AddGroup(result, alerts, OutOfStockKind,
             one: alert => new SessionAlert(alert.Key, NotificationKind.Warning, "صنف تحت الحد الأدنى",
                 $"{alert.Title} — {alert.Detail}", "افتح المخزون", "Items"),
             many: count => new SessionAlert("out-of-stock:all", NotificationKind.Warning, "أصناف تحت الحد الأدنى",
                 $"{count.ToString("N0", CultureInfo.InvariantCulture)} صنف وصل للحد الأدنى — افتح المخزون",
                 "افتح المخزون", "Items"));
 
-        AddGroup(result, alerts, LateOrderKind, "أوامر إنتاج متأخرة", NotificationKind.Error,
-            "أمر متأخر", "افتح الإنتاج", "Production",
+        AddGroup(result, alerts, LateOrderKind,
             one: alert => new SessionAlert(alert.Key, NotificationKind.Error, "أمر إنتاج متأخر", alert.Detail,
                 "افتح الإنتاج", "Production"),
             many: count => new SessionAlert("late-order:all", NotificationKind.Error, "أوامر إنتاج متأخرة",
@@ -100,7 +98,6 @@ public static class SessionAlerts
         AllamErp.Wpf.Formatting.MoneyFormat.Amount(value);
 
     private static void AddGroup(List<SessionAlert> result, IReadOnlyList<HomeAlert> alerts, string kind,
-        string title, NotificationKind tone, string singleTitle, string actionLabel, string screenKey,
         Func<HomeAlert, SessionAlert> one, Func<int, SessionAlert> many)
     {
         var matching = alerts.Where(alert => alert.Kind == kind).ToList();
