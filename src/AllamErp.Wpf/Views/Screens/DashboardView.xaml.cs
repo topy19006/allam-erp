@@ -71,6 +71,9 @@ public partial class DashboardView : UserControl
         }
         HeroGoalBottom.Margin = compact ? new Thickness(0) : new Thickness(0, 18, 0, 0);
         HeroGoalPanel.Margin = compact ? new Thickness(0) : new Thickness(0);
+        // الحاوية اللي شايلة بلوك الهدف في الوضع المضغوط لازم تتفتح، وإلا البلوك بيتنقل جوه حاوية مقفولة ويختفي.
+        HeroGoalInline.Visibility = compact ? Visibility.Visible : Visibility.Collapsed;
+        HeroGoalInline.MinWidth = compact ? 220 : 0;
         if (HeroStats is not null) HeroStats.Margin = compact ? new Thickness(0, 10, 0, 0) : new Thickness(0, 18, 0, 0);
     }
 
