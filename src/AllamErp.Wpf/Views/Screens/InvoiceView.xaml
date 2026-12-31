@@ -119,10 +119,13 @@
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="الفاتورة" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                    Margin="0,0,8,0" />
+                        <!-- الإجمالي في اسم الفاتورة بيتقص بنقط عند ٢٨٠px، فالتلميح بيعرض الاسم كامل -->
                         <ComboBox Width="280" Style="{StaticResource AppComboBox}"
                                   ItemsSource="{Binding Invoices}"
                                   SelectedItem="{Binding SelectedInvoice}"
                                   DisplayMemberPath="Label"
+                                  ToolTip="{Binding SelectedInvoice.Label}"
+                                  ToolTipService.ShowOnDisabled="True"
                                   AutomationProperties.Name="اختار الفاتورة" />
                     </StackPanel>
 
@@ -200,9 +203,11 @@
                                 <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontH1}" FontWeight="Bold"
                                            Foreground="{DynamicResource InkBrush}" HorizontalAlignment="Left"
                                            FlowDirection="RightToLeft" />
+                                <!-- تاريخ التسليم كان بيتقص عند ٣٦٠px (السطر بينتهي عند «التسليم») -->
                                 <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}"
                                            HorizontalAlignment="Left" Margin="0,4,0,0"
-                                           TextTrimming="CharacterEllipsis" MaxWidth="360" />
+                                           TextTrimming="CharacterEllipsis" MaxWidth="620"
+                                           ToolTip="{Binding Subtitle}" />
                                 <Border Style="{StaticResource StatusPill}" HorizontalAlignment="Left" Margin="0,8,0,0">
                                     <StackPanel Orientation="Horizontal">
                                         <Ellipse Style="{StaticResource StatusDot}" />
