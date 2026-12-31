@@ -39,13 +39,15 @@ public static class TangibleMotion
     private const int CounterMs = 480;
 
     /// <summary>
-    /// معامل سرعة الحركة: ١ = الطبيعي. أداة اللقطات بتبطّأه (٠٫٢) عشان الكاميرا تلحق تصوّر
-    /// الفريمات وسط الحركة — الفريمات بتبقى دليل مرئي على الحركة نفسها، مش رسم توضيحي.
+    /// معامل تبطيء للتصوير والاختبارات **بس**: ١ = سرعة البرنامج الطبيعية، ومفيش أي إعداد
+    /// أو متغير بيئة في البرنامج بيقراه. أداة اللقطات (`AllamErp.UiSnapshot`) هي الوحيدة
+    /// اللي بتحطّه ٠٫٢، عشان الكاميرا تلحق تصوّر فريمات وسط الحركة.
+    /// الفريمات المبطّأة دي إثبات إن الحركة موجودة، **مش** إثبات سرعتها.
     /// </summary>
-    public static double SpeedFactor { get; set; } = 1d;
+    internal static double ProofSpeedFactor { get; set; } = 1d;
 
     private static double Slow(double milliseconds) =>
-        milliseconds * (SpeedFactor <= 0d ? 1d : SpeedFactor);
+        milliseconds * (ProofSpeedFactor <= 0d ? 1d : ProofSpeedFactor);
 
     // =====================================================================
     //  Entrance
