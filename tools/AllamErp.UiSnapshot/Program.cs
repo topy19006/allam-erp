@@ -2753,6 +2753,27 @@ public static class Program
             });
         }
 
+        // إشعار دائن واحد: شاشة إشعارات الدائن كانت بتتصور فاضية دايماً — مفيش ولا صف في بيانات
+        // العرض، فمحدش اتأكد إن جدولها بيرسم أصلاً. بيتعمل من المسار الحقيقي مش صف محقون،
+        // عشان ياخد رقمه من مولّد المستندات وميزرعش تصادم أرقام.
+        var creditInvoice = await db.Invoices.Where(i => !i.IsDeleted).OrderBy(i => i.Id).FirstOrDefaultAsync();
+        if (creditInvoice is not null)
+        {
+            var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
+            var creditLine = await db.InvoiceLines.Where(l => l.InvoiceId == creditInvoice.Id)
+                .OrderBy(l => l.LineNo).FirstOrDefaultAsync();
+            var creditNote = await sales.CreateCreditNoteWithStockAsync(
+                creditInvoice.Id,
+                creditInvoice.InvoiceDate,
+                "مرتجع تجربة — بيانات عرض",
+                new List<CreditNoteLineRequest>
+                {
+                    new(creditLine?.ItemId, creditLine?.Description ?? "مرتجع", 1m, 120m)
+                });
+            if (!creditNote.IsSuccess)
+                Console.WriteLine("CREDITNOTE-SEED-FAILED: " + creditNote.Error?.Message);
+        }
+
         var suppliers = await db.Suppliers.OrderBy(x => x.Id).Take(4).ToListAsync();
         var supplierNames = new[] { "مصنع الأقمشة الحديثة", "شركة النصر للأصباغ", "مؤسسة الشرق للخيوط", "مصنع الدلتا للأزرار" };
         var supplierPhones = new[] { "0402334455", "0225478899", "0551234567", "0482367788" };
