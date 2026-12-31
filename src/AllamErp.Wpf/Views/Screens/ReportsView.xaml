@@ -289,7 +289,7 @@
                                   VerticalScrollBarVisibility="Disabled"
                                   AutomationProperties.Name="جدول التقارير المجدولة">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="التقرير" Binding="{Binding Title}" Width="1.8*" MinWidth="140" />
+                                <DataGridTextColumn Header="التقرير" Binding="{Binding Title}" Width="1.8*" MinWidth="144" />
                                 <DataGridTextColumn Header="التكرار" Binding="{Binding Frequency}" Width="110" />
                                 <DataGridTextColumn Header="الصيغة" Binding="{Binding Format}" Width="90" />
                                 <DataGridTextColumn Header="الجاي" Binding="{Binding NextRun}" Width="150" />
@@ -332,9 +332,9 @@
                                   VerticalScrollBarVisibility="Disabled"
                                   AutomationProperties.Name="جدول أحدث التقارير">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="التقرير" Binding="{Binding Title}" Width="1.8*" MinWidth="140" />
+                                <DataGridTextColumn Header="التقرير" Binding="{Binding Title}" Width="1.8*" MinWidth="144" />
                                 <DataGridTextColumn Header="الصيغة" Binding="{Binding Format}" Width="90" />
-                                <DataGridTextColumn Header="الفترة" Binding="{Binding Period}" Width="190" />
+                                <DataGridTextColumn Header="الفترة" Binding="{Binding Period}" Width="Auto" MinWidth="216" />
                                 <DataGridTextColumn Header="اتولد" Binding="{Binding Generated}" Width="150"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTemplateColumn Header="الحالة" Width="100">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -346,7 +346,7 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="الطريقة" Binding="{Binding Trigger}" Width="100" />
-                                <DataGridTextColumn Header="الملف" Binding="{Binding FilePath}" Width="2.4*" MinWidth="180" />
+                                <DataGridTextColumn Header="الملف" Binding="{Binding FilePath}" Width="2.4*" MinWidth="296" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
