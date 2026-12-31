@@ -1,8 +1,8 @@
 name: shots-tangible-batch
 
 # لقطات «قبل/بعد» لدفعات اتجاه «ملموس» (مشتريات · عملاء وموردين · حسابات) من بناء حقيقي على
-# windows-latest: «قبل» من main و«بعد» من فرع الدفعة، + شرايط فريمات بتصوّر الحركة نفسها
-# (شفافية/إزاحة/عدّاد فريم ورا فريم)، + سجل TANGIBLE اللي فيه عدد العناصر المتحركة في كل فريم.
+# windows-latest: «قبل» من main و«بعد» من فرع الدفعة. شرايط الفريمات (--tangible-frames)
+# موجودة في PR المشتريات (#565) بس — هنا اللقطات المستقرة قبل/بعد.
 #
 # كل لقطة بتتحفظ كـartifact، وبتتنشر على فرع shots/tangible-<رقم التشغيل> عشان تتراجع من غير تسجيل دخول.
 on:
@@ -38,26 +38,22 @@ jobs:
             'ui/tangible-purchases' {
               $screens = @('Purchases','PurchaseOrderEditor','GoodsReceiptEntry','SupplierInvoice',
                            'SupplierReturn','PurchaseRequest','PurchaseReports','PurchaseMatch','PrintingMaterials')
-              $motion = @('Purchases','PurchaseOrderEditor','SupplierInvoice')
             }
             'ui/tangible-parties' {
               $screens = @('Parties','PartyProfile','PartyMerge','PartyDuplicates')
-              $motion = @('Parties','PartyProfile')
             }
             'ui/tangible-accounting' {
               $screens = @('Accounting','AccountingReports','AccountingStatements','Assets',
                            'BankReconciliation','CashBoxes','CashCount','Cheques','Expenses',
                            'FinancialReport','JournalEntry','ManualJournals','OpeningBalances',
                            'PeriodClose','Statements','Vouchers')
-              $motion = @('Accounting','Statements','FinancialReport')
             }
             default {
               throw "فرع غير معروف للقطات: $branch"
             }
           }
           "SCREENS=" + ($screens -join ',') | Tee-Object -FilePath $env:GITHUB_ENV -Append
-          "MOTION=" + ($motion -join ',')   | Tee-Object -FilePath $env:GITHUB_ENV -Append
-          Write-Host "batch=$branch screens=$($screens.Count) motion=$($motion.Count)"
+          Write-Host "batch=$branch screens=$($screens.Count)"
 
       - name: Publish the snapshot tool (after = this branch)
         shell: pwsh
@@ -94,14 +90,6 @@ jobs:
               Tee-Object -FilePath shots/capture.log -Append | Out-Host
             Write-Host "after dark $screen exit=$LASTEXITCODE"
           }
-
-      - name: Entrance frames (after) — الحركة نفسها
-        shell: pwsh
-        run: |
-          $snap = "publish-after\AllamErp.UiSnapshot.exe"
-          & $snap --tangible-frames --screens $env:MOTION --out-dir shots/frames --step-ms 45 --frame-count 12 2>&1 |
-            Tee-Object -FilePath shots/frames.log -Append | Out-Host
-          Write-Host "frames exit=$LASTEXITCODE"
 
       - name: Publish the snapshot tool (before = main)
         shell: pwsh
