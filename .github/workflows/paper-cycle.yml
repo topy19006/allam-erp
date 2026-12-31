@@ -1,0 +1,52 @@
+name: paper-cycle
+
+# دورة الورق المطبوع كاملة على قاعدة حقيقية من الصفر: عميل → أمر سلك → مواصفات وشبلونات →
+# إنتاج وهالك → صرف خامات → فاتورة من الأمر ودفعة → ميزان المراجعة → ربحية الأمر.
+# أحمر = عطل جديد في المسار. الأعطال المعروفة مكتوبة في tools/Allam.PaperCycle/baseline.txt،
+# واللي بيتصلح منها الأداة بتطبع إنه يتشال من الـbaseline.
+on:
+  # مسارات مضيّقة: الدورة بتشتغل لما الكود اللي بتختبره يتغيّر بس، مش على كل push.
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "src/AllamErp.Application/Services/SalesService*.cs"
+      - "src/AllamErp.Infrastructure/Reporting/Paper/**"
+      - "tools/Allam.PaperCycle/**"
+      - ".github/workflows/paper-cycle.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  paper-cycle:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Run paper cycle
+        shell: pwsh
+        run: |
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          $root = Join-Path $env:RUNNER_TEMP "silkcycle"
+          dotnet run --project tools/Allam.PaperCycle -c Release -- $root "tools/Allam.PaperCycle/baseline.txt" 2>&1 |
+            Tee-Object -FilePath paper-cycle.log
+          $code = $LASTEXITCODE
+          Write-Host "paper-cycle exit code: $code"
+          Get-Content paper-cycle.log -Encoding utf8 | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+          exit $code
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paper-cycle
+          path: paper-cycle.log
+          retention-days: 14
