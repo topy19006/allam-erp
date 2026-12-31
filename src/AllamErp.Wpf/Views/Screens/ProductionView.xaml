@@ -291,7 +291,10 @@
                 </ItemsControl>
             </ScrollViewer>
 
-            <controls:EmptyState Grid.Row="0" Filtered="True" ActionCommand="{Binding ClearSearchCommand}"
+            <controls:EmptyState Grid.Row="0" Filtered="{Binding HasFilter}"
+                           Title="مفيش أوامر تشغيل في الفترة دي"
+                           Hint="غيّر الفترة من فوق، أو اختار قسم تاني، أو ابدأ بأمر تشغيل جديد."
+                           ActionCommand="{Binding ClearSearchCommand}"
                            Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
 
             <controls:ListCapNote Grid.Row="1" Text="{Binding CapNote}" />

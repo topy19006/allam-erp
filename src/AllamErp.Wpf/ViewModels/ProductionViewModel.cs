@@ -104,6 +104,10 @@ public sealed partial class ProductionViewModel : ObservableObject
     public ObservableCollection<string> Periods { get; } = new() { "الشهر الحالي", "كل الفترات" };
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private bool isEmpty;
+    /// <summary>
+    /// فيه فلتر شغّال دلوقتي؟ لو لأ، الحالة الفاضية معناها «مفيش أوامر في الفترة» مش «مفيش نتائج بحث».
+    /// </summary>
+    [ObservableProperty] private bool hasFilter;
 
     public ProductionViewModel(ProductionService production, AllamErp.Shared.IClock clock, IAppDbContext db)
     {
@@ -222,6 +226,7 @@ public sealed partial class ProductionViewModel : ObservableObject
               " — ضيّق الفترة أو القسم تشوف الباقي"
             : string.Empty;
 
+        HasFilter = !string.IsNullOrWhiteSpace(SearchText) || DepartmentFilter != "all";
         IsEmpty = Columns.All(c => c.Cards.Count == 0);
     }
 
