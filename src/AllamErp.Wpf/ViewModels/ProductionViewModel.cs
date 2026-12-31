@@ -6,6 +6,7 @@ using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -226,7 +227,7 @@ public sealed partial class ProductionViewModel : ObservableObject
         IsEmpty = Columns.All(c => c.Cards.Count == 0);
     }
 
-    partial void OnSelectedPeriodChanged(string value) => _ = LoadAsync();
+    partial void OnSelectedPeriodChanged(string value) => UiTask.Fire(LoadAsync, nameof(ProductionViewModel));
 
     [RelayCommand]
     private async Task FilterAsync(string department)
