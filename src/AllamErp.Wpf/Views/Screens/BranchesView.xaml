@@ -143,9 +143,14 @@
                               AutoGenerateColumns="False" IsReadOnly="True" Margin="8,0,8,0" MaxHeight="260"
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول الفروع">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90"
-                                                ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTemplateColumn Header="الكود" Width="90">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" />
                             <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="140"
                                                 ElementStyle="{StaticResource NumericCell}"
