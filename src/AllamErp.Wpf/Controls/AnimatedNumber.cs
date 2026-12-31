@@ -183,6 +183,24 @@ public sealed class AnimatedNumber : Panel
     /// <summary>عدد المنازل العشرية في نمط تنسيق («N2» → 2، «#,##0.###» → 3، «N0» → 0).</summary>
     internal static int DecimalsOf(string pattern)
     {
+        if (string.IsNullOrWhiteSpace(pattern)) return 0;
+
+        var trimmed = pattern.Trim();
+
+        // تنسيق قياسي (N2 / F1 / C0 …): المنازل هي الرقم اللي بعد الحرف، والحرف لوحده
+        // بياخد الافتراضي بتاعه. من غير الحالة دي «N2» كانت بتتقري صفر منازل،
+        // فالقيمة كانت بتتقرب لجنيه كامل قبل العرض.
+        if (char.IsLetter(trimmed[0]))
+        {
+            if (trimmed.Length > 1 && int.TryParse(trimmed[1..], out var standard)) return standard;
+            return char.ToUpperInvariant(trimmed[0]) switch
+            {
+                'N' or 'F' or 'C' or 'P' => 2,
+                'E' => 6,
+                _ => 0
+            };
+        }
+
         var dot = pattern.IndexOf('.');
         if (dot < 0) return 0;
 
