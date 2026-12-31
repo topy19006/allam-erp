@@ -44,8 +44,9 @@ jobs:
           $ErrorActionPreference = 'Continue'
           $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
           New-Item -ItemType Directory -Force -Path smoke | Out-Null
-          # كل مفتاح هنا اتكسر قبل كده أو بيستخدم مورد من App.xaml — القايمة بتكبر بالعيب مش بالرأي.
-          $screens = @('SilkJob', 'MarginLadder')
+          # كل مفتاح هنا اتكسر قبل كده، أو بيستخدم مورد من App.xaml، أو فيه نصوص أرقام
+          # (النِسَب وشرائح الأيام) اللي بوابات التنسيق بتشتغل عليها — القايمة بتكبر بالعيب مش بالرأي.
+          $screens = @('SilkJob', 'MarginLadder', 'DtfCalculator', 'SublimationCalculator', 'ReportIdleStock')
           $failed = @()
           foreach ($key in $screens) {
             $png = "smoke/$key.png"
