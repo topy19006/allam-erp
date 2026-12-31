@@ -113,8 +113,10 @@ public partial class ShellWindow : Window
     /// </summary>
     private void OnNavigating()
     {
-        var motion = AllamErp.Wpf.Theme.MotionEngine.Enabled;
-        if (!motion || ScreenHost.ActualWidth < 1 || ScreenHost.ActualHeight < 1)
+        // أي انتقال شغّال بيتقفل الأول، عشان اللقطة تاخد الشاشة كاملة مش نص شفافة.
+        AllamErp.Wpf.Navigation.ShellTransition.Finish();
+
+        if (ScreenHost.ActualWidth < 1 || ScreenHost.ActualHeight < 1)
         {
             ScreenGhost.Source = null;
             ScreenGhost.Visibility = Visibility.Collapsed;
@@ -135,15 +137,50 @@ public partial class ShellWindow : Window
         ScreenGhost.Source = bitmap;
         ScreenGhost.Opacity = 1;
         ScreenGhost.Visibility = Visibility.Visible;
+
+        // التلاشي بيبدأ هنا (لحظة اللقطة) مش بعد ما الشاشة الجديدة تتبني: البناء بياخد
+        // ١٠٠–٢٠٠ms، فلو استنى كان الخروج طلع ١٤٧–٢٧٥ms بدل ٩٠.
+        AllamErp.Wpf.Theme.MotionEngine.FadeOutGhost(ScreenGhost);
+
+        // قياس زمن الخروج: من لحظة اللقطة لحد ما اللقطة تختفي فعلاً (GHOST|exit=<ms>).
+        TrackGhostExit();
+    }
+
+    private static System.Diagnostics.Stopwatch? _ghostClock;
+    private static EventHandler? _ghostWatch;
+
+    private void TrackGhostExit()
+    {
+        // أداة قياس بس: بتشتغل لما ALLAM_GHOST_TRACE يتحدد. في الاستخدام العادي مفيش
+        // كتابة لوج ولا مشترك على كل تنقّل — أداة قياس مالهاش إن تأثر على اللي بتقيسه.
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ALLAM_GHOST_TRACE"))) return;
+
+        _ghostClock?.Stop();
+        _ghostClock = System.Diagnostics.Stopwatch.StartNew();
+        if (_ghostWatch is null)
+        {
+            _ghostWatch = (_, _) =>
+            {
+                if (_ghostClock is null) return;
+                if (ScreenGhost.Opacity > 0.01 && ScreenGhost.Visibility == Visibility.Visible) return;
+                Console.WriteLine($"GHOST|exit={_ghostClock.ElapsedMilliseconds}ms");
+                _ghostClock = null;
+                CompositionTarget.Rendering -= _ghostWatch;
+                _ghostWatch = null;
+            };
+        }
+        CompositionTarget.Rendering -= _ghostWatch;
+        CompositionTarget.Rendering += _ghostWatch;
     }
 
     /// <summary>
-    /// انتقال الشاشة: اللقطة بتخرج (١٤٠ms) والجديدة بتدخل (٢٤٠ms بتبدأ عند ٨٠) — ستوري بورد واحد.
-    /// لو الحركة مقفولة: المحتوى بيتغيّر وتلاشي ١٢٠ms بس من غير لقطة.
+    /// انتقال الشاشة v7 «ملموس»: القديمة صورة بتختفي ٩٠ms، والجديدة بتدخل سبرينج A
+    /// ٢٦٠ms بإزاحة ١٢px. الأرقام والـfallback في Navigation/ShellMotionSpec،
+    /// والتنفيذ في Navigation/ShellTransition — MotionEngine مالوش علاقة بالانتقال هنا.
     /// </summary>
     private void AnimateScreenIn()
     {
-        AllamErp.Wpf.Theme.MotionEngine.Transition(ScreenHost, ScreenGhost, null);
+        AllamErp.Wpf.Navigation.ShellTransition.Run(ScreenHost, ScreenGhost);
     }
 
     /// <summary>

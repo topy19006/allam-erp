@@ -80,7 +80,6 @@ public sealed partial class ProductionViewModel : ObservableObject
 
     private readonly ProductionService _production;
     private readonly AllamErp.Shared.IClock _clock;
-    private readonly IAppDbContext _db;
     private readonly List<KanbanColumnItem> _allColumns = new();
     private KanbanBoard? _board;
     private CancellationTokenSource? _searchCts;
@@ -104,12 +103,15 @@ public sealed partial class ProductionViewModel : ObservableObject
     public ObservableCollection<string> Periods { get; } = new() { "الشهر الحالي", "كل الفترات" };
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private bool isEmpty;
+    /// <summary>
+    /// فيه فلتر شغّال دلوقتي؟ لو لأ، الحالة الفاضية معناها «مفيش أوامر في الفترة» مش «مفيش نتائج بحث».
+    /// </summary>
+    [ObservableProperty] private bool hasFilter;
 
-    public ProductionViewModel(ProductionService production, AllamErp.Shared.IClock clock, IAppDbContext db)
+    public ProductionViewModel(ProductionService production, AllamErp.Shared.IClock clock)
     {
         _production = production;
         _clock = clock;
-        _db = db;
         var today = _clock.Today;
         MonthLabel = $"{ArabicMonths[today.Month - 1]} {today.Year.ToString(CultureInfo.InvariantCulture)}";
         Subtitle = "أوامر التشغيل حسب مرحلة العمل — اسحب الأمر بين المراحل لمتابعة التقدم.";
@@ -168,10 +170,8 @@ public sealed partial class ProductionViewModel : ObservableObject
             ActivePiecesLabel = board.ActivePieces.ToString("N0", CultureInfo.InvariantCulture);
             LateLabel = board.LateOrders.ToString("N0", CultureInfo.InvariantCulture);
 
-            TodayStagesLabel = (await _db.OrderStageProgress.AsNoTracking()
-                    .Where(p => p.Status != "done" && p.StartDate != null && p.StartDate <= today
-                                && (p.EndDate == null || p.EndDate >= today))
-                    .CountAsync())
+            // نفس نطاق اللوحة (حالة الأمر + القسم + الفترة) — الحساب في الخدمة مش هنا.
+            TodayStagesLabel = (await _production.ActiveStagesTodayAsync(DepartmentFilter, month))
                 .ToString("N0", CultureInfo.InvariantCulture);
 
             ApplySearch();
@@ -222,6 +222,7 @@ public sealed partial class ProductionViewModel : ObservableObject
               " — ضيّق الفترة أو القسم تشوف الباقي"
             : string.Empty;
 
+        HasFilter = !string.IsNullOrWhiteSpace(SearchText) || DepartmentFilter != "all";
         IsEmpty = Columns.All(c => c.Cards.Count == 0);
     }
 

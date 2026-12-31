@@ -9,7 +9,7 @@
         <Style x:Key="KpiLabel" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
-        <Style x:Key="KpiValue" TargetType="TextBlock" BasedOn="{StaticResource NumberInCard}">
+        <Style x:Key="KpiValue" TargetType="{x:Type controls:AnimatedNumber}" BasedOn="{StaticResource AnimatedNumberInCard}">
             <Setter Property="Margin" Value="0,5,0,0" />
         </Style>
 
@@ -106,34 +106,34 @@
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="أوامر شغالة (مش مكتملة)" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding ActiveJobs}" Style="{StaticResource KpiValue}" />
+ <controls:AnimatedNumber Text="{Binding ActiveJobs}" Style="{StaticResource KpiValue}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="تجهيز شبلونات (أمر)" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding ScreensPreparing}" Style="{StaticResource KpiValue}"
-                               Foreground="{DynamicResource WarningBrush}" />
+                    <controls:AnimatedNumber Text="{Binding ScreensPreparing}" 
+                               TextElement.Foreground="{DynamicResource WarningBrush}" Style="{StaticResource KpiValue}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="قطع مطبوعة (قطعة)" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding PrintedPieces}" Style="{StaticResource KpiValue}"
-                               Foreground="{DynamicResource PrimaryBrush}" />
+                    <controls:AnimatedNumber Text="{Binding PrintedPieces}" 
+                               TextElement.Foreground="{DynamicResource PrimaryBrush}" Style="{StaticResource KpiValue}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="هالك الطباعة (قطعة)" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding Defects}" Style="{StaticResource KpiValue}"
-                               Foreground="{DynamicResource DangerBrush}" />
+                    <controls:AnimatedNumber Text="{Binding Defects}" 
+                               TextElement.Foreground="{DynamicResource DangerBrush}" Style="{StaticResource KpiValue}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="محصَّل من العملاء" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding SettledRevenue}" Style="{StaticResource KpiValue}" />
+ <controls:AnimatedNumber Text="{Binding SettledRevenue}" Style="{StaticResource KpiValue}" />
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -227,11 +227,11 @@
                     <DataGridTextColumn Header="التصميم" Binding="{Binding Title}" Width="2*" MinWidth="140" />
                     <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.4*" MinWidth="120" />
                     <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="1*" MinWidth="100" />
-                    <DataGridTextColumn Header="مطلوب" Binding="{Binding Qty}" ElementStyle="{StaticResource NumericCell}" Width="0.7*" MinWidth="70" EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                    <DataGridTextColumn Header="مطبوع" Binding="{Binding Printed}" ElementStyle="{StaticResource NumericCell}" Width="0.7*" MinWidth="70" />
-                    <DataGridTextColumn Header="هالك" Binding="{Binding Waste}" ElementStyle="{StaticResource NumericCell}" Width="0.6*" MinWidth="60" />
-                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" ElementStyle="{StaticResource NumericCell}" Width="0.8*" MinWidth="80" EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                    <DataGridTextColumn Header="السعر" Binding="{Binding Price}" ElementStyle="{StaticResource NumericCell}" Width="0.8*" MinWidth="80" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                    <DataGridTextColumn Header="مطلوب" Binding="{Binding Qty}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                    <DataGridTextColumn Header="مطبوع" Binding="{Binding Printed}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
+                    <DataGridTextColumn Header="هالك" Binding="{Binding Waste}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
+                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                    <DataGridTextColumn Header="السعر" Binding="{Binding Price}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Border>

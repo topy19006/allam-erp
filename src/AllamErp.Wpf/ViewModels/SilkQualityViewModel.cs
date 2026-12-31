@@ -132,10 +132,11 @@ public sealed partial class SilkQualityViewModel : ObservableObject
     public async Task LoadAsync()
     {
         Jobs.Clear();
-        foreach (var job in await _db.PrintingJobs.AsNoTracking().Where(j => !j.IsDeleted)
-                     .OrderByDescending(j => j.Id).Take(200)
-                     .Select(j => new { j.Id, j.JobNumber, j.DesignName }).ToListAsync())
+        var jobPicks = await _silk.ListJobOptionsAsync();
+        foreach (var job in jobPicks.Rows)
             Jobs.Add(new SilkPickOption(job.Id, $"{job.JobNumber} — {job.DesignName}"));
+        if (jobPicks.Total > jobPicks.Rows.Count)
+            Jobs.Add(new SilkPickOption(0, $"فيه {jobPicks.Total - jobPicks.Rows.Count} أمر تاني مش في القايمة — استخدم البحث"));
 
         SelectedJob ??= Jobs.FirstOrDefault();
         await RefreshAsync();

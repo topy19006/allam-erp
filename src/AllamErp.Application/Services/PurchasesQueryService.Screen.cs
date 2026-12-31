@@ -115,9 +115,9 @@ public sealed partial class PurchasesQueryService
         var monthCount = await monthQuery.CountAsync(cancellationToken);
         var monthTotal = await monthQuery.Select(x => (decimal?)x.Total).SumAsync(cancellationToken) ?? 0m;
 
-        // المستحق للموردين: أرصدة الموردين الدائنة كلها (مش مرتبطة بفلتر الشاشة).
-        var payable = await _db.Suppliers.AsNoTracking().Where(s => !s.IsDeleted)
-            .Select(s => (decimal?)s.Balance).SumAsync(cancellationToken) ?? 0m;
+        // المستحق للموردين: من نفس مصدر لوحة المالك (فواتير غير مسددة، وبالأرصدة المخزّنة
+        // بس لو مفيش فواتير خالص) — مش كل شاشة تجمع من مكان. ومش مرتبط بفلتر الشاشة.
+        var payable = (await SupplierPayablesLedger.ComputeAsync(_db, cancellationToken)).Total;
 
         var openQuery = query.Where(x => x.Status == "draft" || x.Status == "issued" || x.Status == "partially_received");
         var openCount = await openQuery.CountAsync(cancellationToken);

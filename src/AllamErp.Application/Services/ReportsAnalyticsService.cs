@@ -1,5 +1,6 @@
 using System.Globalization;
 using AllamErp.Application.Abstractions;
+using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -9,10 +10,21 @@ namespace AllamErp.Application.Services;
 /// <summary>سطر ربحية أمر: إيراد ناقص خامات وعمالة وهالك، والربح ونسبته، وربح القطعة.</summary>
 public sealed record ProfitRow(int OrderId, string OrderNumber, string Customer, string Product, int Qty, decimal Revenue,
     decimal Materials, decimal Labor, decimal Waste, decimal Cost, decimal Profit, decimal MarginPct,
-    decimal ProfitPerPiece, decimal CostPerPiece, string Status);
+    decimal ProfitPerPiece, decimal CostPerPiece, string Status, string CostBasis = "actual")
+{
+    /// <summary>التكلفة مش مسجّلة — الشاشة والتصدير بيعرضوا «غير مسجّلة» بدل صفر.</summary>
+    public bool CostUnrecorded => CostBasis == "unrecorded";
+
+    /// <summary>التكلفة فيها جزء تقديري — مش علم تاني، نفس <see cref="CostBasis"/> مقروء بالاسم.</summary>
+    public bool CostIncomplete => CostBasis is "estimated" or "unrecorded";
+}
 
 public sealed record ProfitabilityReport(DateOnly From, DateOnly To, IReadOnlyList<ProfitRow> Rows,
-    decimal Revenue, decimal Cost, decimal Profit, decimal MarginPct);
+    decimal Revenue, decimal Cost, decimal Profit, decimal MarginPct)
+{
+    /// <summary>الصفوف اللي تكلفتها فيها جزء تقديري — الأرقام دي مش نهائية.</summary>
+    public IReadOnlyList<ProfitRow> EstimatedCostRows => Rows.Where(r => r.CostIncomplete).ToList();
+}
 
 /// <summary>قطعة في اليوم لكل مرحلة، ومقارنتها بالفترة اللي قبلها.</summary>
 public sealed record StageProductivityRow(string Stage, int Qty, int Defect, decimal PerDay, decimal PrevPerDay,
@@ -152,6 +164,23 @@ public sealed class ReportsAnalyticsService
         var customers = await _db.Customers.AsNoTracking()
             .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
 
+        // أوامر الطباعة في الفترة: المربوطة بأمر إنتاج بتتجمّع على أمرها (FIN-02: التكلفة مرة واحدة)،
+        // والمستقلة بتظهر في التقرير كصفوف لوحدها — قبل كده مكانت بتظهر خالص والرقم الشهري ناقصها.
+        var utcFrom = LocalDayRange.StartUtc(start);
+        var utcTo = LocalDayRange.EndUtcInclusive(end);
+        var printingJobs = await _db.PrintingJobs.AsNoTracking()
+            .Where(j => !j.IsDeleted && j.CreatedAt >= utcFrom && j.CreatedAt <= utcTo)
+            .Select(j => new
+            {
+                j.Id, j.JobNumber, j.DesignName, j.CustomerId, j.QtyRequired, j.QtyPrinted,
+                j.SalePricePerPiece, j.ProductionOrderId, j.Status
+            })
+            .ToListAsync(cancellationToken);
+
+        // التعريف الواحد للتكلفة — نفس اللي شاشة ربحية الأمر وتقرير ربحية السلك بيقراوا منه.
+        var jobCosts = await new PrintingJobCostService(_db)
+            .ComputeAsync(printingJobs.Select(j => j.Id).ToList(), cancellationToken);
+
         var rows = new List<ProfitRow>(orders.Count);
         foreach (var order in orders)
         {
@@ -161,16 +190,47 @@ public sealed class ReportsAnalyticsService
             var materialsCost = RoundingPolicy.Money(materials.TryGetValue(order.Id, out var material) ? material : 0m);
             var laborCost = RoundingPolicy.Money(labor.TryGetValue(order.Id, out var wage) ? wage : 0m);
             var wasteCost = RoundingPolicy.Money(waste.TryGetValue(order.Id, out var lost) ? lost : 0m);
-            var cost = RoundingPolicy.Money(materialsCost + laborCost + wasteCost);
+            var linkedJobs = printingJobs.Where(j => j.ProductionOrderId == order.Id && jobCosts.ContainsKey(j.Id)).ToList();
+            // حصة الشغلانة المربوطة = التعريف الواحد ناقص أجور مراحل أمر الإنتاج، لأن الأجور دي
+            // داخلة أصلاً في laborCost فوق — جمع الاتنين كان بيضخّم التكلفة ٣٠٠ على كل أمر مربوط.
+            var linkedCost = RoundingPolicy.Money(linkedJobs.Sum(j =>
+                PrintingJobCostService.OrderShare(jobCosts[j.Id])));
+            var incomplete = linkedJobs.Any(j =>
+                !jobCosts[j.Id].MaterialsActual || !jobCosts[j.Id].LaborRecorded);
+            var cost = RoundingPolicy.Money(materialsCost + laborCost + wasteCost + linkedCost);
             var profit = RoundingPolicy.Money(revenue - cost);
             var margin = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
             var pieces = Math.Max(1, billedQty);
+
+            // تكلفة صفر على أمر ليه إيراد مش تكلفة حقيقية: مفيش صرف خامات ولا أجور ولا هالك مسجّلين،
+            // فالهامش بيطلع ١٠٠٪ والربح = الإيراد. بنعلّم الصف «unrecorded» عشان الشاشة والتصدير
+            // ينبّهوا بدل ما يعرضوا رقم نهائي مضلّل (نفس قاعدة التكلفة التقديرية في أوامر الأقسام).
+            var costBasis = revenue > 0m && cost == 0m ? "unrecorded" : "actual";
 
             rows.Add(new ProfitRow(order.Id, order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "عميل",
                 string.IsNullOrWhiteSpace(order.ProductName) ? "بدون صنف" : order.ProductName!,
                 billedQty, revenue, materialsCost, laborCost, wasteCost, cost, profit, margin,
-                RoundingPolicy.Money(profit / pieces), RoundingPolicy.Money(cost / pieces), order.Status));
+                RoundingPolicy.Money(profit / pieces), RoundingPolicy.Money(cost / pieces), order.Status, costBasis));
+        }
+
+        // أوامر الطباعة المستقلة (مالهاش أمر إنتاج) بقت صفوف لوحدها — كانت مش ظاهرة في التقرير خالص.
+        foreach (var job in printingJobs.Where(j => j.ProductionOrderId is null))
+        {
+            if (!jobCosts.TryGetValue(job.Id, out var jobCost)) continue;
+
+            var effective = job.QtyPrinted > 0 ? job.QtyPrinted : job.QtyRequired;
+            var revenue = PrintingCostingService.AmountDue(job.SalePricePerPiece, job.QtyRequired, job.QtyPrinted);
+            var profit = RoundingPolicy.Money(revenue - jobCost.Total);
+            var margin = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
+            var pieces = Math.Max(1, effective);
+
+            rows.Add(new ProfitRow(job.Id, job.JobNumber,
+                customers.TryGetValue(job.CustomerId, out var jobCustomer) ? jobCustomer : "عميل",
+                string.IsNullOrWhiteSpace(job.DesignName) ? "طباعة" : job.DesignName!,
+                effective, revenue, jobCost.Materials, jobCost.Labour, jobCost.Waste, jobCost.Total, profit, margin,
+                RoundingPolicy.Money(profit / pieces), RoundingPolicy.Money(jobCost.Total / pieces), job.Status,
+                !jobCost.MaterialsActual || !jobCost.LaborRecorded ? "estimated" : "actual"));
         }
 
         var totalRevenue = RoundingPolicy.Money(rows.Sum(r => r.Revenue));
@@ -474,7 +534,10 @@ public sealed class ReportsAnalyticsService
             .Where(i => !i.IsDeleted && i.Status != "cancelled"
                         && ((i.InvoiceDate >= firstFrom && i.InvoiceDate <= firstTo)
                             || (i.InvoiceDate >= secondFrom && i.InvoiceDate <= secondTo)))
-            .Select(i => new { i.Id, i.CustomerId, i.InvoiceDate, i.Total, i.ProductionOrderId, i.PrintingJobId })
+            .Select(i => new
+            {
+                i.Id, i.CustomerId, i.InvoiceDate, i.Total, i.ProductionOrderId, i.PrintingJobId, i.FxRate
+            })
             .ToListAsync(cancellationToken);
 
         var first = invoices.Where(i => i.InvoiceDate >= firstFrom && i.InvoiceDate <= firstTo).ToList();
@@ -497,7 +560,7 @@ public sealed class ReportsAnalyticsService
                 join i in _db.Invoices on l.InvoiceId equals i.Id
                 where !i.IsDeleted && i.Status != "cancelled"
                       && i.InvoiceDate >= firstFrom && i.InvoiceDate <= firstTo
-                group l.Total by new { l.ItemId, l.Description } into g
+                group l.Total * (i.FxRate <= 0m ? 1m : i.FxRate) by new { l.ItemId, l.Description } into g
                 select new { g.Key.ItemId, g.Key.Description, Total = g.Sum() }).ToListAsync(cancellationToken);
 
             var secondGroups = await (
@@ -505,7 +568,7 @@ public sealed class ReportsAnalyticsService
                 join i in _db.Invoices on l.InvoiceId equals i.Id
                 where !i.IsDeleted && i.Status != "cancelled"
                       && i.InvoiceDate >= secondFrom && i.InvoiceDate <= secondTo
-                group l.Total by new { l.ItemId, l.Description } into g
+                group l.Total * (i.FxRate <= 0m ? 1m : i.FxRate) by new { l.ItemId, l.Description } into g
                 select new { g.Key.ItemId, g.Key.Description, Total = g.Sum() }).ToListAsync(cancellationToken);
 
             var itemNames = await _db.Items.AsNoTracking()
@@ -536,8 +599,12 @@ public sealed class ReportsAnalyticsService
         {
             var customers = await _db.Customers.AsNoTracking()
                 .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
-            var firstByCustomer = first.GroupBy(i => i.CustomerId).ToDictionary(g => g.Key, g => g.Sum(x => x.Total));
-            var secondByCustomer = second.GroupBy(i => i.CustomerId).ToDictionary(g => g.Key, g => g.Sum(x => x.Total));
+            // العملة الأساسية: إجمالي الفاتورة × سعر الصرف. قبل كده فاتورة دولار كانت بتتجمع
+            // كأنها جنيه، فمقارنة العملاء بتطلع أرقام مش قابلة للمقارنة.
+            var firstByCustomer = first.GroupBy(i => i.CustomerId)
+                .ToDictionary(g => g.Key, g => g.Sum(x => x.Total * BaseFx(x.FxRate)));
+            var secondByCustomer = second.GroupBy(i => i.CustomerId)
+                .ToDictionary(g => g.Key, g => g.Sum(x => x.Total * BaseFx(x.FxRate)));
 
             var rows = new List<ComparisonRow>();
             foreach (var key in firstByCustomer.Keys.Concat(secondByCustomer.Keys).Distinct())
@@ -562,9 +629,9 @@ public sealed class ReportsAnalyticsService
                 : jobId is not null ? "printing" : "other";
 
             var firstByDepartment = first.GroupBy(i => DepartmentOf(i.ProductionOrderId, i.PrintingJobId))
-                .ToDictionary(g => g.Key, g => g.Sum(x => x.Total));
+                .ToDictionary(g => g.Key, g => g.Sum(x => x.Total * BaseFx(x.FxRate)));
             var secondByDepartment = second.GroupBy(i => DepartmentOf(i.ProductionOrderId, i.PrintingJobId))
-                .ToDictionary(g => g.Key, g => g.Sum(x => x.Total));
+                .ToDictionary(g => g.Key, g => g.Sum(x => x.Total * BaseFx(x.FxRate)));
 
             var rows = new List<ComparisonRow>();
             foreach (var key in firstByDepartment.Keys.Concat(secondByDepartment.Keys).Distinct())
@@ -648,7 +715,7 @@ public sealed class ReportsAnalyticsService
         var invoiced = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to)
             .GroupBy(i => i.CustomerId)
-            .Select(g => new { CustomerId = g.Key, Total = g.Sum(x => x.Total) })
+            .Select(g => new { CustomerId = g.Key, Total = g.Sum(x => x.Total * (x.FxRate <= 0m ? 1m : x.FxRate)) })
             .ToDictionaryAsync(x => x.CustomerId, x => x.Total, cancellationToken);
 
         var customerRows = rows
@@ -686,6 +753,9 @@ public sealed class ReportsAnalyticsService
     };
 
     /// <summary>كشف حساب عميل: الفواتير والتحصيلات والمرتجعات والرصيد.</summary>
+    /// <summary>سعر الصرف المستخدم في القيد: صفر أو أقل معناه عملة أساسية.</summary>
+    private static decimal BaseFx(decimal fxRate) => fxRate <= 0m ? 1m : fxRate;
+
     public async Task<CustomerStatement?> StatementAsync(int customerId, DateOnly from, DateOnly to,
         CancellationToken cancellationToken = default)
     {
@@ -698,7 +768,7 @@ public sealed class ReportsAnalyticsService
         var priorInvoices = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.CustomerId == customerId
                         && i.InvoiceDate < from)
-            .Select(i => i.Total)
+            .Select(i => new { i.Total, i.FxRate })
             .ToListAsync(cancellationToken);
         var priorPayments = await _db.Vouchers
             .Where(v => v.PartyType == "customer" && v.PartyId == customerId
@@ -711,7 +781,7 @@ public sealed class ReportsAnalyticsService
             .ToListAsync(cancellationToken);
 
         var broughtForward = RoundingPolicy.Money(customer.OpeningBalance
-                                                  + priorInvoices.Sum()
+                                                  + priorInvoices.Sum(i => i.Total * BaseFx(i.FxRate))
                                                   - priorPayments.Sum()
                                                   - priorCredits.Sum());
 

@@ -96,7 +96,7 @@
                                  ui:Input.NumericOnly="True" />
                     </ui:FormField>
                     <ui:FormField Label="تاريخ التعيين" Margin="0,0,0,14" IsRequired="True" Hint="مش تاريخ مستقبلي">
-                        <DatePicker SelectedDate="{Binding HireDate}" />
+                        <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding HireDate}" />
                     </ui:FormField>
                     <ui:FormField Label="كارت البصمة" Margin="0,0,16,0" Hint="كارت واحد لكل موظف">
                         <TextBox Text="{Binding BadgeCode, UpdateSourceTrigger=PropertyChanged}" />

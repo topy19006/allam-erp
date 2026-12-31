@@ -113,10 +113,12 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
     private async Task LoadCoreAsync()
     {
         Jobs.Clear();
-        foreach (var job in await _db.PrintingJobs.AsNoTracking().Where(j => !j.IsDeleted)
-                     .OrderByDescending(j => j.Id).Take(200)
-                     .Select(j => new { j.Id, j.JobNumber, j.DesignName }).ToListAsync())
+        // القايمة من الخدمة، والسقف بيبان في آخرها بدل ما يفضل مخفي.
+        var jobPicks = await _silk.ListJobOptionsAsync();
+        foreach (var job in jobPicks.Rows)
             Jobs.Add(new SilkPickOption(job.Id, $"{job.JobNumber} — {job.DesignName}"));
+        if (jobPicks.Total > jobPicks.Rows.Count)
+            Jobs.Add(new SilkPickOption(0, $"فيه {jobPicks.Total - jobPicks.Rows.Count} أمر تاني مش في القايمة — استخدم البحث"));
 
         Warehouses.Clear();
         foreach (var warehouse in await _db.Warehouses.AsNoTracking().Where(w => !w.IsDeleted).OrderBy(w => w.Id)
@@ -246,8 +248,8 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
         IsShortOfStock = shortOfStock;
         AvailabilityTone = shortOfStock ? "danger" : "success";
         AvailabilityLabel = shortOfStock
-            ? $"المتاح {(balance).ToString("N2", CultureInfo.InvariantCulture)} من {(requested).ToString("N2", CultureInfo.InvariantCulture)} — ناقص {(requested - balance).ToString("N2", CultureInfo.InvariantCulture)}"
-            : $"المتاح في المخزن {(balance).ToString("N2", CultureInfo.InvariantCulture)}";
+            ? $"المتاح {ArFormat.Number((balance), "N2")} من {ArFormat.Number((requested), "N2")} — ناقص {ArFormat.Number((requested - balance), "N2")}"
+            : $"المتاح في المخزن {ArFormat.Number((balance), "N2")}";
     }
 
     partial void OnSelectedItemChanged(SilkPickOption? value) => _ = UpdateAvailabilityAsync();
@@ -306,7 +308,7 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
 
         var result = await _silk.IssueMaterialsAsync(SelectedJob.Id, SelectedWarehouse.Id, ParseDate(),
             new[] { (SelectedItem.Id, ParseQty()) }, Notes);
-        Message = result.IsSuccess ? $"اتصرف — إجمالي {(result.Value.TotalCost).ToString("N2", CultureInfo.InvariantCulture)}" : result.Error?.Message ?? "خطأ";
+        Message = result.IsSuccess ? $"اتصرف — إجمالي {ArFormat.Number((result.Value.TotalCost), "N2")}" : result.Error?.Message ?? "خطأ";
         MessageTone = result.IsSuccess ? "success" : "danger";
         await RefreshAsync();
     }
@@ -323,7 +325,7 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
 
         var result = await _silk.ReturnMaterialsAsync(SelectedJob.Id, SelectedWarehouse.Id, ParseDate(),
             new[] { (SelectedItem.Id, ParseQty()) }, Notes);
-        Message = result.IsSuccess ? $"اترجّع — إجمالي {(result.Value.TotalCost).ToString("N2", CultureInfo.InvariantCulture)}" : result.Error?.Message ?? "خطأ";
+        Message = result.IsSuccess ? $"اترجّع — إجمالي {ArFormat.Number((result.Value.TotalCost), "N2")}" : result.Error?.Message ?? "خطأ";
         MessageTone = result.IsSuccess ? "success" : "danger";
         await RefreshAsync();
     }

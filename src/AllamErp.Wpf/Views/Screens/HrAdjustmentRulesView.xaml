@@ -124,7 +124,7 @@
                 <Border Style="{StaticResource MotionCard}" Padding="16,12" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="بانتظار المراجعة" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding PendingCountLabel}" Style="{StaticResource NumberInCard}" />
+ <ui:AnimatedNumber Text="{Binding PendingCountLabel}" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
 

@@ -52,15 +52,15 @@ public sealed partial class StockReportsViewModel : ObservableObject
     [ObservableProperty] private string h7 = "الفرق";
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private string totalLabel = "0";
-    [ObservableProperty] private string rowsLabel = "0";
+    [ObservableProperty] private string rowsLabel = "—";
     [ObservableProperty] private bool isReorder;
     [ObservableProperty] private string? message;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCardMessage))]
     private bool hasMessage;
-    [ObservableProperty] private string stockValue = "0";
-    [ObservableProperty] private string belowMinCount = "0";
-    [ObservableProperty] private string idleCount = "0";
+    [ObservableProperty] private string stockValue = "—";
+    [ObservableProperty] private string belowMinCount = "—";
+    [ObservableProperty] private string idleCount = "—";
     [ObservableProperty] private string? exportMessage;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCardMessage))]

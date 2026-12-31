@@ -4,7 +4,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
-    <StackPanel Margin="{StaticResource StackGap}">
+    <StackPanel Margin="{StaticResource StackGap}" ui:TangibleMotion.Entrance="True">
 
         <!-- الهيدر: العنوان يمين، الأدوات شمال، سطر واحد -->
         <Grid Margin="0,0,0,12">
@@ -31,7 +31,7 @@
         </Grid>
 
         <!-- فورم تسجيل المرتجع -->
-        <Border Style="{StaticResource Card}" Padding="20">
+        <Border Style="{StaticResource MotionCard}" Padding="20">
             <StackPanel>
                 <TextBlock Text="تسجيل مرتجع" Style="{StaticResource CardTitle}" Margin="0,0,0,12" />
                 <Grid>
@@ -81,7 +81,7 @@
         </Border>
 
         <!-- بلوك الجدول: عنوان + شيب + جدول + حالة فاضية -->
-        <Border Style="{StaticResource Card}" Padding="0">
+        <Border Style="{StaticResource MotionCard}" Padding="0">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -161,7 +161,7 @@
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="0.9*" MinWidth="85" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.6*" MinWidth="130" />
                         <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="1.2*" MinWidth="115" />
-                        <DataGridTextColumn Header="القيمة" Binding="{Binding TotalLabel}" Width="1*" MinWidth="95"
+                        <DataGridTextColumn Header="القيمة" Binding="{Binding TotalLabel}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="المخزون" Binding="{Binding StockLabel}" Width="1*" MinWidth="95" />

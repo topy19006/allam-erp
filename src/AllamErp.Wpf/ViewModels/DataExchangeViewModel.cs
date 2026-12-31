@@ -10,6 +10,7 @@ using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -127,7 +128,7 @@ public sealed partial class DataExchangeViewModel : ObservableObject
     {
         var result = await _accountant.ExportAsync(Year, Month, "full");
         LastFile = result.Path;
-        StatusMessage = $"ملف المحاسب جاهز: {result.Invoices} فاتورة · {result.JournalEntries} قيد · إجمالي {(result.SalesTotal).ToString("N2", CultureInfo.InvariantCulture)}";
+        StatusMessage = $"ملف المحاسب جاهز: {result.Invoices} فاتورة · {result.JournalEntries} قيد · إجمالي {ArFormat.Number((result.SalesTotal), "N2")}";
         Open(result.Path);
     }
 

@@ -135,7 +135,8 @@ public sealed partial class ReportBuilder
             new("ملخص الشهر", new[] { new ExportColumn("البند", 2f), new ExportColumn("القيمة", 1f, true) },
                 new[]
                 {
-                    new[] { "المبيعات", Money(sales) },
+                    // «بدون ضريبة» مكتوبة عشان الرقم مايتقريش غلط: الضريبة بتتحصّل للمصلحة مش إيراد.
+                    new[] { "المبيعات (بدون ضريبة)", Money(sales) },
                     new[] { "التحصيل", Money(collected) },
                     new[] { "الربح الإجمالي", Money(profit) },
                     new[] { "القطع المنتجة", Count(produced) },
@@ -305,16 +306,30 @@ public sealed partial class ReportBuilder
         var rows = report.Rows.Select(r => (IReadOnlyList<string>)new[]
         {
             r.OrderNumber, r.Customer, r.Qty.ToString("N0", Culture), Money(r.Revenue), Money(r.Materials),
-            Money(r.Labor), Money(r.Waste), Money(r.Cost), Money(r.Profit), Pct(r.MarginPct),
+            Money(r.Labor), Money(r.Waste),
+            r.CostBasis == "unrecorded" ? "غير مسجّلة" : Money(r.Cost), Money(r.Profit),
+            r.CostBasis == "unrecorded" ? "—" : Pct(r.MarginPct),
             Money(r.ProfitPerPiece)
         }).ToList();
+
+        var unrecorded = report.Rows.Count(r => r.CostBasis == "unrecorded");
+        var footers = unrecorded > 0
+            ? new[]
+            {
+                $"الإيراد {Money(report.Revenue)}", $"التكلفة {Money(report.Cost)}", $"الربح {Money(report.Profit)}",
+                $"النسبة مش محسوبة — {unrecorded} أمر بتكلفة غير مسجّلة"
+            }
+            : new[]
+            {
+                $"الإيراد {Money(report.Revenue)}", $"التكلفة {Money(report.Cost)}", $"الربح {Money(report.Profit)}"
+            };
 
         return new[]
         {
             Section("ربحية كل أمر",
                 new[] { ("الأمر", 1.2f, false), ("العميل", 1.8f, false), ("الكمية", 0.8f, true), ("الإيراد", 1f, true), ("خامات", 1f, true), ("عمالة", 1f, true), ("هالك", 0.9f, true), ("التكلفة", 1f, true), ("الربح", 1f, true), ("النسبة", 0.8f, true), ("ربح القطعة", 1f, true) },
                 rows,
-                $"الإيراد {Money(report.Revenue)}", $"التكلفة {Money(report.Cost)}", $"الربح {Money(report.Profit)}")
+                footers)
         };
     }
 
@@ -501,7 +516,11 @@ public sealed partial class ReportBuilder
             .Select(r => (IReadOnlyList<string>)new[]
             {
                 r.OrderNumber, r.Customer, r.Qty.ToString("N0", Culture), Money(r.Materials), Money(r.Labor),
-                Money(r.Waste), Money(r.Cost), Money(r.CostPerPiece), Money(r.Revenue), Money(r.Profit), Pct(r.MarginPct)
+                Money(r.Waste),
+                r.CostBasis == "unrecorded" ? "غير مسجّلة" : Money(r.Cost),
+                r.CostBasis == "unrecorded" ? "—" : Money(r.CostPerPiece),
+                Money(r.Revenue), Money(r.Profit),
+                r.CostBasis == "unrecorded" ? "—" : Pct(r.MarginPct)
             }).ToList();
 
         return new[]
@@ -1048,12 +1067,22 @@ public sealed partial class ReportBuilder
             j.Status, Money(j.ActualCost)
         }).ToList();
 
+        // التكلفة الفعلية بتتكتب على أمر الطباعة عند التنفيذ؛ الأمر اللي لسه من غير تكلفة
+        // كان بيظهر ٠٫٠٠ في التصدير كأن التكلفة صفر — لازم تنبيه إن الرقم مش نهائي.
+        var missingCost = jobs.Count(j => j.ActualCost <= 0m);
+        var summary = new List<string>
+        {
+            $"{Count(jobs.Count)} أمر", $"إجمالي التكلفة {Money(jobs.Sum(j => j.ActualCost))}"
+        };
+        if (missingCost > 0)
+            summary.Add($"تنبيه: {missingCost} أمر من {jobs.Count} من غير تكلفة مسجّلة — الإجمالي ناقص.");
+
         return new[]
         {
             Section("أوامر الطباعة",
                 new[] { ("الأمر", 1.1f, false), ("التصميم", 1.7f, false), ("العميل", 1.7f, false), ("مطلوب", 0.9f, true), ("مطبوع", 0.9f, true), ("تالف", 0.8f, true), ("نسبة التنفيذ", 1f, true), ("الحالة", 1f, false), ("التكلفة", 1.1f, true) },
                 rows,
-                $"{Count(jobs.Count)} أمر", $"إجمالي التكلفة {Money(jobs.Sum(j => j.ActualCost))}")
+                summary.ToArray())
         };
     }
 }

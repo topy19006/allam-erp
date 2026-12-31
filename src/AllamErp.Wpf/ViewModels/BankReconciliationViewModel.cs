@@ -66,6 +66,33 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
     private readonly IClock _clock;
 
     [ObservableProperty] private bool isLoading = true;
+
+    /// <summary>
+    /// أول تحميل ناجح خلص؟ قبل كده مفيش أرقام على الشاشة، فالهيكل الرمادي هو اللي بيتعرض؛ وبعديه
+    /// أي تحميل تاني «تحديث» فوق أرقام موجودة — لازم تبان قديمة لحد ما الجديدة توصل.
+    /// </summary>
+    private bool _hasLoadedOnce;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => IsLoading && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => IsLoading && _hasLoadedOnce;
+
+    partial void OnIsLoadingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
+    /// <summary>التحميل نجح وطلع بيانات — من هنا ورايح أي تحميل تاني «تحديث».</summary>
+    private void MarkLoaded()
+    {
+        if (_hasLoadedOnce) return;
+        _hasLoadedOnce = true;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private string bankSideLabel = "بنك — 0";
     [ObservableProperty] private string bookSideLabel = "دفاتر — 0";
@@ -150,6 +177,7 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
             }
 
             await LoadLinesAsync();
+            MarkLoaded();
         }
         finally
         {
@@ -171,8 +199,8 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
             else BankSide.Add(line);
         }
 
-        BankSideLabel = $"بنك — {BankSide.Count} حركة بإجمالي {(BankSide.Sum(l => l.AmountValue)).ToString("N2", CultureInfo.InvariantCulture)}";
-        BookSideLabel = $"دفاتر — {BookSide.Count} حركة بإجمالي {(BookSide.Sum(l => l.AmountValue)).ToString("N2", CultureInfo.InvariantCulture)}";
+        BankSideLabel = $"بنك — {BankSide.Count} حركة بإجمالي {ArFormat.Number((BankSide.Sum(l => l.AmountValue)), "N2")}";
+        BookSideLabel = $"دفاتر — {BookSide.Count} حركة بإجمالي {ArFormat.Number((BookSide.Sum(l => l.AmountValue)), "N2")}";
         UnmatchedLabel = BankSide.Count == 0
             ? "كل الحركات مطابقة"
             : $"{BankSide.Count} حركة في البنك لسه مش في الدفاتر";
@@ -191,7 +219,7 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
         }
 
         var result = await _reconciliation.CreateAsync(AccountCode, date, closing);
-        StatusMessage = result.IsSuccess ? $"اتعملت تسوية والفرق {(result.Value.Difference).ToString("N2", CultureInfo.InvariantCulture)}" : result.Error.Message;
+        StatusMessage = result.IsSuccess ? $"اتعملت تسوية والفرق {ArFormat.Number((result.Value.Difference), "N2")}" : result.Error.Message;
         await LoadAsync();
     }
 

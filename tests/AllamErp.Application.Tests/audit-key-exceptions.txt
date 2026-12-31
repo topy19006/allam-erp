@@ -52,6 +52,7 @@ dtf.order.stage | أوامر الطباعة المباشرة: مش متغطي ب
 dtf.order.update | أوامر الطباعة المباشرة: مش متغطي بعد
 dtf.sheet.create | أوامر الطباعة المباشرة: مش متغطي بعد
 dtf.sheet.log | أوامر الطباعة المباشرة: مش متغطي بعد
+dtf.order.delivered | DTF: تسليم الأمر — لسه من غير اختبار يقرا الصف
 employee.create | الموظفين: مش متغطي بعد
 employee.status | الموظفين: مش متغطي بعد
 employee.update | الموظفين: مش متغطي بعد

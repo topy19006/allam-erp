@@ -10,6 +10,7 @@
                 <ResourceDictionary Source="Theme/Controls.xaml" />
                 <ResourceDictionary Source="Theme/Typography.xaml" />
                 <ResourceDictionary Source="Theme/Motion.xaml" />
+                <ResourceDictionary Source="Theme/ShellMotion.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <conv:EmptyToCollapsedConverter x:Key="EmptyToCollapsed" />
             <conv:ImagePathConverter x:Key="ImagePath" />

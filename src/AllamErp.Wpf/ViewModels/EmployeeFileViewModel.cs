@@ -6,6 +6,7 @@ using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -143,8 +144,8 @@ public sealed partial class EmployeeFileViewModel : ObservableObject
         NationalIdLabel = employee.NationalId ?? "—";
         HireDateLabel = employee.HireDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         PayLabel = employee.PayType == "piece"
-            ? "بالقطعة — " + employee.BaseSalaryOrRate.ToString("N2", CultureInfo.InvariantCulture)
-            : "شهري — " + employee.BaseSalaryOrRate.ToString("N2", CultureInfo.InvariantCulture);
+            ? "بالقطعة — " + ArFormat.Number(employee.BaseSalaryOrRate, "N2")
+            : "شهري — " + ArFormat.Number(employee.BaseSalaryOrRate, "N2");
         StatusLabel = employee.Status == "active" ? "شغّال" : employee.Status == "terminated" ? "منتهي" : employee.Status;
 
         foreach (var document in await _db.EmployeeDocuments.AsNoTracking()

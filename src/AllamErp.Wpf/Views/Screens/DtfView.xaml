@@ -503,9 +503,9 @@
                             <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.4*" MinWidth="120" />
                             <DataGridTextColumn Header="المرحلة" Binding="{Binding StageLabel}" Width="1.1*" MinWidth="100" />
                             <DataGridTextColumn Header="التشغيل" Binding="{Binding ModeLabel}" Width="1*" MinWidth="100" />
-                            <DataGridTextColumn Header="الكمية" Binding="{Binding QtyText}" ElementStyle="{StaticResource NumericCell}" Width="0.7*" MinWidth="70" EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الفيلم" Binding="{Binding FilmText}" ElementStyle="{StaticResource NumericCell}" Width="0.7*" MinWidth="70" />
-                            <DataGridTextColumn Header="الهامش" Binding="{Binding MarginText}" ElementStyle="{StaticResource NumericCell}" Width="0.7*" MinWidth="70" />
+                            <DataGridTextColumn Header="الكمية" Binding="{Binding QtyText}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="الفيلم" Binding="{Binding FilmText}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="128" />
+                            <DataGridTextColumn Header="الهامش" Binding="{Binding MarginText}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="96" />
                         </DataGrid.Columns>
                     </DataGrid>
 

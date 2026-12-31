@@ -152,14 +152,14 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
         if (last is not null)
         {
             LinePrice = last.UnitPrice.ToString("0.####", CultureInfo.InvariantCulture);
-            LastPriceHint = "آخر سعر من نفس المورد: " + last.UnitPrice.ToString("N2", CultureInfo.InvariantCulture);
+            LastPriceHint = "آخر سعر من نفس المورد: " + ArFormat.Number(last.UnitPrice, "N2");
             return;
         }
 
         var cost = await _db.Items.AsNoTracking().Where(i => i.Id == SelectedItem.Id)
             .Select(i => i.AvgCost).FirstOrDefaultAsync();
         LinePrice = cost.ToString("0.####", CultureInfo.InvariantCulture);
-        LastPriceHint = "مفيش شراء سابق من المورد — المتوسط المرجح " + cost.ToString("N2", CultureInfo.InvariantCulture);
+        LastPriceHint = "مفيش شراء سابق من المورد — المتوسط المرجح " + ArFormat.Number(cost, "N2");
     }
 
     // ===== بحث محلي في الأوامر المحفوظة =====
@@ -350,7 +350,7 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
             {
                 $"المورد: {SelectedOrder.Supplier}",
                 $"تاريخ الأمر: {SelectedOrder.Date} · التوريد المتوقع: {SelectedOrder.Expected}",
-                $"الإجمالي: {lines.Sum(l => l.Qty * l.UnitPrice).ToString("N2", CultureInfo.InvariantCulture)} ج.م"
+                $"الإجمالي: {ArFormat.Number(lines.Sum(l => l.Qty * l.UnitPrice), "N2")} ج.م"
             });
 
         try
@@ -402,7 +402,7 @@ public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
             return;
         }
 
-        Message = $"اتعمل أمر الشراء {created.Value.PoNumber} بقيمة {created.Value.Total.ToString("N2", CultureInfo.InvariantCulture)} ج.م.";
+        Message = $"اتعمل أمر الشراء {created.Value.PoNumber} بقيمة {ArFormat.Number(created.Value.Total, "N2")} ج.م.";
         HasMessage = true;
         Lines.Clear();
         LinesTotal = "0";

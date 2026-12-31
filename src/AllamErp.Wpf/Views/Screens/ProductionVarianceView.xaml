@@ -20,7 +20,7 @@
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
-<StackPanel Margin="{StaticResource StackGap}">
+<StackPanel Margin="{StaticResource StackGap}" ui:TangibleMotion.Entrance="True">
 
         <!-- الهيدر -->
         <Grid Margin="0,0,0,12">
@@ -47,29 +47,29 @@
         <UniformGrid Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="إجمالي المقدر" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding TotalEstimatedLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="مقدر قسم الخياطة · آخر 120 أمر" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalEstimatedLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="إجمالي الفعلي" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding TotalActualLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="فعلي قسم الخياطة · آخر 120 أمر" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalActualLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="إجمالي الفرق" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding TotalVarianceLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="فرق قسم الخياطة · آخر 120 أمر" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="{Binding TotalVarianceLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                Foreground="{Binding TotalVarianceBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="أوامر زادت عن المقدر" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding OverCountLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding OverCountLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>

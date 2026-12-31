@@ -291,8 +291,8 @@ public sealed partial class PartyProfileViewModel : ObservableObject
             IsCreditOver = used > limit;
             IsCreditWarning = !IsCreditOver && used >= limit * threshold / 100m;
             CreditWarningLabel = IsCreditOver
-                ? $"تعدّى حد الائتمان بـ {(Math.Abs(remaining)).ToString("N2", CultureInfo.InvariantCulture)} ج.م — الحد {(limit).ToString("N2", CultureInfo.InvariantCulture)} والمستخدم {(used).ToString("N2", CultureInfo.InvariantCulture)}"
-                : $"المتبقي من حد الائتمان {(remaining).ToString("N2", CultureInfo.InvariantCulture)} ج.م من أصل {(limit).ToString("N2", CultureInfo.InvariantCulture)}";
+                ? $"تعدّى حد الائتمان بـ {ArFormat.Number((Math.Abs(remaining)), "N2")} ج.م — الحد {ArFormat.Number((limit), "N2")} والمستخدم {ArFormat.Number((used), "N2")}"
+                : $"المتبقي من حد الائتمان {ArFormat.Number((remaining), "N2")} ج.م من أصل {ArFormat.Number((limit), "N2")}";
         }
     }
 
@@ -353,11 +353,11 @@ public sealed partial class PartyProfileViewModel : ObservableObject
         // وبنعرض الأوعية اللي فيها رصيد بس بدل صف أصفار مش مقروء
         // الأوعية الخمسة بتتعرض كلها زي كشف حساب العميل، بالتسميات بالكلام عشان مفيش قلب في RTL
         AgingLabel = string.Join(" · ",
-            $"حالي {(profile.Aging.Current).ToString("N2", CultureInfo.InvariantCulture)}",
-            $"حتى 30 يوم {(profile.Aging.Days1To30).ToString("N2", CultureInfo.InvariantCulture)}",
-            $"حتى 60 يوم {(profile.Aging.Days31To60).ToString("N2", CultureInfo.InvariantCulture)}",
-            $"حتى 90 يوم {(profile.Aging.Days61To90).ToString("N2", CultureInfo.InvariantCulture)}",
-            $"فوق 90 يوم {(profile.Aging.Over90).ToString("N2", CultureInfo.InvariantCulture)}");
+            $"حالي {ArFormat.Number((profile.Aging.Current), "N2")}",
+            $"حتى 30 يوم {ArFormat.Number((profile.Aging.Days1To30), "N2")}",
+            $"حتى 60 يوم {ArFormat.Number((profile.Aging.Days31To60), "N2")}",
+            $"حتى 90 يوم {ArFormat.Number((profile.Aging.Days61To90), "N2")}",
+            $"فوق 90 يوم {ArFormat.Number((profile.Aging.Over90), "N2")}");
         FollowUpSummary = profile.NextContact is null
             ? "مفيش ميعاد متابعة"
             : $"آخر تواصل {profile.LastContact:dd/MM/yyyy} · الميعاد الجاي {profile.NextContact:dd/MM/yyyy}";

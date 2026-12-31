@@ -4,7 +4,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <StackPanel Margin="{StaticResource StackGap}">
+    <StackPanel Margin="{StaticResource StackGap}" ui:TangibleMotion.Entrance="True">
 
         <!-- الهيدر -->
         <Grid Margin="0,0,0,12">
@@ -28,21 +28,21 @@
             <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="مراحل فوق الطاقة" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding OverloadLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding OverloadLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="أوامر متأخرة" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding LateLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding LateLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="ماكينات مسجلة" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding MachinesLabel}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding MachinesLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>

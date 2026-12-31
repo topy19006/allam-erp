@@ -30,12 +30,13 @@ public sealed class ReportOrderActualCostViewModel : InsightTableViewModel
         {
             r.OrderNumber, r.Customer, r.Product ?? "—", Quantity(r.Qty), Quantity(r.DeliveredQty), Money(r.MaterialCost),
             Money(r.LabourCost), Money(r.PrintingCost), Money(r.WasteCost), Money(r.ActualPerPiece),
-            Money(r.EstimatedPerPiece), Percent(r.VariancePct), Money(r.SalePerPiece), Percent(r.MarginPct)
+            Money(r.EstimatedPerPiece), Percent(r.VariancePct), Money(r.SalePerPiece), Percent(r.MarginPct),
+            r.CostBasisNote
         }).ToList();
         return (new[]
         {
             "الأمر", "العميل", "المنتج", "الكمية", "المسلَّم", "خامات", "عمالة", "طباعة", "هالك",
-            "فعلي/قطعة", "مقدّر/قطعة", "فرق ٪", "سعر البيع/قطعة", "هامش ٪"
+            "فعلي/قطعة", "مقدّر/قطعة", "فرق ٪", "سعر البيع/قطعة", "هامش ٪", "أساس التكلفة"
         }, rows);
     }
 

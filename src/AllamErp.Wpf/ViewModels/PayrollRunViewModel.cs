@@ -3,6 +3,7 @@ using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Entities;
 using AllamErp.Shared;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -369,7 +370,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject
         var employees = await _db.Employees.AsNoTracking()
             .ToDictionaryAsync(e => e.Id, e => (e.FullName, e.Department));
 
-        var attendance = await LoadAttendanceAsync(run.Month);
+        var attendance = await LoadAttendanceAsync(run);
 
         foreach (var line in run.Lines.OrderBy(l => l.EmployeeId))
         {
@@ -425,22 +426,14 @@ public sealed partial class PayrollRunViewModel : ObservableObject
         if (match is not null) SelectedBasis = match;
     }
 
-    /// <summary>حضور/غياب/إجازات كل موظف في الشهر — من سجل الحضور (قراءة بس).</summary>
-    private async Task<Dictionary<int, (int Present, int Absent, int Leave)>> LoadAttendanceAsync(string month)
+    /// <summary>
+    /// حضور/غياب/إجازات كل موظف من `PayrollService.DayCountsAsync` — نفس مصدر الخصم،
+    /// فالشاشة والقسيمة والمسير بيعرضوا نفس الأيام.
+    /// </summary>
+    private async Task<Dictionary<int, (int Present, int Absent, int Leave)>> LoadAttendanceAsync(PayrollRun run)
     {
-        if (!PayrollService.TryParseMonth(month, out var start))
-            return new Dictionary<int, (int, int, int)>();
-
-        var end = PayrollService.MonthEnd(start);
-        var rows = await _db.Attendance.AsNoTracking()
-            .Where(a => a.WorkDate >= start && a.WorkDate <= end)
-            .Select(a => new { a.EmployeeId, a.Status })
-            .ToListAsync();
-
-        return rows.GroupBy(r => r.EmployeeId).ToDictionary(
-            g => g.Key,
-            g => (g.Count(r => r.Status == "present"), g.Count(r => r.Status == "absent"),
-                g.Count(r => r.Status == "leave")));
+        var counts = await _payroll.DayCountsAsync(run.Id);
+        return counts.ToDictionary(x => x.Key, x => (x.Value.Present, x.Value.Absent, x.Value.Leave));
     }
 
     private void ResetTotals()

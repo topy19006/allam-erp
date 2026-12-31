@@ -38,7 +38,7 @@
     </UserControl.Resources>
 
     <ScrollViewer>
-        <StackPanel Margin="{StaticResource StackGap}">
+        <StackPanel Margin="{StaticResource StackGap}" ui:TangibleMotion.Entrance="True">
 
             <!-- ١) الهيدر -->
             <Grid Margin="0,0,0,4">
@@ -72,7 +72,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- ٢) جدول الرولات -->
-                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="0,0,16,0">
+                <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,16,0">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -97,17 +97,17 @@
                                       AutomationProperties.Name="رولات مخزن السبليميشن">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="رقم الرول" Binding="{Binding RollNumber}" Width="1.2*" />
-                                    <DataGridTextColumn Header="العرض" Binding="{Binding WidthLabel}" Width="0.8*"
+                                    <DataGridTextColumn Header="العرض" Binding="{Binding WidthLabel}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="المتر المتاح" Binding="{Binding MetresAvailable, StringFormat={}{0:N2}}" Width="1*"
+                                    <DataGridTextColumn Header="المتر المتاح" Binding="{Binding MetresAvailable, StringFormat={}{0:N2}}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="الجرام" Binding="{Binding GramsPerSqm, StringFormat={}{0:N0}}" Width="0.8*"
+                                    <DataGridTextColumn Header="الجرام" Binding="{Binding GramsPerSqm, StringFormat={}{0:N0}}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
                                     <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="1*" />
-                                    <DataGridTextColumn Header="سعر المتر" Binding="{Binding PricePerMetre, StringFormat={}{0:N2}}" Width="0.9*"
+                                    <DataGridTextColumn Header="سعر المتر" Binding="{Binding PricePerMetre, StringFormat={}{0:N2}}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 </DataGrid.Columns>
@@ -131,7 +131,7 @@
                 </Border>
 
                 <!-- ٣) بيانات الرول + صرف -->
-                <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
+                <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
                     <StackPanel>
                         <TextBlock Text="بيانات الرول" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="اكتب بيانات الرول الجديد أو عدّل المختار"
@@ -219,7 +219,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- ٤) أمانة قماش العملاء -->
-                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="0,0,16,0">
+                <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,16,0">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -244,16 +244,16 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.6*" />
                                     <DataGridTextColumn Header="القماش" Binding="{Binding FabricDesc}" Width="1.8*" />
-                                    <DataGridTextColumn Header="العرض" Binding="{Binding WidthLabel}" Width="0.8*"
+                                    <DataGridTextColumn Header="العرض" Binding="{Binding WidthLabel}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="دخل" Binding="{Binding MetresIn, StringFormat={}{0:N2}}" Width="0.8*"
+                                    <DataGridTextColumn Header="دخل" Binding="{Binding MetresIn, StringFormat={}{0:N2}}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="خرج" Binding="{Binding MetresOut, StringFormat={}{0:N2}}" Width="0.8*"
+                                    <DataGridTextColumn Header="خرج" Binding="{Binding MetresOut, StringFormat={}{0:N2}}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance, StringFormat={}{0:N2}}" Width="0.8*"
+                                    <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance, StringFormat={}{0:N2}}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 </DataGrid.Columns>
@@ -277,7 +277,7 @@
                 </Border>
 
                 <!-- ٥) أمانة جديدة -->
-                <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
+                <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
                     <StackPanel>
                         <TextBlock Text="أمانة جديدة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="قماش العميل اللي بيتطبع ويتجرد لوحده"

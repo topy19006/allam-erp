@@ -127,12 +127,15 @@ public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
     private readonly InventoryService _inventory;
     private readonly PurchasesQueryService _purchases;
     private readonly IAppDbContext _db;
+    private readonly AllamErp.Wpf.Services.PaperPrintService _paper;
 
-    public GoodsReceiptEntryViewModel(InventoryService inventory, PurchasesQueryService purchases, IAppDbContext db)
+    public GoodsReceiptEntryViewModel(InventoryService inventory, PurchasesQueryService purchases, IAppDbContext db,
+        AllamErp.Wpf.Services.PaperPrintService paper)
     {
         _inventory = inventory;
         _purchases = purchases;
         _db = db;
+        _paper = paper;
     }
 
     public ObservableCollection<ReceiptOption> Orders { get; } = new();
@@ -153,6 +156,9 @@ public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
     [ObservableProperty] private string valueTotal = "0";
     [ObservableProperty] private string overReceiptWarning = string.Empty;
     [ObservableProperty] private bool hasOverReceipt;
+    /// <summary>آخر إذن استلام اتسجل من الشاشة دي — أساس زر الطباعة.</summary>
+    [ObservableProperty] private int? lastReceiptId;
+    [ObservableProperty] private string lastReceiptNumber = string.Empty;
 
     private bool _loading;
 
@@ -165,7 +171,7 @@ public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
             foreach (var order in await _purchases.OpenOrdersAsync())
             {
                 Orders.Add(new ReceiptOption(order.Id,
-                    $"{order.Number} — {order.Supplier} — متبقي {order.RemainingValue.ToString("N2", CultureInfo.InvariantCulture)}"));
+                    $"{order.Number} — {order.Supplier} — متبقي {ArFormat.Number(order.RemainingValue, "N2")}"));
             }
 
             Warehouses.Clear();
@@ -326,9 +332,39 @@ public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
             return;
         }
 
-        Message = $"اتسجل استلام {received.Value.ReceiptNumber} على {request.Count} سطر، والباقي لسه مستني على الأمر.";
+        LastReceiptId = received.Value.Id;
+        LastReceiptNumber = received.Value.ReceiptNumber;
+        Message = $"اتسجل استلام {received.Value.ReceiptNumber} على {request.Count} سطر، والباقي لسه مستني على الأمر. " +
+                  "تقدر تطبع الإذن من الزرار اللي جانبه.";
         HasMessage = true;
         await LoadAsync();
+    }
+
+    /// <summary>
+    /// طباعة إذن الاستلام اللي اتسجل للتو: نفس مسار الطباعة الرسمي (PaperPrintService) — الورق
+    /// اللي بيمشي مع الخزنة ومع البضاعة، ومش تقرير من الشاشة.
+    /// </summary>
+    [RelayCommand]
+    private async Task PrintReceiptAsync()
+    {
+        if (LastReceiptId is not { } id)
+        {
+            Message = "لسه مفيش استلام اتسجل من الشاشة دي — سجّل الاستلام الأول وبعدين اطبع الإذن.";
+            HasMessage = true;
+            return;
+        }
+
+        var printed = await _paper.PrintAsync(AllamErp.Wpf.Services.PaperKind.GoodsReceipt, id);
+        if (printed.IsFailure)
+        {
+            Message = printed.Error.Message;
+            HasMessage = true;
+            return;
+        }
+
+        Message = $"اتطبع إذن الاستلام: {printed.Value}";
+        HasMessage = true;
+        AllamErp.Wpf.Services.PrintService.Open(printed.Value);
     }
 
     [RelayCommand]

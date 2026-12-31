@@ -18,6 +18,9 @@ on:
       to:
         description: آخر صف في الكتالوج (فاضي = لآخر الكتالوج)
         default: ''
+      theme:
+        description: الثيم (light أو dark)
+        default: 'light'
 
 permissions:
   contents: write
@@ -49,7 +52,12 @@ jobs:
           $outH = [int]'${{ inputs.height }}'
           $w = [string]([int]($outW / 2))
           $h = [string]([int]($outH / 2))
+          # الثيم: لايت افتراضي. الغامق بينزل في مجلد لوحده عشان مايمسحش جولة اللايت.
+          $theme = '${{ inputs.theme }}'
+          if ($theme -ne 'dark') { $theme = 'light' }
           $dir = 'shots4k'
+          $prefix = 'shots/4k'
+          if ($theme -eq 'dark') { $dir = 'shots4k-dark'; $prefix = 'shots/4k-dark' }
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
           New-Item -ItemType File -Force -Path shots4k.log | Out-Null
           $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
@@ -84,6 +92,7 @@ jobs:
             $a = @('--screen', $screen, '--width', $w, '--height', $h, '--out', $out, '--datacontext-check')
             if ($screen -notin @('Login','Activation')) { $a += '--exact-render' }
             $a += '--demo-license'
+          if ($theme -eq 'dark') { $a += '--theme'; $a += 'dark' }
             if ($extra.Count -gt 0) { $a += $extra }
             & $snap @a 2>&1 | Tee-Object -FilePath shots4k.log -Append | Out-Null
             if (Test-Path $out) {
@@ -106,7 +115,7 @@ jobs:
             $section = $r[0].Trim(); $screen = $r[1].Trim()
             $label = if ($r.Count -gt 2) { $r[2].Trim() } else { '' }
             $file = '{0:000}-{1}.png' -f $i, $screen
-            if (Test-Path (Join-Path $dir $file)) { $idx += "| $i | $section | $screen | $label | shots/4k/$file |" }
+            if (Test-Path (Join-Path $dir $file)) { $idx += "| $i | $section | $screen | $label | $prefix/$file |" }
           }
           $idx += ''
           $idx += "**اتلقطت: $ok من $($rows.Count)** — المقاس $($w)x$($h)"
@@ -115,15 +124,16 @@ jobs:
             $idx += '## شاشات مطلعتش'
             $missing | ForEach-Object { $idx += "- $_" }
           }
-          $idx | Set-Content -Encoding utf8 "shots4k/README-$from-$to.md"
-          if (-not (Test-Path shots4k/README.md)) { $idx | Set-Content -Encoding utf8 shots4k/README.md }
-          "captured=$ok total=$($rows.Count) missing=$($missing.Count)" | Set-Content -Encoding utf8 shots4k/summary.txt
+          $idx | Set-Content -Encoding utf8 "$dir/README-$from-$to.md"
+          if (-not (Test-Path "$dir/README.md")) { $idx | Set-Content -Encoding utf8 "$dir/README.md" }
+          "captured=$ok total=$($rows.Count) missing=$($missing.Count)" | Set-Content -Encoding utf8 "$dir/summary.txt"
           if ($ok -eq 0) { throw 'مفيش ولا لقطة اتلقطت' }
           # شاشة فشلت مش بتفشّل الشريحة كلها — اسمها بيتكتب في الفهرس والملخص، والباقي بيتنشر.
           exit 0
 
       # الهيدر على تلات عروض: ١٢٨٠ هو أضيق عرض مدعوم، و١٤٤٠ و١٩٢٠ القياسيين.
       - name: Header at three widths
+        if: ${{ inputs.theme != 'dark' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
@@ -145,7 +155,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: shots-4k
-          path: shots4k
+          path: shots4k*
           if-no-files-found: error
 
       # النشر على فرع shots/ui جوه مجلد shots/4k — بيتقرأ من raw.githubusercontent.com
@@ -154,20 +164,25 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          if (-not (Test-Path shots4k)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
+          $theme = '${{ inputs.theme }}'
+          if ($theme -ne 'dark') { $theme = 'light' }
+          $srcDir = 'shots4k'
+          $dest = 'shots/4k'
+          if ($theme -eq 'dark') { $srcDir = 'shots4k-dark'; $dest = 'shots/4k-dark' }
+          if (-not (Test-Path $srcDir)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
           git config user.name 'Instinct'
           git config user.email 'agent@allam.local'
           git fetch origin shots/ui --depth=1
           git checkout -B shots/ui FETCH_HEAD
-          New-Item -ItemType Directory -Force -Path shots/4k | Out-Null
-          Copy-Item 'shots4k\*.png' 'shots/4k' -Force
-          Copy-Item 'shots4k\README.md' 'shots/4k/README.md' -Force
-          Copy-Item 'shots4k\summary.txt' 'shots/4k/summary.txt' -Force
-          if (Test-Path 'shots4k\header') {
-            New-Item -ItemType Directory -Force -Path shots/4k/header | Out-Null
-            Copy-Item 'shots4k\header\*.png' 'shots/4k/header' -Force
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Copy-Item "$srcDir\*.png" $dest -Force
+          Copy-Item "$srcDir\README.md" "$dest/README.md" -Force
+          Copy-Item "$srcDir\summary.txt" "$dest/summary.txt" -Force
+          if (Test-Path "$srcDir\header") {
+            New-Item -ItemType Directory -Force -Path "$dest/header" | Out-Null
+            Copy-Item "$srcDir\header\*.png" "$dest/header" -Force
           }
-          Copy-Item shots4k.log 'shots/4k/shots4k.log' -Force
-          git add shots/4k
+          Copy-Item shots4k.log "$dest/shots4k.log" -Force
+          git add $dest
           git commit -m 'shots: جولة 4K لكل الشاشات' | Out-Null
           git push origin shots/ui

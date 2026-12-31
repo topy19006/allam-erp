@@ -45,10 +45,10 @@
     <Color x:Key="InkColor">#15130D</Color>
     <Color x:Key="Ink2Color">#2D291C</Color>
     <Color x:Key="MutedColor">#484132</Color>
-    <Color x:Key="Ink4Color">#615949</Color>
+    <Color x:Key="Ink4Color">#5C5445</Color>
 
     <!-- ===== ٤. الأكسنت (أخضر v6) ===== -->
-    <Color x:Key="PrimaryColor">#0E6B4E</Color>
+    <Color x:Key="PrimaryColor">#0C6045</Color>
     <Color x:Key="PrimaryHoverColor">#0A5940</Color>
     <Color x:Key="PrimaryLightColor">#2F8A6A</Color>
     <Color x:Key="PrimarySoftColor">#CDD8D2</Color>
@@ -96,11 +96,25 @@
     <Color x:Key="HeroGridColor">#262218</Color>
 
     <!-- ===== ٩. حالات التفاعل ===== -->
-    <Color x:Key="FocusRingColor">#260E6B4E</Color>
+    <!--
+        حلقة التركيز: كانت #26… (شفافية ١٥٪). على الكارت (#E4E2DD) كانت بتطلع بتباين ١٫٢٣:١ —
+        أي غير مرئية عمليًا. بقت معتمة بالكامل: ٥٫٠٢:١ على الكارت و٤٫١٣:١ على أغمق سطح،
+        فوق عتبة ٣:١ لـWCAG 2.1 (1.4.11 التركيز المرئي + 2.4.11).
+        الأرقام دي محسوبة من التوكنز نفسها ومتحروسة في tests/AllamErp.Wpf.Tests/FocusRingGateTests.cs.
+    -->
+    <Color x:Key="FocusRingColor">#0E6B4E</Color>
     <Color x:Key="FocusBorderColor">#0E6B4E</Color>
     <Color x:Key="DangerRingColor">#1CC43C33</Color>
+    <!-- سمك حلقة التركيز وهامشها ونصف قطرها: المقاسات في التوكنز مش في الكنترولز.
+         ٢px بره الحد — عشان حلقة ١px على خلفية غامقة مش بتتشاف. -->
+    <Thickness x:Key="FocusRingThickness">2</Thickness>
+    <Thickness x:Key="FocusRingMargin">-2</Thickness>
+    <CornerRadius x:Key="FocusRingRadius">13</CornerRadius>
+    <CornerRadius x:Key="FocusRingSmallRadius">11</CornerRadius>
     <Color x:Key="TableSelectedColor">#D6DCD8</Color>
     <Color x:Key="OverlayColor">#66000000</Color>
+    <!-- ستارة خفيفة أثناء التحديث: علامة إن الأرقام المعروضة من التحميل اللي فات -->
+    <Color x:Key="StaleVeilColor">#0F000000</Color>
 
     <!-- ===== ١٠. لون مميز لكل قسم من الأقسام ===== -->
     <Color x:Key="SectionAccent0">#0E6B4E</Color>
@@ -210,6 +224,7 @@
     <SolidColorBrush x:Key="DangerRingBrush" Color="{StaticResource DangerRingColor}" />
     <SolidColorBrush x:Key="TableSelectedBrush" Color="{StaticResource TableSelectedColor}" />
     <SolidColorBrush x:Key="OverlayBrush" Color="{StaticResource OverlayColor}" />
+    <SolidColorBrush x:Key="StaleVeilBrush" Color="{StaticResource StaleVeilColor}" />
     <!-- نص فوق الأكسنت: أبيض على الأخضر الغامق في الفاتح، وحبر غامق على المِنْت في الغامق. -->
     <Color x:Key="OnPrimaryColor">#F6FBF8</Color>
     <SolidColorBrush x:Key="OnPrimaryBrush" Color="{StaticResource OnPrimaryColor}" />
