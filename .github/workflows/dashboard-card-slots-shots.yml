@@ -11,6 +11,11 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  # دفعة جديدة على نفس الفرع بتلغي اللي قبلها — الصور القديمة مالهاش لازمة.
+  group: dashboard-card-slots-shots-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   shots:
     runs-on: windows-latest

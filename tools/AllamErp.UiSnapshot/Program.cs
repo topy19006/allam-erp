@@ -1794,6 +1794,10 @@ public static class Program
             }
         }
 
+        // دليل في السجل: مين قاعد فين في الأماكن التسعة بعد التحميل (وبعد إعادة الفتح كمان).
+        if (shell.CurrentView is AllamErp.Wpf.Views.Screens.DashboardView dashboardSlots)
+            Log($"sections | {dashboardSlots.DescribeCardSlots()}");
+
         if (args.Contains("--focus-search")) FocusSearch(window);
         Pump(300);
 
