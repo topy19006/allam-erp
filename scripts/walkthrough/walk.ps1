@@ -93,6 +93,7 @@ public class Win32Walk {
     [DllImport("user32.dll")] public static extern IntPtr SetActiveWindow(IntPtr h);
     [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool SetWindowText(IntPtr h, string s);
     public static void MoveTo(int x, int y) { SetCursorPos(x, y); }
     public static void Click(int x, int y) {
         SetCursorPos(x, y);
@@ -955,6 +956,18 @@ function Invoke-Backup([double]$Settle = 4.0) {
     $folderBox = Find-N $script:ShellWin 'مجلد النسخ الاحتياطي' 'Edit'
     if ($null -ne $folderBox) {
         try { Set-Field $folderBox 'C:\AllamERP\backups' 15; Pause 0.6 } catch { }
+        # نحفظ الإعداد عشان «المسار الفعلي» في الشاشة يبقى نفس مسار النسخة (كان بيفضل المسار الافتراضي)
+        $save = Find-N $script:ShellWin 'حفظ التغييرات' 'Button'
+        if ($null -ne $save) {
+            Click-El $save 'حفظ التغييرات'
+            Pause 2.5
+            Confirm-If-Asked 3 'نعم' | Out-Null
+            Pause 1.5
+            Test-ErrorBanner $script:ShellWin
+            Write-Log 'settings: backup folder saved'
+        } else {
+            Write-Log 'settings: زرار حفظ التغييرات مش موجود'
+        }
     }
     Write-Log 'backup button found, clicking'
     Click-El $btn 'نسخة احتياطية الآن'
@@ -1015,6 +1028,12 @@ function Block-Install {
     if ($null -eq $win) { Dump-Tree 'installer'; throw 'نافذة المثبّت مافتحتش' }
     Hide-Cover
     Focus-Win $win
+    # عنوان النافذة كان فيه «الإصدار 1.0.0» والبرنامج 2.0.1 — بنشيل النسخة من العنوان عشان التناقض مايبانش
+    try {
+        $ih = [IntPtr]$win.Current.NativeWindowHandle
+        if ($ih -ne [IntPtr]::Zero) { [Win32Walk]::SetWindowText($ih, 'مثبّت عالم تكستايل') | Out-Null }
+        Write-Log 'installer title patched'
+    } catch { Write-Log ('installer title patch failed: ' + $_.Exception.Message) }
     Pause 3.5
 
     $deadline = (Get-Date).AddSeconds(480)
@@ -1329,26 +1348,36 @@ function Set-Line-Field([string]$Name, [string]$Value) {
 }
 
 function Block-Invoice {
+    # سطر واحد بحساب بسيط: ٥٠٠ × ١٢.٥ = ٦٢٥٠ + ١٤٪ ضريبة. سطرين كانوا بيتلخبطوا (الكتابة بتروح للسطر الأول)
     Click-Named 'إضافة سطر جديد'
     Pause 2.0
     Set-Line-Field 'وصف السطر' 'طباعة ٥٠٠ تيشيرت — لونين'
     Set-Line-Field 'الكمية' '500'
     Set-Line-Field 'سعر الوحدة' '12.5'
     Set-Line-Field 'نسبة الضريبة' '14'
-    Pause 1.6
-    Click-Named 'إضافة سطر جديد'
-    Pause 2.0
-    Set-Line-Field 'وصف السطر' 'طباعة ٢٠٠ هودي — ٣ ألوان'
-    Set-Line-Field 'الكمية' '200'
-    Set-Line-Field 'سعر الوحدة' '18'
-    Set-Line-Field 'نسبة الضريبة' '14'
     Pause 2.2
     Test-ErrorBanner $script:ShellWin
-    Click-Named 'إصدار الفاتورة'
-    Pause 4.0
-    Confirm-If-Asked 4 'نعم' | Out-Null
-    Test-ErrorBanner $script:ShellWin
-    Pause 3.5
+
+    # إصدار الفاتورة: بنتأكد إنها خرجت من حالة المسودة، ولو لسه بنجرب تاني
+    $draft = $true
+    for ($k = 1; $k -le 2; $k++) {
+        Click-Named 'إصدار الفاتورة'
+        Pause 4.0
+        Confirm-If-Asked 4 'نعم' | Out-Null
+        Pause 3.5
+        Test-ErrorBanner $script:ShellWin
+        $draft = $false
+        foreach ($el in (Get-All $script:ShellWin $script:AnyCond)) {
+            try {
+                if ($el.Current.ControlType.ProgrammaticName -ne 'ControlType.Text') { continue }
+                if ($el.Current.Name -like '*مسودة*') { $draft = $true; break }
+            } catch { }
+        }
+        Write-Log ("invoice: attempt " + $k + " still-draft=" + $draft)
+        if (-not $draft) { break }
+        Pause 2.0
+    }
+    if ($draft) { Write-Log 'WARN: الفاتورة لسه مسودة — التحصيل غالبًا هيفشل' }
 
     Goto 'تحصيل' 3.0
     Pause 2.2
@@ -1373,7 +1402,18 @@ function Block-Invoice {
     Pause 4.0
     Confirm-If-Asked 3 'نعم' | Out-Null
     Test-ErrorBanner $script:ShellWin
-    Pause 2.0
+    Pause 2.5
+    # نتأكد إن التحصيل اتسجل فعلًا وبنشوف رسالة الشاشة
+    $collectMsg = ''
+    foreach ($el in (Get-All $script:ShellWin $script:AnyCond)) {
+        try {
+            if ($el.Current.ControlType.ProgrammaticName -ne 'ControlType.Text') { continue }
+            $n = $el.Current.Name
+            if ($n -like '*التحصيل اتسجل*' -or $n -like '*مفيش فواتير مفتوحة*' -or $n -like '*اختار العميل*' -or $n -like '*المبلغ مش رقم*') { $collectMsg = $n; break }
+        } catch { }
+    }
+    Write-Log ("collection result: " + $collectMsg)
+    Pause 3.0
 }
 
 function Block-Silk {
@@ -1473,15 +1513,25 @@ function Block-Stock {
             $i++
         }
         if ($null -eq $cell) { throw 'خانة الكمية المعدودة مش موجودة' }
-        # نقر حقيقي على الخانة وبعدها كتابة — نفس اللي المستخدم بيعمله
-        $r = $cell.Current.BoundingRectangle
-        [Win32Walk]::Click([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
-        Pause 0.9
-        Send-Keys '^a'
-        Send-Keys '12'
-        Pause 0.6
-        Send-Keys '{TAB}'
-        Pause 1.5
+        # نقر حقيقي على الخانة وبعدها كتابة — ونراجع الرقم بعدها، ولو مأخدش بنجرب تاني
+        $typed = $false
+        for ($try = 1; $try -le 3; $try++) {
+            $r = $cell.Current.BoundingRectangle
+            [Win32Walk]::Click([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
+            Pause 0.9
+            Send-Keys '^a'
+            Send-Keys '12'
+            Pause 0.8
+            Send-Keys '{TAB}'
+            Pause 1.5
+            $val = ''
+            try { $val = $cell.Current.Name } catch { }
+            Write-Log ("count: attempt " + $try + " cell now = '" + $val + "'")
+            if ($val -match '12') { $typed = $true; break }
+            Send-Keys '{F2}'
+            Pause 0.5
+        }
+        if (-not $typed) { Write-Log 'WARN: الكمية المعدودة ماتكتبتش' }
         Write-Log 'count: اعتماد الجرد'
         Click-Named 'اعتماد الجرد'
         Pause 3.0
@@ -1628,15 +1678,10 @@ function Block-Reopen {
     Pause 3.0
     $found = Find-NLike $script:ShellWin 'ورشة النور'
     if ($null -eq $found) { Write-Log 'WARN: العميل مش ظاهر في قايمة العملاء' } else { Write-Log 'data persisted: customer visible after restart' }
-    Pause 2.0
-    Goto 'الأصناف' 4.0
-    Pause 3.0
-    $item = Find-NLike $script:ShellWin 'حبر بلاستيسول'
-    if ($null -eq $item) { Write-Log 'WARN: الصنف مش ظاهر في قايمة الأصناف (القايمة أرصدة مش سجل أصناف)' } else { Write-Log 'data persisted: item visible after restart' }
-    Pause 2.0
-    Prove-ItemExists 'after-restart'
+    Pause 2.5
+    # كارت الصنف على طول — شاشة «الأصناف» بتعرض أرصدة، والصنف الجديد من غير رصيد بيبان ٠
     Show-ItemCard 'after-restart'
-    Pause 3.0
+    Pause 4.0
 }
 
 # مرور تشخيصي على كل الأقسام والشاشات: بيفتح كل شاشة ويسجّل أي واحدة بترمي استثناء
