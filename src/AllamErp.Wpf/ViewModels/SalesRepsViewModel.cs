@@ -6,6 +6,7 @@ using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -79,7 +80,7 @@ public sealed partial class SalesRepsViewModel : ObservableObject
         _allReps.Clear();
         foreach (var rep in reps)
         {
-            _allReps.Add(new RepUiRow(rep.Id, rep.Code, rep.Name, rep.Phone ?? "—", $"{rep.CommissionPct:0.##}%",
+            _allReps.Add(new RepUiRow(rep.Id, rep.Code, rep.Name, rep.Phone ?? "—", ArFormat.Percent(rep.CommissionPct, "0.##"),
                 rep.IsActive ? "نشط" : "موقوف"));
         }
         ApplyRepFilter();
@@ -88,7 +89,7 @@ public sealed partial class SalesRepsViewModel : ObservableObject
         Commissions.Clear();
         foreach (var row in report)
         {
-            Commissions.Add(new CommissionUiRow(row.RepId, row.Code, row.Name, $"{row.CommissionPct:0.##}%",
+            Commissions.Add(new CommissionUiRow(row.RepId, row.Code, row.Name, ArFormat.Percent(row.CommissionPct, "0.##"),
                 row.Invoices, Money(row.NetSales), Money(row.Commission), Money(row.Posted), Money(row.Paid)));
         }
 
