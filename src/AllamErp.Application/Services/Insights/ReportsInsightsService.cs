@@ -113,11 +113,20 @@ public sealed partial class ReportsInsightsService
     /// <summary>المستحق على العملاء: رصيد كل فاتورة غير مسددة، مش رصيد الطرف المكتوب.</summary>
     public async Task<decimal> ReceivablesAsync(DateOnly asOf, CancellationToken cancellationToken = default)
     {
+        // نفس قاعدة الكشف: المتبقي وقت التاريخ = الإجمالي − تحصيلات تاريخها ≤ asOf
+        // (PaidAmount الجاري بيتحدث لحظة التحصيل، فدفعة بتاريخ لاحق بتقلّل مستحق تاريخ قديم).
         var rows = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate <= asOf)
-            .Select(i => new { i.Total, i.PaidAmount })
+            .Select(i => new { i.Id, i.Total, i.PaidAmount })
             .ToListAsync(cancellationToken);
-        return RoundingPolicy.Money(rows.Sum(r => Math.Max(0m, r.Total - r.PaidAmount)));
+        var ids = rows.Select(r => r.Id).ToList();
+        var paidAsOf = await _db.InvoicePayments
+            .Where(p => p.PaymentDate <= asOf && ids.Contains(p.InvoiceId))
+            .GroupBy(p => p.InvoiceId)
+            .Select(g => new { InvoiceId = g.Key, Total = g.Sum(x => x.Amount) })
+            .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
+        return RoundingPolicy.Money(rows.Sum(r => Math.Max(0m,
+            r.Total - (paidAsOf.TryGetValue(r.Id, out var paid) ? paid : 0m))));
     }
 
     public async Task<decimal> PayablesAsync(CancellationToken cancellationToken = default)

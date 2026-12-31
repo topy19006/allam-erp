@@ -1,6 +1,8 @@
+using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Services;
 using AllamErp.Shared;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
@@ -90,6 +92,50 @@ public class StatementAgingTests : IDisposable
         aging.Days1To30.Should().Be(0m);
         aging.Over90.Should().Be(0m);
         aging.Lines.Should().OnlyContain(line => line.Bucket == "current");
+    }
+
+    /// <summary>نفس العيب كان في تقرير «أعمار الديون» وفي «المستحق على العملاء» — الاتنين بيتحسبوا بتاريخ.</summary>
+    [Fact]
+    public async Task Aging_report_and_receivables_ignore_payments_after_the_date()
+    {
+        var asOf = new DateOnly(2026, 12, 31);
+        AddInvoice(1, "INV-1", new DateOnly(2026, 12, 10), 20_000m, new DateOnly(2027, 1, 9));
+        await _db.SaveChangesAsync();
+
+        _db.InvoicePayments.Add(new InvoicePayment
+        {
+            Id = 1, InvoiceId = 1, Amount = 20_000m, PaymentDate = new DateOnly(2027, 1, 20), Method = "cash"
+        });
+        var invoice = await _db.Invoices.FindAsync(1);
+        invoice!.PaidAmount = 20_000m;
+        invoice.Status = InvoiceStatus.Paid;
+        await _db.SaveChangesAsync();
+
+        var insights = new AllamErp.Application.Services.Insights.ReportsInsightsService(_db, new SystemClock());
+        (await insights.ReceivablesAsync(asOf)).Should().Be(20_000m,
+            "الفاتورة كانت مفتوحة في ٣١/١٢ — التحصيل بتاريخ ٢٠/١");
+
+        var clock = new SystemClock();
+        var user = User();
+        var posting = new JournalPostingService(_db, new DocumentSequenceService(_db), clock);
+        var accounting = new AccountingSectionService(_db,
+            new AccountingService(_db, posting, new AuditWriter(_db, user, clock), user, clock), posting,
+            new AuditWriter(_db, user, clock), user, clock);
+        var report = await accounting.DebtAgingAsync("customer", asOf);
+        report.Rows.Should().ContainSingle();
+        report.Rows[0].Current.Should().Be(20_000m);
+        report.Totals.Total.Should().Be(20_000m);
+    }
+
+    private static ICurrentUser User()
+    {
+        var user = new AllamErp.Infrastructure.Security.CurrentUser();
+        user.SignIn(new SessionUser
+        {
+            UserId = 1, UserName = "test", RoleName = "مدير",
+            Permissions = new Dictionary<string, ModulePermission> { [Modules.Accounting] = new(true, true, true, true) }
+        });
+        return user;
     }
 
     /// <summary>دفعة قبل آخر الفترة بتقلّل الخانة الصح، والإشعار الدائن كمان.</summary>
