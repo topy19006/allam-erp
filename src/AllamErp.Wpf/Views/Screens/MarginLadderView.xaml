@@ -7,14 +7,40 @@
     <Grid Margin="{StaticResource StackGap}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Margin="0,0,0,12">
-            <TextBlock Text="حاسبة الهامش" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="أي قسم: تحط تكلفتك والوحدة (قطعة أو متر) والبرنامج يقولك تبيع بكام لكل نسبة ربح من 10% لـ100%."
-                       Style="{StaticResource CardDescription}" TextWrapping="Wrap" />
-        </StackPanel>
+        <!-- هيدر «ملموس»: مسار + عنوان + شارة النطاق -->
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="الأقسام · التسعير · حاسبة الهامش" Style="{StaticResource Caption}"
+                           Foreground="{DynamicResource MutedBrush}" />
+                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                    <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
+                    <Border Background="{DynamicResource PrimarySoftBrush}" CornerRadius="{StaticResource PillRadius}"
+                            Padding="10,3" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="10% → 90%" FontFamily="{StaticResource NumFont}" FontSize="{StaticResource FontMicro}"
+                                   FontWeight="Bold" FlowDirection="LeftToRight" Foreground="{DynamicResource PrimaryBrush}" />
+                    </Border>
+                </StackPanel>
+                <TextBlock Text="تحط تكلفتك والوحدة، والبرنامج يقولك تبيع بكام عند كل نسبة ربح — الهامش على سعر البيع."
+                           Style="{StaticResource CardDescription}" TextWrapping="Wrap" Margin="0,2,0,0" />
+            </StackPanel>
+
+            <Border Grid.Column="1" Background="{DynamicResource Surface3Brush}" CornerRadius="{StaticResource InnerRadius}"
+                    Padding="12,7" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="6" Height="6" Fill="{DynamicResource MintBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Text="بيتحسب وانت بتكتب" FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                               Foreground="{DynamicResource SecondaryInkBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Grid>
 
         <controls:MarginLadderPanel Grid.Row="1" />
     </Grid>
