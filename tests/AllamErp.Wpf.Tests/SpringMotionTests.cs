@@ -96,11 +96,11 @@ public sealed class SpringMotionTests
                 SpringMotion.Attach(border, SpringProperty.Opacity, 1);
             }
 
-            PerformanceGuard.MaxAnimatedElements.Should().Be(40);
+            MotionBudget.MaxAnimatedElements.Should().Be(40);
             SpringMotion.ActiveElements.Should().Be(40, "السقف ٤٠ عنصر متحرك في اللحظة");
             SpringMotion.SpringsStarted.Should().Be(40);
             SpringMotion.LegacyStarts.Should().Be(5, "الخمسة اللي عدّوا السقف أخدوا مدد v6");
-            PerformanceGuard.Rejected.Should().Be(5);
+            MotionBudget.Rejected.Should().Be(5);
         });
     }
 
@@ -131,28 +131,13 @@ public sealed class SpringMotionTests
     {
         WithMotion(() =>
         {
-            PerformanceGuard.ForceSlowDevice(true);
+            PerformanceGuard.Override = true;
 
             var border = new Border { Opacity = 0 };
             SpringMotion.Attach(border, SpringProperty.Opacity, 1, SpringProfile.Button);
 
             SpringMotion.SpringsStarted.Should().Be(0);
             SpringMotion.LegacyStarts.Should().Be(1);
-        });
-    }
-
-    [Fact]
-    public void A_streak_of_slow_frames_marks_the_device_slow()
-    {
-        WithMotion(() =>
-        {
-            PerformanceGuard.SlowDevice.Should().BeFalse();
-
-            for (var i = 0; i < PerformanceGuard.SlowFrameStreak; i++)
-                PerformanceGuard.Observe(TimeSpan.FromMilliseconds(50));
-
-            PerformanceGuard.SlowDevice.Should().BeTrue("٢٤ إطار أبطأ من ٣٦ms = جهاز بطيء");
-            PerformanceGuard.LastFrameMs.Should().Be(50);
         });
     }
 
@@ -248,8 +233,10 @@ public sealed class SpringMotionTests
             var previousOverride = ThemeService.AnimationOverride;
             ThemeService.AnimationOverride = true;
             ReducedMotion.Force(false);
+            var previousSlow = PerformanceGuard.Override;
+            PerformanceGuard.Override = false;
             SpringMotion.Reset();
-            PerformanceGuard.Reset();
+            MotionBudget.Reset();
 
             try
             {
@@ -259,7 +246,8 @@ public sealed class SpringMotionTests
             {
                 MotionEngine.FinishActive();
                 SpringMotion.Reset();
-                PerformanceGuard.Reset();
+                MotionBudget.Reset();
+                PerformanceGuard.Override = previousSlow;
                 ReducedMotion.Force(null);
                 ThemeService.AnimationOverride = previousOverride;
             }

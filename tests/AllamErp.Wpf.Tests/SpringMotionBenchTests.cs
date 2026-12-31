@@ -37,8 +37,10 @@ public sealed class SpringMotionBenchTests
             var previousOverride = ThemeService.AnimationOverride;
             ThemeService.AnimationOverride = true;
             ReducedMotion.Force(false);
+            var previousSlow = PerformanceGuard.Override;
+            PerformanceGuard.Override = false;
             SpringMotion.Reset();
-            PerformanceGuard.Reset();
+            MotionBudget.Reset();
 
             Window? window = null;
             try
@@ -109,7 +111,7 @@ public sealed class SpringMotionBenchTests
                 report =
                     $"سبرينج: {spring.Frames} إطار في ٩٠٠ms ({Math.Round(spring.Fps)} إطار/ث، وسيط الإطار {Math.Round(spring.MedianMs, 1)}ms، أبطأ {Math.Round(spring.SlowestMs, 1)}ms) · " +
                     $"v6 ستوري بورد: {legacy.Frames} إطار ({Math.Round(legacy.Fps)} إطار/ث، وسيط {Math.Round(legacy.MedianMs, 1)}ms) · " +
-                    $"تكلفة المحرك مع ٤٠ عنصر: {perFrameMs}ms/إطار · عناصر متحركة {PerformanceGuard.MaxAnimatedElements} كحد أقصى";
+                    $"تكلفة المحرك مع ٤٠ عنصر: {perFrameMs}ms/إطار · عناصر متحركة {MotionBudget.MaxAnimatedElements} كحد أقصى";
             }
             catch (Exception ex)
             {
@@ -120,8 +122,9 @@ public sealed class SpringMotionBenchTests
             {
                 try { window?.Close(); } catch { /* النافذة اتقفلت خلاص */ }
                 SpringMotion.Reset();
-                PerformanceGuard.Reset();
+                MotionBudget.Reset();
                 ReducedMotion.Force(null);
+                PerformanceGuard.Override = previousSlow;
                 ThemeService.AnimationOverride = previousOverride;
             }
         });
