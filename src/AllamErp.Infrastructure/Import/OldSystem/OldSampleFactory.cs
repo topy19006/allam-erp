@@ -28,6 +28,10 @@ public static class OldSampleFactory
     /// <summary>باقي جداول القديم اللي مش مغطاة — بتتعمل فاضية عشان التقرير يقراها.</summary>
     private static readonly string[] OtherOldTables =
     {
+        "attendance", "payments_received", "printing_jobs", "production_entries", "production_stages",
+        "order_stage_progress", "order_material_consumption", "raw_materials", "material_categories",
+        "inventory_transactions", "inventory_expense_links", "payroll", "factory_settings", "print_log",
+        "print_presets", "change_log", "permissions", "sessions", "currency_presets", "schema_migrations",
         "app_settings", "roles", "users", "backup_log", "orders", "fabric_rolls", "inv_cost_layers",
         "stock_movements", "production_logs", "audit_log", "order_cost_lines",
         "eta_config", "expenses", "expense_payments",
