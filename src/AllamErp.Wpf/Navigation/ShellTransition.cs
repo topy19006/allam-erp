@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 
 namespace AllamErp.Wpf.Navigation;
 
@@ -26,6 +27,7 @@ public static class ShellTransition
     private static TranslateTransform? _slide;
     private static Stopwatch? _clock;
     private static int _animated;
+    private static DispatcherTimer? _guard;
 
     /// <summary>آخر انتقال خلص: المدة الفعلية بالمللي — بيستخدمها فحص الحركة.</summary>
     public static event Action<int>? Completed;
@@ -95,6 +97,21 @@ public static class ShellTransition
             if (ReferenceEquals(_active, board)) Finish(notify: true);
         };
 
+        // شبكة أمان: على رانر مفيش فيه رندر منتظم، Completed مش مضمون إنه ييجي في وقته.
+        // التايمر بيقفل الانتقال بعد مدة الحركة بالظبط، فمفيش ترانسفورم فاضل على الشاشة.
+        _guard?.Stop();
+        _guard = new DispatcherTimer(DispatcherPriority.Render)
+        {
+            Interval = TimeSpan.FromMilliseconds(enterMs + 20)
+        };
+        _guard.Tick += (_, _) =>
+        {
+            _guard?.Stop();
+            _guard = null;
+            if (ReferenceEquals(_active, board)) Finish(notify: true);
+        };
+        _guard.Start();
+
         board.Begin(host, true);
     }
 
@@ -105,6 +122,8 @@ public static class ShellTransition
     {
         var board = _active;
         _active = null;
+        _guard?.Stop();
+        _guard = null;
 
         // زمن الحركة من ساعة الستوري بورد نفسها (مش wall clock): تأخير الـdispatcher
         // على رانر بطيء بيزوّد الـwall clock من غير ما يغيّر مدة الحركة الفعلية.
