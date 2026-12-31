@@ -5,7 +5,7 @@
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <StackPanel Margin="{StaticResource StackGap}">
+    <StackPanel ui:TangibleMotion.Entrance="True" Margin="{StaticResource StackGap}">
 
         <!-- ترويسة طباعة موحّدة -->
         <controls:ReportPrintHeader CompanyName="علام تكستايل" ReportTitle="تقارير المشتريات" />
@@ -65,27 +65,27 @@
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="السطور" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding RowsLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0" />
+                    <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding RowsLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="الإجمالي" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding TotalLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
+                    <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding TotalLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
                                Foreground="{DynamicResource PrimaryBrush}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="متأخر / حالي" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding LateLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
+                    <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding LateLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
                                Foreground="{DynamicResource InkBrush}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="مستحق حالي" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding CurrentLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
+                    <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding CurrentLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
                                Foreground="{DynamicResource InkBrush}" />
                 </StackPanel>
             </Border>

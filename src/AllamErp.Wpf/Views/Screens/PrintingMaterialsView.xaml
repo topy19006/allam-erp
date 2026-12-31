@@ -4,7 +4,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <StackPanel Margin="{StaticResource StackGap}">
+    <StackPanel ui:TangibleMotion.Entrance="True" Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر: العنوان يمين، الفلتر والبحث والأفعال شمال -->
         <Grid Margin="0,0,0,12">
@@ -53,20 +53,20 @@
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="أصناف مصنفة" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding RowsLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0" />
+                    <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding RowsLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="تحت الحد الأدنى" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding LowLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
+                    <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding LowLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
                                Foreground="{DynamicResource DangerBrush}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
                     <TextBlock Text="قيمة الخامات" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding ValueLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
+                    <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding ValueLabel}" Style="{StaticResource KpiNumber}" Margin="0,4,0,0"
                                Foreground="{DynamicResource PrimaryBrush}" />
                 </StackPanel>
             </Border>
