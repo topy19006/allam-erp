@@ -82,7 +82,7 @@ sealed class WelcomePage : InstallerPage
         var heroCard = Card(hero, "SoftCard", new Thickness(18, 14, 18, 16));
 
         var chips = new UniformGrid { Columns = 4, Margin = new Thickness(0, 12, 0, 0) };
-        var data = new (string, string)[] { ("الإصدار 1.0.0", "win-x64"), ("ويندوز 10 و 11", "64 بت"), ("١٠٠ ميجا", "المساحة المطلوبة"), ("دقيقتين", "وقت التثبيت") };
+        var data = new (string, string)[] { ($"الإصدار {Installer.Version}", "win-x64"), ("ويندوز 10 و 11", "64 بت"), ("١٠٠ ميجا", "المساحة المطلوبة"), ("دقيقتين", "وقت التثبيت") };
         foreach (var (a, b) in data)
         {
             var sp = new StackPanel();
@@ -225,7 +225,7 @@ sealed class LicensePage : InstallerPage
     {
         if (root.Children.Count > 0) return;
         var clauses = new StackPanel();
-        clauses.Children.Add(T("اتفاقية ترخيص الاستخدام، علام تكستايل 1.0.0", "H2"));
+        clauses.Children.Add(T($"اتفاقية ترخيص الاستخدام، علام تكستايل {Installer.Version}", "H2"));
         foreach (var c in new[]
         {
             "١. الترخيص. البرنامج مرخّص لمصنع واحد، وممنوع إعادة بيعه أو تأجيره أو توزيعه من غير إذن كتابي من المالك.",

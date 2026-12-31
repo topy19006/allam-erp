@@ -10,7 +10,24 @@ namespace AllamSetup;
 static class Installer
 {
     public const string AppName = "علام تكستايل";
-    public const string Version = "1.0.0";
+    /// <summary>
+    /// رقم الإصدار — من Directory.Build.props (مصدر واحد لكل الأسمبليات) عن طريق أسمبلية المثبّت.
+    /// قبل كده كان مكتوب "1.0.0" هنا، فنافذة التثبيت كانت تقول 1.0.0 والبرنامج 2.0.1.
+    /// </summary>
+    public static string Version { get; } = ReadVersion();
+
+    static string ReadVersion()
+    {
+        var asm = typeof(Installer).Assembly;
+        var info = asm.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (!string.IsNullOrWhiteSpace(info))
+        {
+            // SourceLink بيضيف "+<commit sha>" على نهاية الرقم — بنعرض الرقم بس.
+            var plus = info.IndexOf('+');
+            return plus > 0 ? info[..plus] : info;
+        }
+        return asm.GetName().Version?.ToString(3) ?? "0.0.0";
+    }
     public const string Publisher = "علام تكستايل";
     public const string ExeName = "AllamErp.exe";
     public const string KeyName = "AllamTextileERP";

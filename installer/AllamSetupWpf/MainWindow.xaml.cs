@@ -32,6 +32,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // الإصدار من نفس مصدر البرنامج (Directory.Build.props) — مش نص مكتوب في الواجهة.
+        VersionLabel.Text = "· الإصدار " + Installer.Version;
         pages.AddRange(new InstallerPage[] { welcome, pricing, license, location, database, progress, finish });
         Loaded += (s, e) =>
         {

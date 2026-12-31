@@ -27,7 +27,7 @@
                                   Stroke="White" StrokeThickness="2.4" Stretch="Uniform" Margin="4" />
                         </Border>
                         <TextBlock Text="مثبّت علام تكستايل" FontSize="12" Foreground="{StaticResource Ink2Brush}" VerticalAlignment="Center" />
-                        <TextBlock Text="· الإصدار 1.0.0" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                        <TextBlock x:Name="VersionLabel" FontSize="11" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
                     </StackPanel>
                     <Button x:Name="CloseBtn" Content="×" Width="28" Height="24" HorizontalAlignment="Left"
                             Style="{StaticResource GhostBtn}" Click="CloseBtn_Click" />
