@@ -9,6 +9,7 @@ on:
       - topy19006-patch-33
       - topy19006-patch-34
       - topy19006-patch-35
+      - topy19006-patch-37
   workflow_dispatch:
 
 permissions:
@@ -33,6 +34,8 @@ jobs:
             '*patch-33' { $label = 'sales';      $screens = 'Sales,Quotes,Collections,SalesAnalysis,TopCustomers,SalesReps' }
             '*patch-34' { $label = 'production'; $screens = 'Production,ProductionStages,ProductionSchedule,ProductionDailyEntry,ProductionLog,SewingOrders' }
             '*patch-35' { $label = 'employees';  $screens = 'Employees,Payroll,PayrollRun,Attendance,EmployeeFile,HrPayslips' }
+            # PR الفترة: شاشة المبيعات بس، مع اللقطة الإضافية للبانل المتقدم مفتوح (فلتر sales).
+            '*patch-37' { $label = 'sales';      $screens = 'Sales' }
             default     { throw "فرع غير معروف للقطات: $branch" }
           }
           "LABEL=$label" | Tee-Object -FilePath $env:GITHUB_ENV -Append
