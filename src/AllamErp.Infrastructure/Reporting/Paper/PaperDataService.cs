@@ -17,11 +17,16 @@ public sealed class PaperDataService
 {
     private readonly IAppDbContext _db;
     private readonly PaperSettings _settings;
+    private readonly IClock _clock;
 
-    public PaperDataService(IAppDbContext db, PaperSettings settings)
+    // الساعة محقونة: التقرير بيقسم المستحق «جاري» و«متأخر» على تاريخ اليوم. لما كان بيقرا
+    // DateTime.Today كانت الخانات بتتغيّر لوحدها مع الوقت، وأي تيست بتاريخ ثابت يفشل في يوم
+    // معيّن من غير ما حد يلمس حاجة.
+    public PaperDataService(IAppDbContext db, PaperSettings settings, IClock clock)
     {
         _db = db;
         _settings = settings;
+        _clock = clock;
     }
 
     private static string D(DateOnly date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
@@ -398,7 +403,7 @@ public sealed class PaperDataService
             await _settings.TextAsync("doc.silk.dept_name", "سلك سكرين", cancellationToken) ?? "سلك سكرين",
             "SS",
             job.JobNumber,
-            job.CreatedAt == default ? DateOnly.FromDateTime(DateTime.Today) : DateOnly.FromDateTime(job.CreatedAt.ToLocalTime()),
+            job.CreatedAt == default ? _clock.Today : DateOnly.FromDateTime(job.CreatedAt.ToLocalTime()),
             new PaperStrip(new (string, string)[]
             {
                 ("المطلوب", Q(job.QtyRequired) + " قطعة"),
@@ -892,7 +897,7 @@ public sealed class PaperDataService
             .ToList();
 
         // ===== المستحقات: كل الفواتير المفتوحة (مش الفترة) — جاري مقابل متأخر =====
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = _clock.Today;
 
         // المستحقات بنفس مصدر الأعمار والرئيسية وكشف الحساب: المتبقي بعد دفعات الفواتير
         // وسندات القبض والإشعارات الدائنة. قبل كده كانت `Total − PaidAmount`، ففاتورة مسددة
