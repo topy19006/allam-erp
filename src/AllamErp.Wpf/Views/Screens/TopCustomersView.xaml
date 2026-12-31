@@ -60,6 +60,15 @@
         </Grid>
 
         <controls:ReportPrintHeader Margin="0,0,0,12" CompanyName="علام تكستايل" ReportTitle="أكبر العملاء" />
+        <!-- تحذير التكلفة الناقصة: الرقم بيقول قد إيه من الإيراد تكلفته مش مسجلة،
+             عشان الهامش المعروض ما يتقريش كأنه ربح حقيقي. -->
+        <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="{StaticResource InnerRadius}"
+                Padding="12,10" Margin="0,0,0,12"
+                Visibility="{Binding HasCostGap, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding CostGapNote}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                       Foreground="{DynamicResource DangerBrush}" FontWeight="SemiBold" />
+        </Border>
+
 
         <!-- ٢) فلتر الفترة والعدد -->
         <Border Style="{StaticResource MotionCard}" Padding="20" Margin="0,0,0,12">

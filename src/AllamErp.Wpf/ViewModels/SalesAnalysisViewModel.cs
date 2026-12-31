@@ -15,12 +15,21 @@ public sealed class SalesItemRowItem
         Name = row.Name;
         QtyLabel = row.Qty.ToString("N0", CultureInfo.InvariantCulture);
         RevenueLabel = MoneyFormat.Amount(row.Revenue);
-        CostLabel = MoneyFormat.Amount(row.Cost);
+        // تكلفة مش مسجلة مش صفر: الصفر بيخلي الربح مساوي للإيراد والهامش ١٠٠٪ — رقم واثق وهو غلط.
+        CostMissing = row.RevenueWithoutCost > 0m;
+        CostLabel = CostMissing ? CostGapText : MoneyFormat.Amount(row.Cost);
         ProfitLabel = MoneyFormat.Amount(row.Profit);
-        PctLabel = ArFormat.Percent(row.ProfitPct, "N1");
-        Tone = row.Profit < 0m ? "danger" : "success";
+        PctLabel = CostMissing ? "—" : ArFormat.Percent(row.ProfitPct, "N1");
+        Tone = CostMissing ? "neutral" : row.Profit < 0m ? "danger" : "success";
         Revenue = row.Revenue;
+        RevenueWithoutCost = row.RevenueWithoutCost;
     }
+
+    /// <summary>النص اللي بيتكتب مكان التكلفة والهامش لما الصنف من غير تكلفة مسجلة.</summary>
+    public const string CostGapText = "مش مسجلة";
+
+    public bool CostMissing { get; }
+    public decimal RevenueWithoutCost { get; }
 
     /// <summary>إيراد الفترة اللي فاتت — للمقارنة.</summary>
     public string PreviousLabel { get; set; } = "—";
@@ -50,12 +59,17 @@ public sealed class SalesCustomerRowItem
         CollectedLabel = row.Collected.ToString("N2", CultureInfo.InvariantCulture);
         OutstandingLabel = row.Outstanding.ToString("N2", CultureInfo.InvariantCulture);
         ProfitLabel = MoneyFormat.Amount(row.Profit);
-        PctLabel = ArFormat.Percent(row.ProfitPct, "N1");
+        CostMissing = row.RevenueWithoutCost > 0m;
+        PctLabel = CostMissing ? "—" : ArFormat.Percent(row.ProfitPct, "N1");
         InvoicesLabel = row.InvoiceCount.ToString(CultureInfo.InvariantCulture);
-        Tone = row.Profit < 0m ? "danger" : "success";
+        Tone = CostMissing ? "neutral" : row.Profit < 0m ? "danger" : "success";
         Revenue = row.Revenue;
         Profit = row.Profit;
+        RevenueWithoutCost = row.RevenueWithoutCost;
     }
+
+    public bool CostMissing { get; }
+    public decimal RevenueWithoutCost { get; }
 
     /// <summary>إيراد العميل — لحساب نصيبه من الإجمالي.</summary>
     public decimal Revenue { get; init; }
@@ -96,6 +110,10 @@ public sealed partial class SalesAnalysisViewModel : ObservableObject
     [ObservableProperty] private string costWarning = string.Empty;
 
     [ObservableProperty] private bool hasCostWarning;
+
+    /// <summary>تحذير الفترة على مستوى السطر: نسبة الإيراد اللي أصنافه من غير تكلفة مسجلة.</summary>
+    [ObservableProperty] private string costGapNote = string.Empty;
+    [ObservableProperty] private bool hasCostGap;
 
     public SalesAnalysisViewModel(SalesService sales)
     {
@@ -209,6 +227,9 @@ public sealed partial class SalesAnalysisViewModel : ObservableObject
         Totals = $"الأصناف: {_allItems.Count} · العملاء: {_allCustomers.Count} · " +
                  $"مقارنة بـ {previousFrom:dd/MM} — {previousTo:dd/MM}";
 
+        // تحذيرين مختلفين: الأول على مستوى الفواتير (تكلفتها صفر خالص)،
+        // والتاني على مستوى سطور الأصناف (إيراد صنفه من غير تكلفة مسجلة).
+        SetCostGapNote(_allItems.Select(r => (r.Revenue, r.RevenueWithoutCost)));
         var (noCostInvoices, noCostRevenue) = await _sales.InvoicesWithoutCostAsync(from, to);
         CostWarning = CostWarningText(noCostInvoices, MoneyFormat.Amount(noCostRevenue));
         HasCostWarning = CostWarning.Length > 0;
@@ -218,6 +239,23 @@ public sealed partial class SalesAnalysisViewModel : ObservableObject
     {
         EndLoadVisual(completed);
     }
+    }
+
+    /// <summary>
+    /// التحذير اللي فوق: قد إيه من إيراد الفترة تكلفته مش مسجلة. الهامش المعروض بيتحسب على
+    /// المعروف بس، فبيطلع أعلى من الحقيقة — والرقم ده بيقول قد إيه.
+    /// </summary>
+    private void SetCostGapNote(IEnumerable<(decimal Revenue, decimal Missing)> rows)
+    {
+        var list = rows.ToList();
+        var revenue = list.Sum(r => r.Revenue);
+        var missing = list.Sum(r => r.Missing);
+        HasCostGap = missing > 0m && revenue > 0m;
+        CostGapNote = HasCostGap
+            ? $"{ArFormat.Percent(missing / revenue * 100m, "N1")} من إيراد الفترة " +
+              $"({MoneyFormat.Amount(missing)}) أصنافه من غير تكلفة مسجلة، " +
+              "فالأرباح والهوامش المعروضة أعلى من الحقيقة."
+            : string.Empty;
     }
 
     /// <summary>نص التنبيه — دالة مستقلة عشان التيست يقيس النص المعروض نفسه.</summary>

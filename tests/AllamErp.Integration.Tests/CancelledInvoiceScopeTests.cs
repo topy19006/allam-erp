@@ -90,7 +90,7 @@ public class CancelledInvoiceScopeTests
         report.Should().Be(kept.Total, "التقرير الشهري بيستثني الملغي بالفعل");
         screen.Total.Should().Be(report,
             $"الشاشة = {screen.Total:N2} والتقرير = {report:N2} — الفرق {screen.Total - report:N2} ج.م");
-        screen.Count.Should().Be(1, "الفاتورة الملغية مش من ضمن صفوف الشهر");
+        screen.InvoiceCount.Should().Be(1, "الفاتورة الملغية مش من ضمن صفوف الشهر");
     }
 
     [SkippableFact]

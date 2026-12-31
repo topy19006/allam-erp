@@ -51,8 +51,16 @@
                 Padding="12,10" Margin="0,0,0,12"
                 Visibility="{Binding HasCostWarning, Converter={StaticResource BoolToVis}}"
                 AutomationProperties.Name="تنبيه تكلفة غير مسجّلة">
-            <TextBlock Text="{Binding CostWarning}" TextWrapping="Wrap"
-                       FontSize="{StaticResource FontSmall}" Foreground="{DynamicResource WarningBrush}" />
+            <StackPanel>
+                <TextBlock Text="{Binding CostWarning}" TextWrapping="Wrap"
+                           FontSize="{StaticResource FontSmall}" Foreground="{DynamicResource WarningBrush}" />
+                <!-- السطر التاني: قد إيه من إيراد الفترة أصنافه من غير تكلفة مسجلة — نفس التحذير
+                     بس بالأرقام على مستوى الصف، عشان الهامش المعروض ما يتقريش كأنه ربح حقيقي. -->
+                <TextBlock Text="{Binding CostGapNote}" TextWrapping="Wrap" Margin="0,4,0,0"
+                           FontSize="{StaticResource FontSmall}" FontWeight="SemiBold"
+                           Foreground="{DynamicResource WarningBrush}"
+                           Visibility="{Binding HasCostGap, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
         </Border>
 
         <!-- ٣) الجدولان — فوق بعض بعرض كامل: جنب بعض كان بيضيّق الأعمدة فبتتقص الأرقام

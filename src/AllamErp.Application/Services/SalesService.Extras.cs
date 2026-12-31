@@ -66,10 +66,11 @@ public sealed record InvoiceJobLine(int LineNo, string Description, decimal Qty,
 public sealed record DiscountLimit(decimal MaxPct, string RoleName, bool RequiresApproval);
 
 public sealed record SalesItemRow(string Name, decimal Qty, decimal Revenue, decimal Cost, decimal Profit,
-    decimal ProfitPct);
+    decimal ProfitPct, decimal RevenueWithoutCost = 0m);
 
 public sealed record SalesCustomerRow(int CustomerId, string Code, string Name, string Category, decimal Revenue,
-    decimal Collected, decimal Outstanding, decimal Cost, decimal Profit, decimal ProfitPct, int InvoiceCount);
+    decimal Collected, decimal Outstanding, decimal Cost, decimal Profit, decimal ProfitPct, int InvoiceCount,
+    decimal RevenueWithoutCost = 0m);
 
 /// <summary>
 /// بيانات الإيصال الحراري. <paramref name="Discount"/> هو خصم الفاتورة <b>شامل الضريبة</b>،
@@ -1003,7 +1004,11 @@ public sealed partial class SalesService
                 l.ItemId is int id && items.ContainsKey(id) ? l.Qty * items[id].AvgCost : 0m));
             var profit = RoundingPolicy.Money(revenue - cost);
             var pct = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
-            rows.Add(new SalesItemRow(group.Key, qty, revenue, cost, profit, pct));
+            // الإيراد اللي صنفه من غير تكلفة مسجلة: تكلفته بتطلع صفر وربحه بيطلع مساوي لإيراده،
+            // فالشاشة بتقول «مش مسجلة» بدل ما تعرض هامش ١٠٠٪ مش حقيقي.
+            var unknown = RoundingPolicy.Money(group.Sum(l =>
+                l.ItemId is int id && items.ContainsKey(id) && items[id].AvgCost > 0m ? 0m : l.Net));
+            rows.Add(new SalesItemRow(group.Key, qty, revenue, cost, profit, pct, unknown));
         }
 
         return rows.OrderByDescending(r => r.Revenue).ToList();
@@ -1024,21 +1029,35 @@ public sealed partial class SalesService
                 InvoiceId = invoice.Id, invoice.Total, invoice.PaidAmount
             }).ToListAsync(cancellationToken);
 
+        // يسار مش داخلي: السطر اللي صنفه مش موجود تكلفته صفر، ولازم إيراده يتحسب «من غير تكلفة»
+        // بدل ما يختفي من الحساب ويفضل ربحه كامل.
         var costs = await (
             from invoice in _db.Invoices.AsNoTracking()
             join line in _db.InvoiceLines.AsNoTracking() on invoice.Id equals line.InvoiceId
-            join item in _db.Items.AsNoTracking() on line.ItemId equals (int?)item.Id
+            join item in _db.Items.AsNoTracking() on line.ItemId equals (int?)item.Id into itemJoin
+            from item in itemJoin.DefaultIfEmpty()
             where !invoice.IsDeleted && invoice.Status != InvoiceStatus.Cancelled
                   && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
-            select new { invoice.CustomerId, line.Qty, item.AvgCost }).ToListAsync(cancellationToken);
+            select new
+            {
+                invoice.CustomerId, line.Qty, line.Net,
+                AvgCost = item == null ? 0m : item.AvgCost
+            }).ToListAsync(cancellationToken);
 
         var costByCustomer = new Dictionary<int, decimal>();
+        var unknownByCustomer = new Dictionary<int, decimal>();
         foreach (var line in costs)
         {
             var value = line.Qty * line.AvgCost;
             costByCustomer[line.CustomerId] = costByCustomer.TryGetValue(line.CustomerId, out var current)
                 ? current + value
                 : value;
+            if (line.AvgCost <= 0m)
+            {
+                unknownByCustomer[line.CustomerId] =
+                    (unknownByCustomer.TryGetValue(line.CustomerId, out var unknownSoFar) ? unknownSoFar : 0m)
+                    + line.Net;
+            }
         }
 
         var rows = new List<SalesCustomerRow>();
@@ -1050,9 +1069,11 @@ public sealed partial class SalesService
             var profit = RoundingPolicy.Money(revenue - cost);
             var pct = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
 
+            var unknown = RoundingPolicy.Money(
+                unknownByCustomer.TryGetValue(group.Key.Id, out var unknownRevenue) ? unknownRevenue : 0m);
             rows.Add(new SalesCustomerRow(group.Key.Id, group.Key.Code, group.Key.Name,
                 CategoryLabel(group.Key.Category), revenue, collected, RoundingPolicy.Money(revenue - collected),
-                cost, profit, pct, group.Select(i => i.InvoiceId).Distinct().Count()));
+                cost, profit, pct, group.Select(i => i.InvoiceId).Distinct().Count(), unknown));
         }
 
         return rows.OrderByDescending(r => r.Revenue).Take(Math.Max(1, top)).ToList();
