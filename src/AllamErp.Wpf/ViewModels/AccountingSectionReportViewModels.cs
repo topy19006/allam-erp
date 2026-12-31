@@ -9,6 +9,7 @@ using AllamErp.Shared;
 using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -142,7 +143,7 @@ public sealed partial class GeneralLedgerViewModel : ReportPageViewModel
 
     partial void OnSelectedAccountChanged(AccountRef? value)
     {
-        if (value is not null) _ = LoadAsync();
+        if (value is not null) UiTask.Fire(LoadAsync, nameof(GeneralLedgerViewModel));
     }
 
     protected override IReadOnlyList<ExportSection> BuildSections()
@@ -451,7 +452,7 @@ public sealed partial class DebtAgingViewModel : ReportPageViewModel
     partial void OnShowSuppliersChanged(bool value)
     {
         OnPropertyChanged(nameof(ShowCustomers));
-        _ = LoadAsync();
+        UiTask.Fire(LoadAsync, nameof(DebtAgingViewModel));
     }
 
     protected override IReadOnlyList<ExportSection> BuildSections()
