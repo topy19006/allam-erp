@@ -28,6 +28,10 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Build desktop app
         run: dotnet build src/AllamErp.Wpf/AllamErp.Wpf.csproj -c Release
 
@@ -39,6 +43,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path card-shots | Out-Null
           New-Item -ItemType File -Force -Path card-shots/capture.log | Out-Null
+          $dbPath = Join-Path $env:GITHUB_WORKSPACE "cards-$($env:GITHUB_RUN_ID)-$($env:GITHUB_RUN_ATTEMPT).db"
+          Remove-Item -LiteralPath $dbPath, "${dbPath}-wal", "${dbPath}-shm" -Force -ErrorAction SilentlyContinue
           $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
           $order = "orders,kpis,decisions,production,overdue,treasury,goal,operations,materials"
           # ارتفاع أكبر من الشاشة عشان كل الأقسام تبان في اللقطة، مش اللي فوق بس.
@@ -54,9 +60,14 @@ jobs:
           )
           foreach ($j in $jobs) {
             if ($j[0] -eq "card-shots/07-first-run.png") {
-              # The cold-start proof must not reuse the demo database from captures 01-06.
-              $firstRunDb = Join-Path $env:GITHUB_WORKSPACE "cards-first-run-$($env:GITHUB_RUN_ID)-$($env:GITHUB_RUN_ATTEMPT).db"
-              $env:ALLAM_ERP_CONNECTION = "Data Source=$firstRunDb"
+              # Fresh per-run database again for the cold-start proof, after the seeded captures 01-06.
+              Remove-Item -LiteralPath $dbPath, "${dbPath}-wal", "${dbPath}-shm" -Force -ErrorAction SilentlyContinue
+              & $snap --counts 2>&1 | Tee-Object -FilePath card-shots/capture.log -Append | Out-Host
+              if ($LASTEXITCODE -ne 0) { throw "Could not prepare empty database for first-run proof (exit $LASTEXITCODE)" }
+              $invoiceCount = & python -c "import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute('SELECT COUNT(*) FROM Invoices').fetchone()[0])" $dbPath
+              if ($LASTEXITCODE -ne 0) { throw "Could not verify invoice count for first-run proof (exit $LASTEXITCODE)" }
+              if ($invoiceCount.Trim() -ne "0") { throw "First-run proof requires zero invoices, found $invoiceCount" }
+              Write-Output "first-run invoice count: $invoiceCount"
             }
             $a = @("--screen","Dashboard","--width",$j[2],"--height",$j[3],"--out",$j[0],"--fail-on-error") + $j[1]
             & $snap @a 2>&1 | Tee-Object -FilePath card-shots/capture.log -Append | Out-Host
