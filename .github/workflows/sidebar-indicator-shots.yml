@@ -8,6 +8,10 @@ name: sidebar-indicator-shots
 
 on:
   workflow_dispatch:
+  # نفس نمط shell-motion-shots: الفرع بياخد لقطاته لوحده أول ما يتدفع.
+  push:
+    branches:
+      - 'feat/sidebar-indicator*'
 
 permissions:
   contents: write
