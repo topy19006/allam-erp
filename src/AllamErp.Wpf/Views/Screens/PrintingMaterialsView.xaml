@@ -105,7 +105,14 @@
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,8" MaxHeight="480"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول خامات الطباعة">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="110" />
+                        <DataGridTemplateColumn Header="الكود" Width="110">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
                         <DataGridTemplateColumn Header="الرصيد" Width="1*">
                             <DataGridTemplateColumn.CellTemplate>

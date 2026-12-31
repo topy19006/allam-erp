@@ -93,9 +93,14 @@
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Balances}" Margin="8,0,8,0" MaxHeight="300"
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول أرصدة الإجازات">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90"
-                                                ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTemplateColumn Header="الكود" Width="90">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الموظف" Binding="{Binding Name}" Width="1.8*" MinWidth="120" />
                             <DataGridTextColumn Header="المستحق" Binding="{Binding Entitlement}" Width="90"
                                                 ElementStyle="{StaticResource NumericCell}"

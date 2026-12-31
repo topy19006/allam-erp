@@ -89,8 +89,14 @@
                                 <DataGrid ItemsSource="{Binding Idle60}" MaxHeight="{StaticResource TableMaxSm}" VerticalScrollBarVisibility="Auto"
                                           AutomationProperties.Name="جدول الأصناف الراكدة 60 يوم">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="0.9*"
-                                                            ElementStyle="{StaticResource MoneyText}" />
+                                        <DataGridTemplateColumn Header="الكود" Width="0.9*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*"
                                                             ElementStyle="{StaticResource TableCellStrong}" />
                                         <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="0.8*" MinWidth="72"
@@ -150,8 +156,14 @@
                                 <DataGrid ItemsSource="{Binding Idle90}" MaxHeight="{StaticResource TableMaxXs}" VerticalScrollBarVisibility="Auto"
                                           AutomationProperties.Name="جدول الأصناف الراكدة 90 يوم">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="0.9*"
-                                                            ElementStyle="{StaticResource MoneyText}" />
+                                        <DataGridTemplateColumn Header="الكود" Width="0.9*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*"
                                                             ElementStyle="{StaticResource TableCellStrong}" />
                                         <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="0.8*" MinWidth="72"
@@ -212,8 +224,14 @@
                             <DataGrid ItemsSource="{Binding Fast}" MaxHeight="{StaticResource TableMaxXl}" VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="جدول أسرع الأصناف حركة">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="0.9*"
-                                                        ElementStyle="{StaticResource MoneyText}" />
+                                    <DataGridTemplateColumn Header="الكود" Width="0.9*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                                     <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*"
                                                         ElementStyle="{StaticResource TableCellStrong}" />
                                     <DataGridTextColumn Header="المنصرف" Binding="{Binding QtyOut}" Width="0.9*"

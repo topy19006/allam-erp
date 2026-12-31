@@ -221,7 +221,14 @@
                               Margin="{StaticResource CardBodyMargin}" MaxHeight="260" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="الماكينات وحالتها">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90" />
+                            <DataGridTemplateColumn Header="الكود" Width="90">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الماكينة" Binding="{Binding Name}" Width="*" />
                             <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="100" />
                             <DataGridTextColumn Header="طاقة/يوم" Binding="{Binding DailyCapacity}" Width="100"

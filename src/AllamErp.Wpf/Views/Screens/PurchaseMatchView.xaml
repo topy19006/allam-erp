@@ -85,7 +85,14 @@
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Lines}" Margin="8,0,8,0" MaxHeight="300"
                           VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="جدول فروق المطابقة">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="90" />
+                        <DataGridTemplateColumn Header="الكود" Width="90">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
                         <DataGridTextColumn Header="مطلوب" Binding="{Binding Ordered}" Width="90"
                                             ElementStyle="{StaticResource NumericCell}"

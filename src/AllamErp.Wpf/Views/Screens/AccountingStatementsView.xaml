@@ -151,8 +151,14 @@
                         <DataGrid Grid.Row="1" ItemsSource="{Binding TrialRows}" Margin="8,0,8,0" MaxHeight="470"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="ميزان المراجعة">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90"
-                                                    ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTemplateColumn Header="الكود" Width="90">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="الحساب" Binding="{Binding Name}" Width="*" MinWidth="150"  ElementStyle="{StaticResource TableCell}" />
                                 <DataGridTextColumn Header="افتتاحي مدين" Binding="{Binding OpeningDebit}" Width="120" ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="افتتاحي دائن" Binding="{Binding OpeningCredit}" Width="120" ElementStyle="{StaticResource NumericCell}" />
@@ -403,8 +409,14 @@
                         <DataGrid Grid.Row="2" ItemsSource="{Binding AgingRows}" Margin="8,0,8,10" MaxHeight="470"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="أعمار الديون">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="100"
-                                                    ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTemplateColumn Header="الكود" Width="100">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" MinWidth="140"  ElementStyle="{StaticResource TableCell}" />
                                 <DataGridTextColumn Header="الهاتف" Binding="{Binding Phone}" Width="130" ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="الرصيد" Binding="{Binding BalanceLabel}" Width="120" ElementStyle="{StaticResource NumericCell}" />

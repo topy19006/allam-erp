@@ -102,7 +102,14 @@
                                           VerticalScrollBarVisibility="Auto"
                                           AutomationProperties.Name="جدول عمولات الشهر">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="80" />
+                                        <DataGridTemplateColumn Header="الكود" Width="80">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                                         <DataGridTextColumn Header="المندوب" Binding="{Binding Name}" Width="1.4*" MinWidth="110" />
                                         <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="70"
                                                             ElementStyle="{StaticResource NumericCell}"
@@ -138,7 +145,14 @@
                                           BorderThickness="0" MaxHeight="430" VerticalScrollBarVisibility="Auto"
                                           AutomationProperties.Name="جدول المندوبين">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90" />
+                                        <DataGridTemplateColumn Header="الكود" Width="90">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                                         <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="1.6*" MinWidth="120" />
                                         <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="120" />
                                         <DataGridTextColumn Header="النسبة" Binding="{Binding Pct}" Width="80"

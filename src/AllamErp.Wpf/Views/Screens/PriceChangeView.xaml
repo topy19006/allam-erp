@@ -185,8 +185,14 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding At}" Width="1.4*"
                                                 ElementStyle="{StaticResource MoneyText}" />
-                            <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1*"
-                                                ElementStyle="{StaticResource MoneyText}" />
+                            <DataGridTemplateColumn Header="الكود" Width="1*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
                             <DataGridTextColumn Header="الخانة" Binding="{Binding Kind}" Width="0.9*"

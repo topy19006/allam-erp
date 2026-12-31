@@ -112,6 +112,10 @@ public static class NumericCellFlow
     private static readonly DependencyProperty BoundTextProperty = DependencyProperty.RegisterAttached(
         "BoundText", typeof(object), typeof(NumericCellFlow), new PropertyMetadata(null));
 
+    /// <summary>الاتجاه الأصلي للعنصر قبل أي تعديل من السلوك.</summary>
+    private static readonly DependencyProperty BaseDirectionProperty = DependencyProperty.RegisterAttached(
+        "BaseDirection", typeof(FlowDirection), typeof(NumericCellFlow), new PropertyMetadata(FlowDirection.RightToLeft));
+
     private static void OnTextChanged(object? sender, EventArgs e)
     {
         if (sender is TextBlock block) Apply(block);
@@ -126,6 +130,14 @@ public static class NumericCellFlow
             _ => null
         };
 
+        // الاتجاه الأصلي (من الستايل) بيتحفظ أول مرة، وبنرجعه للنص غير الرقمي.
+        // من غيره كنا بنفرض RTL على أي خلية مش رقم صريح — فخلية زي «▲ 100.0%»
+        // كانت بتتقلب لـ«%100.0 ▲» رغم إن ستايلها LTR.
+        var baseDirection = element.ReadLocalValue(BaseDirectionProperty) is FlowDirection saved
+            ? saved
+            : element.FlowDirection;
+        element.SetValue(BaseDirectionProperty, baseDirection);
+
         if (NumericTextConverter.IsNumeric(text))
         {
             if (element.FlowDirection != FlowDirection.LeftToRight) element.FlowDirection = FlowDirection.LeftToRight;
@@ -135,9 +147,9 @@ public static class NumericCellFlow
                 numeric.TextAlignment = TextAlignment.Right;
             }
         }
-        else if (element.FlowDirection != FlowDirection.RightToLeft)
+        else if (element.FlowDirection != baseDirection)
         {
-            element.FlowDirection = FlowDirection.RightToLeft;
+            element.FlowDirection = baseDirection;
         }
     }
 
