@@ -260,16 +260,6 @@ public sealed partial class AccountingSectionService
         // تجميع المستندات في القاعدة لكل (عميل، تاريخ استحقاق) بدل تحميل كل فاتورة وتصفيتها لكل عميل.
         // المتبقي بيتحسب من التحصيلات اللي تاريخها ≤ asOf — مش من PaidAmount الجاري،
         // وإلا دفعة بتاريخ لاحق بتقلّل متأخرات فترة قديمة (كشف حقيقي طلع أقل بـ٣٢٬٢٤٠).
-        // دفعات بتاريخ ≤ asOf. الفاتورة اللي مالهاش أي صفوف دفعات (بيانات قديمة/مدخلة يدوي)
-        // بنرجع لـPaidAmount بتاعها بدل ما نعدّها غير مدفوعة.
-        var paidRows = await _db.InvoicePayments.AsNoTracking()
-            .Select(p => new { p.InvoiceId, p.PaymentDate, p.Amount })
-            .ToListAsync(cancellationToken);
-        var paidAsOf = paidRows.Where(p => p.PaymentDate <= asOf)
-            .GroupBy(p => p.InvoiceId)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
-        var hasPayments = paidRows.Select(p => p.InvoiceId).ToHashSet();
-
         var creditedAsOf = await _db.CreditNotes.AsNoTracking()
             .Where(c => c.Status != "cancelled" && c.IssueDate <= asOf)
             .GroupBy(c => c.InvoiceId)
@@ -283,6 +273,9 @@ public sealed partial class AccountingSectionService
             .Select(i => new { i.Id, i.CustomerId, i.DueDate, i.InvoiceDate, i.Total, i.PaidAmount })
             .ToListAsync(cancellationToken);
 
+        var (paidAsOf, hasPayments) = await InvoicePaymentLedger.ForInvoicesAsync(_db,
+            openInvoiceRows.Select(i => i.Id).ToList(), asOf, cancellationToken);
+
         var openInvoices = openInvoiceRows
             .GroupBy(i => new { i.CustomerId, i.DueDate, i.InvoiceDate })
             .Select(g => new
@@ -291,7 +284,7 @@ public sealed partial class AccountingSectionService
                 g.Key.DueDate,
                 g.Key.InvoiceDate,
                 Remaining = g.Sum(x => x.Total
-                    - (hasPayments.Contains(x.Id) ? paidAsOf.GetValueOrDefault(x.Id) : x.PaidAmount)
+                    - InvoicePaymentLedger.PaidFor(x.Id, x.PaidAmount, paidAsOf, hasPayments)
                     - (creditedAsOf.TryGetValue(x.Id, out var credited) ? credited : 0m))
             })
             .Where(g => g.Remaining > 0m)
