@@ -76,7 +76,12 @@ public static class ModelConventions
                 }
                 else if (clr == typeof(string))
                 {
-                    property.SetMaxLength(MaxLengthFor(name));
+                    // أعمدة JSON والنصوص الحرة اللي طولها مش معروف مقدّمًا بتفضل بلا حد:
+                    // أي حد رقمي بيتكسر على أول قيمة أطول منه (SQL Server بيرمي 2628
+                    // «String or binary data would be truncated»، وSQLite بيعديها فيختفي العيب
+                    // على جهاز التطوير ويظهر أول تشغيل على قاعدة SQL فاضية).
+                    if (!IsUnboundedText(name))
+                        property.SetMaxLength(MaxLengthFor(name));
                 }
                 else if (clr == typeof(DateOnly) || clr == typeof(DateOnly?))
                 {
@@ -153,6 +158,14 @@ public static class ModelConventions
     /// <summary>معامل التخزين الفعلي على SQLite (١٠^٤).</summary>
     public static decimal StorageFactor => (decimal)Math.Pow(10, SqliteScale);
 
+    /// <summary>
+    /// الأعمدة اللي بتاخد JSON أو نص حر طويل: إعدادات الشاشات (AppSetting.Value)، حمولات
+    /// الموافقات والسجلات (…Json)، ترخيص موقّع، نص رسائل، ورسالة/تفاصيل خطأ.
+    /// </summary>
+    private static bool IsUnboundedText(string name) =>
+        name.EndsWith("Json", StringComparison.Ordinal)
+        || name is "Value" or "SignedPayload" or "Body" or "Message" or "Details";
+
     private static int MaxLengthFor(string name) => name switch
     {
         "Name" or "FullName" or "NameAr" => 200,
@@ -167,7 +180,6 @@ public static class ModelConventions
             or "Department" or "ProductionMode" or "DiscountKind" or "VatTreatment" or "BlanksSource"
             or "DataType" or "TriggerType" or "SourceType" or "TargetType" or "ReferenceType"
             or "LeaveType" or "IssueType" or "MatchType" or "Category" or "Stage" or "Month" => 30,
-        "OldValueJson" or "NewValueJson" or "SignedPayload" or "Body" or "PayloadJson" => 4000,
         _ => 250
     };
 }
