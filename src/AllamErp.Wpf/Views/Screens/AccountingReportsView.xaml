@@ -78,7 +78,7 @@
                                 <DataGridTextColumn Header="ضريبة القيد" Binding="{Binding LedgerVat}" Width="140"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="الفرق" Binding="{Binding Difference}" Width="*"
+                                <DataGridTextColumn Header="الفرق" Binding="{Binding Difference}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
@@ -123,19 +123,19 @@
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول الضريبة السنوية">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="90" />
-                                <DataGridTextColumn Header="المبيعات" Binding="{Binding Sales}" Width="*"
+                                <DataGridTextColumn Header="المبيعات" Binding="{Binding Sales}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="المشتريات" Binding="{Binding Purchases}" Width="*"
+                                <DataGridTextColumn Header="المشتريات" Binding="{Binding Purchases}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="ضريبة الإقرار" Binding="{Binding Declared}" Width="*"
+                                <DataGridTextColumn Header="ضريبة الإقرار" Binding="{Binding Declared}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="ضريبة الدفاتر" Binding="{Binding Ledger}" Width="*"
+                                <DataGridTextColumn Header="ضريبة الدفاتر" Binding="{Binding Ledger}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="الفرق" Binding="{Binding Difference}" Width="*"
+                                <DataGridTextColumn Header="الفرق" Binding="{Binding Difference}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
