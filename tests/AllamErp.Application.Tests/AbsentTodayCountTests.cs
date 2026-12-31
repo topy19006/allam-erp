@@ -75,8 +75,13 @@ public sealed class AbsentTodayCountTests
         await db.SaveChangesAsync();
 
         var clock = new FixedClock();
-        var service = new AttendanceService(db, new Manager(), new AuditWriter(db, new Manager(), clock), clock,
-            new SettingsService(db));
+        var manager = new Manager();
+        var audit = new AuditWriter(db, manager, clock);
+        // الحضور بقى بياخد PayrollService: التسجيل بيأثر على الأجر، فالخدمة محتاجة تحسبه.
+        var payroll = new PayrollService(db,
+            new JournalPostingService(db, new DocumentSequenceService(db), clock, manager, audit),
+            audit, manager, clock);
+        var service = new AttendanceService(db, manager, audit, clock, new SettingsService(db), payroll);
 
         var day = await service.DayAsync(Today);
         var count = await service.AbsentCountAsync(Today);
