@@ -96,7 +96,9 @@ public partial class MarginLadderPanel : UserControl
 
     private static void Animate(Border bar, double fraction, int index)
     {
-        if (bar.RenderTransform is not ScaleTransform scale)
+        // الـScaleTransform اللي في الـDataTemplate بيتجمّد مع القالب، فالأنيميشن عليه بيرمي.
+        // بنستبدله بواحد جديد بتاعنا الأول.
+        if (bar.RenderTransform is not ScaleTransform scale || scale.IsFrozen)
         {
             scale = new ScaleTransform(fraction, 1);
             bar.RenderTransformOrigin = new Point(1, 0.5);
