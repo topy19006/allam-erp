@@ -2798,13 +2798,13 @@ public static class Program
                 };
                 db.GoodsReceipts.Add(seedReceipt);
                 await db.SaveChangesAsync();
-                var seedItemId = await db.Items.OrderBy(x => x.Id).Select(x => x.Id).FirstOrDefaultAsync();
-                if (seedItemId > 0)
+                var partyReceiptItemId = await db.Items.OrderBy(x => x.Id).Select(x => x.Id).FirstOrDefaultAsync();
+                if (partyReceiptItemId > 0)
                 {
                     db.GoodsReceiptLines.Add(new GoodsReceiptLine
                     {
                         ReceiptId = seedReceipt.Id,
-                        ItemId = seedItemId,
+                        ItemId = partyReceiptItemId,
                         ReceivedQty = 1m,
                         AcceptedQty = 1m,
                         RejectedQty = 0m,
