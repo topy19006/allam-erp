@@ -146,8 +146,8 @@ public sealed class SilkStageProgressTests : IDisposable
         var today = _clock.Today;
         var order = new ProductionOrder
         {
-            OrderNumber = "PO-PROF", CustomerId = customer.Id, OrderDate = today, DueDate = today,
-            Qty = 100, SalePrice = 20m, EstimatedCost = 999m
+            OrderNumber = "PO-PROF", CustomerId = customer.Id, Department = Departments.Silk,
+            OrderDate = today, DueDate = today, Qty = 100, SalePrice = 20m, EstimatedCost = 999m
         };
         _db.ProductionOrders.Add(order);
         await _db.SaveChangesAsync();
@@ -193,6 +193,79 @@ public sealed class SilkStageProgressTests : IDisposable
         monthlyRow.Cost.Should().Be(orderRow.TotalCost,
             "تقرير الشهر لازم يقول نفس رقم ملخص القسم — الأجر مايتحسبش مرتين");
         monthlyRow.Profit.Should().Be(orderRow.Profit);
+    }
+
+    /// <summary>أمر إنتاج السلك هو اللي بيحمل مراحل الشغلانة — فأجوره جزء من تكلفتها.</summary>
+    [Fact]
+    public async Task Linked_silk_order_labour_is_part_of_the_job_cost()
+    {
+        var customer = await CustomerAsync("C-SILK-LAB");
+        var order = new ProductionOrder
+        {
+            OrderNumber = "PO-SILK", CustomerId = customer.Id, Department = Departments.Silk,
+            OrderDate = _clock.Today, DueDate = _clock.Today, Qty = 100, SalePrice = 20m
+        };
+        _db.ProductionOrders.Add(order);
+        await _db.SaveChangesAsync();
+
+        var job = new PrintingJob
+        {
+            JobNumber = "PJ-SILK", CustomerId = customer.Id, ProductionOrderId = order.Id,
+            QtyRequired = 100, QtyPrinted = 100, SalePricePerPiece = 5m, CreatedAt = _clock.UtcNow
+        };
+        _db.PrintingJobs.Add(job);
+        await _db.SaveChangesAsync();
+
+        _db.PrintingStageLogs.Add(new PrintingStageLog
+            { JobId = job.Id, Stage = "طباعة", WorkDate = _clock.Today, Wage = 500m });
+        _db.ProductionLogs.Add(new ProductionLog
+            { ProductionOrderId = order.Id, WorkDate = _clock.Today, Wage = 300m });
+        await _db.SaveChangesAsync();
+
+        var costs = await new PrintingJobCostService(_db).ComputeAsync(new[] { job.Id });
+
+        costs[job.Id].Labour.Should().Be(800m, "أجور مرحلة السلك ٥٠٠ + أجور مراحل أمر الإنتاج السلك ٣٠٠");
+        costs[job.Id].LinkedOrderLabour.Should().Be(300m);
+    }
+
+    /// <summary>
+    /// أمر إنتاج الخياطة أجوره بتتحسب في SewingCost على الأمر نفسه — لو دخلت تكلفة الشغلانة
+    /// كمان تبقى متحسبة مرتين. ده العيب اللي كان بيطلّع شغلانة ٩٬٥٠٠ بـ١٣٬٥٠٠.
+    /// </summary>
+    [Fact]
+    public async Task Linked_sewing_order_labour_is_not_counted_twice_in_the_job_cost()
+    {
+        var customer = await CustomerAsync("C-SEW-LAB");
+        var order = new ProductionOrder
+        {
+            OrderNumber = "PO-SEW", CustomerId = customer.Id, Department = Departments.Sewing,
+            OrderDate = _clock.Today, DueDate = _clock.Today, Qty = 100, SalePrice = 25m
+        };
+        _db.ProductionOrders.Add(order);
+        await _db.SaveChangesAsync();
+
+        var job = new PrintingJob
+        {
+            JobNumber = "PJ-SEW", CustomerId = customer.Id, ProductionOrderId = order.Id,
+            QtyRequired = 100, QtyPrinted = 0, SalePricePerPiece = 5m, CreatedAt = _clock.UtcNow
+        };
+        _db.PrintingJobs.Add(job);
+        await _db.SaveChangesAsync();
+
+        _db.PrintingCostLines.AddRange(
+            new PrintingCostLine { JobId = job.Id, Category = "ink", Amount = 3_450m },
+            new PrintingCostLine { JobId = job.Id, Category = "screen", Amount = 5_550m });
+        _db.PrintingStageLogs.Add(new PrintingStageLog
+            { JobId = job.Id, Stage = "طباعة", WorkDate = _clock.Today, Wage = 500m });
+        _db.ProductionLogs.Add(new ProductionLog
+            { ProductionOrderId = order.Id, WorkDate = _clock.Today, Wage = 4_000m });
+        await _db.SaveChangesAsync();
+
+        var costs = await new PrintingJobCostService(_db).ComputeAsync(new[] { job.Id });
+
+        costs[job.Id].Total.Should().Be(9_500m,
+            "٩٬٠٠٠ بنود + ٥٠٠ أجور طباعة — وأجور الخياطة ٤٬٠٠٠ مش جزء من تكلفة الشغلانة");
+        costs[job.Id].LinkedOrderLabour.Should().Be(0m);
     }
 
     [Fact]

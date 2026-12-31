@@ -1,6 +1,8 @@
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Entities;
 using AllamErp.Domain.Common;
+using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Application.Services;
@@ -61,8 +63,18 @@ public sealed class PrintingJobCostService
             .Select(j => new { j.Id, OrderId = j.ProductionOrderId!.Value })
             .ToListAsync(cancellationToken);
         var linkedOrderIds = linked.Select(x => x.OrderId).Distinct().ToList();
+
+        // أجور مراحل أمر الإنتاج بتتحسب على الشغلانة بس لما الأمر يكون أمر إنتاج السلك اللي
+        // اتعمل مخصوص عشان يحمل مراحلها. أمر خياطة/إنتاج تاني مربوط بشغلانة طباعة أجوره
+        // بتتحسب على الأمر نفسه في SewingCost — لو زوّدناها هنا كمان، الأجر بيتحسب مرتين
+        // (عيب حقيقي: شغلانة تكلفتها ٩٥٠٠ كانت بتطلع ١٣٥٠٠ لأن أجور الخياطة ٤٠٠٠ دخلت فيها).
+        var silkOrderIds = await _db.ProductionOrders.AsNoTracking()
+            .Where(o => linkedOrderIds.Contains(o.Id) && o.Department == Departments.Silk)
+            .Select(o => o.Id)
+            .ToListAsync(cancellationToken);
+
         var orderWages = await _db.ProductionLogs.AsNoTracking()
-            .Where(l => linkedOrderIds.Contains(l.ProductionOrderId))
+            .Where(l => silkOrderIds.Contains(l.ProductionOrderId))
             .GroupBy(l => l.ProductionOrderId)
             .Select(g => new { OrderId = g.Key, Wage = g.Sum(x => x.Wage), Rated = g.Count(x => x.PieceRate > 0m) })
             .ToListAsync(cancellationToken);

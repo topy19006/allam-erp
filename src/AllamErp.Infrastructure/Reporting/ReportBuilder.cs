@@ -135,7 +135,8 @@ public sealed partial class ReportBuilder
             new("ملخص الشهر", new[] { new ExportColumn("البند", 2f), new ExportColumn("القيمة", 1f, true) },
                 new[]
                 {
-                    new[] { "المبيعات", Money(sales) },
+                    // «بدون ضريبة» مكتوبة عشان الرقم مايتقريش غلط: الضريبة بتتحصّل للمصلحة مش إيراد.
+                    new[] { "المبيعات (بدون ضريبة)", Money(sales) },
                     new[] { "التحصيل", Money(collected) },
                     new[] { "الربح الإجمالي", Money(profit) },
                     new[] { "القطع المنتجة", Count(produced) },
