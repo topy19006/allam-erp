@@ -56,12 +56,6 @@ public sealed partial class ReportsInsightsService
                           select new { j.Id, OrderId = o.Id, j.QtyPrinted, j.CostPerPiece, j.MaterialActualCost })
             .ToListAsync(cancellationToken);
 
-        var jobCostLines = await (from c in _db.PrintingCostLines
-                                  join j in _db.PrintingJobs on c.JobId equals j.Id
-                                  join o in orderScope on j.ProductionOrderId!.Value equals o.Id
-                                  group c by c.JobId into g
-                                  select new { JobId = g.Key, Amount = g.Sum(x => x.Amount) }).ToListAsync(cancellationToken);
-
         var waste = await (from w in _db.WasteLogs
                            join o in orderScope on w.ProductionOrderId!.Value equals o.Id
                            group w by w.ProductionOrderId!.Value into g
@@ -79,7 +73,10 @@ public sealed partial class ReportsInsightsService
         var wasteByOrder = waste.GroupBy(w => w.OrderId).ToDictionary(g => g.Key, g => g.Sum(x => x.Value));
         var deliveredByOrder = deliveries.GroupBy(d => d.OrderId).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
         var jobsByOrder = jobs.GroupBy(j => j.OrderId).ToDictionary(g => g.Key, g => g.ToList());
-        var costByJob = jobCostLines.GroupBy(c => c.JobId).ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+
+        // أساس التكلفة لكل أمر: هل فيه أمر طباعة مربوط بياخد خامات تقديرية أو عمالة مش مسجّلة؟
+        var jobIds = jobs.Select(j => j.Id).Distinct().ToList();
+        var jobCosts = await new PrintingJobCostService(_db).ComputeAsync(jobIds, cancellationToken);
 
         var rows = new List<OrderActualCostRow>();
         foreach (var order in orders)
@@ -87,8 +84,11 @@ public sealed partial class ReportsInsightsService
             var material = materialByOrder.TryGetValue(order.Id, out var materialValue) ? materialValue : 0m;
             var labour = wageByOrder.TryGetValue(order.Id, out var wageValue) ? wageValue : 0m;
             var orderJobs = jobsByOrder.TryGetValue(order.Id, out var orderJobList) ? orderJobList : new();
-            var printing = orderJobs.Sum(j => j.MaterialActualCost)
-                           + orderJobs.Sum(j => costByJob.TryGetValue(j.Id, out var amount) ? amount : 0m);
+            // الطباعة بتعريف واحد (PrintingJobCostService) ناقص أجور مراحل أمر الإنتاج — نفس حصتها
+            // جوه الأمر. قبل كده كان جمع تالت (خامات + بنود) من غير أجور السلك ولا الماكينة ولا الهالك.
+            var printing = orderJobs.Sum(j => jobCosts.TryGetValue(j.Id, out var jobCost)
+                ? PrintingJobCostService.OrderShare(jobCost)
+                : 0m);
             if (printing == 0m && order.PrintingCostPerPiece > 0m) printing = order.PrintingCostPerPiece * order.Qty;
             var wasteCost = wasteByOrder.TryGetValue(order.Id, out var wasteValue) ? wasteValue : 0m;
 
@@ -101,10 +101,13 @@ public sealed partial class ReportsInsightsService
                 ? RoundingPolicy.Percent((order.SalePrice - perPiece) / order.SalePrice * 100m)
                 : 0m;
 
+            var incomplete = orderJobs.Any(j => jobCosts.TryGetValue(j.Id, out var jc)
+                                               && (!jc.MaterialsActual || !jc.LaborRecorded));
             rows.Add(new OrderActualCostRow(order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "—", order.ProductName, order.Qty,
                 delivered, RoundingPolicy.Money(material), RoundingPolicy.Money(labour), RoundingPolicy.Money(printing),
-                RoundingPolicy.Money(wasteCost), RoundingPolicy.Money(total), perPiece, estimated, order.SalePrice, margin));
+                RoundingPolicy.Money(wasteCost), RoundingPolicy.Money(total), perPiece, estimated, order.SalePrice, margin,
+                incomplete));
         }
 
         return new OrderActualCostReport(from, to, rows.OrderByDescending(r => r.VariancePct).ToList());

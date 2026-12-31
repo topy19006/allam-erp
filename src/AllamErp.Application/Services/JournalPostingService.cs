@@ -109,12 +109,15 @@ public sealed class JournalPostingService
             });
         }
 
-        _db.JournalEntries.Add(entry);
-
+        // الفحص قبل الإضافة: أي تحقق ممكن يفشل لازم يسبق أي Add، وإلا القيد يفضل متتبَّع
+        // في الـDbContext بعد الفشل وأول SaveChanges تاني في نفس الـscope هيكتبه
+        // بترقيم مستهلك ومن غير تحديث أرصدة الحسابات.
         var accountIds = request.Lines.Select(l => l.AccountId).Distinct().ToList();
         var accounts = await _db.Accounts.Where(a => accountIds.Contains(a.Id)).ToListAsync(cancellationToken);
         if (accounts.Count != accountIds.Count)
             return Result.Failure<JournalEntry>(new Error("journal.account", "أحد الحسابات غير موجود"));
+
+        _db.JournalEntries.Add(entry);
 
         foreach (var line in request.Lines)
         {
@@ -276,6 +279,16 @@ public sealed class JournalPostingService
         if (validation.Count > 0)
             return Result.Failure<JournalEntry>(new Error("journal.invalid", string.Join(" | ", validation)));
 
+        // نفس القاعدة: فحص الحسابات قبل أخذ رقم رسمي وقبل تحويل القيد لـ«مرحّل».
+        // قبل كده كان بياخد رقم وبيعلّم IsPosted قبل الفحص، فالفشل بيسيب قيد مرحّل بلا أرصدة.
+        var accountIds = entry.Lines.Select(l => l.AccountId).Distinct().ToList();
+        var accounts = await _db.Accounts.Where(a => accountIds.Contains(a.Id)).ToListAsync(cancellationToken);
+        foreach (var line in entry.Lines)
+        {
+            if (accounts.All(a => a.Id != line.AccountId))
+                return Result.Failure<JournalEntry>(new Error("journal.account", "أحد الحسابات غير موجود"));
+        }
+
         var number = await _numbers.NextAsync(DocumentNumber.JournalEntry, year.YearCode, cancellationToken);
         entry.EntryNumber = number;
         entry.FiscalYear = year.YearCode;
@@ -284,13 +297,9 @@ public sealed class JournalPostingService
         entry.ApprovedByUserId = approverUserId;
         entry.ApprovedAt = _clock.UtcNow;
 
-        var accountIds = entry.Lines.Select(l => l.AccountId).Distinct().ToList();
-        var accounts = await _db.Accounts.Where(a => accountIds.Contains(a.Id)).ToListAsync(cancellationToken);
         foreach (var line in entry.Lines)
         {
-            var account = accounts.FirstOrDefault(a => a.Id == line.AccountId);
-            if (account is null)
-                return Result.Failure<JournalEntry>(new Error("journal.account", "أحد الحسابات غير موجود"));
+            var account = accounts.First(a => a.Id == line.AccountId);
             account.Balance += line.Debit - line.Credit;
         }
 

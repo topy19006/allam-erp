@@ -349,13 +349,30 @@ public sealed partial class InventoryService
         if (lines.Count == 0) return 0m;
 
         var itemIds = lines.Select(l => l.ItemId).Distinct().ToList();
-        var costs = await _db.Items.Where(i => itemIds.Contains(i.Id))
+        var costs = await _db.Items.AsNoTracking().Where(i => itemIds.Contains(i.Id))
             .Select(i => new { i.Id, i.AvgCost }).ToListAsync(cancellationToken);
+
+        // قيمة الفرق بتتقيّم بتكلفة المخزن اللي بيتجرد، وإلا متوسط الصنف — نفس قاعدة التسوية
+        // اللي بترحّل القيد، عشان الشاشة والقيد ما يعرضوش نفس الفرق برقمين.
+        var warehouseId = await _db.StockCounts.AsNoTracking()
+            .Where(c => c.Id == stockCountId)
+            .Select(c => (int?)c.WarehouseId)
+            .FirstOrDefaultAsync(cancellationToken);
+        var warehouseCostByItem = warehouseId is null
+            ? new Dictionary<int, decimal>()
+            : (await _db.StockBalances.AsNoTracking()
+                .Where(b => b.WarehouseId == warehouseId && b.AvgCost != null && itemIds.Contains(b.ItemId))
+                .Select(b => new { b.ItemId, Cost = b.AvgCost!.Value })
+                .ToListAsync(cancellationToken))
+                .GroupBy(b => b.ItemId)
+                .ToDictionary(g => g.Key, g => g.First().Cost);
 
         var value = 0m;
         foreach (var line in lines)
         {
-            var cost = costs.FirstOrDefault(c => c.Id == line.ItemId)?.AvgCost ?? 0m;
+            var cost = warehouseCostByItem.TryGetValue(line.ItemId, out var warehouseCost)
+                ? warehouseCost
+                : costs.FirstOrDefault(c => c.Id == line.ItemId)?.AvgCost ?? 0m;
             value += RoundingPolicy.Money(Math.Abs(line.VarianceQty) * cost);
         }
 

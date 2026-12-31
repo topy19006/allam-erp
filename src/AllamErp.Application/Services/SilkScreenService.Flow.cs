@@ -26,10 +26,16 @@ public sealed record CorrectiveActionRow(int Id, int JobId, string JobNumber, in
 
 /// <summary>تكلفة إغلاق أمر طباعة: مقدر مقابل فعلي.</summary>
 public sealed record JobCloseCost(int JobId, string JobNumber, decimal Estimated, decimal Materials, decimal Labour,
-    decimal Quality, decimal Actual)
+    decimal Quality, decimal Actual,
+    // false = الخامات اللي في التكلفة الفعلية تقديرية (مفيش سند صرف فعلي على الأمر)،
+    // وfalse على العمالة = مفيش أجر قطعة مسجّل. تقرير الإغلاق لازم يعلّم الرقمين دول.
+    bool MaterialsActual = true,
+    bool LaborRecorded = true,
+    decimal Machine = 0m)
 {
     public decimal Variance => RoundingPolicy.Money(Actual - Estimated);
     public decimal VariancePct => Estimated == 0m ? 0m : RoundingPolicy.Percent(Variance * 100m / Estimated);
+    public bool CostIncomplete => !MaterialsActual || !LaborRecorded;
 }
 
 /// <summary>
@@ -246,10 +252,18 @@ public sealed partial class SilkScreenService
             : RoundingPolicy.Money(job.CostPerPiece * job.QtyRequired);
         if (estimated == 0m && job.EstimatedCostTotal > 0m) estimated = job.EstimatedCostTotal;
 
-        var materials = RoundingPolicy.Money(job.MaterialActualCost);
-        var actual = RoundingPolicy.Money(materials + labour + quality);
+        // نفس التعريف الواحد اللي كل الشاشات بتقرا منه — والتكلفة الفعلية بتعلّم
+        // لو فيها خامات تقديرية أو عمالة مش مسجّلة.
+        var unified = await new PrintingJobCostService(_db).ComputeAsync(new[] { jobId }, cancellationToken);
+        var figures = unified.TryGetValue(jobId, out var computed) ? computed : null;
+
+        var materials = figures is null ? RoundingPolicy.Money(job.MaterialActualCost) : figures.Materials;
+        var actual = figures?.Total ?? RoundingPolicy.Money(materials + labour + quality);
         return new JobCloseCost(job.Id, job.JobNumber, estimated, materials, RoundingPolicy.Money(labour),
-            RoundingPolicy.Money(quality), actual);
+            RoundingPolicy.Money(quality), actual,
+            figures?.MaterialsActual ?? job.MaterialActualCost > 0m,
+            figures?.LaborRecorded ?? labour > 0m,
+            figures?.Machine ?? 0m);
     }
 
     /// <summary>إغلاق الأمر بتكلفته الفعلية (خامات + عمالة + هالك/جودة) ومقارنتها بالمقدر.</summary>
@@ -280,7 +294,9 @@ public sealed partial class SilkScreenService
         await UpdateConsumptionAveragesAsync(jobId, cancellationToken);
 
         await _audit.WriteAsync("silk.close.actualCost", nameof(PrintingJob), job.Id.ToString(),
-            newValueJson: $"estimated={cost.Estimated};actual={cost.Actual};variance={cost.Variance}",
+            newValueJson: $"estimated={cost.Estimated};actual={cost.Actual};variance={cost.Variance};" +
+                          $"materials={(cost.MaterialsActual ? "actual" : "estimated")};" +
+                          $"labour={(cost.LaborRecorded ? "recorded" : "missing")}",
             reason: notes, cancellationToken: cancellationToken);
 
         return Result.Success(job);

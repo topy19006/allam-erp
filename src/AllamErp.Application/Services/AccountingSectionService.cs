@@ -387,7 +387,14 @@ public sealed partial class AccountingSectionService
             if (children > 0)
                 return Result.Failure(new Error("accounts.hasChildren", "الحساب تحته حسابات — مينفعش يتوقف"));
 
-            if (RoundingPolicy.Money(account.Balance) != 0m)
+            // الرصيد من سطور القيود المرحّلة — مش من العمود المخزّن (اللي ممكن يزيغ لو
+            // الـtransaction الخارجي اترولّباك بعد ما الرصيد اتحدّث في الذاكرة).
+            var ledgerBalance = RoundingPolicy.Money(await (
+                from line in _db.JournalLines
+                join entry in _db.JournalEntries on line.JournalEntryId equals entry.Id
+                where entry.IsPosted && line.AccountId == account.Id
+                select (decimal?)(line.Debit - line.Credit)).SumAsync(cancellationToken) ?? 0m);
+            if (ledgerBalance != 0m)
                 return Result.Failure(new Error("accounts.hasBalance", "الحساب عليه رصيد — مينفعش يتوقف"));
         }
 

@@ -20,7 +20,7 @@
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
-<Grid Margin="{StaticResource StackGap}">
+<Grid Margin="{StaticResource StackGap}" ui:TangibleMotion.Entrance="True">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />

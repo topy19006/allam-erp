@@ -1,3 +1,4 @@
+using AllamErp.Wpf.Controls;
 using System.Windows.Controls;
 using AllamErp.Wpf.ViewModels;
 
@@ -22,6 +23,7 @@ public partial class AccountingReportsView : UserControl
     {
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
+        EntranceMotion.Play(this);
     
     }
 }

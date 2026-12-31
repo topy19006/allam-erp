@@ -22,10 +22,23 @@ public sealed record PrintingProfit(int JobId, string JobNumber, bool LinkedToOr
 public sealed record DepartmentSummary(DateOnly FromDate, DateOnly ToDate, decimal SewingRevenue,
     decimal PrintingRevenue, decimal InvoicedRevenue, decimal SewingCost, decimal PrintingCost,
     decimal Profit, IReadOnlyList<OrderProfit> Orders, IReadOnlyList<PrintingProfit> Jobs,
-    decimal LinkedPrintingCost = 0m)
+    decimal LinkedPrintingCost = 0m,
+    // إيراد القسم اللي تكلفته مش مسجّلة (أو تقديرية) — العرض بيحسب نسبته من TotalRevenue ويحذّر.
+    decimal SewingUnknownCostRevenue = 0m,
+    decimal PrintingUnknownCostRevenue = 0m)
 {
     /// <summary>إجمالي التكلفة: خياطة + طباعة مربوطة + طباعة مستقلة.</summary>
     public decimal TotalCost => RoundingPolicy.Money(SewingCost + LinkedPrintingCost + PrintingCost);
+
+    /// <summary>إجمالي إيراد القسم: خياطة + طباعة مستقلة (المربوطة داخلة في إيراد أمرها).</summary>
+    public decimal TotalRevenue => RoundingPolicy.Money(SewingRevenue + PrintingRevenue);
+
+    /// <summary>إيراد تكلفته مش مسجّلة — من الاتنين (خياطة + طباعة).</summary>
+    public decimal UnknownCostRevenue => RoundingPolicy.Money(SewingUnknownCostRevenue + PrintingUnknownCostRevenue);
+
+    /// <summary>نسبة الإيراد اللي تكلفته مش مسجّلة من إجمالي إيراد القسم.</summary>
+    public decimal UnknownCostRevenuePct =>
+        TotalRevenue > 0m ? RoundingPolicy.Percent(UnknownCostRevenue / TotalRevenue * 100m) : 0m;
 }
 
 /// <summary>
@@ -72,12 +85,10 @@ public sealed class ProfitabilityService
         if (job is null) return null;
 
         var revenue = PrintingCostingService.AmountDue(job.SalePricePerPiece, job.QtyRequired, job.QtyPrinted);
-        var costLines = job.CostLines.Sum(c => c.Amount);
-        var materials = await _db.MaterialIssueLines
-            .Where(l => _db.MaterialIssues.Any(m => m.Id == l.IssueId && m.PrintingJobId == jobId))
-            .SumAsync(l => l.TotalCost, cancellationToken);
-        var wages = await _db.PrintingStageLogs.Where(s => s.JobId == jobId).SumAsync(s => s.Wage, cancellationToken);
-        var cost = RoundingPolicy.Money(costLines + materials + wages);
+        // تكلفة الشغلانة من التعريف الواحد — نفس اللي شاشة ربحية السلك وملخص القسم والتقرير الشهري
+        // بيقروا منه. الخامات جواه بتيجي من PrintingMaterialCost (المصدر الوحيد لخامات الطباعة).
+        var costs = await new PrintingJobCostService(_db).ComputeAsync(new[] { jobId }, cancellationToken);
+        var cost = costs.TryGetValue(jobId, out var figures) ? figures.Total : 0m;
 
         return new PrintingProfit(job.Id, job.JobNumber, job.ProductionOrderId is not null, revenue, cost,
             RoundingPolicy.Money(revenue - cost));
@@ -163,25 +174,17 @@ public sealed class ProfitabilityService
                 .Select(d => new { d.ProductionOrderId, d.Qty }).ToListAsync(cancellationToken))
             .GroupBy(d => d.ProductionOrderId).ToDictionary(g => g.Key, g => g.Sum(d => d.Qty));
 
-        var jobCostLines = await SumByKeyAsync(
-            _db.PrintingCostLines.AsNoTracking().Where(c => allJobIds.Contains(c.JobId))
-                .Select(c => new KeyAmount { Key = c.JobId, Amount = c.Amount }), cancellationToken);
-        var jobMaterials = await MaterialCostByJobAsync(allJobIds, cancellationToken);
-        var jobWages = await SumByKeyAsync(
-            _db.PrintingStageLogs.AsNoTracking().Where(s => allJobIds.Contains(s.JobId))
-                .Select(s => new KeyAmount { Key = s.JobId, Amount = s.Wage }), cancellationToken);
+        // تكلفة الشغلانات من التعريف الواحد — نفس اللي التقرير الفردي وشاشة السلك بيقروا منه.
+        var jobCosts = await new PrintingJobCostService(_db).ComputeAsync(allJobIds, cancellationToken);
 
-        // التكلفة الخام (من غير تقريب) — التقريب بيحصل مرة واحدة على مستوى المستند زي
-        // LinkedPrintingCostAsync الأصلية، عشان تقريب كل شغلانة لوحدها ما يغيّرش الإجمالي بقرش.
-        decimal JobCostRaw(int jobId) => jobCostLines.GetValueOrDefault(jobId)
-                                         + jobMaterials.GetValueOrDefault(jobId)
-                                         + jobWages.GetValueOrDefault(jobId);
-
-        decimal JobCost(int jobId) => RoundingPolicy.Money(JobCostRaw(jobId));
-
+        // حصة الشغلانة جوه أمرها = التعريف الواحد ناقص أجور مراحل أمر الإنتاج (بتتحسب مرة واحدة
+        // على جانب الأمر في SewingCost) — نفس اللي LinkedPrintingCostAsync بترجعه.
         var linkedCostByOrder = linkedJobs
             .GroupBy(j => j.OrderId)
-            .ToDictionary(g => g.Key, g => RoundingPolicy.Money(g.Sum(j => JobCostRaw(j.JobId))));
+            .ToDictionary(g => g.Key, g => RoundingPolicy.Money(g.Sum(j =>
+                jobCosts.TryGetValue(j.JobId, out var linkedFigures)
+                    ? PrintingJobCostService.OrderShare(linkedFigures)
+                    : 0m)));
 
         var orderProfits = new List<OrderProfit>(orders.Count);
         foreach (var order in orders)
@@ -209,11 +212,17 @@ public sealed class ProfitabilityService
                 linkedPrintingCost, totalCost, orderProfit, margin, basis));
         }
 
+        // صفوف الشغلانات بتقرا التعريف الواحد (PrintingJobCostService) — نفس اللي التقرير الفردي
+        // وشاشة ربحية السلك بيقروا منه. قبل كده كان هنا جمع تاني (بنود + خامات + أجور)، فطلع
+        // رقمين لنفس الشغلانة: ٣٤٠ في الملخص و٥٨٠ في التقرير الفردي.
+        // أمر الطباعة المربوط بأمر إنتاج: أجور مراحله بتتحسب هنا في تكلفة الشغلانة، وبتتحسب مرة
+        // واحدة على جانب الأمر جوه SewingCost — عشان كده LinkedPrintingCostAsync بتفضل على
+        // مكونات الشغلانة المباشرة من غير أجور أمر الإنتاج (مافيش ازدواج).
         var jobProfits = new List<PrintingProfit>(jobs.Count);
         foreach (var job in jobs)
         {
             var revenue = PrintingCostingService.AmountDue(job.SalePricePerPiece, job.QtyRequired, job.QtyPrinted);
-            var cost = RoundingPolicy.Money(JobCost(job.Id));
+            var cost = jobCosts.TryGetValue(job.Id, out var figures) ? figures.Total : 0m;
             jobProfits.Add(new PrintingProfit(job.Id, job.JobNumber, job.ProductionOrderId is not null,
                 revenue, cost, RoundingPolicy.Money(revenue - cost)));
         }
@@ -232,9 +241,17 @@ public sealed class ProfitabilityService
         var profit = RoundingPolicy.Money(sewingRevenue + printingRevenue - sewingCost - linkedPrintingTotal
                                           - printingCost);
 
+        // إيراد تكلفته مش مسجّلة: أمر تكلفته صفر أو أساسها تقديري، وشغلانة تكلفتها صفر.
+        // الرقم ده إضافة — مابيغيّرش أي حساب فوقه، بيخلي الشاشة تقدر تقول «نسبة من الإيراد
+        // تكلفتها مجهولة» بدل ما تعرض هامش مضخّم كأنه حقيقي.
+        var sewingUnknown = RoundingPolicy.Money(orderProfits
+            .Where(o => o.TotalCost <= 0m || !string.Equals(o.CostBasis, "actual", StringComparison.OrdinalIgnoreCase))
+            .Sum(o => o.Revenue));
+        var printingUnknown = RoundingPolicy.Money(jobProfits.Where(j => j.Cost <= 0m).Sum(j => j.Revenue));
+
         return new DepartmentSummary(fromDate, toDate, sewingRevenue, printingRevenue,
             RoundingPolicy.Money(invoiced), sewingCost, printingCost, profit, orderProfits, jobProfits,
-            linkedPrintingTotal);
+            linkedPrintingTotal, sewingUnknown, printingUnknown);
     }
 
     /// <summary>
@@ -271,10 +288,7 @@ public sealed class ProfitabilityService
 
         var costLines = await _db.PrintingCostLines.Where(c => jobIds.Contains(c.JobId))
             .SumAsync(c => c.Amount, cancellationToken);
-        var materials = await _db.MaterialIssueLines
-            .Where(l => _db.MaterialIssues.Any(m => m.Id == l.IssueId && m.PrintingJobId != null
-                                                    && jobIds.Contains(m.PrintingJobId.Value)))
-            .SumAsync(l => l.TotalCost, cancellationToken);
+        var materials = (await PrintingMaterialCost.ByJobAsync(_db, jobIds, cancellationToken)).Values.Sum();
         var wages = await _db.PrintingStageLogs.Where(s => jobIds.Contains(s.JobId))
             .SumAsync(s => s.Wage, cancellationToken);
 
@@ -308,16 +322,7 @@ public sealed class ProfitabilityService
         return rows.GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.Sum(r => r.Amount));
     }
 
-    private async Task<Dictionary<int, decimal>> MaterialCostByJobAsync(IReadOnlyList<int> jobIds,
-        CancellationToken cancellationToken)
-    {
-        if (jobIds.Count == 0) return new Dictionary<int, decimal>();
-
-        var rows = await (from line in _db.MaterialIssueLines.AsNoTracking()
-                          join issue in _db.MaterialIssues.AsNoTracking() on line.IssueId equals issue.Id
-                          where issue.PrintingJobId != null && jobIds.Contains(issue.PrintingJobId.Value)
-                          select new KeyAmount { Key = issue.PrintingJobId!.Value, Amount = line.TotalCost })
-            .ToListAsync(cancellationToken);
-        return rows.GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.Sum(r => r.Amount));
-    }
+    private Task<Dictionary<int, decimal>> MaterialCostByJobAsync(IReadOnlyList<int> jobIds,
+        CancellationToken cancellationToken) =>
+        PrintingMaterialCost.ByJobAsync(_db, jobIds, cancellationToken);
 }

@@ -70,7 +70,10 @@ public sealed record DepartmentOrderRow(int OrderId, string Source, string Numbe
     OperationMode Mode, string ModeTitle, int Qty, decimal PricePerUnit, decimal Revenue, decimal Cost,
     decimal Profit, decimal MarginPct, string Status, DateOnly? DueDate, bool MachineOwned, decimal WastePercent,
     decimal Materials = 0m, decimal Labour = 0m, decimal Waste = 0m, decimal MachineCost = 0m,
-    decimal QtyMetres = 0m, string CostBasis = "actual");
+    decimal QtyMetres = 0m, string CostBasis = "actual",
+    // الكمية اللي الإيراد اتحسب عليها (المطبوع فعليًا لو موجود) — عشان الصف يتحسب سعره × كميته،
+    // والتكلفة مش مسجّلة يعني مفيش ربح ولا هامش يتعرضوا.
+    int? QtyBilled = null, bool CostMissing = false);
 
 /// <summary>
 /// أرباح الأقسام: كل قسم مركز ربح قائم بذاته — إيراد ومواد وعمالة ومصروفات مباشرة،
@@ -199,6 +202,20 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
             .Where(l => l.PrintingJobId is not null)
             .GroupBy(l => l.PrintingJobId!.Value)
             .ToDictionary(g => g.Key, g => g.Sum(x => x.TotalCost));
+
+        // صرف شاشة السلك بيتسجّل في PrintingMaterialIssues مش في MaterialIssues — بنضيفه
+        // على نفس خريطة أوامر الطباعة، والإرجاع بيتخصم.
+        var printingIssueLines = await _db.PrintingMaterialIssues.AsNoTracking()
+            .Where(i => i.IssueDate >= fromDate && i.IssueDate <= toDate)
+            .Select(i => new { i.JobId, i.Kind, i.TotalCost })
+            .ToListAsync(cancellationToken);
+        foreach (var printingIssue in printingIssueLines)
+        {
+            var signed = string.Equals(printingIssue.Kind, "return", StringComparison.OrdinalIgnoreCase)
+                ? -printingIssue.TotalCost
+                : printingIssue.TotalCost;
+            materialsByJob[printingIssue.JobId] = materialsByJob.GetValueOrDefault(printingIssue.JobId) + signed;
+        }
 
         var labourByOrder = productionLogs
             .GroupBy(l => l.ProductionOrderId)

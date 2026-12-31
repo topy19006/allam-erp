@@ -26,17 +26,24 @@ public sealed class DepartmentOrderItem
         // DTF والسبليميشن بيتحسبوا بالمتر: الكمية والسعر بيتعرضوا بالمتر لو الأمر له أمتار،
         // بدل ما يبان «١٦٠ قطعة» في قسم شغله بالمتر.
         var perMetre = row.QtyMetres > 0m;
+        // الكمية المعروضة = الكمية اللي الإيراد اتحسب عليها، وإلا سعر × كمية الصف مايديش الإيراد
+        // (أمر مطلوب ٢٠٠ ومطبوع ٨٦٠ كان بيعرض ٢٠٠ جنب إيراد ٨٦٠ قطعة).
+        var billed = row.QtyBilled is int q && q > 0 && q != row.Qty ? q : (int?)null;
         Qty = perMetre
             ? QtyFormat.Value(row.QtyMetres) + " م"
-            : row.Qty.ToString("N0", CultureInfo.InvariantCulture);
+            : billed is null
+                ? row.Qty.ToString("N0", CultureInfo.InvariantCulture)
+                : billed.Value.ToString("N0", CultureInfo.InvariantCulture)
+                  + " (مطلوب " + row.Qty.ToString("N0", CultureInfo.InvariantCulture) + ")";
         Price = MoneyFormat.Amount(perMetre && row.QtyMetres > 0m ? row.Revenue / row.QtyMetres : row.PricePerUnit);
         Revenue = MoneyFormat.Amount(row.Revenue);
         Cost = MoneyFormat.Amount(row.Cost);
-        Profit = MoneyFormat.Amount(row.Profit);
-        Margin = MoneyFormat.Percent(row.MarginPct);
+        // تكلفة مش مسجّلة: «—» في الربح والهامش بدل رقم يبان كأنه ربح كامل.
+        Profit = row.CostMissing ? "—" : MoneyFormat.Amount(row.Profit);
+        Margin = row.CostMissing ? "—" : MoneyFormat.Percent(row.MarginPct);
         Status = row.Status;
         DueDate = row.DueDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—";
-        Tone = row.Profit < 0m ? "danger" : "success";
+        Tone = row.CostMissing ? "warning" : row.Profit < 0m ? "danger" : "success";
         Mode = row.Mode;
         MachineOwned = row.MachineOwned;
         WastePercent = row.WastePercent;
@@ -45,7 +52,8 @@ public sealed class DepartmentOrderItem
         Waste = MoneyFormat.Amount(row.Waste);
         MachineCost = MoneyFormat.Amount(row.MachineCost);
         CostBasis = row.CostBasis;
-        CostBasisLabel = row.CostBasis == "estimated" ? "تقديري" : "فعلي";
+        CostBasisLabel = row.CostMissing || row.CostBasis == "unrecorded" ? "التكلفة غير مسجّلة"
+            : row.CostBasis == "estimated" ? "تقديري" : "فعلي";
         QtyValue = row.Qty;
         PriceValue = row.PricePerUnit;
         // الكارت بيجمع نفس الأرقام المستديرة اللي المستخدم شايفها في الصفوف،

@@ -6,6 +6,7 @@ using AllamErp.Infrastructure.Persistence;
 using AllamErp.Infrastructure.Reporting;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 
 using AllamErp.Wpf.Formatting;
@@ -26,13 +27,19 @@ public sealed class ProfitRowItem
         Materials = row.Materials.ToString("N2", CultureInfo.InvariantCulture);
         Labor = row.Labor.ToString("N2", CultureInfo.InvariantCulture);
         Waste = row.Waste.ToString("N2", CultureInfo.InvariantCulture);
-        Cost = MoneyFormat.Amount(row.Cost);
+        CostUnrecorded = row.CostBasis == "unrecorded";
+        // تكلفة غير مسجّلة: «غير مسجّلة» بدل ٠٫٠٠، والنسبة وتكلفة القطعة شرطة —
+        // صفر تكلفة كان بيطلع هامش ١٠٠٪ وربح = الإيراد على أمر لسه ماتنفذش.
+        Cost = CostUnrecorded ? "غير مسجّلة" : MoneyFormat.Amount(row.Cost);
         Profit = MoneyFormat.Amount(row.Profit);
-        Margin = ArFormat.Percent(row.MarginPct, "0.0");
+        Margin = CostUnrecorded ? "—" : ArFormat.Percent(row.MarginPct, "0.0");
         ProfitPerPiece = MoneyFormat.Amount(row.ProfitPerPiece);
-        CostPerPiece = MoneyFormat.Amount(row.CostPerPiece);
-        Tone = row.Profit < 0m ? "#B42318" : row.MarginPct < 10m ? "#8C6420" : "#0B4A38";
+        CostPerPiece = CostUnrecorded ? "—" : MoneyFormat.Amount(row.CostPerPiece);
+        Tone = CostUnrecorded ? "#5B6472" : row.Profit < 0m ? "#B42318" : row.MarginPct < 10m ? "#8C6420" : "#0B4A38";
     }
+
+    /// <summary>التكلفة الفعلية مش مسجّلة (مفيش صرف ولا أجور ولا هالك) — الأرقام المعروضة مش نهائية.</summary>
+    public bool CostUnrecorded { get; }
 
     public string OrderNumber { get; }
     public string Customer { get; }
@@ -54,7 +61,8 @@ public sealed class ProfitRowItem
 /// <summary>بند ١٨٤: تجميعة ربحية بالعميل أو بالصنف — إيراد وتكلفة وربح وهامش بلون.</summary>
 public sealed class ProfitGroupItem
 {
-    public ProfitGroupItem(string name, int orders, decimal revenue, decimal cost, decimal profit)
+    public ProfitGroupItem(string name, int orders, decimal revenue, decimal cost, decimal profit,
+        bool incomplete = false)
     {
         Name = name;
         Orders = orders.ToString("N0", CultureInfo.InvariantCulture);
@@ -62,9 +70,10 @@ public sealed class ProfitGroupItem
         Cost = MoneyFormat.Amount(cost);
         Profit = MoneyFormat.Amount(profit);
         var margin = revenue > 0m ? profit / revenue * 100m : 0m;
-        Margin = ArFormat.Percent(margin, "0.0");
+        Incomplete = incomplete;
+        Margin = incomplete ? "—" : ArFormat.Percent(margin, "0.0");
         MarginValue = margin;
-        Tone = profit < 0m ? "#B42318" : margin < 10m ? "#8C6420" : "#0B4A38";
+        Tone = incomplete ? "#5B6472" : profit < 0m ? "#B42318" : margin < 10m ? "#8C6420" : "#0B4A38";
     }
 
     public string Name { get; }
@@ -76,6 +85,9 @@ public sealed class ProfitGroupItem
 
     /// <summary>الهامش كرقم — الترتيب بيه، مش بنص النسبة المعروض (اللي فيه عوازل اتجاه و٪).</summary>
     public decimal MarginValue { get; }
+
+    /// <summary>جواه أمر بتكلفته غير مسجّلة — هامش المجموعة مش رقم نهائي.</summary>
+    public bool Incomplete { get; }
     public string Tone { get; }
 }
 
@@ -145,6 +157,16 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
         cells.Any(cell => cell is not null && cell.Contains(term, StringComparison.OrdinalIgnoreCase));
 
 
+    /// سطر فوق الجدول: كام أمر تكلفته تقديرية، وقايمة الأوامر دي بأرقامها.
+    [ObservableProperty] private string costBasisWarning = string.Empty;
+    [ObservableProperty] private bool hasCostBasisWarning;
+    [ObservableProperty] private bool isCostBasisOpen;
+
+    public ObservableCollection<string> CostBasisRows { get; } = new();
+
+    [RelayCommand]
+    private void ToggleCostBasis() => IsCostBasisOpen = !IsCostBasisOpen;
+
     public override async Task LoadAsync()
     {
         IsLoading = true;
@@ -156,18 +178,36 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
 
             BuildGroups();
             ApplyFilter();
+
+            // الرقم اللي محمد بياخد عليه قرار الشهر: لو فيه تكلفة تقديرية لازم يعرف قبل ما يقرر.
+            var estimated = _report.EstimatedCostRows;
+            CostBasisRows.Clear();
+            foreach (var row in estimated)
+                CostBasisRows.Add($"{row.OrderNumber} · {row.Customer} · تكلفة {MoneyFormat.Amount(row.Cost)} · هامش {ArFormat.Percent(row.MarginPct, "0.0")}");
+            HasCostBasisWarning = estimated.Count > 0;
+            CostBasisWarning = estimated.Count == 0
+                ? string.Empty
+                : $"{estimated.Count.ToString("N0", CultureInfo.InvariantCulture)} أوامر اتقفلت بتكلفة تقديرية — الأرقام دي مش نهائية";
+            IsCostBasisOpen = false;
             // بند ٦: كروت الإجماليات بتتجمع من نفس الصفوف — بس من الكل مش من المفلتر،
             // عشان البحث على الشاشة ما يغيّرش أرقام التقرير.
             var totalRevenue = _allRows.Sum(r => r.RevenueValue);
             var totalCost = _allRows.Sum(r => r.CostValue);
             var totalProfit = totalRevenue - totalCost;
+            var unrecorded = _allRows.Count(r => r.CostUnrecorded);
             Revenue = MoneyFormat.Amount(totalRevenue);
             Cost = MoneyFormat.Amount(totalCost);
             Profit = MoneyFormat.Amount(totalProfit);
-            Margin = ArFormat.Percent(totalRevenue > 0m ? totalProfit / totalRevenue * 100m : 0m, "0.0");
-            Subtitle = $"{(_report.Rows.Count).ToString("N0", CultureInfo.InvariantCulture)} أمر · {PeriodLabel} · الأقل ربحية الأول";
+            // مجموع ناقص مايطلعش نسبة نهائية: لو فيه أمر تكلفته غير مسجّلة النسبة بتتخفي.
+            Margin = unrecorded > 0
+                ? "—"
+                : ArFormat.Percent(totalRevenue > 0m ? totalProfit / totalRevenue * 100m : 0m, "0.0");
+            Subtitle = $"{(_report.Rows.Count).ToString("N0", CultureInfo.InvariantCulture)} أمر · {PeriodLabel} · الأقل ربحية الأول"
+                       + (unrecorded > 0 ? $" · {unrecorded} أمر بتكلفة غير مسجّلة" : string.Empty);
             MarkUpdated();
-            SetStatus(string.Empty);
+            SetStatus(unrecorded > 0
+                ? $"{unrecorded} أمر تكلفته غير مسجّلة (مفيش صرف خامات ولا أجور ولا هالك) — التكلفة والهامش مش محسوبين لهم، والنسبة الكلية مش معروضة لحد ما التكلفة تتسجل."
+                : string.Empty);
         }
         finally
         {
@@ -185,14 +225,14 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
         foreach (var group in _report.Rows
                      .GroupBy(r => r.Customer)
                      .Select(g => new ProfitGroupItem(g.Key, g.Count(), g.Sum(r => r.Revenue), g.Sum(r => r.Cost),
-                         g.Sum(r => r.Profit)))
+                         g.Sum(r => r.Profit), g.Any(r => r.CostUnrecorded)))
                      .OrderBy(g => g.MarginValue))
             _allByCustomer.Add(group);
 
         foreach (var group in _report.Rows
                      .GroupBy(r => r.Product)
                      .Select(g => new ProfitGroupItem(g.Key, g.Count(), g.Sum(r => r.Revenue), g.Sum(r => r.Cost),
-                         g.Sum(r => r.Profit)))
+                         g.Sum(r => r.Profit), g.Any(r => r.CostUnrecorded)))
                      .OrderBy(g => g.MarginValue))
             _allByProduct.Add(group);
     }
@@ -213,10 +253,11 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
             r.OrderNumber, r.Customer, r.Qty.ToString("N0", CultureInfo.InvariantCulture),
             r.Revenue.ToString("N2", CultureInfo.InvariantCulture), r.Materials.ToString("N2", CultureInfo.InvariantCulture),
             r.Labor.ToString("N2", CultureInfo.InvariantCulture), r.Waste.ToString("N2", CultureInfo.InvariantCulture),
-            r.Cost.ToString("N2", CultureInfo.InvariantCulture), r.Profit.ToString("N2", CultureInfo.InvariantCulture),
-            ArFormat.Percent(r.MarginPct, "0.0"),
+            r.CostBasis == "unrecorded" ? "غير مسجّلة" : ArFormat.Number(r.Cost, "N2"),
+            r.Profit.ToString("N2", CultureInfo.InvariantCulture),
+            r.CostBasis == "unrecorded" ? "—" : ArFormat.Percent(r.MarginPct, "0.0"),
             r.ProfitPerPiece.ToString("N2", CultureInfo.InvariantCulture),
-            r.CostPerPiece.ToString("N2", CultureInfo.InvariantCulture)
+            r.CostBasis == "unrecorded" ? "—" : r.CostPerPiece.ToString("N2", CultureInfo.InvariantCulture)
         }).ToList();
 
         var groupColumns = new List<ExportColumn>
@@ -228,12 +269,17 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
             .Select(g => (IReadOnlyList<string>)new[] { g.Name, g.Orders, g.Revenue, g.Cost, g.Profit, g.Margin })
             .ToList();
 
+        var unrecorded = _report.Rows.Count(r => r.CostBasis == "unrecorded");
+        var marginFooter = unrecorded > 0
+            ? $"النسبة مش محسوبة — {unrecorded} أمر بتكلفة غير مسجّلة"
+            : $"النسبة {_report.MarginPct:0.0}٪";
+
         return new[]
         {
             new ExportSection("ربحية كل أمر", columns, rows, new[]
             {
                 $"الإيراد {ArFormat.Number((_report.Revenue), "N2")}", $"التكلفة {ArFormat.Number((_report.Cost), "N2")}", $"الربح {ArFormat.Number((_report.Profit), "N2")}",
-                $"النسبة {_report.MarginPct:0.0}٪"
+                marginFooter
             }),
             new ExportSection("الربحية بالعميل", groupColumns, GroupRows(ByCustomer), Array.Empty<string>()),
             new ExportSection("الربحية بالصنف", groupColumns, GroupRows(ByProduct), Array.Empty<string>())

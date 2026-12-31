@@ -1,10 +1,10 @@
-<UserControl x:Class="AllamErp.Wpf.Views.Screens.ProductionOrderSheetView"
+<UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls" x:Class="AllamErp.Wpf.Views.Screens.ProductionOrderSheetView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <Grid Margin="{StaticResource StackGap}">
+    <Grid Margin="{StaticResource StackGap}" ui:TangibleMotion.Entrance="True">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -141,28 +141,28 @@
             <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="الكمية" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding QtyLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding QtyLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="المسلَّم" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding DeliveredLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding DeliveredLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="المتبقي" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding RemainingLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding RemainingLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="المقدر / الفعلي" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Style="{StaticResource KpiNumber}" Margin="0,8,0,0">
+                    <TextBlock ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}" Margin="0,8,0,0">
                         <Run Text="{Binding EstimatedLabel, Mode=OneWay}" />
                         <Run Text=" / " />
                         <Run Text="{Binding ActualLabel, Mode=OneWay}" />
@@ -172,7 +172,7 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="الفرق" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding VarianceLabel}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0"
+                    <TextBlock Text="{Binding VarianceLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}" Margin="0,8,0,0"
                                Foreground="{Binding VarianceBrush}" />
                     <TextBlock Text="{Binding VariancePercentLabel}" Style="{StaticResource CardDescription}"
                                Foreground="{Binding VarianceBrush}" Margin="0,2,0,0" />
