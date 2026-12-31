@@ -339,7 +339,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="السعر المطلوب لكل نسبة ربح" Style="{StaticResource SectionTitle}" />
-                                    <TextBlock Text="على سعر البيع — من ١٠٪ لـ١٠٠٪"
+                                    <TextBlock Text="على سعر البيع — من 10٪ لـ100٪"
                                                Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                                 </StackPanel>
                                 <Border Grid.Column="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Center">
