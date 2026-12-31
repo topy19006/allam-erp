@@ -63,10 +63,9 @@
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Events}" Margin="8,0,8,8" MaxHeight="520"
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول أحداث الموظف">
                         <DataGrid.Columns>
-                            <!-- التاريخ مش خلية رقمية: NumericCell بتحط خط رقمي مختلف، فالتاريخ
-                                 كان بيقعد على بازلاين أوطى من باقي الصف. الستايل الافتراضي
-                                 للخلية بيسيب الأرقام tabular ومتوسّطة زي بقية الأعمدة. -->
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180"
+                                                    ElementStyle="{StaticResource NumericCell}"
+                                                    EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="110" />
                             <DataGridTextColumn Header="العنوان" Binding="{Binding Title}" Width="150" />
                             <DataGridTextColumn Header="التفاصيل" Binding="{Binding Detail}" Width="2*" MinWidth="200" />
