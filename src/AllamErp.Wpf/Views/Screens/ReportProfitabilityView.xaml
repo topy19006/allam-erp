@@ -113,7 +113,7 @@
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول ربحية الأوامر">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="1.1*" />
-                            <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*"  ElementStyle="{StaticResource TableCell}" MinWidth="184" />
+                            <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="Auto"  ElementStyle="{StaticResource TableCell}" MinWidth="184" />
                             <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -222,7 +222,7 @@
                                   VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="جدول الربحية بالعميل">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="1.8*"  ElementStyle="{StaticResource TableCell}" MinWidth="184" />
+                                <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="Auto"  ElementStyle="{StaticResource TableCell}" MinWidth="184" />
                                 <DataGridTextColumn Header="أوامر" Binding="{Binding Orders}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -270,7 +270,7 @@
                                   VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="جدول الربحية بالصنف">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="1.8*"  ElementStyle="{StaticResource TableCell}" MinWidth="196" />
+                                <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto"  ElementStyle="{StaticResource TableCell}" MinWidth="196" />
                                 <DataGridTextColumn Header="أوامر" Binding="{Binding Orders}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />

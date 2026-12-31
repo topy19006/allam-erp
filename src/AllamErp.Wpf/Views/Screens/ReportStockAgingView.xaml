@@ -87,9 +87,9 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*"
+                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto"
                                                         ElementStyle="{StaticResource TableCellStrong}" MinWidth="196" />
-                                    <DataGridTextColumn Header="المخزن" Binding="{Binding Warehouse}" Width="1.4*"
+                                    <DataGridTextColumn Header="المخزن" Binding="{Binding Warehouse}" Width="Auto"
                                                         ElementStyle="{StaticResource TableCell}" MinWidth="140" />
                                     <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
@@ -146,7 +146,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*"
+                                    <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto"
                                                         ElementStyle="{StaticResource TableCellStrong}" MinWidth="196" />
                                     <DataGridTextColumn Header="المتاح" Binding="{Binding Available}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
@@ -176,7 +176,7 @@
                                       VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="جدول قيمة الراكد لكل مخزن">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="المخزن" Binding="{Binding Warehouse}" Width="2*"
+                                    <DataGridTextColumn Header="المخزن" Binding="{Binding Warehouse}" Width="Auto"
                                                         ElementStyle="{StaticResource TableCell}" MinWidth="140" />
                                     <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
