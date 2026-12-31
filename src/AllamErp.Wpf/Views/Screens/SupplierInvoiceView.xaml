@@ -153,7 +153,14 @@
                           Visibility="{Binding MatchRows.Count, Converter={StaticResource FilledCollection}}"
                           AutomationProperties.Name="جدول المطابقة الثلاثية">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1*" />
+                        <DataGridTemplateColumn Header="الكود" Width="1*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*" />
                         <DataGridTextColumn Header="كمية الأمر" Binding="{Binding OrderedQty}" Width="1*"
                                             ElementStyle="{StaticResource NumericCell}"
