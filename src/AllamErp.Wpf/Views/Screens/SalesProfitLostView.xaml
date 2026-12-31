@@ -190,6 +190,10 @@
                         <TextBlock Text="أسباب الرفض" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="السبب كما سجّله العميل أو مندوب البيع" Style="{StaticResource Caption}"
                                    Margin="0,4,0,8" />
+                        <ui:EmptyState Title="مفيش أسباب رفض مسجّلة"
+                                       Hint="السبب بيتسجل لما عرض يتترفض — من العميل أو من مندوب البيع."
+                                       Margin="0,4,0,0" VerticalAlignment="Top"
+                                       Visibility="{Binding Reasons.Count, Converter={StaticResource EmptyCollection}}" />
                         <ItemsControl ItemsSource="{Binding Reasons}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
