@@ -17,6 +17,7 @@ public static class ArFormat
 {
     private const string Lre = "\u202A";
     private const string Pdf = "\u202C";
+    private const string Lrm = "\u200E";
 
     /// <summary>لف نص في تضمين اتجاه من اليسار لليمين.</summary>
     public static string Isolate(string text) => Lre + text + Pdf;
@@ -24,8 +25,14 @@ public static class ArFormat
     public static string Number(decimal value, string format = "N0") =>
         Isolate(value.ToString(format, CultureInfo.InvariantCulture));
 
+    /// <summary>
+    /// علامة النسبة بتلزق في الرقم بـLRM قبل التضمين: WPF بيتجاهل تضمين LRE في بعض
+    /// الـTextBlocks (كروت الأرقام في لوحة المالك والرئيسية)، فالنسبة كانت بتتقفّل على
+    /// شمال الرقم («%100.0») بدل ما تفضل على يمينه («100.0%»). الـLRM بيخلي علامة
+    /// النسبة جزء من الرقم نفسه، فبتترسم على يمينه في أي اتجاه فقرة.
+    /// </summary>
     public static string Percent(decimal value, string format = "N0") =>
-        Isolate(value.ToString(format, CultureInfo.InvariantCulture) + "%");
+        Isolate(value.ToString(format, CultureInfo.InvariantCulture) + "%" + Lrm);
 
     /// <summary>
     /// شيل حروف الاتجاه من نص قبل ما يدخل ملف (Excel/PDF/Word). التضمين للشاشة بس،
