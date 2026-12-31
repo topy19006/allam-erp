@@ -248,7 +248,7 @@ public partial class ShellSidebar : UserControl
             // السايدبار والشرطة بتاعت الأيقونة، فأي إزاحة سالبة كانت بتطلّعه بره النافذة ويتقص.
             ActiveRail.HorizontalAlignment = HorizontalAlignment.Left;
             ActiveRail.VerticalAlignment = VerticalAlignment.Center;
-            ActiveRail.Margin = new Thickness(4, 0, 0, 0);
+            ActiveRail.Margin = new Thickness(8, 0, 0, 0);
 
             var scale = RailScaleFor(row);
 
@@ -324,17 +324,31 @@ public partial class ShellSidebar : UserControl
     }
 
     /// <summary>أول Grid جوه الصف — الشريط بيتضاف له فيبقى فوق خلفية الصف.</summary>
-    private static Panel? RowHost(DependencyObject root)
+    private static Panel? RowHost(FrameworkElement row)
     {
-        var count = VisualTreeHelper.GetChildrenCount(root);
-        for (var i = 0; i < count; i++)
+        // بنفضّل أول Grid بياخد عرض الصف كله. البحث العميق كان بيلاقي جريد الأيقونة الأول
+        // (جوّه الشيب)، فالشريط كان بيترسم على الأيقونة نفسها بدل ما يقف على حرف الصف.
+        var queue = new Queue<DependencyObject>();
+        queue.Enqueue(row);
+        Panel? fallback = null;
+        while (queue.Count > 0)
         {
-            var child = VisualTreeHelper.GetChild(root, i);
-            if (child is Grid grid) return grid;
-            if (RowHost(child) is { } found) return found;
+            var node = queue.Dequeue();
+            var count = VisualTreeHelper.GetChildrenCount(node);
+            for (var i = 0; i < count; i++)
+            {
+                var child = VisualTreeHelper.GetChild(node, i);
+                if (child is Grid grid && grid.ActualWidth > 0)
+                {
+                    if (grid.ActualWidth >= row.ActualWidth - 8) return grid;
+                    fallback ??= grid;
+                }
+
+                queue.Enqueue(child);
+            }
         }
 
-        return null;
+        return fallback;
     }
 
     private double RailScaleFor(FrameworkElement row)
