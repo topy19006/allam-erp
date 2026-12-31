@@ -257,17 +257,10 @@ public partial class ChangeSummaryCard : UserControl
         return factory.CreateScope();
     }
 
-    /// <summary>
-    /// حاوية الخدمات لأي مضيف غير التطبيق نفسه (زي أداة اللقطات اللي بتبني الـhost بتاعها):
-    /// المضيف بيحطها مرة واحدة قبل ما يفتح الشل، فالكارت مش محتاج الشاشة الأب تمرّرها.
-    /// </summary>
-    public static IServiceProvider? HostServices { get; set; }
-
-    /// <summary>حاوية الخدمات: اللي الشاشة مررتها، وإلا حاوية المضيف، وإلا حاوية التطبيق.</summary>
+    /// <summary>حاوية الخدمات: اللي الشاشة مررتها، وإلا حاوية التطبيق.</summary>
     private IServiceProvider? Provider()
     {
         if (Services is not null) return Services;
-        if (HostServices is not null) return HostServices;
 
         try
         {
