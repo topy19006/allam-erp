@@ -43,6 +43,14 @@ public static class MotionTokens
     public const double FadeDamping = 200;
     public const int FadeMs = 90;
 
+    // ===== الحركة القصيرة: hover / press / تنقّل جوّه الشريط =====
+    // دي مش مدد الانتقال: المستخدم مش سايب شاشة، هو بيلف على عنصر.
+    // ٩٠ms على hover بيبقى رعشة، ١٥٠ms هو اللمسة الخفيفة الصح.
+    public const int HoverMs = 150;
+    public const int NavBaseMs = 180;
+    public const int NavMoveMs = 200;
+    public const int NavPanelMs = 250;
+
     // ===== مدد v6 — طريق الرجوع (تقليل حركة / جهاز بطيء / سقف ٤٠ عنصر) =====
     public const int LegacyFastMs = 90;
     public const int LegacyBaseMs = 140;

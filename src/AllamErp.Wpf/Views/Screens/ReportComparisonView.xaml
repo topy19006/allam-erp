@@ -187,13 +187,13 @@
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول مقارنة الفترات">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="البند" Binding="{Binding Label}" Width="*" />
-                            <DataGridTextColumn Header="الفترة الأولى" Binding="{Binding First}" Width="Auto" MinWidth="72"
+                            <DataGridTextColumn Header="الفترة الأولى" Binding="{Binding First}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الفترة التانية" Binding="{Binding Second}" Width="Auto" MinWidth="72"
+                            <DataGridTextColumn Header="الفترة التانية" Binding="{Binding Second}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الفرق" Binding="{Binding Diff}" Width="Auto" MinWidth="72"
+                            <DataGridTextColumn Header="الفرق" Binding="{Binding Diff}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTemplateColumn Header="النسبة" Width="1*">

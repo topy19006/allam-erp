@@ -191,12 +191,14 @@
                                                              Style="{StaticResource FieldBox}" />
                                                 </StackPanel>
                                                 <StackPanel Margin="10,0,0,0">
-                                                    <TextBlock Text="السجل التجاري" Style="{StaticResource FieldLabelTop}" />
+                                                    <TextBlock Style="{StaticResource FieldLabelTop}"
+                                                               ToolTip="إلزامي على الفاتورة الضريبية"><Run Text="السجل التجاري" /><Run Text=" *" Foreground="{DynamicResource DangerBrush}" /></TextBlock>
                                                     <TextBox Text="{Binding CommercialRegNo, UpdateSourceTrigger=PropertyChanged}"
                                                              Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" />
                                                 </StackPanel>
                                                 <StackPanel Margin="0,0,10,0">
-                                                    <TextBlock Text="الرقم الضريبي" Style="{StaticResource FieldLabelTop}" />
+                                                    <TextBlock Style="{StaticResource FieldLabelTop}"
+                                                               ToolTip="إلزامي على الفاتورة الضريبية"><Run Text="الرقم الضريبي" /><Run Text=" *" Foreground="{DynamicResource DangerBrush}" /></TextBlock>
                                                     <TextBox Text="{Binding TaxNo, UpdateSourceTrigger=PropertyChanged}"
                                                              Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
                                                 </StackPanel>

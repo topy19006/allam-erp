@@ -1064,6 +1064,69 @@ public static class Program
             }
         }
 
+        // --report <مفتاح>: يختار نوع التقرير في شاشة تقارير المشتريات قبل اللقطة (prices / delivery / statement).
+        // كل نوع بيتصوّر بشكله هو: «مقارنة أسعار الموردين» مالهاش إجمالي قيمة ولا متأخر ولا مستحق، فكروت القيمة
+        // بتتخفي فيه، وباقي الأنواع كروتها ظاهرة. من غير المفتاح الشاشة بتفتح على النوع الأول زي الأول.
+        if (ValueOf(args, "--report") is { Length: > 0 } reportKey)
+        {
+            // الشاشة اللي الشل بيعرضها دلوقتي — نفس اللي فحص الـDataContext بيقرا منه.
+            // (FindByName على "ScreenHost" مش مضمون مع --exact-render، فبنقرا من الشل مباشرة.)
+            if (shell.CurrentView is not FrameworkElement reportView
+                || reportView.DataContext is not AllamErp.Wpf.ViewModels.PurchaseReportsViewModel purchaseVm)
+            {
+                Log($"REPORT_UNSUPPORTED screen={screen} — --report بيشتغل على شاشة PurchaseReports بس");
+                Console.WriteLine($"REPORT_UNSUPPORTED {screen}");
+                return 4;
+            }
+
+            var reportKind = purchaseVm.Reports.FirstOrDefault(kind =>
+                string.Equals(kind.Key, reportKey, StringComparison.OrdinalIgnoreCase));
+            if (reportKind is null)
+            {
+                var available = string.Join(",", purchaseVm.Reports.Select(kind => kind.Key));
+                Log($"REPORT_UNKNOWN {reportKey} — المتاح: {available}");
+                Console.WriteLine($"REPORT_UNKNOWN {reportKey} {available}");
+                return 4;
+            }
+
+            // نفس سياق الواجهة اللي التطبيق بيشتغل جواه: من غيره الـawait جوه الـViewModel بيرجع على ثريد
+            // من الـpool، فتعديل Rows والقيم بيحصل برّه ثريد الواجهة والتحميل بيقف في نصّه (الجدول بيتعبّى
+            // والكروت بتفضل على أرقام النوع اللي قبله).
+            var previousContext = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(
+                new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
+            var reportWaited = 0;
+            try
+            {
+                purchaseVm.SelectedReport = reportKind;
+                // الأمر بينوب على نفس التحميل اللي اختيار النوع بيدبّه، وبيرجع لما يخلص — فبنعرف
+                // بالظبط إمتى الأرقام وصلت بدل ما نخمّن بمدة.
+                var refresh = purchaseVm.RefreshCommand.ExecuteAsync(null);
+                while (!refresh.IsCompleted && reportWaited < 25000)
+                {
+                    Pump(100);
+                    reportWaited += 100;
+                }
+
+                if (!refresh.IsCompleted) Log($"REPORT_TIMEOUT {reportKind.Key} after {reportWaited}ms");
+                else if (refresh.IsFaulted) Log($"REPORT_LOAD_FAILED {reportKind.Key} {refresh.Exception?.GetBaseException().Message}");
+
+                // عدادات الأرقام بتتحرك بعد ما القيمة توصل — بنسيبها تخلص قبل اللقطة.
+                Pump(900);
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(previousContext);
+            }
+
+            var kpiState = purchaseVm.ShowValueKpis ? "visible" : "hidden";
+            Log($"REPORT {reportKind.Key} rows={purchaseVm.Rows.Count} kpis={kpiState} total={purchaseVm.TotalLabel} "
+                + $"late={purchaseVm.LateLabel} current={purchaseVm.CurrentLabel} rows-label={purchaseVm.RowsLabel} "
+                + $"h1={purchaseVm.H1} subtitle={purchaseVm.Subtitle}");
+            Console.WriteLine($"REPORT {reportKind.Key} rows={purchaseVm.Rows.Count} kpis={kpiState} "
+                + $"total={purchaseVm.TotalLabel} late={purchaseVm.LateLabel} current={purchaseVm.CurrentLabel} waited={reportWaited}ms");
+        }
+
         // --arg supplier: ملف الطرف يفتح على مورد بدل ما يفتح على أول طرف في القايمة،
         // عشان لقطة الموردين تبقى موجودة زي لقطة العملاء.
         if (string.Equals(ValueOf(args, "--arg"), "supplier", StringComparison.OrdinalIgnoreCase))
@@ -2050,9 +2113,82 @@ public static class Program
 
         // شريط فريمات للشاشة نفسها: بنخرج ونرجع للشاشة عشان حركة الدخول تتعاد،
         // وبعدين بنلتقط فريم كل ٤٠ms — الحركة ٢٦٠ms يعني ٦-٧ فريمات بتحكي القصة كلها.
+        // ===== فرامات المؤشر الواحد (--indicator-frames) =====
+        // لقطات من الشجرة الحقيقية في لحظات مختلفة بعد تغيير الشاشة، عشان سفر المؤشر يبان
+        // في صورة مش في كلام. لقطات النافذة على الـrunner بتطلع فاضية، فالرسم هنا مباشر
+        // من الشل (RenderTargetBitmap) بعد كل فترة Pump.
+        if (ValueOf(args, "--indicator-frames") is { Length: > 0 } indicatorFolder)
+        {
+            Directory.CreateDirectory(indicatorFolder);
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = true;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            Pump(300);
+
+            // في الرسم خارج النافذة الشل بيتفك من الـWindow (Grab بيحطه في exactHost)،
+            // فبنرسم الحاوية دي لو موجودة — فيها الخلفية والشل مع بعض.
+            var frameRoot = (FrameworkElement?)exactHost ?? window.Content as FrameworkElement;
+            if (frameRoot is null) throw new InvalidOperationException("مفيش شل للرسم");
+
+            // pass ليَّوت واحد: الشل بيتفك من النافذة في وضع الرسم الخارجي، والقائمة بترجع تربط
+            // نفسها على الـViewModel هنا — من غير كده تغيير البند بعد كده مش بيوصلها.
+            frameRoot.UpdateLayout();
+            Pump(250);
+
+            void Shot(string name, int elapsed)
+            {
+                var frameWidth = (int)Math.Max(1, frameRoot.ActualWidth);
+                var frameHeight = (int)Math.Max(1, frameRoot.ActualHeight);
+                var bitmap = new RenderTargetBitmap(frameWidth, frameHeight, 96, 96, PixelFormats.Pbgra32);
+                bitmap.Render(frameRoot);
+                var file = Path.Combine(indicatorFolder, $"indicator-{name}-{elapsed:000}ms.png");
+                ScreenCapture.Save(bitmap, file);
+                Log($"INDICATOR|{name}|t={elapsed}|{frameWidth}x{frameHeight}|{file}");
+            }
+
+            // تسخين: أول انتقال بيدفع تكلفة الـJIT فبيتأخر عن اللحظة المطلوبة.
+            // «Accounting» مش مفتاح شاشة مسجّل (ShowScreen بيرجع من غير تنقل)، فالمؤشر
+            // مكانش بيتحرك خالص في أول نسخة من الفحص. المفاتيح دي مسجّلة ومستخدمة في اللقطات.
+            shell.ShowScreen("Stock"); Pump(900);
+            shell.ShowScreen("Invoice"); Pump(900);
+
+            // تغيير البند المختار نفسه (زي ضغطة على البند في القائمة) — ShowScreen بيغيّر
+            // الشاشة بس وممكن مايلمسش SelectedNav، والمؤشر بيتبع البند مش الشاشة.
+            NavItem? SectionOf(string key) =>
+                shell.SidebarItems.FirstOrDefault(i => string.Equals(i.Key, key, StringComparison.Ordinal))
+                ?? shell.SidebarItems.FirstOrDefault(i => i.Children.Any(c => string.Equals(c.Key, key, StringComparison.Ordinal)));
+
+            var baseSection = SectionOf("Invoice");
+            var runs = new[] { ("to-dashboard", "Dashboard"), ("to-stock", "Stock") };
+            foreach (var (name, target) in runs)
+            {
+                shell.SelectedNav = baseSection;
+                Pump(900);
+                var targetSection = SectionOf(target);
+                Log($"INDICATOR|base={baseSection?.Key ?? "null"}->{targetSection?.Key ?? "null"} current={shell.SelectedNav?.Key ?? "null"}");
+                var clock = Stopwatch.StartNew();
+                shell.SelectedNav = targetSection;
+                foreach (var at in new[] { 0, 45, 90, 140, 200, 260, 360 })
+                {
+                    var wait = at - (int)clock.ElapsedMilliseconds;
+                    if (wait > 0) Pump(wait);
+                    Shot(name, (int)clock.ElapsedMilliseconds);
+                }
+                Pump(500);
+            }
+
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            Console.WriteLine("INDICATOR-FRAMES: DONE");
+            return 0;
+        }
+
         if (!string.IsNullOrWhiteSpace(stripDir))
         {
             Directory.CreateDirectory(stripDir);
+            // على رانر الـCI حركة ويندوز مقفولة، فالسبرينج بيقع على مسار الـfallback ومفيش سفر
+            // بيبان في الفرامات. بنفرض الحركة هنا عشان الفرامات توري الحركة الحقيقية.
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = true;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
             shell.ShowScreen("Accounting");
             Pump(500);
             shell.ShowScreen(screen);
@@ -2062,6 +2198,8 @@ public static class Program
                 ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(stripDir, $"strip-{i:00}.png"));
             }
 
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
             Log($"strip: {screen} -> {stripDir}");
         }
 
@@ -2591,20 +2729,29 @@ public static class Program
             }
         }
 
+        // أرقام فواتير العرض من مولد المستندات نفسه مش نصوص ثابتة: كل رقم بياخد مسلسله
+        // من DocSequences، فالعدّاد بيزيد مع البذر وأول فاتورة حقيقية بتاخد الرقم اللي بعده.
+        var invoiceNumbers = new List<string>();
+        {
+            var numbering = scope.ServiceProvider.GetRequiredService<AllamErp.Application.Abstractions.IDocumentSequenceService>();
+            for (var i = 0; i < 12; i++)
+                invoiceNumbers.Add(await numbering.NextAsync(AllamErp.Domain.Common.DocumentNumber.Invoice, today.Year));
+        }
+
         var invoiceSpecs = new (string Number, int CustomerIndex, int DayOffset, decimal Total, decimal Paid, string Status)[]
         {
-            ("SO-2087", 0, 0, 48735m, 48735m, "paid"),
-            ("SO-2086", 1, 1, 32400m, 0m, "issued"),
-            ("SO-2085", 2, 2, 18900m, 10000m, "partially_paid"),
-            ("SO-2084", 3, 3, 7650m, 7650m, "paid"),
-            ("SO-2083", 0, 4, 61200m, 0m, "issued"),
-            ("SO-2082", 0, 5, 24800m, 24800m, "paid"),
-            ("SO-2081", 1, 6, 39450m, 20000m, "partially_paid"),
-            ("SO-2080", 1, 7, 12300m, 12300m, "paid"),
-            ("SO-2079", 2, 8, 27900m, 0m, "issued"),
-            ("SO-2078", 3, 9, 16400m, 16400m, "paid"),
-            ("SO-2077", 0, 10, 9800m, 9800m, "paid"),
-            ("SO-2076", 2, 11, 21500m, 5000m, "partially_paid")
+            (invoiceNumbers[11], 0, 0, 48735m, 48735m, "paid"),
+            (invoiceNumbers[10], 1, 1, 32400m, 0m, "issued"),
+            (invoiceNumbers[9], 2, 2, 18900m, 10000m, "partially_paid"),
+            (invoiceNumbers[8], 3, 3, 7650m, 7650m, "paid"),
+            (invoiceNumbers[7], 0, 4, 61200m, 0m, "issued"),
+            (invoiceNumbers[6], 0, 5, 24800m, 24800m, "paid"),
+            (invoiceNumbers[5], 1, 6, 39450m, 20000m, "partially_paid"),
+            (invoiceNumbers[4], 1, 7, 12300m, 12300m, "paid"),
+            (invoiceNumbers[3], 2, 8, 27900m, 0m, "issued"),
+            (invoiceNumbers[2], 3, 9, 16400m, 16400m, "paid"),
+            (invoiceNumbers[1], 0, 10, 9800m, 9800m, "paid"),
+            (invoiceNumbers[0], 2, 11, 21500m, 5000m, "partially_paid")
         };
 
         foreach (var spec in invoiceSpecs)
@@ -2753,9 +2900,9 @@ public static class Program
             (30, "رصيد افتتاحي — مخزون", "1310", "3110", 250000m),
             (4, "شراء خامات", "1310", "2110", 150000m),
             (5, "تكلفة مبيعات", "5110", "1310", 200000m),
-            (1, "فاتورة مبيعات SO-2087", "1210", "4110", 487350m),
-            (3, "فاتورة مبيعات SO-2086", "1210", "4110", 324000m),
-            (13, "فاتورة مبيعات SO-2085", "1210", "4110", 473150m),
+            (1, $"فاتورة مبيعات {invoiceNumbers[11]}", "1210", "4110", 487350m),
+            (3, $"فاتورة مبيعات {invoiceNumbers[10]}", "1210", "4110", 324000m),
+            (13, $"فاتورة مبيعات {invoiceNumbers[9]}", "1210", "4110", 473150m),
             (6, "إيراد طباعة", "1210", "4120", 184000m),
             (12, "ضريبة مخرجات", "1210", "2120", 61000m),
             (7, "خصم مسموح", "4210", "1210", 18400m),

@@ -93,16 +93,16 @@
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول إنتاجية المراحل">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
-                                <DataGridTextColumn Header="سليم" Binding="{Binding Qty}" Width="Auto" MinWidth="72"
+                                <DataGridTextColumn Header="سليم" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="Auto" MinWidth="72"
+                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="قطعة/يوم" Binding="{Binding PerDay}" Width="Auto" MinWidth="72"
+                                <DataGridTextColumn Header="قطعة/يوم" Binding="{Binding PerDay}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="السابقة" Binding="{Binding Previous}" Width="Auto" MinWidth="72"
+                                <DataGridTextColumn Header="السابقة" Binding="{Binding Previous}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <DataGridTemplateColumn Header="الفرق" Width="0.9*">
@@ -163,16 +163,16 @@
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول إنتاجية العمال">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="العامل" Binding="{Binding Worker}" Width="1.6*" MinWidth="110" />
-                                <DataGridTextColumn Header="سليم" Binding="{Binding Qty}" Width="Auto" MinWidth="72"
+                                <DataGridTextColumn Header="سليم" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="Auto" MinWidth="72"
+                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="Auto" MinWidth="72"
+                                <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="قطعة/يوم" Binding="{Binding PerDay}" Width="Auto" MinWidth="72"
+                                <DataGridTextColumn Header="قطعة/يوم" Binding="{Binding PerDay}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <DataGridTemplateColumn Header="النسبة" Width="1.2*" MinWidth="90">
@@ -186,7 +186,7 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="أجور" Binding="{Binding Wage}" Width="Auto" MinWidth="80"
+                                <DataGridTextColumn Header="أجور" Binding="{Binding Wage}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
