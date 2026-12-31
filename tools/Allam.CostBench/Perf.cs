@@ -86,24 +86,37 @@ public static class Perf
 
     private static Dictionary<string, object?> Measure(string name, int iterations, Action action)
     {
+        // بارد: أول تشغيل خالص (JIT + كاش فاضي) — الرقم اللي المستخدم بيشوفه أول مرة.
+        var cold = Stopwatch.StartNew();
+        action();
+        cold.Stop();
+
+        // دافي: تسخين، وبعدين ٣ تشغيلات، والوسيط هو الرقم المعتمد (مش الأفضل — الأفضل بيخفي التذبذب).
         for (var i = 0; i < Math.Min(500, iterations); i++) action();
 
-        var best = double.MaxValue;
+        var rounds = new List<double>(3);
         for (var round = 0; round < 3; round++)
         {
             var sw = Stopwatch.StartNew();
             for (var i = 0; i < iterations; i++) action();
             sw.Stop();
-            best = Math.Min(best, sw.Elapsed.TotalMilliseconds);
+            rounds.Add(sw.Elapsed.TotalMilliseconds);
         }
+
+        var sorted = rounds.OrderBy(x => x).ToList();
+        var median = sorted[1];
+        var best = sorted[0];
 
         return new Dictionary<string, object?>
         {
             ["name"] = name,
             ["iterations"] = iterations,
+            ["coldMs"] = Math.Round(cold.Elapsed.TotalMilliseconds, 3),
+            ["roundsMs"] = rounds.Select(x => Math.Round(x, 3)).ToList(),
+            ["medianMs"] = Math.Round(median, 3),
             ["bestTotalMs"] = Math.Round(best, 3),
-            ["usPerOp"] = Math.Round(best * 1000d / iterations, 3),
-            ["opsPerSecond"] = Math.Round(iterations / (best / 1000d), 1)
+            ["usPerOp"] = Math.Round(median * 1000d / iterations, 3),
+            ["opsPerSecond"] = Math.Round(iterations / (median / 1000d), 1)
         };
     }
 }
