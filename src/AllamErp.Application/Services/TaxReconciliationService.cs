@@ -165,7 +165,9 @@ public sealed class TaxReconciliationService
 
             var sales = RoundingPolicy.Money(invoices
                 .Where(i => i.InvoiceDate >= start && i.InvoiceDate <= end)
-                .Sum(i => i.Subtotal - i.DiscountAmount + i.AdditionAmount)
+                // Subtotal بعد خصم الفاتورة — طرح DiscountAmount تاني كان بيقلّل أساس ضريبة
+                // المخرجات بقيمة الخصم في الإقرار (فاتورة ١٠٬٠٠٠ بخصم ٧٥٠ كانت بتقرّر على ٨٬٥٠٠).
+                .Sum(i => i.Subtotal + i.AdditionAmount)
                 - creditNotes.Where(c => c.IssueDate >= start && c.IssueDate <= end).Sum(c => c.Subtotal));
             var purchases = RoundingPolicy.Money(bills
                 .Where(b => b.BillDate >= start && b.BillDate <= end).Sum(b => b.Subtotal));

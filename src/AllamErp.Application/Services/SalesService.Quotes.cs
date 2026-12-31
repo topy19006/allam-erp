@@ -119,7 +119,8 @@ public sealed partial class SalesService
         if (qty <= 0)
             return Result.Failure<ProductionOrder>(new Error("sales.quoteQty", "عرض السعر من غير كميات"));
 
-        var net = RoundingPolicy.Money(quote.Subtotal - quote.DiscountAmount + quote.AdditionAmount);
+        // Subtotal صافي بعد الخصم؛ الخصم كان بيتحسب مرتين فسعر أمر التشغيل يطلع أقل من الحقيقي.
+        var net = RoundingPolicy.Money(quote.Subtotal + quote.AdditionAmount);
         var unitPrice = RoundingPolicy.Money(net / qty);
 
         await using var transaction = await _db.BeginTransactionAsync(cancellationToken);
