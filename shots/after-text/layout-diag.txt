@@ -1,0 +1,13 @@
+AccountingHub-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+AccountingReports-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+AccountingStatements-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Accounting-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportComparison-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportDeliveries-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportIdleStock-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportProductivity-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportProfitability-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportQuality-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportStockAging-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportWaste-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Reports-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
