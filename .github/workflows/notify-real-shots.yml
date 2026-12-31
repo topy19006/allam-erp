@@ -6,6 +6,11 @@ name: notify-real-shots
 # عشان الفريم اللي فيه الكروت يبان، وبنستنى ظهورها صريح (--wait-notifications) لو
 # النسخة اللي في الفرع فيها الفلاج ده.
 on:
+  # الدفع على فرع الشغل نفسه بيشغّل الجولة: زرار Run workflow مايظهرش غير لما
+  # الملف يكون على الفرع الافتراضي، والجولة هنا محتاجة نسخة الفرع بالظبط.
+  push:
+    branches:
+      - notify/session-alerts
   workflow_dispatch:
 
 permissions:
