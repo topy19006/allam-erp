@@ -223,7 +223,7 @@
                       Background="Transparent" BorderThickness="0" VerticalScrollBarVisibility="Auto"
                       AutomationProperties.Name="أوامر الطباعة في جدول">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="أمر الطباعة" Binding="{Binding JobNumber}" Width="1.2*" MinWidth="120" />
+                    <DataGridTextColumn Header="أمر الطباعة" Binding="{Binding JobNumber}" Width="Auto" MinWidth="150" />
                     <DataGridTextColumn Header="التصميم" Binding="{Binding Title}" Width="2*" MinWidth="140" />
                     <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.4*" MinWidth="120" />
                     <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="1*" MinWidth="100" />
