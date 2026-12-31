@@ -1,0 +1,24 @@
+2026-12-31 19:41:28.252 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 19:41:53.368 +00:00 [DBG] load-gate start DashboardViewModel 33635514
+2026-12-31 19:41:53.791 +00:00 [INF] startup mark shell 0ms
+2026-12-31 19:41:53.792 +00:00 [INF] startup summary process=26548ms total=2ms marks=shell=0ms
+2026-12-31 19:41:54.567 +00:00 [DBG] load-gate end DashboardViewModel 33635514
+2026-12-31 19:41:58.340 +00:00 [DBG] load-gate start ReportsViewModel 21077211
+2026-12-31 19:41:59.214 +00:00 [DBG] load-gate end ReportsViewModel 21077211
+2026-12-31 19:42:09.524 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 19:42:12.402 +00:00 [DBG] load-gate start DashboardViewModel 5324476
+2026-12-31 19:42:12.732 +00:00 [INF] startup mark shell 0ms
+2026-12-31 19:42:12.733 +00:00 [INF] startup summary process=3453ms total=2ms marks=shell=0ms
+2026-12-31 19:42:13.693 +00:00 [DBG] load-gate end DashboardViewModel 5324476
+2026-12-31 19:42:17.450 +00:00 [DBG] load-gate start ReportsViewModel 5434334
+2026-12-31 19:42:18.553 +00:00 [DBG] load-gate end ReportsViewModel 5434334
+2026-12-31 19:42:28.655 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 19:42:31.527 +00:00 [DBG] load-gate start DashboardViewModel 5324476
+2026-12-31 19:42:31.828 +00:00 [INF] startup mark shell 0ms
+2026-12-31 19:42:31.829 +00:00 [INF] startup summary process=3437ms total=2ms marks=shell=0ms
+2026-12-31 19:42:32.658 +00:00 [DBG] load-gate end DashboardViewModel 5324476
+2026-12-31 19:42:36.081 +00:00 [INF] PERF|guard-start|cores=4|initial-slow=False
+2026-12-31 19:42:36.081 +00:00 [INF] PERF|guard-start|cores=2|initial-slow=True
+2026-12-31 19:42:38.089 +00:00 [INF] PERF|guard-verdict|cores=2|medianFrameMs=11.2|frames=130|slow=True
+2026-12-31 19:42:38.834 +00:00 [DBG] load-gate start ReportsViewModel 37655493
+2026-12-31 19:42:40.012 +00:00 [DBG] load-gate end ReportsViewModel 37655493
