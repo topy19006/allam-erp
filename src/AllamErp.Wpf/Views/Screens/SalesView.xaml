@@ -14,6 +14,20 @@
         <KeyBinding Key="F5" Command="{Binding RefreshListCommand}" />
     </UserControl.InputBindings>
     <UserControl.Resources>
+        <!-- سطح تفاصيل زجاجي: لون السطح من توكنز الثيم بشفافية خفيفة + ظل عائم.
+             مؤقت لحد ما GlassSurface (#548) ينزل — وقتها يتبدّل بستايل واحد. -->
+        <Style x:Key="GlassPanel" TargetType="Border">
+            <Setter Property="CornerRadius" Value="{StaticResource ControlRadius}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
+            <Setter Property="Effect" Value="{StaticResource PopoverShadow}" />
+            <Setter Property="Background">
+                <Setter.Value>
+                    <SolidColorBrush Color="{DynamicResource SurfaceColor}" Opacity="0.92" />
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- حالة الفاتورة: لون موحّد من التوكنز في كل جداول المبيعات (بند ١١٥) -->
         <Style x:Key="StatusPill" TargetType="Border">
             <Setter Property="CornerRadius" Value="{StaticResource PillRadius}" />
@@ -103,7 +117,7 @@
                     <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="16,0">
                         <TextBlock Text="إجمالي مبيعات الشهر" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <TextBlock Text="{Binding TotalLabel}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
+                            <TextBlock ui:Counter.Value="{Binding TotalNumeric}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
                                        Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight" />
                             <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,3" VerticalAlignment="Bottom" />
                         </StackPanel>
@@ -113,7 +127,7 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="16,0">
                         <TextBlock Text="المحصّل" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <TextBlock Text="{Binding CollectedLabel}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
+                            <TextBlock ui:Counter.Value="{Binding CollectedNumeric}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
                                        Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                             <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,3" VerticalAlignment="Bottom" />
                         </StackPanel>
@@ -123,7 +137,7 @@
                     <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="16,0">
                         <TextBlock Text="المستحق" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <TextBlock Text="{Binding OutstandingLabel}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
+                            <TextBlock ui:Counter.Value="{Binding OutstandingNumeric}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
                                        Foreground="{DynamicResource WarningBrush}" FlowDirection="LeftToRight" />
                             <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,3" VerticalAlignment="Bottom" />
                         </StackPanel>
@@ -133,7 +147,7 @@
                     <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="16,0">
                         <TextBlock Text="متأخر السداد" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <TextBlock Text="{Binding OverdueLabel}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
+                            <TextBlock ui:Counter.Value="{Binding OverdueNumeric}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
                                        Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight" />
                             <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,3" VerticalAlignment="Bottom" />
                         </StackPanel>
@@ -210,8 +224,8 @@
                                 AutomationProperties.Name="تصفية متقدمة" />
                     </Grid>
 
-                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,10"
-                            Margin="8,0,8,8" BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="1"
+                    <Border Grid.Row="2" Style="{StaticResource GlassPanel}" Padding="12,10"
+                            Margin="8,0,8,8"
                             Visibility="{Binding IsAdvancedOpen, Converter={StaticResource BoolToVis}}">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
