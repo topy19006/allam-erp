@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using AllamErp.Wpf.Controls;
+using AllamErp.Wpf.Theme;
 using FluentAssertions;
 using Xunit;
 
@@ -9,29 +10,35 @@ namespace AllamErp.Wpf.Tests;
 
 /// <summary>
 /// عدّاد الأرقام (NumberFlow): رقم بيتحرك من قيمته القديمة للجديدة بخانة خانة.
-/// الاختبارات بتدور محرك السبرينج بنفسها (ManualTicking) بخطوة معروفة، فمفيش
-/// اعتماد على مؤقت ولا على سرعة الجهاز.
+/// الاختبارات بتدور ساعة محرك السبرينج المشترك بنفسها (SpringMotion.Advance) بخطوة
+/// معروفة، فمفيش اعتماد على مؤقت ولا على سرعة الجهاز.
 /// </summary>
 [Collection("AnimatedNumber")]
 public sealed class AnimatedNumberTests : IDisposable
 {
-    private readonly bool _manual;
-    private readonly int _maxLive;
+    private readonly bool? _animations;
+    private readonly bool? _slow;
     private readonly bool? _reduced;
 
     public AnimatedNumberTests()
     {
-        _manual = AnimatedNumber.ManualTicking;
-        _maxLive = AnimatedNumber.MaxLiveCells;
+        _animations = ThemeService.AnimationOverride;
+        _slow = PerformanceGuard.Override;
         _reduced = AnimatedNumber.ForceReducedMotion;
-        AnimatedNumber.ManualTicking = true;
+
+        // الاختبار بيقيس مسار السبرينج نفسه: حركة مفتوحة، جهاز مش بطيء، مفيش تقليل حركة.
+        ThemeService.AnimationOverride = true;
+        PerformanceGuard.Override = false;
+        AnimatedNumber.ForceReducedMotion = false;
+        AnimatedNumber.ResetMotionForTests();
     }
 
     public void Dispose()
     {
-        AnimatedNumber.ManualTicking = _manual;
-        AnimatedNumber.MaxLiveCells = _maxLive;
+        AnimatedNumber.ResetMotionForTests();
         AnimatedNumber.ForceReducedMotion = _reduced;
+        PerformanceGuard.Override = _slow;
+        ThemeService.AnimationOverride = _animations;
     }
 
     [Fact]
@@ -88,7 +95,7 @@ public sealed class AnimatedNumberTests : IDisposable
             number.Value = 486940m;
 
             number.IsAnimating.Should().BeTrue("الرقم اتغيّر فكل خانة اتحركت");
-            number.DigitPositions.Should().Equal(new[] { 4d, 8d, 6d, 3d, 2d, 0d }, "الحركة بتبدأ من القيمة القديمة مش بتقفز");
+            number.DigitPositions.Should().Equal(4d, 8d, 6d, 3d, 2d, 0d, "الحركة بتبدأ من القيمة القديمة مش بتقفز");
 
             AnimatedNumber.StepForTests(40);
             number.DigitPositions.Should().NotEqual(new[] { 4d, 8d, 6d, 9d, 4d, 0d }, "لسه في نص الحركة");
@@ -109,7 +116,7 @@ public sealed class AnimatedNumberTests : IDisposable
             number.Value = 120m;
 
             number.IsAnimating.Should().BeFalse("الفرق صفر — مفيش حركة");
-            AnimatedNumber.LiveTrackCount.Should().Be(0);
+            AnimatedNumber.LiveSpringCount.Should().Be(0);
             number.DigitPositions.Should().Equal(1d, 2d, 0d);
         });
     }
@@ -159,8 +166,6 @@ public sealed class AnimatedNumberTests : IDisposable
     {
         UiTestThread.Run(() =>
         {
-            AnimatedNumber.ForceReducedMotion = false;
-
             var number = Layout(new AnimatedNumber { Value = 0m, Format = "N0", AnimateOnLoad = false });
             number.Value = 9m;
 
@@ -177,46 +182,56 @@ public sealed class AnimatedNumberTests : IDisposable
             }
 
             number.DigitPositions[0].Should().BeApproximately(9d, 0.001);
-            elapsed.Should().BeInRange(200, 520, "المواصفة ≈260ms للوصول للسكون البصري");
+            elapsed.Should().BeInRange(180, 420, "الورقة: سبرينج A ≈ ٢٦٠ms");
         });
     }
 
     [Fact]
-    public void Reduced_motion_uses_the_v6_duration_instead_of_the_spring()
+    public void Reduced_motion_takes_the_v6_duration_instead_of_the_spring()
     {
         UiTestThread.Run(() =>
         {
             AnimatedNumber.ForceReducedMotion = true;
+            AnimatedNumber.ResetMotionForTests();
 
             var number = Layout(new AnimatedNumber { Value = 0m, Format = "N0", AnimateOnLoad = false });
+            var legacyBefore = SpringMotion.LegacyStarts;
+
             number.Value = 9m;
 
-            AnimatedNumber.StepForTests(AnimatedNumber.ReducedRollMs - 20);
-            number.IsAnimating.Should().BeTrue("مدة v6 لسه مخلصتش");
-
-            AnimatedNumber.StepForTests(40);
+            SpringMotion.LegacyStarts.Should().BeGreaterThan(legacyBefore, "مع تقليل الحركة بنرجع لمدد v6");
+            SpringMotion.ActiveAnimations.Should().Be(0, "مفيش سبرينج جديد في وضع تقليل الحركة");
             number.IsAnimating.Should().BeFalse();
-            number.DigitPositions[0].Should().BeApproximately(9d, 0.001);
         });
     }
 
     [Fact]
-    public void Live_cell_budget_caps_the_animation_and_snaps_the_rest()
+    public void Saturated_motion_budget_is_respected()
     {
         UiTestThread.Run(() =>
         {
-            AnimatedNumber.MaxLiveCells = 2;
+            AnimatedNumber.ResetMotionForTests();
+            MotionBudget.Reset();
 
+            var holders = new List<Border>();
+            for (var i = 0; i < MotionBudget.MaxAnimatedElements; i++)
+            {
+                var holder = new Border();
+                holders.Add(holder);
+                SpringMotion.Attach(holder, SpringProperty.Opacity, 0.5);
+            }
+
+            MotionBudget.IsSaturated.Should().BeTrue("٤٠ عنصر متحرك = السقف");
+
+            var rejectedBefore = MotionBudget.Rejected;
             var number = Layout(new AnimatedNumber { Value = 111111m, Format = "N0", AnimateOnLoad = false });
             number.Value = 123456m;
-            number = Layout(number);
 
-            number.DigitCellCount.Should().Be(7, "٦ أرقام + فاصلة");
+            MotionBudget.Rejected.Should().BeGreaterThan(rejectedBefore, "السقف اتحسب على محرك البرنامج المشترك");
+            number.IsAnimating.Should().BeFalse("السقف اتعدّى فمفيش سبرينج جديد");
 
-            AnimatedNumber.LiveTrackCount.Should().BeLessThanOrEqualTo(2, "سقف ٤٠ عنصر متحرك في اللحظة");
-
-            AnimatedNumber.StepForTests(600);
-            number.DigitPositions.Should().Equal(1d, 2d, 3d, 4d, 5d, 6d);
+            AnimatedNumber.ResetMotionForTests();
+            holders.Clear();
         });
     }
 
@@ -261,10 +276,10 @@ public sealed class AnimatedNumberTests : IDisposable
 
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
     {
-        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        var count = VisualTreeHelper.GetChildrenCount(root);
         for (var i = 0; i < count; i++)
         {
-            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            var child = VisualTreeHelper.GetChild(root, i);
             yield return child;
             foreach (var nested in Descendants(child)) yield return nested;
         }
