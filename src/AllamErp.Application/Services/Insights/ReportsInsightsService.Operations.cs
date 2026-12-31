@@ -205,25 +205,41 @@ public sealed partial class ReportsInsightsService
         if (issues.Count == 0)
             return new MaterialConsumptionReport(from, to, Array.Empty<OrderMaterialRow>(), Array.Empty<MaterialUseRow>());
 
-        var issueIds = issues.Select(i => i.Id).ToList();
+        var matFrom = from;
+        var matTo = to;
+
+        // كل الفلاتر دي كانت بتتبعت كقوائم Contains: أكتر من ٩٩٩ صنف بيرمي
+        // "too many SQL variables" ويسقط التقرير بالكامل. بقت استعلامات فرعية.
         var lines = await (from line in _db.MaterialIssueLines
+                           join issue in _db.MaterialIssues on line.IssueId equals issue.Id
                            join item in _db.Items on line.ItemId equals item.Id
-                           where issueIds.Contains(line.IssueId)
+                           where issue.Status == "posted" && issue.IssueDate >= matFrom && issue.IssueDate <= matTo
                            select new { line.IssueId, line.ItemId, item.Name, item.BaseUnit, line.Qty, line.TotalCost })
             .ToListAsync(cancellationToken);
 
-        var orderIds = issues.Where(i => i.ProductionOrderId > 0).Select(i => i.ProductionOrderId).Distinct().ToList();
-        var orders = await _db.ProductionOrders.Where(o => orderIds.Contains(o.Id))
-            .Select(o => new { o.Id, o.OrderNumber, o.CustomerId, o.Qty }).ToListAsync(cancellationToken);
-        var customers = await _db.Customers
-            .Where(c => orders.Select(o => o.CustomerId).Contains(c.Id))
-            .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+        var orders = await (from o in _db.ProductionOrders
+                            join i in _db.MaterialIssues on o.Id equals i.ProductionOrderId
+                            where i.Status == "posted" && i.IssueDate >= matFrom && i.IssueDate <= matTo
+                            select new { o.Id, o.OrderNumber, o.CustomerId, o.Qty }).Distinct()
+            .ToListAsync(cancellationToken);
+        // عملاء أوامر الفترة نفسها كاستعلام — قائمة الأعميل (٣٠ ألف) كانت بتكسر الحد.
+        var customers = await (from cst in _db.Customers
+                               join o in _db.ProductionOrders on cst.Id equals o.CustomerId
+                               join i in _db.MaterialIssues on o.Id equals i.ProductionOrderId
+                               where i.Status == "posted" && i.IssueDate >= matFrom && i.IssueDate <= matTo
+                               select new { cst.Id, cst.Name }).Distinct()
+            .ToDictionaryAsync(x => x.Id, x => x.Name, cancellationToken);
 
-        var jobIds = issues.Where(i => i.PrintingJobId != null).Select(i => i.PrintingJobId!.Value).Distinct().ToList();
-        var jobs = await _db.PrintingJobs.Where(j => jobIds.Contains(j.Id))
-            .Select(j => new { j.Id, j.ProductionOrderId, j.QtyPrinted }).ToListAsync(cancellationToken);
-        var colorAreas = await _db.PrintingJobColors.Where(c => jobIds.Contains(c.JobId))
-            .Select(c => new { c.JobId, c.PrintAreaCm2 }).ToListAsync(cancellationToken);
+        var jobs = await (from j in _db.PrintingJobs
+                          join i in _db.MaterialIssues on j.Id equals i.PrintingJobId
+                          where i.Status == "posted" && i.IssueDate >= matFrom && i.IssueDate <= matTo
+                          select new { j.Id, j.ProductionOrderId, j.QtyPrinted }).Distinct()
+            .ToListAsync(cancellationToken);
+        var colorAreas = await (from c in _db.PrintingJobColors
+                                join i in _db.MaterialIssues on c.JobId equals i.PrintingJobId
+                                where i.Status == "posted" && i.IssueDate >= matFrom && i.IssueDate <= matTo
+                                select new { c.JobId, c.PrintAreaCm2 }).Distinct()
+            .ToListAsync(cancellationToken);
 
         // المساحة المطبوعة لكل أمر (م²): مساحة الطباعة × الكمية المطبوعة لكل لون.
         var printedM2ByOrder = new Dictionary<int, decimal>();
@@ -235,11 +251,19 @@ public sealed partial class ReportsInsightsService
             printedM2ByOrder[orderId] = printedM2ByOrder.GetValueOrDefault(orderId) + m2;
         }
 
+        // فهرسة مرة واحدة: الحلقة القديمة كانت بتلف على كل أمر وتعيد مسح كل السطور
+        // (٣٠ ألف أمر × ١٢٠ ألف سطر) فالتقرير كان بيعدّي الدقيقة.
+        var issueIdsByOrder = issues.Where(i => i.ProductionOrderId > 0)
+            .GroupBy(i => i.ProductionOrderId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Id).ToList());
+        var linesByIssue = lines.ToLookup(l => l.IssueId);
+
         var rows = new List<OrderMaterialRow>();
         foreach (var order in orders)
         {
-            var orderIssueIds = issues.Where(i => i.ProductionOrderId == order.Id).Select(i => i.Id).ToHashSet();
-            var orderLines = lines.Where(l => orderIssueIds.Contains(l.IssueId)).ToList();
+            var orderLines = issueIdsByOrder.TryGetValue(order.Id, out var orderIssueIds)
+                ? orderIssueIds.SelectMany(id => linesByIssue[id]).ToList()
+                : lines.Take(0).ToList();
             var m2 = printedM2ByOrder.GetValueOrDefault(order.Id);
 
             var materials = orderLines
@@ -268,7 +292,8 @@ public sealed partial class ReportsInsightsService
             .OrderByDescending(m => m.IssuedValue)
             .ToList();
 
-        return new MaterialConsumptionReport(from, to, rows.OrderByDescending(r => r.IssuedValue).ToList(), totals);
+        var finalRows = rows.OrderByDescending(r => r.IssuedValue).ToList();
+        return new MaterialConsumptionReport(from, to, finalRows, totals);
     }
 
     // ================= بند ١٦١: مقارنة الخطط بالتنفيذ =================
@@ -283,9 +308,15 @@ public sealed partial class ReportsInsightsService
             .Where(o => !o.IsDeleted && o.Status != "cancelled" && o.OrderDate <= to && o.DueDate >= from)
             .Select(o => new { o.Id, o.Qty }).ToListAsync(cancellationToken);
 
-        var progress = await _db.OrderStageProgress
-            .Where(p => plannedOrders.Select(o => o.Id).Contains(p.ProductionOrderId))
-            .Select(p => new { p.StageId, p.ProductionOrderId, p.QtyCompleted }).ToListAsync(cancellationToken);
+        // نفس فلتر الأوامر المخططة كاستعلام فرعي — قائمة الأوامر (١٥٠ ألف) كانت بتكسر الاستعلام.
+        var plannedFrom = from;
+        var plannedTo = to;
+        var progress = await (from p in _db.OrderStageProgress
+                              join o in _db.ProductionOrders on p.ProductionOrderId equals o.Id
+                              where !o.IsDeleted && o.Status != "cancelled" &&
+                                    o.OrderDate <= plannedTo && o.DueDate >= plannedFrom
+                              select new { p.StageId, p.ProductionOrderId, p.QtyCompleted })
+            .ToListAsync(cancellationToken);
 
         var actual = await _db.ProductionLogs
             .Where(l => l.WorkDate >= from && l.WorkDate <= to && l.StageId != null)
@@ -320,8 +351,13 @@ public sealed partial class ReportsInsightsService
     public async Task<DepartmentsReport> DepartmentsAsync(DateOnly from, DateOnly to,
         CancellationToken cancellationToken = default)
     {
-        var orders = await _db.ProductionOrders
+        // أعمدة التقرير بس: كيانات الأوامر كاملة (٦٠ ألف أمر) كانت بتتصنّع بلا داعي.
+        var orders = await _db.ProductionOrders.AsNoTracking()
             .Where(o => !o.IsDeleted && o.OrderDate >= from && o.OrderDate <= to && o.Status != "cancelled")
+            .Select(o => new
+            {
+                o.Id, o.Department, o.Qty, o.ActualCost, o.EstimatedCost, o.SalePrice, o.DueDate, o.Status
+            })
             .ToListAsync(cancellationToken);
         var today = _clock.Today;
 
@@ -334,7 +370,11 @@ public sealed partial class ReportsInsightsService
         // مش على أمر الإنتاج. من غير السطور دي القسم بيطلع هامش ١٠٠٪ وتكلفة صفر.
         var jobsFromUtc = LocalDayRange.StartUtc(from);
         var jobsToUtc = LocalDayRange.StartUtc(to.AddDays(1));
-        var orderIdsInRange = orders.Select(o => o.Id).ToList();
+        // نطاق الأوامر كاستعلام مش كقائمة مفاتيح: ٦٠ ألف أمر في Contains بيعمل
+        // "too many SQL variables" على SQLite (حد المتغيرات ٩٩٩)، والتقرير كان بيفشل خالص.
+        var orderIdsInRange = _db.ProductionOrders
+            .Where(o => !o.IsDeleted && o.OrderDate >= from && o.OrderDate <= to && o.Status != "cancelled")
+            .Select(o => o.Id);
         // أمر الطباعة بيتاخد لو تاريخه في الفترة، أو لو مربوط بأمر إنتاج في الفترة
         // (أوامر الطباعة القديمة ساعات بتتسجل بتاريخ فاضي).
         var jobs = await _db.PrintingJobs.AsNoTracking()
@@ -347,7 +387,9 @@ public sealed partial class ReportsInsightsService
         var rows = new List<DepartmentScoreRow>();
         foreach (var group in orders.GroupBy(o => o.Department))
         {
-            var ids = group.Select(o => o.Id).ToList();
+            // HashSet مش List: البحث الخطي في قائمة كانت بتخلي الفلترة O(عدد السطور × عدد الأوامر)
+            // لكل قسم — ده كان معظم زمن التقرير (٤٠٠ ألف سطر إنتاج × آلاف الأوامر).
+            var ids = group.Select(o => o.Id).ToHashSet();
             var deptLogs = logs.Where(l => ids.Contains(l.ProductionOrderId)).ToList();
             var groupJobs = jobs.Where(j => j.Department == group.Key
                                             || (j.ProductionOrderId is { } linked && ids.Contains(linked))).ToList();
@@ -387,29 +429,46 @@ public sealed partial class ReportsInsightsService
     {
         var fromDate = from;
         var toDate = to;
-        var lines = await (from line in _db.InvoiceLines
-                           join invoice in _db.Invoices on line.InvoiceId equals invoice.Id
-                           join item in _db.Items on line.ItemId equals item.Id
-                           where !invoice.IsDeleted && invoice.Status != "cancelled"
-                                 && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
-                                 && line.ItemId != null
-                           select new { line.ItemId, item.Sku, item.Name, line.Qty, line.Net, item.AvgCost })
-            .ToListAsync(cancellationToken);
+        // التجميع في قاعدة البيانات: تحميل كل سطور الفواتير في الفترة (٦٠٠ ألف سطر)
+        // كان بيكلف ٥ ثواني، والنتيجة ٥٠ صنف بس.
+        // تجميع بالصنف بس في SQL (بدون join على الأصناف) — الاسم والتكلفة بيتبنوا في الذاكرة.
+        var grouped = await (from line in _db.InvoiceLines
+                             join invoice in _db.Invoices on line.InvoiceId equals invoice.Id
+                             where !invoice.IsDeleted && invoice.Status != "cancelled"
+                                   && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
+                                   && line.ItemId != null
+                             group new { line.Qty, line.Net } by line.ItemId
+                             into g
+                             select new
+                             {
+                                 ItemId = g.Key,
+                                 // double في SQL: جمع الـdecimal في SQLite بيترجم لتحويل نصي وبطيء جدًا.
+                                 Qty = g.Sum(x => (double)x.Qty),
+                                 Revenue = g.Sum(x => (double)x.Net)
+                             }).ToListAsync(cancellationToken);
 
-        if (lines.Count == 0)
+        var itemsById = await _db.Items.AsNoTracking()
+            .Select(i => new { i.Id, i.Sku, i.Name, i.AvgCost })
+            .ToDictionaryAsync(i => i.Id, cancellationToken);
+
+        if (grouped.Count == 0)
             return new ProfitableItemsReport(from, to, Array.Empty<ProfitableItemRow>(), 0m, 0m);
 
-        var maxQty = lines.GroupBy(l => l.ItemId).Max(g => g.Sum(x => x.Qty));
-        var rows = lines.GroupBy(l => new { l.ItemId, l.Sku, l.Name })
+        var maxQty = (decimal)grouped.Max(g => g.Qty);
+        var rows = grouped
             .Select(g =>
             {
-                var qty = g.Sum(x => x.Qty);
-                var revenue = RoundingPolicy.Money(g.Sum(x => x.Net));
-                var cost = RoundingPolicy.Money(g.Sum(x => x.Qty * x.AvgCost));
+                var qty = (decimal)g.Qty;
+                var revenue = RoundingPolicy.Money((decimal)g.Revenue);
+                // التكلفة = متوسط تكلفة الصنف × الكمية (نفس معنى sum(Qty × AvgCost) لأن المتوسط ثابت للصنف).
+                var avgCost = g.ItemId is { } id && itemsById.TryGetValue(id, out var it) ? it.AvgCost : 0m;
+                var cost = RoundingPolicy.Money(qty * avgCost);
                 var profit = RoundingPolicy.Money(revenue - cost);
                 var margin = revenue == 0m ? 0m : RoundingPolicy.Percent(profit / revenue * 100m);
                 var sellsWell = maxQty > 0m && qty >= maxQty * 0.4m;
-                return new ProfitableItemRow(g.Key.Sku, g.Key.Name, qty, revenue, cost, profit, margin,
+                var sku = g.ItemId is { } sid && itemsById.TryGetValue(sid, out var item) ? item.Sku : "—";
+                var name = g.ItemId is { } nid && itemsById.TryGetValue(nid, out var item2) ? item2.Name : "—";
+                return new ProfitableItemRow(sku, name, qty, revenue, cost, profit, margin,
                     sellsWell && margin < 15m);
             })
             .OrderByDescending(r => r.Profit)
@@ -472,37 +531,40 @@ public sealed partial class ReportsInsightsService
     {
         var fromStamp = LocalDayRange.StartUtc(from);
         var toStamp = LocalDayRange.EndUtcInclusive(to);
-        var movements = await (from movement in _db.StockMovements
-                               join item in _db.Items on movement.ItemId equals item.Id
-                               where movement.CreatedAt >= fromStamp
-                                     && movement.CreatedAt <= toStamp
-                               select new
-                               {
-                                   item.Sku, item.Name, item.BaseUnit, movement.MovementType, movement.Qty,
-                                   movement.TotalCost
-                               }).ToListAsync(cancellationToken);
+        // التجميع في القاعدة بدل تحميل ٤٠٠ ألف حركة مخزون في الذاكرة وتجميعها: النتيجة صف لكل
+        // صنف (١٥ ألف) مش صف لكل حركة.
+        var grouped = await (from movement in _db.StockMovements
+                             join item in _db.Items on movement.ItemId equals item.Id
+                             where movement.CreatedAt >= fromStamp
+                                   && movement.CreatedAt <= toStamp
+                             group movement by new { item.Sku, item.Name, item.BaseUnit } into g
+                             select new
+                             {
+                                 g.Key.Sku,
+                                 g.Key.Name,
+                                 g.Key.BaseUnit,
+                                 InQty = g.Sum(m => m.MovementType == "in" ? m.Qty : 0m),
+                                 OutQty = g.Sum(m => m.MovementType == "out" ? m.Qty : 0m),
+                                 InValue = g.Sum(m => m.MovementType == "in" ? m.TotalCost : 0m),
+                                 OutValue = g.Sum(m => m.MovementType == "out" ? m.TotalCost : 0m)
+                             }).ToListAsync(cancellationToken);
 
-        if (movements.Count == 0)
-            return new PurchaseConsumptionReport(from, to, Array.Empty<PurchaseConsumptionRow>(), 0m, 0m);
-
-        var rows = movements.GroupBy(m => new { m.Sku, m.Name, m.BaseUnit })
+        var rowsFinal = grouped
             .Select(g =>
             {
-                var purchased = g.Where(m => m.MovementType == "in").Sum(m => Math.Abs(m.Qty));
-                var consumed = g.Where(m => m.MovementType == "out").Sum(m => Math.Abs(m.Qty));
+                var purchased = Math.Abs(g.InQty);
+                var consumed = Math.Abs(g.OutQty);
                 var difference = purchased - consumed;
-                var pct = purchased == 0m ? 0m : RoundingPolicy.Percent(difference * 100m / purchased);
-                var value = RoundingPolicy.Money(g.Where(m => m.MovementType == "in").Sum(m => m.TotalCost)
-                                                 - g.Where(m => m.MovementType == "out").Sum(m => m.TotalCost));
-                return new PurchaseConsumptionRow(g.Key.Sku, g.Key.Name, g.Key.BaseUnit, purchased, consumed, difference,
-                    pct, value);
+                return new PurchaseConsumptionRow(g.Sku, g.Name, g.BaseUnit, purchased, consumed, difference,
+                    purchased == 0m ? 0m : RoundingPolicy.Percent(difference * 100m / purchased),
+                    RoundingPolicy.Money(g.InValue - g.OutValue));
             })
             .Where(r => r.Purchased > 0m || r.Consumed > 0m)
             .OrderByDescending(r => r.Purchased)
             .ToList();
 
-        return new PurchaseConsumptionReport(from, to, rows,
-            RoundingPolicy.Money(rows.Sum(r => r.Purchased)), RoundingPolicy.Money(rows.Sum(r => r.Consumed)));
+        return new PurchaseConsumptionReport(from, to, rowsFinal,
+            RoundingPolicy.Money(rowsFinal.Sum(r => r.Purchased)), RoundingPolicy.Money(rowsFinal.Sum(r => r.Consumed)));
     }
 
     // ================= بند ١٦٨: مقارنة سنة بسنة =================
