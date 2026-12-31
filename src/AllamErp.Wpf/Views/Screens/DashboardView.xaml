@@ -463,13 +463,22 @@
                                 </Border>
                             </Grid>
 
-                            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
-                                <TextBlock Text="{Binding HeroSalesValue}" Style="{StaticResource HeroValue}" />
-                                <TextBlock Text="ج.م" Style="{StaticResource Label}" Margin="8,0,0,10"
-                                           VerticalAlignment="Bottom" Foreground="{DynamicResource HeroMutedBrush}" />
-                            </StackPanel>
+                            <!-- صف الرقم: على العريض الرقم لوحده، وعلى الضيق هدف الشهر بيتنقل جنبه -->
+                            <Grid Grid.Row="1" Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Bottom">
+                                    <TextBlock Text="{Binding HeroSalesValue}" Style="{StaticResource HeroValue}" />
+                                    <TextBlock Text="ج.م" Style="{StaticResource Label}" Margin="8,0,0,10"
+                                               VerticalAlignment="Bottom" Foreground="{DynamicResource HeroMutedBrush}" />
+                                </StackPanel>
+                                <StackPanel x:Name="HeroGoalInline" Grid.Column="1" VerticalAlignment="Bottom"
+                                            Margin="16,0,0,4" Visibility="Collapsed" />
+                            </Grid>
 
-                            <UniformGrid Grid.Row="2" Columns="3" Margin="0,18,0,0">
+                            <UniformGrid x:Name="HeroStats" Grid.Row="2" Columns="3" Margin="0,18,0,0">
                                 <StackPanel>
                                     <TextBlock Text="قيمة المخزون" Style="{StaticResource Hint}"
                                                Foreground="{DynamicResource HeroMutedBrush}" />
@@ -490,19 +499,23 @@
                                 </StackPanel>
                             </UniformGrid>
 
-                            <Grid Grid.Row="3" Margin="0,18,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="هدف الشهر" Style="{StaticResource Hint}"
-                                           Foreground="{DynamicResource HeroMutedBrush}" VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="{Binding HeroTargetPct}" Style="{StaticResource Label}"
-                                           Foreground="{DynamicResource HeroTextBrush}" FlowDirection="LeftToRight" />
-                            </Grid>
-
-                            <ProgressBar Grid.Row="4" Style="{StaticResource HeroGoalBar}" Height="4" Minimum="0"
-                                         Maximum="100" Value="{Binding HeroTargetPercent, Mode=OneWay}" Margin="0,8,0,0" />
+                            <!-- هدف الشهر: بلوك واحد بيتنقل بين تحت الرقم (عريض) وجنب الرقم (ضيق) -->
+                            <StackPanel x:Name="HeroGoalBottom" Grid.Row="3" Margin="0,18,0,0">
+                                <StackPanel x:Name="HeroGoalPanel">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="هدف الشهر" Style="{StaticResource Hint}"
+                                                   Foreground="{DynamicResource HeroMutedBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="1" Text="{Binding HeroTargetPct}" Style="{StaticResource Label}"
+                                                   Foreground="{DynamicResource HeroTextBrush}" FlowDirection="LeftToRight" />
+                                    </Grid>
+                                    <ProgressBar Style="{StaticResource HeroGoalBar}" Height="4" Minimum="0"
+                                                 Maximum="100" Value="{Binding HeroTargetPercent, Mode=OneWay}" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </StackPanel>
                         </Grid>
                     </Border>
 
