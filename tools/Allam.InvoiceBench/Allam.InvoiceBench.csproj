@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Allam.InvoiceBench</AssemblyName>
+    <RootNamespace>AllamErp.InvoiceBench</RootNamespace>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj" />
+    <!-- نفس زرع بيانات المبيعات المستخدم في Allam.SalesBench — قاعدة واحدة للحجم الكبير. -->
+    <ProjectReference Include="..\Allam.SalesBench\Allam.SalesBench.csproj" />
+  </ItemGroup>
+</Project>
