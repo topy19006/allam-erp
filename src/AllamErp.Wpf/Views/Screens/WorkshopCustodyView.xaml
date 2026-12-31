@@ -196,11 +196,11 @@
                                                     ElementStyle="{StaticResource TableCellStrong}" />
                                 <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1*"
                                                     ElementStyle="{StaticResource MoneyText}" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="0.9*"
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="المفتوح" Binding="{Binding OpenQty}" Width="0.9*"
+                                <DataGridTextColumn Header="المفتوح" Binding="{Binding OpenQty}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1*"
+                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}"
                                                     Width="0.9*" ElementStyle="{StaticResource TableCell}" />
@@ -285,13 +285,13 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*"
                                                     ElementStyle="{StaticResource TableCellStrong}" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="1*"
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="رجع" Binding="{Binding Returned}" Width="1*"
+                                <DataGridTextColumn Header="رجع" Binding="{Binding Returned}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="استهلك" Binding="{Binding Consumed}" Width="1*"
+                                <DataGridTextColumn Header="استهلك" Binding="{Binding Consumed}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="مفتوح" Binding="{Binding Open}" Width="1*"
+                                <DataGridTextColumn Header="مفتوح" Binding="{Binding Open}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
