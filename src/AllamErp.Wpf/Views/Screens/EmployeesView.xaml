@@ -157,7 +157,14 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="90" />
+                            <DataGridTemplateColumn Header="الكود" Width="90">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الوظيفة" Binding="{Binding JobTitle}" Width="150" />
                             <DataGridTextColumn Header="القسم" Binding="{Binding Department}" Width="130" />
                             <DataGridTextColumn Header="تاريخ التعيين" Binding="{Binding HireDate}" Width="180" />
