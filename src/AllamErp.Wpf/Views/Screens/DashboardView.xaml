@@ -126,6 +126,7 @@
                         <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                                 Command="{Binding ExportWeeklySummaryCommand}" />
                         <Button Content="فاتورة بيع جديدة" Style="{StaticResource PrimaryButton}"
+                                controls:Shimmer.Once="True"
                                 Command="{Binding NewSaleInvoiceCommand}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" FlowDirection="RightToLeft" VerticalAlignment="Center"
@@ -498,7 +499,8 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Style="{StaticResource Card}" Margin="0,0,8,8" Padding="16,14">
+                                <Border Style="{StaticResource Card}" Margin="0,0,8,8" Padding="16,14"
+                                        controls:Spotlight.On="True">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
