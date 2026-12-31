@@ -1,0 +1,23 @@
+[
+  {
+    "Screen": "Collections",
+    "Theme": "light",
+    "File": "shots\\idcols-batch1\\Collections-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "CreditNotes",
+    "Theme": "light",
+    "File": "shots\\idcols-batch1\\CreditNotes-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "ManualJournals",
+    "Theme": "light",
+    "File": "shots\\idcols-batch1\\ManualJournals-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  }
+]
