@@ -129,7 +129,7 @@ public sealed partial class PartyStatementViewModel : ObservableObject
         CreditLabel = MoneyFormat.Amount(result.TotalCredit);
         ClosingLabel = MoneyFormat.Amount(result.ClosingBalance);
         Message = $"{result.PartyName} · {result.Rows.Count} حركة";
-        PeriodText = $"من {FromDate} إلى {ToDate}";
+        PeriodText = $"من {FromDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture)} إلى {ToDate.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture)}";
     }
 
     /// <summary>بند ١٤٠: أزرار فترة سريعة بدل كتابة تاريخين كل مرة.</summary>
