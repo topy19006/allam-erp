@@ -2083,14 +2083,22 @@ public static class Program
             shell.ShowScreen("Stock"); Pump(900);
             shell.ShowScreen("Invoice"); Pump(900);
 
+            // تغيير البند المختار نفسه (زي ضغطة على البند في القائمة) — ShowScreen بيغيّر
+            // الشاشة بس وممكن مايلمسش SelectedNav، والمؤشر بيتبع البند مش الشاشة.
+            NavItem? SectionOf(string key) =>
+                shell.SidebarItems.FirstOrDefault(i => string.Equals(i.Key, key, StringComparison.Ordinal))
+                ?? shell.SidebarItems.FirstOrDefault(i => i.Children.Any(c => string.Equals(c.Key, key, StringComparison.Ordinal)));
+
+            var baseSection = SectionOf("Invoice");
             var runs = new[] { ("to-dashboard", "Dashboard"), ("to-stock", "Stock") };
             foreach (var (name, target) in runs)
             {
-                shell.ShowScreen("Invoice");
+                shell.SelectedNav = baseSection;
                 Pump(900);
-                Log($"INDICATOR|base={shell.CurrentScreenTitle}|target={target}");
+                var targetSection = SectionOf(target);
+                Log($"INDICATOR|base={baseSection?.Key ?? "null"}->{targetSection?.Key ?? "null"} current={shell.SelectedNav?.Key ?? "null"}");
                 var clock = Stopwatch.StartNew();
-                shell.ShowScreen(target);
+                shell.SelectedNav = targetSection;
                 foreach (var at in new[] { 0, 45, 90, 140, 200, 260, 360 })
                 {
                     var wait = at - (int)clock.ElapsedMilliseconds;
