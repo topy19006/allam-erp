@@ -222,7 +222,7 @@ public sealed partial class PartiesViewModel : ObservableObject
         {
             $"{Title}: {page.TotalCount.ToString("N0", CultureInfo.InvariantCulture)}",
             $"عليهم مستحقات: {page.Summary.WithBalance.ToString("N0", CultureInfo.InvariantCulture)}",
-            $"إجمالي الأرصدة: {page.Summary.TotalBalance.ToString("N2", CultureInfo.InvariantCulture)} ج.م"
+            $"إجمالي الأرصدة: {ArFormat.Number(page.Summary.TotalBalance, "N2")} ج.م"
         };
 
         var results = AllamErp.Wpf.Services.ScreenExporter.ExportAll(Title, columns, rows, summary);
