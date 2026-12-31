@@ -37,7 +37,7 @@ public sealed partial class ReportManagementViewModel : InsightTableViewModel
     protected override async Task<(IReadOnlyList<string> Columns, IReadOnlyList<string[]> Rows)> BuildTableAsync()
     {
         _report = await _service.BuildAsync(Year, Month, await BuildHeaderAsync());
-        LastFile = _report.PdfPath;
+        LastFile = System.IO.Path.GetFileName(_report.PdfPath ?? string.Empty);
         var rows = new List<string[]>
         {
             new[] { "المبيعات", Money(_report.Sales) },
@@ -70,9 +70,9 @@ public sealed partial class ReportManagementViewModel : InsightTableViewModel
         try
         {
             var report = await _service.BuildAsync(Year, Month, await BuildHeaderAsync());
-            LastFile = report.PdfPath;
+            LastFile = System.IO.Path.GetFileName(report.PdfPath ?? string.Empty);
             Open(report.PdfPath);
-            SetStatus($"التقرير جاهز: {report.PdfPath}");
+            SetStatus($"التقرير جاهز: {System.IO.Path.GetFileName(report.PdfPath ?? string.Empty)}");
         }
         catch (Exception ex)
         {
