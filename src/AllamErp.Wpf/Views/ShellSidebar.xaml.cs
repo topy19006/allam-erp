@@ -244,11 +244,13 @@ public partial class ShellSidebar : UserControl
 
             _railRow = row;
 
-            // الشريط جوه الصف على حرفه الأيسر (ناحية المحتوى) بـ4px: الحرف اليمين ملزوق في حد
-            // السايدبار والشرطة بتاعت الأيقونة، فأي إزاحة سالبة كانت بتطلّعه بره النافذة ويتقص.
-            ActiveRail.HorizontalAlignment = HorizontalAlignment.Left;
+            // الشريط على نفس مرجع الحرف اللي اتظبط في #595: في RTL «Right» هو الحرف الشمال (ناحية المحتوى).
+            // نفس محاذاة وهامش RowRail/ChildRail بالحرف، عشان الشريط الواحد يقف مكانه بالظبط مش مكان تاني.
+            var childRow = row.ActualHeight > 0 && row.ActualHeight < 30;
+            ActiveRail.HorizontalAlignment = HorizontalAlignment.Right;
             ActiveRail.VerticalAlignment = VerticalAlignment.Center;
-            ActiveRail.Margin = new Thickness(8, 0, 0, 0);
+            ActiveRail.Margin = new Thickness(0, 0, childRow ? -13 : -7, 0);
+            Grid.SetColumnSpan(ActiveRail, childRow ? 2 : 3);
 
             var scale = RailScaleFor(row);
 
