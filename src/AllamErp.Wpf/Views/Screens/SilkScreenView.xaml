@@ -427,6 +427,10 @@
                         <TextBlock Text="المرحلة" Style="{StaticResource CardDescription}" />
                         <ComboBox Margin="0,4,0,10" Style="{StaticResource AppComboBox}"
                                   ItemsSource="{Binding ProductionStageNames}" SelectedItem="{Binding DialogStage}" />
+                        <TextBlock Text="العامل" Style="{StaticResource CardDescription}" />
+                        <ComboBox Margin="0,4,0,10" Style="{StaticResource AppComboBox}"
+                                  ItemsSource="{Binding Employees}" SelectedItem="{Binding DialogEmployee}"
+                                  DisplayMemberPath="Label" />
                         <TextBlock Text="الكمية المطبوعة (تضاف للمطبوع)" Style="{StaticResource CardDescription}" />
                         <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10" FlowDirection="LeftToRight"
                                  FontFamily="{StaticResource AppFont}"
