@@ -2113,9 +2113,82 @@ public static class Program
 
         // شريط فريمات للشاشة نفسها: بنخرج ونرجع للشاشة عشان حركة الدخول تتعاد،
         // وبعدين بنلتقط فريم كل ٤٠ms — الحركة ٢٦٠ms يعني ٦-٧ فريمات بتحكي القصة كلها.
+        // ===== فرامات المؤشر الواحد (--indicator-frames) =====
+        // لقطات من الشجرة الحقيقية في لحظات مختلفة بعد تغيير الشاشة، عشان سفر المؤشر يبان
+        // في صورة مش في كلام. لقطات النافذة على الـrunner بتطلع فاضية، فالرسم هنا مباشر
+        // من الشل (RenderTargetBitmap) بعد كل فترة Pump.
+        if (ValueOf(args, "--indicator-frames") is { Length: > 0 } indicatorFolder)
+        {
+            Directory.CreateDirectory(indicatorFolder);
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = true;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            Pump(300);
+
+            // في الرسم خارج النافذة الشل بيتفك من الـWindow (Grab بيحطه في exactHost)،
+            // فبنرسم الحاوية دي لو موجودة — فيها الخلفية والشل مع بعض.
+            var frameRoot = (FrameworkElement?)exactHost ?? window.Content as FrameworkElement;
+            if (frameRoot is null) throw new InvalidOperationException("مفيش شل للرسم");
+
+            // pass ليَّوت واحد: الشل بيتفك من النافذة في وضع الرسم الخارجي، والقائمة بترجع تربط
+            // نفسها على الـViewModel هنا — من غير كده تغيير البند بعد كده مش بيوصلها.
+            frameRoot.UpdateLayout();
+            Pump(250);
+
+            void Shot(string name, int elapsed)
+            {
+                var frameWidth = (int)Math.Max(1, frameRoot.ActualWidth);
+                var frameHeight = (int)Math.Max(1, frameRoot.ActualHeight);
+                var bitmap = new RenderTargetBitmap(frameWidth, frameHeight, 96, 96, PixelFormats.Pbgra32);
+                bitmap.Render(frameRoot);
+                var file = Path.Combine(indicatorFolder, $"indicator-{name}-{elapsed:000}ms.png");
+                ScreenCapture.Save(bitmap, file);
+                Log($"INDICATOR|{name}|t={elapsed}|{frameWidth}x{frameHeight}|{file}");
+            }
+
+            // تسخين: أول انتقال بيدفع تكلفة الـJIT فبيتأخر عن اللحظة المطلوبة.
+            // «Accounting» مش مفتاح شاشة مسجّل (ShowScreen بيرجع من غير تنقل)، فالمؤشر
+            // مكانش بيتحرك خالص في أول نسخة من الفحص. المفاتيح دي مسجّلة ومستخدمة في اللقطات.
+            shell.ShowScreen("Stock"); Pump(900);
+            shell.ShowScreen("Invoice"); Pump(900);
+
+            // تغيير البند المختار نفسه (زي ضغطة على البند في القائمة) — ShowScreen بيغيّر
+            // الشاشة بس وممكن مايلمسش SelectedNav، والمؤشر بيتبع البند مش الشاشة.
+            NavItem? SectionOf(string key) =>
+                shell.SidebarItems.FirstOrDefault(i => string.Equals(i.Key, key, StringComparison.Ordinal))
+                ?? shell.SidebarItems.FirstOrDefault(i => i.Children.Any(c => string.Equals(c.Key, key, StringComparison.Ordinal)));
+
+            var baseSection = SectionOf("Invoice");
+            var runs = new[] { ("to-dashboard", "Dashboard"), ("to-stock", "Stock") };
+            foreach (var (name, target) in runs)
+            {
+                shell.SelectedNav = baseSection;
+                Pump(900);
+                var targetSection = SectionOf(target);
+                Log($"INDICATOR|base={baseSection?.Key ?? "null"}->{targetSection?.Key ?? "null"} current={shell.SelectedNav?.Key ?? "null"}");
+                var clock = Stopwatch.StartNew();
+                shell.SelectedNav = targetSection;
+                foreach (var at in new[] { 0, 45, 90, 140, 200, 260, 360 })
+                {
+                    var wait = at - (int)clock.ElapsedMilliseconds;
+                    if (wait > 0) Pump(wait);
+                    Shot(name, (int)clock.ElapsedMilliseconds);
+                }
+                Pump(500);
+            }
+
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            Console.WriteLine("INDICATOR-FRAMES: DONE");
+            return 0;
+        }
+
         if (!string.IsNullOrWhiteSpace(stripDir))
         {
             Directory.CreateDirectory(stripDir);
+            // على رانر الـCI حركة ويندوز مقفولة، فالسبرينج بيقع على مسار الـfallback ومفيش سفر
+            // بيبان في الفرامات. بنفرض الحركة هنا عشان الفرامات توري الحركة الحقيقية.
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = true;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
             shell.ShowScreen("Accounting");
             Pump(500);
             shell.ShowScreen(screen);
@@ -2125,6 +2198,8 @@ public static class Program
                 ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(stripDir, $"strip-{i:00}.png"));
             }
 
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
             Log($"strip: {screen} -> {stripDir}");
         }
 
