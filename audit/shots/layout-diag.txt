@@ -1,0 +1,17 @@
+Dashboard-HomeAlerts.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Items-ItemCard.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Items-PriceChange.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Items-Warehouses.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Items-CustomerFabricCustody.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Items-WarehouseTreeSetup.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Items-Stock.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Items-StockCount.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Items-StockTransfer.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Items-WorkshopCustody.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Items-StockReports.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Items-ReportStockAging.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Sewing-SewingOrders.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Sewing-ProductionOrderSheet.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Sewing-ProductionDailyEntry.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Sewing-ProductionLog.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Sewing-ProductionSchedule.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
