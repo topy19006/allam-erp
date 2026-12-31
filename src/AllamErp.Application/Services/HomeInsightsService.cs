@@ -11,7 +11,9 @@ public sealed record KpiComparison(decimal Current, decimal Previous, string Cur
 {
     public bool IsUp => Current >= Previous;
     public bool IsFlat => Current == Previous;
-    public decimal DeltaPct => Previous == 0m ? (Current == 0m ? 0m : 100m)
+    /// مفيش فترة سابقة نقارن بيها — دي قسمة على صفر، مش نمو ١٠٠٪.
+    public bool HasPrevious => Previous != 0m;
+    public decimal DeltaPct => Previous == 0m ? 0m
         : Math.Round((Current - Previous) / Math.Abs(Previous) * 100m, 1, MidpointRounding.AwayFromZero);
 }
 
@@ -146,7 +148,7 @@ public sealed class HomeInsightsService
 
         var salesPrevMonth = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= prevStart && i.InvoiceDate <= prevEnd)
-            .SumAsync(i => i.Total, cancellationToken);
+            .SumAsync(i => i.Total - i.VatAmount, cancellationToken);
 
         var stockThisMonth = await NetStockMovementValueAsync(monthStart, today, cancellationToken);
         var stockPrevMonth = await NetStockMovementValueAsync(prevStart, prevEnd, cancellationToken);
@@ -277,7 +279,7 @@ public sealed class HomeInsightsService
 
         var monthSales = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= monthStart && i.InvoiceDate <= today)
-            .SumAsync(i => i.Total, cancellationToken);
+            .SumAsync(i => i.Total - i.VatAmount, cancellationToken);
 
         var openOrders = await _db.ProductionOrders
             .CountAsync(o => !o.IsDeleted && !ClosedStatuses.Contains(o.Status), cancellationToken);
@@ -393,7 +395,7 @@ public sealed class HomeInsightsService
 
         var salesActual = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= monthStart && i.InvoiceDate <= today)
-            .SumAsync(i => i.Total, cancellationToken);
+            .SumAsync(i => i.Total - i.VatAmount, cancellationToken);
 
         var productionActual = await _db.ProductionLogs
             .Where(l => l.WorkDate >= monthStart && l.WorkDate <= today)
