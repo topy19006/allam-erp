@@ -46,6 +46,7 @@ jobs:
                 patch -p1 -N --fuzz=3 < "$f" || echo "FAILED $(basename "$f")"
               fi
               git add -A
+              git reset -q -- .github/workflows 2>/dev/null || true
               git commit -q -m "apply $(basename "$f")" || echo "no changes for $(basename "$f")"
             done
             newtree="$(git rev-parse HEAD^{tree})"
