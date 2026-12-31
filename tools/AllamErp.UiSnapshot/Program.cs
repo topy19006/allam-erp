@@ -103,6 +103,26 @@ public static class Program
     }
 
     /// <summary>بيلاقي عنصر القسم في شجرة القائمة الجانبية (أول عنصر الـDataContext بتاعه هو البند).</summary>
+    /// <summary>
+    /// بيلاقي صف القائمة بـAutomationId بتاعه (NavSectionButton_&lt;key&gt;) بدل ما يقارن الـDataContext بالمرجع.
+    /// المقارنة بالمرجع بتفشل لو الشل عمل wrapper أو instance تانية، وساعتها الأداة كانت بترجع no-row.
+    /// </summary>
+    static FrameworkElement? FindByAutomationId(DependencyObject root, string automationId)
+    {
+        if (root is FrameworkElement element
+            && System.Windows.Automation.AutomationProperties.GetAutomationId(element) == automationId)
+            return element;
+
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var found = FindByAutomationId(VisualTreeHelper.GetChild(root, i), automationId);
+            if (found is not null) return found;
+        }
+
+        return null;
+    }
+
     static FrameworkElement? FindNavItem(DependencyObject root, object item)
     {
         if (root is FrameworkElement element && ReferenceEquals(element.DataContext, item)) return element;
@@ -948,7 +968,9 @@ public static class Program
             {
                 foreach (var other in shell.SidebarItems) other.IsExpanded = ReferenceEquals(other, hoverTarget);
                 Pump(900);
-                var hoverRow = FindNavItem(window, hoverTarget);
+                // الأول بالـAutomationId (ثابت ومش معتمد على مرجع الـDataContext)، وبعدها بالمرجع.
+                var hoverRow = FindByAutomationId(window, $"NavSectionButton_{hoverTarget.Key}")
+                               ?? FindNavItem(window, hoverTarget);
                 hoverRow?.BringIntoView();
                 Pump(400);
                 var hoverMode = SidebarHoverShot.Apply(hoverRow, Pump);
