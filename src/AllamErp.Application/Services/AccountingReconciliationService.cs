@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
@@ -221,7 +222,8 @@ public sealed class AccountingReconciliationService
             if (dangerous.Count > 0)
             {
                 var detail = string.Join(" · ", dangerous.Select(r =>
-                    $"{r.Code}: المخزّن {r.BookBalance:N0} والمحسوب {r.ComputedBalance:N0}"));
+                    $"{r.Code}: المخزّن {r.BookBalance.ToString("N0", CultureInfo.InvariantCulture)}" +
+                    $" والمحسوب {r.ComputedBalance.ToString("N0", CultureInfo.InvariantCulture)}"));
                 return Result.Failure<int>(new Error("reconciliation.destructive",
                     $"مرفوض — التغيير ده بيصفّر أرصدة قايمة: {detail}. " +
                     "راجع المستندات، أو استخدم force لو متأكد."));
