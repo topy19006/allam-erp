@@ -21,17 +21,22 @@ jobs:
           git config user.email "topy19006@users.noreply.github.com"
       - name: Stage patches
         run: cp -r patches /tmp/patches
-      - name: Push system module branch
+      - name: Push branches
         run: |
           set -euo pipefail
           git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-          br="ui/tangible-system-clean"
-          git checkout -f -B "$br" origin/main
-          if ! git am < /tmp/patches/system3.patch; then
-            git am --abort || true
-            git apply /tmp/patches/system3.patch
-            git add -A
-            git commit -m "feat(tangible): system module"
-          fi
-          git push -f origin "$br"
-          echo "pushed $br at $(git rev-parse HEAD)"
+          push_one() {
+            f="$1"; br="$2"; msg="$3"
+            echo "=== $br from $f"
+            git checkout -f -B "$br" origin/main
+            if ! git am < "/tmp/patches/$f"; then
+              git am --abort || true
+              git apply "/tmp/patches/$f"
+              git add -A
+              git commit -m "$msg"
+            fi
+            git push -f origin "$br"
+            echo "pushed $br at $(git rev-parse HEAD)"
+          }
+          push_one frames.patch fix/tangible-frames "fix(ui-snapshot): restore the --tangible-frames hook"
+          push_one system3.patch ui/tangible-system-clean "feat(tangible): system module"
