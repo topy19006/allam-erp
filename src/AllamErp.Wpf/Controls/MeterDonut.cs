@@ -109,6 +109,8 @@ public sealed class MeterDonut : Grid
         _bad.Data = percent >= 99.95 ? null : Arc(center, radius, percent, 100);
 
         _value.Text = ArFormat.Percent((decimal)percent, "N0");
+        // نسبة LTR عشان تطلع "5%" مش "%5" جوه حاوية RTL
+        _value.FlowDirection = FlowDirection.LeftToRight;
         _caption.Text = Caption;
     }
 
