@@ -216,7 +216,15 @@ public static class MotionEngine
 
     // ===================== مسار السبرينج =====================
 
-    static bool _ghostFadeActive;
+    /// <summary>
+    /// اللقطات اللي بتتلاشى دلوقتي — **لكل لقطة على حدة**، مش فلاج ساكن على الكلاس.
+    /// فلاج ساكن كان بيخلط بين نافذتين أو بين تنقّلين ورا بعض بسرعة: تلاشي يخلص بعد ما
+    /// انتقال جديد بدأ، فلقطة تتخفي في نص انتقال تاني أو تفضل على الشاشة.
+    /// </summary>
+    static readonly ConditionalWeakTable<Image, object> GhostFades = new();
+
+    /// <summary>اللقطة دي بتتلاشى دلوقتي؟ (الشل بيسأل عشان ما يعيدش تشغيل التلاشي من الأول).</summary>
+    public static bool IsGhostFading(Image? ghost) => ghost is not null && GhostFades.TryGetValue(ghost, out _);
 
     /// <summary>
     /// تلاشي اللقطة القديمة في ٩٠ms (ورقة الحركة) واختفاؤها عند نهايتها.
@@ -227,10 +235,10 @@ public static class MotionEngine
     /// </summary>
     public static void FadeOutGhost(Image? ghost)
     {
-        if (ghost is null || _ghostFadeActive) return;
+        if (ghost is null || GhostFades.TryGetValue(ghost, out _)) return;
         if (ghost.Visibility != Visibility.Visible) return;
 
-        _ghostFadeActive = true;
+        GhostFades.Add(ghost, new object());
         var fade = new DoubleAnimation(ghost.Opacity, 0, Ms(MotionTokens.ScreenExitMs))
         {
             EasingFunction = MotionTokens.LegacyEase(),
@@ -242,7 +250,7 @@ public static class MotionEngine
             ghost.Opacity = 0;
             ghost.Source = null;
             ghost.Visibility = Visibility.Collapsed;
-            _ghostFadeActive = false;
+            GhostFades.Remove(ghost);
         };
         ghost.BeginAnimation(UIElement.OpacityProperty, fade);
     }
@@ -263,7 +271,7 @@ public static class MotionEngine
 
         // لو الشيل بدأ التلاشي لحظة أخذ اللقطة، مابنلمسوش: إعادة ضبط الشفافية لـ١ كانت
         // هتلغي التلاشي اللي شغال. لو محدش بدأه (نداء مباشر من فحص)، بنبدأه هنا.
-        if (!_ghostFadeActive)
+        if (!IsGhostFading(ghost))
         {
             ghost.BeginAnimation(UIElement.OpacityProperty, null);
             ghost.Opacity = 1;
@@ -442,8 +450,8 @@ public static class MotionEngine
 
     static void CleanupGhost(Image? ghost)
     {
-        _ghostFadeActive = false;
         if (ghost is null) return;
+        GhostFades.Remove(ghost);
 
         ghost.BeginAnimation(UIElement.OpacityProperty, null);
         ghost.Opacity = 1;
