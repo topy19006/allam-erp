@@ -46,9 +46,10 @@ public static class TangibleFrames
         ThemeService.ApplyMotion();
         Effects.SlowDeviceOverride = true;
 
-        // الحركة بتتبطّأ ٥× وقت التصوير: كل لقطة بتاخد ~٢٠٠ms، فمن غير التبطيء الكاميرا
-        // بتلاقي الحركة خلصت. ده تبطيء للتصوير بس — البرنامج نفسه بيشتغل بالسرعة الطبيعية.
-        TangibleMotion.SpeedFactor = 0.2;
+        // الحركة بتتبطّأ ٥× (٠٫٢) وقت التصوير: كل لقطة بتاخد ~٢٠٠ms، فمن غير التبطيء الكاميرا
+        // بتلاقي الحركة خلصت. التبطيء للتصوير بس — البرنامج نفسه بيشتغل بالسرعة الطبيعية.
+        // الفريمات دي إثبات إن الحركة موجودة، مش إثبات سرعتها.
+        TangibleMotion.ProofSpeedFactor = 0.2;
 
         var summary = new StringBuilder();
         var problems = 0;
@@ -89,7 +90,10 @@ public static class TangibleFrames
         }
 
         File.WriteAllText(Path.Combine(outDir, "tangible-frames.txt"), summary.ToString());
-        Console.WriteLine($"TANGIBLE|screens={screens.Count}|blankFrames={problems}");
+        File.WriteAllText(Path.Combine(outDir, "CAPTION.txt"),
+            "الفريمات دي متصوّرة بسرعة ٠٫٢ (تبطيء تصوير ٥×) عشان الكاميرا تلحق الحركة.\n"
+            + "الغرض: إثبات إن الحركة موجودة — مش إثبات سرعتها. البرنامج بيشتغل بالسرعة الطبيعية (١٫٠).\n");
+        Console.WriteLine($"TANGIBLE|screens={screens.Count}|blankFrames={problems}|captureSpeed=0.2");
         return problems > 0 ? 3 : 0;
     }
 

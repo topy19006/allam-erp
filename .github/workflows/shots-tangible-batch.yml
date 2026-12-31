@@ -95,6 +95,8 @@ jobs:
             Write-Host "after dark $screen exit=$LASTEXITCODE"
           }
 
+      # الفريمات بتتصوّر بسرعة ٠٫٢ (تبطيء تصوير ٥×) عشان الكاميرا تلحق الحركة.
+      # الغرض إثبات إن الحركة موجودة، مش إثبات سرعتها — البرنامج بيشتغل بالسرعة الطبيعية.
       - name: Entrance frames (after) — الحركة نفسها
         shell: pwsh
         run: |
