@@ -652,11 +652,11 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="أحدث الفواتير" Style="{StaticResource CardTitle}" />
-                                    <TextBlock Text="{Binding TotalsValue}" Style="{StaticResource CardDescription}"
+                                    <TextBlock Text="{Binding RecentInvoicesValue}" Style="{StaticResource CardDescription}"
                                                Margin="0,4,0,0" />
                                 </StackPanel>
                                 <Border Grid.Column="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding TotalsOrders}" Style="{StaticResource ChipText}" />
+                                    <TextBlock Text="{Binding RecentInvoicesSummary}" Style="{StaticResource ChipText}" />
                                 </Border>
                             </Grid>
 
@@ -665,24 +665,20 @@
                                  وتقص أول خانة (OP-1042 → 1042 و01/01/2027 → /01/2027). -->
                             <Grid Grid.Row="1" Margin="16,12,16,0">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="84" />
-                                    <ColumnDefinition Width="*" MinWidth="90" />
-                                    <ColumnDefinition Width="52" />
-                                    <ColumnDefinition Width="58" />
-                                    <ColumnDefinition Width="96" />
-                                    <ColumnDefinition Width="92" />
+                                    <ColumnDefinition Width="128" />
+                                    <ColumnDefinition Width="*" MinWidth="110" />
+                                    <ColumnDefinition Width="104" />
+                                    <ColumnDefinition Width="104" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="الفاتورة" Style="{StaticResource ColumnHeader}" />
                                 <TextBlock Grid.Column="1" Text="العميل" Style="{StaticResource ColumnHeader}" Margin="6,0,6,0" />
-                                <TextBlock Grid.Column="2" Text="الكمية" Style="{StaticResource ColumnHeader}" />
-                                <TextBlock Grid.Column="3" Text="المرحلة" Style="{StaticResource ColumnHeader}" />
-                                <TextBlock Grid.Column="4" Text="التسليم" Style="{StaticResource ColumnHeader}" />
-                                <TextBlock Grid.Column="5" Text="الحالة" Style="{StaticResource ColumnHeader}" />
+                                <TextBlock Grid.Column="2" Text="المبلغ" Style="{StaticResource ColumnHeader}" />
+                                <TextBlock Grid.Column="3" Text="الحالة" Style="{StaticResource ColumnHeader}" />
                             </Grid>
 
                             <ScrollViewer Grid.Row="2" MaxHeight="300" VerticalScrollBarVisibility="Auto"
                                           HorizontalScrollBarVisibility="Auto" Margin="16,4,16,12">
-                                <ItemsControl ItemsSource="{Binding Orders}">
+                                <ItemsControl ItemsSource="{Binding RecentInvoices}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <!-- صف القايمة: بيتلوّن تحت المؤشر زي صفوف الجداول (MotionRow) -->
@@ -700,32 +696,26 @@
                                                 </Border.Style>
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="84" />
-                                                        <ColumnDefinition Width="*" MinWidth="90" />
-                                                        <ColumnDefinition Width="52" />
-                                                        <ColumnDefinition Width="58" />
-                                                        <ColumnDefinition Width="96" />
-                                                        <ColumnDefinition Width="92" />
+                                                        <ColumnDefinition Width="128" />
+                                                        <ColumnDefinition Width="*" MinWidth="110" />
+                                                        <ColumnDefinition Width="104" />
+                                                        <ColumnDefinition Width="104" />
                                                     </Grid.ColumnDefinitions>
                                                     <Border Grid.Column="0" Background="{DynamicResource NeutralSoftBrush}"
                                                             CornerRadius="6" Padding="8,4" HorizontalAlignment="Right">
-                                                        <TextBlock Text="{Binding Document}" FontSize="{StaticResource FontXs}"
+                                                        <TextBlock Text="{Binding Number}" FontSize="{StaticResource FontXs}"
                                                                    Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight" />
                                                     </Border>
                                                     <TextBlock Grid.Column="1" Text="{Binding Customer}"
                                                                Style="{StaticResource TableCell}" Margin="6,0,6,0" />
-                                                    <TextBlock Grid.Column="2" Text="{Binding Qty}"
+                                                    <TextBlock Grid.Column="2" Text="{Binding Amount}"
                                                                Style="{StaticResource InvoiceCell}" />
-                                                    <TextBlock Grid.Column="3" Text="{Binding Stage}"
-                                                               Style="{StaticResource TableCell}" />
-                                                    <TextBlock Grid.Column="4" Text="{Binding Due}"
-                                                               Style="{StaticResource InvoiceDateCell}" />
-                                                    <Border Grid.Column="5" Style="{StaticResource MotionPill}"
+                                                    <Border Grid.Column="3" Style="{StaticResource MotionPill}"
                                                             Background="{Binding PillBackground}" HorizontalAlignment="Right">
                                                         <StackPanel Orientation="Horizontal">
                                                             <Ellipse Width="6" Height="6" VerticalAlignment="Center"
                                                                      Fill="{Binding PillForeground}" />
-                                                            <TextBlock Text="{Binding Status, Converter={StaticResource StatusToArabic}}"
+                                                            <TextBlock Text="{Binding Status}"
                                                                        FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
                                                                        Foreground="{Binding PillForeground}" Margin="4,0,0,0" />
                                                         </StackPanel>
