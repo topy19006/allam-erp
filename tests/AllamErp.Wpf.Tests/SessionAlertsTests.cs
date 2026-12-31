@@ -79,6 +79,37 @@ public sealed class SessionAlertsTests
     }
 
     [Fact]
+    public void The_same_event_twice_in_the_same_minute_is_one_notification()
+    {
+        // نفس التنبيه رجع مرتين (نداء متكرر أو استعلام رجّع نفس الأمر): كارت واحد، مش اتنين.
+        var duplicated = new[]
+        {
+            Alert("late-customer", "ورشة النور", "عليه 12,000 ج.م"),
+            Alert("late-customer", "ورشة النور", "عليه 12,000 ج.م"),
+        };
+
+        var alerts = SessionAlerts.Build(duplicated);
+
+        alerts.Should().HaveCount(1);
+        alerts.Select(a => a.Key).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public void Publishing_is_a_no_op_when_no_shell_is_registered()
+    {
+        // من غير شل (اختبارات/أدوات) مفيش استعلام ومفيش إشعار — البرنامج بيفتح عادي.
+        AllamErp.Wpf.Navigation.ShellNavigation.HasNotifyHandler.Should().BeFalse();
+
+        var publish = SessionAlerts.PublishAsync(new EmptyServiceProvider());
+        publish.IsCompleted.Should().BeTrue("مفيش شل = رجوع فوري من غير شغل");
+    }
+
+    private sealed class EmptyServiceProvider : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => null;
+    }
+
+    [Fact]
     public void Save_confirmation_is_not_a_notification()
     {
         // النوع ده مش من الأنواع المعتمدة، فمفيش إشعار منه — الحفظ مؤكَّد على الشاشة نفسها.
