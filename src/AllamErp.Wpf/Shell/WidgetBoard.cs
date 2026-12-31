@@ -73,6 +73,7 @@ public static class WidgetBoard
         // الحركة
         public readonly Dictionary<FrameworkElement, Layer> Layers = new();
         public Effect? DragOriginalEffect;
+        public bool Preview;
         public Action<string, bool>? LockListener;
     }
 
@@ -745,6 +746,98 @@ public static class WidgetBoard
         if (index == from) return to;
         if (from < to) return index > from && index <= to ? index - 1 : index;
         return index >= to && index < from ? index + 1 : index;
+    }
+
+    // =====================================================================================
+    //  سحب برمجي (للقطات/الفحص): نفس مسار السحب الحقيقي من غير ماوس
+    // =====================================================================================
+
+    /// <summary>
+    /// بيحط الكارت في وضع «مرفوع» جوّه خانة تانية بنسبة تقدّم معيّنة (0 = لسه مكانه، 1 = الخانة الجديدة)،
+    /// وبيزحف باقي الكروت لمكانها — نفس مسار السحب بالماوس بالظبط. بيرجّع false لو اللوحة مش جاهزة.
+    /// </summary>
+    public static bool PreviewDrag(ItemsControl host, int from, int to, double progress)
+    {
+        if (!States.TryGetValue(host, out var state)) return false;
+        if (!state.Ready || state.Layout.Locked) return false;
+        if (from < 0 || to < 0 || from >= host.Items.Count || to >= host.Items.Count || from == to) return false;
+
+        var slots = Slots(host);
+        if (slots.Count != host.Items.Count) return false;
+        if (ContainerAt(host, from) is not { } container) return false;
+
+        state.Preview = true;
+        state.Dragging = true;
+        state.DragContainer = container;
+        state.DragFrom = from;
+        state.DragTo = to;
+
+        var layer = LayerOf(state, container);
+        state.DragOriginalEffect = container.Effect;
+        container.Effect = new DropShadowEffect
+        {
+            BlurRadius = 28,
+            ShadowDepth = 8,
+            Direction = 270,
+            Opacity = 0.26,
+            Color = Colors.Black
+        };
+        Panel.SetZIndex(container, 1000);
+
+        layer.Scale.ScaleX = LiftScale;
+        layer.Scale.ScaleY = LiftScale;
+        var ratio = Math.Clamp(progress, 0, 1);
+        layer.Translate.X = (slots[to].X - slots[from].X) * ratio;
+        layer.Translate.Y = (slots[to].Y - slots[from].Y) * ratio;
+
+        // باقي الكروت بتزحف لمكانها الجديد فورًا في اللقطة (مفيش سبرينج في صورة ثابتة).
+        var animated = 0;
+        for (var i = 0; i < slots.Count && animated < MaxAnimated; i++)
+        {
+            if (i == from) continue;
+            if (ContainerAt(host, i) is not { } other) continue;
+            var newIndex = Shift(i, from, to);
+            if (newIndex == i) continue;
+            var otherLayer = LayerOf(state, other);
+            otherLayer.Translate.X = slots[newIndex].X - slots[i].X;
+            otherLayer.Translate.Y = slots[newIndex].Y - slots[i].Y;
+            animated++;
+        }
+
+        return true;
+    }
+
+    /// <summary>بيسيب الكارت في مكانه الجديد ويحفظ الترتيب (نفس اللي بيحصل لما المستخدم يرفع إيده).</summary>
+    public static bool CommitPreviewDrag(ItemsControl host)
+    {
+        if (!States.TryGetValue(host, out var state)) return false;
+        if (!state.Preview) return false;
+
+        var from = state.DragFrom;
+        var to = state.DragTo;
+        var container = state.DragContainer;
+
+        state.Preview = false;
+        state.Dragging = false;
+        state.DragContainer = null;
+
+        if (container is not null)
+        {
+            container.Effect = state.DragOriginalEffect;
+            Panel.SetZIndex(container, 0);
+            if (state.Layers.TryGetValue(container, out var layer))
+            {
+                layer.Scale.ScaleX = 1;
+                layer.Scale.ScaleY = 1;
+                layer.Translate.X = 0;
+                layer.Translate.Y = 0;
+            }
+        }
+
+        foreach (var entry in state.Layers) entry.Value.Translate.X = 0;
+        foreach (var entry in state.Layers) entry.Value.Translate.Y = 0;
+
+        return MoveItem(host, from, to);
     }
 
     // =====================================================================================
