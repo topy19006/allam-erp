@@ -6,7 +6,7 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <Grid controls:ScrollKeeper.Track="True">
-        <StackPanel>
+        <StackPanel controls:TangibleReveal.Stagger="True">
 
             <!-- ١) الهيدر -->
             <Grid Margin="{StaticResource StackGap}">
@@ -33,14 +33,14 @@
 
             <!-- ٢) الكروت -->
             <UniformGrid Columns="3" Margin="{StaticResource StackGap}">
-                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="قطعة في اليوم — الورشة" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding TotalPerDay}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
                                    Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
+                <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="{Binding PreviousLabel, StringFormat=الفترة السابقة ({0})}"
                                    Style="{StaticResource Caption}" />
@@ -48,7 +48,7 @@
                                    Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MotionCard}" Padding="16,12">
+                <Border Style="{StaticResource MotionCard}" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="عدد أيام الفترة" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding Days}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"

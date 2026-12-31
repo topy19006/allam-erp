@@ -289,6 +289,7 @@ public static class Program
         var screen = ValueOf(args, "--screen") ?? "Dashboard";
         var outFile = ValueOf(args, "--out") ?? $"{screen.ToLowerInvariant()}.png";
         var framesDir = ValueOf(args, "--frames");
+        var stripDir = ValueOf(args, "--strip");
         var width = int.TryParse(ValueOf(args, "--width"), out var w) ? w : 1024;
         var height = int.TryParse(ValueOf(args, "--height"), out var h) ? h : 768;
 
@@ -1859,6 +1860,23 @@ public static class Program
                 Pump(90);
                 ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
+        }
+
+        // شريط فريمات للشاشة نفسها: بنخرج ونرجع للشاشة عشان حركة الدخول تتعاد،
+        // وبعدين بنلتقط فريم كل ٤٠ms — الحركة ٢٦٠ms يعني ٦-٧ فريمات بتحكي القصة كلها.
+        if (!string.IsNullOrWhiteSpace(stripDir))
+        {
+            Directory.CreateDirectory(stripDir);
+            shell.ShowScreen("Accounting");
+            Pump(500);
+            shell.ShowScreen(screen);
+            for (var i = 0; i < 12; i++)
+            {
+                Pump(40);
+                ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(stripDir, $"strip-{i:00}.png"));
+            }
+
+            Log($"strip: {screen} -> {stripDir}");
         }
 
         window.Close();
