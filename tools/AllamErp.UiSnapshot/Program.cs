@@ -899,6 +899,14 @@ public static class Program
             PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
         }
 
+        // ===== شرايط فريمات دخول «ملموس» (--tangible-frames) =====
+        // بتصوّر أول ثانية من دخول الشاشة فريم ورا فريم (شفافية/إزاحة/عدّاد). الكود في TangibleFrames.cs.
+        // إضافي بحت: مابيشتغلش إلا بالفلاج ده، ومابيغيّرش أي مسار تاني في الأداة.
+        if (args.Contains("--tangible-frames"))
+        {
+            return TangibleFrames.Run(window, shell, args);
+        }
+
         shell.ShowScreen(screen);
         Pump(3500);
 
