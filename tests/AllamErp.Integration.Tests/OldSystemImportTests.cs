@@ -657,4 +657,58 @@ public sealed class OldSystemImportTests : IDisposable
         result.IsFailure.Should().BeTrue();
         result.Error.Message.Should().Contain("production_orders.qty");
     }
+
+    /// <summary>
+    /// ملفات tests/fixtures في البرنامج القديم (allam_erp_deterministic.db وغيره) هي قاعدة قسم المصنع
+    /// بس: orders / payments_received / raw_materials / payroll — مفيهاش دليل الحسابات ولا الأطراف.
+    /// لازم تترفض بسبب واضح يقول للمستخدم إن الملف مش قاعدة المحاسبة الكاملة، وميتكتبش أي صف.
+    /// </summary>
+    [Fact]
+    public void Refuses_the_factory_only_old_database_with_a_reason_that_names_what_is_missing()
+    {
+        var (scope, db) = BuildApp("new-6");
+        var path = Path.Combine(_folder, "factory-only.db");
+        using (var connection = new SqliteConnection($"Data Source={path}"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                CREATE TABLE orders (id INTEGER PRIMARY KEY, order_number TEXT, client_name TEXT, quantity INTEGER,
+                    selling_price_per_unit REAL, date_created TEXT, status TEXT, is_deleted INTEGER);
+                CREATE TABLE payments_received (id INTEGER PRIMARY KEY, order_id INTEGER, payment_date TEXT,
+                    amount REAL, payment_method TEXT);
+                CREATE TABLE raw_materials (id INTEGER PRIMARY KEY, category_id INTEGER, name TEXT, unit TEXT,
+                    current_quantity REAL, unit_cost REAL, is_active INTEGER);
+                CREATE TABLE material_categories (id INTEGER PRIMARY KEY, name TEXT);
+                CREATE TABLE inventory_transactions (id INTEGER PRIMARY KEY, material_id INTEGER,
+                    transaction_type TEXT, quantity REAL, unit_cost REAL, total_cost REAL, created_at TEXT);
+                CREATE TABLE expenses (id INTEGER PRIMARY KEY, expense_date TEXT, category TEXT, amount REAL);
+                CREATE TABLE employees (id INTEGER PRIMARY KEY, name TEXT, job_title TEXT, monthly_salary REAL);
+                CREATE TABLE payroll (id INTEGER PRIMARY KEY, employee_id INTEGER, month INTEGER, year INTEGER,
+                    net_pay REAL, is_paid INTEGER);
+                CREATE TABLE attendance (id INTEGER PRIMARY KEY, employee_id INTEGER, work_date TEXT, status TEXT);
+                CREATE TABLE production_stages (id INTEGER PRIMARY KEY, stage_name TEXT, stage_order INTEGER);
+                CREATE TABLE production_entries (id INTEGER PRIMARY KEY, order_id INTEGER, stage_id INTEGER,
+                    quantity INTEGER, entry_date TEXT);
+                CREATE TABLE printing_jobs (id INTEGER PRIMARY KEY, order_id INTEGER, status TEXT);
+                CREATE TABLE factory_settings (id INTEGER PRIMARY KEY, factory_name_ar TEXT, currency_code TEXT);
+                CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT);
+                CREATE TABLE roles (id INTEGER PRIMARY KEY, name TEXT);
+                CREATE TABLE change_log (id INTEGER PRIMARY KEY, entity TEXT, action TEXT);
+                CREATE TABLE schema_migrations (id INTEGER PRIMARY KEY, version INTEGER);
+                """;
+            command.ExecuteNonQuery();
+        }
+
+        var result = Service(scope).RunAsync(new OldSystemImportOptions { OldDatabasePath = path })
+            .GetAwaiter().GetResult();
+
+        result.IsFailure.Should().BeTrue();
+        result.Error.Message.Should().Contain("ناقصة جداول");
+        result.Error.Message.Should().Contain("accounts");
+        result.Error.Message.Should().Contain("قاعدة قسم المصنع");
+        db.Customers.Count().Should().Be(0);
+        db.Suppliers.Count().Should().Be(0);
+        db.Items.Count().Should().Be(0);
+    }
 }
