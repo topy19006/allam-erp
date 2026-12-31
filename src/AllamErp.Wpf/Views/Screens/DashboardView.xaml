@@ -772,7 +772,8 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </Border>
-                            <ui:EmptyState Grid.Row="1" Title="مفيش مراحل مفتوحة"
+                            <ui:EmptyState Grid.Row="1" Title="مفيش مراحل مفتوحة" MinHeight="150" Padding="16"
+                                           VerticalAlignment="Top" Margin="16,0,16,12"
                                            Hint="كل الأوامر خلصت — أول أمر جديد هيظهر هنا."
                                            Visibility="{Binding HasStageBars, Converter={StaticResource InverseBoolToVisibility}}" />
                         </Grid>
@@ -815,7 +816,10 @@
                                     </DataGridTemplateColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
-                            <ui:EmptyState Grid.Row="1" Title="مفيش متأخرات"
+                            <!-- حالة فاضية مضغوطة: 220px كانت بتخلي الكارت أطول من الصف على 1600
+                                 والكابشن يقعد تحت الحافة. -->
+                            <ui:EmptyState Grid.Row="1" Title="مفيش متأخرات" MinHeight="150" Padding="16"
+                                           VerticalAlignment="Top" Margin="16,0,16,12"
                                            Hint="كل العملاء سددوا في الميعاد — أي تأخير جديد هيظهر هنا."
                                            Visibility="{Binding HasOverdue, Converter={StaticResource InverseBoolToVisibility}}" />
                         </Grid>
