@@ -36,7 +36,7 @@
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="قطعة في اليوم — الورشة" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding TotalPerDay}" TextElement.FontSize="{StaticResource FontH2}"
+ <controls:AnimatedNumber Text="{Binding TotalPerDay}" TextElement.FontSize="{StaticResource FontH2}"
  Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
@@ -44,14 +44,14 @@
                     <StackPanel>
                         <TextBlock Text="{Binding PreviousLabel, StringFormat=الفترة السابقة ({0})}"
                                    Style="{StaticResource Caption}" />
- <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding PreviousPerDay}" TextElement.FontSize="{StaticResource FontH2}"
+ <controls:AnimatedNumber Text="{Binding PreviousPerDay}" TextElement.FontSize="{StaticResource FontH2}"
  Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="عدد أيام الفترة" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding Days}" TextElement.FontSize="{StaticResource FontH2}"
+ <controls:AnimatedNumber Text="{Binding Days}" TextElement.FontSize="{StaticResource FontH2}"
  Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>

@@ -36,28 +36,28 @@
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="الإيراد" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding Revenue}" TextElement.FontSize="{StaticResource FontH2}"
+ <controls:AnimatedNumber Text="{Binding Revenue}" TextElement.FontSize="{StaticResource FontH2}"
  Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="التكلفة" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding Cost}" TextElement.FontSize="{StaticResource FontH2}"
+ <controls:AnimatedNumber Text="{Binding Cost}" TextElement.FontSize="{StaticResource FontH2}"
  Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="الربح" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding Profit}" TextElement.FontSize="{StaticResource FontH2}"
+ <controls:AnimatedNumber Text="{Binding Profit}" TextElement.FontSize="{StaticResource FontH2}"
  TextElement.Foreground="{DynamicResource PrimaryBrush}" Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="14,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="نسبة الربح" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding Margin}" TextElement.FontSize="{StaticResource FontH2}"
+ <controls:AnimatedNumber Text="{Binding Margin}" TextElement.FontSize="{StaticResource FontH2}"
  Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
