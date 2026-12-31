@@ -37,6 +37,7 @@ public static class SessionAlerts
 
     private const string LateCustomerKind = "late-customer";
     private const string OutOfStockKind = "out-of-stock";
+    private const string BelowMinKind = "below-min";
     private const string LateOrderKind = "late-order";
 
     /// <summary>
@@ -53,11 +54,20 @@ public static class SessionAlerts
                 $"{count.ToString("N0", CultureInfo.InvariantCulture)} عميل عليهم متأخرات — افتح كشف الحساب",
                 "افتح المتأخرات", "CustomerStatement"));
 
+        // اللي خلص فعلًا (صفر أو أقل) حاجة تانية خالص عن اللي قرب يخلص: الأول بيوقف الشغل،
+        // والتاني وقته دلوقتي قبل ما يبقى الأول. كارتين منفصلين، وكل واحد بيتجمّع لوحده.
         AddGroup(result, alerts, OutOfStockKind,
+            one: alert => new SessionAlert(alert.Key, NotificationKind.Error, "صنف خلص",
+                $"{alert.Title} — {alert.Detail}", "افتح المخزون", "Items"),
+            many: count => new SessionAlert("out-of-stock:all", NotificationKind.Error, "أصناف خلصت",
+                $"{count.ToString("N0", CultureInfo.InvariantCulture)} صنف رصيده صفر — دي أصناف بتوقف الشغل",
+                "افتح المخزون", "Items"));
+
+        AddGroup(result, alerts, BelowMinKind,
             one: alert => new SessionAlert(alert.Key, NotificationKind.Warning, "صنف تحت الحد الأدنى",
                 $"{alert.Title} — {alert.Detail}", "افتح المخزون", "Items"),
-            many: count => new SessionAlert("out-of-stock:all", NotificationKind.Warning, "أصناف تحت الحد الأدنى",
-                $"{count.ToString("N0", CultureInfo.InvariantCulture)} صنف وصل للحد الأدنى — افتح المخزون",
+            many: count => new SessionAlert("below-min:all", NotificationKind.Warning, "أصناف تحت الحد الأدنى",
+                $"{count.ToString("N0", CultureInfo.InvariantCulture)} صنف تحت الحد الأدنى — وقته دلوقتي قبل ما يخلص",
                 "افتح المخزون", "Items"));
 
         AddGroup(result, alerts, LateOrderKind,
@@ -87,11 +97,40 @@ public static class SessionAlerts
     /// فشل عملية (حفظ/طباعة/ترحيل): إشعار إلزامي. الفشل الصامت أسوأ من أي إشعار —
     /// المستخدم لازم يعرف إن اللي عمله مانفذش، والمرجع يخلّيه يتكلم عنه.
     /// </summary>
-    public static void PublishFailure(string what, string reference)
+    public static void PublishFailure(string what, string reference) =>
+        Navigation.ShellNavigation.Notify(BuildFailure(what, reference, DateTimeOffset.Now));
+
+    private static readonly object FailureGate = new();
+    private static readonly Dictionary<string, int> FailureCounts = new(StringComparer.Ordinal);
+    private static string? FailureMinute;
+
+    /// <summary>
+    /// فشل من نفس النوع في نفس الدقيقة = كارت واحد بيتحدّث ويعدّ، مش عشرة كروت بتزحزح
+    /// بعضها. المفتاح فيه الدقيقة، فالمركز بيستبدل الكارت الموجود بدل ما يضيف جديد.
+    /// </summary>
+    internal static SessionAlert BuildFailure(string what, string reference, DateTimeOffset now)
     {
-        Navigation.ShellNavigation.Notify(new SessionAlert(
-            $"failure:{reference}", NotificationKind.Error, "العملية مانفذتش",
-            $"{what} — حصل خطأ والمرجع {reference}"));
+        var minute = now.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture);
+        var typeKey = $"failure:{what}";
+        int count;
+        lock (FailureGate)
+        {
+            if (FailureMinute != minute)
+            {
+                FailureCounts.Clear();
+                FailureMinute = minute;
+            }
+
+            FailureCounts.TryGetValue(typeKey, out count);
+            count++;
+            FailureCounts[typeKey] = count;
+        }
+
+        var message = count == 1
+            ? $"{what} — حصل خطأ والمرجع {reference}"
+            : $"{what} — تكرر {count.ToString("N0", CultureInfo.InvariantCulture)} مرات في نفس الدقيقة، آخر مرجع {reference}";
+
+        return new SessionAlert($"{typeKey}:{minute}", NotificationKind.Error, "العملية مانفذتش", message);
     }
 
     private static string MoneyFormatLabel(decimal value) =>
