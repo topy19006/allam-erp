@@ -469,15 +469,15 @@ public sealed partial class DebtAgingViewModel : ReportPageViewModel
                 new[]
                 {
                     new ExportColumn("الكود", 0.9f), new ExportColumn("الاسم", 2.2f), new ExportColumn("الهاتف", 1.2f),
-                    new ExportColumn("الرصيد", 1.1f), new ExportColumn("حالي", 1f), new ExportColumn("١-٣٠", 1f),
-                    new ExportColumn("٣١-٦٠", 1f), new ExportColumn("٦١-٩٠", 1f), new ExportColumn("+٩٠", 1f),
+                    new ExportColumn("الرصيد", 1.1f), new ExportColumn("حالي", 1f), new ExportColumn("1-30", 1f),
+                    new ExportColumn("31-60", 1f), new ExportColumn("61-90", 1f), new ExportColumn("+90", 1f),
                     new ExportColumn("الإجمالي", 1.2f), new ExportColumn("أقدم خانة", 1.2f)
                 },
                 rows,
                 new[]
                 {
                     $"الإجمالي: {TotalLabel}", $"حالي: {CurrentLabel}", $"متأخر: {OverdueLabel}",
-                    $"أكتر من ٩٠ يوم: {WorstLabel}"
+                    $"أكتر من 90 يوم: {WorstLabel}"
                 })
         };
     }
