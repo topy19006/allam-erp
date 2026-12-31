@@ -909,6 +909,9 @@ function Invoke-Backup([double]$Settle = 4.0) {
         if (Test-Path $d) { $files += @(Get-ChildItem -Path $d -Recurse -Include '*.enc', '*.bak', '*.allambak' -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*.manifest.json' }) }
     }
     Write-Log ("backup search: " + ($files.Count) + " files")
+    foreach ($f in ($files | Sort-Object LastWriteTime -Descending | Select-Object -First 6)) {
+        Write-Log ("  backup size: " + $f.Name + " = " + $f.Length + " bytes")
+    }
     if ($files.Count -eq 0) {
         foreach ($d in @((Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'AllamERP'), "$env:LOCALAPPDATA\AllamERP", "$env:APPDATA\AllamERP")) {
             if (Test-Path $d) {
