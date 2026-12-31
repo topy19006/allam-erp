@@ -1033,28 +1033,42 @@ public static class Program
                 return 4;
             }
 
-            purchaseVm.SelectedReport = reportKind;
-
-            // التحميل بيمشي في الخلفية على نفس الـDbContext، وعدادات الأرقام بتتحرك بعد ما القيم توصل.
-            // بنستنى الشكل يستقر (نفس البصمة مرتين ورا بعض) وبعدها بنسيب الحركة تخلص قبل اللقطة.
+            // نفس سياق الواجهة اللي التطبيق بيشتغل جواه: من غيره الـawait جوه الـViewModel بيرجع على ثريد
+            // من الـpool، فتعديل Rows والقيم بيحصل برّه ثريد الواجهة والتحميل بيقف في نصّه (الجدول بيتعبّى
+            // والكروت بتفضل على أرقام النوع اللي قبله).
+            var previousContext = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(
+                new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
             var reportWaited = 0;
-            var settledFor = 0;
-            var signature = string.Empty;
-            while (reportWaited < 20000)
+            try
             {
-                Pump(250);
-                reportWaited += 250;
-                var next = $"{purchaseVm.Rows.Count}|{purchaseVm.Subtitle}|{purchaseVm.TotalLabel}|{purchaseVm.LateLabel}|{purchaseVm.CurrentLabel}";
-                settledFor = string.Equals(next, signature, StringComparison.Ordinal) ? settledFor + 250 : 0;
-                signature = next;
-                if (reportWaited >= 1500 && settledFor >= 750) break;
+                purchaseVm.SelectedReport = reportKind;
+                // الأمر بينوب على نفس التحميل اللي اختيار النوع بيدبّه، وبيرجع لما يخلص — فبنعرف
+                // بالظبط إمتى الأرقام وصلت بدل ما نخمّن بمدة.
+                var refresh = purchaseVm.RefreshCommand.ExecuteAsync(null);
+                while (!refresh.IsCompleted && reportWaited < 25000)
+                {
+                    Pump(100);
+                    reportWaited += 100;
+                }
+
+                if (!refresh.IsCompleted) Log($"REPORT_TIMEOUT {reportKind.Key} after {reportWaited}ms");
+                else if (refresh.IsFaulted) Log($"REPORT_LOAD_FAILED {reportKind.Key} {refresh.Exception?.GetBaseException().Message}");
+
+                // عدادات الأرقام بتتحرك بعد ما القيمة توصل — بنسيبها تخلص قبل اللقطة.
+                Pump(900);
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(previousContext);
             }
 
-            Pump(600);
             var kpiState = purchaseVm.ShowValueKpis ? "visible" : "hidden";
             Log($"REPORT {reportKind.Key} rows={purchaseVm.Rows.Count} kpis={kpiState} total={purchaseVm.TotalLabel} "
-                + $"late={purchaseVm.LateLabel} current={purchaseVm.CurrentLabel}");
-            Console.WriteLine($"REPORT {reportKind.Key} rows={purchaseVm.Rows.Count} kpis={kpiState} waited={reportWaited}ms");
+                + $"late={purchaseVm.LateLabel} current={purchaseVm.CurrentLabel} rows-label={purchaseVm.RowsLabel} "
+                + $"h1={purchaseVm.H1} subtitle={purchaseVm.Subtitle}");
+            Console.WriteLine($"REPORT {reportKind.Key} rows={purchaseVm.Rows.Count} kpis={kpiState} "
+                + $"total={purchaseVm.TotalLabel} late={purchaseVm.LateLabel} current={purchaseVm.CurrentLabel} waited={reportWaited}ms");
         }
 
         // --arg supplier: ملف الطرف يفتح على مورد بدل ما يفتح على أول طرف في القايمة،
