@@ -36,6 +36,13 @@ public sealed partial class InvoiceLineEdit : ObservableObject
     [ObservableProperty] private string error = string.Empty;
     [ObservableProperty] private bool hasError;
 
+    /// <summary>سطر ماتلمسش: مفيش وصف وكل أرقامه على القيم الافتراضية.</summary>
+    public bool IsBlank =>
+        string.IsNullOrWhiteSpace(Description) &&
+        (Qty.Trim().Length == 0 || Qty.Trim() == "1") &&
+        (UnitPrice.Trim().Length == 0 || UnitPrice.Trim() is "0" or "0.0" or "0.00") &&
+        (VatPct.Trim().Length == 0 || VatPct.Trim() == "14");
+
     public bool TryRead(out decimal qtyValue, out decimal priceValue, out decimal vatValue)
     {
         // لازم يتعيّنوا على كل المسارات: الـ&& بتقصر قبل TryNumber لو الحقل فاضي.
@@ -404,6 +411,19 @@ public sealed partial class InvoiceViewModel : ObservableObject
     {
         if (_invoiceId is not int invoiceId || !IsEditing) return;
 
+        // سطر ماتلمسش (وصف فاضي وأرقام على الافتراضي) بيتشال بدل ما يوقف حفظ الفاتورة.
+        foreach (var blank in Lines.Where(l => l.IsBlank).ToList())
+        {
+            Lines.Remove(blank);
+        }
+
+        if (Lines.Count == 0)
+        {
+            Lines.Add(new InvoiceLineEdit(1, string.Empty, 1m, 0m, 14m));
+            ShowMessage("الفاتورة مفيهاش بنود — ضيف بند واحد على الأقل.", "danger");
+            return;
+        }
+
         var requests = new List<SalesLineRequest>();
         var lineNo = 1;
         foreach (var line in Lines)
@@ -525,9 +545,8 @@ public sealed partial class InvoiceViewModel : ObservableObject
 
             var model = new ThermalReceiptPrintModel(company, data.InvoiceNumber, data.Date, data.CustomerName,
                 data.Lines.Select(l => new InvoicePrintLine(l.LineNo, l.Description, l.Qty, l.UnitPrice, 0m,
-                    l.UnitPrice * l.Qty - l.Discount, 0m)).ToList(),
-                data.Subtotal, data.Discount, data.Total, data.Paid, data.Remaining, data.Terms,
-            VatAmount: data.VatAmount, VatRatePct: data.VatRatePct);
+                    l.UnitPrice * l.Qty, 0m)).ToList(),
+                data.Total, data.Discount, data.Total, data.Paid, data.Remaining, data.Terms);
 
             var path = Path.Combine(PrintService.PrintFolder, $"invoice-{data.InvoiceNumber}.pdf");
             SalesDocuments.ThermalReceipt(model).GeneratePdf(path);
