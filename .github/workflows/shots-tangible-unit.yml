@@ -1,0 +1,88 @@
+name: shots-tangible-unit
+
+# لقطات «ملموس» لوحدات المبيعات/الإنتاج/الموظفين: بتشتغل لوحدها على push للفرع،
+# بتصوّر شاشات الوحدة على ١٦٠٠×١٠٠٠ فاتح وغامق من build حقيقي (أداة AllamErp.UiSnapshot)،
+# وبتنشر الصور على فرع shots/tangible-<label>-<run> عشان تتراجع من غير تسجيل دخول.
+on:
+  push:
+    branches:
+      - topy19006-patch-33
+      - topy19006-patch-34
+      - topy19006-patch-35
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Pick the unit
+        shell: pwsh
+        run: |
+          $branch = $env:GITHUB_REF_NAME
+          switch -Wildcard ($branch) {
+            '*patch-33' { $label = 'sales';      $screens = 'Sales,Quotes,Collections,SalesAnalysis,TopCustomers,SalesReps' }
+            '*patch-34' { $label = 'production'; $screens = 'Production,ProductionStages,ProductionSchedule,ProductionDailyEntry,ProductionLog,SewingOrders' }
+            '*patch-35' { $label = 'employees';  $screens = 'Employees,Payroll,PayrollRun,Attendance,EmployeeFile,HrPayslips' }
+            default     { throw "فرع غير معروف للقطات: $branch" }
+          }
+          "LABEL=$label" | Tee-Object -FilePath $env:GITHUB_ENV -Append
+          "SCREENS=$screens" | Tee-Object -FilePath $env:GITHUB_ENV -Append
+
+      - name: Publish the snapshot tool
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          if (-not (Test-Path publish-snapshot\AllamErp.UiSnapshot.exe)) { throw 'أداة اللقطات ما اتبنتش' }
+
+      - name: Capture 1600x1000 light and dark
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          foreach ($screen in $env:SCREENS.Split(',')) {
+            foreach ($theme in @('light','dark')) {
+              $out = "shots/$($screen.ToLowerInvariant())-$theme.png"
+              $cli = @('--screen', $screen, '--width', '1600', '--height', '1000', '--out', $out, '--exact-render')
+              if ($theme -eq 'dark') { $cli += @('--theme', 'dark') }
+              & $snap @cli 2>&1 | Tee-Object -FilePath shots/capture.log -Append | Out-Host
+              if (-not (Test-Path $out)) { Write-Host "MISSING $screen/$theme" }
+            }
+          }
+
+      - name: Publish the shots on a per-run branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path shots)) { exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          $branch = "shots/tangible-$env:LABEL-$env:GITHUB_RUN_ID"
+          $stash = Join-Path $env:RUNNER_TEMP 'shots'
+          New-Item -ItemType Directory -Force -Path $stash | Out-Null
+          Copy-Item 'shots\*' $stash -Force -Recurse
+          git checkout --orphan $branch
+          git rm -rf . --quiet
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          Copy-Item (Join-Path $stash '*') shots -Force -Recurse
+          git add -f shots
+          git commit -m "shots: $env:LABEL 1600x1000 (run $env:GITHUB_RUN_ID)"
+          git push origin $branch
+          Write-Host "SHOTS_BRANCH=$branch"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ env.LABEL }}
+          path: shots
+          if-no-files-found: warn
