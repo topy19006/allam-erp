@@ -816,7 +816,7 @@
                             <Rectangle Grid.Row="0" Grid.Column="0" Width="6" Height="6" Fill="{DynamicResource SectionAccent3Brush}" RadiusX="2"
                                        RadiusY="2" Margin="0,0,4,0" VerticalAlignment="Center" />
                             <TextBlock Grid.Row="0" Grid.Column="1" Text="الحبر" Style="{StaticResource RailLabel}" />
-                            <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding InkShare, StringFormat={}{0:N0}%}"
+                            <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding InkShare, Converter={StaticResource Percent}, ConverterParameter=N0}"
                                        Style="{StaticResource RailLabel}" Foreground="{DynamicResource MutedBrush}" FontSize="{StaticResource FontMicro}"
                                        Margin="0,0,4,0" FlowDirection="LeftToRight" />
                             <TextBlock Grid.Row="0" Grid.Column="3" Text="{Binding InkCostPerPiece}"
@@ -825,7 +825,7 @@
                             <Rectangle Grid.Row="1" Grid.Column="0" Width="6" Height="6" Fill="{DynamicResource SectionAccent8Brush}" RadiusX="2"
                                        RadiusY="2" Margin="0,0,4,0" VerticalAlignment="Center" />
                             <TextBlock Grid.Row="1" Grid.Column="1" Text="العمالة" Style="{StaticResource RailLabel}" />
-                            <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding LaborShare, StringFormat={}{0:N0}%}"
+                            <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding LaborShare, Converter={StaticResource Percent}, ConverterParameter=N0}"
                                        Style="{StaticResource RailLabel}" Foreground="{DynamicResource MutedBrush}" FontSize="{StaticResource FontMicro}"
                                        Margin="0,0,4,0" FlowDirection="LeftToRight" />
                             <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding LaborPerPiece}"
@@ -834,7 +834,7 @@
                             <Rectangle Grid.Row="2" Grid.Column="0" Width="6" Height="6" Fill="{DynamicResource SectionAccent6Brush}" RadiusX="2"
                                        RadiusY="2" Margin="0,0,4,0" VerticalAlignment="Center" />
                             <TextBlock Grid.Row="2" Grid.Column="1" Text="تجهيز الأفلام" Style="{StaticResource RailLabel}" />
-                            <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding PrepShare, StringFormat={}{0:N0}%}"
+                            <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding PrepShare, Converter={StaticResource Percent}, ConverterParameter=N0}"
                                        Style="{StaticResource RailLabel}" Foreground="{DynamicResource MutedBrush}" FontSize="{StaticResource FontMicro}"
                                        Margin="0,0,4,0" FlowDirection="LeftToRight" />
                             <TextBlock Grid.Row="2" Grid.Column="3" Text="{Binding PrepCostPerPiece}"
@@ -843,7 +843,7 @@
                             <Rectangle Grid.Row="3" Grid.Column="0" Width="6" Height="6" Fill="{DynamicResource SectionAccent9Brush}" RadiusX="2"
                                        RadiusY="2" Margin="0,0,4,0" VerticalAlignment="Center" />
                             <TextBlock Grid.Row="3" Grid.Column="1" Text="كهرباء ومذيبات" Style="{StaticResource RailLabel}" />
-                            <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding OverheadShare, StringFormat={}{0:N0}%}"
+                            <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding OverheadShare, Converter={StaticResource Percent}, ConverterParameter=N0}"
                                        Style="{StaticResource RailLabel}" Foreground="{DynamicResource MutedBrush}" FontSize="{StaticResource FontMicro}"
                                        Margin="0,0,4,0" FlowDirection="LeftToRight" />
                             <TextBlock Grid.Row="3" Grid.Column="3" Text="{Binding OverheadPerPiece}"

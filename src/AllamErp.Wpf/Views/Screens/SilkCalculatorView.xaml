@@ -381,7 +381,7 @@
                             </StackPanel>
                             <StackPanel>
                                 <TextBlock Text="نسبة الربح" Style="{StaticResource HeroLabel}" />
-                                <TextBlock Text="{Binding Margin, StringFormat={}{0}%}" Style="{StaticResource HeroMeta}" Margin="0,4,0,0" />
+                                <TextBlock Text="{Binding Margin}" Style="{StaticResource HeroMeta}" Margin="0,4,0,0" />
                             </StackPanel>
                         </StackPanel>
 

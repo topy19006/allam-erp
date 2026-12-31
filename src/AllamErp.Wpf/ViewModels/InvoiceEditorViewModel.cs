@@ -390,7 +390,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         }
 
         var limit = await _sales.DiscountLimitAsync();
-        DiscountLimitLabel = $"حد الخصم لدور «{limit.RoleName}»: {(limit.MaxPct).ToString("N2", CultureInfo.InvariantCulture)}%";
+        DiscountLimitLabel = $"حد الخصم لدور «{limit.RoleName}»: {ArFormat.Percent(limit.MaxPct, "N2")}";
         await LoadCustomerAsync();
     }
 

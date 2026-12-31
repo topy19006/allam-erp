@@ -144,7 +144,7 @@ public sealed partial class SalesAnalysisViewModel : ObservableObject
 
             var change = (item.Revenue - before) / Math.Abs(before) * 100m;
             item.PreviousLabel = before.ToString("N2", CultureInfo.InvariantCulture);
-            item.DeltaLabel = $"{(change >= 0m ? "▲" : "▼")} {(Math.Abs(change)).ToString("N1", CultureInfo.InvariantCulture)}%";
+            item.DeltaLabel = $"{(change >= 0m ? "▲" : "▼")} {ArFormat.Percent(Math.Abs(change), "N1")}";
             item.DeltaTone = change >= 0m ? "success" : "danger";
         }
 

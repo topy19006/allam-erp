@@ -322,7 +322,7 @@ public sealed partial class PartyProfileViewModel : ObservableObject
         BalanceLabel = MoneyFormat.Amount(profile.Balance);
         CreditLabel = profile.CreditLimit <= 0m
             ? "مفتوح"
-            : $"{profile.CreditStatus} · الحد {(profile.CreditLimit).ToString("N2", CultureInfo.InvariantCulture)} · تنبيه عند {(profile.CreditWarningPct).ToString("N0", CultureInfo.InvariantCulture)}%";
+            : $"{profile.CreditStatus} · الحد {MoneyFormat.Amount(profile.CreditLimit)} · تنبيه عند {ArFormat.Percent(profile.CreditWarningPct, "N0")}";
         Category = profile.Category;
         CreditLimit = profile.CreditLimit.ToString(CultureInfo.InvariantCulture);
         CreditWarningPct = profile.CreditWarningPct.ToString(CultureInfo.InvariantCulture);

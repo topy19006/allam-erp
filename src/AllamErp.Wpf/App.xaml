@@ -18,6 +18,7 @@
             <conv:StatusToArabicConverter x:Key="StatusToArabic" />
             <conv:CollapsedWhenFilledConverter x:Key="Placeholder" />
             <conv:RatioStarConverter x:Key="RatioStar" />
+            <conv:PercentConverter x:Key="Percent" />
             <BooleanToVisibilityConverter x:Key="BoolToVis" />
         </ResourceDictionary>
     </Application.Resources>
