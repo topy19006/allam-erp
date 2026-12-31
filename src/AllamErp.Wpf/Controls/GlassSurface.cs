@@ -263,7 +263,7 @@ public class GlassSurface : ContentControl
     /// <summary>كل ألوان السطح من ملف الوضع الحالي — مفيش لون مكتوب في الكود.</summary>
     private void ApplyPalette()
     {
-        var palette = ThemeService.IsDark ? DarkPalette : LightPalette;
+        var palette = IsDarkTheme() ? DarkPalette : LightPalette;
 
         _tintFrosted = (Brush)palette["GlassTintBrush"];
         _tintSolid = (Brush)palette["GlassSolidTintBrush"];
@@ -272,6 +272,24 @@ public class GlassSurface : ContentControl
         SurfaceShadow = (Effect)palette["GlassSurfaceShadow"];
         BlurRadius = (double)palette["GlassBlurRadius"];
         Tint = _tintFrosted;
+    }
+
+    /// <summary>
+    /// الوضع الحالي. بنسأل ThemeService الأول، وبعدين بنقيس لون الخلفية نفسه:
+    /// فيه مضيفين (أداة اللقطات مثلًا) بيبدّلوا ملف التوكنز على طول من غير ما يمرّوا على
+    /// ThemeService، فـIsDark بيفضل false والسطح كان بيطلع فاتح في الوضع الغامق.
+    /// </summary>
+    private bool IsDarkTheme()
+    {
+        if (ThemeService.IsDark) return true;
+
+        if (TryFindResource("AppBackgroundColor") is Color background)
+        {
+            var luminance = (0.2126 * background.R) + (0.7152 * background.G) + (0.0722 * background.B);
+            return luminance < 128;
+        }
+
+        return false;
     }
 
     private static void OnBackdropChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
