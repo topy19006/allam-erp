@@ -3,7 +3,9 @@ using AllamErp.Application.Abstractions;
 using AllamErp.Application.Security;
 using AllamErp.Domain.Common;
 using AllamErp.Infrastructure;
+using AllamErp.Infrastructure.Persistence;
 using AllamErp.Shared;
+using Microsoft.EntityFrameworkCore;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -46,6 +48,8 @@ public sealed class DocumentNumberingTests : IDisposable
 
     private IDocumentSequenceService Numbers => _scope.ServiceProvider.GetRequiredService<IDocumentSequenceService>();
 
+    private AppDbContext Db => _scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
     /// <summary>
     /// البذر بيعمل ١٢ فاتورة عرض + ٣ فواتير من مسار البيع = ١٥ رقم بياخدهم من المولّد.
     /// أول فاتورة حقيقية بعدهم لازم تبقى 0016.
@@ -53,6 +57,9 @@ public sealed class DocumentNumberingTests : IDisposable
     [Fact]
     public async Task The_invoice_after_a_fifteen_invoice_seed_is_0016()
     {
+        // القاعدة لازم تكون موجودة قبل أي ترقيم: DocSequences جدول جوه المخطط.
+        await Db.Database.EnsureCreatedAsync();
+
         var seeded = new List<string>();
         for (var i = 0; i < 15; i++) seeded.Add(await Numbers.NextAsync(DocumentNumber.Invoice, 2026));
 
@@ -67,6 +74,8 @@ public sealed class DocumentNumberingTests : IDisposable
     [Fact]
     public async Task Numbers_are_unique_and_yearly()
     {
+        await Db.Database.EnsureCreatedAsync();
+
         var all = new List<string>();
         for (var i = 0; i < 40; i++) all.Add(await Numbers.NextAsync(DocumentNumber.Invoice, 2026));
 
