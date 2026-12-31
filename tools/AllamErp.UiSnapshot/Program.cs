@@ -2612,7 +2612,12 @@ public static class Program
                     ScreensReady: spec.Status != SilkStatus.ScreensPrep,
                     Notes: null,
                     SellingPricePerPiece: spec.Price,
-                    Costing: new SilkScreenCostingParams()));
+                    // مدخلات الحاسبة الحقيقية: من غيرها الحاسبة بترفض التحسب (مدخلات ناقصة)
+                    // والزرع كان بيفشل عند أول أمر طباعة. نفس أرقام اختبارات القسم.
+                    Costing: new SilkScreenCostingParams(
+                        InkCostPerKg: 350m, InkGramsPerPrint: 8m, FilmCostPerColor: 50m,
+                        EmulsionCostPerScreen: 70m, LaborCostPerPiece: 3.5m,
+                        ElectricityCostPerPiece: 0.5m, CleaningSolventsCostTotal: 150m)));
 
                 if (created.IsSuccess)
                 {
@@ -2711,7 +2716,10 @@ public static class Program
             var month = DateTime.Today.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
             var computed = await payrollService.ComputeAsync(month,
                 AllamErp.Domain.Calculators.PayrollPolicy.Fixed30Days);
-            Log(computed.IsFailure ? $"payroll skipped: {computed.Error?.Message}" : "payroll seeded");
+            // فشل المسير مايتخطاش بصمت: الشاشات كانت بتطلع من غير رواتب والسبب مش باين.
+            if (computed.IsFailure)
+                throw new InvalidOperationException("demo seed payroll FAILED: " + computed.Error?.Message);
+            Log("payroll seeded");
         }
 
         Log("demo data seeded");
