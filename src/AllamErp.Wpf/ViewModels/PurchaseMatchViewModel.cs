@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record MatchOrderOption(int Id, string Label);
+public sealed record MatchOrderOption(int Id, decimal Total, string Label);
 public sealed record MatchLineItem(string Sku, string Name, string Ordered, string Received, string Invoiced,
     string OrderedPrice, string ReceivedPrice, string InvoicedPrice, string QtyVariance, string PriceVariance,
     bool HasVariance);
@@ -37,6 +37,8 @@ public sealed partial class PurchaseMatchViewModel : ObservableObject
     [ObservableProperty] private MatchOrderOption? selectedOrder;
     [ObservableProperty] private MatchBillItem? selectedBill;
     [ObservableProperty] private string orderedValue = "0";
+    [ObservableProperty] private bool hasLineGap;
+    [ObservableProperty] private string lineGapNote = string.Empty;
     [ObservableProperty] private string receivedValue = "0";
     [ObservableProperty] private string invoicedValue = "0";
     [ObservableProperty] private string varianceValue = "0";
@@ -60,7 +62,7 @@ public sealed partial class PurchaseMatchViewModel : ObservableObject
 
             Orders.Clear();
             foreach (var order in orders)
-                Orders.Add(new MatchOrderOption(order.Id, $"{order.PoNumber} — {(order.Total).ToString("N2", CultureInfo.InvariantCulture)}"));
+                Orders.Add(new MatchOrderOption(order.Id, order.Total, $"{order.PoNumber} — {(order.Total).ToString("N2", CultureInfo.InvariantCulture)}"));
 
             if (SelectedOrder is null && Orders.Count > 0)
             {
@@ -106,7 +108,15 @@ public sealed partial class PurchaseMatchViewModel : ObservableObject
 
         ApplyLineFilter();
 
-        OrderedValue = MoneyFormat.Amount(match.OrderedValue);
+        // الأساس واحد: إجمالي رأس الأمر (اللي في القايمة واللي العميل بيدفعه).
+        // لو مجموع السطور مختلف، الفرق بيتعرض صريح بدل ما يفضل مخفي.
+        var headerTotal = SelectedOrder?.Total ?? match.OrderedValue;
+        var lineGap = headerTotal - match.OrderedValue;
+        OrderedValue = MoneyFormat.Amount(headerTotal);
+        HasLineGap = lineGap != 0m;
+        LineGapNote = HasLineGap
+            ? $"فرق بين السطور ورأس الأمر: {MoneyFormat.Amount(Math.Abs(lineGap))}"
+            : string.Empty;
         ReceivedValue = MoneyFormat.Amount(match.ReceivedValue);
         InvoicedValue = MoneyFormat.Amount(match.InvoicedValue);
         VarianceValue = MoneyFormat.Amount(match.TotalVariance);

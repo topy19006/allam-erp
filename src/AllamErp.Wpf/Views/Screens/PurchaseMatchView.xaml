@@ -25,6 +25,14 @@
         </Grid>
 
         <!-- ٢) الكروت: القيم الأربعة للمطابقة -->
+        <!-- الفرق بين مجموع السطور ورأس الأمر: بيظهر صريح بدل ما يفضل مستخبي -->
+        <Border Background="{DynamicResource WarningSoftBrush}" CornerRadius="{StaticResource InnerRadius}"
+                Padding="12,7" Margin="0,0,0,10"
+                Visibility="{Binding HasLineGap, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding LineGapNote}" Style="{StaticResource CardDescription}"
+                       Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap" />
+        </Border>
+
         <UniformGrid Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12">
                 <StackPanel>
