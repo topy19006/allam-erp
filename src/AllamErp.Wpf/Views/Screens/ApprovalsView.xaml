@@ -14,7 +14,7 @@
     </UserControl.Resources>
 
     <Grid>
-        <StackPanel Margin="{StaticResource StackGap}">
+        <StackPanel controls:TangibleReveal.Stagger="True" Margin="{StaticResource StackGap}">
 
             <!-- ١) الهيدر -->
             <Grid Margin="{StaticResource StackGap}">
@@ -48,7 +48,7 @@
             <ItemsControl ItemsSource="{Binding Rows}" Margin="{StaticResource StackGap}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}">
+                        <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}" controls:Spotlight.On="True">
                             <StackPanel>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
