@@ -47,7 +47,7 @@
 
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
                             <Button Content="&#xE823;" Style="{StaticResource IconButton}" Width="26" Height="26"
-                                    Click="OnSnoozeClick" ToolTip="أجّل التنبيه ٥ دقايق"
+                                    Click="OnSnoozeClick" ToolTip="أجّل التنبيه 5 دقايق"
                                     AutomationProperties.Name="تأجيل التنبيه" />
                             <Button Content="&#xE711;" Style="{StaticResource IconButton}" Width="26" Height="26"
                                     Margin="4,0,0,0" Click="OnCloseClick" ToolTip="اقفل التنبيه"
