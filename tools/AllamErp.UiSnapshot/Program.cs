@@ -1008,6 +1008,54 @@ public static class Program
             }
         }
 
+        // --report <مفتاح>: يختار نوع التقرير في شاشة تقارير المشتريات قبل اللقطة (prices / delivery / statement).
+        // كل نوع بيتصوّر بشكله هو: «مقارنة أسعار الموردين» مالهاش إجمالي قيمة ولا متأخر ولا مستحق، فكروت القيمة
+        // بتتخفي فيه، وباقي الأنواع كروتها ظاهرة. من غير المفتاح الشاشة بتفتح على النوع الأول زي الأول.
+        if (ValueOf(args, "--report") is { Length: > 0 } reportKey)
+        {
+            var reportHost = FindByName<ContentControl>(window, "ScreenHost");
+            if (reportHost?.Content is not FrameworkElement reportView
+                || reportView.DataContext is not AllamErp.Wpf.ViewModels.PurchaseReportsViewModel purchaseVm)
+            {
+                Log($"REPORT_UNSUPPORTED screen={screen} — --report بيشتغل على شاشة PurchaseReports بس");
+                Console.WriteLine($"REPORT_UNSUPPORTED {screen}");
+                return 4;
+            }
+
+            var reportKind = purchaseVm.Reports.FirstOrDefault(kind =>
+                string.Equals(kind.Key, reportKey, StringComparison.OrdinalIgnoreCase));
+            if (reportKind is null)
+            {
+                var available = string.Join(",", purchaseVm.Reports.Select(kind => kind.Key));
+                Log($"REPORT_UNKNOWN {reportKey} — المتاح: {available}");
+                Console.WriteLine($"REPORT_UNKNOWN {reportKey} {available}");
+                return 4;
+            }
+
+            purchaseVm.SelectedReport = reportKind;
+
+            // التحميل بيمشي في الخلفية على نفس الـDbContext، وعدادات الأرقام بتتحرك بعد ما القيم توصل.
+            // بنستنى الشكل يستقر (نفس البصمة مرتين ورا بعض) وبعدها بنسيب الحركة تخلص قبل اللقطة.
+            var reportWaited = 0;
+            var settledFor = 0;
+            var signature = string.Empty;
+            while (reportWaited < 20000)
+            {
+                Pump(250);
+                reportWaited += 250;
+                var next = $"{purchaseVm.Rows.Count}|{purchaseVm.Subtitle}|{purchaseVm.TotalLabel}|{purchaseVm.LateLabel}|{purchaseVm.CurrentLabel}";
+                settledFor = string.Equals(next, signature, StringComparison.Ordinal) ? settledFor + 250 : 0;
+                signature = next;
+                if (reportWaited >= 1500 && settledFor >= 750) break;
+            }
+
+            Pump(600);
+            var kpiState = purchaseVm.ShowValueKpis ? "visible" : "hidden";
+            Log($"REPORT {reportKind.Key} rows={purchaseVm.Rows.Count} kpis={kpiState} total={purchaseVm.TotalLabel} "
+                + $"late={purchaseVm.LateLabel} current={purchaseVm.CurrentLabel}");
+            Console.WriteLine($"REPORT {reportKind.Key} rows={purchaseVm.Rows.Count} kpis={kpiState} waited={reportWaited}ms");
+        }
+
         // --arg supplier: ملف الطرف يفتح على مورد بدل ما يفتح على أول طرف في القايمة،
         // عشان لقطة الموردين تبقى موجودة زي لقطة العملاء.
         if (string.Equals(ValueOf(args, "--arg"), "supplier", StringComparison.OrdinalIgnoreCase))
