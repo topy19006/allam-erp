@@ -32,7 +32,7 @@
                 <Border Style="{StaticResource MotionCard}" Margin="{StaticResource CardGap}"
                         Padding="{StaticResource CardPadding}">
                     <StackPanel>
-                        <TextBlock Text="راكد أكثر من ٩٠ يوم" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="راكد أكثر من 90 يوم" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding DeadValueLabel}" Style="{StaticResource KpiNumber}"
                                    Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
                     </StackPanel>
