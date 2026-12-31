@@ -653,8 +653,8 @@
                                                             <ColumnDefinition Width="Auto" />
                                                         </Grid.ColumnDefinitions>
 
-                                                        <!-- علامة القسم الحالي: شريط ٣×١٨ على حرف الصف -->
-                                                        <Border x:Name="RowRail" Grid.Column="0" Width="{StaticResource SbRailWidth}"
+                                                        <!-- علامة القسم الحالي: شريط ٣×١٨ على حرف الصف نفسه (الشمال في RTL = ناحية المحتوى) -->
+                                                        <Border x:Name="RowRail" Grid.Column="0" Grid.ColumnSpan="3" Width="{StaticResource SbRailWidth}"
                                                                 Height="{StaticResource SbRailHeight}" CornerRadius="{StaticResource SbRailRadius}"
                                                                 Background="{StaticResource SbAccentBrush}" Opacity="0"
                                                                 HorizontalAlignment="Right" VerticalAlignment="Center"
