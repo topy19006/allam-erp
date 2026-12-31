@@ -426,8 +426,11 @@
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
-                    <controls:EmptyState Filtered="True"
-                                   Icon="&#xE8A5;" Visibility="{Binding HasRows, Converter={StaticResource InverseBoolToVisibility}}" />
+                    <controls:EmptyState Filtered="{Binding HasFilter}"
+                                   Icon="&#xE8A5;"
+                                   Title="مفيش سطور إنتاج في الفترة دي"
+                                   Hint="سجّل شغل المرحلة من تبويب «التسجيل»، أو وسّع الفترة."
+                                   Visibility="{Binding HasRows, Converter={StaticResource InverseBoolToVisibility}}" />
                 </Grid>
             </Grid>
         </Border>
