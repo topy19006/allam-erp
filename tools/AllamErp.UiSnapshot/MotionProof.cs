@@ -399,17 +399,28 @@ public static class MotionProof
         return false;
     }
 
+    /// <summary>
+    /// حركة الشاشة الحالية: إزاحة رأسية + مقياس. بتقرا TransformGroup (ترانسليت + سكيل)
+    /// وأي شكل تاني (MatrixTransform / ترانسفورم واحد) من المصفوفة الناتجة — عشان القياس
+    /// ما يبقاش مربوط بشكل ترانسفورم معيّن.
+    /// </summary>
     static void HostMotion(ContentControl host, out double y, out double scale)
     {
         y = 0;
         scale = 1;
-        if (host.RenderTransform is TransformGroup group && group.Children.Count >= 2)
+        var transform = host.RenderTransform;
+        if (transform == null || transform == Transform.Identity) return;
+
+        if (transform is TransformGroup group && group.Children.Count >= 2)
         {
             if (group.Children[0] is TranslateTransform translate) y = translate.Y;
             if (group.Children[1] is ScaleTransform scaleTransform) scale = scaleTransform.ScaleX;
             return;
         }
-        if (host.RenderTransform is TranslateTransform single) y = single.Y;
+
+        var matrix = transform.Value;
+        y = matrix.OffsetY;
+        scale = matrix.M11;
     }
 
     static BitmapSource CaptureShot(Window window) => ScreenCapture.Capture(window, 0, out _);
@@ -452,7 +463,7 @@ public static class MotionProof
         markdown.AppendLine($"| B (أزرار، تجاوز {SpecOvershootB}%) | {SpecStiffness} | {dampingForB:0.0} | {b[0]:0.000} | {b[1]:0.00}% | {b[2]:0}ms | {b[3]:0}ms |");
         markdown.AppendLine();
         markdown.AppendLine($"- سبرينج B بتجاوز {SpecOvershootB}٪ محتاج **damping ≈ {dampingForB:0.0}** — نفس الـstiffness، سرعة الاستقرار {b[2]:0}ms مقابل {a[2]:0}ms لـA.");
-        markdown.AppendLine($"- الهدف المعلن {SpecEnterMs}ms أقرب لاستقرار ١٪ لـA ({a[2]:0}ms)؛ لو المطلوب ٠٫٥٪ فالرقم {a[3]:0}ms.");
+        markdown.AppendLine($"- الهدف المعلن {SpecScreenMs}ms (ورقة الحركة) أقرب لاستقرار ١٪ لـA ({a[2]:0}ms)؛ لو المطلوب ٠٫٥٪ فالرقم {a[3]:0}ms.");
         markdown.AppendLine();
     }
 
