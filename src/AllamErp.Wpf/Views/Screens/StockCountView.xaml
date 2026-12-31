@@ -193,8 +193,16 @@
                               MaxHeight="480" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="جدول الجرد الفعلي">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1.1*" IsReadOnly="True"
-                                                ElementStyle="{StaticResource MoneyText}" />
+<DataGridTemplateColumn Header="الكود" Width="1.1*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <!-- الكود بيتحاذى على حافة عموده اليمين صريحاً، فمش بيلزق
+                                             في اسم الصنف اللي في العمود اللي جنبه. -->
+                                        <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2.4*" IsReadOnly="True"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
                             <DataGridTextColumn Header="الوحدة" Binding="{Binding Unit}" Width="0.8*" IsReadOnly="True"
