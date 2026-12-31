@@ -105,7 +105,7 @@
                 <Border Style="{StaticResource MotionCard}" Padding="16,12" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="إجمالي السلف المتبقية" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding RemainingTotalLabel}" Style="{StaticResource NumberInCard}" />
+ <ui:AnimatedNumber Text="{Binding RemainingTotalLabel}" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
 

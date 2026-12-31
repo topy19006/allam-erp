@@ -112,7 +112,7 @@
                               AutomationProperties.Name="الخزينة" />
 
                     <TextBlock Text="الرصيد الدفتري" Style="{StaticResource FieldLabel}" />
-                    <TextBlock Text="{Binding BookBalance}" Style="{StaticResource NumberInCard}" Margin="0,4,0,10" />
+ <ui:AnimatedNumber Text="{Binding BookBalance}" Margin="0,4,0,10" Style="{StaticResource AnimatedNumberInCard}" />
 
                     <TextBlock Text="المبلغ المعدود فعليًا" Style="{StaticResource FieldLabel}" />
                     <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10"

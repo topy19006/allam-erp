@@ -31,15 +31,15 @@
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="كمية الهالك (قطعة)" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TotalQty}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
-                                   Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
+ <controls:AnimatedNumber Text="{Binding TotalQty}" TextElement.FontSize="{StaticResource FontH2}"
+ TextElement.Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="قيمة الهالك (ج.م)" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TotalValue}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
-                                   Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
+ <controls:AnimatedNumber Text="{Binding TotalValue}" TextElement.FontSize="{StaticResource FontH2}"
+ TextElement.Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="16,12" controls:Spotlight.On="True">
@@ -68,9 +68,9 @@
                                                  RingThickness="26"
                                                  AutomationProperties.Name="دونات أسباب الهالك" />
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding TotalValue}" Style="{StaticResource NumberInCard}"
-                                           FontSize="{StaticResource FontXl}" FlowDirection="LeftToRight"
-                                           HorizontalAlignment="Center" Foreground="{DynamicResource DangerBrush}" />
+                                <controls:AnimatedNumber Text="{Binding TotalValue}" 
+                                           TextElement.FontSize="{StaticResource FontXl}" FlowDirection="LeftToRight"
+ HorizontalAlignment="Center" TextElement.Foreground="{DynamicResource DangerBrush}" Style="{StaticResource AnimatedNumberInCard}" />
                                 <TextBlock Text="إجمالي قيمة الهالك (ج.م)" Style="{StaticResource Caption}"
                                            HorizontalAlignment="Center" Margin="0,4,0,0" />
                             </StackPanel>

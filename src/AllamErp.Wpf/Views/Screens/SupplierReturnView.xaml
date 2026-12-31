@@ -111,22 +111,22 @@
                 <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,8">
                     <StackPanel>
                         <TextBlock Text="إجمالي المرتجعات" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding TotalReturned}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
-                                   Margin="0,4,0,0" Foreground="{DynamicResource DangerBrush}" />
+ <ui:AnimatedNumber Text="{Binding TotalReturned}" TextElement.FontSize="{StaticResource FontH2}"
+ Margin="0,4,0,0" TextElement.Foreground="{DynamicResource DangerBrush}" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,8">
                     <StackPanel>
                         <TextBlock Text="عدد المرتجعات" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding ReturnsCount}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
-                                   Margin="0,4,0,0" />
+ <ui:AnimatedNumber Text="{Binding ReturnsCount}" TextElement.FontSize="{StaticResource FontH2}"
+ Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="مستحق المورد" Style="{StaticResource Caption}" />
-                        <TextBlock Text="{Binding SupplierBalance}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
-                                   Margin="0,4,0,0" Foreground="{DynamicResource PrimaryBrush}" />
+ <ui:AnimatedNumber Text="{Binding SupplierBalance}" TextElement.FontSize="{StaticResource FontH2}"
+ Margin="0,4,0,0" TextElement.Foreground="{DynamicResource PrimaryBrush}" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
             </StackPanel>

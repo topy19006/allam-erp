@@ -9,7 +9,7 @@
         <Style x:Key="KpiLabel" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
-        <Style x:Key="KpiValue" TargetType="TextBlock" BasedOn="{StaticResource NumberInCard}">
+        <Style x:Key="KpiValue" TargetType="{x:Type controls:AnimatedNumber}" BasedOn="{StaticResource AnimatedNumberInCard}">
             <Setter Property="Margin" Value="0,5,0,0" />
         </Style>
 
@@ -106,34 +106,34 @@
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="أوامر شغالة (مش مكتملة)" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding ActiveJobs}" Style="{StaticResource KpiValue}" />
+ <controls:AnimatedNumber Text="{Binding ActiveJobs}" Style="{StaticResource KpiValue}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="تجهيز شبلونات (أمر)" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding ScreensPreparing}" Style="{StaticResource KpiValue}"
-                               Foreground="{DynamicResource WarningBrush}" />
+                    <controls:AnimatedNumber Text="{Binding ScreensPreparing}" 
+                               TextElement.Foreground="{DynamicResource WarningBrush}" Style="{StaticResource KpiValue}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="قطع مطبوعة (قطعة)" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding PrintedPieces}" Style="{StaticResource KpiValue}"
-                               Foreground="{DynamicResource PrimaryBrush}" />
+                    <controls:AnimatedNumber Text="{Binding PrintedPieces}" 
+                               TextElement.Foreground="{DynamicResource PrimaryBrush}" Style="{StaticResource KpiValue}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="هالك الطباعة (قطعة)" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding Defects}" Style="{StaticResource KpiValue}"
-                               Foreground="{DynamicResource DangerBrush}" />
+                    <controls:AnimatedNumber Text="{Binding Defects}" 
+                               TextElement.Foreground="{DynamicResource DangerBrush}" Style="{StaticResource KpiValue}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="محصَّل من العملاء" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding SettledRevenue}" Style="{StaticResource KpiValue}" />
+ <controls:AnimatedNumber Text="{Binding SettledRevenue}" Style="{StaticResource KpiValue}" />
                 </StackPanel>
             </Border>
         </UniformGrid>
