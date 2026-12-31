@@ -322,6 +322,38 @@ public sealed partial class DashboardViewModel : ObservableObject
     private readonly SettingsService _settings;
 
     [ObservableProperty] private bool isLoading = true;
+
+    /// <summary>
+    /// أول تحميل خلص؟ قبل كده مفيش أرقام على الشاشة، فالهيكل الرمادي هو اللي بيتعرض؛ وبعديه
+    /// أي تحميل تاني «تحديث» فوق أرقام موجودة — لازم تبان قديمة لحد ما الجديدة توصل.
+    /// </summary>
+    private bool _hasLoadedOnce;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => IsLoading && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => IsLoading && _hasLoadedOnce;
+
+    partial void OnIsLoadingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
+    /// <summary>
+    /// التحميل نجح وطلع بيانات — من هنا ورايح أي تحميل تاني «تحديث». الفشل مش «تحديث»:
+    /// شاشة من غير بيانات لازم تفضل على الهيكل الرمادي، لأن ستارة «الأرقام دي من آخر تحديث»
+    /// على شاشة فاضية كذب.
+    /// </summary>
+    protected void MarkLoaded()
+    {
+        if (_hasLoadedOnce) return;
+        _hasLoadedOnce = true;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     [ObservableProperty] private string todayLabel = string.Empty;
     [ObservableProperty] private string productionTotal = string.Empty;
     [ObservableProperty] private string totalsCustomers = string.Empty;
@@ -463,113 +495,129 @@ public sealed partial class DashboardViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            var snapshot = await _service.LoadAsync();
-            var overview = await _insights.LoadOverviewAsync();
-            _overview = overview;
-            var k = snapshot.Kpis;
-
-            Kpis.Clear();
-            Kpis.Add(new KpiCardItem("أوامر شغالة", k.OpenOrders.ToString("N0"), "أمر",
-                $"{(overview.Kpis.LateOrders).ToString("N0", CultureInfo.InvariantCulture)} متأخرة", "success", "\uE787", k.OrdersSpark));
-            Kpis.Add(new KpiCardItem("أوامر متأخرة", k.LateOrders.ToString("N0"), "أمر",
-                $"{(overview.OpenAlerts).ToString("N0", CultureInfo.InvariantCulture)} تنبيه معلّق", "danger", "\uE7BA", null));
-            Kpis.Add(new KpiCardItem("مبيعات الشهر", k.MonthSales.ToString("N0"), "ج.م",
-                $"{ArFormat.Percent(overview.Goal.SalesPct, "0.#")} من الهدف", "info", "\uE9D2", k.SalesSpark));
-            Kpis.Add(new KpiCardItem("قيمة المخزون", k.StockValue.ToString("N0"), "ج.م",
-                $"{(k.ItemsBelowMinimum).ToString("N0", CultureInfo.InvariantCulture)} تحت الحد", "warning", "\uE7B8", null));
-
-            // v3: ٣ مؤشرات فوق + كارت المبيعات الغامق
-            // v3: مبيعات الشهر + أوامر شاغلة (وكارت «قطع على المراحل» بيتضاف بعد تحميل خطة اليوم)
-            HeaderKpis.Clear();
-            HeaderKpis.Add(Kpis[2]);
-            HeaderKpis.Add(Kpis[0]);
-
-            var displayName = string.IsNullOrWhiteSpace(_user.FullName) ? _user.UserName : _user.FullName;
-            var firstName = displayName?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
-            GreetingTitle = string.IsNullOrWhiteSpace(firstName) ? "أهلاً" : $"أهلاً {firstName}";
-
-            HeroSalesValue = k.MonthSales.ToString("N0", CultureInfo.InvariantCulture);
-            HeroCompareChip = overview.SalesComparison.IsFlat
-                ? "= زي الفترة السابقة"
-                : $"{(overview.SalesComparison.IsUp ? "▲" : "▼")} {ArFormat.Percent(Math.Abs(overview.SalesComparison.DeltaPct), "0.#")} عن الفترة السابقة";
-            HeroCompareUp = overview.SalesComparison.IsUp && !overview.SalesComparison.IsFlat;
-            HeroCompareFlat = overview.SalesComparison.IsFlat;
-            HeroTargetPct = ArFormat.Percent(overview.Goal.SalesPct, "0.#");
-            HeroTargetPercent = (double)Math.Clamp(overview.Goal.SalesPct, 0m, 100m);
-            HeroStockValue = k.StockValue.ToString("N0", CultureInfo.InvariantCulture);
-            HeroCashIn = overview.Treasury.TodayIn.ToString("N0", CultureInfo.InvariantCulture);
-            HeroCashBalance = overview.Treasury.Balance.ToString("N0", CultureInfo.InvariantCulture);
-            SalesSparkPoints.Clear();
-            foreach (var point in k.SalesSpark) SalesSparkPoints.Add(point);
-            HasHeroSpark = SalesSparkPoints.Count > 1;
-
-            Orders.Clear();
-            foreach (var row in snapshot.Orders)
+            await LoadOverviewAsync();
+            MarkLoaded();
+            try
             {
-                Orders.Add(new ActiveOrderItem(row.Document, row.Customer, row.Product, row.Qty, row.Stage, row.Due,
-                    row.Status, row.Tone));
+                // خطة اليوم مش حرجة: لو وقعت، الشاشة بتفضل بأرقام النظرة العامة.
+                await LoadTodayPlanAsync();
             }
-
-            HasOrders = Orders.Count > 0;
-
-            RecentInvoices.Clear();
-            foreach (var row in snapshot.RecentInvoices)
+            catch (Exception ex)
             {
-                RecentInvoices.Add(new RecentInvoiceItem(row.Number, row.Customer, row.Amount, row.Status, row.Tone));
+                Serilog.Log.Warning(ex, "dashboard today plan load failed");
             }
-
-            HasRecentInvoices = RecentInvoices.Count > 0;
-            RecentInvoicesSummary = $"{snapshot.InvoiceCount} فاتورة";
-            RecentInvoicesValue = RecentInvoices.Count == 0
-                ? "مفيش فواتير مسجّلة"
-                : $"قيمة آخر {RecentInvoices.Count} فواتير: {snapshot.InvoiceTotal.ToString("N2", CultureInfo.InvariantCulture)} ج.م";
-
-            Decisions.Clear();
-            foreach (var late in Orders.Where(o => o.Status == "متأخر").Take(2))
-            {
-                Decisions.Add(new DecisionItem($"أمر تشغيل {late.Document}", $"{late.Customer} — تسليم {late.Due}",
-                    "متأخر", "danger", late.Qty + " قطعة"));
-            }
-
-            foreach (var shortage in snapshot.Shortages.Take(2))
-            {
-                Decisions.Add(new DecisionItem(shortage.Item, shortage.Detail,
-                    shortage.Level == "حد" ? "منعدم" : "منخفض", shortage.Level == "حد" ? "danger" : "warning",
-                    shortage.Level == "حد" ? "0" : "—"));
-            }
-
-            DecisionsSummary = $"{(Decisions.Count).ToString("N0", CultureInfo.InvariantCulture)} عناصر معلقة";
-
-            HeaderAlerts.Clear();
-            foreach (var alert in Decisions.Take(3)) HeaderAlerts.Add(alert);
-
-            var totals = snapshot.Totals;
-            TotalsCustomers = $"{(totals.Customers).ToString("N0", CultureInfo.InvariantCulture)} عملاء";
-            TotalsOrders = $"{(totals.Orders).ToString("N0", CultureInfo.InvariantCulture)} أوامر نشطة";
-            TotalsQty = totals.Qty.ToString("N0");
-            TotalsValue = $"قطعة قيد التنفيذ — قيمة ج.م {(totals.Value).ToString("N0", CultureInfo.InvariantCulture)}";
-
-            ProductionSeries.Clear();
-            ProductionLabels.Clear();
-            ProductionTooltips.Clear();
-            foreach (var day in snapshot.ProductionWeek)
-            {
-                ProductionSeries.Add(day.Qty);
-                ProductionLabels.Add(day.Day);
-                ProductionTooltips.Add($"{day.Day} {day.DateLabel}\n{(day.Qty).ToString("N0", CultureInfo.InvariantCulture)} قطعة");
-            }
-
-            ProductionTotal = $"إجمالي {(snapshot.ProductionWeek.Sum(d => d.Qty)).ToString("N0", CultureInfo.InvariantCulture)} قطعة";
-
-            var culture = new CultureInfo("ar-EG");
-            TodayLabel = DateTime.Today.ToString("dddd d MMMM yyyy", culture) + " — ملخص تشغيل المصنع";
-
-            ApplyOverview(overview);
         }
         finally
         {
             IsLoading = false;
         }
+    }
+
+    /// <summary>النظرة العامة: الأرقام والكروت اللي فوق.</summary>
+    private async Task LoadOverviewAsync()
+    {
+        var snapshot = await _service.LoadAsync();
+        var overview = await _insights.LoadOverviewAsync();
+        _overview = overview;
+        var k = snapshot.Kpis;
+
+        Kpis.Clear();
+        Kpis.Add(new KpiCardItem("أوامر شغالة", k.OpenOrders.ToString("N0"), "أمر",
+            $"{(overview.Kpis.LateOrders).ToString("N0", CultureInfo.InvariantCulture)} متأخرة", "success", "\uE787", k.OrdersSpark));
+        Kpis.Add(new KpiCardItem("أوامر متأخرة", k.LateOrders.ToString("N0"), "أمر",
+            $"{(overview.OpenAlerts).ToString("N0", CultureInfo.InvariantCulture)} تنبيه معلّق", "danger", "\uE7BA", null));
+        Kpis.Add(new KpiCardItem("مبيعات الشهر", k.MonthSales.ToString("N0"), "ج.م",
+            $"{ArFormat.Percent(overview.Goal.SalesPct, "0.#")} من الهدف", "info", "\uE9D2", k.SalesSpark));
+        Kpis.Add(new KpiCardItem("قيمة المخزون", k.StockValue.ToString("N0"), "ج.م",
+            $"{(k.ItemsBelowMinimum).ToString("N0", CultureInfo.InvariantCulture)} تحت الحد", "warning", "\uE7B8", null));
+
+        // v3: ٣ مؤشرات فوق + كارت المبيعات الغامق
+        // v3: مبيعات الشهر + أوامر شاغلة (وكارت «قطع على المراحل» بيتضاف بعد تحميل خطة اليوم)
+        HeaderKpis.Clear();
+        HeaderKpis.Add(Kpis[2]);
+        HeaderKpis.Add(Kpis[0]);
+
+        var displayName = string.IsNullOrWhiteSpace(_user.FullName) ? _user.UserName : _user.FullName;
+        var firstName = displayName?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+        GreetingTitle = string.IsNullOrWhiteSpace(firstName) ? "أهلاً" : $"أهلاً {firstName}";
+
+        HeroSalesValue = k.MonthSales.ToString("N0", CultureInfo.InvariantCulture);
+        HeroCompareChip = overview.SalesComparison.IsFlat
+            ? "= زي الفترة السابقة"
+            : $"{(overview.SalesComparison.IsUp ? "▲" : "▼")} {ArFormat.Percent(Math.Abs(overview.SalesComparison.DeltaPct), "0.#")} عن الفترة السابقة";
+        HeroCompareUp = overview.SalesComparison.IsUp && !overview.SalesComparison.IsFlat;
+        HeroCompareFlat = overview.SalesComparison.IsFlat;
+        HeroTargetPct = ArFormat.Percent(overview.Goal.SalesPct, "0.#");
+        HeroTargetPercent = (double)Math.Clamp(overview.Goal.SalesPct, 0m, 100m);
+        HeroStockValue = k.StockValue.ToString("N0", CultureInfo.InvariantCulture);
+        HeroCashIn = overview.Treasury.TodayIn.ToString("N0", CultureInfo.InvariantCulture);
+        HeroCashBalance = overview.Treasury.Balance.ToString("N0", CultureInfo.InvariantCulture);
+        SalesSparkPoints.Clear();
+        foreach (var point in k.SalesSpark) SalesSparkPoints.Add(point);
+        HasHeroSpark = SalesSparkPoints.Count > 1;
+
+        Orders.Clear();
+        foreach (var row in snapshot.Orders)
+        {
+            Orders.Add(new ActiveOrderItem(row.Document, row.Customer, row.Product, row.Qty, row.Stage, row.Due,
+                row.Status, row.Tone));
+        }
+
+        HasOrders = Orders.Count > 0;
+
+        RecentInvoices.Clear();
+        foreach (var row in snapshot.RecentInvoices)
+        {
+            RecentInvoices.Add(new RecentInvoiceItem(row.Number, row.Customer, row.Amount, row.Status, row.Tone));
+        }
+
+        HasRecentInvoices = RecentInvoices.Count > 0;
+        RecentInvoicesSummary = $"{snapshot.InvoiceCount} فاتورة";
+        RecentInvoicesValue = RecentInvoices.Count == 0
+            ? "مفيش فواتير مسجّلة"
+            : $"قيمة آخر {RecentInvoices.Count} فواتير: {snapshot.InvoiceTotal.ToString("N2", CultureInfo.InvariantCulture)} ج.م";
+
+        Decisions.Clear();
+        foreach (var late in Orders.Where(o => o.Status == "متأخر").Take(2))
+        {
+            Decisions.Add(new DecisionItem($"أمر تشغيل {late.Document}", $"{late.Customer} — تسليم {late.Due}",
+                "متأخر", "danger", late.Qty + " قطعة"));
+        }
+
+        foreach (var shortage in snapshot.Shortages.Take(2))
+        {
+            Decisions.Add(new DecisionItem(shortage.Item, shortage.Detail,
+                shortage.Level == "حد" ? "منعدم" : "منخفض", shortage.Level == "حد" ? "danger" : "warning",
+                shortage.Level == "حد" ? "0" : "—"));
+        }
+
+        DecisionsSummary = $"{(Decisions.Count).ToString("N0", CultureInfo.InvariantCulture)} عناصر معلقة";
+
+        HeaderAlerts.Clear();
+        foreach (var alert in Decisions.Take(3)) HeaderAlerts.Add(alert);
+
+        var totals = snapshot.Totals;
+        TotalsCustomers = $"{(totals.Customers).ToString("N0", CultureInfo.InvariantCulture)} عملاء";
+        TotalsOrders = $"{(totals.Orders).ToString("N0", CultureInfo.InvariantCulture)} أوامر نشطة";
+        TotalsQty = totals.Qty.ToString("N0");
+        TotalsValue = $"قطعة قيد التنفيذ — قيمة ج.م {(totals.Value).ToString("N0", CultureInfo.InvariantCulture)}";
+
+        ProductionSeries.Clear();
+        ProductionLabels.Clear();
+        ProductionTooltips.Clear();
+        foreach (var day in snapshot.ProductionWeek)
+        {
+            ProductionSeries.Add(day.Qty);
+            ProductionLabels.Add(day.Day);
+            ProductionTooltips.Add($"{day.Day} {day.DateLabel}\n{(day.Qty).ToString("N0", CultureInfo.InvariantCulture)} قطعة");
+        }
+
+        ProductionTotal = $"إجمالي {(snapshot.ProductionWeek.Sum(d => d.Qty)).ToString("N0", CultureInfo.InvariantCulture)} قطعة";
+
+        var culture = new CultureInfo("ar-EG");
+        TodayLabel = DateTime.Today.ToString("dddd d MMMM yyyy", culture) + " — ملخص تشغيل المصنع";
+
+        ApplyOverview(overview);
     }
 
     private void ApplyOverview(HomeOverview overview)

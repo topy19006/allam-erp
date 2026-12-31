@@ -84,8 +84,8 @@ public partial class DashboardView : UserControl
     private async Task OnLoadedAsync()
     {
         Loaded -= OnLoaded;
+        // خطة اليوم بقت جوه LoadAsync: نفس حالة التحميل، فالشاشة مش بتفضل نصها فاضي.
         await _viewModel.LoadAsync();
-        await _viewModel.LoadTodayPlanAsync();
         StaggerIn();
     
     }
