@@ -42,7 +42,17 @@ public sealed class StatusToArabicConverter : IValueConverter
         ["cmt"] = "تشغيل للغير",
         ["full"] = "تصنيع كامل",
         ["customer"] = "من العميل",
-        ["own"] = "من المصنع"
+        ["own"] = "من المصنع",
+        ["bonus"] = "مكافأة",
+        ["penalty"] = "جزاء",
+        ["hired"] = "تعيين",
+        ["promoted"] = "ترقية",
+        ["transferred"] = "نقل",
+        ["terminated"] = "إنهاء خدمة",
+        ["items"] = "أصناف",
+        ["customers"] = "عملاء",
+        ["suppliers"] = "موردين",
+        ["opening"] = "أرصدة افتتاحية"
     };
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
