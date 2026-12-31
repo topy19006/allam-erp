@@ -427,7 +427,11 @@ public sealed partial class DebtAgingViewModel : ReportPageViewModel
             OverdueLabel = MoneyFormat.Amount(report.OverdueTotal);
             WorstLabel = MoneyFormat.Amount(report.Totals.Over90);
             OverdueCountLabel = report.OverdueCount.ToString("N0", CultureInfo.InvariantCulture);
-            Subtitle = $"أرصدة {report.KindLabel} في {asOf:dd/MM/yyyy} — {(report.Rows.Count).ToString("N0", CultureInfo.InvariantCulture)} طرف";
+            // فواتير الموردين مالهاش دفعات بتاريخ، فأعمار الموردين بتتحسب بالرصيد الجاري — لازم تتسمى
+            // «حتى الآن» مش «في تاريخ» عشان محدش يقراها ككشف تاريخي.
+            Subtitle = ShowSuppliers
+                ? $"أرصدة {report.KindLabel} حتى الآن — {(report.Rows.Count).ToString("N0", CultureInfo.InvariantCulture)} طرف"
+                : $"أرصدة {report.KindLabel} في {asOf:dd/MM/yyyy} — {(report.Rows.Count).ToString("N0", CultureInfo.InvariantCulture)} طرف";
             IsEmpty = report.Rows.Count == 0;
             MarkUpdated();
         }

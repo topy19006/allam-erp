@@ -260,11 +260,15 @@ public sealed partial class AccountingSectionService
         // تجميع المستندات في القاعدة لكل (عميل، تاريخ استحقاق) بدل تحميل كل فاتورة وتصفيتها لكل عميل.
         // المتبقي بيتحسب من التحصيلات اللي تاريخها ≤ asOf — مش من PaidAmount الجاري،
         // وإلا دفعة بتاريخ لاحق بتقلّل متأخرات فترة قديمة (كشف حقيقي طلع أقل بـ٣٢٬٢٤٠).
-        var paidAsOf = await _db.InvoicePayments.AsNoTracking()
-            .Where(p => p.PaymentDate <= asOf)
+        // دفعات بتاريخ ≤ asOf. الفاتورة اللي مالهاش أي صفوف دفعات (بيانات قديمة/مدخلة يدوي)
+        // بنرجع لـPaidAmount بتاعها بدل ما نعدّها غير مدفوعة.
+        var paidRows = await _db.InvoicePayments.AsNoTracking()
+            .Select(p => new { p.InvoiceId, p.PaymentDate, p.Amount })
+            .ToListAsync(cancellationToken);
+        var paidAsOf = paidRows.Where(p => p.PaymentDate <= asOf)
             .GroupBy(p => p.InvoiceId)
-            .Select(g => new { InvoiceId = g.Key, Total = g.Sum(x => x.Amount) })
-            .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+        var hasPayments = paidRows.Select(p => p.InvoiceId).ToHashSet();
 
         var creditedAsOf = await _db.CreditNotes.AsNoTracking()
             .Where(c => c.Status != "cancelled" && c.IssueDate <= asOf)
@@ -276,7 +280,7 @@ public sealed partial class AccountingSectionService
             // مفيش فلترة على Status = Paid: الحالة جارية بتتقلب «مدفوعة» لحظة التحصيل،
             // فالفاتورة المدفوعة بتاريخ لاحق لازم تفضل ظاهرة في أعمار تاريخ قديم.
             .Where(i => !i.IsDeleted && i.InvoiceDate <= asOf && i.Status != InvoiceStatus.Cancelled)
-            .Select(i => new { i.Id, i.CustomerId, i.DueDate, i.InvoiceDate, i.Total })
+            .Select(i => new { i.Id, i.CustomerId, i.DueDate, i.InvoiceDate, i.Total, i.PaidAmount })
             .ToListAsync(cancellationToken);
 
         var openInvoices = openInvoiceRows
@@ -287,7 +291,7 @@ public sealed partial class AccountingSectionService
                 g.Key.DueDate,
                 g.Key.InvoiceDate,
                 Remaining = g.Sum(x => x.Total
-                    - (paidAsOf.TryGetValue(x.Id, out var paid) ? paid : 0m)
+                    - (hasPayments.Contains(x.Id) ? paidAsOf.GetValueOrDefault(x.Id) : x.PaidAmount)
                     - (creditedAsOf.TryGetValue(x.Id, out var credited) ? credited : 0m))
             })
             .Where(g => g.Remaining > 0m)

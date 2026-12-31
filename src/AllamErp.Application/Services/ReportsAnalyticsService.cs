@@ -788,15 +788,19 @@ public sealed class ReportsAnalyticsService
         var invoices = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.CustomerId == customerId
                         && i.InvoiceDate <= asOf)
-            .Select(i => new { i.Id, i.InvoiceNumber, i.InvoiceDate, i.DueDate, i.Total })
+            .Select(i => new { i.Id, i.InvoiceNumber, i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount })
             .ToListAsync(cancellationToken);
 
         var ids = invoices.Select(i => i.Id).ToList();
-        var paidByInvoice = await _db.InvoicePayments.AsNoTracking()
-            .Where(p => p.PaymentDate <= asOf && ids.Contains(p.InvoiceId))
+        // فاتورة مالهاش أي صفوف دفعات (بيانات قديمة أو مدخلة يدوي): بنرجع لـPaidAmount بتاعها.
+        var paidRows = await _db.InvoicePayments.AsNoTracking()
+            .Where(p => ids.Contains(p.InvoiceId))
+            .Select(p => new { p.InvoiceId, p.PaymentDate, p.Amount })
+            .ToListAsync(cancellationToken);
+        var paidByInvoice = paidRows.Where(p => p.PaymentDate <= asOf)
             .GroupBy(p => p.InvoiceId)
-            .Select(g => new { InvoiceId = g.Key, Total = g.Sum(x => x.Amount) })
-            .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+        var hasPayments = paidRows.Select(p => p.InvoiceId).ToHashSet();
 
         var creditedByInvoice = await _db.CreditNotes.AsNoTracking()
             .Where(c => c.CustomerId == customerId && c.Status != "cancelled" && c.IssueDate <= asOf)
@@ -809,7 +813,7 @@ public sealed class ReportsAnalyticsService
 
         foreach (var invoice in invoices.OrderBy(i => i.InvoiceDate).ThenBy(i => i.Id))
         {
-            var paid = paidByInvoice.TryGetValue(invoice.Id, out var p) ? p : 0m;
+            var paid = hasPayments.Contains(invoice.Id) ? paidByInvoice.GetValueOrDefault(invoice.Id) : invoice.PaidAmount;
             var credited = creditedByInvoice.TryGetValue(invoice.Id, out var c) ? c : 0m;
             var remaining = RoundingPolicy.Money(invoice.Total - paid - credited);
             var due = invoice.DueDate ?? invoice.InvoiceDate.AddDays(customer.PaymentTermsDays);
