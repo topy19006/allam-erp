@@ -36,16 +36,21 @@ public sealed class PaperDataService
         new(columns, rows.Select(r => (IReadOnlyList<string>)r).ToList());
 
     /// <summary>
-    /// ملاحظة الفاتورة المطبوعة. «مسودة» بتطلع بس للفاتورة المسودة فعلًا.
-    /// الفواتير بتتسجل بحالة <c>issued</c> (مش <c>posted</c>)، فالشرط القديم كان بيطبع
-    /// «مسودة — لم تُرحّل بعد» على كل فاتورة صادرة.
+    /// ملاحظة الفاتورة المطبوعة: بتتبع حالة الترحيل **وحالة السداد**.
+    /// «مسودة» للفاتورة المسودة بس (الفواتير بتتسجل بـ<c>issued</c> مش <c>posted</c>)،
+    /// وبعد الترحيل الكلمة بتوصف السداد الفعلي — عشان ورقة المتبقي فيها ٠٫٠٠
+    /// ما تقولش «في انتظار التحصيل» قدام العميل.
     /// </summary>
-    private static string InvoiceNote(string status) => status switch
+    private static string InvoiceNote(AllamErp.Domain.Entities.Invoice invoice, decimal paid, decimal credited)
     {
-        AllamErp.Domain.Entities.InvoiceStatus.Draft => "مسودة — لم تُرحّل بعد",
-        AllamErp.Domain.Entities.InvoiceStatus.Cancelled => "فاتورة ملغاة — غير صالحة للمحاسبة",
-        _ => "من تسجيل الفاتورة — معلم مكتملة وفي انتظار التحصيل"
-    };
+        if (invoice.Status == AllamErp.Domain.Entities.InvoiceStatus.Draft) return "مسودة — لم تُرحّل بعد";
+        if (invoice.Status == AllamErp.Domain.Entities.InvoiceStatus.Cancelled) return "فاتورة ملغاة — غير صالحة للمحاسبة";
+
+        var remaining = invoice.Total - paid - credited;
+        if (remaining <= 0m) return "معلم مكتملة ومسددة بالكامل";
+        if (paid > 0m) return "معلم مكتملة ومحصلة جزئيًا";
+        return "معلم مكتملة وفي انتظار التحصيل";
+    }
 
     private static string StatusLabel(string status) => status switch
     {
@@ -149,7 +154,7 @@ public sealed class PaperDataService
             await _settings.FooterAsync(cancellationToken),
             CustomerCode: customer?.Code,
             QtyTotal: (int)Math.Round(invoice.Lines.Sum(l => l.Qty)),
-            Note: InvoiceNote(invoice.Status),
+            Note: InvoiceNote(invoice, paid, credited),
             DeliveryPlace: customer?.DeliveryAddress ?? customer?.Address,
             DeliveryDate: deliveryDate,
             Cartons: null,
