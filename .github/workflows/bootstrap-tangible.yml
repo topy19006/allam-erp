@@ -26,7 +26,7 @@ jobs:
           set -uo pipefail
           failed=0
           git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-          for spec in "fix/numbers-batch-3:idle"; do
+          for spec in "fix/numbers-batch-3:inbox:append"; do
             rest="$spec"
             mode="main"
             case "$spec" in
@@ -36,8 +36,15 @@ jobs:
             br="${rest%%:*}"
             name="${rest##*:}"
             blob="/tmp/patches/$name.b64"
-            if [ ! -f "$blob" ]; then echo "SKIP $br (no $name.b64)"; continue; fi
-            echo "### $br from $name.b64 mode=$mode"
+            inbox=""
+            if [ "$name" = "inbox" ]; then
+              inbox="$(ls *.patch 2>/dev/null | sort | tr '\n' ' ')"
+              if [ -z "$inbox" ]; then echo "SKIP $br (no root *.patch files)"; continue; fi
+              echo "### $br from root patch files: $inbox"
+            else
+              if [ ! -f "$blob" ]; then echo "SKIP $br (no $name.b64)"; continue; fi
+              echo "### $br from $name.b64 mode=$mode"
+            fi
             if [ "$mode" = "main" ]; then
               git checkout -f -B "$br" origin/main
             else
@@ -53,11 +60,15 @@ jobs:
                 fi
               fi
             fi
-            base64 -d "$blob" > "/tmp/$name.txz"
-            echo "xz sha: $(sha256sum /tmp/$name.txz)"
-            rm -rf "/tmp/$name" && mkdir -p "/tmp/$name"
-            tar xJf "/tmp/$name.txz" -C "/tmp/$name"
-            for f in $(ls /tmp/$name/*.patch | sort); do
+            rm -rf "/tmp/pw" && mkdir -p "/tmp/pw"
+            if [ -n "$inbox" ]; then
+              for f in $inbox; do cp "$f" "/tmp/pw/$(basename "$f")"; done
+            else
+              base64 -d "$blob" > "/tmp/$name.txz"
+              echo "xz sha: $(sha256sum /tmp/$name.txz)"
+              tar xJf "/tmp/$name.txz" -C "/tmp/pw"
+            fi
+            for f in $(ls /tmp/pw/*.patch | sort); do
               echo "=== $f"
               expected=$(grep -E '^\+\+\+ b/' "$f" | grep -vc '^\+\+\+ b/\.github/workflows/')
               echo "expected files: $expected"
