@@ -21,7 +21,7 @@ jobs:
           git config user.email "topy19006@users.noreply.github.com"
       - name: Stage patches
         run: cp -r patches /tmp/patches
-      - name: Create the four branches from main
+      - name: Push the three corrected branches
         run: |
           set -euo pipefail
           git fetch origin '+refs/heads/*:refs/remotes/origin/*'
@@ -36,30 +36,6 @@ jobs:
             git push -f origin "$br"
             echo "pushed $br at $(git rev-parse HEAD)"
           }
-          push_one reports.patch ui/tangible-reports
-          push_one settings.patch ui/tangible-settings
-          push_one system.patch ui/tangible-system
-          push_one separation.patch ui/tangible-separation
-      - name: Add the missing xmlns:controls declaration
-        run: |
-          set -euo pipefail
-          git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-          fix_ns() {
-            br="$1"; shift
-            git checkout -f "$br"
-            git reset --hard "origin/$br"
-            for f in "$@"; do
-              if grep -q 'xmlns:controls=' "$f"; then
-                echo "already declared: $f"
-              else
-                sed -i '0,/xmlns:x=/s//xmlns:controls="clr-namespace:AllamErp.Wpf.Controls" xmlns:x=/' "$f"
-                echo "added xmlns:controls to $f"
-              fi
-            done
-            git add -A
-            git commit -m "fix(xaml): تعريف xmlns:controls الناقص — الشاشات ما كانتش بتتحمّل" || echo "nothing to commit"
-            git push -f origin "$br"
-          }
-          fix_ns ui/tangible-settings src/AllamErp.Wpf/Views/Screens/BranchesView.xaml
-          fix_ns ui/tangible-system src/AllamErp.Wpf/Views/Screens/DeviceSettingsView.xaml src/AllamErp.Wpf/Views/Screens/FirstRunImportView.xaml src/AllamErp.Wpf/Views/Screens/SystemStatusView.xaml
-          fix_ns ui/tangible-separation src/AllamErp.Wpf/Views/AboutSeparationWindow.xaml src/AllamErp.Wpf/Views/DesignPreviewWindow.xaml src/AllamErp.Wpf/Views/FilmPrintWindow.xaml src/AllamErp.Wpf/Views/RegistrationMarkersWindow.xaml src/AllamErp.Wpf/Views/Screens/DesignsView.xaml src/AllamErp.Wpf/Views/Screens/SeparationWorkspaceView.xaml src/AllamErp.Wpf/Views/SeparationPreferencesWindow.xaml
+          push_one settings2.patch ui/tangible-settings
+          push_one system2.patch ui/tangible-system
+          push_one separation2.patch ui/tangible-separation
