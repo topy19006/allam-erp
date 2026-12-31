@@ -26,11 +26,20 @@ namespace AllamErp.Wpf.Controls;
 /// </summary>
 public class GlassSurface : ContentControl
 {
-    private static readonly ResourceDictionary LightPalette = Load("Glass");
-    private static readonly ResourceDictionary DarkPalette = Load("GlassDark");
+    // كسول + لكل ثريد: القاموس والستايل مالهمش affinity لثريد واحد، والاختبارات بتفتح
+    // نوافذ على STA خاصة بيها. تحميلهم جوه الـstatic ctor كان بيحوّل أي مشكلة في الملف
+    // لـTypeInitializationException بتوقّع كل الاختبارات من غير رسالة واضحة.
+    [ThreadStatic] private static ResourceDictionary? _lightPalette;
+    [ThreadStatic] private static ResourceDictionary? _darkPalette;
+    [ThreadStatic] private static Style? _surfaceStyle;
+
+    private static ResourceDictionary LightPalette => _lightPalette ??= Load("Glass");
+
+    private static ResourceDictionary DarkPalette => _darkPalette ??= Load("GlassDark");
 
     /// <summary>قالب السطح نفسه — بيتحمّل من الكود عشان مفيش مضيف ينسى يضم الملف.</summary>
-    private static readonly Style SurfaceStyle = (Style)LightPalette["GlassSurfaceStyle"];
+    private static Style SurfaceStyle => _surfaceStyle ??= LightPalette["GlassSurfaceStyle"] as Style
+        ?? throw new InvalidOperationException("GlassSurfaceStyle مش موجود في Theme/Glass.xaml");
 
     /// <summary>تجاوز لدعم الضباب (null = حسب قدرة الجهاز). بيستخدمه الفحص واللقطات.</summary>
     public static bool? BlurOverride { get; set; }
@@ -211,13 +220,6 @@ public class GlassSurface : ContentControl
         {
             Source = new Uri($"pack://application:,,,/AllamErp;component/Theme/{name}.xaml", UriKind.Absolute)
         };
-
-        // نفس الفرش والتأثيرات بتتشارك بين كل الأسطح وكل الثريدات (التطبيق + الاختبارات).
-        // المجمّد آمن عبر الثريدات وأسرع في الرسم، ومحدش بيعدّل فيه بعد التحميل.
-        foreach (var key in dictionary.Keys)
-        {
-            if (dictionary[key] is Freezable freezable && freezable.CanFreeze) freezable.Freeze();
-        }
 
         return dictionary;
     }
