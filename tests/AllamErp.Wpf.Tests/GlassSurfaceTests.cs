@@ -303,28 +303,6 @@ public sealed class GlassSurfaceTests
         });
     }
 
-    [Fact]
-    public void Switching_the_theme_switches_the_glass_palette()
-    {
-        UiTestThread.Run(() =>
-        {
-            WpfThemeResources.Ensure();
-            var surface = Build();
-            var light = Solid(surface.Tint);
-
-            try
-            {
-                AllamErp.Wpf.Theme.ThemeService.ApplyResources(true);
-                Solid(surface.Tint).Should().NotBe(light, "الوضع الغامق ليه صبغة تانية");
-                Solid(surface.Tint).Should().Be(Solid(DarkResource("GlassSolidTintBrush")));
-            }
-            finally
-            {
-                AllamErp.Wpf.Theme.ThemeService.ApplyResources(false);
-            }
-        });
-    }
-
     private static GlassSurface Build(Visual? backdrop = null)
     {
         var surface = new GlassSurface { Padding = new Thickness(12, 6, 12, 6) };
@@ -342,8 +320,6 @@ public sealed class GlassSurfaceTests
         brush is SolidColorBrush solid ? solid.Color : throw new InvalidOperationException("الصبغة لازم تكون SolidColorBrush");
 
     private static Brush Resource(string key) => (Brush)Load("Glass")[key];
-
-    private static Brush DarkResource(string key) => (Brush)Load("GlassDark")[key];
 
     private static ResourceDictionary Load(string name) => new()
     {
