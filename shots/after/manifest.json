@@ -1,0 +1,72 @@
+[
+  {
+    "Screen": "SupplierInvoice",
+    "Theme": "light",
+    "File": "shots\\after\\SupplierInvoice-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "SupplierInvoice",
+    "Theme": "dark",
+    "File": "shots\\after\\SupplierInvoice-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Vouchers",
+    "Theme": "light",
+    "File": "shots\\after\\Vouchers-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Vouchers",
+    "Theme": "dark",
+    "File": "shots\\after\\Vouchers-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportProfitability",
+    "Theme": "light",
+    "File": "shots\\after\\ReportProfitability-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportProfitability",
+    "Theme": "dark",
+    "File": "shots\\after\\ReportProfitability-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "OwnerDashboard",
+    "Theme": "light",
+    "File": "shots\\after\\OwnerDashboard-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "OwnerDashboard",
+    "Theme": "dark",
+    "File": "shots\\after\\OwnerDashboard-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Printing",
+    "Theme": "light",
+    "File": "shots\\after\\Printing-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Printing",
+    "Theme": "dark",
+    "File": "shots\\after\\Printing-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  }
+]
