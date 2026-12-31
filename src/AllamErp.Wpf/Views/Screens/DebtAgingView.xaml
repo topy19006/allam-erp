@@ -65,7 +65,7 @@
                 </Border>
                 <Border Grid.Column="3" Style="{StaticResource Card}" Padding="14" Margin="0,0,13,0">
                     <StackPanel>
-                        <TextBlock Text="أكتر من ٩٠ يوم" Style="{StaticResource Caption}" />
+                        <TextBlock Text="أكتر من 90 يوم" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding WorstLabel}" Style="{StaticResource Meta}"
                                    FlowDirection="LeftToRight" />
                     </StackPanel>
@@ -88,10 +88,10 @@
                         <DataGridTextColumn Header="الهاتف" Binding="{Binding Phone}" Width="130" />
                         <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="120" />
                         <DataGridTextColumn Header="حالي" Binding="{Binding Current}" Width="100" />
-                        <DataGridTextColumn Header="١-٣٠" Binding="{Binding Days1To30}" Width="100" />
-                        <DataGridTextColumn Header="٣١-٦٠" Binding="{Binding Days31To60}" Width="100" />
-                        <DataGridTextColumn Header="٦١-٩٠" Binding="{Binding Days61To90}" Width="100" />
-                        <DataGridTextColumn Header="+٩٠" Binding="{Binding Over90}" Width="100" />
+                        <DataGridTextColumn Header="1-30" Binding="{Binding Days1To30}" Width="100" />
+                        <DataGridTextColumn Header="31-60" Binding="{Binding Days31To60}" Width="100" />
+                        <DataGridTextColumn Header="61-90" Binding="{Binding Days61To90}" Width="100" />
+                        <DataGridTextColumn Header="+90" Binding="{Binding Over90}" Width="100" />
                         <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                         <DataGridTextColumn Header="أقدم" Binding="{Binding OldestDays}" Width="80" />
                     </DataGrid.Columns>
