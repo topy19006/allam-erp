@@ -1,3 +1,4 @@
+using AllamErp.Shared;
 using System.IO;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
@@ -22,7 +23,7 @@ public sealed class PaperPrintServiceTests
     static PaperPrintServiceTests() => QuestPDF.Settings.License = LicenseType.Community;
 
     private static PaperPrintService Printer(IAppDbContext db) =>
-        new(new PaperDataService(db, new PaperSettings(new SettingsService(db))));
+        new(new PaperDataService(db, new PaperSettings(new SettingsService(db)), new SystemClock()));
 
     [Fact]
     public async Task PrintAsync_with_missing_record_returns_a_clear_failure()
