@@ -15,7 +15,10 @@
     <Duration x:Key="DurFast">0:0:0.09</Duration>
     <Duration x:Key="DurBase">0:0:0.14</Duration>
     <Duration x:Key="DurSlow">0:0:0.22</Duration>
-    <!-- انتقال الشاشة: ٣٢٠ إجمالي = خروج ١٤٠ + دخول ٢٤٠ بتداخل ٨٠ -->
+    <!-- انتقال الشاشة في الورقة دي: ٢٦٠ إجمالي = خروج ٩٠ + دخول ١٧٠ بتداخل ٤٠
+         (مدد v6، وأرقامها في MotionTokens.LegacyScreenExitMs / LegacyScreenEnterMs / LegacyScreenOverlapMs).
+         الحركة المعتمدة v7 بتيجي من MotionTokens: خروج ٩٠ (ScreenExitMs) + دخول ٢٦٠ (ScreenMs) بسبرينج A.
+         التعليق القديم كان بيقول ٣٢٠ = ١٤٠ + ٢٤٠، وده مكانش مطابق لأي رقم في الورقة. -->
     <Duration x:Key="DurNav">0:0:0.26</Duration>
     <Duration x:Key="DurNavExit">0:0:0.09</Duration>
     <Duration x:Key="DurNavEnter">0:0:0.17</Duration>
