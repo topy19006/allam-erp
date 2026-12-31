@@ -1482,6 +1482,46 @@ public static class Program
 
         // تحديد صف وفوكس على البحث عشان لقطة تبديل الوضع الليلي توري إن الحالة سليمة بعد التبديل.
         if (args.Contains("--select-row")) SelectFirstRow(shell.CurrentView as DependencyObject);
+
+        // --hover-tooltip <نص>: بيفتح تلميح العنصر اللي نص تلميحه بيطابق، بنفس الـToolTip
+        // الضمني بتاع الثيم، وبيصوّر الشاشة (التلميح بيترسم في Popup بنافذة منفصلة).
+        if (ValueOf(args, "--hover-tooltip") is { Length: > 0 } tipTarget)
+        {
+            var tipHost = FindByTooltip(shell.CurrentView as DependencyObject, tipTarget)
+                          ?? FindByTooltip(window, tipTarget)
+                          ?? throw new InvalidOperationException($"عنصر بتلميح «{tipTarget}» مش موجود");
+            var tip = new System.Windows.Controls.ToolTip
+            {
+                Content = tipHost.ToolTip,
+                PlacementTarget = tipHost,
+                Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+                StaysOpen = true
+            };
+            tip.IsOpen = true;
+            Pump(700);
+            var tipShot = ScreenCapture.CaptureScreenArea(0, 0, width, height);
+            ScreenCapture.Save(tipShot, outFile);
+            tip.IsOpen = false;
+            Log($"tooltip captured for '{tipTarget}'");
+            return 0;
+        }
+
+        // --context-menu <اسم>: بيفتح قائمة السياق بتاعة العنصر (بالاسم/الـAutomationId) ويصوّرها.
+        if (ValueOf(args, "--context-menu") is { Length: > 0 } cmTarget)
+        {
+            var cmHost = FindWithContextMenu(window, cmTarget)
+                         ?? throw new InvalidOperationException($"عنصر بقائمة سياق «{cmTarget}» مش موجود");
+            var cm = cmHost.ContextMenu!;
+            cm.PlacementTarget = cmHost;
+            cm.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            cm.IsOpen = true;
+            Pump(900);
+            var cmShot = ScreenCapture.CaptureScreenArea(0, 0, width, height);
+            ScreenCapture.Save(cmShot, outFile);
+            cm.IsOpen = false;
+            Log($"context menu captured for '{cmTarget}' ({cm.Items.Count} items)");
+            return 0;
+        }
         // --click <اسم>: بيضغط زر على الشاشة الحالية قبل اللقطة، بالاسم اللي في
         // AutomationProperties.Name أو AutomationId أو نص الزر.
         // --click-modal: نفس الضغطة بس الزرار بيفتح نافذة (ShowDialog) — بنستنى النافذة
@@ -1979,6 +2019,30 @@ public static class Program
             if (found is not null) return found;
         }
 
+        return null;
+    }
+
+
+    /// <summary>أول عنصر نص تلميحه بيطابق الاسم المطلوب (بعد توحيد المسافات).</summary>
+    private static FrameworkElement? FindByTooltip(DependencyObject? root, string wanted)
+    {
+        if (root is null) return null;
+        if (root is FrameworkElement fe && fe.ToolTip is string tip
+            && NormalizeLabel(tip) == NormalizeLabel(wanted)) return fe;
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+            if (FindByTooltip(System.Windows.Media.VisualTreeHelper.GetChild(root, i), wanted) is { } hit) return hit;
+        return null;
+    }
+
+    /// <summary>أول عنصر عنده ContextMenu واسمه/نصه بيطابق المطلوب.</summary>
+    private static FrameworkElement? FindWithContextMenu(DependencyObject? root, string wanted)
+    {
+        if (root is null) return null;
+        if (root is FrameworkElement fe && fe.ContextMenu is not null && MatchesButton(fe, wanted)) return fe;
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+            if (FindWithContextMenu(System.Windows.Media.VisualTreeHelper.GetChild(root, i), wanted) is { } hit) return hit;
         return null;
     }
 
