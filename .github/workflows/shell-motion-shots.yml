@@ -38,6 +38,20 @@ jobs:
           Get-Content motion/frames.log | Select-String -Pattern 'FRAME\|' | ForEach-Object { Write-Host $_.Line }
           if ($code -ne 0) { throw "فشل التقاط فرامات الانتقال — شوف motion/frames.log" }
 
+      - name: Frames at the measured size (1024 x 788)
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          & $snap --screen Dashboard --width 1024 --height 788 --out motion/frames-small.png --motion-frames motion-small 2>&1 |
+            Tee-Object -FilePath motion/small.log | Out-Host
+          $code = $LASTEXITCODE
+          Get-Content motion/small.log | Select-String -Pattern 'FRAME\|' | ForEach-Object { Write-Host $_.Line }
+          if ($code -ne 0) { throw "فشل التقاط فرامات 1024x788 — شوف motion/small.log" }
+          Get-ChildItem 'motion-small\*.png' | ForEach-Object { Copy-Item $_.FullName ("motion\small-" + $_.Name) -Force }
+          if (-not (Test-Path 'motion/small-transition-220ms.png')) { throw 'مفيش فريم 220ms بمقاس 1024x788' }
+
       - name: Motion check (measured duration, rapid navigation, fallback)
         shell: pwsh
         env:
