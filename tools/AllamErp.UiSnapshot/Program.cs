@@ -2292,7 +2292,7 @@ public static class Program
             return 4;
         }
 
-        var rows = new List<string> { "screen\tms\titems\tloading\tnote\tcreate_ms\tlayout_ms\trender_ms" };
+        var rows = new List<string> { "screen\tms\titems\tloading\tnote\tcreate_ms\tlayout_ms\trender_ms\thit_ms\thit_items" };
         var skipped = 0;
 
         // تسخين: أول شاشة بتدفع JIT ومكتبات WPF أول مرة، وده مش زمن الشاشة نفسها.
@@ -2310,7 +2310,7 @@ public static class Program
             if (arg.Length > 0)
             {
                 // الشاشة اللي بتحتاج وسيط (زي supplier) مش بتتقاس من غير وسيط — بتتسجل مش skipped.
-                rows.Add($"{key}\t0\t0\tfalse\tskipped-arg:{arg}\t0\t0\t0");
+                rows.Add($"{key}\t0\t0\tfalse\tskipped-arg:{arg}\t0\t0\t0\t0\t0");
                 skipped++;
                 continue;
             }
@@ -2321,7 +2321,13 @@ public static class Program
             // (١) إنشاء (٢) بيانات+شجرة (٣) layout (٤) رسم
             Console.WriteLine($"PROF|{key}|{createMs}|{ms}|{layoutMs}|{renderMs}|{items}");
             Log($"PROF {key} create={createMs} total={ms} layout={layoutMs} render={renderMs} items={items}");
-            rows.Add($"{key}\t{ms}\t{items}\t{loading}\t{createMs}\t{layoutMs}\t{renderMs}");
+
+            // (٥) إعادة الزيارة: الشاشة لسه في الكاش (٨ شاشات) بعد القفلة على المحايدة،
+            // فالقياس ده = تحميل بيانات بس من غير إعادة بناء.
+            var hitMs = MeasureScreen(shell, key, out var hitItems, out _, out _, out _, out _);
+            Console.WriteLine($"HIT|{key}|{hitMs}");
+            Log($"HIT {key} cached={hitMs}ms items={hitItems}");
+            rows.Add($"{key}\t{ms}\t{items}\t{loading}\t{createMs}\t{layoutMs}\t{renderMs}\t{hitMs}\t{hitItems}");
         }
 
         var file = ValueOf(args, "--timing-file");
