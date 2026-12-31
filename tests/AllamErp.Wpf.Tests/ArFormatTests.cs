@@ -29,6 +29,17 @@ public sealed class ArFormatTests
     }
 
     [Fact]
+    public void Percent_glues_the_sign_to_the_number_so_RTL_cannot_flip_it()
+    {
+        // من غير LRM بعد العلامة، WPF بيرسم النسبة على شمال الرقم («%100.0») في كروت
+        // الأرقام في الرئيسية ولوحة المالك — العلامة لازم تبقى جزء من الرقم نفسه.
+        var raw = ArFormat.Percent(100m, "0.0");
+
+        raw.Should().Contain("%\u200E");
+        Shown(raw).Should().Be("100.0%");
+    }
+
+    [Fact]
     public void Negative_percent_never_reads_with_the_sign_after_the_digits()
     {
         foreach (var value in new[] { -0.1m, -5m, -67.9m, -99.99m, -100m })

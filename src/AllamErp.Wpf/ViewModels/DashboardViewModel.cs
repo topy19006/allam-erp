@@ -443,7 +443,7 @@ public sealed partial class DashboardViewModel : ObservableObject
             Kpis.Add(new KpiCardItem("أوامر متأخرة", k.LateOrders.ToString("N0"), "أمر",
                 $"{(overview.OpenAlerts).ToString("N0", CultureInfo.InvariantCulture)} تنبيه معلّق", "danger", "\uE7BA", null));
             Kpis.Add(new KpiCardItem("مبيعات الشهر", k.MonthSales.ToString("N0"), "ج.م",
-                $"{overview.Goal.SalesPct:0.#}٪ من الهدف", "info", "\uE9D2", k.SalesSpark));
+                $"{ArFormat.Percent(overview.Goal.SalesPct, "0.#")} من الهدف", "info", "\uE9D2", k.SalesSpark));
             Kpis.Add(new KpiCardItem("قيمة المخزون", k.StockValue.ToString("N0"), "ج.م",
                 $"{(k.ItemsBelowMinimum).ToString("N0", CultureInfo.InvariantCulture)} تحت الحد", "warning", "\uE7B8", null));
 
@@ -460,7 +460,7 @@ public sealed partial class DashboardViewModel : ObservableObject
             HeroSalesValue = k.MonthSales.ToString("N0", CultureInfo.InvariantCulture);
             HeroCompareChip = overview.SalesComparison.IsFlat
                 ? "= زي الفترة السابقة"
-                : $"{(overview.SalesComparison.IsUp ? "▲" : "▼")} {Math.Abs(overview.SalesComparison.DeltaPct):0.#}٪ عن الفترة السابقة";
+                : $"{(overview.SalesComparison.IsUp ? "▲" : "▼")} {ArFormat.Percent(Math.Abs(overview.SalesComparison.DeltaPct), "0.#")} عن الفترة السابقة";
             HeroCompareUp = overview.SalesComparison.IsUp && !overview.SalesComparison.IsFlat;
             HeroCompareFlat = overview.SalesComparison.IsFlat;
             HeroTargetPct = ArFormat.Percent(overview.Goal.SalesPct, "0.#");
@@ -578,7 +578,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     private static string CompareText(KpiComparison comparison)
     {
         var arrow = comparison.IsFlat ? "=" : comparison.IsUp ? "▲" : "▼";
-        return $"{arrow} {comparison.CurrentLabel} {(comparison.Current).ToString("N0", CultureInfo.InvariantCulture)} مقابل {(comparison.Previous).ToString("N0", CultureInfo.InvariantCulture)} {comparison.PreviousLabel} ({Math.Abs(comparison.DeltaPct):0.#}٪)";
+        return $"{arrow} {comparison.CurrentLabel} {(comparison.Current).ToString("N0", CultureInfo.InvariantCulture)} مقابل {(comparison.Previous).ToString("N0", CultureInfo.InvariantCulture)} {comparison.PreviousLabel} ({ArFormat.Percent(Math.Abs(comparison.DeltaPct), "0.#")})";
     }
 
     private static string Tone(KpiComparison comparison, bool invert = false)
