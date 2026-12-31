@@ -38,6 +38,7 @@ public static class NumericCellFlow
         {
             owner.Loaded += OnLoaded;
             owner.DataContextChanged += OnDataContextChanged;
+            owner.LayoutUpdated += OnLayoutUpdated;
             owner.Unloaded += OnUnloaded;
             if (owner.IsLoaded) Bind(owner);
         }
@@ -45,6 +46,7 @@ public static class NumericCellFlow
         {
             owner.Loaded -= OnLoaded;
             owner.DataContextChanged -= OnDataContextChanged;
+            owner.LayoutUpdated -= OnLayoutUpdated;
             owner.Unloaded -= OnUnloaded;
             Unbind(owner);
         }
@@ -62,13 +64,19 @@ public static class NumericCellFlow
 
     private static void OnUnloaded(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement owner) Unbind(owner);
+        if (sender is not FrameworkElement owner) return;
+        owner.LayoutUpdated -= OnLayoutUpdated;
+        Unbind(owner);
     }
 
-    /// <summary>بيربط نص الخلية (أو الخلية نفسها لو مفيش نص جوه) ويضبط اتجاهه.</summary>
+    /// <summary>
+    /// بيربط نص الخلية ويضبط اتجاهه. خلية الـDataGrid بتتعمل قبل ما الـTextBlock جواها
+    /// يتولد، فلو النص لسه مش موجود بنستنى LayoutUpdated (بيتبعت تاني من هناك).
+    /// </summary>
     private static void Bind(FrameworkElement owner)
     {
-        var target = FindText(owner) ?? owner;
+        var target = FindText(owner);
+        if (target is null) return;
 
         if (owner.GetValue(BoundTextProperty) is TextBlock previous && !ReferenceEquals(previous, target))
         {
@@ -79,6 +87,19 @@ public static class NumericCellFlow
         TextDescriptor.RemoveValueChanged(target, OnTextChanged);
         TextDescriptor.AddValueChanged(target, OnTextChanged);
         Apply(target);
+    }
+
+    private static void OnLayoutUpdated(object? sender, EventArgs e)
+    {
+        if (sender is not FrameworkElement owner) return;
+
+        if (owner.GetValue(BoundTextProperty) is TextBlock)
+        {
+            owner.LayoutUpdated -= OnLayoutUpdated;
+            return;
+        }
+
+        Bind(owner);
     }
 
     private static void Unbind(FrameworkElement owner)
