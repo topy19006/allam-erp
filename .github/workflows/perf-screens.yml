@@ -108,6 +108,18 @@ jobs:
           $md | Set-Content perf/report.md -Encoding utf8
           Get-Content perf/report.md | Write-Host
 
+      - name: Memory at cache limits 8 / 16 / 24
+        shell: pwsh
+        env:
+          ALLAM_ERP_CONNECTION: 'Data Source=${{ github.workspace }}\perf-mem.db'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          foreach ($limit in 8, 16, 24) {
+            Write-Host "=== cache limit $limit ==="
+            & publish-snapshot\AllamErp.UiSnapshot.exe --timing-all --screens-limit 40 --cache-size $limit --timing-file "perf/mem-$limit.tsv" 2>&1 |
+              Tee-Object -FilePath "perf/mem-$limit.log" | Select-String -Pattern '^MEM\||^LOAD\|' | Write-Host
+          }
+
       - name: Count SQL commands per screen (N+1 signal)
         shell: pwsh
         run: |
