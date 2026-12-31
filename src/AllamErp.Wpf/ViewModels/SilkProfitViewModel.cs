@@ -20,6 +20,8 @@ public sealed class SilkProfitRowItem
         Materials = row.Materials.ToString("N2", CultureInfo.InvariantCulture);
         Labor = row.Labor.ToString("N2", CultureInfo.InvariantCulture);
         Waste = row.Waste.ToString("N2", CultureInfo.InvariantCulture);
+        // التكلفة التقديرية من ورقة التكلفة (CostPerPiece × الكمية) — تقدير، مش التكلفة الفعلية.
+        EstimatedCost = MoneyFormat.Amount(row.EstimatedCost);
         // تكلفة مش مسجّلة: مفيش ربح ولا هامش يتعرضوا — الرقم كان بيطلع = الإيراد وهامش ١٠٠٪.
         Profit = row.CostMissing ? "—" : MoneyFormat.Amount(row.Profit);
         ProfitPct = row.CostMissing ? "—" : ArFormat.Percent(row.ProfitPct, "N1");
@@ -40,6 +42,9 @@ public sealed class SilkProfitRowItem
     public string Materials { get; }
     public string Labor { get; }
     public string Waste { get; }
+
+    /// <summary>التكلفة التقديرية من ورقة التكلفة — تقدير مش فعلي.</summary>
+    public string EstimatedCost { get; }
     public string Profit { get; }
     public string ProfitPct { get; }
     public string MarginTone { get; }
