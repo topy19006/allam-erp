@@ -990,6 +990,14 @@ public static class Program
             PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
         }
 
+        // ===== شرايط فريمات دخول «ملموس» (--tangible-frames) =====
+        // بتصوّر أول ثانية من دخول الشاشة فريم ورا فريم (شفافية/إزاحة/عدّاد). الكود في TangibleFrames.cs.
+        // إضافي بحت: مابيشتغلش إلا بالفلاج ده، ومابيغيّرش أي مسار تاني في الأداة.
+        if (args.Contains("--tangible-frames"))
+        {
+            return TangibleFrames.Run(window, shell, args);
+        }
+
         shell.ShowScreen(screen);
         Pump(3500);
 
@@ -2753,6 +2761,27 @@ public static class Program
             });
         }
 
+        // إشعار دائن واحد: شاشة إشعارات الدائن كانت بتتصور فاضية دايماً — مفيش ولا صف في بيانات
+        // العرض، فمحدش اتأكد إن جدولها بيرسم أصلاً. بيتعمل من المسار الحقيقي مش صف محقون،
+        // عشان ياخد رقمه من مولّد المستندات وميزرعش تصادم أرقام.
+        var creditInvoice = await db.Invoices.Where(i => !i.IsDeleted).OrderBy(i => i.Id).FirstOrDefaultAsync();
+        if (creditInvoice is not null)
+        {
+            var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
+            var creditLine = await db.InvoiceLines.Where(l => l.InvoiceId == creditInvoice.Id)
+                .OrderBy(l => l.LineNo).FirstOrDefaultAsync();
+            var creditNote = await sales.CreateCreditNoteWithStockAsync(
+                creditInvoice.Id,
+                creditInvoice.InvoiceDate,
+                "مرتجع تجربة — بيانات عرض",
+                new List<CreditNoteLineRequest>
+                {
+                    new(creditLine?.ItemId, creditLine?.Description ?? "مرتجع", 1m, 120m)
+                });
+            if (!creditNote.IsSuccess)
+                Console.WriteLine("CREDITNOTE-SEED-FAILED: " + creditNote.Error?.Message);
+        }
+
         var suppliers = await db.Suppliers.OrderBy(x => x.Id).Take(4).ToListAsync();
         var supplierNames = new[] { "مصنع الأقمشة الحديثة", "شركة النصر للأصباغ", "مؤسسة الشرق للخيوط", "مصنع الدلتا للأزرار" };
         var supplierPhones = new[] { "0402334455", "0225478899", "0551234567", "0482367788" };
@@ -2792,6 +2821,13 @@ public static class Program
         var firstItemId = await db.Items.OrderBy(x => x.Id).Select(x => x.Id).FirstOrDefaultAsync();
         foreach (var spec in poSpecs)
         {
+            // الإجمالي بيتحسب من البنود مش العكس: الكمية الأول، وبعدها السعر والضريبة والإجمالي.
+            // زمان كان بيقرّب الكمية ويحط Total = spec.Total، فأمر الشراء كان بيطلع على ٩٦٬٤٠٠
+            // وسطوره ٩٦٬٣٧٩٫٥٠ — رقمين لنفس الأمر في الديمو.
+            var poQty = Math.Max(1m, Math.Round(spec.Total / 68.5m, 0));
+            var poUnitPrice = 68.5m;
+            var poSubtotal = Math.Round(poQty * poUnitPrice, 2);
+            var poVat = 0m;
             var po = new PurchaseOrder
             {
                 PoNumber = spec.Number,
@@ -2799,8 +2835,9 @@ public static class Program
                 OrderDate = today.AddDays(-spec.DayOffset),
                 ExpectedDate = today.AddDays(spec.ExpectedOffset),
                 Status = spec.Status,
-                Subtotal = spec.Total,
-                Total = spec.Total
+                Subtotal = poSubtotal,
+                VatAmount = poVat,
+                Total = Math.Round(poSubtotal + poVat, 2)
             };
             db.PurchaseOrders.Add(po);
             await db.SaveChangesAsync();
@@ -2810,9 +2847,9 @@ public static class Program
                 {
                     PoId = po.Id,
                     ItemId = firstItemId,
-                    Qty = Math.Max(1m, Math.Round(spec.Total / 68.5m, 0)),
-                    UnitPrice = 68.5m,
-                    ReceivedQty = spec.Status == "received" ? Math.Max(1m, Math.Round(spec.Total / 68.5m, 0)) : 0m
+                    Qty = poQty,
+                    UnitPrice = poUnitPrice,
+                    ReceivedQty = spec.Status == "received" ? poQty : 0m
                 });
             }
         }

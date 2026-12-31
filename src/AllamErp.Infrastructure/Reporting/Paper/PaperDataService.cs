@@ -17,11 +17,16 @@ public sealed class PaperDataService
 {
     private readonly IAppDbContext _db;
     private readonly PaperSettings _settings;
+    private readonly IClock _clock;
 
-    public PaperDataService(IAppDbContext db, PaperSettings settings)
+    // الساعة محقونة: التقرير بيقسم المستحق «جاري» و«متأخر» على تاريخ اليوم. لما كان بيقرا
+    // DateTime.Today كانت الخانات بتتغيّر لوحدها مع الوقت، وأي تيست بتاريخ ثابت يفشل في يوم
+    // معيّن من غير ما حد يلمس حاجة.
+    public PaperDataService(IAppDbContext db, PaperSettings settings, IClock? clock = null)
     {
         _db = db;
         _settings = settings;
+        _clock = clock ?? new SystemClock();
     }
 
     private static string D(DateOnly date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
@@ -257,6 +262,132 @@ public sealed class PaperDataService
             materials,
             order.PaymentTermsNote,
             await _settings.SignaturesAsync("workorder", cancellationToken),
+            await _settings.FooterAsync(cancellationToken),
+            order.Qty,
+            order.SalePrice);
+    }
+
+    // ===== ٠٩أ — أمر شراء كمستند مورد رسمي =====
+
+    public async Task<PurchaseOrderPaperModel?> PurchaseOrderAsync(int orderId, CancellationToken cancellationToken = default)
+    {
+        var order = await _db.PurchaseOrders.AsNoTracking()
+            .FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
+        if (order is null) return null;
+
+        var supplier = await _db.Suppliers.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == order.SupplierId, cancellationToken);
+
+        var lines = await _db.PurchaseOrderLines.AsNoTracking()
+            .Where(l => l.PoId == orderId)
+            .Join(_db.Items.AsNoTracking(), l => l.ItemId, i => i.Id, (l, i) => new { Line = l, Item = i })
+            .OrderBy(x => x.Line.Id)
+            .ToListAsync(cancellationToken);
+
+        // الإجماليات بتتحسب من البنود نفسها — قبل الضريبة والضريبة والإجمالي كلهم من مصدر واحد،
+        // فمستحيل الورق يطلع رقمين مختلفين لنفس الأمر.
+        var subtotal = RoundingPolicy.Money(lines.Sum(x => x.Line.Qty * x.Line.UnitPrice));
+        var vat = RoundingPolicy.Money(lines.Sum(x => x.Line.Qty * x.Line.UnitPrice * x.Line.VatRatePct / 100m));
+
+        var table = Table(new[]
+        {
+            new PaperColumn("الكود", 80),
+            new PaperColumn("الصنف", 230),
+            new PaperColumn("الكمية", 65, true),
+            new PaperColumn("السعر", 65, true),
+            new PaperColumn("الضريبة %", 60, true),
+            new PaperColumn("الإجمالي", 80, true)
+        }, lines.Select(x => new[]
+        {
+            x.Item.Sku,
+            x.Item.Name,
+            Q(x.Line.Qty),
+            M(x.Line.UnitPrice),
+            x.Line.VatRatePct == 0m ? "—" : M(x.Line.VatRatePct),
+            M(RoundingPolicy.Money(x.Line.Qty * x.Line.UnitPrice))
+        }));
+
+        return new PurchaseOrderPaperModel(
+            await _settings.CompanyAsync(cancellationToken),
+            order.PoNumber,
+            order.OrderDate,
+            order.ExpectedDate,
+            supplier?.Name ?? "—",
+            supplier?.CommRegNo,
+            supplier?.TaxRegNo,
+            supplier?.Address,
+            supplier?.Phone,
+            table,
+            subtotal,
+            vat,
+            RoundingPolicy.Money(subtotal + vat),
+            (string?)null,
+            await _settings.SignaturesAsync("purchaseorder", cancellationToken),
+            await _settings.FooterAsync(cancellationToken));
+    }
+
+    // ===== ٠٩ب — إذن استلام =====
+
+    public async Task<GoodsReceiptPaperModel?> GoodsReceiptAsync(int receiptId, CancellationToken cancellationToken = default)
+    {
+        var receipt = await _db.GoodsReceipts.AsNoTracking()
+            .Include(r => r.Lines)
+            .FirstOrDefaultAsync(r => r.Id == receiptId, cancellationToken);
+        if (receipt is null) return null;
+
+        var supplier = await _db.Suppliers.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Id == receipt.SupplierId, cancellationToken);
+        var po = receipt.PoId is { } poId
+            ? await _db.PurchaseOrders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == poId, cancellationToken)
+            : null;
+
+        var itemIds = receipt.Lines.Select(l => l.ItemId).Distinct().ToList();
+        var items = await _db.Items.AsNoTracking().Where(i => itemIds.Contains(i.Id))
+            .ToDictionaryAsync(i => i.Id, i => new { i.Sku, i.Name }, cancellationToken);
+
+        var table = Table(new[]
+        {
+            new PaperColumn("الكود", 65),
+            new PaperColumn("الصنف", 170),
+            new PaperColumn("المستلم", 50, true),
+            new PaperColumn("المقبول", 50, true),
+            new PaperColumn("المرفوض", 50, true),
+            new PaperColumn("السعر", 55, true),
+            new PaperColumn("القيمة", 65, true)
+        }, receipt.Lines.OrderBy(l => l.Id).Select(l =>
+        {
+            var item = items.TryGetValue(l.ItemId, out var found) ? found : null;
+            return new[]
+            {
+                item?.Sku ?? "—",
+                item?.Name ?? "—",
+                Q(l.ReceivedQty),
+                Q(l.AcceptedQty),
+                Q(l.RejectedQty),
+                M(l.UnitPrice),
+                M(RoundingPolicy.Money(l.AcceptedQty * l.UnitPrice))
+            };
+        }));
+
+        return new GoodsReceiptPaperModel(
+            await _settings.CompanyAsync(cancellationToken),
+            receipt.ReceiptNumber,
+            receipt.ReceiptDate,
+            supplier?.Name ?? "—",
+            supplier?.CommRegNo,
+            supplier?.TaxRegNo,
+            supplier?.Address,
+            supplier?.Phone,
+            po?.PoNumber,
+            null,
+            string.Empty,
+            string.Empty,
+            table,
+            RoundingPolicy.Money(receipt.Lines.Sum(l => l.AcceptedQty * l.UnitPrice)),
+            receipt.LandedCostTotal > 0m
+                ? $"تكلفة إضافية محمّلة على الاستلام: {M(receipt.LandedCostTotal)} ج.م"
+                : null,
+            await _settings.SignaturesAsync("receipt", cancellationToken),
             await _settings.FooterAsync(cancellationToken));
     }
 
@@ -398,7 +529,7 @@ public sealed class PaperDataService
             await _settings.TextAsync("doc.silk.dept_name", "سلك سكرين", cancellationToken) ?? "سلك سكرين",
             "SS",
             job.JobNumber,
-            job.CreatedAt == default ? DateOnly.FromDateTime(DateTime.Today) : DateOnly.FromDateTime(job.CreatedAt.ToLocalTime()),
+            job.CreatedAt == default ? _clock.Today : DateOnly.FromDateTime(job.CreatedAt.ToLocalTime()),
             new PaperStrip(new (string, string)[]
             {
                 ("المطلوب", Q(job.QtyRequired) + " قطعة"),
@@ -892,7 +1023,7 @@ public sealed class PaperDataService
             .ToList();
 
         // ===== المستحقات: كل الفواتير المفتوحة (مش الفترة) — جاري مقابل متأخر =====
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = _clock.Today;
 
         // المستحقات بنفس مصدر الأعمار والرئيسية وكشف الحساب: المتبقي بعد دفعات الفواتير
         // وسندات القبض والإشعارات الدائنة. قبل كده كانت `Total − PaidAmount`، ففاتورة مسددة

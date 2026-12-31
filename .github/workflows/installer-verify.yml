@@ -134,6 +134,16 @@ jobs:
       - name: Upgrade over an existing install keeps data and license
         shell: pwsh
         run: |
+          # البرنامج كان شغال في الخطوة اللي قبلها واتقتل بـStop-Process -Force. الإنهاء بيرجع
+          # قبل ما Windows يفك قفل الملفات، فالمثبّت كان بيفشل وهو بيفك الضغط فوق exe لسه مقفول.
+          # بنستنى العملية تختفي فعلًا (بحد أقصى ٣٠ ثانية) قبل ما نبدأ الترقية.
+          $deadline = (Get-Date).AddSeconds(30)
+          while ((Get-Process AllamErp -ErrorAction SilentlyContinue) -and (Get-Date) -lt $deadline) {
+            Start-Sleep -Milliseconds 500
+          }
+          if (Get-Process AllamErp -ErrorAction SilentlyContinue) { throw "app still running after 30s; upgrade would race the file locks" }
+          Start-Sleep -Seconds 2
+
           $dir = 'C:\AllamErpTest'
           $data = Join-Path $env:LOCALAPPDATA 'AllamERP'
           New-Item -ItemType Directory -Force -Path $data | Out-Null
@@ -162,6 +172,18 @@ jobs:
           $esc = [regex]::Escape((Join-Path $dir 'AllamErp.exe'))
           if (([Text.Encoding]::ASCII.GetString($bytes) -notmatch $esc) -and ([Text.Encoding]::Unicode.GetString($bytes) -notmatch $esc)) { throw "shortcut not refreshed after upgrade" }
           if ((Get-Item (Join-Path $dir 'AllamErp.exe')).Length -ne (Get-Item publish/app/AllamErp.exe).Length) { throw "app not replaced on upgrade" }
+
+      - name: Installer log (last 50 lines)
+        if: always()
+        shell: pwsh
+        run: |
+          # لوج المثبّت هو المكان الوحيد اللي فيه رسالة الاستثناء الحقيقية لما --silent يرجع 1.
+          # بنطبعه في الحالتين (نجاح وفشل) عشان يبقى عندنا أثر حتى لو الخطوة عدّت.
+          $log = Join-Path $env:TEMP 'allam-setup.log'
+          if (-not (Test-Path $log)) { Write-Host "allam-setup.log not found at $log"; exit 0 }
+          $lines = Get-Content $log
+          Write-Host "allam-setup.log: $($lines.Count) lines, showing last 50"
+          $lines | Select-Object -Last 50 | ForEach-Object { Write-Host $_ }
 
       - name: Uninstall and confirm data survives
         shell: pwsh

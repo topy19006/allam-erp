@@ -526,7 +526,7 @@ public sealed partial class DashboardViewModel : ObservableObject
             $"{(overview.Kpis.LateOrders).ToString("N0", CultureInfo.InvariantCulture)} متأخرة", "success", "\uE787", k.OrdersSpark));
         Kpis.Add(new KpiCardItem("أوامر متأخرة", k.LateOrders.ToString("N0"), "أمر",
             $"{(overview.OpenAlerts).ToString("N0", CultureInfo.InvariantCulture)} تنبيه معلّق", "danger", "\uE7BA", null));
-        Kpis.Add(new KpiCardItem("صافي المبيعات", k.MonthSales.ToString("N0"), "ج.م",
+        Kpis.Add(new KpiCardItem("صافي مبيعات الشهر", k.MonthSales.ToString("N0"), "ج.م",
             overview.Goal.HasGoal
                 ? $"{ArFormat.Percent(overview.Goal.SalesPct, "0.#")} من الهدف"
                 : "مفيش هدف متسجل", "info", "\uE9D2", k.SalesSpark));
