@@ -389,13 +389,13 @@
                             <TextBlock Text="{Binding AgingTotal}" Style="{StaticResource CardNumber}" Margin="0,0,16,0" />
                             <TextBlock Text="حالي" Style="{StaticResource Caption}" Margin="0,0,8,0" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding AgingCurrent}" Style="{StaticResource CardNumber}" Margin="0,0,16,0" />
-                            <TextBlock Text="١-٣٠" Style="{StaticResource Caption}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock Text="1-30" Style="{StaticResource Caption}" Margin="0,0,8,0" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding AgingDays30}" Style="{StaticResource CardNumber}" Margin="0,0,16,0" />
-                            <TextBlock Text="٣١-٦٠" Style="{StaticResource Caption}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock Text="31-60" Style="{StaticResource Caption}" Margin="0,0,8,0" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding AgingDays60}" Style="{StaticResource CardNumber}" Margin="0,0,16,0" />
-                            <TextBlock Text="٦١-٩٠" Style="{StaticResource Caption}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock Text="61-90" Style="{StaticResource Caption}" Margin="0,0,8,0" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding AgingDays90}" Style="{StaticResource CardNumber}" Margin="0,0,16,0" />
-                            <TextBlock Text="+٩٠" Style="{StaticResource Caption}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock Text="+90" Style="{StaticResource Caption}" Margin="0,0,8,0" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding AgingOver90}" Style="{StaticResource CardNumber}"
                                        Foreground="{DynamicResource DangerBrush}" />
                         </StackPanel>
@@ -409,10 +409,10 @@
                                 <DataGridTextColumn Header="الهاتف" Binding="{Binding Phone}" Width="130" ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="الرصيد" Binding="{Binding BalanceLabel}" Width="120" ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="حالي" Binding="{Binding CurrentLabel}" Width="110" ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="١-٣٠" Binding="{Binding Days30Label}" Width="110" ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="٣١-٦٠" Binding="{Binding Days60Label}" Width="110" ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="٦١-٩٠" Binding="{Binding Days90Label}" Width="110" ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="+٩٠" Binding="{Binding Over90Label}" Width="110" ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="1-30" Binding="{Binding Days30Label}" Width="110" ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="31-60" Binding="{Binding Days60Label}" Width="110" ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="61-90" Binding="{Binding Days90Label}" Width="110" ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="+90" Binding="{Binding Over90Label}" Width="110" ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="أقدم" Binding="{Binding OldestLabel}" Width="100"
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
