@@ -2053,6 +2053,10 @@ public static class Program
         if (!string.IsNullOrWhiteSpace(stripDir))
         {
             Directory.CreateDirectory(stripDir);
+            // على رانر الـCI حركة ويندوز مقفولة، فالسبرينج بيقع على مسار الـfallback ومفيش سفر
+            // بيبان في الفرامات. بنفرض الحركة هنا عشان الفرامات توري الحركة الحقيقية.
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = true;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
             shell.ShowScreen("Accounting");
             Pump(500);
             shell.ShowScreen(screen);
@@ -2062,6 +2066,8 @@ public static class Program
                 ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(stripDir, $"strip-{i:00}.png"));
             }
 
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
             Log($"strip: {screen} -> {stripDir}");
         }
 
