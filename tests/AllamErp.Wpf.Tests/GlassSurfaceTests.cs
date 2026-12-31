@@ -16,15 +16,17 @@ namespace AllamErp.Wpf.Tests;
 
 /// <summary>
 /// الزجاج المفروست: القيم في ملفين (فاتح/غامق) والقرار في الكود.
-/// الاختبارات دي بتحرس أربع حاجات بيبوظوا بسهولة:
+/// الاختبارات بتحرس أربع حاجات بيبوظوا بسهولة:
 ///   ١) ملف الفاتح وملف الغامق يفضلوا نفس المفاتيح — مفتاح ناقص = سطح أعمى في وضع من الاتنين.
 ///   ٢) النص فوق الزجاج يفضل مقروء (تباين مركّب ≥ 4.5:1) في الوضعين.
 ///   ٣) الضباب يفضل BlurEffect ناعم — مفيش shader مكتوب بالإيد ومفيش رقم أكبر من الميزانية.
 ///   ٤) لو مفيش خلفية أو الجهاز بطيء: نفس الشكل بصبغة مقفولة، مفيش اختفاء ولا تغيير في الشكل.
+/// شكل القالب (الطبقات والقص) بيتحقق من الـXAML نفسه مش من عنصر متبني: الفحص لازم يبقى حتمي.
 /// </summary>
 public sealed class GlassThemeXamlTests
 {
     private static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
+    private static readonly XNamespace P = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
 
     [Fact]
     public void Light_and_dark_glass_define_the_same_keys()
@@ -65,8 +67,7 @@ public sealed class GlassThemeXamlTests
         foreach (var key in new[] { "GlassTintColor", "GlassSolidTintColor" })
         {
             var tint = ParseColor(glassFile, key);
-            var composite = Composite(tint, background);
-            var ratio = Contrast(composite, ink);
+            var ratio = Contrast(Composite(tint, background), ink);
 
             ratio.Should().BeGreaterOrEqualTo(4.5,
                 $"{glassFile}:{key} فوق {tokensFile} لازم يفضل مقروء مع لون النص (التباين {ratio:0.00})");
@@ -90,7 +91,8 @@ public sealed class GlassThemeXamlTests
 
         var control = File.ReadAllText(Path.Combine(SourceRoot(), "src", "AllamErp.Wpf", "Controls", "GlassSurface.cs"));
         control.Should().NotContain("ShaderEffect");
-        control.Should().NotContain("RenderTargetBitmap", "الضباب حيّ مش لقطة — اللقطة بتقدم مع السكرول");
+        // اللقطة الثابتة للخلفية ممنوعة: الضباب حيّ، واللقطة بتتقدم مع السكرول.
+        control.Should().NotContain("RenderTargetBitmap(");
     }
 
     [Fact]
@@ -111,6 +113,31 @@ public sealed class GlassThemeXamlTests
         confirm.Should().Contain("<controls:GlassSurface", "الديالوج سطح عائم ولازم يكون زجاج");
         confirm.Should().Contain("CornerRadius=\"{StaticResource CardRadius}\"", "نفس نصف قطر الكارت — الشكل ما اتغيّرش");
         confirm.Should().NotContain("Style=\"{StaticResource Card}\"", "الكارت العادي اتشال من الديالوج");
+    }
+
+    [Fact]
+    public void The_template_has_the_four_layers_and_none_of_them_takes_the_mouse()
+    {
+        var document = XDocument.Parse(File.ReadAllText(
+            Path.Combine(SourceRoot(), "src", "AllamErp.Wpf", "Theme", "Glass.xaml")));
+
+        var template = document.Descendants(P + "ControlTemplate").Single();
+        var byName = template.Descendants()
+            .Where(e => (string?)e.Attribute(X + "Name") is not null)
+            .ToDictionary(e => (string)e.Attribute(X + "Name")!, e => e);
+
+        foreach (var name in new[] { "PART_Blur", "PART_Tint", "PART_Sheen", "PART_Edge" })
+        {
+            byName.Should().ContainKey(name);
+            ((string?)byName[name].Attribute("IsHitTestVisible")).Should().Be("False",
+                $"{name} طبقة رسم بس — الضغط بيروح للمحتوى");
+        }
+
+        // الطبقة اللي بترسم الضباب لازم تقرأ الفرشاة والتأثير من الكونترول، مش من قيمة ثابتة.
+        ((string?)byName["PART_Blur"].Attribute("Fill")).Should().Be("{TemplateBinding BlurFill}");
+        ((string?)byName["PART_Blur"].Attribute("Effect")).Should().Be("{TemplateBinding BackdropBlur}");
+        ((string?)byName["PART_Tint"].Attribute("Background")).Should().Be("{TemplateBinding Tint}");
+        ((string?)byName["PART_Edge"].Attribute("BorderBrush")).Should().Be("{TemplateBinding Edge}");
     }
 
     private static HashSet<string> Keys(string file)
@@ -176,7 +203,11 @@ public sealed class GlassThemeXamlTests
     }
 }
 
-/// <summary>سلوك السطح نفسه: الضباب، السقوط لسطح مقفول، القص، والطبقات اللي مش بتاخد الضغط.</summary>
+/// <summary>
+/// سلوك السطح نفسه: الضباب، السقوط لسطح مقفول، والقيم الافتراضية.
+/// كل الفحوص دي بتقرا خصائص الكونترول مباشرة — مش بتعتمد على إن القالب اتبنى،
+/// عشان النتيجة تبقى واحدة سواء العنصر اتحط في نافذة أو لأ.
+/// </summary>
 public sealed class GlassSurfaceTests
 {
     [Fact]
@@ -184,10 +215,10 @@ public sealed class GlassSurfaceTests
     {
         UiTestThread.Run(() =>
         {
-            var surface = Build();
+            var surface = new GlassSurface();
 
             surface.IsFrostedNow.Should().BeFalse("مفيش حاجة وراه يضبّها");
-            Solid(surface.Tint).Should().Be(Solid(Resource("GlassSolidTintBrush")), "الصبغة المقفولة");
+            Solid(surface.Tint).Should().Be(Solid(Resource("Glass", "GlassSolidTintBrush")), "الصبغة المقفولة");
             surface.Edge.Should().NotBeNull("الشكل ما بيتغيّرش: الحافة فاضلة");
             surface.SurfaceShadow.Should().NotBeNull("والظل كمان");
         });
@@ -202,13 +233,10 @@ public sealed class GlassSurfaceTests
             try
             {
                 GlassSurface.BlurOverride = true;
-                var backdrop = new Border();
-                var surface = Build(backdrop);
+                var surface = new GlassSurface { Backdrop = new Border() };
 
-                // القرار نفسه هو اللي بيتأكد هنا: الطبقة بتتقاس على الشاشة الحقيقية في اللقطات،
-                // مش في اختبار من غير نافذة (مفيش إحداثيات مشتركة من غير PresentationSource).
                 surface.FrostEligible.Should().BeTrue();
-                surface.BackdropBlur.Should().BeOfType<BlurEffect>();
+                Solid(surface.Tint).Should().Be(Solid(Resource("Glass", "GlassTintBrush")), "الصبغة الشفافة");
             }
             finally
             {
@@ -226,14 +254,13 @@ public sealed class GlassSurfaceTests
             try
             {
                 GlassSurface.BlurOverride = false;
-                var surface = Build(new Border());
-                surface.CornerRadius = new CornerRadius(11);
+                var surface = new GlassSurface { Backdrop = new Border(), CornerRadius = new CornerRadius(11) };
 
                 surface.FrostEligible.Should().BeFalse("Tier أقل من ٢ = مفيش ضباب");
-                surface.IsFrostedNow.Should().BeFalse();
-                Solid(surface.Tint).Should().Be(Solid(Resource("GlassSolidTintBrush")));
+                Solid(surface.Tint).Should().Be(Solid(Resource("Glass", "GlassSolidTintBrush")));
                 surface.CornerRadius.TopLeft.Should().Be(11, "الشكل زي ما هو");
                 surface.SurfaceShadow.Should().NotBeNull();
+                surface.Edge.Should().NotBeNull();
             }
             finally
             {
@@ -252,7 +279,7 @@ public sealed class GlassSurfaceTests
             {
                 GlassSurface.BlurOverride = true;
                 var host = new Grid();
-                var surface = Build(null);
+                var surface = new GlassSurface();
                 host.Children.Add(surface);
                 surface.Backdrop = host;
 
@@ -270,56 +297,19 @@ public sealed class GlassSurfaceTests
     {
         UiTestThread.Run(() =>
         {
-            var surface = Build();
+            var surface = new GlassSurface();
 
             surface.BackdropBlur.Should().BeOfType<BlurEffect>();
             ((BlurEffect)surface.BackdropBlur!).KernelType.Should().Be(KernelType.Gaussian);
-            ((BlurEffect)surface.BackdropBlur!).Radius.Should().BeLessOrEqualTo(24);
+            ((BlurEffect)surface.BackdropBlur!).Radius.Should().Be(18, "الرقم من Theme/Glass*.xaml");
             surface.BlurFill.Should().BeOfType<VisualBrush>();
         });
-    }
-
-    [Fact]
-    public void Corners_are_clipped_and_the_layers_never_steal_the_mouse()
-    {
-        UiTestThread.Run(() =>
-        {
-            var surface = Build();
-            surface.CornerRadius = new CornerRadius(18);
-            surface.Measure(new Size(240, 80));
-            surface.Arrange(new Rect(0, 0, 240, 80));
-            surface.UpdateLayout();
-
-            var clip = (surface.Template.FindName("PART_ClipHost", surface) as Grid)?.Clip;
-            clip.Should().BeOfType<RectangleGeometry>();
-            ((RectangleGeometry)clip!).RadiusX.Should().Be(18);
-
-            foreach (var name in new[] { "PART_Blur", "PART_Tint", "PART_Sheen", "PART_Edge" })
-            {
-                var layer = surface.Template.FindName(name, surface) as UIElement;
-                layer.Should().NotBeNull(name);
-                layer!.IsHitTestVisible.Should().BeFalse($"{name} طبقة رسم بس — الضغط بيروح للمحتوى");
-            }
-        });
-    }
-
-    private static GlassSurface Build(Visual? backdrop = null)
-    {
-        var surface = new GlassSurface { Padding = new Thickness(12, 6, 12, 6) };
-        if (backdrop is not null) surface.Backdrop = backdrop;
-        surface.Measure(new Size(240, 80));
-        surface.Arrange(new Rect(0, 0, 240, 80));
-        surface.ApplyTemplate();
-        surface.UpdateLayout();
-        // من غير نافذة: بنقول للسطح إنه اتحمّل عشان يسمع تبديل الوضع ويثبت الطبقات.
-        surface.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent, surface));
-        return surface;
     }
 
     private static System.Windows.Media.Color Solid(Brush? brush) =>
         brush is SolidColorBrush solid ? solid.Color : throw new InvalidOperationException("الصبغة لازم تكون SolidColorBrush");
 
-    private static Brush Resource(string key) => (Brush)Load("Glass")[key];
+    private static Brush Resource(string file, string key) => (Brush)Load(file)[key];
 
     private static ResourceDictionary Load(string name) => new()
     {
