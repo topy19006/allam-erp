@@ -27,6 +27,7 @@ internal static class SidebarHoverShot
     {
         if (row is null) return "no-row";
 
+        var pointer = false;
         try
         {
             if (row.IsLoaded && row.ActualWidth > 1 && row.ActualHeight > 1)
@@ -34,7 +35,7 @@ internal static class SidebarHoverShot
                 var point = row.PointToScreen(new Point(row.ActualWidth / 2, row.ActualHeight / 2));
                 SetCursorPos((int)Math.Round(point.X), (int)Math.Round(point.Y));
                 pump(300);
-                if (row.IsMouseOver) return "pointer";
+                pointer = row.IsMouseOver;
             }
         }
         catch (Exception)
@@ -42,12 +43,15 @@ internal static class SidebarHoverShot
             // مفيش سطح تفاعلي — بنكمّل بالحالة الظاهرة تحت.
         }
 
+        // المؤشر الحقيقي لوحده مش كفاية للقطة: في مسار الرندر مفيش كومبوزيتور بيحرّك الستوري بورد،
+        // فـIsMouseOver بيبقى true والصف شكله لسه عادي. عشان كده بنثبّت الحالة الظاهرة بنفسنا
+        // (خلفية الصف = Fill) وبنسجّل في اللوج إن ده تثبيت مش حركة اتحركت.
         var fill = Find(row, "Fill");
-        if (fill is null) return "no-fill";
+        if (fill is null) return pointer ? "pointer" : "no-fill";
 
         fill.BeginAnimation(UIElement.OpacityProperty, null);
         fill.Opacity = 1;
-        return "fallback-fill";
+        return pointer ? "pointer+fill" : "fallback-fill";
     }
 
     private static UIElement? Find(DependencyObject root, string name)
