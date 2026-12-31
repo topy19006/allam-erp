@@ -817,7 +817,7 @@ public sealed class ReportsAnalyticsService
 
         foreach (var invoice in invoices.OrderBy(i => i.InvoiceDate).ThenBy(i => i.Id))
         {
-            var paid = InvoicePaymentLedger.PaidFor(invoice.Id, invoice.PaidAmount, paidByInvoice, hasPayments);
+            var paid = InvoicePaymentLedger.PaidFor(invoice.Id, paidByInvoice);
             var credited = creditedByInvoice.TryGetValue(invoice.Id, out var c) ? c : 0m;
             var remaining = RoundingPolicy.Money(invoice.Total - paid - credited);
             var due = invoice.DueDate ?? invoice.InvoiceDate.AddDays(customer.PaymentTermsDays);

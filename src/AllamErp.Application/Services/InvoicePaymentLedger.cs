@@ -53,8 +53,12 @@ public static class InvoicePaymentLedger
         return (paid, hasPayments);
     }
 
-    /// <summary>المدفوع لحد التاريخ، مع رجوع لـPaidAmount للفواتير القديمة اللي مالهاش أي صف دفعة.</summary>
-    public static decimal PaidFor(int invoiceId, decimal runningPaidAmount,
-        Dictionary<int, decimal> paidAsOf, HashSet<int> hasPayments) =>
-        hasPayments.Contains(invoiceId) ? paidAsOf.GetValueOrDefault(invoiceId) : runningPaidAmount;
+    /// <summary>
+    /// المدفوع لحد التاريخ. الفاتورة اللي مالهاش أي دفعة **بتاريخ** (بيانات مستوردة أو مدخلة يدوي
+    /// بـPaidAmount بس) مش بتتخصم في تقرير بتاريخ: الكشف نفسه مبني على مستندات مؤرخة، فخصمها هنا
+    /// كان بيخلّي «أعمار الديون» أقل من رصيد الكشف (كشف حقيقي: ٥٩٬٧٧٩٫٩٠ مقابل ٩٢٬٠١٩٫٩٠).
+    /// الفرق ده بيظهر في فحص سلامة البيانات (PaidAmount ≠ مجموع الدفعات) عشان يتصلح من مصدره.
+    /// </summary>
+    public static decimal PaidFor(int invoiceId, Dictionary<int, decimal> paidAsOf) =>
+        paidAsOf.GetValueOrDefault(invoiceId);
 }

@@ -284,7 +284,7 @@ public sealed partial class AccountingSectionService
                 g.Key.DueDate,
                 g.Key.InvoiceDate,
                 Remaining = g.Sum(x => x.Total
-                    - InvoicePaymentLedger.PaidFor(x.Id, x.PaidAmount, paidAsOf, hasPayments)
+                    - InvoicePaymentLedger.PaidFor(x.Id, paidAsOf)
                     - (creditedAsOf.TryGetValue(x.Id, out var credited) ? credited : 0m))
             })
             .Where(g => g.Remaining > 0m)
