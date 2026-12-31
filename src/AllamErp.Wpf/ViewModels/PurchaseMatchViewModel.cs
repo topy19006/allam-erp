@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record MatchOrderOption(int Id, decimal Total, string Label);
+public sealed record MatchOrderOption(int Id, decimal Total, decimal VatAmount, string Label);
 public sealed record MatchLineItem(string Sku, string Name, string Ordered, string Received, string Invoiced,
     string OrderedPrice, string ReceivedPrice, string InvoicedPrice, string QtyVariance, string PriceVariance,
     bool HasVariance);
@@ -37,8 +37,8 @@ public sealed partial class PurchaseMatchViewModel : ObservableObject
     [ObservableProperty] private MatchOrderOption? selectedOrder;
     [ObservableProperty] private MatchBillItem? selectedBill;
     [ObservableProperty] private string orderedValue = "0";
-    [ObservableProperty] private bool hasLineGap;
-    [ObservableProperty] private string lineGapNote = string.Empty;
+    [ObservableProperty] private bool hasVatNote;
+    [ObservableProperty] private string vatNote = string.Empty;
     [ObservableProperty] private string receivedValue = "0";
     [ObservableProperty] private string invoicedValue = "0";
     [ObservableProperty] private string varianceValue = "0";
@@ -62,7 +62,7 @@ public sealed partial class PurchaseMatchViewModel : ObservableObject
 
             Orders.Clear();
             foreach (var order in orders)
-                Orders.Add(new MatchOrderOption(order.Id, order.Total, $"{order.PoNumber} — {(order.Total).ToString("N2", CultureInfo.InvariantCulture)}"));
+                Orders.Add(new MatchOrderOption(order.Id, order.Total, order.VatAmount, $"{order.PoNumber} — {(order.Total).ToString("N2", CultureInfo.InvariantCulture)}"));
 
             if (SelectedOrder is null && Orders.Count > 0)
             {
@@ -109,14 +109,12 @@ public sealed partial class PurchaseMatchViewModel : ObservableObject
         ApplyLineFilter();
 
         // الأساس واحد: إجمالي رأس الأمر (اللي في القايمة واللي العميل بيدفعه).
-        // لو مجموع السطور مختلف، الفرق بيتعرض صريح بدل ما يفضل مخفي.
+        // الفرق بينه وبين مجموع السطور هو ضريبة القيمة المضافة — بنسمّيها باسمها بدل ما نحذّر منها.
         var headerTotal = SelectedOrder?.Total ?? match.OrderedValue;
-        var lineGap = headerTotal - match.OrderedValue;
+        var vat = SelectedOrder?.VatAmount ?? 0m;
         OrderedValue = MoneyFormat.Amount(headerTotal);
-        HasLineGap = lineGap != 0m;
-        LineGapNote = HasLineGap
-            ? $"فرق بين السطور ورأس الأمر: {MoneyFormat.Amount(Math.Abs(lineGap))}"
-            : string.Empty;
+        HasVatNote = vat > 0m;
+        VatNote = HasVatNote ? $"منها ضريبة: {MoneyFormat.Amount(vat)}" : string.Empty;
         ReceivedValue = MoneyFormat.Amount(match.ReceivedValue);
         InvoicedValue = MoneyFormat.Amount(match.InvoicedValue);
         VarianceValue = MoneyFormat.Amount(match.TotalVariance);
