@@ -161,7 +161,7 @@
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="0.9*" MinWidth="85" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.6*" MinWidth="130" />
                         <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="1.2*" MinWidth="115" />
-                        <DataGridTextColumn Header="القيمة" Binding="{Binding TotalLabel}" Width="Auto" MinWidth="95"
+                        <DataGridTextColumn Header="القيمة" Binding="{Binding TotalLabel}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="المخزون" Binding="{Binding StockLabel}" Width="1*" MinWidth="95" />
