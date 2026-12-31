@@ -43,6 +43,15 @@ public sealed class BackupHealthService
         _clock = clock;
     }
 
+    /// <summary>
+    /// آخر نسخة ناجحة من سجل النسخ — المحاولات الفاشلة بتتسجل بحجم صفر، فمايصحّش
+    /// تتاخد كـ«آخر نسخة» في الشاشة (كانت بتطلع «آخر نسخة … الحجم ٠.٠ م.ب»).
+    /// </summary>
+    public static BackupLog? LastSuccessful(IEnumerable<BackupLog> logs) =>
+        logs.Where(b => b.IntegrityOk && b.TriggerType != "restore")
+            .OrderByDescending(b => b.At)
+            .FirstOrDefault();
+
     public async Task<DateTime?> LastSuccessAtAsync(CancellationToken cancellationToken = default) =>
         await _db.BackupLogs.AsNoTracking()
             .Where(b => b.IntegrityOk && b.TriggerType != "restore")
