@@ -266,13 +266,19 @@ public sealed class HomeInsightsService
         var itemById = items.ToDictionary(i => i.Id);
 
         decimal stockValue = 0m;
-        var belowMinimum = 0;
+        var qtyByItem = new Dictionary<int, decimal>();
         foreach (var balance in balances)
         {
             if (!itemById.TryGetValue(balance.ItemId, out var item)) continue;
             stockValue += balance.Qty * (balance.AvgCost ?? item.AvgCost);
-            if (item.MinQty > 0 && balance.Qty < item.MinQty) belowMinimum++;
+            qtyByItem[balance.ItemId] = qtyByItem.GetValueOrDefault(balance.ItemId) + balance.Qty;
         }
+
+        // «تحت الحد» بنفس قاعدة التنبيهات بالظبط: إجمالي الصنف على كل المخازن ≤ الحد الأدنى.
+        // العدّ بالمخزن كان بيطلّع رقم مختلف عن التنبيهات على نفس الشاشة، وسؤال المستخدم واحد:
+        // أشتري تاني ولا لأ؟ والإجابة على إجمالي اللي عندي في كل المخازن، مش على توزيعه.
+        var belowMinimum = itemById.Values.Count(item =>
+            item.MinQty > 0m && qtyByItem.GetValueOrDefault(item.Id) <= item.MinQty);
 
         stockValue = RoundingPolicy.Money(stockValue);
 
