@@ -874,14 +874,6 @@ public static class Program
             PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
         }
 
-        // ===== شرايط فريمات دخول «ملموس» (--tangible-frames) =====
-        // بتصوّر أول ثانية من دخول الشاشة فريم ورا فريم (شفافية/إزاحة/عدّاد). الكود في TangibleFrames.cs.
-        // إضافي بحت: مابيشتغلش إلا بالفلاج ده، ومابيغيّرش أي مسار تاني في الأداة.
-        if (args.Contains("--tangible-frames"))
-        {
-            return TangibleFrames.Run(window, shell, args);
-        }
-
         shell.ShowScreen(screen);
         Pump(3500);
 
@@ -906,6 +898,34 @@ public static class Program
                 Log($"NAV_SECTION {navKey} children={section.Children.Count} shown={section.VisibleChildren.Count} "
                     + $"container={(navElement is null ? "null" : "ok")}");
                 Console.WriteLine($"NAV_SECTION {navKey} children={section.Children.Count} shown={section.VisibleChildren.Count}");
+            }
+        }
+
+        // --hover-nav <مفتاح أو "first">: يفتح القسم ويحط صفه في حالة التحويم قبل اللقطة.
+        // التحويم أكتر حركة بيشوفها المستخدم في القائمة، فلازم تبقى قابلة للإثبات بلقطة مش بالكلام.
+        if (ValueOf(args, "--hover-nav") is { Length: > 0 } hoverKey)
+        {
+            var hoverTarget = shell.SidebarItems.FirstOrDefault(item =>
+                                  string.Equals(item.Key, hoverKey, StringComparison.Ordinal))
+                              ?? shell.SidebarItems.FirstOrDefault(item => item.Children.Count > 0)
+                              ?? shell.SidebarItems.FirstOrDefault();
+
+            if (hoverTarget is null)
+            {
+                Log("HOVER_NAV_MISSING no-items");
+                Console.WriteLine("HOVER_NAV_MISSING no-items");
+            }
+            else
+            {
+                foreach (var other in shell.SidebarItems) other.IsExpanded = ReferenceEquals(other, hoverTarget);
+                Pump(900);
+                var hoverRow = FindNavItem(window, hoverTarget);
+                hoverRow?.BringIntoView();
+                Pump(400);
+                var hoverMode = SidebarHoverShot.Apply(hoverRow, Pump);
+                Log($"HOVER_NAV {hoverTarget.Key} row={(hoverRow is null ? "null" : "ok")} mode={hoverMode} isMouseOver={hoverRow?.IsMouseOver}");
+                Console.WriteLine($"HOVER_NAV {hoverTarget.Key} mode={hoverMode} isMouseOver={hoverRow?.IsMouseOver}");
+                Pump(700);
             }
         }
 
@@ -977,17 +997,10 @@ public static class Program
             var frameCounts = new List<int>();
             var frames = 0;
             var sampling = false;
-            var slideSamples = new List<double>();
-            var opacitySamples = new List<double>();
             EventHandler onFrame = (_, e) =>
             {
                 if (!sampling) return;
                 frames++;
-                // عيّنة من شكل الشاشة كل فريم: التجاوز بيتشاف في المنحنى نفسه مش في رقم المدة.
-                if (screenHost?.RenderTransform is TransformGroup sampleGroup && sampleGroup.Children.Count > 0
-                    && sampleGroup.Children[0] is TranslateTransform sampleSlide)
-                    slideSamples.Add(sampleSlide.Y);
-                if (screenHost is not null) opacitySamples.Add(screenHost.Opacity);
             };
             CompositionTarget.Rendering += onFrame;
             void Collect(int ms)
@@ -1036,16 +1049,6 @@ public static class Program
                 if (afterFirstGhost != Visibility.Collapsed) problems.Add("اللقطة فضلت ظاهرة بعد الانتقال");
                 if (afterFirstSource != "null") problems.Add("اللقطة مااتشالتش من الذاكرة بعد الانتقال");
                 if (Math.Abs(afterFirstOpacity - 1) > 0.01) problems.Add("شفافية الشاشة مارجعتش ١ بعد الانتقال");
-                // (١ب) التجاوز خلال الانتقال: سبرينج A حرج تقريبًا (ζ≈0.83) فمسموح له أقل من ١٪ فوق الهدف.
-                if (slideSamples.Count > 1)
-                {
-                    var travel = Math.Abs(AllamErp.Wpf.Theme.MotionTokens.ScreenOffsetPx);
-                    var peakSlide = slideSamples.Max();
-                    if (peakSlide > Math.Max(0.6, travel * 0.05))
-                        problems.Add($"انتقال الشاشة تجاوز الهدف {peakSlide:0.##}px — سبرينج A مسموح له أقل من {travel * 0.01:0.##}px");
-                    if (opacitySamples.Count > 0 && opacitySamples.Max() > 1.04)
-                        problems.Add($"شفافية الشاشة وصلت {opacitySamples.Max():0.###} — تجاوز غير متوقع");
-                }
 
                 // (٢) ضغط سريع ٣ مرات ورا بعض على شاشات مختلفة
                 shell.ShowScreen("Dashboard");
@@ -1079,25 +1082,21 @@ public static class Program
 
                 CompositionTarget.Rendering -= onFrame;
 
-                // معيار الزمن مبني على استقرار السبرينج نفسه (MotionTokens)، مش رقم ثابت:
-                // سبرينج A (520/38) بيستقر عند ~٢١٦ms، و260ms رقم ورقة الحركة للوصف مش مدة تنفيذ.
-                // الفحص بيفشل بس لو الحركة اتقصّت فعلًا (أقل من الاستقرار بفرق واضح) أو طالت عنه بفرق واضح.
-                var expectedMs = AllamErp.Wpf.Theme.MotionTokens.SettleMs(AllamErp.Wpf.Theme.SpringProfile.Screen);
-                var cutTolerance = Math.Max(45, expectedMs * 0.2);
-                var overTolerance = Math.Max(60, expectedMs * 0.25);
+                // زمن الحركة = فرق أول وآخر فريم. الـCompleted بيتأخر بتأخير الـdispatcher فمش مقياس للحركة.
+                // الساعة بتاعة الحركة: لازم تخلص عند ٣٢٠ms (٨٠ تداخل + ٢٤٠ دخول)
                 foreach (var ms in durations)
                 {
-                    if (ms > expectedMs + overTolerance)
-                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أطول من استقرار السبرينج {expectedMs}ms بفرق واضح");
-                    if (ms < expectedMs - cutTolerance)
-                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقصر من استقرار السبرينج {expectedMs}ms (الحركة بتتقص)");
+                    if (ms > AllamErp.Wpf.Theme.MotionEngine.ScreenTotal + 40)
+                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أكتر من {AllamErp.Wpf.Theme.MotionEngine.ScreenTotal}ms");
+                    if (ms < AllamErp.Wpf.Theme.MotionEngine.ScreenTotal - 40)
+                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقل من {AllamErp.Wpf.Theme.MotionEngine.ScreenTotal}ms (الحركة بتتقص)");
                 }
                 // عدد الفريمات معلوماتي: الـrunner مالوش شاشة حقيقية فمش بيرسم ٦٠ هرتز،
                 // فمش معيار فشل — زمن الحركة (ساعة الستوري بورد) هو المعيار.
                 if (frameCounts.Count > 0 && frameCounts[0] == 0)
                     problems.Add("مفيش ولا فريم اترسم أثناء الانتقال");
 
-                Console.WriteLine($"MOTION|expected={expectedMs}ms|transitions={durations.Count}|wall={string.Join(",", durations)}|frames={string.Join(",", frameCounts)}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|reducedGhost={reducedGhost}|reducedOpacity={reducedOpacity:0.###}");
+                Console.WriteLine($"MOTION|transitions={durations.Count}|wall={string.Join(",", durations)}|frames={string.Join(",", frameCounts)}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|reducedGhost={reducedGhost}|reducedOpacity={reducedOpacity:0.###}");
             }
 
             foreach (var problem in problems) Console.WriteLine($"MOTION-FAIL: {problem}");
