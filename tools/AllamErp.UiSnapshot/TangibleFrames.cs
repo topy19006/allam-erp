@@ -29,8 +29,8 @@ public static class TangibleFrames
             .Select(s => s.Trim())
             .Where(s => s.Length > 0)
             .ToList();
-        var step = int.TryParse(ValueOf(args, "--step-ms"), out var parsedStep) ? parsedStep : 45;
-        var count = int.TryParse(ValueOf(args, "--frame-count"), out var parsedCount) ? parsedCount : 12;
+        var step = int.TryParse(ValueOf(args, "--step-ms"), out var parsedStep) ? parsedStep : 60;
+        var count = int.TryParse(ValueOf(args, "--frame-count"), out var parsedCount) ? parsedCount : 14;
 
         if (screens.Count == 0)
         {
@@ -45,6 +45,10 @@ public static class TangibleFrames
         ThemeService.AnimationOverride = true;
         ThemeService.ApplyMotion();
         Effects.SlowDeviceOverride = true;
+
+        // الحركة بتتبطّأ ٥× وقت التصوير: كل لقطة بتاخد ~٢٠٠ms، فمن غير التبطيء الكاميرا
+        // بتلاقي الحركة خلصت. ده تبطيء للتصوير بس — البرنامج نفسه بيشتغل بالسرعة الطبيعية.
+        TangibleMotion.SpeedFactor = 0.2;
 
         var summary = new StringBuilder();
         var problems = 0;
@@ -75,7 +79,8 @@ public static class TangibleFrames
             }
 
             // الحالة المستقرة بعد ما الحركة تخلص — دي اللي بتتقارن بـ«قبل».
-            Pump(900);
+            // (الحركة مبطّأة ٥× وقت التصوير، فبنستنى المدة الكاملة قبل لقطة الاستقرار.)
+            Pump(2800);
             var settled = ScreenCapture.Capture(window, 0, out var settledContent);
             ScreenCapture.Save(settled, Path.Combine(outDir, $"{screen.ToLowerInvariant()}-settled.png"));
 
