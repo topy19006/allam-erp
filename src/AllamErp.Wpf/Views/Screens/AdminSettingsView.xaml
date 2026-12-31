@@ -114,8 +114,7 @@
                                     Command="{Binding SaveRulesCommand}" VerticalAlignment="Center"
                                     AutomationProperties.Name="حفظ الترقيم" />
                         </Grid>
-                                                <Grid Grid.Row="1">
-<DataGrid Grid.Row="1" ItemsSource="{Binding Rules}" Margin="8,0,8,0" MaxHeight="240"
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding Rules}" Margin="8,0,8,0" MaxHeight="240"
                                   VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="قواعد ترقيم المستندات">
                             <DataGrid.Columns>
@@ -132,15 +131,28 @@
                                 <DataGridTextColumn Header="آخر رقم" Binding="{Binding LastSequence}" Width="90" IsReadOnly="True"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridCheckBoxColumn Header="سنوي" Binding="{Binding ResetYearly}" Width="70" />
-                                <DataGridCheckBoxColumn Header="مفعّل" Binding="{Binding IsActive}" Width="70" />
+                                <DataGridCheckBoxColumn Header="سنوي" Binding="{Binding ResetYearly}" Width="70">
+                                    <DataGridCheckBoxColumn.ElementStyle>
+                                        <Style TargetType="CheckBox">
+                                            <Setter Property="HorizontalAlignment" Value="Center" />
+                                            <Setter Property="VerticalAlignment" Value="Center" />
+                                        </Style>
+                                    </DataGridCheckBoxColumn.ElementStyle>
+                                </DataGridCheckBoxColumn>
+                                <DataGridCheckBoxColumn Header="مفعّل" Binding="{Binding IsActive}" Width="70">
+                                    <DataGridCheckBoxColumn.ElementStyle>
+                                        <Style TargetType="CheckBox">
+                                            <Setter Property="HorizontalAlignment" Value="Center" />
+                                            <Setter Property="VerticalAlignment" Value="Center" />
+                                        </Style>
+                                    </DataGridCheckBoxColumn.ElementStyle>
+                                </DataGridCheckBoxColumn>
                             </DataGrid.Columns>
                         </DataGrid>
-                            <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
+                        <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
                                            Title="مفيش بيانات معروضة"
                                            Hint="لو الجدول فاضي يبقى مفيش سجلات مطابقة — جرّب تغيّر الفلتر أو تضيف سجل جديد."
                                            Visibility="{Binding Rules.Count, Converter={StaticResource EmptyCollection}}" />
-                        </Grid>
                         <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="{StaticResource StripPadding}"
                                 BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,1,0,0"
                                 CornerRadius="{StaticResource CardFooterRadius}">

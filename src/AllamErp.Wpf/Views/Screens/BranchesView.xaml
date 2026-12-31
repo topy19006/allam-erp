@@ -24,7 +24,9 @@
             <StackPanel Grid.Column="0">
                 <TextBlock Text="الفروع" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="{Binding TotalsLabel}" Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
-            <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+            <!-- RTL: HorizontalAlignment="Right" بيقع على الشمال الفيزيائي، فالبحث كان
+                 بيقف تحت زرار «تحديث» بعيد عن العنوان. Left = يمين الشاشة في RTL. -->
+            <TextBox Width="220" HorizontalAlignment="Left" Margin="0,8,0,0"
                      Style="{StaticResource AppTextBox}"
                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                      AutomationProperties.Name="بحث في الفروع" />
