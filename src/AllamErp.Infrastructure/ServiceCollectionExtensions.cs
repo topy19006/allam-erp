@@ -252,7 +252,6 @@ public static class ServiceCollectionExtensions
         services.AddScoped<StartupHealthService>();
         services.AddScoped<GuardedOperationService>();
         services.AddScoped<VersionHistoryService>();
-        services.AddScoped<LoadTestDataService>();
         services.AddScoped<RetentionService>();
         services.AddScoped<MaintenanceService>();
 
