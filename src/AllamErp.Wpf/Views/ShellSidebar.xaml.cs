@@ -25,11 +25,12 @@ namespace AllamErp.Wpf.Views;
 public partial class ShellSidebar : UserControl
 {
     private ViewModels.ShellViewModel? _viewModel;
-    private double _railTop = double.NaN;
     private bool _railSyncing;
     private bool _railVisible;
     private bool _railLoggedMissing;
     private DispatcherTimer? _railRetry;
+    private Panel? _railHost;
+    private FrameworkElement? _railRow;
 
     public ShellSidebar()
     {
@@ -63,7 +64,6 @@ public partial class ShellSidebar : UserControl
         // (الرسم الخارجي للقطات بيرسم ١٩٢٠ بعد ما الليّوت اتحسب على ١٠٤٤).
         NavRailLayer.SizeChanged += (_, _) =>
         {
-            _railTop = double.NaN;
             SyncRail(animate: false);
         };
     }
@@ -142,7 +142,6 @@ public partial class ShellSidebar : UserControl
 
         DetachViewModel();
         _viewModel = next;
-        _railTop = double.NaN;
         if (_viewModel is null) return;
 
         _viewModel.PropertyChanged += OnViewModelChanged;
@@ -187,7 +186,11 @@ public partial class ShellSidebar : UserControl
     /// <summary>تشخيص الشريط في السجلات (RAIL|...) — بيتشال لما الشكل يتثبت.</summary>
     private static void Trace(string message) => Console.WriteLine("RAIL|" + message);
 
-    /// <summary>بيحسب مكان البند الحالي وبيحرّك الشريط عليه. Transform وOpacity بس.</summary>
+    /// <summary>
+    /// الشريط الواحد: بيتنقل جوه صف البند الحالي نفسه (مش طبقة فوق البنود)، فالرسم
+    /// مضمون في مكانه مهما اتغيّر الليّوت أو مقاس الرسم، والحركة بتبقى Translate بس
+    /// (السفر من مكان الصف القديم لمكان الصف الجديد).
+    /// </summary>
     private void SyncRail(bool animate)
     {
         if (_railSyncing) return;
@@ -197,60 +200,71 @@ public partial class ShellSidebar : UserControl
             var row = CurrentRow();
             if (row is null)
             {
-                if (!_railLoggedMissing)
+                HideRail();
+                return;
+            }
+
+            var host = RowHost(row);
+            if (host is null)
+            {
+                HideRail();
+                return;
+            }
+
+            var travel = 0.0;
+            if (_railHost is not null && !ReferenceEquals(_railHost, host) && _railRow is not null)
+            {
+                try
                 {
-                    _railLoggedMissing = true;
-                    var found = new List<string>();
-                    WalkButtons(NavRailLayer, found);
-                    var current = _viewModel is null ? "no-vm" : CurrentKey();
-                    Trace("no row vm=" + (_viewModel is null ? "null" : "ok") + " groups=" +
-                          (_viewModel is null ? 0 : _viewModel.SidebarItems.Count) +
-                          " current=" + current + " buttons=[" + string.Join(",", found.Take(8)) + "]");
+                    travel = _railRow.TransformToVisual(host).Transform(new Point(0, 0)).Y;
                 }
-                ActiveRail.BeginAnimation(UIElement.OpacityProperty, null);
-                ActiveRail.Opacity = 0;
-                _railVisible = false;
-                _railTop = double.NaN;
-                return;
+                catch (InvalidOperationException)
+                {
+                    travel = 0;
+                }
             }
 
-            Point origin;
-            try
+            if (!ReferenceEquals(_railHost, host))
             {
-                origin = row.TransformToVisual(NavRailLayer).Transform(new Point(0, 0));
-            }
-            catch (InvalidOperationException ex)
-            {
-                Trace("transform failed: " + ex.GetType().Name);
-                return;
+                // لازم يتشال من أبوه الحالي الأول (طبقة الـXAML أو صف قديم) قبل ما يتضاف لصف جديد.
+                if (_railHost is not null) _railHost.Children.Remove(ActiveRail);
+                else if (ActiveRail.Parent is Panel owner) owner.Children.Remove(ActiveRail);
+                host.Children.Add(ActiveRail);
+                _railHost = host;
             }
 
-            var railHeight = ActiveRail.Height > 0 ? ActiveRail.Height : 18;
-            var railWidth = ActiveRail.Width > 0 ? ActiveRail.Width : 3;
-            var targetTop = origin.Y + (row.ActualHeight - railHeight) / 2;
-            var targetScale = RailScaleFor(row);
+            _railRow = row;
 
-            // مكان الشريط أفقيًا: عند حرف الصف الداخلي. الإحداثيات في مساحة الطبقة
-            // — في RTL المحور X مقلوب، فحرف الصف اليمين هو bounds.Left.
-            var bounds = row.TransformToVisual(NavRailLayer)
-                .TransformBounds(new Rect(0, 0, row.ActualWidth, row.ActualHeight));
-            var mirrored = NavRailLayer.FlowDirection == FlowDirection.RightToLeft;
-            var targetLeft = mirrored ? bounds.Left + 5 : bounds.Right - railWidth - 5;
+            ActiveRail.HorizontalAlignment = HorizontalAlignment.Right;
+            ActiveRail.VerticalAlignment = VerticalAlignment.Center;
+            ActiveRail.Margin = new Thickness(0, 0, -7, 0);
 
-            if (double.IsNaN(_railTop) || !animate) ApplyRail(targetTop, targetScale, targetLeft, animate: false);
-            else if (Math.Abs(targetTop - _railTop) > 0.5) ApplyRail(targetTop, targetScale, targetLeft, animate: true);
+            var scale = RailScaleFor(row);
 
-            if (!_railVisible)
+            if (!_railVisible || !animate || !ShellMotionSpec.SpringEnabled)
             {
-                _railVisible = true;
-                // الشريط بيظهر على طول (مفيش أنيميشن شفافية) — الحركة كلها في مكانه.
                 ActiveRail.BeginAnimation(UIElement.OpacityProperty, null);
                 ActiveRail.Opacity = 1;
-                Trace($"show id={AutomationProperties.GetAutomationId(row)} rowH={row.ActualHeight:0.#} " +
-                      $"top={targetTop:0.#} left={targetLeft:0.#} scale={targetScale:0.##} mirrored={mirrored} " +
-                      $"rail={ActiveRail.ActualWidth:0.#}x{ActiveRail.ActualHeight:0.#} " +
-                      $"op={ActiveRail.Opacity:0.##} layer={NavRailLayer.ActualWidth:0.#}x{NavRailLayer.ActualHeight:0.#}");
+                RailTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+                RailScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                RailTranslate.Y = 0;
+                RailScale.ScaleY = scale;
+
+                if (!_railVisible)
+                {
+                    _railVisible = true;
+                    Trace($"show id={AutomationProperties.GetAutomationId(row)} rowH={row.ActualHeight:0.#} " +
+                          $"scale={scale:0.##} host={host.GetType().Name} children={host.Children.Count} " +
+                          $"rail={ActiveRail.ActualWidth:0.#}x{ActiveRail.ActualHeight:0.#} op={ActiveRail.Opacity:0.##}");
+                }
+
+                return;
             }
+
+            RailScale.BeginAnimation(ScaleTransform.ScaleYProperty,
+                ShellMotionSpec.SpringA(RailScale.ScaleY, scale, ShellMotionSpec.EnterMs));
+            RailTranslate.BeginAnimation(TranslateTransform.YProperty,
+                ShellMotionSpec.SpringA(travel, 0, ShellMotionSpec.EnterMs));
         }
         finally
         {
@@ -258,38 +272,25 @@ public partial class ShellSidebar : UserControl
         }
     }
 
-    private void ApplyRail(double top, double scale, double left, bool animate)
+    private void HideRail()
     {
-        _railTop = top;
+        ActiveRail.BeginAnimation(UIElement.OpacityProperty, null);
+        ActiveRail.Opacity = 0;
+        _railVisible = false;
+    }
 
-        if (!animate)
+    /// <summary>أول Grid جوه الصف — الشريط بيتضاف له فيبقى فوق خلفية الصف.</summary>
+    private static Panel? RowHost(DependencyObject root)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
         {
-            RailTranslate.BeginAnimation(TranslateTransform.YProperty, null);
-            RailScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
-            RailTranslate.X = left;
-            RailTranslate.Y = top;
-            RailScale.ScaleY = scale;
-            return;
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is Grid grid) return grid;
+            if (RowHost(child) is { } found) return found;
         }
 
-        RailTranslate.X = left;
-
-        if (ShellMotionSpec.SpringEnabled)
-        {
-            RailTranslate.BeginAnimation(TranslateTransform.YProperty,
-                ShellMotionSpec.SpringA(RailTranslate.Y, top, ShellMotionSpec.EnterMs));
-            RailScale.BeginAnimation(ScaleTransform.ScaleYProperty,
-                ShellMotionSpec.SpringA(RailScale.ScaleY, scale, ShellMotionSpec.EnterMs));
-            return;
-        }
-
-        // الـfallback: نفس الشكل بمدد v6.
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var duration = new Duration(TimeSpan.FromMilliseconds(ShellMotionSpec.FallbackSlowMs));
-        RailTranslate.BeginAnimation(TranslateTransform.YProperty,
-            new DoubleAnimation(RailTranslate.Y, top, duration) { EasingFunction = ease });
-        RailScale.BeginAnimation(ScaleTransform.ScaleYProperty,
-            new DoubleAnimation(RailScale.ScaleY, scale, duration) { EasingFunction = ease });
+        return null;
     }
 
     private double RailScaleFor(FrameworkElement row)
