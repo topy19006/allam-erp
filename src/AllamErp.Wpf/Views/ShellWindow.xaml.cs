@@ -138,6 +138,9 @@ public partial class ShellWindow : Window
         ScreenGhost.Opacity = 1;
         ScreenGhost.Visibility = Visibility.Visible;
 
+        // التلاشي بيبدأ هنا (لحظة اللقطة) مش بعد ما الشاشة الجديدة تتبني: البناء بياخد
+        // ١٠٠–٢٠٠ms، فلو استنى كان الخروج طلع ١٤٧–٢٧٥ms بدل ٩٠.
+        AllamErp.Wpf.Theme.MotionEngine.FadeOutGhost(ScreenGhost);
 
         // قياس زمن الخروج: من لحظة اللقطة لحد ما اللقطة تختفي فعلاً (GHOST|exit=<ms>).
         TrackGhostExit();
