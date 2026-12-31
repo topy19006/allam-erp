@@ -52,7 +52,7 @@ public sealed class DepartmentOrderItem
         Waste = MoneyFormat.Amount(row.Waste);
         MachineCost = MoneyFormat.Amount(row.MachineCost);
         CostBasis = row.CostBasis;
-        CostBasisLabel = row.CostMissing ? "التكلفة غير مسجّلة"
+        CostBasisLabel = row.CostMissing || row.CostBasis == "unrecorded" ? "التكلفة غير مسجّلة"
             : row.CostBasis == "estimated" ? "تقديري" : "فعلي";
         QtyValue = row.Qty;
         PriceValue = row.PricePerUnit;
