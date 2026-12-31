@@ -81,17 +81,17 @@
                               VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="المبيعات حسب الصنف مع مقارنة بالفترة السابقة">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*" MinWidth="130" />
-                            <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="0.7*" MinWidth="65"
+                            <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*" MinWidth="110" />
+                            <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="0.7*" MinWidth="55"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="1*" MinWidth="95"
+                            <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="1*" MinWidth="85"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الفترة السابقة" Binding="{Binding PreviousLabel}" Width="1.1*" MinWidth="105"
+                            <DataGridTextColumn Header="الفترة السابقة" Binding="{Binding PreviousLabel}" Width="1.1*" MinWidth="85"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTemplateColumn Header="التغيير" Width="0.9*" MinWidth="85">
+                            <DataGridTemplateColumn Header="التغيير" Width="0.9*" MinWidth="65">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding DeltaLabel}" HorizontalAlignment="Center">
@@ -115,10 +115,10 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="1*" MinWidth="95"
+                            <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="1*" MinWidth="85"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="0.8*" MinWidth="75"
+                            <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="0.8*" MinWidth="60"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -169,20 +169,20 @@
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="المبيعات حسب العميل">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="*" />
-                            <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="90" />
-                            <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="110"
+                            <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="80" />
+                            <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="95"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="محصّل" Binding="{Binding CollectedLabel}" Width="110"
+                            <DataGridTextColumn Header="محصّل" Binding="{Binding CollectedLabel}" Width="95"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="متبقي" Binding="{Binding OutstandingLabel}" Width="100"
+                            <DataGridTextColumn Header="متبقي" Binding="{Binding OutstandingLabel}" Width="85"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="110"
+                            <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="95"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="80"
+                            <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="70"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
