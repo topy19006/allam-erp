@@ -43,6 +43,7 @@ public static class GridLayout
         public bool Ready;
         public bool Loading;
         public bool Applying;
+        public GridLayoutState? Saved;
         public DispatcherTimer? SaveTimer;
         public EventHandler? WidthHandler;
         public readonly Dictionary<string, int> OriginalIndex = new(StringComparer.Ordinal);
@@ -91,7 +92,13 @@ public static class GridLayout
             if (!ReferenceEquals(grid.Columns, columns)) continue;
 
             TryStart(grid);
-            if (States.TryGetValue(grid, out var state) && state.Ready) HookWidths(state);
+            if (!States.TryGetValue(grid, out var state) || !state.Ready) return;
+
+            HookWidths(state);
+
+            // الأعمدة اللي بتتبني أو بتتبدّل بعد الفتح: من غير ده الترتيب المحفوظ كان بيضيع
+            // (نفس نوع الباج اللي كان في كروت الرئيسية).
+            if (state.Saved is not null) Apply(state, state.Saved);
             return;
         }
     }
@@ -148,9 +155,12 @@ public static class GridLayout
             state.Loading = false;
             state.Ready = true;
             HookWidths(state);
-            if (saved is null || saved.IsEmpty) return;
 
-            Apply(state, saved);
+            // بنحتفظ بالترتيب المحفوظ عشان نعيد تطبيقه لو الأعمدة اتبنت أو اتغيّرت بعد كده.
+            state.Saved = saved is null || saved.IsEmpty ? null : saved;
+            if (state.Saved is null) return;
+
+            Apply(state, state.Saved);
         }
         catch (Exception error)
         {
@@ -242,6 +252,7 @@ public static class GridLayout
         if (!state.Ready || string.IsNullOrEmpty(state.Key)) return;
 
         var snapshot = Snapshot(state);
+        state.Saved = snapshot;
         _ = GridLayouts.Store.SaveAsync(state.Key, snapshot);
     }
 
@@ -289,6 +300,7 @@ public static class GridLayout
             state.Applying = false;
         }
 
+        state.Saved = null;
         if (!string.IsNullOrEmpty(state.Key)) _ = GridLayouts.Store.ClearAsync(state.Key);
     }
 
