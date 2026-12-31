@@ -445,7 +445,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="حد الأسود (٠–٢٥٥)" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
+                            <TextBlock Text="حد الأسود (0–255)" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      Text="{Binding BlackThreshold, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
@@ -504,7 +504,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="حد أدنى للمساحة ٪ (٠–٧٠)" Style="{StaticResource CardDescription}"
+                            <TextBlock Text="حد أدنى للمساحة ٪ (0–70)" Style="{StaticResource CardDescription}"
                                        VerticalAlignment="Center" TextWrapping="Wrap" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      Text="{Binding UnderbaseFloorPercent, UpdateSourceTrigger=PropertyChanged}" />
@@ -592,7 +592,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="التردد LPI (٢٥–٦٥)" Style="{StaticResource CardDescription}"
+                            <TextBlock Text="التردد LPI (25–65)" Style="{StaticResource CardDescription}"
                                        VerticalAlignment="Center" TextWrapping="Wrap" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      Text="{Binding Lpi, UpdateSourceTrigger=PropertyChanged}" />
