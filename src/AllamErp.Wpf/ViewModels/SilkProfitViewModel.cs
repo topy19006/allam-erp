@@ -24,6 +24,8 @@ public sealed class SilkProfitRowItem
         // العمالة مش مسجّلة = الأمر مش بيتحمّل عليه أجر، فالهامش على الخامات والهالك بس.
         Labor = row.LaborRecorded ? row.Labor.ToString("N2", CultureInfo.InvariantCulture) : "مش مسجّلة";
         Waste = row.Waste.ToString("N2", CultureInfo.InvariantCulture);
+        // التكلفة التقديرية اللي الشاشة بتقارن بيها: تكلفة أمر الإنتاج التقديرية وقت الإنشاء.
+        EstimatedCost = row.EstimatedCost.ToString("N2", CultureInfo.InvariantCulture);
         // تكلفة مش مسجّلة: مفيش ربح ولا هامش يتعرضوا — الرقم كان بيطلع = الإيراد وهامش ١٠٠٪.
         Profit = row.CostMissing ? "—" : MoneyFormat.Amount(row.Profit);
         ProfitPct = row.CostMissing ? "—"
@@ -47,6 +49,7 @@ public sealed class SilkProfitRowItem
     public string Materials { get; }
     public string Labor { get; }
     public string Waste { get; }
+    public string EstimatedCost { get; }
     public string Profit { get; }
     public string ProfitPct { get; }
     public string MarginTone { get; }
