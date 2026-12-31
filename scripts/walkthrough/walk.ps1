@@ -1348,14 +1348,31 @@ function Set-Line-Field([string]$Name, [string]$Value) {
 }
 
 function Block-Invoice {
-    # سطر واحد بحساب بسيط: ٥٠٠ × ١٢.٥ = ٦٢٥٠ + ١٤٪ ضريبة. سطرين كانوا بيتلخبطوا (الكتابة بتروح للسطر الأول)
-    Click-Named 'إضافة سطر جديد'
-    Pause 2.0
+    # سطر واحد بحساب بسيط: ٥٠٠ × ١٢.٥ = ٦٢٥٠ + ١٤٪ ضريبة = ٧١٢٥
+    $hasLine = $null -ne (Wait-Edit 'وصف السطر' 3)
+    if (-not $hasLine) { Click-Named 'إضافة سطر جديد'; Pause 2.0 }
     Set-Line-Field 'وصف السطر' 'طباعة ٥٠٠ تيشيرت — لونين'
     Set-Line-Field 'الكمية' '500'
     Set-Line-Field 'سعر الوحدة' '12.5'
     Set-Line-Field 'نسبة الضريبة' '14'
-    Pause 2.2
+    Pause 2.0
+
+    # أي سطر زيادة فاضي بيمنع الإصدار («الوصف مطلوب») — بنشيل السطور الزيادة ونسيب سطر واحد
+    for ($pass = 1; $pass -le 4; $pass++) {
+        $dels = @()
+        foreach ($el in (Get-All $script:ShellWin $script:AnyCond)) {
+            try {
+                if ($el.Current.ControlType.ProgrammaticName -ne 'ControlType.Button') { continue }
+                if ($el.Current.Name -ne 'حذف') { continue }
+                $dels += $el
+            } catch { }
+        }
+        Write-Log ("invoice: delete buttons = " + $dels.Count)
+        if ($dels.Count -le 1) { break }
+        $lastDel = $dels | Sort-Object { $_.Current.BoundingRectangle.Y } | Select-Object -Last 1
+        Click-El $lastDel 'حذف سطر فاضي'
+        Pause 1.2
+    }
     Test-ErrorBanner $script:ShellWin
 
     # إصدار الفاتورة: بنتأكد إنها خرجت من حالة المسودة، ولو لسه بنجرب تاني
@@ -1377,7 +1394,17 @@ function Block-Invoice {
         if (-not $draft) { break }
         Pause 2.0
     }
-    if ($draft) { Write-Log 'WARN: الفاتورة لسه مسودة — التحصيل غالبًا هيفشل' }
+    if ($draft) {
+        $why = @()
+        foreach ($el in (Get-All $script:ShellWin $script:AnyCond)) {
+            try {
+                if ($el.Current.ControlType.ProgrammaticName -ne 'ControlType.Text') { continue }
+                $n = $el.Current.Name
+                if ($n -like '*مطلوب*' -or $n -like '*ناقص*' -or $n -like '*اختار*' -or $n -like '*مش رقم*') { $why += $n }
+            } catch { }
+        }
+        Write-Log ('WARN: الفاتورة لسه مسودة — ' + ($why -join ' | '))
+    }
 
     Goto 'تحصيل' 3.0
     Pause 2.2
