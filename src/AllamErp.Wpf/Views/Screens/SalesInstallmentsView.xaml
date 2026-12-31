@@ -103,7 +103,7 @@
                                     </DataGrid.Columns>
                                 </DataGrid>
                                 <ui:EmptyState VerticalAlignment="Center"
-                                               Title="مفيش أقساط مستحقة خلال ٣٠ يوم"
+                                               Title="مفيش أقساط مستحقة خلال 30 يوم"
                                                Hint="لو في فواتير آجلة مفتوحة، اعملها جدول أقساط من الفورم على الشمال."
                                                Filtered="{Binding IsSearching}"
                                                ActionCommand="{Binding ClearSearchCommand}"

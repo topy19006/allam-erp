@@ -225,7 +225,7 @@
                 </DataGrid>
                 <ui:EmptyState VerticalAlignment="Center"
                                Title="مفيش أصناف للمراجعة"
-                               Hint="ارجع للخطوة ١ وضيف صنف واحد على الأقل."
+                               Hint="ارجع للخطوة 1 وضيف صنف واحد على الأقل."
                                Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
 
@@ -304,7 +304,7 @@
 
                         <ui:EmptyState VerticalAlignment="Center"
                                        Title="مفيش تحويلات بين المخازن لسه"
-                                       Hint="ابدأ تحويل من الخطوة ١ فوق: اختار «من مخزن» و«إلى مخزن»، ضيف الأصناف والكميات، وبعدها راجع واعتمد."
+                                       Hint="ابدأ تحويل من الخطوة 1 فوق: اختار «من مخزن» و«إلى مخزن»، ضيف الأصناف والكميات، وبعدها راجع واعتمد."
                                        Visibility="{Binding Transfers.Count, Converter={StaticResource EmptyCollection}}" />
                     </Grid>
                 </Grid>

@@ -361,7 +361,7 @@
                                 </DataGrid>
                                 <ui:EmptyState VerticalAlignment="Top" Margin="20,16,20,24"
                                                Title="مفيش جدول هامش لسه"
-                                               Hint="دخّل تكلفة المتر من فوق — الجدول بيتحسب لكل نسبة ربح من ١٠٪ لـ١٠٠٪."
+                                               Hint="دخّل تكلفة المتر من فوق — الجدول بيتحسب لكل نسبة ربح من 10٪ لـ100٪."
                                                Visibility="{Binding Ladder.Count, Converter={StaticResource EmptyCollection}}" />
                                 <TextBlock Text="{Binding LadderHint}" Style="{StaticResource Hint}" Margin="20,8,20,16"
                                            TextWrapping="Wrap"

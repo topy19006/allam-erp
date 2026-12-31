@@ -10,14 +10,21 @@ namespace AllamErp.Wpf.Tests;
 /// <summary>
 /// بوابة الأرقام: كل رقم في الواجهة لاتيني (0-9). الأرقام العربي-هندية (٠-٩) كانت بتتسرّب
 /// في نصوص زي شرائح أعمار الديون «٣١-٦٠» و«هامش ٢٠٪»، والمستخدم بيشوف شكلين للأرقام
-/// في نفس الشاشة. الاختبار بيمسح نصوص الواجهة (XAML وViewModels) ويفشل لو رجع أي رقم عربي-هندي.
+/// في نفس الشاشة.
 ///
-/// ملفات لسه ما اتحوّلتش مسجّلة في Pending — القايمة دي لازم **تقصر** كل مرحلة، وممنوع تزيد.
+/// الفحص مقصود يكون **على الملف كله** مش على سمات بعينها: أول نسخة من البوابة كانت بتقرا
+/// Text/Content/Header/ToolTip بس، فـ«Hint» و«Title» و«Caption» و«ReportTitle» و
+/// «AutomationProperties.Name» فاتوا (١٧ سطر في ١٠ ملفات)، وكمان رقم جوه جملة عربية
+/// وسط سمة متعددة السطور. أي رقم عربي-هندي في أي مكان في XAML (بره التعليقات) = فشل.
 /// </summary>
 public sealed class UiDigitsGateTests
 {
     private static readonly Regex XamlText = new("(Text|Content|Header|ToolTip)=\"([^\"]*)\"", RegexOptions.Compiled);
     private static readonly Regex CsLiteral = new("\"([^\"\n]*)\"", RegexOptions.Compiled);
+
+    /// <summary>تعليقات XAML ممكن تشرح بأرقام عربي-هندية — دي مش نص بيظهر للمستخدم.</summary>
+    private static string StripXamlComments(string text) =>
+        Regex.Replace(text, "<!--.*?-->", string.Empty, RegexOptions.Singleline);
 
     private static bool HasArabicIndic(string text) =>
         text.Any(ch => (ch >= '\u0660' && ch <= '\u0669') || (ch >= '\u06F0' && ch <= '\u06F9'));
@@ -31,18 +38,12 @@ public sealed class UiDigitsGateTests
         foreach (var file in Directory.GetFiles(Path.Combine(root, "src", "AllamErp.Wpf"), "*.xaml", SearchOption.AllDirectories))
         {
             var relative = Relative(root, file);
-            if (Pending.Contains(relative)) continue;
-
-            var lines = File.ReadAllLines(file);
+            var text = StripXamlComments(File.ReadAllText(file));
+            var lines = text.Split('\n');
             for (var i = 0; i < lines.Length; i++)
             {
-                if (lines[i].TrimStart().StartsWith("<!--", StringComparison.Ordinal)) continue;
-                foreach (Match match in XamlText.Matches(lines[i]))
-                {
-                    if (!HasArabicIndic(match.Groups[2].Value)) continue;
-                    problems.Add($"{relative}:{i + 1} {match.Groups[2].Value}");
-                    break;
-                }
+                if (!HasArabicIndic(lines[i])) continue;
+                problems.Add($"{relative}:{i + 1} {lines[i].Trim()}");
             }
         }
 
@@ -105,11 +106,9 @@ public sealed class UiDigitsGateTests
         problems.Should().BeEmpty("نصوص الكود بأرقام لاتينية بس:\n" + string.Join("\n", problems));
     }
 
-    /// <summary>
-    /// مفيش استثناءات: كل نصوص الواجهة بقت بأرقام لاتينية. القايمة دي كانت ٧٤ ملف واتفرّغت،
-    /// وأي ملف جديد بيرجع فيه رقم عربي-هندي بيفشل الاختبار على طول.
-    /// </summary>
-    private static readonly string[] Pending = Array.Empty<string>();
+    // مفيش استثناءات ولا قايمة Pending: البوابة بتمسح الشجرة كلها، وأي رقم عربي-هندي
+    // في نص واجهة (XAML أو كود) بيفشل الاختبار على طول. القايمة القديمة كانت ٧٤ ملف.
+
 
     private static string Relative(string root, string file) =>
         Path.GetRelativePath(root, file).Replace('\\', '/');

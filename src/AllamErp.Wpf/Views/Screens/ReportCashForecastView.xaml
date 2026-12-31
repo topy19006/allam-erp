@@ -29,7 +29,7 @@
             <controls:ReportToolbar Margin="0,0,0,12" />
 
             <controls:ReportPrintHeader Margin="0,0,0,12" CompanyName="علام تكستايل"
-                                        ReportTitle="توقع الكاش ٣٠ يوم" />
+                                        ReportTitle="توقع الكاش 30 يوم" />
 
             <!-- ٣) كروت الأرقام: ٤ في الصف، واللون بيعبّر عن الحالة -->
             <ItemsControl ItemsSource="{Binding Cards}" Margin="0,0,0,4">
