@@ -1,0 +1,81 @@
+<UserControl x:Class="AllamErp.Wpf.Views.ChangeSummaryCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FlowDirection="RightToLeft"
+             FontFamily="{StaticResource AppFont}"
+             AutomationProperties.Name="اللي اتغير من آخر مرة">
+    <!-- كارت «اللي اتغير من آخر مرة»: الأرقام المهمة بس، والفرق بينها وبين آخر زيارة.
+         الشكل من هوية «ملموس»: سطح أبيض، حدود رفيعة، شريط أكسنت، وأرقام بخط Inter. -->
+    <Border Style="{StaticResource Card}">
+        <StackPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="اللي اتغير من آخر مرة" Style="{StaticResource CardTitle}" />
+                    <TextBlock x:Name="SubtitleText" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                               Margin="0,4,0,0" />
+                </StackPanel>
+
+                <Border Grid.Column="1" Width="{StaticResource IconBoxSize}" Height="{StaticResource IconBoxSize}"
+                        CornerRadius="{StaticResource ControlRadius}" Background="{DynamicResource PrimarySoftBrush}"
+                        VerticalAlignment="Top" Margin="10,0,0,0">
+                    <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}"
+                               FontSize="{StaticResource FontLg}" Foreground="{DynamicResource PrimaryBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+            </Grid>
+
+            <ItemsControl x:Name="RowsHost" Margin="0,12,0,0" AutomationProperties.Name="أرقام اتغيرت من آخر مرة">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,0,0,12" AutomationProperties.Name="{Binding AutomationName}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Title}" Style="{StaticResource Body}"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}"
+                                           Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+
+                            <TextBlock Grid.Column="1" Text="{Binding ValueText}" Style="{StaticResource CardNumber}"
+                                       Margin="14,0" VerticalAlignment="Center" />
+
+                            <Border x:Name="Pill" Grid.Column="2" Style="{StaticResource PillNeutral}"
+                                    VerticalAlignment="Center" HorizontalAlignment="Left">
+                                <TextBlock x:Name="PillLabel" Text="{Binding DeltaText}"
+                                           Style="{StaticResource PillNeutralText}"
+                                           FontFamily="{StaticResource NumFont}" />
+                            </Border>
+                        </Grid>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Tone}" Value="good">
+                                <Setter TargetName="Pill" Property="Style" Value="{StaticResource PillSuccess}" />
+                                <Setter TargetName="PillLabel" Property="Style" Value="{StaticResource PillSuccessText}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Tone}" Value="bad">
+                                <Setter TargetName="Pill" Property="Style" Value="{StaticResource PillDanger}" />
+                                <Setter TargetName="PillLabel" Property="Style" Value="{StaticResource PillDangerText}" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock x:Name="EmptyText" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                       Margin="0,6,0,0" Visibility="Collapsed" />
+
+            <Button x:Name="PeriodButton" Content="فان فترة تانية" Style="{StaticResource GhostButton}"
+                    HorizontalAlignment="Left" Margin="0,4,0,0" Click="OnTogglePeriod"
+                    AutomationProperties.Name="قارن بفترة تانية" />
+        </StackPanel>
+    </Border>
+</UserControl>
