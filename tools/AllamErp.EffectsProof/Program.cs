@@ -167,7 +167,8 @@ public static class Program
         var button = new Button { Content = text, Width = 190, Height = 42, Margin = new Thickness(0, 0, 12, 0) };
         button.SetResourceReference(FrameworkElement.StyleProperty, style);
 
-        if (effects) Shimmer.SetOnce(button, true);
+        // مفيش Once هنا: الشيمر التلقائي بيخلص قبل اللقطة، واللقطة بتثبّت الشريط بنفسها
+        _ = effects;
         buttons.Add(button);
         return button;
     }
