@@ -10,23 +10,29 @@ using System.Windows.Media.Animation;
 namespace AllamErp.Wpf.Theme;
 
 /// <summary>
-/// طبقة الحركة المشتركة — أرقام ورقة المواصفات v2 «عمق من غير دوران»:
-/// انتقال الشاشة ٣٢٠ms (خروج ١٤٠ + دخول ٢٤٠ بتداخل ٨٠)، الشاشة القديمة صورة جامدة بتخرج لتحت ٨px،
-/// والجديدة بتدخل من فوق ١٢px وتكبر ١٪ — مفيش دوران ولا TranslateZ ولا حركة أفقية (RTL).
-/// الأرقام كلها هنا مرة واحدة، ومفيش رقم مكتوب بالنص في XAML أو في View.
+/// طبقة الحركة المشتركة — محرك سبرينج واحد (v7).
+///
+/// كل الحركة بتمشي على ساعة واحدة (SpringMotion / CompositionTarget.Rendering)،
+/// والتكامل بيحصل في SpringMotion بخطوات ٤ms — مفيش Storyboard لكل عنصر.
+///
+/// انتقال الشاشة: القديمة صورة بتختفي ٩٠ms، والجديدة بتدخل بسبرينج ٢٦٠ms بإزاحة ١٢px.
+/// ولو الحركة الجديدة مش مسموحة (تقليل حركة، جهاز بطيء، عدّينا ٤٠ عنصر متحرك):
+/// بترجع لمدد v6 — ٩٠/١٤٠/٢٢٠ للعناصر، و١٤٠/٢٤٠/٨٠ للانتقال — بنفس الشكل بالظبط.
+///
+/// الأرقام كلها في MotionTokens: مفيش رقم حركة مكتوب هنا ولا في XAML.
 /// </summary>
 public static class MotionEngine
 {
     public static bool Enabled => ThemeService.AnimationsEnabled;
 
-    // ===== أرقام المواصفة (ms / px) =====
-    public const int ScreenTotal = 320;
-    public const int ScreenExit = 140;
-    public const int ScreenEnter = 240;
-    public const int NavOverlap = 80;
-    public const int ScreenOffset = 12;
-    public const int ScreenExitOffset = 8;
-    public const double ScreenScaleFrom = 0.99;
+    // ===== أرقام المواصفة (ms / px) — المصدر الوحيد MotionTokens =====
+    public const int ScreenTotal = MotionTokens.ScreenMs;
+    public const int ScreenExit = MotionTokens.ScreenExitMs;
+    public const int ScreenEnter = MotionTokens.ScreenMs;
+    public const int NavOverlap = 0;
+    public const int ScreenOffset = (int)MotionTokens.ScreenOffsetPx;
+    public const int ScreenExitOffset = (int)MotionTokens.ScreenExitOffsetPx;
+    public const double ScreenScaleFrom = MotionTokens.ScreenScaleFrom;
     public const int StaggerStep = 40;
     public const int StaggerMax = 4;
     public const int StaggerItem = 300;
@@ -38,83 +44,51 @@ public static class MotionEngine
     public const int ToastIn = 180;
     public const int ToastOut = 120;
 
-    /// <summary>آخر انتقال خلص: المدة الفعلية من أول الحركة لحد Completed — بيستخدمه فحص الحركة.</summary>
+    /// <summary>آخر انتقال خلص: المدة الفعلية من أول الحركة لحد آخر سبرينج — بيستخدمه فحص الحركة.</summary>
     public static event Action<int>? TransitionCompleted;
-
-    static readonly CubicEase SpecEase = new() { EasingMode = EasingMode.EaseOut };
 
     static Duration Ms(int milliseconds) => new(TimeSpan.FromMilliseconds(milliseconds));
 
-    // مرجع واحد للانتقال الشغّال — الضغط السريع بيقفل القديم بدل ما يكدّس لقطات فوق بعضها.
-    static Storyboard? _active;
-    static FrameworkElement? _activeHost;
-    static Image? _activeGhost;
-    static Stopwatch? _clock;
+    // مسار انتقال v6 (طريق الرجوع): ستوري بورد واحد للاتنين.
+    static Storyboard? _legacyStoryboard;
+    static ContentControl? _legacyHost;
+    static Image? _legacyGhost;
+    static Stopwatch? _legacyClock;
+
+    // مسار السبرينج: عنصرين بس (الشاشة القديمة والجديدة).
+    static ContentControl? _springHost;
+    static Image? _springGhost;
+    static int _springPending;
+    static TimeSpan _springStart;
 
     /// <summary>
-    /// انتقال الشاشة: اللقطة (الشاشة القديمة) بتخرج، والجديدة بتدخل — ستوري بورد واحد للاتنين.
+    /// انتقال الشاشة: اللقطة (الشاشة القديمة) بتخرج، والجديدة بتدخل.
     /// لو الحركة مقفولة أو مفيش لقطة: المحتوى بيتغيّر وتلاشي ١٢٠ms بس.
     /// </summary>
     public static void Transition(ContentControl host, Image? ghost, Action? swap)
     {
         FinishActive();
+        swap?.Invoke();
 
         if (!Enabled || ghost?.Source is null || host.ActualWidth < 1)
         {
-            swap?.Invoke();
             ScreenIn(host);
             return;
         }
 
-        swap?.Invoke();
-
-        var group = EnsureHostTransform(host);
-        var slide = (TranslateTransform)group.Children[0];
-        var scale = (ScaleTransform)group.Children[1];
-        EnsureGhostTransform(ghost);
-
-        // نقطة البداية قبل أول إطار — مفيش وميض لأن الشاشة الجديدة بتبدأ شفافة.
-        host.Opacity = 0;
-        slide.Y = -ScreenOffset;
-        scale.ScaleX = ScreenScaleFrom;
-        scale.ScaleY = ScreenScaleFrom;
-        ghost.Opacity = 1;
-
-        var begin = TimeSpan.FromMilliseconds(NavOverlap);
-        var storyboard = new Storyboard();
-
-        // ١) القديمة: بتختفي وتنزل ٨px في ١٤٠ms
-        Add(storyboard, ghost, "(UIElement.Opacity)", 1, 0, Ms(ScreenExit), TimeSpan.Zero);
-        Add(storyboard, ghost, GhostSlidePath, 0, ScreenExitOffset, Ms(ScreenExit), TimeSpan.Zero);
-
-        // ٢) الجديدة: من فوق ١٢px، تكبير ٠٫٩٩→١، وتلاشي — ٢٤٠ms بتبدأ عند ٨٠ms
-        Add(storyboard, host, "(UIElement.Opacity)", 0, 1, Ms(ScreenEnter), begin);
-        Add(storyboard, host, HostSlidePath, -ScreenOffset, 0, Ms(ScreenEnter), begin);
-        Add(storyboard, host, HostScaleXPath, ScreenScaleFrom, 1, Ms(ScreenEnter), begin);
-        Add(storyboard, host, HostScaleYPath, ScreenScaleFrom, 1, Ms(ScreenEnter), begin);
-
-        storyboard.Completed += (_, _) => Complete(host, ghost, storyboard);
-
-        _active = storyboard;
-        _activeHost = host;
-        _activeGhost = ghost;
-        _clock = Stopwatch.StartNew();
-        storyboard.Begin(host, true);
-        StaggerIn(host, begin);
+        if (SpringMotion.SpringsAvailable) TransitionSpring(host, ghost);
+        else TransitionLegacy(host, ghost);
     }
 
-    /// <summary>خروج الشاشة القديمة بس (اللقطة): تلاشي + ٨px لتحت في ١٤٠ms.</summary>
+    /// <summary>خروج الشاشة القديمة بس (اللقطة): تلاشي + ٨px لتحت في ٩٠ms.</summary>
     public static void ScreenOut(Image ghost)
     {
         if (ghost.Source is null) return;
 
-        var slide = EnsureGhostTransform(ghost);
+        EnsureGhostTransform(ghost);
         ghost.Opacity = 1;
-        slide.Y = 0;
-        ghost.BeginAnimation(UIElement.OpacityProperty,
-            new DoubleAnimation(1, 0, Ms(ScreenExit)) { EasingFunction = SpecEase });
-        slide.BeginAnimation(TranslateTransform.YProperty,
-            new DoubleAnimation(0, ScreenExitOffset, Ms(ScreenExit)) { EasingFunction = SpecEase });
+        SpringMotion.Attach(ghost, SpringProperty.Opacity, 0, SpringProfile.Fade);
+        SpringMotion.Attach(ghost, SpringProperty.TranslateY, ScreenExitOffset, SpringProfile.Fade);
     }
 
     /// <summary>دخول الشاشة لوحدها (أول شاشة عند فتح البرنامج أو مفيش لقطة): من فوق ١٢px وتكبير ١٪.</summary>
@@ -134,26 +108,20 @@ public static class MotionEngine
             return;
         }
 
-        var begin = TimeSpan.FromMilliseconds(NavOverlap);
-        var duration = Ms(ScreenEnter);
+        host.BeginAnimation(UIElement.OpacityProperty, null);
         host.Opacity = 0;
         slide.Y = -ScreenOffset;
         scale.ScaleX = ScreenScaleFrom;
         scale.ScaleY = ScreenScaleFrom;
 
-        host.BeginAnimation(UIElement.OpacityProperty,
-            new DoubleAnimation(0, 1, duration) { BeginTime = begin, EasingFunction = SpecEase });
-        slide.BeginAnimation(TranslateTransform.YProperty,
-            new DoubleAnimation(-ScreenOffset, 0, duration) { BeginTime = begin, EasingFunction = SpecEase });
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty,
-            new DoubleAnimation(ScreenScaleFrom, 1, duration) { BeginTime = begin, EasingFunction = SpecEase });
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty,
-            new DoubleAnimation(ScreenScaleFrom, 1, duration) { BeginTime = begin, EasingFunction = SpecEase });
+        SpringMotion.Attach(host, SpringProperty.Opacity, 1, SpringProfile.Screen);
+        SpringMotion.Attach(host, SpringProperty.TranslateY, 0, SpringProfile.Screen);
+        SpringMotion.Attach(host, SpringProperty.Scale, 1, SpringProfile.Screen);
 
-        StaggerIn(host, begin);
+        StaggerIn(host, TimeSpan.Zero);
     }
 
-    /// <summary>تتابع دخول الكروت: ٤٠ms بين كل كارت، ٤ عناصر كحد أقصى، وكل كارت ٣٠٠ms (تلاشي + ٨px).</summary>
+    /// <summary>تتابع دخول الكروت: ٤٠ms بين كل كارت، ٤ عناصر كحد أقصى، وكل كارت سبرينج أساسي.</summary>
     public static void StaggerIn(DependencyObject root, TimeSpan delay)
     {
         var panel = FindContainer(root);
@@ -164,35 +132,33 @@ public static class MotionEngine
         {
             if (index >= StaggerMax) break;
 
-            var start = delay + TimeSpan.FromMilliseconds(StaggerStep * index);
-            var duration = Ms(Enabled ? StaggerItem : ReducedFade);
+            var start = (int)Math.Round(delay.TotalMilliseconds) + (StaggerStep * index);
 
             if (!Enabled)
             {
                 child.Opacity = 1;
-                FadeIn(child, ReducedFade, start);
+                FadeIn(child, ReducedFade, TimeSpan.FromMilliseconds(start));
                 index++;
                 continue;
             }
 
-            var slide = child.RenderTransform as TranslateTransform;
+            var slide = SpringMotion.EnsureTranslate(child);
             if (slide is null)
             {
-                slide = new TranslateTransform(0, StaggerOffset);
-                child.RenderTransform = slide;
+                index++;
+                continue;
             }
 
             child.Opacity = 0;
             slide.Y = StaggerOffset;
-            child.BeginAnimation(UIElement.OpacityProperty,
-                new DoubleAnimation(0, 1, duration) { BeginTime = start, EasingFunction = SpecEase });
-            slide.BeginAnimation(TranslateTransform.YProperty,
-                new DoubleAnimation(StaggerOffset, 0, duration) { BeginTime = start, EasingFunction = SpecEase });
+
+            SpringMotion.Attach(child, SpringProperty.Opacity, 1, SpringProfile.Surface, start, null);
+            SpringMotion.Attach(child, SpringProperty.TranslateY, 0, SpringProfile.Surface, start, null);
             index++;
         }
     }
 
-    /// <summary>دخول أي نافذة: تلاشي + تكبير من ٠٫٩٨ لـ١ في ٢٠٠ms.</summary>
+    /// <summary>دخول أي نافذة: تلاشي + تكبير من ٠٫٩٨ لـ١ بسبرينج أساسي.</summary>
     public static void WindowIn(Window window)
     {
         if (!Enabled)
@@ -201,21 +167,18 @@ public static class MotionEngine
             return;
         }
 
-        var duration = Ms(WindowMs);
         window.Opacity = 0;
-        window.BeginAnimation(UIElement.OpacityProperty,
-            new DoubleAnimation(0, 1, duration) { EasingFunction = SpecEase });
+        SpringMotion.Attach(window, SpringProperty.Opacity, 1, SpringProfile.Surface);
 
-        if (window.Content is FrameworkElement content && content.RenderTransform is not ScaleTransform)
-        {
-            var scale = new ScaleTransform(0.98, 0.98);
-            content.RenderTransformOrigin = new Point(0.5, 0.5);
-            content.RenderTransform = scale;
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty,
-                new DoubleAnimation(0.98, 1, duration) { EasingFunction = SpecEase });
-            scale.BeginAnimation(ScaleTransform.ScaleYProperty,
-                new DoubleAnimation(0.98, 1, duration) { EasingFunction = SpecEase });
-        }
+        if (window.Content is not FrameworkElement content) return;
+
+        var scale = SpringMotion.EnsureScale(content);
+        if (scale is null) return;
+
+        content.RenderTransformOrigin = new Point(0.5, 0.5);
+        scale.ScaleX = 0.98;
+        scale.ScaleY = 0.98;
+        SpringMotion.Attach(content, SpringProperty.Scale, 1, SpringProfile.Surface);
     }
 
     /// <summary>فرد/طي القائمة الجانبية: ٢٤٠ms على عرض الـBorder، والمحتوى بياخد المساحة الجديدة في نفس اللحظة.</summary>
@@ -228,10 +191,13 @@ public static class MotionEngine
             return;
         }
 
-        var duration = Ms(SidebarMs);
-        var animation = new DoubleAnimation(from, to, duration)
+        var animation = new DoubleAnimation(from, to, Ms(SidebarMs))
         {
-            EasingFunction = SpecEase,
+            EasingFunction = new SpringEasingFunction
+            {
+                Stiffness = MotionTokens.SurfaceStiffness,
+                Damping = MotionTokens.SurfaceDamping
+            },
             FillBehavior = FillBehavior.Stop
         };
         animation.Completed += (_, _) => sidebar.BeginAnimation(FrameworkElement.WidthProperty, null);
@@ -248,6 +214,94 @@ public static class MotionEngine
             });
     }
 
+    // ===================== مسار السبرينج =====================
+
+    static void TransitionSpring(ContentControl host, Image ghost)
+    {
+        var group = EnsureHostTransform(host);
+        var slide = (TranslateTransform)group.Children[0];
+        var scale = (ScaleTransform)group.Children[1];
+        EnsureGhostTransform(ghost);
+
+        // نقطة البداية قبل أول إطار — مفيش وميض لأن الشاشة الجديدة بتبدأ شفافة.
+        host.BeginAnimation(UIElement.OpacityProperty, null);
+        ghost.BeginAnimation(UIElement.OpacityProperty, null);
+        host.Opacity = 0;
+        slide.Y = -ScreenOffset;
+        scale.ScaleX = ScreenScaleFrom;
+        scale.ScaleY = ScreenScaleFrom;
+        ghost.Opacity = 1;
+
+        _springHost = host;
+        _springGhost = ghost;
+        _springPending = 4;
+        _springStart = SpringMotion.Now;
+
+        SpringMotion.Attach(ghost, SpringProperty.Opacity, 0, SpringProfile.Fade, 0, OnSpringFinished, true);
+        SpringMotion.Attach(host, SpringProperty.Opacity, 1, SpringProfile.Surface, 0, OnSpringFinished, true);
+        SpringMotion.Attach(host, SpringProperty.TranslateY, 0, SpringProfile.Surface, 0, OnSpringFinished, true);
+        SpringMotion.Attach(host, SpringProperty.Scale, 1, SpringProfile.Surface, 0, OnSpringFinished, true);
+
+        StaggerIn(host, TimeSpan.Zero);
+    }
+
+    static void OnSpringFinished()
+    {
+        if (_springPending > 0) _springPending--;
+        if (_springPending > 0) return;
+
+        var host = _springHost;
+        var ghost = _springGhost;
+        var elapsed = (int)Math.Round((SpringMotion.Now - _springStart).TotalMilliseconds);
+        _springHost = null;
+        _springGhost = null;
+
+        if (host is not null) Cleanup(host, ghost);
+        else if (ghost is not null) CleanupGhost(ghost);
+
+        TransitionCompleted?.Invoke(elapsed);
+    }
+
+    // ===================== طريق الرجوع: v6 =====================
+
+    /// <summary>نفس انتقال v6 بالحرف: خروج ١٤٠ + دخول ٢٤٠ بتداخل ٨٠.</summary>
+    static void TransitionLegacy(ContentControl host, Image ghost)
+    {
+        var group = EnsureHostTransform(host);
+        var slide = (TranslateTransform)group.Children[0];
+        var scale = (ScaleTransform)group.Children[1];
+        EnsureGhostTransform(ghost);
+
+        host.Opacity = 0;
+        slide.Y = -ScreenOffset;
+        scale.ScaleX = ScreenScaleFrom;
+        scale.ScaleY = ScreenScaleFrom;
+        ghost.Opacity = 1;
+
+        var exit = MotionTokens.LegacyScreenExit;
+        var enter = MotionTokens.LegacyScreenEnter;
+        var begin = MotionTokens.LegacyScreenOverlap.TimeSpan;
+        var ease = MotionTokens.LegacyEase();
+        var storyboard = new Storyboard();
+
+        Add(storyboard, ghost, "(UIElement.Opacity)", 1, 0, exit, TimeSpan.Zero, ease);
+        Add(storyboard, ghost, GhostSlidePath, 0, ScreenExitOffset, exit, TimeSpan.Zero, ease);
+
+        Add(storyboard, host, "(UIElement.Opacity)", 0, 1, enter, begin, ease);
+        Add(storyboard, host, HostSlidePath, -ScreenOffset, 0, enter, begin, ease);
+        Add(storyboard, host, HostScaleXPath, ScreenScaleFrom, 1, enter, begin, ease);
+        Add(storyboard, host, HostScaleYPath, ScreenScaleFrom, 1, enter, begin, ease);
+
+        storyboard.Completed += (_, _) => CompleteLegacy(host, ghost, storyboard);
+
+        _legacyStoryboard = storyboard;
+        _legacyHost = host;
+        _legacyGhost = ghost;
+        _legacyClock = Stopwatch.StartNew();
+        storyboard.Begin(host, true);
+        StaggerIn(host, begin);
+    }
+
     // مسارات الخصائص: الستوري بورد بيستهدف العنصر نفسه (مش الـFreezable) عشان يشتغل في كل الحالات
     const string GhostSlidePath = "(UIElement.RenderTransform).(TranslateTransform.Y)";
     const string HostSlidePath = "(UIElement.RenderTransform).(TransformGroup.Children)[0].(TranslateTransform.Y)";
@@ -255,12 +309,12 @@ public static class MotionEngine
     const string HostScaleYPath = "(UIElement.RenderTransform).(TransformGroup.Children)[1].(ScaleTransform.ScaleY)";
 
     static void Add(Storyboard storyboard, DependencyObject target, string path,
-        double from, double to, Duration duration, TimeSpan begin)
+        double from, double to, Duration duration, TimeSpan begin, IEasingFunction ease)
     {
         var animation = new DoubleAnimation(from, to, duration)
         {
             BeginTime = begin,
-            EasingFunction = SpecEase,
+            EasingFunction = ease,
             FillBehavior = FillBehavior.HoldEnd
         };
         Storyboard.SetTarget(animation, target);
@@ -268,13 +322,11 @@ public static class MotionEngine
         storyboard.Children.Add(animation);
     }
 
-    static void Complete(ContentControl host, Image ghost, Storyboard storyboard)
+    static void CompleteLegacy(ContentControl host, Image ghost, Storyboard storyboard)
     {
         // انتقال اتقفل واستبدل بغيره: ماينفعش يمسح حالة الانتقال الجديد.
-        if (!ReferenceEquals(_active, storyboard)) return;
+        if (!ReferenceEquals(_legacyStoryboard, storyboard)) return;
 
-        // زمن الحركة من ساعة الستوري بورد نفسه — مش وقت حائط، عشان تأخير الـdispatcher
-        // (اللي بيأخر رفع Completed) مايتحسبش على الأنيميشن.
         var elapsed = 0;
         try
         {
@@ -282,12 +334,13 @@ public static class MotionEngine
         }
         catch (InvalidOperationException)
         {
-            elapsed = (int)(_clock?.ElapsedMilliseconds ?? 0);
+            elapsed = (int)(_legacyClock?.ElapsedMilliseconds ?? 0);
         }
-        _active = null;
-        _activeHost = null;
-        _activeGhost = null;
-        _clock = null;
+
+        _legacyStoryboard = null;
+        _legacyHost = null;
+        _legacyGhost = null;
+        _legacyClock = null;
 
         Cleanup(host, ghost);
         TransitionCompleted?.Invoke(elapsed);
@@ -296,20 +349,36 @@ public static class MotionEngine
     /// <summary>يقفل أي انتقال شغّال فورًا: مفيش طبقات لقطات متراكمة ولا قيم أنيميشن معلّقة.</summary>
     public static void FinishActive()
     {
-        var storyboard = _active;
-        var host = _activeHost;
-        var ghost = _activeGhost;
-        if (storyboard is null) return;
+        if (_legacyStoryboard is not null)
+        {
+            var storyboard = _legacyStoryboard;
+            var host = _legacyHost;
+            var ghost = _legacyGhost;
 
-        _active = null;
-        _activeHost = null;
-        _activeGhost = null;
-        _clock = null;
+            _legacyStoryboard = null;
+            _legacyHost = null;
+            _legacyGhost = null;
+            _legacyClock = null;
 
-        try { storyboard.Stop(); } catch (InvalidOperationException) { /* الستوري بورد اتقفل خلاص */ }
+            try { storyboard.Stop(); } catch (InvalidOperationException) { /* الستوري بورد اتقفل خلاص */ }
 
-        if (host is ContentControl control) Cleanup(control, ghost);
-        else if (ghost is not null) CleanupGhost(ghost);
+            if (host is not null) Cleanup(host, ghost);
+            else if (ghost is not null) CleanupGhost(ghost);
+        }
+
+        if (_springHost is null && _springGhost is null) return;
+
+        var springHost = _springHost;
+        var springGhost = _springGhost;
+        _springHost = null;
+        _springGhost = null;
+        _springPending = 0;
+
+        if (springHost is not null) SpringMotion.Detach(springHost);
+        if (springGhost is not null) SpringMotion.Detach(springGhost);
+
+        if (springHost is not null) Cleanup(springHost, springGhost);
+        else if (springGhost is not null) CleanupGhost(springGhost);
     }
 
     static void Cleanup(ContentControl host, Image? ghost)
@@ -413,8 +482,7 @@ public static class MotionEngine
 /// فستايل ضمني جديد لـButton كان هيطير ستايل Controls.xaml كله (الألوان والحواف والحالات).
 /// الفكرة نفسها اللي مستخدمة أصلاً لدخول النوافذ في App.OnStartup.
 ///
-/// كل الأرقام من مفاتيح الحركة (Motion.xaml / MotionOff.xaml): المدة والنعومة والمقياس.
-/// القيم اللي في الكود احتياطية بس لو المفتاح مش موجود، مش أرقام تصميم.
+/// الحركة هنا سبرينج B (تجاوز ٤٪) — الأزرار بس، زي ورقة الحركة.
 ///
 /// آمن بالتصميم: أي عنصر عنده RenderTransform من القالب بتاعه (TransformGroup أو ترانسفورم
 /// متجمّد) بيتساب في حاله، ومفيش أي تحريك لو الحركة مقفولة من إعدادات النظام.
@@ -464,13 +532,7 @@ public static class ImplicitMotion
         var scale = OwnedScale(element);
         if (scale is null) return;
 
-        var duration = Dur(Math.Abs(to - 1d) < 0.0001 ? "DurBase" : "DurFast");
-        var ease = Ease();
-
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty,
-            new DoubleAnimation(to, duration) { EasingFunction = ease });
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty,
-            new DoubleAnimation(to, duration) { EasingFunction = ease });
+        SpringMotion.Attach(element, SpringProperty.Scale, to, SpringProfile.Button);
     }
 
     /// <summary>الـScaleTransform بتاعنا للعنصر ده، أو null لو مش مسموح نلمسه.</summary>
@@ -504,13 +566,4 @@ public static class ImplicitMotion
 
     private static double Token(string key, double fallback)
         => System.Windows.Application.Current?.TryFindResource(key) is double value ? value : fallback;
-
-    private static Duration Dur(string key)
-        => System.Windows.Application.Current?.TryFindResource(key) is Duration value
-            ? value
-            : new Duration(TimeSpan.FromMilliseconds(140));
-
-    private static IEasingFunction Ease()
-        => System.Windows.Application.Current?.TryFindResource("EaseOut") as IEasingFunction
-           ?? new CubicEase { EasingMode = EasingMode.EaseOut };
 }
