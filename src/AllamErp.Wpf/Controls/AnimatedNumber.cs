@@ -371,6 +371,12 @@ public sealed class AnimatedNumber : Panel
             x += width;
         }
 
+        if (Environment.GetEnvironmentVariable("ALLAM_NUMBER_DEBUG") == "1")
+        {
+            var rects = string.Join(" ", _arranged.Take(14).Select(r => $"{r.X:0.#},{r.Y:0.#},{r.Width:0.#}x{r.Height:0.#}"));
+            Console.WriteLine($"[AN-ARR] text='{_builtText}' final={finalSize.Width:0.#}x{finalSize.Height:0.#} actual={ActualWidth:0.#}x{ActualHeight:0.#} desired={DesiredSize.Width:0.#} n={_arranged.Count} rects={rects}");
+        }
+
         return finalSize;
     }
 
