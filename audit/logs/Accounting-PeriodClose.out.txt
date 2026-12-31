@@ -1,4 +1,4 @@
-13:28:22.195 start
+14:17:52.235 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-13:28:24.223 resolving shell window
+14:17:54.282 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -319,7 +319,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'Data.SizeLimitMegabytes'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
       FROM "Users" AS "u"
       WHERE "u"."Id" = @userId
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-13:28:24.696 shell resolved
+14:17:54.755 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-13:28:27.211 window forced to 1600x931 (client 1600x900), actual 1600x931
-13:28:27.212 shell initialized after 0 ms (completed=True)
+14:17:57.287 window forced to 1600x931 (client 1600x900), actual 1600x931
+14:17:57.287 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -672,7 +672,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "f"."Id", "f"."EndDate", "f"."FiscalYearId", "f"."NameAr", "f"."PeriodNo", "f"."ReopenReason", "f"."RowVersion", "f"."StartDate", "f"."Status"
       FROM "FiscalPeriods" AS "f"
       ORDER BY "f"."StartDate" DESC
@@ -810,10 +810,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           WHERE "i"."Id" = "i0"."InvoiceId" AND "i0"."ItemId" IS NOT NULL AND "i0"."Qty" > 0)
       ORDER BY "i"."InvoiceDate"
 DATACONTEXT PeriodClose view=PeriodCloseView dc=PeriodCloseViewModel binding-errors=0
-13:28:30.786 DATACONTEXT PeriodClose view=PeriodCloseView dc=PeriodCloseViewModel binding-errors=0
-13:28:30.787 window 1600x931 view PeriodCloseView
-13:28:31.423 title bar 39px — window 1600x939, content 900px requested
-13:28:31.471 captured 1600x900 content 96%
-13:28:31.502 rendered PeriodClose
-13:28:31.529 done 0
-13:28:31.530 process exit
+14:18:00.863 DATACONTEXT PeriodClose view=PeriodCloseView dc=PeriodCloseViewModel binding-errors=0
+14:18:00.864 window 1600x931 view PeriodCloseView
+14:18:01.492 title bar 39px — window 1600x939, content 900px requested
+14:18:01.543 captured 1600x900 content 96%
+14:18:01.575 rendered PeriodClose
+14:18:01.601 done 0
+14:18:01.603 process exit

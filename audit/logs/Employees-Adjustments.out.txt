@@ -1,4 +1,4 @@
-13:32:49.004 start
+14:22:20.823 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-13:32:51.023 resolving shell window
+14:22:22.867 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -319,7 +319,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'Data.SizeLimitMegabytes'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
       FROM "Users" AS "u"
       WHERE "u"."Id" = @userId
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-13:32:51.491 shell resolved
+14:22:23.344 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-13:32:54.037 window forced to 1600x931 (client 1600x900), actual 1600x931
-13:32:54.038 shell initialized after 0 ms (completed=True)
+14:22:25.904 window forced to 1600x931 (client 1600x900), actual 1600x931
+14:22:25.905 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -689,10 +689,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Employees" AS "e"
       WHERE NOT ("e"."IsDeleted")
 DATACONTEXT Adjustments view=AdjustmentsView dc=AdjustmentsViewModel binding-errors=0
-13:32:57.630 DATACONTEXT Adjustments view=AdjustmentsView dc=AdjustmentsViewModel binding-errors=0
-13:32:57.631 window 1600x931 view AdjustmentsView
-13:32:58.281 title bar 39px — window 1600x939, content 900px requested
-13:32:58.347 captured 1600x900 content 96%
-13:32:58.379 rendered Adjustments
-13:32:58.404 done 0
-13:32:58.406 process exit
+14:22:29.479 DATACONTEXT Adjustments view=AdjustmentsView dc=AdjustmentsViewModel binding-errors=0
+14:22:29.480 window 1600x931 view AdjustmentsView
+14:22:30.113 title bar 39px — window 1600x939, content 900px requested
+14:22:30.163 captured 1600x900 content 96%
+14:22:30.194 rendered Adjustments
+14:22:30.221 done 0
+14:22:30.223 process exit

@@ -1,4 +1,4 @@
-13:26:43.397 start
+14:16:13.482 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-13:26:45.431 resolving shell window
+14:16:15.530 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-13:26:45.906 shell resolved
+14:16:15.999 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-13:26:48.454 window forced to 1600x931 (client 1600x900), actual 1600x931
-13:26:48.455 shell initialized after 0 ms (completed=True)
+14:16:18.551 window forced to 1600x931 (client 1600x900), actual 1600x931
+14:16:18.551 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -722,10 +722,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "v"."VoucherDate" >= @fromDate AND "v"."VoucherDate" <= @toDate AND ("v"."CashBoxId" = @cashBoxId OR "v"."ToCashBoxId" = @cashBoxId3)
       ORDER BY "v"."VoucherDate", "v"."Id"
 DATACONTEXT CashBoxes view=CashBoxesView dc=CashBoxesViewModel binding-errors=0
-13:26:52.040 DATACONTEXT CashBoxes view=CashBoxesView dc=CashBoxesViewModel binding-errors=0
-13:26:52.041 window 1600x931 view CashBoxesView
-13:26:52.720 title bar 39px — window 1600x939, content 900px requested
-13:26:52.771 captured 1600x900 content 96%
-13:26:52.803 rendered CashBoxes
-13:26:52.829 done 0
-13:26:52.831 process exit
+14:16:22.140 DATACONTEXT CashBoxes view=CashBoxesView dc=CashBoxesViewModel binding-errors=0
+14:16:22.141 window 1600x931 view CashBoxesView
+14:16:22.929 title bar 39px — window 1600x939, content 900px requested
+14:16:22.970 captured 1600x900 content 96%
+14:16:23.016 rendered CashBoxes
+14:16:23.059 done 0
+14:16:23.060 process exit

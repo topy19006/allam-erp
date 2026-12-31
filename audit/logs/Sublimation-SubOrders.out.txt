@@ -1,4 +1,4 @@
-13:21:18.739 start
+14:10:46.731 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-13:21:20.770 resolving shell window
+14:10:48.763 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-13:21:21.241 shell resolved
+14:10:49.238 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -355,7 +355,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (8ms) [Parameters=[@today='?' (DbType = Date), @openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" < @today AND "p"."Status" NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-13:21:23.797 window forced to 1600x931 (client 1600x900), actual 1600x931
-13:21:23.798 shell initialized after 0 ms (completed=True)
+14:10:51.794 window forced to 1600x931 (client 1600x900), actual 1600x931
+14:10:51.794 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -689,10 +689,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "SublimationOrders" AS "s"
       WHERE NOT ("s"."IsDeleted") AND NOT ("s"."IsDeleted") AND "s"."Status" <> 'cancelled' AND "s"."OrderDate" >= @fromDate AND "s"."OrderDate" <= @toDate
 DATACONTEXT SubOrders view=DepartmentOrdersView dc=DepartmentOrdersViewModel binding-errors=0
-13:21:27.427 DATACONTEXT SubOrders view=DepartmentOrdersView dc=DepartmentOrdersViewModel binding-errors=0
-13:21:27.428 window 1600x931 view DepartmentOrdersView
-13:21:28.056 title bar 39px — window 1600x939, content 900px requested
-13:21:28.107 captured 1600x900 content 96%
-13:21:28.138 rendered SubOrders
-13:21:28.163 done 0
-13:21:28.165 process exit
+14:10:55.429 DATACONTEXT SubOrders view=DepartmentOrdersView dc=DepartmentOrdersViewModel binding-errors=0
+14:10:55.430 window 1600x931 view DepartmentOrdersView
+14:10:56.082 title bar 39px — window 1600x939, content 900px requested
+14:10:56.132 captured 1600x900 content 96%
+14:10:56.163 rendered SubOrders
+14:10:56.190 done 0
+14:10:56.197 process exit
