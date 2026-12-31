@@ -26,7 +26,7 @@ internal sealed class DashboardCardSlotHost
     private readonly List<Slot> _slots = new();
     private readonly Action<string, string> _onDrop;
 
-    private string? _pressedKey;
+    private Slot? _pressedSlot;
     private Point _pressPoint;
     private DependencyObject? _pressSource;
     private string? _dragKey;
@@ -149,7 +149,7 @@ internal sealed class DashboardCardSlotHost
 
     private void OnPress(Slot slot, MouseButtonEventArgs e)
     {
-        _pressedKey = slot.Key;
+        _pressedSlot = slot;
         _pressPoint = e.GetPosition(null);
         _pressSource = e.OriginalSource as DependencyObject;
     }
@@ -162,23 +162,26 @@ internal sealed class DashboardCardSlotHost
             slot.Frame.Cursor = IsInteractive(source, slot.Frame) ? null : Cursors.SizeAll;
 
         if (e.LeftButton != MouseButtonState.Pressed) return;
-        if (!string.Equals(_pressedKey, slot.Key, StringComparison.Ordinal)) return;
-        if (_pressSource is null || IsInteractive(_pressSource, slot.Frame)) return;
+
+        // السحب بيبدأ من المكان اللي اتضغط عليه، حتى لو المؤشر خرج منه في أول حركة.
+        var pressed = _pressedSlot;
+        if (pressed is null) return;
+        if (_pressSource is null || IsInteractive(_pressSource, pressed.Frame)) return;
 
         var delta = e.GetPosition(null) - _pressPoint;
         if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance &&
             Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance) return;
 
-        _dragKey = slot.Key;
-        _pressedKey = null;
-        slot.Card.Opacity = DragOpacity;
+        _dragKey = pressed.Key;
+        _pressedSlot = null;
+        pressed.Card.Opacity = DragOpacity;
         try
         {
-            DragDrop.DoDragDrop(slot.Frame, slot.Key, DragDropEffects.Move);
+            DragDrop.DoDragDrop(pressed.Frame, pressed.Key, DragDropEffects.Move);
         }
         finally
         {
-            slot.Card.Opacity = 1;
+            pressed.Card.Opacity = 1;
             _dragKey = null;
             ClearHot();
         }
