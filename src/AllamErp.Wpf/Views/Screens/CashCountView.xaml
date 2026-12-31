@@ -67,13 +67,13 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1.2*" />
                             <DataGridTextColumn Header="الخزينة" Binding="{Binding Box}" Width="1.6*"  ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTextColumn Header="الدفتري" Binding="{Binding Book}" Width="1.1*"
+                            <DataGridTextColumn Header="الدفتري" Binding="{Binding Book}" Width="Auto" MinWidth="72"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="المعدود" Binding="{Binding Counted}" Width="1.1*"
+                            <DataGridTextColumn Header="المعدود" Binding="{Binding Counted}" Width="Auto" MinWidth="72"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الفرق" Binding="{Binding Difference}" Width="1.1*"
+                            <DataGridTextColumn Header="الفرق" Binding="{Binding Difference}" Width="Auto" MinWidth="72"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الحالة"

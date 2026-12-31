@@ -182,16 +182,16 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="تأخير" Binding="{Binding LateLabel}" Width="0.8*"
+                        <DataGridTextColumn Header="تأخير" Binding="{Binding LateLabel}" Width="Auto" MinWidth="72"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="انصراف مبكر" Binding="{Binding EarlyLabel}" Width="1*"
+                        <DataGridTextColumn Header="انصراف مبكر" Binding="{Binding EarlyLabel}" Width="Auto" MinWidth="72"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="إضافي (س)" Binding="{Binding OvertimeLabel}" Width="0.9*"
+                        <DataGridTextColumn Header="إضافي (س)" Binding="{Binding OvertimeLabel}" Width="Auto" MinWidth="72"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="خصم تأخير" Binding="{Binding DeductionLabel}" Width="1*"
+                        <DataGridTextColumn Header="خصم تأخير" Binding="{Binding DeductionLabel}" Width="Auto" MinWidth="72"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTemplateColumn Header="الحالة" Width="1.3*">
@@ -342,15 +342,15 @@
                               VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="جدول معاينة البصمات">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="#" Binding="{Binding LineNumber}" Width="0.5*"
+                            <DataGridTextColumn Header="#" Binding="{Binding LineNumber}" Width="Auto" MinWidth="72"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الكارت" Binding="{Binding BadgeCode}" Width="0.9*"
+                            <DataGridTextColumn Header="الكارت" Binding="{Binding BadgeCode}" Width="Auto" MinWidth="72"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الموظف" Binding="{Binding EmployeeName}" Width="*" />
                             <DataGridTextColumn Header="اليوم" Binding="{Binding DateLabel}" Width="1*" />
-                            <DataGridTextColumn Header="الوقت" Binding="{Binding TimeLabel}" Width="0.7*"
+                            <DataGridTextColumn Header="الوقت" Binding="{Binding TimeLabel}" Width="Auto" MinWidth="72"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="0.7*" />
@@ -437,10 +437,10 @@
                             <DataGridTextColumn Header="الوردية" Binding="{Binding Name}" Width="*" />
                             <DataGridTextColumn Header="من" Binding="{Binding Start}" Width="1*" />
                             <DataGridTextColumn Header="إلى" Binding="{Binding End}" Width="1*" />
-                            <DataGridTextColumn Header="سماح (د)" Binding="{Binding Grace}" Width="1*"
+                            <DataGridTextColumn Header="سماح (د)" Binding="{Binding Grace}" Width="Auto" MinWidth="72"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="خصم الدقيقة" Binding="{Binding PerMinute}" Width="1.2*"
+                            <DataGridTextColumn Header="خصم الدقيقة" Binding="{Binding PerMinute}" Width="Auto" MinWidth="72"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
