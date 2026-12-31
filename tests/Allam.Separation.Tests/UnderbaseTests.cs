@@ -103,9 +103,11 @@ public class UnderbaseTests
     }
 
     [Fact]
-    public void ThinLineArt_RaisesTheThinLineWarning()
+    public void ThinLineArt_KeepsTheUnderbaseByReducingTheChoke()
     {
-        // خطوط رفيعة: الشوك ١ مم بياكل معظم الأرضية، فلازم يطلع التحذير.
+        // خطوط رفيعة: الشوك ١ مم كان بيشيل السيلويت كله والقناة تختفي، يعني التصميم
+        // بيتطبع على قماش غامق من غير أرضية بيضا خالص. دلوقتي الشوك بيقلّل لحد ما نص
+        // السيلويت يفضل، والأرضية تطلع موجودة بعرض الحبر بدل ما تختفي.
         var image = new PixelBuffer(600, 600, 300);
         for (var y = 100; y < 500; y++)
         for (var x = 100; x < 500; x++)
@@ -113,11 +115,14 @@ public class UnderbaseTests
             if (x % 20 < 3) image.SetRgb(x, y, Rgb.FromHex("#101010"));
         }
 
-        ProcessSeparator.Separate(image, Options(Rgb.FromHex("#1B1B2F")), out _, out _);
+        var channels = ProcessSeparator.Separate(image, Options(Rgb.FromHex("#1B1B2F")), out _, out _);
         var report = ProcessSeparator.LastUnderbase!;
         Assert.True(report.Applied);
-        Assert.True(report.ShrinkRemovedShare > 0.40, $"removed {report.ShrinkRemovedShare:P0}");
-        Assert.True(report.ThinLineRisk);
+        Assert.True(report.ShrinkPx > report.EffectiveShrinkPx, $"شوك {report.ShrinkPx}px ← فعلي {report.EffectiveShrinkPx}px");
+        Assert.Equal(50, report.FloorPercent);
+        Assert.False(report.ThinLineRisk, $"removed {report.ShrinkRemovedShare:P0}");
+        var underbase = channels.First(c => c.Kind == ChannelKind.Underbase);
+        Assert.True(underbase.Coverage.CountNonZero() > 0);
     }
 
     [Fact]

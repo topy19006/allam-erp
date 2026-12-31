@@ -85,6 +85,13 @@ public static class UnderbaseBuilder
         // حد أدنى للمساحة: لو الشوك ١ مم شال أكتر من المسموح (خطوط رفيعة)،
         // بنقل الشوك لأكبر قيمة لسه بتحقق الحد — بنصّف البحث بدل ما نعد بكسل بكسل.
         var floorPercent = Math.Clamp(options.Underbase.MinAreaPercent, 0, 70);
+
+        // خطوط أرفع من الشوك: الشوك ١ مم على خط ٠٫٢ مم كان بيشيل السيلويت كله، والقناة
+        // كانت بتختفي — التصميم بيتطبع على قماش غامق من غير أرضية بيضا خالص. بدل الاختفاء
+        // بنقلّل الشوك لأكبر قيمة تحافظ على نص السيلويت، فالأرضية تفضل موجودة بعرض الحبر.
+        if (floorPercent == 0 && shrinkPx > 0 && shrunk.CountNonZero() * 2 < before)
+            floorPercent = 50;
+
         if (floorPercent > 0 && shrinkPx > 0)
         {
             var target = (long)Math.Ceiling(before * floorPercent / 100.0);
