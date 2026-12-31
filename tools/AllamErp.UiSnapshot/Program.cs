@@ -2076,14 +2076,17 @@ public static class Program
             }
 
             // تسخين: أول انتقال بيدفع تكلفة الـJIT فبيتأخر عن اللحظة المطلوبة.
-            shell.ShowScreen("Accounting"); Pump(900);
+            // «Accounting» مش مفتاح شاشة مسجّل (ShowScreen بيرجع من غير تنقل)، فالمؤشر
+            // مكانش بيتحرك خالص في أول نسخة من الفحص. المفاتيح دي مسجّلة ومستخدمة في اللقطات.
             shell.ShowScreen("Stock"); Pump(900);
+            shell.ShowScreen("Invoice"); Pump(900);
 
             var runs = new[] { ("to-dashboard", "Dashboard"), ("to-stock", "Stock") };
             foreach (var (name, target) in runs)
             {
-                shell.ShowScreen("Accounting");
+                shell.ShowScreen("Invoice");
                 Pump(900);
+                Log($"INDICATOR|base={shell.CurrentScreenTitle}|target={target}");
                 var clock = Stopwatch.StartNew();
                 shell.ShowScreen(target);
                 foreach (var at in new[] { 0, 45, 90, 140, 200, 260, 360 })
