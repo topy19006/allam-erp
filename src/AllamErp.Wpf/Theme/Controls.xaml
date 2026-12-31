@@ -739,6 +739,8 @@
 
     <Style TargetType="DataGrid">
         <Setter Property="controls:TableKeyboard.Enabled" Value="True" />
+        <!-- ترتيب أعمدة الجداول وعرضها بيتحفظوا لكل مستخدم — behavior واحد بيغطي كل الجداول -->
+        <Setter Property="controls:GridLayout.Enabled" Value="True" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
