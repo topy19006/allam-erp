@@ -1,0 +1,35 @@
+name: bootstrap-tangible
+on:
+  push:
+    branches:
+      - ci/bootstrap-tangible
+concurrency:
+  group: bootstrap-tangible
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Configure git
+        run: |
+          git config user.name "topy19006"
+          git config user.email "topy19006@users.noreply.github.com"
+      - name: Stage patches
+        run: cp -r patches /tmp/patches
+      - name: Apply each patch on main and push its branch
+        run: |
+          set -euo pipefail
+          git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+          for spec in "reports.patch:ui/tangible-reports" "settings.patch:ui/tangible-settings" "system.patch:ui/tangible-system" "separation.patch:ui/tangible-separation"; do
+            f="${spec%%:*}"; br="${spec##*:}"
+            echo "=== $br from $f"
+            git checkout -f -B "$br" origin/main
+            git am /tmp/patches/"$f"
+            git push -f origin "$br"
+            echo "pushed $br at $(git rev-parse HEAD)"
+          done
