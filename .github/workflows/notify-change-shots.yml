@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   shots:
@@ -71,3 +71,25 @@ jobs:
           name: notify-change-shots
           path: notify-shots
           if-no-files-found: error
+
+      # اللقطات بتتنشر على فرع لكل تشغيل عشان تتفتح من غير تسجيل دخول
+      # (الـartifact محتاج حساب، والفرع بيتقرا بأي git clone).
+      - name: Publish the shots on a per-run branch
+        if: always()
+        shell: pwsh
+        run: |
+          $shots = Get-ChildItem -Path notify-shots -Filter *.png -ErrorAction SilentlyContinue
+          if (-not $shots) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
+          $stash = Join-Path $env:RUNNER_TEMP 'notify-shots'
+          New-Item -ItemType Directory -Force -Path $stash | Out-Null
+          Copy-Item 'notify-shots\*.png' $stash -Force
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          $branch = "shots/notify-$env:GITHUB_RUN_ID"
+          git checkout --orphan $branch
+          git rm -rf . --quiet
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          Copy-Item (Join-Path $stash '*.png') shots -Force
+          git add shots
+          git commit -m "notify: لقطات الإشعارات والكارت (run $env:GITHUB_RUN_ID)"
+          git push origin $branch
