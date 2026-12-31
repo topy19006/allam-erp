@@ -77,7 +77,7 @@
                     </Border>
                     <Border Style="{StaticResource KpiCard}" Margin="{StaticResource CardGap}">
                         <StackPanel>
-                            <TextBlock Text="محاولات دخول (٧ أيام)" Style="{StaticResource KpiLabel}" />
+                            <TextBlock Text="محاولات دخول (7 أيام)" Style="{StaticResource KpiLabel}" />
                             <TextBlock Text="{Binding Attempts.Count}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right"
                                        Margin="{StaticResource GapTight}" />
                             <TextBlock Text="ناجحة وفاشلة" Style="{StaticResource CardDescription}" />
@@ -352,7 +352,7 @@
                     <Border Grid.Column="0" Style="{StaticResource Card}" Margin="{StaticResource CardGap}">
                         <StackPanel>
                             <TextBlock Text="PIN ودخول الورشة" Style="{StaticResource CardTitle}" />
-                            <TextBlock Text="PIN للمستخدم المختار (٤–٨ أرقام)" Style="{StaticResource FieldLabelTop}"
+                            <TextBlock Text="PIN للمستخدم المختار (4–8 أرقام)" Style="{StaticResource FieldLabelTop}"
                                        Margin="0,4,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="{StaticResource GapTight}"
                                      FlowDirection="LeftToRight" Text="{Binding PinText, UpdateSourceTrigger=PropertyChanged}"
@@ -385,7 +385,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="محاولات الدخول (٧ أيام)" Style="{StaticResource CardTitle}" />
+                                <TextBlock Grid.Column="0" Text="محاولات الدخول (7 أيام)" Style="{StaticResource CardTitle}" />
                                 <CheckBox Grid.Column="1" Content="الفاشلة فقط" IsChecked="{Binding OnlyFailed}"
                                           VerticalAlignment="Center" />
                             </Grid>
