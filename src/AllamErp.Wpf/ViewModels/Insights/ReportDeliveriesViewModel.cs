@@ -50,14 +50,31 @@ public sealed partial class ReportDeliveriesViewModel : InsightTableViewModel
 
     public System.Collections.ObjectModel.ObservableCollection<DeliveryRow> Rows { get; } = new();
 
-    public IReadOnlyList<string> ReportKeys { get; } = new[]
-        { "owner", "cash", "supplierAging", "onTime", "departments", "topItems", "dailyOps" };
+    // القوايم دي كانت بتتعرض مفاتيح خام في الواجهة (monthly / email / pdf / owner)
+    // لأن ItemsSource كان strings والكونفرتر مالوش المفاتيح دي. بقت أزواج (مفتاح، ليبل عربي).
+    public IReadOnlyList<ReportPickOption> ReportOptions { get; } = new[]
+            { "owner", "cash", "supplierAging", "onTime", "departments", "topItems", "dailyOps" }
+        .Select(key => new ReportPickOption(key, ReportFavoritesService.TitleFor(key))).ToList();
 
-    public IReadOnlyList<string> Frequencies { get; } = new[] { "daily", "weekly", "monthly" };
+    public IReadOnlyList<ReportPickOption> FrequencyOptions { get; } = new[]
+    {
+        new ReportPickOption("daily", "كل يوم"),
+        new ReportPickOption("weekly", "كل أسبوع"),
+        new ReportPickOption("monthly", "كل شهر")
+    };
 
-    public IReadOnlyList<string> Channels { get; } = new[] { "email", "whatsapp", "folder" };
+    public IReadOnlyList<ReportPickOption> ChannelOptions { get; } = new[]
+    {
+        new ReportPickOption("email", "إيميل"),
+        new ReportPickOption("whatsapp", "واتساب"),
+        new ReportPickOption("folder", "فولدر")
+    };
 
-    public IReadOnlyList<string> Formats { get; } = new[] { "pdf", "xlsx" };
+    public IReadOnlyList<ReportPickOption> FormatOptions { get; } = new[]
+    {
+        new ReportPickOption("pdf", "PDF"),
+        new ReportPickOption("xlsx", "Excel")
+    };
 
     protected override async Task<(IReadOnlyList<string> Columns, IReadOnlyList<string[]> Rows)> BuildTableAsync()
     {
