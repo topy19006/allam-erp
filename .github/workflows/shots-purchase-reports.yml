@@ -2,7 +2,7 @@ name: shots-purchase-reports
 
 # لقطتين لتقارير المشتريات من build حقيقي:
 #  • «مقارنة أسعار الموردين» (--report prices) — كروت القيمة مخفية لأن التقرير مالوش إجمالي قيمة.
-#  • «متابعة مواعيد التوريد» (--report delivery) — كل الكروت ظاهرة.
+#  • «متابعة مواعيد التوريد» (--report delivery) و«كشف حساب المورد» (--report statement) — كل الكروت ظاهرة.
 # فاتح وغامق، ١٩٢٠×١٢٠٠. الصور بتتكوميت على فرع shots/purchase-reports-<run_id>
 # عشان تتراجع من غير تسجيل دخول. بيشتغل على فرع الشغل ده وباليد.
 
@@ -50,7 +50,9 @@ jobs:
             @("prices",   "shots/purchase-prices-light.png",   @()),
             @("prices",   "shots/purchase-prices-dark.png",    @("--theme", "dark")),
             @("delivery", "shots/purchase-delivery-light.png", @()),
-            @("delivery", "shots/purchase-delivery-dark.png",  @("--theme", "dark"))
+            @("delivery", "shots/purchase-delivery-dark.png",  @("--theme", "dark")),
+            @("statement", "shots/purchase-statement-light.png", @()),
+            @("statement", "shots/purchase-statement-dark.png",  @("--theme", "dark"))
           )
 
           $missing = @()
