@@ -188,9 +188,10 @@ public sealed class DashboardService
             var tone = key switch
             {
                 "draft" => "neutral",
+                "issued" => "info",
                 "partially_paid" => "warning",
                 "paid" => "success",
-                _ => (x.DueDate ?? x.InvoiceDate) < today ? "danger" : "success"
+                _ => (x.DueDate ?? x.InvoiceDate) < today ? "danger" : "info"
             };
             return new RecentInvoiceRow(x.InvoiceNumber,
                 string.IsNullOrWhiteSpace(x.Customer) ? "—" : x.Customer!,
