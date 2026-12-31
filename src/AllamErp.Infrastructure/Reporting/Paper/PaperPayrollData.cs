@@ -18,13 +18,15 @@ public sealed class PaperPayrollData
     private readonly PaperSettings _settings;
     private readonly PayslipService _payslips;
     private readonly PayrollService _payroll;
+    private readonly IClock _clock;
 
     public PaperPayrollData(IAppDbContext db, PaperSettings settings, PayslipService payslips,
-        PayrollService payroll)
+        PayrollService payroll, IClock? clock = null)
     {
         _db = db;
         _settings = settings;
         _payslips = payslips;
+        _clock = clock ?? new SystemClock();
         _payroll = payroll;
     }
 
@@ -69,7 +71,7 @@ public sealed class PaperPayrollData
             .FirstOrDefaultAsync(e => e.Id == employeeId, cancellationToken);
 
         if (!PayrollService.TryParseMonth(detail.Month, out var start))
-            start = new DateOnly(DateTime.Today.Year, DateTime.Today.Month, 1);
+            start = new DateOnly(_clock.Today.Year, _clock.Today.Month, 1);
         var end = PayrollService.MonthEnd(start);
 
         var attendance = await _db.Attendance.AsNoTracking()
