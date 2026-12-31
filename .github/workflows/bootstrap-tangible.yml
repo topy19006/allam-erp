@@ -25,7 +25,7 @@ jobs:
         run: |
           set -uo pipefail
           git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-          for spec in "fix/numbers-batch-3:nb5"; do
+          for spec in "fix/numbers-batch-3:nb6"; do
             br="${spec%%:*}"
             name="${spec##*:}"
             blob="/tmp/patches/$name.b64"
@@ -41,10 +41,24 @@ jobs:
               if head -1 "$f" | grep -q '^From '; then
                 echo "mail patch: git am"
                 git am < "$f" || { git am --abort || true; patch -p1 -N --fuzz=3 < "$f" || echo "FAILED $(basename "$f")"; }
+              elif git apply -3 "$f" 2>/tmp/ga.err; then
+                echo "git apply -3 ok"
+                if [ -n "$(git ls-files -u)" ]; then
+                  echo "CONFLICT from $(basename "$f")"
+                  git checkout -- . 2>/dev/null || true
+                  git reset -q 2>/dev/null || true
+                  git clean -qfd 2>/dev/null || true
+                  echo "FAILED $(basename "$f")"
+                fi
               else
-                echo "bare diff: patch -p1"
-                patch -p1 -N --fuzz=3 < "$f" || echo "FAILED $(basename "$f")"
+                echo "git apply -3 failed:"
+                head -3 /tmp/ga.err
+                git checkout -- . 2>/dev/null || true
+                git clean -qfd 2>/dev/null || true
+                if patch -p1 -N --fuzz=3 < "$f"; then echo "patch ok"; else echo "FAILED $(basename "$f")"; fi
               fi
+              find . -name '*.rej' -delete 2>/dev/null || true
+              find . -name '*.orig' -delete 2>/dev/null || true
               git add -A
               git reset -q -- .github/workflows 2>/dev/null || true
               git commit -q -m "apply $(basename "$f")" || echo "no changes for $(basename "$f")"
