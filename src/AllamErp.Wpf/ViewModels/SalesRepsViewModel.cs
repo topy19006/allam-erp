@@ -41,6 +41,12 @@ public sealed partial class SalesRepsViewModel : ObservableObject
     [ObservableProperty] private string name = string.Empty;
     [ObservableProperty] private string phone = string.Empty;
     [ObservableProperty] private string commissionPct = "0";
+    private static readonly string[] MonthNames =
+    {
+        "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+        "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
+    };
+
     [ObservableProperty] private string monthLabel = string.Empty;
     [ObservableProperty] private KeyValuePair<int, string> selectedCashBox;
     [ObservableProperty] private string message = string.Empty;
@@ -74,7 +80,9 @@ public sealed partial class SalesRepsViewModel : ObservableObject
     public async Task LoadAsync()
     {
         var today = _clock.Today;
-        MonthLabel = $"{today.Year}-{today.Month:00}";
+        // الشهر بصيغة عربية مقروءة — كان «2026-12» ISO وسط شاشة كل تواريخها dd/MM/yyyy.
+        // اسم الشهر من لستة عربية والسنة أرقام غربية زي باقي الشاشات (مش ar-EG لأنها بتطلع أرقام هندية).
+        MonthLabel = $"{MonthNames[today.Month - 1]} {today.Year}";
 
         var reps = await _sales.ListRepsAsync();
         _allReps.Clear();

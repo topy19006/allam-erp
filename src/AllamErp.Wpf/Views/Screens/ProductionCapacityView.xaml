@@ -14,7 +14,7 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
                 <TextBlock Text="الطاقة والجدولة والماكينات" Style="{StaticResource PageTitle}" />
-                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                <TextBox Width="320" HorizontalAlignment="Right" Margin="0,8,0,0"
                          Style="{StaticResource AppTextBox}"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          AutomationProperties.Name="بحث في الطاقة والمتأخرات والماكينات" />

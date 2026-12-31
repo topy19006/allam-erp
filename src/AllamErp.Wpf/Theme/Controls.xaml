@@ -553,6 +553,14 @@
                             </TextBlock.Text>
                         </TextBlock>
 
+                        <!-- نص إرشادي جوّا الكومبو الفاضي: بياخد AutomationProperties.Name،
+                             عشان الكومبو اللي لسه ما اختارش حاجة يبقى فيه كلمة تقول هو بيسأل عن إيه. -->
+                        <TextBlock x:Name="ComboPlaceholder" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
+                                   HorizontalAlignment="Right" IsHitTestVisible="False"
+                                   TextTrimming="CharacterEllipsis" Opacity="0.7" Visibility="Collapsed"
+                                   Foreground="{DynamicResource SecondaryInkBrush}"
+                                   Text="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}" />
+
                         <!-- مؤشر النزول: سهم رفيع مرسوم بالثيم، بيتقلب لما القايمة تفتح -->
                         <TextBlock x:Name="Chevron" Text="&#xE70D;" FontFamily="{StaticResource IconFont}"
                                    FontSize="{StaticResource IconSizeField}" Margin="0,0,12,0" HorizontalAlignment="Left"
@@ -574,6 +582,10 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
                             <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderBrush}" />
+                        </Trigger>
+                        <!-- مفيش اختيار لسه: النص الإرشادي يظهر في مكان القيمة -->
+                        <Trigger Property="SelectedItem" Value="{x:Null}">
+                            <Setter TargetName="ComboPlaceholder" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsDropDownOpen" Value="True">
                             <Setter TargetName="Chevron" Property="Text" Value="&#xE70E;" />

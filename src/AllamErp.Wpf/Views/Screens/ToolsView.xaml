@@ -29,7 +29,7 @@
                         <TextBlock Text="سلامة البيانات والنسخ والاستيراد والتشخيص" Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBox Width="220" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                        <TextBox Width="320" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
                                  VerticalAlignment="Center" Style="{StaticResource AppTextBox}"
                                  Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="بحث في سجل الأخطاء وفحص السلامة" />

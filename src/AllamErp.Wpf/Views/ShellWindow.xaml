@@ -259,20 +259,9 @@
                        Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" Opacity="1"
                        AutomationProperties.AutomationId="ScreenGhost" />
 
-                <Border x:Name="ToastHost" Grid.Row="2" VerticalAlignment="Bottom" HorizontalAlignment="Center"
-                        Margin="0,0,0,26" Background="{DynamicResource InkBrush}" CornerRadius="{StaticResource ControlRadius}"
-                        Padding="18,10" Opacity="0" Visibility="Collapsed">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock x:Name="ToastText" Foreground="White" FontSize="{StaticResource FontBase}"
-                                   FontFamily="{StaticResource AppFont}" VerticalAlignment="Center" />
-                        <Button Content="{Binding ToastActionText}" Command="{Binding RunToastActionCommand}"
-                                Margin="14,0,0,0" Padding="10,3" Height="26" Cursor="Hand"
-                                Background="Transparent" BorderThickness="0" FontWeight="SemiBold"
-                                Foreground="{DynamicResource MintBrush}"
-                                Visibility="{Binding HasToastAction, Converter={StaticResource BoolToVis}}"
-                                AutomationProperties.Name="تراجع عن الحذف" />
-                    </StackPanel>
-                </Border>
+                <!-- مركز التنبيهات: إشعارات متراكمة في الركن، بتدخل بسبرينج وبتختفي بعد وقت.
+                     بياخد نفس مسار الـtoast القديم (ShellNavigation.Toast) وبيضيف التأجيل. -->
+                <controls:NotificationCenter x:Name="Notifications" Grid.Row="2" />
             </Grid>
         </Grid>
     </Grid>

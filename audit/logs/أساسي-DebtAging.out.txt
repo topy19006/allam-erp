@@ -1,4 +1,4 @@
-13:42:03.046 start
+15:08:36.628 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (6ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-13:42:05.069 resolving shell window
+15:08:38.448 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -319,7 +319,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'Data.SizeLimitMegabytes'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
       FROM "Users" AS "u"
       WHERE "u"."Id" = @userId
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-13:42:05.543 shell resolved
+15:08:38.888 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -395,7 +395,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."OrderDate" >= @weekStart AND "p"."OrderDate" <= @today
       GROUP BY "p"."OrderDate"
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "Invoices" AS "i"
       LEFT JOIN (
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-13:42:08.087 window forced to 1600x931 (client 1600x900), actual 1600x931
-13:42:08.088 shell initialized after 0 ms (completed=True)
+15:08:41.022 window forced to 1600x931 (client 1600x900), actual 1600x931
+15:08:41.023 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -688,21 +688,21 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."InvoiceDate" <= @asOf AND "i"."Status" <> 'cancelled'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@invoiceIds1='?' (DbType = Int32), @invoiceIds2='?' (DbType = Int32), @invoiceIds3='?' (DbType = Int32), @invoiceIds4='?' (DbType = Int32), @invoiceIds5='?' (DbType = Int32), @invoiceIds6='?' (DbType = Int32), @invoiceIds7='?' (DbType = Int32), @invoiceIds8='?' (DbType = Int32), @invoiceIds9='?' (DbType = Int32), @invoiceIds10='?' (DbType = Int32), @invoiceIds11='?' (DbType = Int32), @invoiceIds12='?' (DbType = Int32), @invoiceIds13='?' (DbType = Int32), @invoiceIds14='?' (DbType = Int32), @invoiceIds15='?' (DbType = Int32), @invoiceIds16='?' (DbType = Int32), @invoiceIds17='?' (DbType = Int32), @invoiceIds18='?' (DbType = Int32), @invoiceIds19='?' (DbType = Int32), @invoiceIds20='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@slice1='?' (DbType = Int32), @slice2='?' (DbType = Int32), @slice3='?' (DbType = Int32), @slice4='?' (DbType = Int32), @slice5='?' (DbType = Int32), @slice6='?' (DbType = Int32), @slice7='?' (DbType = Int32), @slice8='?' (DbType = Int32), @slice9='?' (DbType = Int32), @slice10='?' (DbType = Int32), @slice11='?' (DbType = Int32), @slice12='?' (DbType = Int32), @slice13='?' (DbType = Int32), @slice14='?' (DbType = Int32), @slice15='?' (DbType = Int32), @slice16='?' (DbType = Int32), @slice17='?' (DbType = Int32), @slice18='?' (DbType = Int32), @slice19='?' (DbType = Int32), @slice20='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "v"."TargetId", "v0"."VoucherDate", "v"."Amount"
       FROM "VoucherAllocations" AS "v"
       INNER JOIN "Vouchers" AS "v0" ON "v"."VoucherId" = "v0"."Id"
-      WHERE "v"."TargetType" = 'invoice' AND "v"."TargetId" IN (@invoiceIds1, @invoiceIds2, @invoiceIds3, @invoiceIds4, @invoiceIds5, @invoiceIds6, @invoiceIds7, @invoiceIds8, @invoiceIds9, @invoiceIds10, @invoiceIds11, @invoiceIds12, @invoiceIds13, @invoiceIds14, @invoiceIds15, @invoiceIds16, @invoiceIds17, @invoiceIds18, @invoiceIds19, @invoiceIds20) AND "v0"."Status" <> 'cancelled'
+      WHERE "v"."TargetType" = 'invoice' AND "v"."TargetId" IN (@slice1, @slice2, @slice3, @slice4, @slice5, @slice6, @slice7, @slice8, @slice9, @slice10, @slice11, @slice12, @slice13, @slice14, @slice15, @slice16, @slice17, @slice18, @slice19, @slice20) AND "v0"."Status" <> 'cancelled'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@invoiceIds1='?' (DbType = Int32), @invoiceIds2='?' (DbType = Int32), @invoiceIds3='?' (DbType = Int32), @invoiceIds4='?' (DbType = Int32), @invoiceIds5='?' (DbType = Int32), @invoiceIds6='?' (DbType = Int32), @invoiceIds7='?' (DbType = Int32), @invoiceIds8='?' (DbType = Int32), @invoiceIds9='?' (DbType = Int32), @invoiceIds10='?' (DbType = Int32), @invoiceIds11='?' (DbType = Int32), @invoiceIds12='?' (DbType = Int32), @invoiceIds13='?' (DbType = Int32), @invoiceIds14='?' (DbType = Int32), @invoiceIds15='?' (DbType = Int32), @invoiceIds16='?' (DbType = Int32), @invoiceIds17='?' (DbType = Int32), @invoiceIds18='?' (DbType = Int32), @invoiceIds19='?' (DbType = Int32), @invoiceIds20='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@slice1='?' (DbType = Int32), @slice2='?' (DbType = Int32), @slice3='?' (DbType = Int32), @slice4='?' (DbType = Int32), @slice5='?' (DbType = Int32), @slice6='?' (DbType = Int32), @slice7='?' (DbType = Int32), @slice8='?' (DbType = Int32), @slice9='?' (DbType = Int32), @slice10='?' (DbType = Int32), @slice11='?' (DbType = Int32), @slice12='?' (DbType = Int32), @slice13='?' (DbType = Int32), @slice14='?' (DbType = Int32), @slice15='?' (DbType = Int32), @slice16='?' (DbType = Int32), @slice17='?' (DbType = Int32), @slice18='?' (DbType = Int32), @slice19='?' (DbType = Int32), @slice20='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "i"."InvoiceId", "i"."PaymentDate", "i"."Amount"
       FROM "InvoicePayments" AS "i"
-      WHERE "i"."InvoiceId" IN (@invoiceIds1, @invoiceIds2, @invoiceIds3, @invoiceIds4, @invoiceIds5, @invoiceIds6, @invoiceIds7, @invoiceIds8, @invoiceIds9, @invoiceIds10, @invoiceIds11, @invoiceIds12, @invoiceIds13, @invoiceIds14, @invoiceIds15, @invoiceIds16, @invoiceIds17, @invoiceIds18, @invoiceIds19, @invoiceIds20)
+      WHERE "i"."InvoiceId" IN (@slice1, @slice2, @slice3, @slice4, @slice5, @slice6, @slice7, @slice8, @slice9, @slice10, @slice11, @slice12, @slice13, @slice14, @slice15, @slice16, @slice17, @slice18, @slice19, @slice20)
 DATACONTEXT DebtAging view=DebtAgingView dc=DebtAgingViewModel binding-errors=0
-13:42:11.686 DATACONTEXT DebtAging view=DebtAgingView dc=DebtAgingViewModel binding-errors=0
-13:42:11.686 window 1600x931 view DebtAgingView
-13:42:12.318 title bar 39px — window 1600x939, content 900px requested
-13:42:12.369 captured 1600x900 content 96%
-13:42:12.401 rendered DebtAging
-13:42:12.427 done 0
-13:42:12.428 process exit
+15:08:44.642 DATACONTEXT DebtAging view=DebtAgingView dc=DebtAgingViewModel binding-errors=0
+15:08:44.643 window 1600x931 view DebtAgingView
+15:08:45.278 title bar 39px — window 1600x939, content 900px requested
+15:08:45.312 captured 1600x900 content 96%
+15:08:45.342 rendered DebtAging
+15:08:45.386 done 0
+15:08:45.388 process exit

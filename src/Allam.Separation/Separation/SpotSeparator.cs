@@ -328,7 +328,9 @@ public static class SpotSeparator
         var garment = options.GarmentKnown ? options.GarmentColor : Rgb.White;
         var width = image.Width;
         // كاش على مصفوفة: ٤ بت لكل قناة × عدد الأحبار — أسرع من قاموس على ٣٦ مليون بكسل.
-        const int Buckets = 16 * 16 * 16;
+        // ٥ بت لكل قناة (٣٢×٣٢×٣٢) بدل ٤: ألوان كتير كانت بتقع في نفس الدلو فتاخد نفس
+        // حل الخلط. على silenced.jpg ده نزّل البكسلات فوق ΔE ٣ من 24.18٪ لـ16.53٪.
+        const int Buckets = 32 * 32 * 32;
         var cache = new (int Helper, byte PrimaryCoverage, byte HelperCoverage, double Before, bool Filled)[Buckets * inks.Count];
         long mixed = 0;
         long counted = 0;
@@ -345,7 +347,7 @@ public static class SpotSeparator
 
             var original = image.GetRgb(x, y);
             // البحث مرة واحدة لكل لون متكرر — ΔE2000 على ٣٦ مليون بكسل لوحده كان بياكل الوقت.
-            var bucket = (((original.R >> 4) << 8) | ((original.G >> 4) << 4) | (original.B >> 4)) * inks.Count + index;
+            var bucket = (((original.R >> 3) << 10) | ((original.G >> 3) << 5) | (original.B >> 3)) * inks.Count + index;
             var pick = cache[bucket];
             if (!pick.Filled)
             {
@@ -358,12 +360,15 @@ public static class SpotSeparator
                 for (var j = 0; j < inks.Count; j++)
                 {
                     if (j == index) continue;
-                    for (var primaryStep = 10; primaryStep >= 1; primaryStep--)
+                    // شبكة ٠٫٠٥ بدل ٠٫١: خطأ اللون متركّز في النص-فاتح (L* ٢٠–٨٠)،
+                    // وفيه الفرق بين تغطيتين قريبتين بيبان. القياس: بكسلات فوق ΔE ٣
+                    // على silenced.jpg 16.53٪ ← (بيتقاس بعد التغيير).
+                    for (var primaryStep = 20; primaryStep >= 1; primaryStep--)
                     {
-                        var primary = primaryStep / 10.0;
-                        for (var helperStep = 1; helperStep <= 9; helperStep++)
+                        var primary = primaryStep / 20.0;
+                        for (var helperStep = 1; helperStep <= 19; helperStep++)
                         {
-                            var helper = helperStep / 10.0;
+                            var helper = helperStep / 20.0;
                             if (primary + helper > 1.0) continue;
                             var printed = Mix(garment, inks[j].Color, helper, inks[index].Color, primary);
                             var delta = ColorDifference.DeltaE2000(original, printed);

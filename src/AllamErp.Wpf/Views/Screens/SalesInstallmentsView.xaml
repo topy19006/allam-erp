@@ -16,7 +16,7 @@
                 <TextBlock Text="الفواتير الآجلة والأقساط" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="جدول أقساط بتاريخ استحقاق لكل قسط" Style="{StaticResource Caption}"
                            Margin="16,0,0,0" VerticalAlignment="Center" />
-                <TextBox Width="220" Height="{StaticResource ControlHeight}" Margin="16,0,0,0"
+                <TextBox Width="320" Height="{StaticResource ControlHeight}" Margin="16,0,0,0"
                          VerticalAlignment="Center" Style="{StaticResource AppTextBox}"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          AutomationProperties.Name="بحث في الأقساط بالفاتورة أو العميل أو الاستحقاق" />

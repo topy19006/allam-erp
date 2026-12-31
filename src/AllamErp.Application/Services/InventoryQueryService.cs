@@ -89,12 +89,13 @@ public sealed partial class InventoryQueryService
         // جمع decimal مباشرة على SQLite بيخلي EF يحوّل كل صف في العميل (قياس: ٦٠٣ms على
         // ١٤٠ ألف صف). الضرب بـdouble جوه القاعدة بيرجع نفس الرقم في ١٦ms، والقيمة النهائية
         // بتترجع decimal مقرّبة لأربع خانات (نفس دقة عمود الفلوس في الموديل).
+        // معامل التخزين بيتحدد من الـprovider: ÷١٠^٤ على SQLite، و١ على SQL Server.
+        // القسمة الثابتة كانت بتخلي قيمة المخزون صفر على SQL Server (شوف MoneySumScale).
+        var moneyScale = MoneySumScale.For(_db);
         var totalValue = withSummary
             ? RoundingPolicy.Money((decimal)await query
-                // الأعمدة العشرية على SQLite مخزّنة عدد صحيح ×١٠^٤، فضرب عمودين في SQL محتاج
-                // كل عامل يرجع لقيمته الحقيقية الأول (÷١٠^٤)؛ من غير كده الضرب بيطلع ×١٠^٨.
-                .Select(x => ((double)x.Qty / RoundingPolicy.SqlStorageScale) *
-                             ((double)(x.WarehouseAvgCost ?? x.ItemAvgCost) / RoundingPolicy.SqlStorageScale))
+                .Select(x => ((double)x.Qty / moneyScale) *
+                             ((double)(x.WarehouseAvgCost ?? x.ItemAvgCost) / moneyScale))
                 .SumAsync(cancellationToken))
             : 0m;
         var notAvailable = withSummary

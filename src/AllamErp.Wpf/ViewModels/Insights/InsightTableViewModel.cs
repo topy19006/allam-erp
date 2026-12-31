@@ -103,7 +103,9 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
             foreach (var bar in await BuildTrendAsync()) TrendBars.Add(bar);
             OnPropertyChanged(nameof(HasTrend));
 
-            _baseSubtitle = ShowPeriod ? $"{PeriodLabel} · {(rows.Count).ToString("N0", CultureInfo.InvariantCulture)} سطر" : $"{(rows.Count).ToString("N0", CultureInfo.InvariantCulture)} سطر";
+            // العنوان الفرعي بيوصف الفترة بس — عدد الصفوف بيتعرض في فوتر الجدول،
+            // فما ينفعش يتكرر هنا كمان (كان بيطلع «١٢ سطر» فوق و«عدد الصفوف ١٢» تحت).
+            _baseSubtitle = ShowPeriod ? PeriodLabel : string.Empty;
             ApplyFilter();
             MarkUpdated();
             SetStatus(rows.Count == 0 ? "مفيش بيانات في الفترة دي" : string.Empty);
@@ -143,7 +145,11 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
 
         Table = view;
         IsEmpty = view.Count == 0;
-        Subtitle = term.Length == 0 ? _baseSubtitle : $"{_baseSubtitle} · نتائج البحث: {(view.Count).ToString("N0", CultureInfo.InvariantCulture)}";
+        Subtitle = term.Length == 0
+            ? _baseSubtitle
+            : (_baseSubtitle.Length == 0
+                ? $"نتائج البحث: {(view.Count).ToString("N0", CultureInfo.InvariantCulture)}"
+                : $"{_baseSubtitle} · نتائج البحث: {(view.Count).ToString("N0", CultureInfo.InvariantCulture)}");
     }
 
     protected override IReadOnlyList<ExportSection> BuildSections()

@@ -39,7 +39,8 @@ public sealed partial class ReportsInsightsService
         var sales = await SumInvoicesAsync(from, to, cancellationToken);
         var collections = await SumCollectionsAsync(from, to, cancellationToken);
         var stock = await StockValueAsync(cancellationToken);
-        var profit = await GrossProfitAsync(from, to, cancellationToken);
+        // الربح على نفس أساس المبيعات (الفواتير) — مش من القيود، عشان الصفين ما يبقوش من مصدرين.
+        var (profit, _) = await InvoiceProfitAsync(from, to, cancellationToken);
         return new ManagementKpis(sales, collections, stock, profit);
     }
 
@@ -57,8 +58,9 @@ public sealed partial class ReportsInsightsService
         var collections = await SumCollectionsAsync(monthStart, today, cancellationToken);
         var prevCollections = await SumCollectionsAsync(prevMonthStart, prevSameDay, cancellationToken);
 
-        var receivables = await ReceivablesAsync(today, cancellationToken);
-        var prevReceivables = await ReceivablesAsync(prevMonthEnd, cancellationToken);
+
+        // الاتنين من لقطة واحدة: تحميل ١٥٠ ألف فاتورة ودفعاتها مرتين كان بيكلف ١.٨ ثانية.
+        var (receivables, prevReceivables) = await ReceivablesForTwoDatesAsync(today, prevMonthEnd, cancellationToken);
         var payables = await PayablesAsync(cancellationToken);
         var stockValue = await StockValueAsync(cancellationToken);
 
@@ -67,8 +69,8 @@ public sealed partial class ReportsInsightsService
             .OrderBy(o => o.DueDate)
             .ToListAsync(cancellationToken);
 
-        var grossProfit = await GrossProfitAsync(monthStart, today, cancellationToken);
-        var prevGrossProfit = await GrossProfitAsync(prevMonthStart, prevSameDay, cancellationToken);
+        var (grossProfit, _) = await InvoiceProfitAsync(monthStart, today, cancellationToken);
+        var (prevGrossProfit, _) = await InvoiceProfitAsync(prevMonthStart, prevSameDay, cancellationToken);
 
         var numbers = new List<OwnerNumber>
         {
@@ -113,6 +115,22 @@ public sealed partial class ReportsInsightsService
         await _db.Invoices.Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to)
             .SumAsync(i => (decimal?)i.Total, cancellationToken) ?? 0m;
 
+    /// <summary>
+    /// ربح الفواتير على نفس أساس صف «المبيعات»: صافي الفاتورة (بدون ضريبة) ناقص تكلفة البضاعة المرحّلة،
+    /// وعدد الفواتير اللي تكلفتها مش مسجّلة عشان الشاشة تنبّه بدل ما تطلع ربح مضلل.
+    /// </summary>
+    private async Task<(decimal Profit, int MissingCost)> InvoiceProfitAsync(DateOnly from, DateOnly to,
+        CancellationToken cancellationToken)
+    {
+        var rows = await _db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to)
+            .Select(i => new { i.Subtotal, i.AdditionAmount, i.CogsAmount })
+            .ToListAsync(cancellationToken);
+        var profit = rows.Sum(r => (r.Subtotal + r.AdditionAmount) - r.CogsAmount);
+        var missing = rows.Count(r => r.CogsAmount == 0m && r.Subtotal + r.AdditionAmount > 0m);
+        return (RoundingPolicy.Money(profit), missing);
+    }
+
     private async Task<decimal> SumCollectionsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
         var invoicePayments = await _db.InvoicePayments
@@ -133,10 +151,38 @@ public sealed partial class ReportsInsightsService
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate <= asOf)
             .Select(i => new { i.Id, i.Total, i.PaidAmount })
             .ToListAsync(cancellationToken);
-        var ids = rows.Select(r => r.Id).ToList();
-        var (paidAsOf, hasPayments) = await InvoicePaymentLedger.ForInvoicesAsync(_db, ids, asOf, cancellationToken);
+        var (paidAsOf, hasPayments) = await InvoicePaymentLedger.ForInvoicesUpToAsync(_db, asOf, asOf, cancellationToken);
         return RoundingPolicy.Money(rows.Sum(r => Math.Max(0m,
             r.Total - (hasPayments.Contains(r.Id) ? paidAsOf.GetValueOrDefault(r.Id) : r.PaidAmount))));
+    }
+
+    /// <summary>المستحق على العملاء في تاريخين من قراءة واحدة للفواتير والدفعات.</summary>
+    private async Task<(decimal Today, decimal Previous)> ReceivablesForTwoDatesAsync(DateOnly first, DateOnly second,
+        CancellationToken cancellationToken)
+    {
+        var upTo = first > second ? first : second;
+        var invoices = await _db.Invoices.AsNoTracking()
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate <= upTo)
+            .Select(i => new { i.Id, i.InvoiceDate, i.Total, i.PaidAmount })
+            .ToListAsync(cancellationToken);
+        var payments = await InvoicePaymentLedger.RowsUpToAsync(_db, upTo, cancellationToken);
+
+        var hasPayments = payments.Select(p => p.InvoiceId).ToHashSet();
+        decimal Balance(DateOnly asOf)
+        {
+            var paid = new Dictionary<int, decimal>();
+            foreach (var payment in payments)
+            {
+                if (payment.Date > asOf) continue;
+                paid[payment.InvoiceId] = paid.GetValueOrDefault(payment.InvoiceId) + payment.Amount;
+            }
+
+            return RoundingPolicy.Money(invoices
+                .Where(i => i.InvoiceDate <= asOf)
+                .Sum(i => Math.Max(0m, i.Total - (hasPayments.Contains(i.Id) ? paid.GetValueOrDefault(i.Id) : i.PaidAmount))));
+        }
+
+        return (Balance(first), Balance(second));
     }
 
     public async Task<decimal> PayablesAsync(CancellationToken cancellationToken = default)
@@ -160,7 +206,7 @@ public sealed partial class ReportsInsightsService
     }
 
     /// <summary>الربح الإجمالي من الدفاتر: إيراد − تكلفة البضاعة المباعة، من القيود المرحّلة.</summary>
-    private async Task<decimal> GrossProfitAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    public async Task<decimal> JournalGrossProfitAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
         var keys = new[] { AccountKeys.SalesRevenue, AccountKeys.PrintingRevenue, AccountKeys.OtherRevenue,
             AccountKeys.CostOfGoodsSold };

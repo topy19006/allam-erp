@@ -80,19 +80,9 @@ public partial class DashboardView : UserControl
         await _viewModel.MoveCardToAsync(from.Key, target.SortOrder);
     }, "Dashboard");
 
-    /// <summary>Cards fade in one after another, 30ms apart.</summary>
-    private void StaggerIn()
+    /// <summary>الكروت بتدخل واحدة ورا التانية (سبرينج A) — Transform وOpacity بس.</summary>
+    private void StaggerIn() => DashboardMotion.StaggerIn(new FrameworkElement?[]
     {
-        var cards = new List<FrameworkElement> { PageHeader, ChartCard, OrdersCard };
-
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        for (var i = 0; i < cards.Count; i++)
-        {
-            var element = cards[i];
-            var delay = TimeSpan.FromMilliseconds(i * 30);
-            element.Opacity = 0;
-            element.BeginAnimation(UIElement.OpacityProperty,
-                new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { BeginTime = delay, EasingFunction = ease });
-        }
-    }
+        PageHeader, HeroCard, KpiGrid, AttentionCard, ChartCard, OrdersCard, StagesCard, OverdueCard
+    });
 }
