@@ -96,7 +96,7 @@
                                       Visibility="{Binding Rolls.Count, Converter={StaticResource FilledCollection}}"
                                       AutomationProperties.Name="رولات مخزن السبليميشن">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="رقم الرول" Binding="{Binding RollNumber}" Width="1.2*" />
+                                    <DataGridTextColumn Header="رقم الرول" Binding="{Binding RollNumber}" Width="Auto" MinWidth="150" />
                                     <DataGridTextColumn Header="العرض" Binding="{Binding WidthLabel}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
