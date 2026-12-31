@@ -1,0 +1,51 @@
+[
+  {
+    "Screen": "Stock",
+    "Theme": "light",
+    "File": "shots\\idcols-batch34\\Stock-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "SublimationRolls",
+    "Theme": "light",
+    "File": "shots\\idcols-batch34\\SublimationRolls-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "DtfSheets",
+    "Theme": "light",
+    "File": "shots\\idcols-batch34\\DtfSheets-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "Dtf",
+    "Theme": "light",
+    "File": "shots\\idcols-batch34\\Dtf-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "Printing",
+    "Theme": "light",
+    "File": "shots\\idcols-batch34\\Printing-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "ProductionDelivery",
+    "Theme": "light",
+    "File": "shots\\idcols-batch34\\ProductionDelivery-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "WorkerDues",
+    "Theme": "light",
+    "File": "shots\\idcols-batch34\\WorkerDues-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  }
+]

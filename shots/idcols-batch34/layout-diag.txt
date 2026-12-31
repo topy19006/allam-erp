@@ -1,0 +1,7 @@
+Stock-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+SublimationRolls-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+DtfSheets-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Dtf-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Printing-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ProductionDelivery-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+WorkerDues-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
