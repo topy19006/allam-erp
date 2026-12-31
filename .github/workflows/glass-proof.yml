@@ -69,10 +69,10 @@ jobs:
               $a = @("--screen", $t[0], "--width", "1280", "--height", "900", "--out", $out,
                      "--exact-render", "--demo-license", "--select-row", "--click-modal", $t[1])
               if ($theme -eq "dark") { $a += @("--theme", "dark") }
-              & $snap @a 2>&1 | Tee-Object -FilePath (Join-Path $dir "capture.log") -Append | Out-Host
+              & $snap @a 2>&1 | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "capture.log") -Append | Out-Host
               if (Test-Path $out) { $used = "$($t[0])/$($t[1])" }
             }
-            "dialog-$theme trigger=$used" | Tee-Object -FilePath (Join-Path $dir "capture.log") -Append
+            "dialog-$theme trigger=$used" | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "capture.log") -Append
             if (-not (Test-Path $out)) { Write-Host "MISSING dialog $theme" }
           }
 
@@ -91,7 +91,7 @@ jobs:
           foreach ($j in $jobs) {
             $out = Join-Path $dir $j[1]
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $out, "--exact-render", "--demo-license") + $j[2]
-            & $snap @a 2>&1 | Tee-Object -FilePath (Join-Path $dir "capture.log") -Append | Out-Host
+            & $snap @a 2>&1 | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "capture.log") -Append | Out-Host
             if (-not (Test-Path $out)) { Write-Host "MISSING $($j[1])" }
           }
 
