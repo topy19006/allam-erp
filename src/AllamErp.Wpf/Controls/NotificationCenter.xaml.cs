@@ -7,21 +7,21 @@ using System.Windows.Threading;
 namespace AllamErp.Wpf.Controls;
 
 /// <summary>
-/// مركز التنبيهات: بيجمّع الإشعارات اللي بتيجي في نفس اللحظة بدل ما تاخد مكان بعضها،
-/// بيوري ٤ كروت على الأكثر وبيقفل الباقي في طابور، وكل كارت بيدخل بسبرينج وبيقعد وقته
-/// وبيختفي — أو المستخدم بيأجّله ٥ دقايق أو بيقفله.
+/// مركز التنبيهات: بيجمّع الإشعارات اللي بتيجي في نفس اللحظة بدل ما تاخد مكان بعضها.
+/// بيوري ٣ كروت على الأكثر — الرابع بيقفل الأقدم عشان الستاك مايكبرش ويغطي الشاشة.
+/// كل كارت بيدخل بسبرينج وبيقعد وقته وبيختفي، أو المستخدم بيأجّله ٥ دقايق أو بيقفله.
 /// </summary>
 public partial class NotificationCenter : UserControl
 {
-    /// <summary>أقصى كروت ظاهرة في اللحظة — زيادة عنها بتقلل اللي بيتحرك في نفس الفريم.</summary>
-    public const int MaxVisible = 4;
-
-    private const int MaxPending = 12;
+    /// <summary>
+    /// أقصى كروت ظاهرة في اللحظة: ٣. الشاشة مش لوحة إعلانات، وأي زيادة بتغطي أزرار
+    /// الشاشة اللي تحتها — فالأقدم بيقفل لوحده والأحدث بياخد مكانه.
+    /// </summary>
+    public const int MaxVisible = 3;
 
     private static readonly TimeSpan SnoozeFor = TimeSpan.FromMinutes(5);
 
     private readonly ObservableCollection<NotificationItem> _visible = new();
-    private readonly List<NotificationItem> _pending = new();
     private readonly List<NotificationItem> _deferred = new();
     private readonly HashSet<NotificationItem> _closing = new();
     private readonly DispatcherTimer _sweep = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -31,6 +31,8 @@ public partial class NotificationCenter : UserControl
     {
         InitializeComponent();
         ItemsHost.ItemsSource = _visible;
+        // الشل بيسيب مساحة تحت المحتوى بقدر ارتفاع الستاك عشان مفيش زرار يفضل تحته.
+        _visible.CollectionChanged += (_, _) => NotifyHeight();
         _sweep.Tick += (_, _) => Sweep(DateTimeOffset.Now);
         Loaded += (_, _) => SeedDemoIfAsked();
         Unloaded += (_, _) => _sweep.Stop();
@@ -38,11 +40,14 @@ public partial class NotificationCenter : UserControl
 
     internal IReadOnlyList<NotificationItem> Visible => _visible;
 
-    internal IReadOnlyList<NotificationItem> Pending => _pending;
-
     internal IReadOnlyList<NotificationItem> Deferred => _deferred;
 
     public int Count => _visible.Count;
+
+    /// <summary>ارتفاع الستاك الحقيقي بعد الليّوت — الشل بيستخدمه يوسّع المساحة تحته.</summary>
+    public event EventHandler<double>? StackHeightChanged;
+
+    private double _lastHeight;
 
     /// <summary>تنبيه بسيط بسطر واحد.</summary>
     public void Push(string message, NotificationKind kind = NotificationKind.Info, string? title = null,
@@ -69,10 +74,12 @@ public partial class NotificationCenter : UserControl
             }
         }
 
-        if (_visible.Count >= MaxVisible)
+        // الستاك مابيعديش ٣: الأقدم بيقفل لوحده والأحدث بياخد مكانه.
+        while (_visible.Count >= MaxVisible)
         {
-            Queue(item);
-            return;
+            var oldest = _visible[0];
+            _closing.Remove(oldest);
+            _visible.RemoveAt(0);
         }
 
         Show(item);
@@ -84,7 +91,6 @@ public partial class NotificationCenter : UserControl
         if (item is null) return;
         if (!_closing.Add(item)) return;
 
-        _pending.Remove(item);
         _deferred.Remove(item);
 
         var container = ItemsHost.ItemContainerGenerator.ContainerFromItem(item) as FrameworkElement;
@@ -105,7 +111,6 @@ public partial class NotificationCenter : UserControl
 
         item.ExpiresAt = DateTimeOffset.Now + SnoozeFor;
         _deferred.Add(item);
-        Promote();
         EnsureSweep();
     }
 
@@ -145,26 +150,18 @@ public partial class NotificationCenter : UserControl
     {
         _closing.Remove(item);
         _visible.Remove(item);
-        Promote();
         if (_visible.Count == 0 && _deferred.Count == 0) _sweep.Stop();
     }
 
-    private void Promote()
-    {
-        while (_visible.Count < MaxVisible && _pending.Count > 0)
+    /// <summary>بيقرا الطول بعد ما الليّوت يخلص ويبلّغ الشل لو اتغيّر.</summary>
+    private void NotifyHeight() =>
+        Dispatcher.BeginInvoke(new Action(() =>
         {
-            var next = _pending[0];
-            _pending.RemoveAt(0);
-            Show(next);
-        }
-    }
-
-    private void Queue(NotificationItem item)
-    {
-        // الطابور نفسه محدود: أقدم تنبيه بيقع عشان الذاكرة ماتكبرش لو حاجة بتنبّه كل ثانية.
-        if (_pending.Count >= MaxPending) _pending.RemoveAt(0);
-        _pending.Add(item);
-    }
+            var height = ItemsHost.ActualHeight;
+            if (Math.Abs(height - _lastHeight) < 0.5) return;
+            _lastHeight = height;
+            StackHeightChanged?.Invoke(this, height);
+        }), DispatcherPriority.Loaded);
 
     private void EnsureSweep()
     {
