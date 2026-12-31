@@ -64,9 +64,9 @@ public sealed partial class CollectionsViewModel : ObservableObject
     // شريط التحصيل: المتوقع / المحصّل / المتبقي للفترة + شريط تقدم
     [ObservableProperty] private string fromDate = string.Empty;
     [ObservableProperty] private string toDate = string.Empty;
-    [ObservableProperty] private string expectedLabel = "0.00";
-    [ObservableProperty] private string collectedLabel = "0.00";
-    [ObservableProperty] private string remainingLabel = "0.00";
+    [ObservableProperty] private string expectedLabel = "—";
+    [ObservableProperty] private string collectedLabel = "—";
+    [ObservableProperty] private string remainingLabel = "—";
     [ObservableProperty] private double progressPct;
     [ObservableProperty] private string periodLabel = string.Empty;
     [ObservableProperty] private string summary = string.Empty;

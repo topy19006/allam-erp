@@ -33,7 +33,13 @@ public static class MoneyFormat
     /// <summary>نسبة مئوية معزولة الاتجاه — بتتعرض صح سواء كانت موجبة أو سالبة.</summary>
     public static string Percent(decimal value) => ArFormat.Percent(Rounded(value), "0.0");
 
-    public static string OrDash(decimal value) => Rounded(value) == 0m ? "—" : Amount(value);
+    /// <summary>
+    /// علامة «مفيش رقم لسه» — كل شاشة بتعرضها بدل الصفر قبل ما البيانات توصل
+    /// لازم تستخدم الحرف ده بالظبط (U+2014)، مش شرطة عادية ولا شرطة قصيرة.
+    /// </summary>
+    public const string Placeholder = "\u2014";
+
+    public static string OrDash(decimal value) => Rounded(value) == 0m ? Placeholder : Amount(value);
 
     public static bool IsNegative(decimal value) => Rounded(value) < 0m;
 }
