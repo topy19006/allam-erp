@@ -285,19 +285,19 @@ public sealed class PaperDataService
 
         var table = Table(new[]
         {
-            new PaperColumn("الكود", 80),
-            new PaperColumn("الصنف", 230),
-            new PaperColumn("الكمية", 65, true),
-            new PaperColumn("السعر", 65, true),
-            new PaperColumn("الضريبة %", 60, true),
-            new PaperColumn("الإجمالي", 80, true)
+            new PaperColumn("الكود", 70),
+            new PaperColumn("الصنف", 175),
+            new PaperColumn("الكمية", 55, true),
+            new PaperColumn("السعر", 60, true),
+            new PaperColumn("الضريبة %", 50, true),
+            new PaperColumn("الإجمالي", 65, true)
         }, lines.Select(x => new[]
         {
             x.Item.Sku,
             x.Item.Name,
             Q(x.Line.Qty),
             M(x.Line.UnitPrice),
-            x.Line.VatRatePct == 0m ? "—" : M(x.Line.VatRatePct),
+            x.Line.VatRatePct == 0m ? "" : M(x.Line.VatRatePct),
             M(RoundingPolicy.Money(x.Line.Qty * x.Line.UnitPrice))
         }));
 
@@ -306,7 +306,7 @@ public sealed class PaperDataService
             order.PoNumber,
             order.OrderDate,
             order.ExpectedDate,
-            supplier?.Name ?? "—",
+            supplier?.Name ?? "",
             supplier?.CommRegNo,
             supplier?.TaxRegNo,
             supplier?.Address,
@@ -367,7 +367,7 @@ public sealed class PaperDataService
             await _settings.CompanyAsync(cancellationToken),
             receipt.ReceiptNumber,
             receipt.ReceiptDate,
-            supplier?.Name ?? "—",
+            supplier?.Name ?? "",
             supplier?.CommRegNo,
             supplier?.TaxRegNo,
             supplier?.Address,
