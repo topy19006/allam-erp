@@ -1,4 +1,4 @@
-07:46:23.310 start
+10:07:09.102 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-07:46:24.732 resolving shell window
+10:07:11.288 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -319,7 +319,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'Data.SizeLimitMegabytes'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
       FROM "Users" AS "u"
       WHERE "u"."Id" = @userId
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-07:46:25.070 shell resolved
+10:07:11.808 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -524,7 +524,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(ef_sum(CAST("p"."QtyGood" AS TEXT)), '0.0')
       FROM "ProductionLogs" AS "p"
       WHERE "p"."WorkDate" >= @monthStart AND "p"."WorkDate" <= @today
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-07:46:27.103 window forced to 1600x931 (client 1600x900), actual 1600x931
-07:46:27.104 shell initialized after 0 ms (completed=True)
+10:07:14.487 window forced to 1600x931 (client 1600x900), actual 1600x931
+10:07:14.488 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -677,11 +677,57 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Employees" AS "e"
       WHERE NOT ("e"."IsDeleted")
       ORDER BY "e"."FullName"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@SelectedEmployee_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "e"."Id", "e"."BadgeCode", "e"."BankAccount", "e"."BankName", "e"."BaseSalaryOrRate", "e"."Code", "e"."CreatedAt", "e"."Department", "e"."FixedAllowance", "e"."FullName", "e"."HireDate", "e"."Iban", "e"."IsDeleted", "e"."JobTitle", "e"."NationalId", "e"."PayType", "e"."Phone", "e"."RowVersion", "e"."ShiftId", "e"."SocialInsuranceNo", "e"."Status", "e"."TerminationDate", "e"."TerminationReason"
+      FROM "Employees" AS "e"
+      WHERE NOT ("e"."IsDeleted") AND "e"."Id" = @SelectedEmployee_Id
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@employee_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "e"."Id", "e"."CreatedAt", "e"."EmployeeId", "e"."FilePath", "e"."IssuedOn", "e"."Kind", "e"."Note", "e"."Title"
+      FROM "EmployeeDocuments" AS "e"
+      WHERE "e"."EmployeeId" = @employee_Id
+      ORDER BY "e"."Id" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@employee_Id='?' (DbType = Int32), @since='?' (DbType = Date), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "a"."Id", "a"."CheckIn", "a"."CheckOut", "a"."DeductionAmount", "a"."DeviceCode", "a"."EmployeeId", "a"."LateMinutes", "a"."Note", "a"."OvertimeHours", "a"."OvertimeKind", "a"."Source", "a"."Status", "a"."WorkDate"
+      FROM "Attendance" AS "a"
+      WHERE "a"."EmployeeId" = @employee_Id AND "a"."WorkDate" >= @since
+      ORDER BY "a"."WorkDate" DESC
+      LIMIT @p
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p='?' (DbType = Int32), @employee_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "p1"."Month", "p1"."Id", "p2"."Id", "p2"."AbsenceDeduction", "p2"."AllowanceAmount", "p2"."BaseAmount", "p2"."BonusAmount", "p2"."CashBoxId", "p2"."DisbursedAmount", "p2"."DisbursedAt", "p2"."EmployeeId", "p2"."EmployeeInsuranceAmount", "p2"."EmployerInsuranceAmount", "p2"."EndOfServiceProvision", "p2"."GrossAmount", "p2"."IncomeTaxAmount", "p2"."LoanDeduction", "p2"."NetPay", "p2"."OtherDeductions", "p2"."OvertimeAmount", "p2"."PayrollRunId", "p2"."PieceworkAmount", "p2"."SocialInsuranceEmployee", "p2"."SocialInsuranceEmployer"
+      FROM (
+          SELECT "p"."Month", "p"."Id"
+          FROM "PayrollRuns" AS "p"
+          ORDER BY "p"."Month" DESC
+          LIMIT @p
+      ) AS "p1"
+      LEFT JOIN (
+          SELECT "p0"."Id", "p0"."AbsenceDeduction", "p0"."AllowanceAmount", "p0"."BaseAmount", "p0"."BonusAmount", "p0"."CashBoxId", "p0"."DisbursedAmount", "p0"."DisbursedAt", "p0"."EmployeeId", "p0"."EmployeeInsuranceAmount", "p0"."EmployerInsuranceAmount", "p0"."EndOfServiceProvision", "p0"."GrossAmount", "p0"."IncomeTaxAmount", "p0"."LoanDeduction", "p0"."NetPay", "p0"."OtherDeductions", "p0"."OvertimeAmount", "p0"."PayrollRunId", "p0"."PieceworkAmount", "p0"."SocialInsuranceEmployee", "p0"."SocialInsuranceEmployer"
+          FROM "PayrollLines" AS "p0"
+          WHERE "p0"."EmployeeId" = @employee_Id
+      ) AS "p2" ON "p1"."Id" = "p2"."PayrollRunId"
+      ORDER BY "p1"."Month" DESC, "p1"."Id"
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@employee_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "l"."Id", "l"."Amount", "l"."CashBoxId", "l"."ClosedAt", "l"."EmployeeId", "l"."InstallmentAmount", "l"."InstallmentCount", "l"."JournalEntryId", "l"."Remaining", "l"."StartMonth", "l"."Status"
+      FROM "Loans" AS "l"
+      WHERE "l"."EmployeeId" = @employee_Id
+      ORDER BY "l"."Id" DESC
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@employee_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "e"."Id", "e"."CreatedAt", "e"."Department", "e"."EmployeeId", "e"."EventDate", "e"."EventKind", "e"."Note", "e"."Title"
+      FROM "EmployeeJobHistory" AS "e"
+      WHERE "e"."EmployeeId" = @employee_Id
+      ORDER BY "e"."EventDate" DESC
 DATACONTEXT EmployeeFile view=EmployeeFileView dc=EmployeeFileViewModel binding-errors=0
-07:46:30.653 DATACONTEXT EmployeeFile view=EmployeeFileView dc=EmployeeFileViewModel binding-errors=0
-07:46:30.653 window 1600x931 view EmployeeFileView
-07:46:31.290 title bar 39px — window 1600x939, content 900px requested
-07:46:31.342 captured 1600x900 content 96%
-07:46:31.364 rendered EmployeeFile
-07:46:31.384 done 0
-07:46:31.385 process exit
+10:07:18.079 DATACONTEXT EmployeeFile view=EmployeeFileView dc=EmployeeFileViewModel binding-errors=0
+10:07:18.080 window 1600x931 view EmployeeFileView
+10:07:18.712 title bar 39px — window 1600x939, content 900px requested
+10:07:18.764 captured 1600x900 content 96%
+10:07:18.795 rendered EmployeeFile
+10:07:18.821 done 0
+10:07:18.824 process exit
