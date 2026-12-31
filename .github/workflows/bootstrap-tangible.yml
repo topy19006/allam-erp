@@ -25,7 +25,7 @@ jobs:
         run: |
           set -uo pipefail
           git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-          for spec in "fix/numbers-batch-2:nb2d"; do
+          for spec in "fix/numbers-batch-2:nb2e"; do
             br="${spec%%:*}"
             name="${spec##*:}"
             blob="/tmp/patches/$name.b64"
