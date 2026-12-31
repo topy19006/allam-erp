@@ -87,7 +87,11 @@ jobs:
             $dc = 'missing'
             if ($dcLine -match 'dc=(\w+)') { $dc = $Matches[1] }
             elseif (@($log | Where-Object { $_ -match 'NO_DATACONTEXT' }).Count -gt 0) { $dc = 'null' }
-            $bind = @($log | Where-Object { $_ -match 'BINDING-ERROR' }).Count
+            # أخطاء الربط: الرقم من سطر DATACONTEXT اللي الأداة نفسها بتحسبه.
+            # المطابقة على 'BINDING-ERROR' لوحدها كانت بتعدّ سطر التشخيص 'binding-errors=0' نفسه،
+            # لأن -match مش حساس لحالة الحروف — فالعمود كان بيطلع ٢ لكل شاشة سليمة.
+            $bind = @($log | Where-Object { $_ -cmatch 'BINDING-ERROR ' }).Count
+            if ($dcLine -match 'binding-errors=(\d+)') { $bind = [int]$Matches[1] }
             $banner = @($log | Where-Object { $_ -match 'screen error banner:' }) | Select-Object -Last 1
             if (-not $banner) { $banner = '' }
             $banner = ($banner -replace '\s+', ' ').Trim()
