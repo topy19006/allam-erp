@@ -14,11 +14,17 @@ on:
         required: false
         default: '0'
   push:
-    branches: ["licensing/fingerprint-v2"]
+    branches: ["main", "licensing/fingerprint-v2"]
     paths:
       - "installer/**"
       - "src/AllamErp.Wpf/**"
       - "tools/AllamErp.UiSnapshot/**"
+      - ".github/workflows/installer-verify.yml"
+  # مجلد المثبّت مش جوه AllamErp.sln، فـci العادي مش بيبنيه خالص — عشان كده أي PR
+  # بيلمس المثبّت لازم يعدّي من هنا، وإلا إصدار غلط زي 1.0.0 يعدّي من غير ما حد ياخد باله.
+  pull_request:
+    paths:
+      - "installer/**"
       - ".github/workflows/installer-verify.yml"
 
 jobs:
@@ -146,39 +152,56 @@ jobs:
           }
 
           # --- ١) تشغيل البرنامج من مجلد التثبيت ---
+          # المثبّت بيكتب firstrun.json فيه كلمة سر القاعدة اللي ولّدها، فالبرنامج بيفتح على
+          # شاشة كود الاسترجاع مباشرة من غير خطوة كلمة سر. لو الملف مش موجود (تشغيل يدوي
+          # على نسخة قديمة) بيفتح شاشة كلمة السر. الاختبار لازم يعدّي في الحالتين — قبل كده
+          # كان مستني شاشة كلمة السر بس، فكان بيفشل على أي تثبيت جديد.
           $p = Start-Process -FilePath $exe -PassThru
           $pw = $null
+          $codeEl = $null
           $deadline = (Get-Date).AddSeconds(120)
-          while ((Get-Date) -lt $deadline -and -not $pw) {
+          while ((Get-Date) -lt $deadline -and -not $pw -and -not $codeEl) {
             Start-Sleep -Milliseconds 700
-            $pw = Find-ById 'PasswordInput'
+            $codeEl = Find-ById 'RecoveryCodeText'
+            if (-not $codeEl) { $pw = Find-ById 'PasswordInput' }
           }
-          if (-not $pw) { Shot 'recovery-failure.png'; throw 'شاشة كلمة سر قاعدة البيانات ما ظهرتش' }
-          Write-Host "db password window is up (pid $($p.Id))"
+          if (-not $pw -and -not $codeEl) {
+            Shot 'recovery-failure.png'
+            $titles = (Get-Process AllamErp -ErrorAction SilentlyContinue | ForEach-Object { $_.MainWindowTitle }) -join ' | '
+            Write-Host "windows that are open: $titles"
+            throw 'مش شاشة كلمة سر ولا شاشة كود استرجاع — البرنامج ما فتحش'
+          }
           Shot 'recovery-01-first-run.png'
 
-          # --- ٢) كلمة السر + التأكيد ---
-          $secret = 'AllamTest2026'
-          $pw.SetFocus()
-          Start-Sleep -Milliseconds 500
-          [System.Windows.Forms.SendKeys]::SendWait($secret)
-          $cf = Find-ById 'ConfirmInput'
-          if (-not $cf) { throw 'خانة تأكيد كلمة السر مش موجودة' }
-          $cf.SetFocus()
-          Start-Sleep -Milliseconds 300
-          [System.Windows.Forms.SendKeys]::SendWait($secret)
-
-          # --- ٣) إنشاء القاعدة: لازم يطلع بلوك الكود جوّه الشاشة، والزرار يتقفل ---
-          $primary = Find-ById 'PrimaryButton'
-          if (-not $primary) { throw 'زرار الإنشاء مش موجود' }
-          $primary.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-          $codeEl = $null
-          $deadline = (Get-Date).AddSeconds(60)
-          while ((Get-Date) -lt $deadline -and -not $codeEl) {
-            Start-Sleep -Milliseconds 500
-            $codeEl = Find-ById 'RecoveryCodeText'
+          if ($codeEl) {
+            # أول تشغيل بعد المثبّت: كلمة السر جاهزة من firstrun.json، والكود ظاهر على طول.
+            Write-Host 'first run after installer: recovery code screen is up (no password step)'
           }
-          if (-not $codeEl) { Shot 'recovery-failure.png'; throw 'بلوك كود الاسترجاع ما ظهرش' }
+          else {
+            Write-Host "db password window is up (pid $($p.Id))"
+
+            # --- ٢) كلمة السر + التأكيد ---
+            $secret = 'AllamTest2026'
+            $pw.SetFocus()
+            Start-Sleep -Milliseconds 500
+            [System.Windows.Forms.SendKeys]::SendWait($secret)
+            $cf = Find-ById 'ConfirmInput'
+            if (-not $cf) { throw 'خانة تأكيد كلمة السر مش موجودة' }
+            $cf.SetFocus()
+            Start-Sleep -Milliseconds 300
+            [System.Windows.Forms.SendKeys]::SendWait($secret)
+
+            # --- ٣) إنشاء القاعدة: لازم يطلع بلوك الكود جوّه الشاشة، والزرار يتقفل ---
+            $primary = Find-ById 'PrimaryButton'
+            if (-not $primary) { throw 'زرار الإنشاء مش موجود' }
+            $primary.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            $deadline = (Get-Date).AddSeconds(60)
+            while ((Get-Date) -lt $deadline -and -not $codeEl) {
+              Start-Sleep -Milliseconds 500
+              $codeEl = Find-ById 'RecoveryCodeText'
+            }
+            if (-not $codeEl) { Shot 'recovery-failure.png'; throw 'بلوك كود الاسترجاع ما ظهرش' }
+          }
           $code = $codeEl.Current.Name
           Write-Host "recovery code on screen: $code"
           if ($code -notmatch '^[0-9A-Z]{5}(-[0-9A-Z]{5}){3}$') { throw "شكل الكود غلط: $code" }
