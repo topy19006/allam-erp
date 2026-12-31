@@ -49,7 +49,7 @@ public readonly struct SpringHandle
 ///   SpringMotion.Detach(element)
 ///   MotionTokens.For(profile) / MotionTokens.SettleMs(profile)
 ///   ReducedMotion.IsEnabled
-///   PerformanceGuard.MaxAnimatedElements
+///   MotionBudget.MaxAnimatedElements + PerformanceGuard.SlowDevice
 ///
 /// ولو الحركة الجديدة مش مسموحة (تقليل حركة، جهاز بطيء، عدّينا ٤٠ عنصر متحرك):
 /// بترجع لمدد v6 من ورقة الحركة — نفس الشكل بالظبط، الشكل مش بيتغير، المدة بس.
@@ -96,7 +96,7 @@ public static class SpringMotion
 
     /// <summary>مفيش سبرينج جديد دلوقتي؟ (تقليل حركة / جهاز بطيء / السقف اتعدّى)</summary>
     public static bool SpringsAvailable =>
-        !ReducedMotion.IsEnabled && !PerformanceGuard.SlowDevice && !PerformanceGuard.IsSaturated;
+        !ReducedMotion.IsEnabled && !PerformanceGuard.SlowDevice && !MotionBudget.IsSaturated;
 
     // ===================== الواجهة =====================
 
@@ -129,9 +129,9 @@ public static class SpringMotion
         }
 
         // ٢) «تقليل الحركة» أو جهاز بطيء أو السقف اتعدّى: مدد v6 من ورقة الحركة، نفس الشكل.
-        if (ReducedMotion.IsEnabled || PerformanceGuard.SlowDevice || (!force && PerformanceGuard.IsSaturated))
+        if (ReducedMotion.IsEnabled || PerformanceGuard.SlowDevice || (!force && MotionBudget.IsSaturated))
         {
-            if (!force && PerformanceGuard.IsSaturated) PerformanceGuard.NoteRejected();
+            if (!force && MotionBudget.IsSaturated) MotionBudget.NoteRejected();
             _legacyStarts++;
             return AnimateLegacy(element, property, targetValue, profile, delayMs, onCompleted);
         }
@@ -241,7 +241,6 @@ public static class SpringMotion
         if (dt > TimeSpan.FromMilliseconds(250)) dt = TimeSpan.FromMilliseconds(16);
 
         _now += dt;
-        PerformanceGuard.Observe(dt);
 
         var snapshot = Running.ToArray();
         foreach (var animation in snapshot)
