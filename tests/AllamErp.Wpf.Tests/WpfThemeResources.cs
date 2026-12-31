@@ -50,5 +50,6 @@ internal static class WpfThemeResources
         app.Resources["StatusToArabic"] = new AllamErp.Wpf.Converters.StatusToArabicConverter();
         app.Resources["Placeholder"] = new AllamErp.Wpf.Converters.CollapsedWhenFilledConverter();
         app.Resources["RatioStar"] = new AllamErp.Wpf.Converters.RatioStarConverter();
+        app.Resources["Percent"] = new AllamErp.Wpf.Converters.PercentConverter();
     }
 }
