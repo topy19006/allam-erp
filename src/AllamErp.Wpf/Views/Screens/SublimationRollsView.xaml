@@ -38,7 +38,7 @@
     </UserControl.Resources>
 
     <ScrollViewer>
-        <StackPanel Margin="{StaticResource StackGap}">
+        <StackPanel Margin="{StaticResource StackGap}" ui:TangibleMotion.Entrance="True">
 
             <!-- ١) الهيدر -->
             <Grid Margin="0,0,0,4">
@@ -72,7 +72,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- ٢) جدول الرولات -->
-                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="0,0,16,0">
+                <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,16,0">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -131,7 +131,7 @@
                 </Border>
 
                 <!-- ٣) بيانات الرول + صرف -->
-                <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
+                <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
                     <StackPanel>
                         <TextBlock Text="بيانات الرول" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="اكتب بيانات الرول الجديد أو عدّل المختار"
@@ -219,7 +219,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- ٤) أمانة قماش العملاء -->
-                <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="0,0,16,0">
+                <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0" Margin="0,0,16,0">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -277,7 +277,7 @@
                 </Border>
 
                 <!-- ٥) أمانة جديدة -->
-                <Border Grid.Column="1" Style="{StaticResource Card}" Padding="{StaticResource CardPadding}">
+                <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
                     <StackPanel>
                         <TextBlock Text="أمانة جديدة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="قماش العميل اللي بيتطبع ويتجرد لوحده"
