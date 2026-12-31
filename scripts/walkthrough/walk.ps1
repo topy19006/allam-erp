@@ -243,6 +243,19 @@ function Maximize-Win([System.Windows.Automation.AutomationElement]$Win) {
     } catch { Write-Log "maximize warn: $($_.Exception.Message)" }
 }
 
+# كل نوافذ البرنامج لازم تبقى مكبّرة على الشاشة — أي نافذة صغيرة بتكشف سطح المكتب وعلامة Test Mode
+function Ensure-Maximized {
+    foreach ($w in Get-TopWindows) {
+        try {
+            $n = [string]$w.Current.Name
+            if (-not $n) { continue }
+            if ($n -notlike '*علام تكستايل*' -and $n -notlike '*نظام إدارة مصانع*' -and $n -notlike '*تسجيل الدخول*' -and $n -notlike '*قاعدة البيانات*' -and $n -notlike '*لوحة الأوامر*') { continue }
+            $r = $w.Current.BoundingRectangle
+            if ($r.Width -lt 1900 -or $r.Height -lt 1000) { Maximize-Win $w }
+        } catch { }
+    }
+}
+
 function Click-El([System.Windows.Automation.AutomationElement]$El, [string]$Label = '') {
     if ($null -eq $El) { throw "العنصر المطلوب للنقر مش موجود: $Label" }
     try {
@@ -898,6 +911,11 @@ function Invoke-Backup([double]$Settle = 4.0) {
         Dump-Tree 'backup-missing'
         return $null
     }
+    # مسار محايد بدل C:\Users\runneradmin (اسم حساب آلي مش حلو في فيديو لعميل)
+    $folderBox = Find-N $script:ShellWin 'مجلد النسخ الاحتياطي' 'Edit'
+    if ($null -ne $folderBox) {
+        try { Set-Field $folderBox 'C:\AllamERP\backups' 15; Pause 0.6 } catch { }
+    }
     Write-Log 'backup button found, clicking'
     Click-El $btn 'نسخة احتياطية الآن'
     Pause 6.0
@@ -905,7 +923,7 @@ function Invoke-Backup([double]$Settle = 4.0) {
     Pause $Settle
     Test-ErrorBanner $script:ShellWin
     $files = @()
-    foreach ($d in @((Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'AllamERP'), "$env:LOCALAPPDATA\AllamERP", "$env:APPDATA\AllamERP")) {
+    foreach ($d in @('C:\AllamERP\backups', (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'AllamERP'), "$env:LOCALAPPDATA\AllamERP", "$env:APPDATA\AllamERP")) {
         if (Test-Path $d) { $files += @(Get-ChildItem -Path $d -Recurse -Include '*.enc', '*.bak', '*.allambak' -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*.manifest.json' }) }
     }
     Write-Log ("backup search: " + ($files.Count) + " files")
@@ -1044,6 +1062,7 @@ function Block-FirstRun {
 
     $login = Wait-Window 'تسجيل الدخول' 150
     if ($null -eq $login) { Dump-Tree 'login-missing'; throw 'شاشة تسجيل الدخول ماجتش' }
+    Maximize-Win $login
     Focus-Win $login
     Pause 2.5
 
@@ -1069,6 +1088,16 @@ function Block-FirstRun {
         Goto 'الرئيسية' 2.5
     } catch { Write-Log ("early backup failed: " + $_.Exception.Message) }
     if (Dismiss-Banner) { Write-Log 'backup banner dismissed' }
+
+    # استنى لحد ما محتوى الرئيسية يظهر فعلاً (كان بيبان تحميل رمادي فاضي في الفيديو)
+    $deadline = (Get-Date).AddSeconds(25)
+    do {
+        $ready = Find-NLike $script:ShellWin 'أهلاً'
+        if ($null -ne $ready) { break }
+        Start-Sleep -Milliseconds 500
+    } while ((Get-Date) -lt $deadline)
+    Pause 1.5
+    Dismiss-Banner | Out-Null
 }
 
 function Block-Dashboard {
@@ -1330,7 +1359,14 @@ function Block-Stock {
     Pause 4.0
     Confirm-If-Asked 3 'نعم' | Out-Null
     Test-ErrorBanner $script:ShellWin
-    Pause 3.0
+    Pause 2.5
+    # نعرض حركة المخزون نفسها: فلتر «النهارده» + نزول لجدول الحركات
+    $today = Find-N $script:ShellWin 'فترة النهارده' 'Button'
+    if ($null -ne $today) { Click-El $today 'فترة النهارده'; Pause 2.5 }
+    [Win32Walk]::Wheel(900, 700, 6)
+    Pause 2.0
+    [Win32Walk]::Wheel(900, 700, 6)
+    Pause 3.5
 }
 
 function Block-Reports {
@@ -1426,6 +1462,7 @@ function Block-Reopen {
 
     $login = Wait-Window 'تسجيل الدخول' 150
     if ($null -eq $login) { Dump-Tree 'reopen-login'; throw 'شاشة الدخول ماجتش بعد فتح القاعدة' }
+    Maximize-Win $login
     Focus-Win $login
     Pause 2.0
     Fill-Login $login
@@ -1652,6 +1689,7 @@ function Run-Block([string]$Id, [string]$Title, [scriptblock]$Body) {
         return
     }
     Silence-Desktop
+    Ensure-Maximized
     Begin-Block $Id $Title
     try {
         & $Body

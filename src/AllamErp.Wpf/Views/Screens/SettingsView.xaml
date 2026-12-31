@@ -131,7 +131,8 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBox Grid.Column="0" Text="{Binding BackupFolder, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox Grid.Column="0" AutomationProperties.Name="مجلد النسخ الاحتياطي"
+                                     Text="{Binding BackupFolder, UpdateSourceTrigger=PropertyChanged}"
                                      Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" Margin="0,0,0,0" />
                             <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Margin="{StaticResource GapInline}"
                                     Command="{Binding BackupNowCommand}"
