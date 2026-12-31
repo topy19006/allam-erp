@@ -25,11 +25,12 @@ public sealed class NumericTextConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
         throw new NotSupportedException();
 
-    /// <summary>أرقام ممكن تيجي بفواصل آلاف أو علامة ٪ أو مسافات.</summary>
+    /// <summary>حروف اتجاه غير مرئية بتيجي من الـformatter ومش جزء من الرقم.</summary>
     private static bool IsDirectionMark(char ch) =>
         ch is '\u200E' or '\u200F' or '\u2066' or '\u2067' or '\u2068' or '\u2069'
         || (ch >= '\u202A' && ch <= '\u202E');
 
+    /// <summary>أرقام ممكن تيجي بفواصل آلاف أو علامة ٪ أو مسافات، وملفوفة بحروف اتجاه.</summary>
     public static bool IsNumeric(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return false;
