@@ -113,8 +113,9 @@
                         <ItemsControl Grid.Row="1" ItemsSource="{Binding Channels}" Margin="8,0,8,8">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource SmallRadius}"
-                                            Padding="{StaticResource StripPadding}" Margin="0,0,0,8">
+                                    <Border Background="Transparent"
+                                            BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="0,0,0,1"
+                                            Padding="{StaticResource StripPadding}" Margin="0">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="170" />
