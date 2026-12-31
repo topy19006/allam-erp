@@ -479,7 +479,10 @@ public sealed class ReportsAnalyticsService
             .Where(i => !i.IsDeleted && i.Status != "cancelled"
                         && ((i.InvoiceDate >= firstFrom && i.InvoiceDate <= firstTo)
                             || (i.InvoiceDate >= secondFrom && i.InvoiceDate <= secondTo)))
-            .Select(i => new { i.Id, i.CustomerId, i.InvoiceDate, i.Total, i.ProductionOrderId, i.PrintingJobId })
+            .Select(i => new
+            {
+                i.Id, i.CustomerId, i.InvoiceDate, i.Total, i.ProductionOrderId, i.PrintingJobId, i.FxRate
+            })
             .ToListAsync(cancellationToken);
 
         var first = invoices.Where(i => i.InvoiceDate >= firstFrom && i.InvoiceDate <= firstTo).ToList();
@@ -502,7 +505,7 @@ public sealed class ReportsAnalyticsService
                 join i in _db.Invoices on l.InvoiceId equals i.Id
                 where !i.IsDeleted && i.Status != "cancelled"
                       && i.InvoiceDate >= firstFrom && i.InvoiceDate <= firstTo
-                group l.Total by new { l.ItemId, l.Description } into g
+                group l.Total * (i.FxRate <= 0m ? 1m : i.FxRate) by new { l.ItemId, l.Description } into g
                 select new { g.Key.ItemId, g.Key.Description, Total = g.Sum() }).ToListAsync(cancellationToken);
 
             var secondGroups = await (
@@ -510,7 +513,7 @@ public sealed class ReportsAnalyticsService
                 join i in _db.Invoices on l.InvoiceId equals i.Id
                 where !i.IsDeleted && i.Status != "cancelled"
                       && i.InvoiceDate >= secondFrom && i.InvoiceDate <= secondTo
-                group l.Total by new { l.ItemId, l.Description } into g
+                group l.Total * (i.FxRate <= 0m ? 1m : i.FxRate) by new { l.ItemId, l.Description } into g
                 select new { g.Key.ItemId, g.Key.Description, Total = g.Sum() }).ToListAsync(cancellationToken);
 
             var itemNames = await _db.Items.AsNoTracking()
@@ -541,8 +544,12 @@ public sealed class ReportsAnalyticsService
         {
             var customers = await _db.Customers.AsNoTracking()
                 .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
-            var firstByCustomer = first.GroupBy(i => i.CustomerId).ToDictionary(g => g.Key, g => g.Sum(x => x.Total));
-            var secondByCustomer = second.GroupBy(i => i.CustomerId).ToDictionary(g => g.Key, g => g.Sum(x => x.Total));
+            // العملة الأساسية: إجمالي الفاتورة × سعر الصرف. قبل كده فاتورة دولار كانت بتتجمع
+            // كأنها جنيه، فمقارنة العملاء بتطلع أرقام مش قابلة للمقارنة.
+            var firstByCustomer = first.GroupBy(i => i.CustomerId)
+                .ToDictionary(g => g.Key, g => g.Sum(x => x.Total * BaseFx(x.FxRate)));
+            var secondByCustomer = second.GroupBy(i => i.CustomerId)
+                .ToDictionary(g => g.Key, g => g.Sum(x => x.Total * BaseFx(x.FxRate)));
 
             var rows = new List<ComparisonRow>();
             foreach (var key in firstByCustomer.Keys.Concat(secondByCustomer.Keys).Distinct())
@@ -567,9 +574,9 @@ public sealed class ReportsAnalyticsService
                 : jobId is not null ? "printing" : "other";
 
             var firstByDepartment = first.GroupBy(i => DepartmentOf(i.ProductionOrderId, i.PrintingJobId))
-                .ToDictionary(g => g.Key, g => g.Sum(x => x.Total));
+                .ToDictionary(g => g.Key, g => g.Sum(x => x.Total * BaseFx(x.FxRate)));
             var secondByDepartment = second.GroupBy(i => DepartmentOf(i.ProductionOrderId, i.PrintingJobId))
-                .ToDictionary(g => g.Key, g => g.Sum(x => x.Total));
+                .ToDictionary(g => g.Key, g => g.Sum(x => x.Total * BaseFx(x.FxRate)));
 
             var rows = new List<ComparisonRow>();
             foreach (var key in firstByDepartment.Keys.Concat(secondByDepartment.Keys).Distinct())
@@ -653,7 +660,7 @@ public sealed class ReportsAnalyticsService
         var invoiced = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to)
             .GroupBy(i => i.CustomerId)
-            .Select(g => new { CustomerId = g.Key, Total = g.Sum(x => x.Total) })
+            .Select(g => new { CustomerId = g.Key, Total = g.Sum(x => x.Total * (x.FxRate <= 0m ? 1m : x.FxRate)) })
             .ToDictionaryAsync(x => x.CustomerId, x => x.Total, cancellationToken);
 
         var customerRows = rows
@@ -691,6 +698,9 @@ public sealed class ReportsAnalyticsService
     };
 
     /// <summary>كشف حساب عميل: الفواتير والتحصيلات والمرتجعات والرصيد.</summary>
+    /// <summary>سعر الصرف المستخدم في القيد: صفر أو أقل معناه عملة أساسية.</summary>
+    private static decimal BaseFx(decimal fxRate) => fxRate <= 0m ? 1m : fxRate;
+
     public async Task<CustomerStatement?> StatementAsync(int customerId, DateOnly from, DateOnly to,
         CancellationToken cancellationToken = default)
     {
@@ -703,7 +713,7 @@ public sealed class ReportsAnalyticsService
         var priorInvoices = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.CustomerId == customerId
                         && i.InvoiceDate < from)
-            .Select(i => i.Total)
+            .Select(i => new { i.Total, i.FxRate })
             .ToListAsync(cancellationToken);
         var priorPayments = await _db.Vouchers
             .Where(v => v.PartyType == "customer" && v.PartyId == customerId
@@ -716,7 +726,7 @@ public sealed class ReportsAnalyticsService
             .ToListAsync(cancellationToken);
 
         var broughtForward = RoundingPolicy.Money(customer.OpeningBalance
-                                                  + priorInvoices.Sum()
+                                                  + priorInvoices.Sum(i => i.Total * BaseFx(i.FxRate))
                                                   - priorPayments.Sum()
                                                   - priorCredits.Sum());
 
