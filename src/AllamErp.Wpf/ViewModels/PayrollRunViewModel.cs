@@ -3,6 +3,7 @@ using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Entities;
 using AllamErp.Shared;
 using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
