@@ -57,7 +57,7 @@ public sealed partial class CustodyCountLineVm : ObservableObject
             var variance = counted - SystemMetresValue;
             if (variance == 0m) return "مطابق";
             return (variance > 0m ? "زيادة " : "عجز ") +
-                   Math.Abs(variance).ToString("N2", CultureInfo.InvariantCulture) + " م";
+                   ArFormat.Number(Math.Abs(variance), "N2") + " م";
         }
     }
 
@@ -299,7 +299,7 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
         foreach (var record in records)
         {
             Custodies.Add(new CustodyPickOption(record.CustodyId,
-                $"{record.FabricDesc} · {record.RollWidthCm:0.#} سم · رصيد {(record.Balance).ToString("N2", CultureInfo.InvariantCulture)} م"));
+                $"{record.FabricDesc} · {record.RollWidthCm:0.#} سم · رصيد {ArFormat.Number((record.Balance), "N2")} م"));
         }
 
         var previousCustody = SelectedCustody?.Id;
@@ -309,8 +309,8 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
         Balance = totals.Balance.ToString("N2", CultureInfo.InvariantCulture);
         MetresIn = totals.MetresIn.ToString("N2", CultureInfo.InvariantCulture);
         MetresOut = totals.MetresOut.ToString("N2", CultureInfo.InvariantCulture);
-        StatementTotal = $"آخر رصيد: {(totals.Balance).ToString("N2", CultureInfo.InvariantCulture)} م · {(_allStatement.Count).ToString("N0", CultureInfo.InvariantCulture)} حركة";
-        VouchersTotal = $"{(_allVouchers.Count).ToString("N0", CultureInfo.InvariantCulture)} سند · مصروف {(totals.MetresOut).ToString("N2", CultureInfo.InvariantCulture)} م · رصيد {(totals.Balance).ToString("N2", CultureInfo.InvariantCulture)} م";
+        StatementTotal = $"آخر رصيد: {ArFormat.Number((totals.Balance), "N2")} م · {(_allStatement.Count).ToString("N0", CultureInfo.InvariantCulture)} حركة";
+        VouchersTotal = $"{(_allVouchers.Count).ToString("N0", CultureInfo.InvariantCulture)} سند · مصروف {ArFormat.Number((totals.MetresOut), "N2")} م · رصيد {ArFormat.Number((totals.Balance), "N2")} م";
 
         Orders.Add(new CustodyPickOption(0, "بدون أمر مرتبط"));
         foreach (var order in await _custody.RunningOrdersAsync(customerId))
@@ -395,7 +395,7 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
             SelectedOrder is { Id: > 0 } ? SelectedOrder.Id : null, null));
 
         Message = result.IsSuccess
-            ? $"اتسجل استلام {(metres).ToString("N2", CultureInfo.InvariantCulture)} م — رصيد العميل بقى {(result.Value.Balance).ToString("N2", CultureInfo.InvariantCulture)} م."
+            ? $"اتسجل استلام {ArFormat.Number((metres), "N2")} م — رصيد العميل بقى {ArFormat.Number((result.Value.Balance), "N2")} م."
             : result.Error.Message;
         HasMessage = true;
         if (result.IsSuccess)
@@ -429,7 +429,7 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
             DateOnly.FromDateTime(DateTime.Today), SelectedOrder is { Id: > 0 } ? SelectedOrder.Id : null, null));
 
         Message = result.IsSuccess
-            ? $"اتصرف {(metres).ToString("N2", CultureInfo.InvariantCulture)} م بسند {result.Value.VoucherNumber}."
+            ? $"اتصرف {ArFormat.Number((metres), "N2")} م بسند {result.Value.VoucherNumber}."
             : result.Error.Message;
         HasMessage = true;
         if (result.IsSuccess) IssueMetres = "0";
@@ -456,7 +456,7 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
 
         var result = await _custody.DeliverAsync(SelectedCustody.Id, metres, DateOnly.FromDateTime(DateTime.Today));
         Message = result.IsSuccess
-            ? $"اتعمل سند تسليم {result.Value.VoucherNumber} بـ{(metres).ToString("N2", CultureInfo.InvariantCulture)} م ورجع للعميل."
+            ? $"اتعمل سند تسليم {result.Value.VoucherNumber} بـ{ArFormat.Number((metres), "N2")} م ورجع للعميل."
             : result.Error.Message;
         HasMessage = true;
         if (result.IsSuccess) DeliverMetres = "0";

@@ -245,9 +245,9 @@ public sealed partial class SalesViewModel : ObservableObject
         var summary = new[]
         {
             $"فواتير: {page.TotalCount.ToString("N0", CultureInfo.InvariantCulture)}",
-            $"الإجمالي: {s.Total.ToString("N2", CultureInfo.InvariantCulture)} ج.م",
-            $"المحصّل: {s.Collected.ToString("N2", CultureInfo.InvariantCulture)} ج.م",
-            $"المتبقي: {s.Outstanding.ToString("N2", CultureInfo.InvariantCulture)} ج.م"
+            $"الإجمالي: {ArFormat.Number(s.Total, "N2")} ج.م",
+            $"المحصّل: {ArFormat.Number(s.Collected, "N2")} ج.م",
+            $"المتبقي: {ArFormat.Number(s.Outstanding, "N2")} ج.م"
         };
 
         var results = AllamErp.Wpf.Services.ScreenExporter.ExportAll("فواتير البيع", columns, rows, summary);

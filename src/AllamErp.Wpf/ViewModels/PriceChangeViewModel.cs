@@ -206,7 +206,7 @@ public sealed partial class PriceChangeViewModel : ObservableObject
                 Message = result.Error.Message;
                 return;
             }
-            Message = $"اتغير {KindLabel} للصنف «{row.Name}» لـ{value.ToString("N2", CultureInfo.InvariantCulture)}.";
+            Message = $"اتغير {KindLabel} للصنف «{row.Name}» لـ{ArFormat.Number(value, "N2")}.";
         }
 
         foreach (var row in _all) row.IsSelected = false;

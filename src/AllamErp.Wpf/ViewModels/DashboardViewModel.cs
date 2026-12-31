@@ -575,7 +575,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         RecentInvoicesSummary = $"{snapshot.InvoiceCount} فاتورة";
         RecentInvoicesValue = RecentInvoices.Count == 0
             ? "مفيش فواتير مسجّلة"
-            : $"قيمة آخر {RecentInvoices.Count} فواتير: {snapshot.InvoiceTotal.ToString("N2", CultureInfo.InvariantCulture)} ج.م";
+            : $"قيمة آخر {RecentInvoices.Count} فواتير: {ArFormat.Number(snapshot.InvoiceTotal, "N2")} ج.م";
 
         Decisions.Clear();
         foreach (var late in Orders.Where(o => o.Status == "متأخر").Take(2))
@@ -885,11 +885,11 @@ public sealed partial class DashboardViewModel : ObservableObject
             {
                 new[] { "أوامر شغالة", overview.Kpis.OpenOrders.ToString("N0", CultureInfo.InvariantCulture) },
                 new[] { "أوامر متأخرة", overview.Kpis.LateOrders.ToString("N0", CultureInfo.InvariantCulture) },
-                new[] { "مبيعات الشهر", overview.Kpis.MonthSales.ToString("N2", CultureInfo.InvariantCulture) },
-                new[] { "قيمة المخزون", overview.Kpis.StockValue.ToString("N2", CultureInfo.InvariantCulture) },
-                new[] { "رصيد الخزنة", overview.Treasury.Balance.ToString("N2", CultureInfo.InvariantCulture) },
-                new[] { "دخل النهاردة", overview.Treasury.TodayIn.ToString("N2", CultureInfo.InvariantCulture) },
-                new[] { "خارج النهاردة", overview.Treasury.TodayOut.ToString("N2", CultureInfo.InvariantCulture) },
+                new[] { "مبيعات الشهر", ArFormat.Number(overview.Kpis.MonthSales, "N2") },
+                new[] { "قيمة المخزون", ArFormat.Number(overview.Kpis.StockValue, "N2") },
+                new[] { "رصيد الخزنة", ArFormat.Number(overview.Treasury.Balance, "N2") },
+                new[] { "دخل النهاردة", ArFormat.Number(overview.Treasury.TodayIn, "N2") },
+                new[] { "خارج النهاردة", ArFormat.Number(overview.Treasury.TodayOut, "N2") },
                 new[] { "تنبيهات معلّقة", overview.OpenAlerts.ToString("N0", CultureInfo.InvariantCulture) }
             }, new[] { $"هدف الشهر: مبيعات {overview.Goal.SalesPct:0.#}٪ · إنتاج {overview.Goal.ProductionPct:0.#}٪" });
 
@@ -899,7 +899,7 @@ public sealed partial class DashboardViewModel : ObservableObject
             {
                 o.Customer, o.Due.ToString("N2", CultureInfo.InvariantCulture), o.DaysLate.ToString("N0", CultureInfo.InvariantCulture)
             }).ToList(),
-            new[] { $"إجمالي المتأخرات {(overview.Overdue.Sum(o => o.Due)).ToString("N2", CultureInfo.InvariantCulture)} ج.م" });
+            new[] { $"إجمالي المتأخرات {ArFormat.Number((overview.Overdue.Sum(o => o.Due)), "N2")} ج.م" });
 
         var materials = overview.Materials.Count == 0
             ? ExportSection.Empty("الخامات الحرجة")
