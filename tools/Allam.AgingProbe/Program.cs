@@ -11,7 +11,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 var inv = CultureInfo.InvariantCulture;
-var root = args.Length > 0 ? args[0] : "/tmp/agingprobe";
+var withVouchers = args.Contains("--with-vouchers");
+var root = args.Length > 0 && !args[0].StartsWith("--") ? args[0]
+    : withVouchers ? "/tmp/agingprobe-after" : "/tmp/agingprobe-before";
 Directory.CreateDirectory(root);
 foreach (var f in Directory.GetFiles(root)) File.Delete(f);
 var path = Path.Combine(root, "allam.db");
@@ -51,10 +53,33 @@ foreach (var spec in specs)
 }
 await db.SaveChangesAsync();
 
+if (withVouchers)
+{
+    var cashBox = await db.CashBoxes.OrderBy(b => b.Id).FirstAsync();
+    foreach (var invoice in await db.Invoices.Where(i => i.CustomerId == customer.Id && i.PaidAmount > 0m).ToListAsync())
+    {
+        var receipt = new Voucher
+        {
+            VoucherNumber = $"RV-{invoice.InvoiceNumber}", VoucherType = "receipt", CashBoxId = cashBox.Id,
+            PartyType = "customer", PartyId = customer.Id, Amount = invoice.PaidAmount,
+            CurrencyCode = CurrencyCodes.Base, FxRate = 1m, BaseAmount = invoice.PaidAmount, PaymentMethod = "cash",
+            VoucherDate = invoice.InvoiceDate, Status = "posted", CreatedAt = clock.UtcNow
+        };
+        db.Vouchers.Add(receipt);
+        await db.SaveChangesAsync();
+        db.VoucherAllocations.Add(new VoucherAllocation
+        {
+            VoucherId = receipt.Id, TargetType = "invoice", TargetId = invoice.Id, Amount = invoice.PaidAmount
+        });
+        await db.SaveChangesAsync();
+    }
+}
+
 var from = new DateOnly(2026, 12, 1);
 var to = new DateOnly(2026, 12, 31);
 var analytics = new ReportsAnalyticsService(db, clock);
 
+Console.WriteLine(withVouchers ? "== بعد إصلاح الزرع (سندات قبض حقيقية) ==" : "== قبل إصلاح الزرع (PaidAmount من غير مستند) ==");
 Console.WriteLine("| فاتورة | التاريخ | الاستحقاق | الإجمالي | PaidAmount | سندات قبض | InvoicePayment |");
 Console.WriteLine("|---|---|---|---|---|---|---|");
 foreach (var invoice in await db.Invoices.Where(i => i.CustomerId == customer.Id).OrderBy(i => i.InvoiceDate).ToListAsync())
