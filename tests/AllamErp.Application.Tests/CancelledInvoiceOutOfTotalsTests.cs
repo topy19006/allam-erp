@@ -108,7 +108,7 @@ public sealed class CancelledInvoiceOutOfTotalsTests
         page.Summary.Total.Should().Be(15_000m, "10,000 + 5,000 — الـ40,000 الملغية مش مبيعات");
         page.Summary.Collected.Should().Be(5_000m);
         page.Summary.Outstanding.Should().Be(10_000m, "المستحق = 10,000 بس، من غير الملغية");
-        page.Summary.OverdueAmount.Should().Be(10_000m, "متأخر السداد من غير الملغية كمان");
+        page.Summary.Overdue.Should().Be(10_000m, "متأخر السداد من غير الملغية كمان");
         page.Summary.InvoiceCount.Should().Be(2, "عدد الفواتير المحسوبة ٢");
         page.Summary.OpenCount.Should().Be(1);
         page.Summary.OverdueCount.Should().Be(1, "فاتورة واحدة مفتوحة وميعادها عدّى — من غير الملغية");
