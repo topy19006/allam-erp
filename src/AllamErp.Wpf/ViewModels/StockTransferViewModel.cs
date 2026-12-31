@@ -75,7 +75,7 @@ public sealed partial class StockTransferViewModel : ObservableObject
     /// <summary>1 = من/إلى والأصناف، 2 = مراجعة وتأكيد.</summary>
     [ObservableProperty] private int step = 1;
     [ObservableProperty] private string summary = string.Empty;
-    [ObservableProperty] private string linesTotal = "0";
+    [ObservableProperty] private string linesTotal = "0 صنف";
     [ObservableProperty] private string availableHint = string.Empty;
 
     public bool IsStepOne => Step == 1;

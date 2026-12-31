@@ -153,7 +153,7 @@
                                                    TextTrimming="CharacterEllipsis"
                                                    Foreground="{DynamicResource InkBrush}" />
                                         <TextBlock Style="{StaticResource Caption}" FlowDirection="LeftToRight"
- Text="{Binding Code}" />
+ HorizontalAlignment="Right" Text="{Binding Code}" />
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
