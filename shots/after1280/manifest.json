@@ -1,0 +1,86 @@
+[
+  {
+    "Screen": "ReportProfitability",
+    "Theme": "light",
+    "File": "shots\\after1280\\ReportProfitability-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "ReportIdleStock",
+    "Theme": "light",
+    "File": "shots\\after1280\\ReportIdleStock-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "ReportProductivity",
+    "Theme": "light",
+    "File": "shots\\after1280\\ReportProductivity-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "ReportStockAging",
+    "Theme": "light",
+    "File": "shots\\after1280\\ReportStockAging-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "ReportQuality",
+    "Theme": "light",
+    "File": "shots\\after1280\\ReportQuality-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "ReportWaste",
+    "Theme": "light",
+    "File": "shots\\after1280\\ReportWaste-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "ReportComparison",
+    "Theme": "light",
+    "File": "shots\\after1280\\ReportComparison-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "StockReports",
+    "Theme": "light",
+    "File": "shots\\after1280\\StockReports-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "AccountingReports",
+    "Theme": "light",
+    "File": "shots\\after1280\\AccountingReports-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "TopCustomers",
+    "Theme": "light",
+    "File": "shots\\after1280\\TopCustomers-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "SalesAnalysis",
+    "Theme": "light",
+    "File": "shots\\after1280\\SalesAnalysis-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "CustomerStatement",
+    "Theme": "light",
+    "File": "shots\\after1280\\CustomerStatement-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  }
+]
