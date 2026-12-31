@@ -65,6 +65,7 @@ public sealed class AnimatedNumber : Panel
     private TextBlock? _fallback;
     private string? _targetText;
     private string? _builtText;
+    private bool _built;
     private BuildMode _buildMode = BuildMode.Instant;
     private double _cellHeight = 16;
     private double _cellWidth = 8;
@@ -261,9 +262,8 @@ public sealed class AnimatedNumber : Panel
         // عشان الخط يكون اتحل من الأب (كارت الـKPI بيحدد 34px مثلاً).
         if (_builtText is null || previous is null)
         {
-            // أول ظهور: لف من صفر لو مسموح، وإلا يظهر على طول (مفيش تلاشي على أول رسم —
-            // عنصر لسه بيتولد مش محتاج حركة دخول، والكارت بيتحرك بحركة الشاشة).
-            _buildMode = AnimateOnLoad ? BuildMode.FromZero : BuildMode.Instant;
+            // أول ظهور: الوضع بيتحدد وقت البناء نفسه مش هنا — الـinitializer في XAML/الكود
+            // بيحدد AnimateOnLoad بعد الـValue، فلازم نقراه في آخر لحظة قبل ما نبني.
             InvalidateMeasure();
             return;
         }
@@ -362,7 +362,9 @@ public sealed class AnimatedNumber : Panel
         _fallback = null;
         _builtText = text;
 
-        var mode = _buildMode;
+        // أول بناء: AnimateOnLoad ساعتها هو الحقيقة (مش القيمة اللي كانت وقت تغيير الـValue).
+        var mode = _built ? _buildMode : AnimateOnLoad ? BuildMode.FromZero : BuildMode.Instant;
+        _built = true;
         _buildMode = BuildMode.Instant;
 
         if (!IsNumericText(text))
