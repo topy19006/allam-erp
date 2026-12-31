@@ -1,4 +1,4 @@
-11:37:52.700 start
+12:52:21.553 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-11:37:54.670 resolving shell window
+12:52:23.472 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -319,7 +319,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'Data.SizeLimitMegabytes'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
       FROM "Users" AS "u"
       WHERE "u"."Id" = @userId
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-11:37:55.138 shell resolved
+12:52:23.963 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -372,7 +372,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Customers" AS "c"
       WHERE NOT ("c"."IsDeleted") AND "c"."Id" IN (@customerIds1, @customerIds2, @customerIds3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9)], CommandType='Text', CommandTimeout='5']
       SELECT "p"."CustomerId", "p"."Qty", "p"."SalePrice"
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
@@ -389,7 +389,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @weekStart AND "i"."InvoiceDate" <= @today
       GROUP BY "i"."InvoiceDate"
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@weekStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@weekStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT "p"."OrderDate" AS "Day", COUNT(*) AS "Count"
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."OrderDate" >= @weekStart AND "p"."OrderDate" <= @today
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-11:37:57.713 window forced to 1600x931 (client 1600x900), actual 1600x931
-11:37:57.714 shell initialized after 0 ms (completed=True)
+12:52:26.593 window forced to 1600x931 (client 1600x900), actual 1600x931
+12:52:26.594 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -693,10 +693,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT "p"."Id", "p"."DefaultPieceRate", "p"."DepartmentKey", "p"."IsActive", "p"."Name", "p"."SortOrder"
       FROM "ProductionStages" AS "p"
 DATACONTEXT WorkerDues view=WorkerDuesView dc=WorkerDuesViewModel binding-errors=0
-11:38:01.314 DATACONTEXT WorkerDues view=WorkerDuesView dc=WorkerDuesViewModel binding-errors=0
-11:38:01.315 window 1600x931 view WorkerDuesView
-11:38:01.960 title bar 39px — window 1600x939, content 900px requested
-11:38:02.012 captured 1600x900 content 96%
-11:38:02.043 rendered WorkerDues
-11:38:02.069 done 0
-11:38:02.071 process exit
+12:52:30.169 DATACONTEXT WorkerDues view=WorkerDuesView dc=WorkerDuesViewModel binding-errors=0
+12:52:30.170 window 1600x931 view WorkerDuesView
+12:52:30.813 title bar 39px — window 1600x939, content 900px requested
+12:52:30.882 captured 1600x900 content 96%
+12:52:30.913 rendered WorkerDues
+12:52:30.943 done 0
+12:52:30.946 process exit

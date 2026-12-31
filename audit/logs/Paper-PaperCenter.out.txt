@@ -1,4 +1,4 @@
-11:30:26.427 start
+12:44:44.675 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (6ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-11:30:28.336 resolving shell window
+12:44:46.660 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-11:30:28.791 shell resolved
+12:44:47.126 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-11:30:31.348 window forced to 1600x931 (client 1600x900), actual 1600x931
-11:30:31.349 shell initialized after 0 ms (completed=True)
+12:44:49.677 window forced to 1600x931 (client 1600x900), actual 1600x931
+12:44:49.678 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -687,7 +687,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ORDER BY "i"."InvoiceDate" DESC, "i"."Id" DESC
       LIMIT @p
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@ids1='?' (DbType = Int32), @ids2='?' (DbType = Int32), @ids3='?' (DbType = Int32), @ids4='?' (DbType = Int32), @ids5='?' (DbType = Int32), @ids6='?' (DbType = Int32), @ids7='?' (DbType = Int32), @ids8='?' (DbType = Int32), @ids9='?' (DbType = Int32), @ids10='?' (DbType = Int32), @ids11='?' (DbType = Int32), @ids12='?' (DbType = Int32), @ids13='?' (DbType = Int32), @ids14='?' (DbType = Int32), @ids15='?' (DbType = Int32), @ids16='?' (DbType = Int32), @ids17='?' (DbType = Int32), @ids18='?' (DbType = Int32), @ids19='?' (DbType = Int32), @ids20='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@ids1='?' (DbType = Int32), @ids2='?' (DbType = Int32), @ids3='?' (DbType = Int32), @ids4='?' (DbType = Int32), @ids5='?' (DbType = Int32), @ids6='?' (DbType = Int32), @ids7='?' (DbType = Int32), @ids8='?' (DbType = Int32), @ids9='?' (DbType = Int32), @ids10='?' (DbType = Int32), @ids11='?' (DbType = Int32), @ids12='?' (DbType = Int32), @ids13='?' (DbType = Int32), @ids14='?' (DbType = Int32), @ids15='?' (DbType = Int32), @ids16='?' (DbType = Int32), @ids17='?' (DbType = Int32), @ids18='?' (DbType = Int32), @ids19='?' (DbType = Int32), @ids20='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "i"."InvoiceId", COUNT(*) AS "Count", (
           SELECT "i0"."Description"
           FROM "InvoiceLines" AS "i0"
@@ -724,10 +724,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "i"."InvoiceId" IN (@ids1, @ids2, @ids3, @ids4, @ids5, @ids6, @ids7, @ids8, @ids9, @ids10, @ids11, @ids12, @ids13, @ids14, @ids15, @ids16, @ids17, @ids18, @ids19, @ids20)
       GROUP BY "i"."InvoiceId"
 DATACONTEXT PaperCenter view=PaperCenterView dc=PaperCenterViewModel binding-errors=0
-11:30:34.912 DATACONTEXT PaperCenter view=PaperCenterView dc=PaperCenterViewModel binding-errors=0
-11:30:34.913 window 1600x931 view PaperCenterView
-11:30:35.552 title bar 39px — window 1600x939, content 900px requested
-11:30:35.604 captured 1600x900 content 96%
-11:30:35.636 rendered PaperCenter
-11:30:35.663 done 0
-11:30:35.666 process exit
+12:44:53.286 DATACONTEXT PaperCenter view=PaperCenterView dc=PaperCenterViewModel binding-errors=0
+12:44:53.287 window 1600x931 view PaperCenterView
+12:44:53.934 title bar 39px — window 1600x939, content 900px requested
+12:44:53.987 captured 1600x900 content 96%
+12:44:54.020 rendered PaperCenter
+12:44:54.050 done 0
+12:44:54.052 process exit

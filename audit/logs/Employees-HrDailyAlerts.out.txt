@@ -1,4 +1,4 @@
-11:40:46.544 start
+12:55:15.765 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-11:40:48.532 resolving shell window
+12:55:17.686 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -319,7 +319,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'Data.SizeLimitMegabytes'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
       FROM "Users" AS "u"
       WHERE "u"."Id" = @userId
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-11:40:49.027 shell resolved
+12:55:18.157 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -355,7 +355,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@today='?' (DbType = Date), @openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" < @today AND "p"."Status" NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-11:40:51.782 window forced to 1600x931 (client 1600x900), actual 1600x931
-11:40:51.787 shell initialized after 0 ms (completed=True)
+12:55:20.773 window forced to 1600x931 (client 1600x900), actual 1600x931
+12:55:20.774 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -704,10 +704,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "e"."Status" = 'active' AND "e"."EndDate" IS NOT NULL AND "e"."EndDate" <= @until
       ORDER BY "e"."EndDate"
 DATACONTEXT HrDailyAlerts view=HrDailyAlertsView dc=HrDailyAlertsViewModel binding-errors=0
-11:40:55.356 DATACONTEXT HrDailyAlerts view=HrDailyAlertsView dc=HrDailyAlertsViewModel binding-errors=0
-11:40:55.357 window 1600x931 view HrDailyAlertsView
-11:40:56.026 title bar 39px — window 1600x939, content 900px requested
-11:40:56.093 captured 1600x900 content 96%
-11:40:56.123 rendered HrDailyAlerts
-11:40:56.151 done 0
-11:40:56.153 process exit
+12:55:24.329 DATACONTEXT HrDailyAlerts view=HrDailyAlertsView dc=HrDailyAlertsViewModel binding-errors=0
+12:55:24.330 window 1600x931 view HrDailyAlertsView
+12:55:24.965 title bar 39px — window 1600x939, content 900px requested
+12:55:25.028 captured 1600x900 content 96%
+12:55:25.058 rendered HrDailyAlerts
+12:55:25.087 done 0
+12:55:25.089 process exit

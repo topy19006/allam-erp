@@ -1,4 +1,4 @@
-11:39:19.025 start
+12:53:49.008 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (5ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (6ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-11:39:20.905 resolving shell window
+12:53:50.941 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-11:39:21.346 shell resolved
+12:53:51.420 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-11:39:23.860 window forced to 1600x931 (client 1600x900), actual 1600x931
-11:39:23.861 shell initialized after 0 ms (completed=True)
+12:53:53.998 window forced to 1600x931 (client 1600x900), actual 1600x931
+12:53:53.999 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -696,10 +696,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Attendance" AS "a"
       WHERE "a"."WorkDate" = @day
 DATACONTEXT HrBadgeAttendance view=HrBadgeAttendanceView dc=HrBadgeAttendanceViewModel binding-errors=0
-11:39:27.435 DATACONTEXT HrBadgeAttendance view=HrBadgeAttendanceView dc=HrBadgeAttendanceViewModel binding-errors=0
-11:39:27.436 window 1600x931 view HrBadgeAttendanceView
-11:39:28.090 title bar 39px — window 1600x939, content 900px requested
-11:39:28.158 captured 1600x900 content 96%
-11:39:28.189 rendered HrBadgeAttendance
-11:39:28.215 done 0
-11:39:28.218 process exit
+12:53:57.576 DATACONTEXT HrBadgeAttendance view=HrBadgeAttendanceView dc=HrBadgeAttendanceViewModel binding-errors=0
+12:53:57.577 window 1600x931 view HrBadgeAttendanceView
+12:53:58.214 title bar 39px — window 1600x939, content 900px requested
+12:53:58.266 captured 1600x900 content 96%
+12:53:58.298 rendered HrBadgeAttendance
+12:53:58.325 done 0
+12:53:58.327 process exit

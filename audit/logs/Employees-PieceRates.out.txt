@@ -1,4 +1,4 @@
-11:38:31.480 start
+12:53:00.650 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (5ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (6ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-11:38:33.307 resolving shell window
+12:53:02.449 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-11:38:33.734 shell resolved
+12:53:02.879 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-11:38:36.184 window forced to 1600x931 (client 1600x900), actual 1600x931
-11:38:36.185 shell initialized after 0 ms (completed=True)
+12:53:05.380 window forced to 1600x931 (client 1600x900), actual 1600x931
+12:53:05.381 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -702,10 +702,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT "s"."Id", "s"."CreatedAt", "s"."EffectiveFrom", "s"."EmployeeId", "s"."PieceRate", "s"."StageId"
       FROM "StagePieceRates" AS "s"
 DATACONTEXT PieceRates view=PieceRatesView dc=PieceRatesViewModel binding-errors=0
-11:38:39.759 DATACONTEXT PieceRates view=PieceRatesView dc=PieceRatesViewModel binding-errors=0
-11:38:39.760 window 1600x931 view PieceRatesView
-11:38:40.392 title bar 39px — window 1600x939, content 900px requested
-11:38:40.443 captured 1600x900 content 96%
-11:38:40.471 rendered PieceRates
-11:38:40.495 done 0
-11:38:40.497 process exit
+12:53:08.978 DATACONTEXT PieceRates view=PieceRatesView dc=PieceRatesViewModel binding-errors=0
+12:53:08.979 window 1600x931 view PieceRatesView
+12:53:09.625 title bar 39px — window 1600x939, content 900px requested
+12:53:09.692 captured 1600x900 content 96%
+12:53:09.721 rendered PieceRates
+12:53:09.746 done 0
+12:53:09.747 process exit

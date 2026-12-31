@@ -1,4 +1,4 @@
-11:27:49.610 start
+12:42:02.168 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-11:27:51.434 resolving shell window
+12:42:04.081 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-11:27:51.855 shell resolved
+12:42:04.550 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-11:27:54.339 window forced to 1600x931 (client 1600x900), actual 1600x931
-11:27:54.340 shell initialized after 0 ms (completed=True)
+12:42:07.089 window forced to 1600x931 (client 1600x900), actual 1600x931
+12:42:07.090 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -723,10 +723,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT COALESCE(SUM("p"."Amount"), 0)
       FROM "PrintingOrderPayments" AS "p"
 DATACONTEXT SilkQuality view=SilkQualityView dc=SilkQualityViewModel binding-errors=0
-11:27:57.921 DATACONTEXT SilkQuality view=SilkQualityView dc=SilkQualityViewModel binding-errors=0
-11:27:57.922 window 1600x931 view SilkQualityView
-11:27:58.563 title bar 39px — window 1600x939, content 900px requested
-11:27:58.614 captured 1600x900 content 96%
-11:27:58.643 rendered SilkQuality
-11:27:58.668 done 0
-11:27:58.670 process exit
+12:42:10.669 DATACONTEXT SilkQuality view=SilkQualityView dc=SilkQualityViewModel binding-errors=0
+12:42:10.670 window 1600x931 view SilkQualityView
+12:42:11.311 title bar 39px — window 1600x939, content 900px requested
+12:42:11.363 captured 1600x900 content 96%
+12:42:11.395 rendered SilkQuality
+12:42:11.423 done 0
+12:42:11.426 process exit

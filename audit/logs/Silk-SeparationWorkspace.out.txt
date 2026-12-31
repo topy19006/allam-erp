@@ -1,4 +1,4 @@
-11:28:18.249 start
+12:42:31.581 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-11:28:20.090 resolving shell window
+12:42:33.566 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-11:28:20.533 shell resolved
+12:42:34.029 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-11:28:23.011 window forced to 1600x931 (client 1600x900), actual 1600x931
-11:28:23.012 shell initialized after 0 ms (completed=True)
+12:42:36.620 window forced to 1600x931 (client 1600x900), actual 1600x931
+12:42:36.621 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -672,22 +672,22 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=0
-11:28:26.652 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=0
-11:28:26.669 separation print width 240 mm
+12:42:40.253 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=0
+12:42:40.271 separation print width 240 mm
 separation print width 240 mm
-11:28:26.669 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+12:42:40.271 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg dpi=300
-11:28:30.442 separation films=2 in 3250 ms: أحمر, أسود
-separation films=2 in 3250 ms: أحمر, أسود
+12:42:44.325 separation films=2 in 3500 ms: أحمر, أسود
+separation films=2 in 3500 ms: أحمر, أسود
 SEP-TILE أحمر shown=19.49٪
 SEP-CHANNEL أحمر ink=#D05754 area=28.68% mean=19.49% flat=True
 SEP-TILE أسود shown=73.29٪
 SEP-CHANNEL أسود ink=#121111 area=91.17% mean=73.29% flat=True
-11:28:30.446 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+12:42:44.329 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
-11:28:30.446 window 1600x931 view SeparationWorkspaceView
-11:28:31.073 title bar 39px — window 1600x939, content 900px requested
-11:28:31.139 captured 1600x900 content 96%
-11:28:31.171 rendered SeparationWorkspace
-11:28:31.197 done 0
-11:28:31.200 process exit
+12:42:44.330 window 1600x931 view SeparationWorkspaceView
+12:42:44.958 title bar 39px — window 1600x939, content 900px requested
+12:42:45.010 captured 1600x900 content 96%
+12:42:45.043 rendered SeparationWorkspace
+12:42:45.074 done 0
+12:42:45.076 process exit

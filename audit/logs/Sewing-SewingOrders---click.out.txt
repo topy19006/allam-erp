@@ -1,4 +1,4 @@
-11:50:21.721 start
+13:05:07.460 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-11:50:23.559 resolving shell window
+13:05:09.383 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-11:50:23.995 shell resolved
+13:05:09.854 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-11:50:26.435 window forced to 1600x931 (client 1600x900), actual 1600x931
-11:50:26.436 shell initialized after 0 ms (completed=True)
+13:05:12.479 window forced to 1600x931 (client 1600x900), actual 1600x931
+13:05:12.480 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -715,10 +715,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" <> 'cancelled' AND "p"."Department" = 'sewing' AND "p"."OrderDate" >= @fromDate AND "p"."OrderDate" <= @toDate
 DATACONTEXT SewingOrders view=DepartmentOrdersView dc=DepartmentOrdersViewModel binding-errors=0
-11:50:30.066 DATACONTEXT SewingOrders view=DepartmentOrdersView dc=DepartmentOrdersViewModel binding-errors=0
-11:50:30.067 window 1600x931 view DepartmentOrdersView
-11:50:30.714 title bar 39px — window 1600x939, content 900px requested
-11:50:30.765 captured 1600x900 content 96%
-11:50:30.795 rendered SewingOrders
-11:50:30.824 done 0
-11:50:30.825 process exit
+13:05:16.089 DATACONTEXT SewingOrders view=DepartmentOrdersView dc=DepartmentOrdersViewModel binding-errors=0
+13:05:16.090 window 1600x931 view DepartmentOrdersView
+13:05:16.728 title bar 39px — window 1600x939, content 900px requested
+13:05:16.791 captured 1600x900 content 96%
+13:05:16.822 rendered SewingOrders
+13:05:16.849 done 0
+13:05:16.851 process exit

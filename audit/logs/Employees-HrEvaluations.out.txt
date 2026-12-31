@@ -1,4 +1,4 @@
-11:39:57.787 start
+12:54:27.820 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-11:39:59.726 resolving shell window
+12:54:29.760 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -319,7 +319,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'Data.SizeLimitMegabytes'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
       FROM "Users" AS "u"
       WHERE "u"."Id" = @userId
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-11:40:00.181 shell resolved
+12:54:30.245 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-11:40:02.659 window forced to 1600x931 (client 1600x900), actual 1600x931
-11:40:02.660 shell initialized after 0 ms (completed=True)
+12:54:32.776 window forced to 1600x931 (client 1600x900), actual 1600x931
+12:54:32.777 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -747,7 +747,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (5ms) [Parameters=[@p0='?' (Size = 19), @p1='?' (DbType = DateTime), @p2='?' (Size = 7), @p3='?' (Size = 18), @p4='?' (Size = 13), @p5='?' (Size = 8), @p6='?', @p7='?', @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 19), @p1='?' (DbType = DateTime), @p2='?' (Size = 7), @p3='?' (Size = 18), @p4='?' (Size = 13), @p5='?' (Size = 8), @p6='?', @p7='?', @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
@@ -762,10 +762,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       WHERE "e"."Period" = @month
 DATACONTEXT HrEvaluations view=HrEvaluationsView dc=HrEvaluationsViewModel binding-errors=0
-11:40:06.216 DATACONTEXT HrEvaluations view=HrEvaluationsView dc=HrEvaluationsViewModel binding-errors=0
-11:40:06.217 window 1600x931 view HrEvaluationsView
-11:40:06.857 title bar 39px — window 1600x939, content 900px requested
-11:40:06.902 captured 1600x900 content 96%
-11:40:06.931 rendered HrEvaluations
-11:40:06.958 done 0
-11:40:06.959 process exit
+12:54:36.341 DATACONTEXT HrEvaluations view=HrEvaluationsView dc=HrEvaluationsViewModel binding-errors=0
+12:54:36.342 window 1600x931 view HrEvaluationsView
+12:54:36.994 title bar 39px — window 1600x939, content 900px requested
+12:54:37.062 captured 1600x900 content 96%
+12:54:37.091 rendered HrEvaluations
+12:54:37.118 done 0
+12:54:37.120 process exit

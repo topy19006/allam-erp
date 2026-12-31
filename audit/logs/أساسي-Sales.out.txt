@@ -1,4 +1,4 @@
-11:47:56.517 start
+13:02:40.689 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-11:47:58.361 resolving shell window
+13:02:42.597 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-11:47:58.807 shell resolved
+13:02:43.050 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-11:48:01.247 window forced to 1600x931 (client 1600x900), actual 1600x931
-11:48:01.248 shell initialized after 0 ms (completed=True)
+13:02:45.607 window forced to 1600x931 (client 1600x900), actual 1600x931
+13:02:45.608 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -724,10 +724,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "i"."InvoiceId" IN (@ids1, @ids2, @ids3, @ids4, @ids5, @ids6, @ids7, @ids8, @ids9, @ids10)
       GROUP BY "i"."InvoiceId"
 DATACONTEXT Sales view=SalesView dc=SalesViewModel binding-errors=0
-11:48:04.820 DATACONTEXT Sales view=SalesView dc=SalesViewModel binding-errors=0
-11:48:04.821 window 1600x931 view SalesView
-11:48:05.639 title bar 39px — window 1600x939, content 900px requested
-11:48:05.701 captured 1600x900 content 96%
-11:48:05.745 rendered Sales
-11:48:05.780 done 0
-11:48:05.783 process exit
+13:02:49.209 DATACONTEXT Sales view=SalesView dc=SalesViewModel binding-errors=0
+13:02:49.210 window 1600x931 view SalesView
+13:02:50.037 title bar 39px — window 1600x939, content 900px requested
+13:02:50.087 captured 1600x900 content 96%
+13:02:50.131 rendered Sales
+13:02:50.188 done 0
+13:02:50.190 process exit
