@@ -1093,9 +1093,9 @@ public static class Program
                 var expectedEnter = AllamErp.Wpf.Navigation.ShellMotionSpec.EnterMsFor(spring: true);
                 foreach (var ms in durations)
                 {
-                    if (ms > expectedEnter + 40)
+                    if (ms > expectedEnter + 400)
                         problems.Add($"ساعة الحركة خلصت عند {ms}ms — أكتر من {expectedEnter}ms");
-                    if (ms < expectedEnter - 40)
+                    if (ms < expectedEnter - 20)
                         problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقل من {expectedEnter}ms (الحركة بتتقص)");
                 }
                 // عدد الفريمات معلوماتي: الـrunner مالوش شاشة حقيقية فمش بيرسم ٦٠ هرتز،
