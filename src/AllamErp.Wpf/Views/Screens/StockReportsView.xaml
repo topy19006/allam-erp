@@ -140,31 +140,31 @@
                                     <TextBlock Text="{Binding DataContext.H2, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                                 </DataGridTextColumn.Header>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Binding="{Binding C}" Width="Auto" MinWidth="72"
+                            <DataGridTextColumn Binding="{Binding C}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}">
                                 <DataGridTextColumn.Header>
                                     <TextBlock Text="{Binding DataContext.H3, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                                 </DataGridTextColumn.Header>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Binding="{Binding D}" Width="Auto" MinWidth="72"
+                            <DataGridTextColumn Binding="{Binding D}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}">
                                 <DataGridTextColumn.Header>
                                     <TextBlock Text="{Binding DataContext.H4, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                                 </DataGridTextColumn.Header>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Binding="{Binding E}" Width="Auto" MinWidth="72"
+                            <DataGridTextColumn Binding="{Binding E}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}">
                                 <DataGridTextColumn.Header>
                                     <TextBlock Text="{Binding DataContext.H5, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                                 </DataGridTextColumn.Header>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Binding="{Binding F}" Width="Auto" MinWidth="72"
+                            <DataGridTextColumn Binding="{Binding F}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}">
                                 <DataGridTextColumn.Header>
                                     <TextBlock Text="{Binding DataContext.H6, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                                 </DataGridTextColumn.Header>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Binding="{Binding G}" Width="Auto" MinWidth="72"
+                            <DataGridTextColumn Binding="{Binding G}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}">
                                 <DataGridTextColumn.Header>
                                     <TextBlock Text="{Binding DataContext.H7, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
