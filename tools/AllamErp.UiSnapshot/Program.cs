@@ -1497,6 +1497,16 @@ public static class Program
                 Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
                 StaysOpen = true
             };
+            if (ValueOf(args, "--overlay-at") is { Length: > 0 } tipAt)
+            {
+                var tipParts = tipAt.Split(',');
+                if (tipParts.Length == 2)
+                {
+                    tip.Placement = System.Windows.Controls.Primitives.PlacementMode.Absolute;
+                    tip.HorizontalOffset = double.Parse(tipParts[0]);
+                    tip.VerticalOffset = double.Parse(tipParts[1]);
+                }
+            }
             tip.IsOpen = true;
             Pump(700);
             var tipShot = ScreenCapture.CaptureScreenArea(0, 0, width, height);
@@ -1514,6 +1524,16 @@ public static class Program
             var cm = cmHost.ContextMenu!;
             cm.PlacementTarget = cmHost;
             cm.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            if (ValueOf(args, "--overlay-at") is { Length: > 0 } cmAt)
+            {
+                var cmParts = cmAt.Split(',');
+                if (cmParts.Length == 2)
+                {
+                    cm.Placement = System.Windows.Controls.Primitives.PlacementMode.Absolute;
+                    cm.HorizontalOffset = double.Parse(cmParts[0]);
+                    cm.VerticalOffset = double.Parse(cmParts[1]);
+                }
+            }
             cm.IsOpen = true;
             Pump(900);
             var cmShot = ScreenCapture.CaptureScreenArea(0, 0, width, height);
