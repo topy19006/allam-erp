@@ -1,0 +1,27 @@
+GOLDEN-CHECK|silenced.jpg|ink=أحمر|hashMatch=no|matchPct=99.22|passed=yes
+GOLDEN-CHECK|silenced.jpg|ink=أسود|hashMatch=no|matchPct=99.22|passed=yes
+GOLDEN-CHECK|built-in-the-dark.jpg|ink=رمادي فاتح|NO_BASELINE
+GOLDEN-CHECK|built-in-the-dark.jpg|ink=أحمر|hashMatch=no|matchPct=98.83|passed=no
+GOLDEN-CHECK|built-in-the-dark.jpg|ink=رمادي|NO_BASELINE
+GOLDEN-CHECK|built-in-the-dark.jpg|ink=أسود|hashMatch=no|matchPct=79.69|passed=no
+GOLDEN-CHECK|flat-3|ink=أصفر|hashMatch=no|matchPct=100.00|passed=yes
+GOLDEN-CHECK|flat-3|ink=أحمر|hashMatch=no|matchPct=100.00|passed=yes
+GOLDEN-CHECK|flat-3|ink=بنفسجي|hashMatch=no|matchPct=100.00|passed=yes
+GOLDEN-CHECK|close-colours|ink=أحمر|hashMatch=no|matchPct=100.00|passed=yes
+GOLDEN-CHECK|transparent|ink=أحمر|hashMatch=no|matchPct=100.00|passed=yes
+GOLDEN-CHECK|thin-lines|ink=بنفسجي|hashMatch=no|matchPct=100.00|passed=yes
+GOLDEN-CHECK|gradient|ink=أسود|hashMatch=no|matchPct=74.22|passed=no
+GOLDEN-CHECK|arabic-strokes|ink=بنفسجي|hashMatch=no|matchPct=100.00|passed=yes
+GOLDEN-CHECK|small-art|ink=أصفر|hashMatch=no|matchPct=100.00|passed=yes
+GOLDEN-CHECK|small-art|ink=بنفسجي|hashMatch=no|matchPct=100.00|passed=yes
+GOLDEN-CHECK|many-colours|ink=أصفر|hashMatch=no|matchPct=100.00|passed=yes
+GOLDEN-CHECK|many-colours|ink=أزرق|hashMatch=no|matchPct=100.00|passed=yes
+GOLDEN-CHECK|many-colours|ink=أخضر|hashMatch=no|matchPct=100.00|passed=yes
+GOLDEN-CHECK|many-colours|ink=أحمر|hashMatch=no|matchPct=95.31|passed=no
+GOLDEN-CHECK|many-colours|ink=أحمر|hashMatch=no|matchPct=95.31|passed=no
+GOLDEN-CHECK|many-colours|ink=بنفسجي|hashMatch=no|matchPct=95.31|passed=no
+GOLDEN-CHECK|many-colours|ink=بنفسجي|hashMatch=no|matchPct=95.31|passed=no
+GOLDEN-CHECK|dark-background|ink=أصفر|hashMatch=no|matchPct=100.00|passed=yes
+GOLDEN-CHECK|dark-background|ink=أسود|hashMatch=no|matchPct=100.00|passed=yes
+GOLDEN-CHECK|white-on-dark|ink=بنفسجي|hashMatch=no|matchPct=100.00|passed=yes
+GOLDEN-CHECK|summary|designs=12|films=26|passed=17|matchPct=65.38|passed99=no
