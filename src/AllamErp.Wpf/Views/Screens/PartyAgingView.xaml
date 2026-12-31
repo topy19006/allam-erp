@@ -219,7 +219,7 @@
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="1.8*" MinWidth="140" />
                             <DataGridTextColumn Header="الهاتف" Binding="{Binding Phone}" Width="1*" MinWidth="110" />
-                            <DataGridTextColumn Header="الرصيد" Binding="{Binding BalanceLabel}" Width="1*" MinWidth="100"
+                            <DataGridTextColumn Header="الرصيد" Binding="{Binding BalanceLabel}" Width="Auto" MinWidth="100"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTemplateColumn Header="حالي" Width="0.9*" MinWidth="90">
@@ -257,7 +257,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="أقدم" Binding="{Binding OldestLabel}" Width="0.8*" MinWidth="80"
+                            <DataGridTextColumn Header="أقدم" Binding="{Binding OldestLabel}" Width="Auto" MinWidth="80"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTemplateColumn Header="أسوأ خانة" Width="1.1*" MinWidth="110">

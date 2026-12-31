@@ -202,7 +202,7 @@
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="عملاء عليهم متبقي">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="*" MinWidth="140" />
-                            <DataGridTextColumn Header="المتبقي" Binding="{Binding BalanceLabel}" Width="1*" MinWidth="110"
+                            <DataGridTextColumn Header="المتبقي" Binding="{Binding BalanceLabel}" Width="Auto" MinWidth="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTemplateColumn Header="إجراء" Width="130">
@@ -244,7 +244,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="1.4*" MinWidth="120" />
                             <DataGridTextColumn Header="تاريخ الفاتورة" Binding="{Binding DateLabel}" Width="1.1*" MinWidth="110" />
-                            <DataGridTextColumn Header="المبلغ الموزّع" Binding="{Binding AmountLabel}" Width="1.1*" MinWidth="110"
+                            <DataGridTextColumn Header="المبلغ الموزّع" Binding="{Binding AmountLabel}" Width="Auto" MinWidth="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>

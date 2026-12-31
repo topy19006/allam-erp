@@ -93,11 +93,11 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTextColumn Header="مدين" Width="1*"
+                            <DataGridTextColumn Header="مدين" Width="Auto" MinWidth="72"
                                                 Binding="{Binding DebitText, UpdateSourceTrigger=PropertyChanged}"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="دائن" Width="1*"
+                            <DataGridTextColumn Header="دائن" Width="Auto" MinWidth="72"
                                                 Binding="{Binding CreditText, UpdateSourceTrigger=PropertyChanged}"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
