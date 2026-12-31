@@ -74,6 +74,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly ILicenseService _license;
     private readonly IAppDbContext _db;
 
+    /// <summary>المجلد الافتراضي اللي خدمة النسخ بتستخدمه فعلًا — بيتقرأ منها عند التحميل.</summary>
+    private string defaultBackupFolder = string.Empty;
+
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string companyName = string.Empty;
     [ObservableProperty] private string commercialRegNo = string.Empty;
@@ -137,6 +140,8 @@ public sealed partial class SettingsViewModel : ObservableObject
                     : "01/01";
             ValuationMethod = await _settings.GetAsync(SettingKeys.InventoryValuationMethod) ?? "متوسط التكلفة المرجح";
             VatRate = (await _settings.DefaultVatRateAsync()).ToString("N0", CultureInfo.InvariantCulture);
+            try { defaultBackupFolder = await _backups.EffectiveFolderAsync(); }
+            catch (Exception) { defaultBackupFolder = string.Empty; }   // مفيش مصدر قاعدة متاح: بنرجع للافتراضي
             BackupFolder = await _settings.GetAsync(SettingKeys.BackupFolder) ?? string.Empty;
             BackupFolderPath = EffectiveBackupFolder();
 
@@ -216,6 +221,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
 
         await _settings.SetAsync(SettingKeys.BackupFolder, BackupFolder);
+        // سطر «المسار الفعلي» لازم يتحدّث مع الحفظ، وإلا يفضل شايل المسار القديم.
+        BackupFolderPath = EffectiveBackupFolderPath();
         await _settings.SetAsync(SettingKeys.DefaultVatRatePct, vat.ToString(CultureInfo.InvariantCulture));
 
         StatusMessage = $"تم الحفظ {DateTime.Now:HH:mm}";
@@ -233,6 +240,11 @@ public sealed partial class SettingsViewModel : ObservableObject
             var folder = EffectiveBackupFolder();
             BackupFolderPath = folder;
             var result = await _backups.BackupAsync(folder, "manual");
+            // المسار الفعلي = مكان الملف اللي اتكتب فعلًا (لو الخدمة رجّعت ملف) أو المجلد المستخدم.
+            if (result.IsSuccess)
+                BackupFolderPath = System.IO.Directory.Exists(result.Value)
+                    ? result.Value
+                    : (System.IO.Path.GetDirectoryName(result.Value) is { Length: > 0 } written ? written : folder);
             StatusMessage = result.IsSuccess
                 ? $"تم إنشاء النسخة الاحتياطية في: {result.Value}"
                 : $"فشلت النسخة الاحتياطية في المجلد «{folder}»: {result.Error?.Message ?? "سبب غير معروف"}";
@@ -349,12 +361,26 @@ public sealed partial class SettingsViewModel : ObservableObject
             "AllamERP", "backups");
 
     /// <summary>
+    /// نفس المجلد اللي النسخة بتروح فيه، من غير ما يعمل أي مجلد على القرص.
+    /// الافتراضي هنا لازم يطابق افتراضي BackupService (backups جنب ملف القاعدة) —
+    /// قبل كده الشاشة كانت تقول Documents والنسخ التلقائي بيروح جنب القاعدة.
+    /// </summary>
+    private string EffectiveBackupFolderPath()
+    {
+        if (!string.IsNullOrWhiteSpace(BackupFolder)) return BackupFolder.Trim();
+        return string.IsNullOrWhiteSpace(defaultBackupFolder) ? DefaultBackupFolder() : defaultBackupFolder;
+    }
+
+    /// <summary>أي تغيير في خانة المجلد بيحدّث سطر «المسار الفعلي» في نفس اللحظة.</summary>
+    partial void OnBackupFolderChanged(string value) => BackupFolderPath = EffectiveBackupFolderPath();
+
+    /// <summary>
     /// المجلد اللي النسخة بتتحفظ فيه فعلًا: اللي المستخدم كتبه، أو الافتراضي لو فاضي.
     /// بيتعمل لو مش موجود، ولو مش قابل للكتابة الرسالة بتظهر للمستخدم بدل فشل صامت.
     /// </summary>
     private string EffectiveBackupFolder()
     {
-        var folder = string.IsNullOrWhiteSpace(BackupFolder) ? DefaultBackupFolder() : BackupFolder;
+        var folder = EffectiveBackupFolderPath();
         try
         {
             System.IO.Directory.CreateDirectory(folder);
