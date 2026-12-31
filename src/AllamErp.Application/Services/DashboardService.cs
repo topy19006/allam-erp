@@ -19,9 +19,12 @@ public sealed record ActiveOrderRow(string Document, string Customer, string Pro
 
 public sealed record OrderTotals(int Orders, int Customers, int Qty, decimal Value);
 
+/// <summary>صف «أحدث الفواتير» في الرئيسية: رقم الفاتورة وعميلها ومبلغها وحالتها.</summary>
+public sealed record RecentInvoiceRow(string Number, string Customer, string Amount, string Status, string Tone);
+
 public sealed record DashboardSnapshot(DashboardKpis Kpis, IReadOnlyList<ActiveOrderRow> Orders,
     OrderTotals Totals, IReadOnlyList<ProductionDay> ProductionWeek, IReadOnlyList<ShortageRow> Shortages,
-    int AttentionTotal);
+    int AttentionTotal, IReadOnlyList<RecentInvoiceRow> RecentInvoices, int InvoiceCount, decimal InvoiceTotal);
 
 /// <summary>Read model for the dashboard: indicators, active orders, weekly production and shortages.</summary>
 public sealed class DashboardService
@@ -150,6 +153,52 @@ public sealed class DashboardService
         var kpis = new DashboardKpis(stockValue, RoundingPolicy.Money(monthSales), lateOrders, openOrders,
             belowMinimum, salesSpark, ordersSpark);
 
-        return new DashboardSnapshot(kpis, orders, totals, productionWeek, shortages, attentionTotal);
+        // كارت «أحدث الفواتير»: فواتير فعلية (رقم INV-) مش أوامر تشغيل.
+        // الملغية مستثناة — الفاتورة الملغية مش «أحدث فاتورة».
+        var recentInvoiceSource = await _db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != "cancelled")
+            .OrderByDescending(i => i.InvoiceDate).ThenByDescending(i => i.Id)
+            .Take(5)
+            .GroupJoin(_db.Customers, i => i.CustomerId, c => c.Id, (i, cs) => new { Invoice = i, Customers = cs })
+            .SelectMany(x => x.Customers.DefaultIfEmpty(), (x, c) => new
+            {
+                x.Invoice.InvoiceNumber,
+                Customer = c != null ? c.Name : "—",
+                x.Invoice.Total,
+                x.Invoice.Status,
+                x.Invoice.DueDate,
+                x.Invoice.InvoiceDate
+            })
+            .ToListAsync(cancellationToken);
+
+        var invoiceCount = await _db.Invoices
+            .CountAsync(i => !i.IsDeleted && i.Status != "cancelled", cancellationToken);
+
+        var recentInvoices = recentInvoiceSource.Select(x =>
+        {
+            var key = (x.Status ?? string.Empty).ToLowerInvariant();
+            var status = key switch
+            {
+                "draft" => "مسودة",
+                "issued" => "مُصدرة",
+                "partially_paid" => "مدفوعة جزئيًا",
+                "paid" => "مدفوعة",
+                _ => "مفتوحة"
+            };
+            var tone = key switch
+            {
+                "draft" => "neutral",
+                "partially_paid" => "warning",
+                "paid" => "success",
+                _ => (x.DueDate ?? x.InvoiceDate) < today ? "danger" : "success"
+            };
+            return new RecentInvoiceRow(x.InvoiceNumber,
+                string.IsNullOrWhiteSpace(x.Customer) ? "—" : x.Customer!,
+                RoundingPolicy.Money(x.Total).ToString("N2", System.Globalization.CultureInfo.InvariantCulture),
+                status, tone);
+        }).ToList();
+
+        return new DashboardSnapshot(kpis, orders, totals, productionWeek, shortages, attentionTotal,
+            recentInvoices, invoiceCount, RoundingPolicy.Money(recentInvoiceSource.Sum(x => x.Total)));
     }
 }
