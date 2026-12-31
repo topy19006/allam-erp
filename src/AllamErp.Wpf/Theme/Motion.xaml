@@ -1,11 +1,16 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+                    xmlns:motion="clr-namespace:AllamErp.Wpf.Theme">
 
-    <!-- ورقة الحركة v6 — تحويم/ضغط 90، أساسي 140، فتح قائمة 220، انتقال شاشة 260. نفس أرقام MotionEngine بالمللي ثانية.
-         ممنوع رقم مكتوب بالنص في أي XAML تاني: كل المدد بتقرأ من هنا. -->
-    <CubicEase x:Key="EaseOut" EasingMode="EaseOut" />
-    <CubicEase x:Key="EaseInOut" EasingMode="EaseInOut" />
+    <!-- ورقة الحركة v7 — محرك السبرينج.
+         المنحنى بقى منحنى السبرينج نفسه (SpringEasingFunction: stiffness 520 / damping 38) بدل CubicEase،
+         فأي أنيميشن XAML هنا يمشي على نفس منحنى MotionEngine ومحرك SpringMotion.
+         المدد هي أرقام v6 زي ما هي (90/140/220/260) — الشكل ماتغيّرش، والـSpring في C# بيرجع لنفس المدد
+         لو «تقليل الحركة» مفعّل أو الجهاز بطيء أو عدّينا ٤٠ عنصر متحرك.
+         ممنوع رقم مكتوب بالنص في أي XAML تاني: كل المدد بتقرأ من هنا، وأرقام السبرينج من MotionTokens. -->
+    <motion:SpringEasingFunction x:Key="EaseOut" Stiffness="520" Damping="38" />
+    <motion:SpringEasingFunction x:Key="EaseInOut" Stiffness="520" Damping="38" />
 
     <Duration x:Key="DurFast">0:0:0.09</Duration>
     <Duration x:Key="DurBase">0:0:0.14</Duration>
@@ -26,7 +31,7 @@
     <sys:Double x:Key="MotionHoverScale">1.008</sys:Double>
     <sys:Double x:Key="MotionPressScale">0.985</sys:Double>
 
-    <!-- كارت: داخل بتلاشي ٣٠٠ms. الإزاحة ٨px بتتعمل في الكود (StaggerIn) —
+    <!-- كارت: داخل بتلاشي ٣٠٠ms على منحنى السبرينج. الإزاحة ٨px بتتعمل في الكود (StaggerIn) —
          ممنوع تحريك RenderTransform جوه ستايل: قيمة الستايل متجمّدة (immutable) والأنيميشن بيرمي. -->
     <Style x:Key="MotionCard" TargetType="Border" BasedOn="{StaticResource Card}">
         <!-- مفيش Opacity=0 هنا: كارت بيبدأ مخفي ممكن يفضل مخفي لو الـLoaded ماجاش
