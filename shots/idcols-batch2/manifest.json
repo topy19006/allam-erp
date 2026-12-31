@@ -1,0 +1,30 @@
+[
+  {
+    "Screen": "PurchaseOrderEditor",
+    "Theme": "light",
+    "File": "shots\\idcols-batch2\\PurchaseOrderEditor-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "Quotes",
+    "Theme": "light",
+    "File": "shots\\idcols-batch2\\Quotes-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "SilkProfit",
+    "Theme": "light",
+    "File": "shots\\idcols-batch2\\SilkProfit-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "Sublimation",
+    "Theme": "light",
+    "File": "",
+    "Ok": false,
+    "Note": "الشاشة مطلعتش"
+  }
+]
