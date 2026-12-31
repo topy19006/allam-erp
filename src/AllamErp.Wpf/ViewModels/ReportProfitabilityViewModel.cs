@@ -232,7 +232,7 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
         {
             new ExportSection("ربحية كل أمر", columns, rows, new[]
             {
-                $"الإيراد {(_report.Revenue).ToString("N2", CultureInfo.InvariantCulture)}", $"التكلفة {(_report.Cost).ToString("N2", CultureInfo.InvariantCulture)}", $"الربح {(_report.Profit).ToString("N2", CultureInfo.InvariantCulture)}",
+                $"الإيراد {ArFormat.Number((_report.Revenue), "N2")}", $"التكلفة {ArFormat.Number((_report.Cost), "N2")}", $"الربح {ArFormat.Number((_report.Profit), "N2")}",
                 $"النسبة {_report.MarginPct:0.0}٪"
             }),
             new ExportSection("الربحية بالعميل", groupColumns, GroupRows(ByCustomer), Array.Empty<string>()),
