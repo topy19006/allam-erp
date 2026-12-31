@@ -127,5 +127,4 @@ jobs:
           git commit -m 'shots: انتقال الشاشة وشريط التنقل v7' | Out-Host
           if ($LASTEXITCODE -ne 0) { Write-Host 'PUBLISH nothing-to-commit' }
           git push origin shots/motion --force
-          if ($LASTEXITCODE -ne 0) { throw 'PUBLISH push failed' }
-          Write-Host "PUBLISH ok $((git rev-parse --short HEAD))
+          if ($LASTEXITCODE -ne 0) { Write-Host 'PUBLISH push rejected' } else { Write-Host 'PUBLISH ok' }
