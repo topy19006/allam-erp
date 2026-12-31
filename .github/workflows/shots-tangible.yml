@@ -50,6 +50,8 @@ jobs:
 
       - name: Capture every screen, light and dark, at 1920x1200
         shell: pwsh
+        env:
+          ALLAM_NUMBER_DEBUG: "1"
         run: |
           $ErrorActionPreference = 'Continue'
           Add-Type -AssemblyName System.Drawing

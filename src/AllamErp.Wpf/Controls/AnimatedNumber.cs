@@ -415,6 +415,12 @@ public sealed class AnimatedNumber : Panel
             return;
         }
 
+        // تشخيص مؤقت (بيطلع في لوج أداة اللقطات): بيثبت إيه اللي الكنترول شافه فعلاً.
+        if (Environment.GetEnvironmentVariable("ALLAM_NUMBER_DEBUG") == "1")
+        {
+            Console.WriteLine($"[AN] text='{text}' cellText='{cellText}' mode={mode} cell={_cellWidth:0.##}x{_cellHeight:0.##} font={EffectiveFontSize():0.##} loaded={IsLoaded}");
+        }
+
         var fromZero = mode == BuildMode.FromZero;
         for (var i = 0; i < cellText.Length; i++)
         {
