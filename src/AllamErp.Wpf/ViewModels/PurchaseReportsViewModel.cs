@@ -53,9 +53,9 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
     [ObservableProperty] private string h7 = "ملاحظة";
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private string currentLabel = "0";
-    [ObservableProperty] private string lateLabel = "0";
+    [ObservableProperty] private string lateLabel = "—";
     [ObservableProperty] private string totalLabel = "0";
-    [ObservableProperty] private string rowsLabel = "0";
+    [ObservableProperty] private string rowsLabel = "—";
     [ObservableProperty] private bool isStatement;
     /// <summary>سطر «عرض أول ٥٠٠ من ...» — فاضي لما الليستة كلها ظاهرة.</summary>
     [ObservableProperty] private string capNote = string.Empty;
