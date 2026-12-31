@@ -124,7 +124,7 @@ public partial class MarginLadderPanel : UserControl
 
     private static T Resource<T>(string key, T fallback)
     {
-        var value = Application.Current?.TryFindResource(key);
+        var value = System.Windows.Application.Current?.TryFindResource(key);
         return value is T typed ? typed : fallback;
     }
 
