@@ -1760,6 +1760,40 @@ public static class Program
             }
         }
 
+        // سحب أقسام الرئيسية برمجيًا (الأماكن الثابتة) للقطات:
+        // --drag-sections 0,3 --drag-progress 0.45 --drag-commit
+        if (ValueOf(args, "--drag-sections") is { Length: > 0 } sectionSpec)
+        {
+            var sectionParts = sectionSpec.Split(',');
+            if (sectionParts.Length != 2) throw new InvalidOperationException("--drag-sections محتاج from,to");
+
+            var sectionFrom = int.Parse(sectionParts[0], System.Globalization.CultureInfo.InvariantCulture);
+            var sectionTo = int.Parse(sectionParts[1], System.Globalization.CultureInfo.InvariantCulture);
+            var sectionProgress = double.TryParse(ValueOf(args, "--drag-progress"),
+                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,
+                out var parsedSectionProgress)
+                ? parsedSectionProgress
+                : 0.45;
+
+            if (shell.CurrentView is not AllamErp.Wpf.Views.Screens.DashboardView dashboardView)
+                throw new InvalidOperationException("الشاشة الحالية مش الرئيسية — السحب ده على أقسام الرئيسية بس");
+
+            if (!dashboardView.PreviewCardDrag(sectionFrom, sectionTo, sectionProgress))
+                throw new InvalidOperationException($"سحب الأقسام البرمجي مش اشتغل ({sectionFrom}->{sectionTo})");
+
+            Log($"section drag preview {sectionFrom}->{sectionTo} @ {sectionProgress:0.00} | {dashboardView.DescribeCardSlots()}");
+
+            if (args.Contains("--drag-commit"))
+            {
+                Pump(600);
+                if (!dashboardView.CommitCardDrag()) throw new InvalidOperationException("تثبيت سحب الأقسام فشل");
+                // الحفظ في القاعدة غير متزامن — بنسيب وقت كافي قبل ما اللقطة تتاخد.
+                Pump(3000);
+                Log($"sections after commit | {dashboardView.DescribeCardSlots()}");
+                Log("sections drag committed");
+            }
+        }
+
         if (args.Contains("--focus-search")) FocusSearch(window);
         Pump(300);
 

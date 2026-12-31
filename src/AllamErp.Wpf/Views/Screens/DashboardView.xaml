@@ -843,7 +843,7 @@
                 <!-- كروت التحليل التفصيلي: خزنة، هدف، عمليات، خامات (المتأخرات نزلت الصف السفلي) -->
                 <StackPanel Grid.Row="3" Margin="0,16,0,0">
                 <!-- الخزنة -->
-                <Border Style="{StaticResource MotionCard}" Padding="16"
+                <Border x:Name="TreasuryCard" Style="{StaticResource MotionCard}" Padding="16"
                         Margin="{StaticResource StackGap}"
                         Visibility="{Binding CardRows[treasury].IsVisible, Converter={StaticResource BoolToVis}}">
                     <Grid>
@@ -893,7 +893,7 @@
                 </Border>
 
                 <!-- هدف الشهر -->
-                <Border Style="{StaticResource MotionCard}" Padding="16"
+                <Border x:Name="GoalCard" Style="{StaticResource MotionCard}" Padding="16"
                         Margin="{StaticResource StackGap}"
                         Visibility="{Binding CardRows[goal].IsVisible, Converter={StaticResource BoolToVis}}">
                     <Grid>
@@ -939,7 +939,7 @@
                 </Border>
 
                 <!-- آخر العمليات -->
-                <Border Style="{StaticResource MotionCard}" Padding="0"
+                <Border x:Name="OperationsCard" Style="{StaticResource MotionCard}" Padding="0"
                         Margin="{StaticResource StackGap}"
                         Visibility="{Binding CardRows[operations].IsVisible, Converter={StaticResource BoolToVis}}">
                     <Grid>
@@ -971,7 +971,7 @@
                 </Border>
 
                 <!-- الخامات الحرجة -->
-                <Border Style="{StaticResource MotionCard}" Padding="0"
+                <Border x:Name="MaterialsCard" Style="{StaticResource MotionCard}" Padding="0"
                         Margin="{StaticResource StackGap}"
                         Visibility="{Binding CardRows[materials].IsVisible, Converter={StaticResource BoolToVis}}">
                     <Grid>
@@ -1026,7 +1026,7 @@
                 <Border Style="{StaticResource Card}" Padding="16" Margin="{StaticResource StackGap}">
                     <StackPanel>
                         <TextBlock Text="تخصيص الكروت" Style="{StaticResource CardTitle}" />
-                        <TextBlock Text="رتّب كروت الرئيسية أو اخفي اللي مش بتهمك — الترتيب بيتحفظ لحسابك."
+                        <TextBlock Text="رتّب كروت الرئيسية أو اخفي اللي مش بتهمك — الترتيب بيتحفظ لحسابك. وينفع كمان تسحب القسم نفسه من على الرئيسية وتحطه في مكان تاني."
                                    Style="{StaticResource CardDescription}" Margin="0,4,0,8" />
                         <!-- بند ٤٦: سحب وإفلات لترتيب الكروت + إظهار/إخفاء لكل كارت، والترتيب بيتحفظ لحسابك -->
                         <ItemsControl ItemsSource="{Binding CardPreferences}" AutomationProperties.Name="قائمة كروت الرئيسية">

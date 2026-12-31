@@ -1,0 +1,76 @@
+name: dashboard-card-slots-shots
+
+# لقطات سحب وترتيب أقسام الرئيسية من تشغيل حقيقي للبرنامج بمقاس ١٢٨٠×١٠٠٠:
+# قبل السحب، فريم وسط الحركة، بعد ما القسم اتحط في مكانه، وبعد إعادة فتح البرنامج (الترتيب محفوظ).
+# الصور بتتنشر على فرع shots/... — مفيش أي كوميت على main.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["ui/dashboard-card-slots"]
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      ALLAM_ERP_CONNECTION: 'Data Source=${{ github.workspace }}\dashboard-slots.db'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build desktop app
+        run: dotnet build src/AllamErp.Wpf/AllamErp.Wpf.csproj -c Release
+
+      - name: Publish the snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture the drag states at 1280x1000
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path slots-shots | Out-Null
+          New-Item -ItemType File -Force -Path slots-shots/capture.log | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $jobs = @(
+            @("slots-shots/01-before.png",   @()),
+            @("slots-shots/02-mid-drag.png", @("--drag-sections","0,3","--drag-progress","0.45")),
+            @("slots-shots/03-after.png",    @("--drag-sections","0,3","--drag-progress","1","--drag-commit")),
+            @("slots-shots/04-reopened.png", @())
+          )
+          foreach ($j in $jobs) {
+            $a = @("--screen","Dashboard","--width","1280","--height","1000","--out",$j[0],"--fail-on-error") + $j[1]
+            & $snap @a 2>&1 | Tee-Object -FilePath slots-shots/capture.log -Append | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw "اللقطة $($j[0]) فشلت (exit $LASTEXITCODE)" }
+          }
+          $missing = @($jobs | Where-Object { -not (Test-Path $_.GetValue(0)) })
+          if ($missing.Count -gt 0) { throw "صور ناقصة: $($missing.Count)" }
+          Copy-Item snapshot.log slots-shots/snapshot.log -ErrorAction SilentlyContinue
+
+      - name: Upload the shots
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-card-slots-shots
+          path: slots-shots
+          if-no-files-found: error
+
+      - name: Publish the shots on a per-run branch
+        shell: pwsh
+        run: |
+          $stash = Join-Path $env:RUNNER_TEMP 'slots-shots'
+          New-Item -ItemType Directory -Force -Path $stash | Out-Null
+          Copy-Item 'slots-shots\*' $stash -Force
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          $branch = "shots/dashboard-slots-$env:GITHUB_RUN_ID"
+          git checkout --orphan $branch
+          git rm -rf . --quiet
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          Copy-Item (Join-Path $stash '*') shots -Force
+          git add shots
+          git commit -m "shots: سحب وترتيب أقسام الرئيسية ١٢٨٠×١٠٠٠ (run $env:GITHUB_RUN_ID)"
+          git push origin $branch
