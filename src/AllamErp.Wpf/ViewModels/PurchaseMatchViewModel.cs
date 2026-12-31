@@ -6,6 +6,7 @@ using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -82,7 +83,7 @@ public sealed partial class PurchaseMatchViewModel : ObservableObject
     partial void OnSelectedOrderChanged(MatchOrderOption? value)
     {
         if (_selectingOrder) return;
-        _ = LoadMatchAsync();
+        UiTask.Fire(LoadMatchAsync, nameof(PurchaseMatchViewModel));
     }
 
     private async Task LoadMatchAsync()
