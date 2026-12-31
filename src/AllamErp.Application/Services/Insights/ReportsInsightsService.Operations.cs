@@ -442,9 +442,10 @@ public sealed partial class ReportsInsightsService
                              select new
                              {
                                  ItemId = g.Key,
-                                 // double في SQL: جمع الـdecimal في SQLite بيترجم لتحويل نصي وبطيء جدًا.
-                                 Qty = g.Sum(x => (double)x.Qty),
-                                 Revenue = g.Sum(x => (double)x.Net)
+                                 // decimal مش double: الأعمدة مخزّنة INTEGER ×10^4، والتحويل لـdouble
+                                 // في SQL بيتخطى محوّل القيمة فيرجّع الأرقام ×10000.
+                                 Qty = g.Sum(x => x.Qty),
+                                 Revenue = g.Sum(x => x.Net)
                              }).ToListAsync(cancellationToken);
 
         var itemsById = await _db.Items.AsNoTracking()
@@ -454,12 +455,12 @@ public sealed partial class ReportsInsightsService
         if (grouped.Count == 0)
             return new ProfitableItemsReport(from, to, Array.Empty<ProfitableItemRow>(), 0m, 0m);
 
-        var maxQty = (decimal)grouped.Max(g => g.Qty);
+        var maxQty = grouped.Max(g => g.Qty);
         var rows = grouped
             .Select(g =>
             {
-                var qty = (decimal)g.Qty;
-                var revenue = RoundingPolicy.Money((decimal)g.Revenue);
+                var qty = g.Qty;
+                var revenue = RoundingPolicy.Money(g.Revenue);
                 // التكلفة = متوسط تكلفة الصنف × الكمية (نفس معنى sum(Qty × AvgCost) لأن المتوسط ثابت للصنف).
                 var avgCost = g.ItemId is { } id && itemsById.TryGetValue(id, out var it) ? it.AvgCost : 0m;
                 var cost = RoundingPolicy.Money(qty * avgCost);
