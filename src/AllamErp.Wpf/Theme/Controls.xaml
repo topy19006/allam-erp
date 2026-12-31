@@ -423,7 +423,17 @@
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="{StaticResource ControlRadius}">
-                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
+                            <Grid>
+                                <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
+                                <!-- نص إرشادي جوّا الحقل الفاضي: بياخد AutomationProperties.Name، فالـ116 مربع
+                                     بحث اللي كانوا بيظهروا مربع أبيض فاضي بقى فيهم إشارة تقول بتبحث في إيه. -->
+                                <TextBlock x:Name="PlaceholderText" Margin="{TemplateBinding Padding}"
+                                           VerticalAlignment="Center" HorizontalAlignment="Right"
+                                           TextAlignment="Right" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource SecondaryInkBrush}" Opacity="0.7"
+                                           IsHitTestVisible="False" Visibility="Collapsed"
+                                           Text="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}" />
+                            </Grid>
                         </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -433,6 +443,10 @@
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource BorderBrushStrong}" />
+                        </Trigger>
+                        <!-- النص الإرشادي: بيظهر بس والحقل فاضي -->
+                        <Trigger Property="Text" Value="">
+                            <Setter TargetName="PlaceholderText" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <!-- حالة الخطأ: حد أحمر + هالة حمراء، ورسالة الخطأ بتظهر تحت الحقل -->
                         <Trigger Property="Validation.HasError" Value="True">
