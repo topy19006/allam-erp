@@ -129,7 +129,7 @@
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="1.4*" />
+                        <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="Auto" MinWidth="150" />
                         <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="1.4*" />
                         <DataGridTextColumn Header="سليم" Binding="{Binding QtyGood}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
