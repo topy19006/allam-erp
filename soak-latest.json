@@ -1,35 +1,98 @@
 {
-  "minutes": 30,
+  "minutes": 120,
   "sampleEvery": 10,
-  "cycles": 857,
-  "pdfKb": 33362,
-  "start": 231.06640625,
-  "end": 175.6484375,
-  "maxWorkingSet": 231.06640625,
-  "maxPrivate": 179.2890625,
-  "growthPerHour": -165.85572895181886,
+  "cycles": 4014,
+  "pdfKb": 156263,
+  "start": 159.7265625,
+  "end": 116.32421875,
+  "maxWorkingSet": 159.7265625,
+  "maxPrivate": 124.71875,
+  "growthPerHour": -23.637974881510633,
   "verdict": "\u0645\u0633\u062A\u0642\u0631 (\u0627\u0644\u0646\u0645\u0648 \u0641\u064A \u062D\u062F\u0648\u062F \u0627\u0644\u062A\u0634\u062A\u064A\u062A)",
   "samples": [
     {
-      "minute": 0.073377805,
-      "managed": 17.053985595703125,
-      "workingSet": 231.06640625,
-      "privateBytes": 160.5859375,
+      "minute": 0.06221305,
+      "managed": 16.959716796875,
+      "workingSet": 159.7265625,
+      "privateBytes": 89.609375,
       "Cycles": 1
     },
     {
-      "minute": 10.101093845,
-      "managed": 16.97675323486328,
-      "workingSet": 172.62890625,
-      "privateBytes": 177.7890625,
-      "Cycles": 285
+      "minute": 10.090829681666667,
+      "managed": 16.9720458984375,
+      "workingSet": 104.66796875,
+      "privateBytes": 109.1171875,
+      "Cycles": 336
     },
     {
-      "minute": 20.121392703333335,
-      "managed": 16.9932861328125,
-      "workingSet": 175.6484375,
-      "privateBytes": 179.2890625,
-      "Cycles": 573
+      "minute": 20.098763661666666,
+      "managed": 16.972335815429688,
+      "workingSet": 107.19921875,
+      "privateBytes": 109.78515625,
+      "Cycles": 672
+    },
+    {
+      "minute": 30.108903436666665,
+      "managed": 16.972335815429688,
+      "workingSet": 98.7890625,
+      "privateBytes": 106.25390625,
+      "Cycles": 1009
+    },
+    {
+      "minute": 40.11779308333333,
+      "managed": 16.972335815429688,
+      "workingSet": 104.55078125,
+      "privateBytes": 111.6640625,
+      "Cycles": 1346
+    },
+    {
+      "minute": 50.12856393166667,
+      "managed": 16.972747802734375,
+      "workingSet": 102.98046875,
+      "privateBytes": 110.3359375,
+      "Cycles": 1683
+    },
+    {
+      "minute": 60.141831005,
+      "managed": 16.97357177734375,
+      "workingSet": 100.3125,
+      "privateBytes": 108.90625,
+      "Cycles": 2018
+    },
+    {
+      "minute": 70.15096039666666,
+      "managed": 16.97357177734375,
+      "workingSet": 96.953125,
+      "privateBytes": 105.20703125,
+      "Cycles": 2354
+    },
+    {
+      "minute": 80.17233130333334,
+      "managed": 16.973831176757812,
+      "workingSet": 101.265625,
+      "privateBytes": 109.5859375,
+      "Cycles": 2690
+    },
+    {
+      "minute": 90.19795985666667,
+      "managed": 16.974395751953125,
+      "workingSet": 103.09375,
+      "privateBytes": 111.75390625,
+      "Cycles": 3026
+    },
+    {
+      "minute": 100.22762262333333,
+      "managed": 16.970993041992188,
+      "workingSet": 96.671875,
+      "privateBytes": 105.1796875,
+      "Cycles": 3362
+    },
+    {
+      "minute": 110.22988342166667,
+      "managed": 16.969161987304688,
+      "workingSet": 116.32421875,
+      "privateBytes": 124.71875,
+      "Cycles": 3697
     }
   ]
 }
