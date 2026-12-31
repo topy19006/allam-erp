@@ -2061,7 +2061,9 @@ public static class Program
             AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
             Pump(300);
 
-            var frameRoot = window.Content as FrameworkElement;
+            // في الرسم خارج النافذة الشل بيتفك من الـWindow (Grab بيحطه في exactHost)،
+            // فبنرسم الحاوية دي لو موجودة — فيها الخلفية والشل مع بعض.
+            var frameRoot = (FrameworkElement?)exactHost ?? window.Content as FrameworkElement;
             if (frameRoot is null) throw new InvalidOperationException("مفيش شل للرسم");
 
             void Shot(string name, int elapsed)
