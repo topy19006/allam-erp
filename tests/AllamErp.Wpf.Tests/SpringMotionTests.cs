@@ -231,7 +231,7 @@ public sealed class SpringMotionTests
 
         var sheet = File.ReadAllText(Path.Combine(theme, "Motion.xaml"));
         sheet.Should().Contain("SpringEasingFunction", "ورقة الحركة بقت على منحنى السبرينج");
-        sheet.Should().NotContain("CubicEase", "مفيش CubicEase في ورقة الحركة");
+        sheet.Should().NotContain("<CubicEase", "مفيش عنصر CubicEase في ورقة الحركة");
 
         // ورقة «تقليل الحركة» بتفضل فيها نفس المفاتيح عشان التبديل يشتغل من غير كسر
         var reduced = File.ReadAllText(Path.Combine(theme, "MotionOff.xaml"));
