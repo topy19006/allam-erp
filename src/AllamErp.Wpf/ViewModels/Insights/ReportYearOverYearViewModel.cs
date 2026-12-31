@@ -47,7 +47,9 @@ public sealed class ReportYearOverYearViewModel : InsightTableViewModel
             new KpiCard($"نفس الشهر {_data.PreviousYear}", Money(_data.Rows.FirstOrDefault()?.LastYear ?? 0m)),
             new KpiCard("الفرق", Percent(_data.Rows.FirstOrDefault()?.DiffPct ?? 0m),
                 (_data.Rows.FirstOrDefault()?.DiffPct ?? 0m) >= 0m ? "good" : "danger"),
-            new KpiCard("مقارنة بـ", _data.PreviousYear.ToString("0000"))
+            new KpiCard("الربح الإجمالي",
+                Money(_data.Rows.Count > 2 ? _data.Rows[2].ThisYear : 0m),
+                (_data.Rows.Count > 2 ? _data.Rows[2].ThisYear : 0m) >= 0m ? "good" : "danger")
         };
     }
 
