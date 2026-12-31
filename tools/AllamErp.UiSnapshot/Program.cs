@@ -2535,20 +2535,29 @@ public static class Program
             }
         }
 
+        // أرقام فواتير العرض من مولد المستندات نفسه مش نصوص ثابتة: كل رقم بياخد مسلسله
+        // من DocSequences، فالعدّاد بيزيد مع البذر وأول فاتورة حقيقية بتاخد الرقم اللي بعده.
+        var invoiceNumbers = new List<string>();
+        {
+            var numbering = scope.ServiceProvider.GetRequiredService<AllamErp.Application.Abstractions.IDocumentSequenceService>();
+            for (var i = 0; i < 12; i++)
+                invoiceNumbers.Add(await numbering.NextAsync(AllamErp.Domain.Common.DocumentNumber.Invoice, today.Year));
+        }
+
         var invoiceSpecs = new (string Number, int CustomerIndex, int DayOffset, decimal Total, decimal Paid, string Status)[]
         {
-            ("INV-2026-0015", 0, 0, 48735m, 48735m, "paid"),
-            ("INV-2026-0014", 1, 1, 32400m, 0m, "issued"),
-            ("INV-2026-0013", 2, 2, 18900m, 10000m, "partially_paid"),
-            ("INV-2026-0012", 3, 3, 7650m, 7650m, "paid"),
-            ("INV-2026-0011", 0, 4, 61200m, 0m, "issued"),
-            ("INV-2026-0010", 0, 5, 24800m, 24800m, "paid"),
-            ("INV-2026-0009", 1, 6, 39450m, 20000m, "partially_paid"),
-            ("INV-2026-0008", 1, 7, 12300m, 12300m, "paid"),
-            ("INV-2026-0007", 2, 8, 27900m, 0m, "issued"),
-            ("INV-2026-0006", 3, 9, 16400m, 16400m, "paid"),
-            ("INV-2026-0005", 0, 10, 9800m, 9800m, "paid"),
-            ("INV-2026-0004", 2, 11, 21500m, 5000m, "partially_paid")
+            (invoiceNumbers[11], 0, 0, 48735m, 48735m, "paid"),
+            (invoiceNumbers[10], 1, 1, 32400m, 0m, "issued"),
+            (invoiceNumbers[9], 2, 2, 18900m, 10000m, "partially_paid"),
+            (invoiceNumbers[8], 3, 3, 7650m, 7650m, "paid"),
+            (invoiceNumbers[7], 0, 4, 61200m, 0m, "issued"),
+            (invoiceNumbers[6], 0, 5, 24800m, 24800m, "paid"),
+            (invoiceNumbers[5], 1, 6, 39450m, 20000m, "partially_paid"),
+            (invoiceNumbers[4], 1, 7, 12300m, 12300m, "paid"),
+            (invoiceNumbers[3], 2, 8, 27900m, 0m, "issued"),
+            (invoiceNumbers[2], 3, 9, 16400m, 16400m, "paid"),
+            (invoiceNumbers[1], 0, 10, 9800m, 9800m, "paid"),
+            (invoiceNumbers[0], 2, 11, 21500m, 5000m, "partially_paid")
         };
 
         foreach (var spec in invoiceSpecs)
@@ -2697,9 +2706,9 @@ public static class Program
             (30, "رصيد افتتاحي — مخزون", "1310", "3110", 250000m),
             (4, "شراء خامات", "1310", "2110", 150000m),
             (5, "تكلفة مبيعات", "5110", "1310", 200000m),
-            (1, "فاتورة مبيعات INV-2026-0015", "1210", "4110", 487350m),
-            (3, "فاتورة مبيعات INV-2026-0014", "1210", "4110", 324000m),
-            (13, "فاتورة مبيعات INV-2026-0013", "1210", "4110", 473150m),
+            (1, $"فاتورة مبيعات {invoiceNumbers[11]}", "1210", "4110", 487350m),
+            (3, $"فاتورة مبيعات {invoiceNumbers[10]}", "1210", "4110", 324000m),
+            (13, $"فاتورة مبيعات {invoiceNumbers[9]}", "1210", "4110", 473150m),
             (6, "إيراد طباعة", "1210", "4120", 184000m),
             (12, "ضريبة مخرجات", "1210", "2120", 61000m),
             (7, "خصم مسموح", "4210", "1210", 18400m),
