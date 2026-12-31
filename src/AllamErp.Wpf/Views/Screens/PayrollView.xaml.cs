@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using AllamErp.Wpf.Controls;
 using AllamErp.Wpf.ViewModels;
 
 namespace AllamErp.Wpf.Views.Screens;
@@ -22,6 +23,7 @@ public partial class PayrollView : UserControl
     {
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
+        EntranceMotion.Play(this);
     
     }
 }
