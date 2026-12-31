@@ -8,9 +8,9 @@ on:
         required: true
         default: "InitialCreate"
       ref:
-        description: "Branch to generate the migration on"
-        required: false
-        default: "main"
+        description: "Branch to generate the migration on (ممنوع main)"
+        required: true
+        default: ""
 
 permissions:
   contents: write
@@ -19,6 +19,16 @@ jobs:
   migrations:
     runs-on: windows-latest
     steps:
+      # حماية: الأداة دي بتكتب كوميت على الفرع اللي بتشتغل عليه. أي حد بيدوس Run workflow
+      # وبيسيب الـref الافتراضي كان بيكتب migration على main من غير PR ولا مراجعة.
+      - name: Guard — never generate migrations on main
+        shell: pwsh
+        run: |
+          if ("${{ github.ref }}" -eq "refs/heads/main") {
+            Write-Host "ef-migrations مش بيشتغل على main. اختار الفرع اللي عايز تولّد عليه الـmigration."
+            exit 1
+          }
+
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
