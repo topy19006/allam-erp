@@ -155,6 +155,32 @@ public sealed class WidgetBoardTests
     }
 
     [Fact]
+    public void Saved_order_without_a_default_order_is_still_applied()
+    {
+        // الحالة اللي كانت بتضيّع الترتيب: الإعدادات فيها order بس (من غير defaultOrder)
+        // لأن أول حفظ جه قبل ما الشاشة تبني كروتها. لازم الترتيب يفضل، مش يرجع للافتراضي.
+        UiTestThread.Run(() =>
+        {
+            var store = new InMemoryWidgetLayoutStore();
+            store.SaveAsync("test.saved-only", new WidgetLayout
+            {
+                Order = new List<string> { "c", "a", "b" }
+            }).GetAwaiter().GetResult();
+
+            WidgetLayouts.Store = store;
+            var (window, _, items) = BuildBoard("test.saved-only");
+            try
+            {
+                items.Select(card => card.Title).Should().Equal("c", "a", "b");
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
     public void Locking_returns_the_default_order_without_erasing_the_saved_one()
     {
         UiTestThread.Run(() =>
