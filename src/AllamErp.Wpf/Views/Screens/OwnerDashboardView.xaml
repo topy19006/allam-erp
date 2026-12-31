@@ -58,11 +58,11 @@
                                                 </DataTrigger>
                                                 <!-- تنبيه نصي: يتكتب بنص عادي مقلوب صح، مش بخط الأرقام الكبير -->
                                                 <DataTrigger Binding="{Binding Tone}" Value="note">
-                                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                    <Setter Property="TextElement.Foreground" Value="{DynamicResource WarningBrush}" />
                                                     <Setter Property="FlowDirection" Value="RightToLeft" />
-                                                    <Setter Property="TextAlignment" Value="Right" />
-                                                    <Setter Property="FontSize" Value="{StaticResource FontBody}" />
-                                                    <Setter Property="FontWeight" Value="Normal" />
+                                                    <Setter Property="HorizontalContentAlignment" Value="Right" />
+                                                    <Setter Property="TextElement.FontSize" Value="{StaticResource FontBody}" />
+                                                    <Setter Property="TextElement.FontWeight" Value="Normal" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
