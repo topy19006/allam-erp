@@ -1,0 +1,125 @@
+name: glass-proof
+
+# لقطات قبل/بعد لسطح الزجاج المفروست (GlassSurface) من تشغيل حقيقي للبرنامج.
+#   glass/before       = فرع من main فيه الملف ده بس            → «قبل»
+#   ui/glass-surfaces  = الفرع اللي فيه الشغل                     → «بعد»
+# اللقطات بترجع على نفس الفرع في docs/glass/<الدفعة>/ عشان تتقرأ من raw.
+
+on:
+  push:
+    branches: [ "ui/glass-surfaces", "glass/before" ]
+  workflow_dispatch:
+
+concurrency:
+  group: glass-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  proof:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Batch name (before / after)
+        id: batch
+        shell: pwsh
+        run: |
+          $batch = if ('${{ github.ref_name }}' -eq 'glass/before') { 'before' } else { 'after' }
+          "name=$batch" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "batch=$batch"
+
+      - name: Publish the snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture the confirm dialog (light + dark)
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $dir = "docs/glass/${{ steps.batch.outputs.name }}"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+
+          # الديالوج بيحتاج ضغطة على زرار بيأكّد قبل الحذف. الترتيب من الأضمن للأقل:
+          # لو الأول مافتحش نافذة، بنجرب اللي بعده. الأداة مش بتكتب ملف لما النافذة ماتفتحش،
+          # فالملف موجود = النافذة اتلقطت فعلًا.
+          $triggers = @(
+            @("InvoiceEditor",      "حذف السطر"),
+            @("PurchaseOrderEditor","حذف السطر"),
+            @("StockTransfer",      "حذف الصنف من التحويل"),
+            @("Quotes",             "حذف البند")
+          )
+
+          foreach ($theme in @("light", "dark")) {
+            $out = Join-Path $dir "01-dialog-$theme.png"
+            if (Test-Path $out) { Remove-Item $out -Force }
+            $used = $null
+            foreach ($t in $triggers) {
+              if (Test-Path $out) { break }
+              $a = @("--screen", $t[0], "--width", "1280", "--height", "900", "--out", $out,
+                     "--exact-render", "--demo-license", "--select-row", "--click-modal", $t[1])
+              if ($theme -eq "dark") { $a += @("--theme", "dark") }
+              & $snap @a 2>&1 | Tee-Object -FilePath (Join-Path $dir "capture.log") -Append | Out-Host
+              if (Test-Path $out) { $used = "$($t[0])/$($t[1])" }
+            }
+            "dialog-$theme trigger=$used" | Tee-Object -FilePath (Join-Path $dir "capture.log") -Append
+            if (-not (Test-Path $out)) { Write-Host "MISSING dialog $theme" }
+          }
+
+      - name: Regression shots (same screens, nothing else moved)
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $dir = "docs/glass/${{ steps.batch.outputs.name }}"
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $jobs = @(
+            @("Stock", "02-stock-light.png", @()),
+            @("Stock", "03-stock-dark.png",  @("--theme", "dark"))
+          )
+          foreach ($j in $jobs) {
+            $out = Join-Path $dir $j[1]
+            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $out, "--exact-render", "--demo-license") + $j[2]
+            & $snap @a 2>&1 | Tee-Object -FilePath (Join-Path $dir "capture.log") -Append | Out-Host
+            if (-not (Test-Path $out)) { Write-Host "MISSING $($j[1])" }
+          }
+
+      - name: Summary
+        if: always()
+        shell: pwsh
+        run: |
+          $dir = "docs/glass/${{ steps.batch.outputs.name }}"
+          $files = Get-ChildItem -Path $dir -Filter *.png -ErrorAction SilentlyContinue
+          "batch=${{ steps.batch.outputs.name }} shots=$($files.Count)" |
+            Set-Content -Encoding utf8 (Join-Path $dir "summary.txt")
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: glass-proof-${{ steps.batch.outputs.name }}
+          path: docs/glass/${{ steps.batch.outputs.name }}
+          if-no-files-found: warn
+
+      - name: Commit the shots back to the branch
+        if: always()
+        shell: pwsh
+        run: |
+          git config user.name "glass-proof"
+          git config user.email "glass-proof@users.noreply.github.com"
+          git add docs/glass
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Host "nothing to commit"; exit 0 }
+          git commit -m "proof(glass): لقطات ${{ steps.batch.outputs.name }} لسطح الزجاج"
+          git push origin "HEAD:${{ github.ref_name }}"
