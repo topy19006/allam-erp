@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -5,20 +6,41 @@ using System.Windows.Media.Animation;
 
 namespace AllamErp.Wpf.Controls;
 
+/// <summary>شكل الهيكل الرمادي: جدول (صفوف وأعمدة) أو كارت (عنوان + رقم + سطور).</summary>
+public enum SkeletonVariant
+{
+    Table,
+    Card
+}
+
 /// <summary>
-/// بند ٢٧: هيكل تحميل بدل الدوّار — صفوف رمادية بنفس شكل الجدول اللي جاي،
-/// بتنوّر وتطفي بهدوء عشان الشاشة تبان بتجهّز مش واقفة.
+/// بند ٢٧: هيكل تحميل بدل الفراغ الأبيض — أعمدة رمادية بنفس شكل الجدول أو الكارت اللي جاي،
+/// وموجة ضوء واحدة بتعدّي عليها بهدوء عشان الشاشة تبان بتجهّز مش واقفة.
+///
+/// الموجة Transform بس (TranslateTransform على شريط واحد فوق الأعمدة)، ومقصوصة جوه الهيكل،
+/// فمفيش re-layout لكل عمود ومفيش أكتر من عنصر متحرك واحد لكل هيكل.
+/// في وضع «تقليل الحركة»: نفس الأعمدة بالظبط، من غير موجة.
 /// </summary>
 public sealed class Skeleton : Border
 {
     public static readonly DependencyProperty RowsProperty = DependencyProperty.Register(
-        nameof(Rows), typeof(int), typeof(Skeleton), new PropertyMetadata(7, OnRowsChanged));
+        nameof(Rows), typeof(int), typeof(Skeleton), new PropertyMetadata(7, OnShapeChanged));
 
     public static readonly DependencyProperty RowHeightProperty = DependencyProperty.Register(
-        nameof(RowHeight), typeof(double), typeof(Skeleton), new PropertyMetadata(34d, OnRowsChanged));
+        nameof(RowHeight), typeof(double), typeof(Skeleton), new PropertyMetadata(34d, OnShapeChanged));
 
+    public static readonly DependencyProperty VariantProperty = DependencyProperty.Register(
+        nameof(Variant), typeof(SkeletonVariant), typeof(Skeleton),
+        new PropertyMetadata(SkeletonVariant.Table, OnShapeChanged));
+
+    private static readonly double[] Columns = { 1.6, 2.4, 1.4, 1.0 };
+
+    private readonly Grid _root = new();
     private readonly StackPanel _panel = new();
-    private Storyboard? _shimmer;
+    private readonly Border _band;
+    private readonly TranslateTransform _bandSlide = new();
+    private Storyboard? _sweep;
+    private bool _held;
 
     public Skeleton()
     {
@@ -27,10 +49,32 @@ public sealed class Skeleton : Border
         SetResourceReference(BackgroundProperty, "CardBrush");
         SetResourceReference(BorderBrushProperty, "BorderBrushSoft");
         BorderThickness = new Thickness(1);
-        Child = _panel;
+
+        _root.ClipToBounds = true;
+
+        _band = new Border
+        {
+            Width = 220,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Stretch,
+            IsHitTestVisible = false,
+            RenderTransform = _bandSlide
+        };
+
+        _root.Children.Add(_panel);
+        _root.Children.Add(_band);
+        Child = _root;
+
         Build();
-        Loaded += (_, _) => StartShimmer();
-        Unloaded += (_, _) => StopShimmer();
+
+        Loaded += (_, _) => StartSweep();
+        Unloaded += (_, _) => StopSweep();
+        SizeChanged += (_, _) =>
+        {
+            if (!IsLoaded) return;
+            StopSweep();
+            StartSweep();
+        };
     }
 
     public int Rows
@@ -45,64 +89,137 @@ public sealed class Skeleton : Border
         set => SetValue(RowHeightProperty, value);
     }
 
-    private static void OnRowsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
+    public SkeletonVariant Variant
+    {
+        get => (SkeletonVariant)GetValue(VariantProperty);
+        set => SetValue(VariantProperty, value);
+    }
+
+    private static void OnShapeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
         (d as Skeleton)?.Build();
 
     private void Build()
     {
         _panel.Children.Clear();
-        var count = Math.Max(1, Rows);
 
-        // سطر عنوان أعرض شوية، وبعده صفوف الجدول.
-        _panel.Children.Add(Bar(RowHeight, 0.55));
+        if (Variant == SkeletonVariant.Card)
+        {
+            BuildCard();
+            return;
+        }
+
+        // سطر عنوان أعرض شوية، وبعده صفوف الجدول
+        _panel.Children.Add(Block(Math.Max(10, RowHeight * 0.34), 180));
+        var count = Math.Max(1, Rows);
         for (var index = 0; index < count; index++)
         {
-            _panel.Children.Add(Bar(RowHeight, index == count - 1 ? 0.8 : 1));
+            _panel.Children.Add(Row());
         }
     }
 
-    private UIElement Bar(double height, double widthShare)
+    private void BuildCard()
+    {
+        _panel.Children.Add(Block(Math.Max(9, RowHeight * 0.32), 140));
+        _panel.Children.Add(Block(Math.Max(16, RowHeight * 0.86), 190, 12));
+        _panel.Children.Add(Block(Math.Max(8, RowHeight * 0.3), 220, 10));
+        _panel.Children.Add(Block(Math.Max(8, RowHeight * 0.3), 160, 6));
+    }
+
+    private FrameworkElement Row()
+    {
+        var grid = new Grid { Height = Math.Max(18, RowHeight) };
+
+        for (var column = 0; column < Columns.Length; column++)
+        {
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Columns[column], GridUnitType.Star) });
+
+            var bar = Bar(Math.Max(7, RowHeight * 0.38));
+            bar.Margin = new Thickness(column == 0 ? 0 : 10, 0, 10, 0);
+            Grid.SetColumn(bar, column);
+            grid.Children.Add(bar);
+        }
+
+        return grid;
+    }
+
+    private FrameworkElement Block(double height, double width, double topMargin = 0)
+    {
+        var bar = Bar(height);
+        bar.Width = width;
+        bar.Margin = new Thickness(0, topMargin, 0, 0);
+        bar.HorizontalAlignment = HorizontalAlignment.Right;
+        return bar;
+    }
+
+    private static Border Bar(double height)
     {
         var bar = new Border
         {
             Height = height,
-            CornerRadius = new CornerRadius(8),
-            Margin = new Thickness(0, 6, 0, 0),
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Opacity = 0.7
+            CornerRadius = new CornerRadius(Math.Min(8, height / 2)),
+            VerticalAlignment = VerticalAlignment.Center
         };
-        if (widthShare < 1)
-        {
-            bar.HorizontalAlignment = HorizontalAlignment.Right;
-            bar.Width = 220 * widthShare + 60;
-        }
-
         bar.SetResourceReference(BackgroundProperty, "Surface2Brush");
         return bar;
     }
 
-    private void StartShimmer()
+    private void StartSweep()
     {
-        if (_shimmer is not null) return;
+        if (_sweep is not null || !Effects.Enabled) return;
 
-        var pulse = new DoubleAnimation(0.45, 0.95, TimeSpan.FromMilliseconds(900))
+        var band = Math.Max(80, Effects.Number("FxSkeletonBand", 220));
+        var width = ActualWidth > 0 ? ActualWidth : 640;
+
+        _band.Width = band;
+        _band.Background = Effects.Brush("FxSkeletonSweepBrush");
+        _bandSlide.X = -band;
+
+        var animation = new DoubleAnimation(-band, width + band, Effects.Time("FxSkeletonSweep", 1400))
         {
-            AutoReverse = true,
             RepeatBehavior = RepeatBehavior.Forever,
             EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
         };
 
-        _shimmer = new Storyboard();
-        _shimmer.Children.Add(pulse);
-        Storyboard.SetTarget(pulse, this);
-        Storyboard.SetTargetProperty(pulse, new PropertyPath(OpacityProperty));
-        _shimmer.Begin(this, true);
+        var storyboard = new Storyboard();
+        storyboard.Children.Add(animation);
+        Storyboard.SetTarget(animation, _band);
+        Storyboard.SetTargetProperty(animation, new PropertyPath("(UIElement.RenderTransform).(TranslateTransform.X)"));
+
+        // ميزانية الحركة: هيكل واحد = عنصر متحرك واحد
+        if (!Effects.TryEnter())
+        {
+            _band.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        _held = true;
+        try
+        {
+            storyboard.Begin(_band, true);
+            _sweep = storyboard;
+        }
+        catch (InvalidOperationException)
+        {
+            // عنصر مش متحمّل في نافذة (اختبار/أداة): نسيب الهيكل ثابت من غير ما نكسر الشاشة
+            _sweep = null;
+            _held = false;
+            Effects.Leave();
+            _band.Visibility = Visibility.Collapsed;
+        }
     }
 
-    private void StopShimmer()
+    private void StopSweep()
     {
-        _shimmer?.Stop(this);
-        _shimmer = null;
-        Opacity = 1;
+        if (_sweep is not null)
+        {
+            _sweep.Stop(_band);
+            _sweep = null;
+        }
+
+        if (_held)
+        {
+            _held = false;
+            Effects.Leave();
+        }
     }
 }
