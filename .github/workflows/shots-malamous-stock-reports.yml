@@ -59,6 +59,18 @@ jobs:
           }
           "missing=$($missing.Count) of $($jobs.Count)" | Tee-Object -FilePath shots/summary.txt
 
+      # نفس الشاشة على الاتصال الافتراضي للأداة (SQL Server LocalDB): بتثبت إن قيمة المخزون
+      # صح على الـproviderين، مش على SQLite بس.
+      - name: Capture the stock screen on SQL Server (LocalDB)
+        shell: pwsh
+        run: |
+          Remove-Item Env:\ALLAM_ERP_CONNECTION -ErrorAction SilentlyContinue
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          & $snap --screen Stock --width 1920 --height 1080 --out shots/stock-sqlserver.png --exact-render 2>&1 |
+            Tee-Object -FilePath shots/sqlserver.log -Append | Out-Host
+          Write-Host "sqlserver exit=$LASTEXITCODE"
+          if (-not (Test-Path shots/stock-sqlserver.png)) { Write-Host 'MISSING stock-sqlserver.png' }
+
       - name: Motion check on the stock screen
         shell: pwsh
         run: |
