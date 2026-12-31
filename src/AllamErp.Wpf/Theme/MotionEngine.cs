@@ -34,7 +34,7 @@ public static class MotionEngine
     public const int ScreenExitOffset = (int)MotionTokens.ScreenExitOffsetPx;
     public const double ScreenScaleFrom = MotionTokens.ScreenScaleFrom;
     public const int StaggerStep = 40;
-    public const int StaggerMax = 4;
+    public const int StaggerMax = 6;
     public const int StaggerItem = 300;
     public const int StaggerOffset = 8;
     public const int SubmenuMs = 180;
@@ -121,7 +121,7 @@ public static class MotionEngine
         StaggerIn(host, TimeSpan.Zero);
     }
 
-    /// <summary>تتابع دخول الكروت: ٤٠ms بين كل كارت، ٤ عناصر كحد أقصى، وكل كارت سبرينج أساسي.</summary>
+    /// <summary>تتابع دخول الكروت: ٤٠ms بين كل كارت، ٦ عناصر كحد أقصى (رقم ورقة الحركة)، وكل كارت سبرينج أساسي.</summary>
     public static void StaggerIn(DependencyObject root, TimeSpan delay)
     {
         var panel = FindContainer(root);

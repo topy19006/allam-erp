@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+                    xmlns:motion="clr-namespace:AllamErp.Wpf.Theme">
 
     <!--
         ============================================================================
@@ -14,10 +15,13 @@
         ============================================================================
     -->
 
-    <CubicEase x:Key="MotionEaseOut" EasingMode="EaseOut" />
-    <CubicEase x:Key="MotionEaseIn" EasingMode="EaseIn" />
-    <QuadraticEase x:Key="MotionEaseMove" EasingMode="EaseInOut" />
-    <BackEase x:Key="MotionEasePop" EasingMode="EaseOut" Amplitude="0.2" />
+    <!-- v7: نفس المدد بالحرف، والمنحنى بقى منحنى محرك السبرينج الواحد (SpringEasingFunction).
+         MotionEaseOut/Move = سبرينج A (520/38) زي كل الأسطح، وMotionEasePop = سبرينج B
+         (نفس الصلابة بتخميد 32.638 = تجاوز ٤٪) لأن البوب ده على عناصر بتتنقر. -->
+    <motion:SpringEasingFunction x:Key="MotionEaseOut" Stiffness="520" Damping="38" />
+    <motion:SpringEasingFunction x:Key="MotionEaseIn" Stiffness="520" Damping="38" />
+    <motion:SpringEasingFunction x:Key="MotionEaseMove" Stiffness="520" Damping="38" />
+    <motion:SpringEasingFunction x:Key="MotionEasePop" Stiffness="520" Damping="32.638" />
 
     <Duration x:Key="MotionQuick">0:0:0.150</Duration>
     <Duration x:Key="MotionBase">0:0:0.180</Duration>
