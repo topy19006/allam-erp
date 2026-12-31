@@ -5,7 +5,6 @@
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:charts="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:conv="clr-namespace:AllamErp.Wpf.Converters"
-             xmlns:shell="clr-namespace:AllamErp.Wpf.Shell"
              xmlns:dash="clr-namespace:AllamErp.Wpf.Views.Screens"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
@@ -99,6 +98,14 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <!-- خلايا جدول «أحدث الفواتير»: الأرقام والتواريخ LTR بهوامش 4 مش 10، عشان
+             العمود يبقى كفايته وما يتقصش أول خانة (1,000 كانت بتطلع ,000 و01/01/2027 كانت /01/2027). -->
+        <Style x:Key="InvoiceCell" TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
+            <Setter Property="Margin" Value="4,0" />
+        </Style>
+        <Style x:Key="InvoiceDateCell" TargetType="TextBlock" BasedOn="{StaticResource MoneyText}">
+            <Setter Property="Margin" Value="4,0" />
+        </Style>
         <!-- شريط هدف الشهر فوق الكارت الغامق: المسار غامق والملء أخضر الأكسنت -->
         <Style x:Key="HeroGoalBar" TargetType="ProgressBar" BasedOn="{StaticResource GoalBar}">
             <Setter Property="Background" Value="{DynamicResource HeroGridBrush}" />
@@ -151,8 +158,6 @@
                                  AutomationProperties.Name="تبويب تخصيص الكروت"
                                  IsChecked="{Binding IsCustomizeTab, Mode=OneWay}"
                                  Command="{Binding SelectTabCommand}" CommandParameter="customize" />
-                    <!-- قفل ترتيب كروت «نظرة عامة»: الواجهة ترجع للافتراضي والمحفوظ بيفضل -->
-                    <shell:WidgetBoardLock Board="dashboard.kpis" Margin="12,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </Grid>
 
@@ -494,7 +499,6 @@
 
                     <!-- 4 كروت KPI: الرقم بيعد من صفر مرة واحدة عند الفتح -->
                     <ItemsControl x:Name="KpiGrid" Grid.Column="1" ItemsSource="{Binding Kpis}" Margin="16,0,16,0"
-                                  shell:WidgetBoard.Board="dashboard.kpis"
                                   Visibility="{Binding CardRows[kpis].IsVisible, Converter={StaticResource BoolToVis}}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -624,6 +628,7 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
                                 <Grid.ColumnDefinitions>
@@ -639,43 +644,72 @@
                                     <TextBlock Text="{Binding TotalsOrders}" Style="{StaticResource ChipText}" />
                                 </Border>
                             </Grid>
-                            <DataGrid Grid.Row="1" ItemsSource="{Binding Orders}" RowStyle="{StaticResource MotionRow}"
-                                      Margin="8,12,8,8" MaxHeight="300" VerticalScrollBarVisibility="Auto">
-                                <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="الفاتورة" Width="100">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <Border Background="{DynamicResource NeutralSoftBrush}" CornerRadius="6"
-                                                        Padding="8,4" HorizontalAlignment="Right" Margin="4,0">
-                                                    <TextBlock Text="{Binding Document}" FontSize="{StaticResource FontXs}"
-                                                               Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight" />
-                                                </Border>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" MinWidth="120" />
-                                    <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="70"
-                                                        ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="90" />
-                                    <DataGridTextColumn Header="التسليم" Binding="{Binding Due}" Width="110" />
-                                    <DataGridTemplateColumn Header="الحالة" Width="96">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <Border Style="{StaticResource MotionPill}"
-                                                        Background="{Binding PillBackground}" HorizontalAlignment="Center">
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <Ellipse Width="6" Height="6" VerticalAlignment="Center"
-                                                                 Fill="{Binding PillForeground}" />
-                                                        <TextBlock Text="{Binding Status, Converter={StaticResource StatusToArabic}}"
-                                                                   FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                                                   Foreground="{Binding PillForeground}" Margin="4,0,0,0" />
-                                                    </StackPanel>
-                                                </Border>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
-                                </DataGrid.Columns>
-                            </DataGrid>
+
+                            <!-- رؤوس الأعمدة: عرض كل عمود ثابت بالبكسل والعميل بياخد الباقي.
+                                 الجدول القديم كان بيوزّع العرض بالنجوم فالأعمدة بتضيق عن محتواها
+                                 وتقص أول خانة (OP-1042 → 1042 و01/01/2027 → /01/2027). -->
+                            <Grid Grid.Row="1" Margin="16,12,16,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="80" />
+                                    <ColumnDefinition Width="*" MinWidth="90" />
+                                    <ColumnDefinition Width="54" />
+                                    <ColumnDefinition Width="60" />
+                                    <ColumnDefinition Width="92" />
+                                    <ColumnDefinition Width="94" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="الفاتورة" Style="{StaticResource ColumnHeader}" />
+                                <TextBlock Grid.Column="1" Text="العميل" Style="{StaticResource ColumnHeader}" Margin="6,0,6,0" />
+                                <TextBlock Grid.Column="2" Text="الكمية" Style="{StaticResource ColumnHeader}" />
+                                <TextBlock Grid.Column="3" Text="المرحلة" Style="{StaticResource ColumnHeader}" />
+                                <TextBlock Grid.Column="4" Text="التسليم" Style="{StaticResource ColumnHeader}" />
+                                <TextBlock Grid.Column="5" Text="الحالة" Style="{StaticResource ColumnHeader}" />
+                            </Grid>
+
+                            <ScrollViewer Grid.Row="2" MaxHeight="300" VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Auto" Margin="16,4,16,12">
+                                <ItemsControl ItemsSource="{Binding Orders}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,0,1"
+                                                    Padding="0,7">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="80" />
+                                                        <ColumnDefinition Width="*" MinWidth="90" />
+                                                        <ColumnDefinition Width="54" />
+                                                        <ColumnDefinition Width="60" />
+                                                        <ColumnDefinition Width="92" />
+                                                        <ColumnDefinition Width="94" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Grid.Column="0" Background="{DynamicResource NeutralSoftBrush}"
+                                                            CornerRadius="6" Padding="8,4" HorizontalAlignment="Right">
+                                                        <TextBlock Text="{Binding Document}" FontSize="{StaticResource FontXs}"
+                                                                   Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight" />
+                                                    </Border>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Customer}"
+                                                               Style="{StaticResource TableCell}" Margin="6,0,6,0" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding Qty}"
+                                                               Style="{StaticResource InvoiceCell}" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding Stage}"
+                                                               Style="{StaticResource TableCell}" />
+                                                    <TextBlock Grid.Column="4" Text="{Binding Due}"
+                                                               Style="{StaticResource InvoiceDateCell}" />
+                                                    <Border Grid.Column="5" Style="{StaticResource MotionPill}"
+                                                            Background="{Binding PillBackground}" HorizontalAlignment="Right">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <Ellipse Width="6" Height="6" VerticalAlignment="Center"
+                                                                     Fill="{Binding PillForeground}" />
+                                                            <TextBlock Text="{Binding Status, Converter={StaticResource StatusToArabic}}"
+                                                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
+                                                                       Foreground="{Binding PillForeground}" Margin="4,0,0,0" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
                         </Grid>
                     </Border>
                 </Grid>
