@@ -34,7 +34,7 @@
                          Style="{StaticResource AppTextBox}"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          AutomationProperties.Name="بحث في دفعات المراحل" />
-                <TextBlock Text="٣٠٪ اعتماد · ٤٠٪ بعد الإنتاج · ٣٠٪ عند التسليم" Style="{StaticResource CardDescription}"
+                <TextBlock Text="30٪ اعتماد · 40٪ بعد الإنتاج · 30٪ عند التسليم" Style="{StaticResource CardDescription}"
                            Margin="0,8,0,0" TextWrapping="Wrap" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
