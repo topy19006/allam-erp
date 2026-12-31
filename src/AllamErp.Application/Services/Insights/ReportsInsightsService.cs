@@ -57,8 +57,9 @@ public sealed partial class ReportsInsightsService
         var collections = await SumCollectionsAsync(monthStart, today, cancellationToken);
         var prevCollections = await SumCollectionsAsync(prevMonthStart, prevSameDay, cancellationToken);
 
-        var receivables = await ReceivablesAsync(today, cancellationToken);
-        var prevReceivables = await ReceivablesAsync(prevMonthEnd, cancellationToken);
+
+        // الاتنين من لقطة واحدة: تحميل ١٥٠ ألف فاتورة ودفعاتها مرتين كان بيكلف ١.٨ ثانية.
+        var (receivables, prevReceivables) = await ReceivablesForTwoDatesAsync(today, prevMonthEnd, cancellationToken);
         var payables = await PayablesAsync(cancellationToken);
         var stockValue = await StockValueAsync(cancellationToken);
 
@@ -133,10 +134,38 @@ public sealed partial class ReportsInsightsService
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate <= asOf)
             .Select(i => new { i.Id, i.Total, i.PaidAmount })
             .ToListAsync(cancellationToken);
-        var ids = rows.Select(r => r.Id).ToList();
-        var (paidAsOf, hasPayments) = await InvoicePaymentLedger.ForInvoicesAsync(_db, ids, asOf, cancellationToken);
+        var (paidAsOf, hasPayments) = await InvoicePaymentLedger.ForInvoicesUpToAsync(_db, asOf, asOf, cancellationToken);
         return RoundingPolicy.Money(rows.Sum(r => Math.Max(0m,
             r.Total - (hasPayments.Contains(r.Id) ? paidAsOf.GetValueOrDefault(r.Id) : r.PaidAmount))));
+    }
+
+    /// <summary>المستحق على العملاء في تاريخين من قراءة واحدة للفواتير والدفعات.</summary>
+    private async Task<(decimal Today, decimal Previous)> ReceivablesForTwoDatesAsync(DateOnly first, DateOnly second,
+        CancellationToken cancellationToken)
+    {
+        var upTo = first > second ? first : second;
+        var invoices = await _db.Invoices.AsNoTracking()
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate <= upTo)
+            .Select(i => new { i.Id, i.InvoiceDate, i.Total, i.PaidAmount })
+            .ToListAsync(cancellationToken);
+        var payments = await InvoicePaymentLedger.RowsUpToAsync(_db, upTo, cancellationToken);
+
+        var hasPayments = payments.Select(p => p.InvoiceId).ToHashSet();
+        decimal Balance(DateOnly asOf)
+        {
+            var paid = new Dictionary<int, decimal>();
+            foreach (var payment in payments)
+            {
+                if (payment.Date > asOf) continue;
+                paid[payment.InvoiceId] = paid.GetValueOrDefault(payment.InvoiceId) + payment.Amount;
+            }
+
+            return RoundingPolicy.Money(invoices
+                .Where(i => i.InvoiceDate <= asOf)
+                .Sum(i => Math.Max(0m, i.Total - (hasPayments.Contains(i.Id) ? paid.GetValueOrDefault(i.Id) : i.PaidAmount))));
+        }
+
+        return (Balance(first), Balance(second));
     }
 
     public async Task<decimal> PayablesAsync(CancellationToken cancellationToken = default)
