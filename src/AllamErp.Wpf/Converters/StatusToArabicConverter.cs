@@ -21,6 +21,7 @@ public sealed class StatusToArabicConverter : IValueConverter
         ["completed"] = "مكتمل",
         ["delivered"] = "مُسلَّم",
         ["prep"] = "تجهيز الشبلونات",
+        ["screens_prep"] = "تجهيز الشبلونات",
         ["printing"] = "قيد الطباعة",
         ["dryer"] = "الفرن",
         ["quality"] = "فحص الجودة",
