@@ -508,6 +508,13 @@ public static class Program
             throw;
         }
 
+        // ترتيب أقسام الرئيسية: بنكتب التفضيلات في القاعدة **قبل** ما الشاشة تفتح،
+        // عشان اللقطة تبقى من جلسة جديدة بترتيب محفوظ فعلًا — مش ترتيب في الذاكرة.
+        var cardOrder = ValueOf(args, "--card-order");
+        var hiddenCards = ValueOf(args, "--hide-card");
+        if (!string.IsNullOrWhiteSpace(cardOrder) || !string.IsNullOrWhiteSpace(hiddenCards))
+            SeedCardPreferences(host.Services, cardOrder, hiddenCards);
+
         var licenseCode = ValueOf(args, "--license-code");
         if (!string.IsNullOrWhiteSpace(licenseCode))
         {
@@ -2290,6 +2297,43 @@ public static class Program
     }
 
     /// <summary>Demo rows so a rendered screen shows realistic numbers. Snapshot database only.</summary>
+
+    /// <summary>
+    /// بيكتب ترتيب أقسام الرئيسية (وإخفاء قسم) في قاعدة الجلسة زي ما شاشة «تخصيص الكروت» بتكتبهم،
+    /// فاللقطة اللي بعدها بتبقى من جلسة جديدة والترتيب جاي من القاعدة.
+    /// </summary>
+    private static void SeedCardPreferences(IServiceProvider services, string? order, string? hidden)
+    {
+        using var scope = services.CreateScope();
+        var insights = new HomeInsightsService(
+            scope.ServiceProvider.GetRequiredService<AppDbContext>(),
+            scope.ServiceProvider.GetRequiredService<IClock>(),
+            scope.ServiceProvider.GetRequiredService<ICurrentUser>());
+
+        var current = insights.LoadCardPreferencesAsync().GetAwaiter().GetResult();
+
+        var keys = new List<string>();
+        if (!string.IsNullOrWhiteSpace(order))
+            keys.AddRange(order.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        foreach (var card in current.OrderBy(card => card.SortOrder))
+            if (!keys.Contains(card.Key, StringComparer.Ordinal)) keys.Add(card.Key);
+
+        var hiddenKeys = new HashSet<string>(
+            (hidden ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            StringComparer.Ordinal);
+
+        var payload = new List<(string Key, int SortOrder, bool IsHidden)>();
+        for (var index = 0; index < keys.Count; index++)
+        {
+            var isHidden = hiddenKeys.Contains(keys[index]) ||
+                           current.FirstOrDefault(card => card.Key == keys[index])?.IsHidden == true;
+            payload.Add((keys[index], index, isHidden));
+        }
+
+        insights.SaveCardPreferencesAsync(payload).GetAwaiter().GetResult();
+        Console.WriteLine($"card preferences: order=[{string.Join(",", keys)}] hidden=[{string.Join(",", hiddenKeys)}]");
+    }
+
     private static async Task SeedDemoAsync(IServiceProvider services)
     {
         using var scope = services.CreateScope();
