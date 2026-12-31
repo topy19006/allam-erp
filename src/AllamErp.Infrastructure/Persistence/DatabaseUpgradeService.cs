@@ -1,4 +1,5 @@
 using System.Text;
+using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -29,7 +30,7 @@ public sealed record UpgradeReport(
 public sealed class DatabaseUpgradeService
 {
     /// <summary>إصدار المخطط اللي الكود الحالي بيتوقعه. أي جدول/فهرس جديد لازم يرفع الرقم ده.</summary>
-    public const int CurrentVersion = 13;
+    public const int CurrentVersion = 16;
 
     private readonly AppDbContext _db;
     private readonly IClock _clock;
@@ -146,6 +147,16 @@ public sealed class DatabaseUpgradeService
                     : $"الترقية اتمت بس فحص الملف مش نضيف، والرجوع التلقائي فشل — رجّع نسخة الأمان {backupPath.Value} بإيدك. " + check.Error.Message));
         }
 
+        // أوامر السلك القديمة بتاخد أمر إنتاج بأربع مراحل زي الجديدة — مرة واحدة عند الترقية.
+        if (BeforeStep is not null)
+            await BeforeStep("silk-stages", cancellationToken);
+        var linkedJobs = await new SilkProductionOrderLinker(_db, _clock).BackfillAsync(cancellationToken);
+        steps.Add($"ربط أوامر السلك بأوامر إنتاج ({linkedJobs} أمر)");
+
+        // تاريخ الأمر للأوامر القديمة = تاريخ تسجيلها (مفيش تاريخ تاني متاح)، فالأرقام ما تتغيّرش.
+        var datedJobs = await BackfillJobOrderDatesAsync(cancellationToken);
+        if (datedJobs > 0) steps.Add($"تاريخ الأمر لأوامر الطباعة و DTF ({datedJobs})");
+
         await WriteVersionAsync(CurrentVersion, cancellationToken);
         steps.Add($"تحديث إصدار القاعدة إلى {CurrentVersion}");
 
@@ -187,8 +198,16 @@ WHERE po.IsDeleted = 0 AND po.Status <> 'cancelled'
 
         var pending = (await _db.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
         if (pending.Count == 0)
-            return Result.Success(new UpgradeReport(false, 0, 0, null, Array.Empty<string>(),
+        {
+            // الترقية على السيرفر مش بتمر على نفس نقطة مسار SQLite، فلو الـbackfill سايب هنا
+            // العميل اللي على SQL Server هياخد نسخة جديدة وأوامر السلك القديمة من غير مراحل.
+            // الـbackfill آمن يتنادى كل مرة (بيلمس الأوامر اللي مالهاش أمر إنتاج بس).
+            var linkedOnServer = await new SilkProductionOrderLinker(_db, _clock).BackfillAsync(cancellationToken);
+            await BackfillJobOrderDatesAsync(cancellationToken);
+            return Result.Success(new UpgradeReport(false, 0, 0, null,
+                linkedOnServer > 0 ? new[] { $"ربط أوامر السلك بأوامر إنتاج ({linkedOnServer} أمر)" } : Array.Empty<string>(),
                 "مفيش ترحيلات معلقة"));
+        }
 
         string? backupPath = null;
         if (!string.IsNullOrWhiteSpace(backupFolder) && Directory.Exists(backupFolder))
@@ -227,6 +246,15 @@ WHERE po.IsDeleted = 0 AND po.Status <> 'cancelled'
                 var filled = await BackfillSupplierItemLastPricesAsync(cancellationToken);
                 if (filled > 0) pending.Add($"حساب آخر سعر لكل مورد وصنف ({filled})");
             }
+
+            // نفس الـbackfill بتاع مسار SQLite — بعد الترحيل، وقبل ما نرجّع نجاح.
+            var linkedAfterMigrate = await new SilkProductionOrderLinker(_db, _clock).BackfillAsync(cancellationToken);
+            if (linkedAfterMigrate > 0)
+                pending.Add($"ربط أوامر السلك بأوامر إنتاج ({linkedAfterMigrate} أمر)");
+
+            var datedAfterMigrate = await BackfillJobOrderDatesAsync(cancellationToken);
+            if (datedAfterMigrate > 0)
+                pending.Add($"تاريخ الأمر لأوامر الطباعة و DTF ({datedAfterMigrate})");
         }
         catch (Exception ex)
         {
@@ -237,6 +265,24 @@ WHERE po.IsDeleted = 0 AND po.Status <> 'cancelled'
         }
 
         return Result.Success(new UpgradeReport(true, 0, 0, backupPath, pending));
+    }
+
+    /// <summary>
+    /// تاريخ الأمر للأوامر القديمة اللي اتسجلت قبل وجود العمود: بياخده من تاريخ التسجيل،
+    /// فتقارير الشهر ما تتغيّرش على الأوامر اللي موجودة. آمن يتنادى أكتر من مرة.
+    /// </summary>
+    private async Task<int> BackfillJobOrderDatesAsync(CancellationToken cancellationToken)
+    {
+        var empty = new DateOnly(1, 1, 1);
+
+        var jobs = await _db.PrintingJobs.Where(j => j.OrderDate == empty).ToListAsync(cancellationToken);
+        foreach (var job in jobs) job.OrderDate = DateOnly.FromDateTime(job.CreatedAt.ToLocalTime());
+
+        var dtfOrders = await _db.DtfOrders.Where(o => o.OrderDate == empty).ToListAsync(cancellationToken);
+        foreach (var order in dtfOrders) order.OrderDate = DateOnly.FromDateTime(order.CreatedAt.ToLocalTime());
+
+        if (jobs.Count + dtfOrders.Count > 0) await _db.SaveChangesAsync(cancellationToken);
+        return jobs.Count + dtfOrders.Count;
     }
 
     /// <summary>
