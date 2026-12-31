@@ -1,4 +1,4 @@
-20:48:49.214 start
+20:57:31.313 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (41ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (40ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
       FROM [AppSettings] AS [a]
       WHERE [a].[Key] = @key
@@ -67,7 +67,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
 info: Microsoft.EntityFrameworkCore.Migrations[20411]
       Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (9ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (10ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       DECLARE @result int;
       EXEC @result = sp_getapplock @Resource = '__EFMigrationsLock', @LockOwner = 'Session', @LockMode = 'Exclusive';
       SELECT @result
@@ -100,7 +100,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       EXEC @result = sp_releaseapplock @Resource = '__EFMigrationsLock', @LockOwner = 'Session';
       SELECT @result
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -148,7 +148,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT [a].[Key]
       FROM [AppSettings] AS [a]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (5ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -157,7 +157,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -165,7 +165,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -217,7 +217,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (9ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (5ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -235,7 +235,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (5ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -253,7 +253,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [w].[Id], [w].[BranchId], [w].[Code], [w].[IsDeleted], [w].[Kind], [w].[NameAr], [w].[ParentWarehouseId], [w].[ResponsibleName]
       FROM [Warehouses] AS [w]
       WHERE [w].[IsDeleted] = CAST(0 AS bit) AND [w].[IsDeleted] = CAST(0 AS bit) AND [w].[Kind] = N'central'
@@ -326,14 +326,14 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
               WHERE [p].[IsDeleted] = CAST(0 AS bit)) THEN CAST(1 AS bit)
           ELSE CAST(0 AS bit)
       END
-20:48:52.343 resolving shell window
+20:57:34.390 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
       FROM [AppSettings] AS [a]
       WHERE [a].[Key] = @key
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
       FROM [AppSettings] AS [a]
       WHERE [a].[Key] = @key
@@ -344,7 +344,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE [i].[Scope] = N'data'
       ORDER BY [i].[At] DESC
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [i].[At]
       FROM [IntegrityCheckRuns] AS [i]
       WHERE [i].[Scope] = N'database'
@@ -355,13 +355,13 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [RestoreTestRuns] AS [r]
       ORDER BY [r].[At] DESC
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [i].[Id], [i].[At], [i].[DangerCount], [i].[DurationMs], [i].[IssueCount], [i].[Scope], [i].[Summary], [i].[TriggerType], [i].[UserName], [i].[WarnCount]
       FROM [IntegrityCheckRuns] AS [i]
       WHERE [i].[Scope] = N'data'
       ORDER BY [i].[At] DESC
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [i].[Id], [i].[At], [i].[DangerCount], [i].[DurationMs], [i].[IssueCount], [i].[Scope], [i].[Summary], [i].[TriggerType], [i].[UserName], [i].[WarnCount]
       FROM [IntegrityCheckRuns] AS [i]
       WHERE [i].[Scope] = N'database'
@@ -394,7 +394,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [AppSettings] AS [a]
       WHERE [a].[Key] = N'Backup.MirrorFolder'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [b].[At]
       FROM [BackupLogs] AS [b]
       WHERE [b].[TriggerType] = N'mirror' AND [b].[IntegrityOk] = CAST(1 AS bit)
@@ -421,8 +421,13 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO [AuditLogs] ([Action], [At], [EntityId], [EntityName], [MachineName], [NewValueJson], [OldValueJson], [Reason], [UserId])
       OUTPUT INSERTED.[Id]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8);
-20:48:52.764 shell resolved
+20:57:34.801 shell resolved
 RAIL|show id=NavSectionButton_Dashboard rowH=38 scale=1 host=Grid children=3 rail=3x18 op=1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
+      SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
+      FROM [AppSettings] AS [a]
+      WHERE [a].[Key] = @key
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (1ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
@@ -459,12 +464,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [AppSettings] AS [a]
       WHERE [a].[Key] = @key
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
-      SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
-      FROM [AppSettings] AS [a]
-      WHERE [a].[Key] = @key
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [s].[Qty], [i0].[AvgCost] AS [ItemAvgCost], [s].[AvgCost] AS [WarehouseAvgCost], [i0].[MinQty], [i0].[Name]
       FROM [StockBalances] AS [s]
       INNER JOIN (
@@ -478,17 +478,17 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [Invoices] AS [i]
       WHERE [i].[IsDeleted] = CAST(0 AS bit) AND [i].[IsDeleted] = CAST(0 AS bit) AND [i].[Status] <> N'cancelled' AND [i].[InvoiceDate] >= @monthStart AND [i].[InvoiceDate] <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[@openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@today='?' (DbType = Date), @openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[@today='?' (DbType = Date), @openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[DueDate] < @today AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[@p='?' (DbType = Int32), @openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[@p='?' (DbType = Int32), @openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(@p) [p].[Id], [p].[ActualCost], [p].[ClosedAt], [p].[CreatedAt], [p].[CustomerGoodsPerUnit], [p].[CustomerId], [p].[DelayNotifiedAt], [p].[DeliveredQty], [p].[DeliveryDate], [p].[Department], [p].[DueDate], [p].[EstimatedCost], [p].[IsDeleted], [p].[MachineDepreciationPerUnit], [p].[MachineOutsourcePerUnit], [p].[MachineOwned], [p].[MarginPct], [p].[Mode], [p].[OrderDate], [p].[OrderNumber], [p].[PaymentTermsNote], [p].[PrintingCostPerPiece], [p].[ProductName], [p].[ProductionMode], [p].[Profit], [p].[Qty], [p].[RowVersion], [p].[SalePrice], [p].[Status], [p].[SuggestedRescheduleDate], [p].[TargetMarginPct], [p].[Variance], [p].[VariancePct], [p].[WastePercent], [p].[WorkCardToken]
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
@@ -515,7 +515,6 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [Invoices] AS [i]
       WHERE [i].[IsDeleted] = CAST(0 AS bit) AND [i].[IsDeleted] = CAST(0 AS bit) AND [i].[Status] <> N'cancelled' AND [i].[InvoiceDate] >= @weekStart AND [i].[InvoiceDate] <= @today
       GROUP BY [i].[InvoiceDate]
-RAIL|retry done ticks=1 visible=True
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (2ms) [Parameters=[@weekStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT [p].[OrderDate] AS [Day], COUNT(*) AS [Count]
@@ -539,6 +538,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [s].[ItemId], [s].[Qty], [s].[AvgCost]
       FROM [StockBalances] AS [s]
+RAIL|retry done ticks=1 visible=True
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [i].[Id], [i].[AvgCost], [i].[MinQty]
@@ -615,7 +615,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       HAVING COALESCE(SUM(CAST([i].[Total] AS float) - CAST([i].[PaidAmount] AS float)), 0.0E0) > 0.0E0
       ORDER BY COALESCE(SUM(CAST([i].[Total] AS float) - CAST([i].[PaidAmount] AS float)), 0.0E0) DESC
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(SUM([c].[Balance]), 0.0)
       FROM [CashBoxes] AS [c]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
@@ -629,12 +629,12 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [Vouchers] AS [v]
       ORDER BY [v].[VoucherDate] DESC, [v].[CreatedAt] DESC
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@partyIds1='?' (DbType = Int32), @partyIds2='?' (DbType = Int32), @partyIds3='?' (DbType = Int32), @partyIds4='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@partyIds1='?' (DbType = Int32), @partyIds2='?' (DbType = Int32), @partyIds3='?' (DbType = Int32), @partyIds4='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT [c].[Id], [c].[Address], [c].[Balance], [c].[Category], [c].[Code], [c].[CommRegNo], [c].[CreatedAt], [c].[CreditBalance], [c].[CreditLimit], [c].[CreditWarningPct], [c].[DefaultVatTreatment], [c].[DeletedAt], [c].[DeliveryAddress], [c].[DeliveryContactName], [c].[DeliveryContactPhone], [c].[GraceDays], [c].[HoldReason], [c].[HoldSince], [c].[IsDeleted], [c].[IsOnHold], [c].[Name], [c].[Notes], [c].[OpeningBalance], [c].[PaymentTermsDays], [c].[PaymentTermsText], [c].[Phone], [c].[RowVersion], [c].[TaxRegNo]
       FROM [Customers] AS [c]
       WHERE [c].[IsDeleted] = CAST(0 AS bit) AND [c].[Id] IN (@partyIds1, @partyIds2, @partyIds3, @partyIds4)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@partyIds1='?' (DbType = Int32), @partyIds2='?' (DbType = Int32), @partyIds3='?' (DbType = Int32), @partyIds4='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[@partyIds1='?' (DbType = Int32), @partyIds2='?' (DbType = Int32), @partyIds3='?' (DbType = Int32), @partyIds4='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT [s].[Id], [s].[Address], [s].[Balance], [s].[Category], [s].[Code], [s].[CommRegNo], [s].[CreatedAt], [s].[DeletedAt], [s].[IsActive], [s].[IsDeleted], [s].[LastPurchasePrice], [s].[LeadTimeDays], [s].[Name], [s].[Notes], [s].[PaymentTermsDays], [s].[PaymentTermsText], [s].[Phone], [s].[Rating], [s].[RowVersion], [s].[TaxRegNo], [s].[WhtApplicable], [s].[WhtRatePct]
       FROM [Suppliers] AS [s]
       WHERE [s].[IsDeleted] = CAST(0 AS bit) AND [s].[Id] IN (@partyIds1, @partyIds2, @partyIds3, @partyIds4)
@@ -694,7 +694,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [Customers] AS [c]
       WHERE [c].[IsDeleted] = CAST(0 AS bit) AND [c].[Id] = @lateCustomerIds1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (5ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(@p) [i0].[Id], [i0].[Name], [i0].[MinQty], COALESCE(SUM(CAST([s].[Qty] AS float)), 0.0E0) AS [Qty]
       FROM [StockBalances] AS [s]
       INNER JOIN (
@@ -746,7 +746,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[DueDate] = @today AND [p].[Status] NOT IN (N'completed', N'delivered', N'cancelled')
       ORDER BY [p].[OrderNumber]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (15ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (18ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [c].[Id], [c].[Address], [c].[Balance], [c].[Category], [c].[Code], [c].[CommRegNo], [c].[CreatedAt], [c].[CreditBalance], [c].[CreditLimit], [c].[CreditWarningPct], [c].[DefaultVatTreatment], [c].[DeletedAt], [c].[DeliveryAddress], [c].[DeliveryContactName], [c].[DeliveryContactPhone], [c].[GraceDays], [c].[HoldReason], [c].[HoldSince], [c].[IsDeleted], [c].[IsOnHold], [c].[Name], [c].[Notes], [c].[OpeningBalance], [c].[PaymentTermsDays], [c].[PaymentTermsText], [c].[Phone], [c].[RowVersion], [c].[TaxRegNo]
       FROM [Customers] AS [c]
       WHERE 0 = 1
@@ -755,12 +755,17 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
       FROM [AppSettings] AS [a]
       WHERE [a].[Key] = @key
-20:48:54.367 window forced to 1024x819 (client 1024x788), actual 1024x788
-20:48:54.368 window stuck at 1024x788 (requested client 1024x788) — falling back to the offscreen exact render
-20:48:54.368 rendering the shell offscreen at the exact requested size 1024x788
-20:48:54.368 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (58ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
+      SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
+      FROM [AppSettings] AS [a]
+      WHERE [a].[Key] = @key
+20:57:36.238 window forced to 1024x819 (client 1024x788), actual 1024x788
+20:57:36.239 window stuck at 1024x788 (requested client 1024x788) — falling back to the offscreen exact render
+20:57:36.239 rendering the shell offscreen at the exact requested size 1024x788
+20:57:36.239 shell initialized after 0 ms (completed=True)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (62ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [o].[ProductionOrderId], [p1].[Name], [o].[QtyCompleted], [p0].[Qty]
       FROM [OrderStageProgress] AS [o]
       INNER JOIN (
@@ -770,29 +775,20 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS [p0] ON [o].[ProductionOrderId] = [p0].[Id]
       INNER JOIN [ProductionStages] AS [p1] ON [o].[StageId] = [p1].[Id]
       WHERE [p0].[IsDeleted] = CAST(0 AS bit) AND [p0].[Status] NOT IN (N'completed', N'delivered', N'cancelled') AND [o].[Status] <> N'done' AND [o].[Status] <> N'completed'
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
-      SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
-      FROM [AppSettings] AS [a]
-      WHERE [a].[Key] = @key
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
-      SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
-      FROM [AppSettings] AS [a]
-      WHERE [a].[Key] = @key
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
-      SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
-      FROM [AppSettings] AS [a]
-      WHERE [a].[Key] = @key
 fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
-      Failed executing DbCommand (6ms) [Parameters=[@p0='?' (Size = 60), @p1='?' (Size = 30), @p2='?' (Precision = 18) (Scale = 4) (DbType = Decimal), @p3='?' (Precision = 18) (Scale = 4) (DbType = Decimal), @p4='?' (Size = 4000)], CommandType='Text', CommandTimeout='5']
+      Failed executing DbCommand (45ms) [Parameters=[@p0='?' (Size = 60), @p1='?' (Size = 30), @p2='?' (Precision = 18) (Scale = 4) (DbType = Decimal), @p3='?' (Precision = 18) (Scale = 4) (DbType = Decimal), @p4='?' (Size = 4000)], CommandType='Text', CommandTimeout='5']
+      SET IMPLICIT_TRANSACTIONS OFF;
+      SET NOCOUNT ON;
+      INSERT INTO [AppSettings] ([Key], [DataType], [MaxValue], [MinValue], [Value])
+      VALUES (@p0, @p1, @p2, @p3, @p4);
+fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
+      Failed executing DbCommand (12ms) [Parameters=[@p0='?' (Size = 60), @p1='?' (Size = 30), @p2='?' (Precision = 18) (Scale = 4) (DbType = Decimal), @p3='?' (Precision = 18) (Scale = 4) (DbType = Decimal), @p4='?' (Size = 4000)], CommandType='Text', CommandTimeout='5']
       SET IMPLICIT_TRANSACTIONS OFF;
       SET NOCOUNT ON;
       INSERT INTO [AppSettings] ([Key], [DataType], [MaxValue], [MinValue], [Value])
       VALUES (@p0, @p1, @p2, @p3, @p4);
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (13ms) [Parameters=[@stageIds1='?' (Size = 200), @stageIds2='?' (Size = 200), @stageIds3='?' (Size = 200), @stageIds4='?' (Size = 200), @stageIds5='?' (Size = 200)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (18ms) [Parameters=[@stageIds1='?' (Size = 200), @stageIds2='?' (Size = 200), @stageIds3='?' (Size = 200), @stageIds4='?' (Size = 200), @stageIds5='?' (Size = 200)], CommandType='Text', CommandTimeout='5']
       SELECT [p].[Name], [e1].[FullName], [e].[PieceRate]
       FROM [EmployeeStageRates] AS [e]
       INNER JOIN (
@@ -802,191 +798,6 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS [e1] ON [e].[EmployeeId] = [e1].[Id]
       INNER JOIN [ProductionStages] AS [p] ON [e].[StageId] = [p].[Id]
       WHERE [e1].[IsDeleted] = CAST(0 AS bit) AND [p].[Name] IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
-      Failed executing DbCommand (15ms) [Parameters=[@p0='?' (Size = 60), @p1='?' (Size = 30), @p2='?' (Precision = 18) (Scale = 4) (DbType = Decimal), @p3='?' (Precision = 18) (Scale = 4) (DbType = Decimal), @p4='?' (Size = 4000)], CommandType='Text', CommandTimeout='5']
-      SET IMPLICIT_TRANSACTIONS OFF;
-      SET NOCOUNT ON;
-      INSERT INTO [AppSettings] ([Key], [DataType], [MaxValue], [MinValue], [Value])
-      VALUES (@p0, @p1, @p2, @p3, @p4);
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
-      SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
-      FROM [AppSettings] AS [a]
-      WHERE [a].[Key] = @key
-fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
-      Failed executing DbCommand (2ms) [Parameters=[@p0='?' (Size = 60), @p1='?' (Size = 30), @p2='?' (Precision = 18) (Scale = 4) (DbType = Decimal), @p3='?' (Precision = 18) (Scale = 4) (DbType = Decimal), @p4='?' (Size = 4000)], CommandType='Text', CommandTimeout='5']
-      SET IMPLICIT_TRANSACTIONS OFF;
-      SET NOCOUNT ON;
-      INSERT INTO [AppSettings] ([Key], [DataType], [MaxValue], [MinValue], [Value])
-      VALUES (@p0, @p1, @p2, @p3, @p4);
-fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
-      Failed executing DbCommand (2ms) [Parameters=[@p0='?' (Size = 60), @p1='?' (Size = 30), @p2='?' (Precision = 18) (Scale = 4) (DbType = Decimal), @p3='?' (Precision = 18) (Scale = 4) (DbType = Decimal), @p4='?' (Size = 4000)], CommandType='Text', CommandTimeout='5']
-      SET IMPLICIT_TRANSACTIONS OFF;
-      SET NOCOUNT ON;
-      INSERT INTO [AppSettings] ([Key], [DataType], [MaxValue], [MinValue], [Value])
-      VALUES (@p0, @p1, @p2, @p3, @p4);
-fail: Microsoft.EntityFrameworkCore.Update[10000]
-      An exception occurred in the database while saving changes for context type 'AllamErp.Infrastructure.Persistence.AppDbContext'.
-      Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
-       ---> Microsoft.Data.SqlClient.SqlException (0x80131904): String or binary data would be truncated in table 'AllamErpSnapshot.dbo.AppSettings', column 'Value'. Truncated value: '{"version":1,"columns":[{"key":"\u0627\u0644\u062A\u0627\u0631\u064A\u062E","index":0,"width":180,"u'.
-      The statement has been terminated.
-         at Microsoft.Data.SqlClient.SqlCommand.<>c.<ExecuteDbDataReaderAsync>b__279_0(Task`1 result)
-         at System.Threading.Tasks.ContinuationResultTaskFromResultTask`2.InnerInvoke()
-         at System.Threading.ExecutionContext.RunInternal(ExecutionContext executionContext, ContextCallback callback, Object state)
-      --- End of stack trace from previous location ---
-         at System.Threading.ExecutionContext.RunInternal(ExecutionContext executionContext, ContextCallback callback, Object state)
-         at System.Threading.Tasks.Task.ExecuteWithThreadLocal(Task& currentTaskSlot, Thread threadPoolThread)
-      --- End of stack trace from previous location ---
-         at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-      ClientConnectionId:521fbb6b-51f7-43b1-99f0-57f84823ca21
-      Error Number:2628,State:1,Class:16
-         --- End of inner exception stack trace ---
-         at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.SqlServer.Update.Internal.SqlServerModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.SqlServer.Storage.Internal.SqlServerExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
-      Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
-       ---> Microsoft.Data.SqlClient.SqlException (0x80131904): String or binary data would be truncated in table 'AllamErpSnapshot.dbo.AppSettings', column 'Value'. Truncated value: '{"version":1,"columns":[{"key":"\u0627\u0644\u062A\u0627\u0631\u064A\u062E","index":0,"width":180,"u'.
-      The statement has been terminated.
-         at Microsoft.Data.SqlClient.SqlCommand.<>c.<ExecuteDbDataReaderAsync>b__279_0(Task`1 result)
-         at System.Threading.Tasks.ContinuationResultTaskFromResultTask`2.InnerInvoke()
-         at System.Threading.ExecutionContext.RunInternal(ExecutionContext executionContext, ContextCallback callback, Object state)
-      --- End of stack trace from previous location ---
-         at System.Threading.ExecutionContext.RunInternal(ExecutionContext executionContext, ContextCallback callback, Object state)
-         at System.Threading.Tasks.Task.ExecuteWithThreadLocal(Task& currentTaskSlot, Thread threadPoolThread)
-      --- End of stack trace from previous location ---
-         at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-      ClientConnectionId:521fbb6b-51f7-43b1-99f0-57f84823ca21
-      Error Number:2628,State:1,Class:16
-         --- End of inner exception stack trace ---
-         at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.SqlServer.Update.Internal.SqlServerModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.SqlServer.Storage.Internal.SqlServerExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
-fail: Microsoft.EntityFrameworkCore.Update[10000]
-      An exception occurred in the database while saving changes for context type 'AllamErp.Infrastructure.Persistence.AppDbContext'.
-      Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
-       ---> Microsoft.Data.SqlClient.SqlException (0x80131904): String or binary data would be truncated in table 'AllamErpSnapshot.dbo.AppSettings', column 'Value'. Truncated value: '{"version":1,"columns":[{"key":"\u0627\u0644\u0645\u0631\u062D\u0644\u0629","index":-1,"width":1.4,"'.
-      The statement has been terminated.
-         at Microsoft.Data.SqlClient.SqlCommand.<>c.<ExecuteDbDataReaderAsync>b__279_0(Task`1 result)
-         at System.Threading.Tasks.ContinuationResultTaskFromResultTask`2.InnerInvoke()
-         at System.Threading.ExecutionContext.RunInternal(ExecutionContext executionContext, ContextCallback callback, Object state)
-      --- End of stack trace from previous location ---
-         at System.Threading.ExecutionContext.RunInternal(ExecutionContext executionContext, ContextCallback callback, Object state)
-         at System.Threading.Tasks.Task.ExecuteWithThreadLocal(Task& currentTaskSlot, Thread threadPoolThread)
-      --- End of stack trace from previous location ---
-         at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-      ClientConnectionId:5ea246ba-fa55-45e8-9eaa-339e615f4f06
-      Error Number:2628,State:1,Class:16
-         --- End of inner exception stack trace ---
-         at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.SqlServer.Update.Internal.SqlServerModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.SqlServer.Storage.Internal.SqlServerExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
-      Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
-       ---> Microsoft.Data.SqlClient.SqlException (0x80131904): String or binary data would be truncated in table 'AllamErpSnapshot.dbo.AppSettings', column 'Value'. Truncated value: '{"version":1,"columns":[{"key":"\u0627\u0644\u0645\u0631\u062D\u0644\u0629","index":-1,"width":1.4,"'.
-      The statement has been terminated.
-         at Microsoft.Data.SqlClient.SqlCommand.<>c.<ExecuteDbDataReaderAsync>b__279_0(Task`1 result)
-         at System.Threading.Tasks.ContinuationResultTaskFromResultTask`2.InnerInvoke()
-         at System.Threading.ExecutionContext.RunInternal(ExecutionContext executionContext, ContextCallback callback, Object state)
-      --- End of stack trace from previous location ---
-         at System.Threading.ExecutionContext.RunInternal(ExecutionContext executionContext, ContextCallback callback, Object state)
-         at System.Threading.Tasks.Task.ExecuteWithThreadLocal(Task& currentTaskSlot, Thread threadPoolThread)
-      --- End of stack trace from previous location ---
-         at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-      ClientConnectionId:5ea246ba-fa55-45e8-9eaa-339e615f4f06
-      Error Number:2628,State:1,Class:16
-         --- End of inner exception stack trace ---
-         at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.SqlServer.Update.Internal.SqlServerModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.SqlServer.Storage.Internal.SqlServerExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
-fail: Microsoft.EntityFrameworkCore.Update[10000]
-      An exception occurred in the database while saving changes for context type 'AllamErp.Infrastructure.Persistence.AppDbContext'.
-      Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
-       ---> Microsoft.Data.SqlClient.SqlException (0x80131904): String or binary data would be truncated in table 'AllamErpSnapshot.dbo.AppSettings', column 'Value'. Truncated value: '{"version":1,"columns":[{"key":"\u0627\u0644\u0639\u0645\u064A\u0644","index":-1,"width":1,"unit":"S'.
-      The statement has been terminated.
-         at Microsoft.Data.SqlClient.SqlCommand.<>c.<ExecuteDbDataReaderAsync>b__279_0(Task`1 result)
-         at System.Threading.Tasks.ContinuationResultTaskFromResultTask`2.InnerInvoke()
-         at System.Threading.ExecutionContext.RunInternal(ExecutionContext executionContext, ContextCallback callback, Object state)
-      --- End of stack trace from previous location ---
-         at System.Threading.ExecutionContext.RunInternal(ExecutionContext executionContext, ContextCallback callback, Object state)
-         at System.Threading.Tasks.Task.ExecuteWithThreadLocal(Task& currentTaskSlot, Thread threadPoolThread)
-      --- End of stack trace from previous location ---
-         at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-      ClientConnectionId:925b232a-42c6-4a83-88bb-a0cabbdf18ef
-      Error Number:2628,State:1,Class:16
-         --- End of inner exception stack trace ---
-         at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.SqlServer.Update.Internal.SqlServerModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.SqlServer.Storage.Internal.SqlServerExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
-      Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
-       ---> Microsoft.Data.SqlClient.SqlException (0x80131904): String or binary data would be truncated in table 'AllamErpSnapshot.dbo.AppSettings', column 'Value'. Truncated value: '{"version":1,"columns":[{"key":"\u0627\u0644\u0639\u0645\u064A\u0644","index":-1,"width":1,"unit":"S'.
-      The statement has been terminated.
-         at Microsoft.Data.SqlClient.SqlCommand.<>c.<ExecuteDbDataReaderAsync>b__279_0(Task`1 result)
-         at System.Threading.Tasks.ContinuationResultTaskFromResultTask`2.InnerInvoke()
-         at System.Threading.ExecutionContext.RunInternal(ExecutionContext executionContext, ContextCallback callback, Object state)
-      --- End of stack trace from previous location ---
-         at System.Threading.ExecutionContext.RunInternal(ExecutionContext executionContext, ContextCallback callback, Object state)
-         at System.Threading.Tasks.Task.ExecuteWithThreadLocal(Task& currentTaskSlot, Thread threadPoolThread)
-      --- End of stack trace from previous location ---
-         at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-      ClientConnectionId:925b232a-42c6-4a83-88bb-a0cabbdf18ef
-      Error Number:2628,State:1,Class:16
-         --- End of inner exception stack trace ---
-         at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.SqlServer.Update.Internal.SqlServerModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Update.Internal.BatchExecutor.ExecuteAsync(IEnumerable`1 commandBatches, IRelationalConnection connection, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.Storage.RelationalDatabase.SaveChangesAsync(IList`1 entries, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(IList`1 entriesToSave, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.SqlServer.Storage.Internal.SqlServerExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
-         at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
 fail: Microsoft.EntityFrameworkCore.Update[10000]
       An exception occurred in the database while saving changes for context type 'AllamErp.Infrastructure.Persistence.AppDbContext'.
       Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
@@ -1002,7 +813,7 @@ fail: Microsoft.EntityFrameworkCore.Update[10000]
          at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
          at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
          at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-      ClientConnectionId:5ea246ba-fa55-45e8-9eaa-339e615f4f06
+      ClientConnectionId:cc076079-8974-470f-8627-ceb484e9a2ad
       Error Number:2628,State:1,Class:16
          --- End of inner exception stack trace ---
          at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
@@ -1028,7 +839,7 @@ fail: Microsoft.EntityFrameworkCore.Update[10000]
          at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
          at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
          at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-      ClientConnectionId:5ea246ba-fa55-45e8-9eaa-339e615f4f06
+      ClientConnectionId:cc076079-8974-470f-8627-ceb484e9a2ad
       Error Number:2628,State:1,Class:16
          --- End of inner exception stack trace ---
          at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
@@ -1041,12 +852,6 @@ fail: Microsoft.EntityFrameworkCore.Update[10000]
          at Microsoft.EntityFrameworkCore.ChangeTracking.Internal.StateManager.SaveChangesAsync(StateManager stateManager, Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
          at Microsoft.EntityFrameworkCore.SqlServer.Storage.Internal.SqlServerExecutionStrategy.ExecuteAsync[TState,TResult](TState state, Func`4 operation, Func`4 verifySucceeded, CancellationToken cancellationToken)
          at Microsoft.EntityFrameworkCore.DbContext.SaveChangesAsync(Boolean acceptAllChangesOnSuccess, CancellationToken cancellationToken)
-fail: Microsoft.EntityFrameworkCore.Database.Command[20102]
-      Failed executing DbCommand (6ms) [Parameters=[@p0='?' (Size = 60), @p1='?' (Size = 30), @p2='?' (Precision = 18) (Scale = 4) (DbType = Decimal), @p3='?' (Precision = 18) (Scale = 4) (DbType = Decimal), @p4='?' (Size = 4000)], CommandType='Text', CommandTimeout='5']
-      SET IMPLICIT_TRANSACTIONS OFF;
-      SET NOCOUNT ON;
-      INSERT INTO [AppSettings] ([Key], [DataType], [MaxValue], [MinValue], [Value])
-      VALUES (@p0, @p1, @p2, @p3, @p4);
 fail: Microsoft.EntityFrameworkCore.Update[10000]
       An exception occurred in the database while saving changes for context type 'AllamErp.Infrastructure.Persistence.AppDbContext'.
       Microsoft.EntityFrameworkCore.DbUpdateException: An error occurred while saving the entity changes. See the inner exception for details.
@@ -1062,7 +867,7 @@ fail: Microsoft.EntityFrameworkCore.Update[10000]
          at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
          at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
          at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-      ClientConnectionId:925b232a-42c6-4a83-88bb-a0cabbdf18ef
+      ClientConnectionId:cbc3c775-9fca-4168-979a-b46c64569745
       Error Number:2628,State:1,Class:16
          --- End of inner exception stack trace ---
          at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
@@ -1088,7 +893,7 @@ fail: Microsoft.EntityFrameworkCore.Update[10000]
          at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
          at Microsoft.EntityFrameworkCore.Storage.RelationalCommand.ExecuteReaderAsync(RelationalCommandParameterObject parameterObject, CancellationToken cancellationToken)
          at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
-      ClientConnectionId:925b232a-42c6-4a83-88bb-a0cabbdf18ef
+      ClientConnectionId:cbc3c775-9fca-4168-979a-b46c64569745
       Error Number:2628,State:1,Class:16
          --- End of inner exception stack trace ---
          at Microsoft.EntityFrameworkCore.Update.ReaderModificationCommandBatch.ExecuteAsync(IRelationalConnection connection, CancellationToken cancellationToken)
@@ -1112,7 +917,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [RolePermissions] AS [r]
       WHERE [r].[RoleId] = @roleId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@p0='?' (Size = 250), @p1='?' (DbType = DateTime2), @p2='?' (Size = 250), @p3='?' (Size = 250), @p4='?' (Size = 250), @p5='?' (Size = 4000), @p6='?' (Size = 4000), @p7='?' (Size = 400), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@p0='?' (Size = 250), @p1='?' (DbType = DateTime2), @p2='?' (Size = 250), @p3='?' (Size = 250), @p4='?' (Size = 250), @p5='?' (Size = 4000), @p6='?' (Size = 4000), @p7='?' (Size = 400), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SET IMPLICIT_TRANSACTIONS OFF;
       SET NOCOUNT ON;
       INSERT INTO [AuditLogs] ([Action], [At], [EntityId], [EntityName], [MachineName], [NewValueJson], [OldValueJson], [Reason], [UserId])
@@ -1128,15 +933,14 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
       FROM [AppSettings] AS [a]
       WHERE [a].[Key] = @key
-GHOST|exit=169ms
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (22ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (37ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [w].[Id], [w].[BranchId], [w].[Code], [w].[IsDeleted], [w].[Kind], [w].[NameAr], [w].[ParentWarehouseId], [w].[ResponsibleName]
       FROM [Warehouses] AS [w]
       WHERE [w].[IsDeleted] = CAST(0 AS bit)
       ORDER BY [w].[Id]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (15ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (16ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(@p) [p].[Id], [p].[ActualCost], [p].[ClosedAt], [p].[CreatedAt], [p].[CustomerGoodsPerUnit], [p].[CustomerId], [p].[DelayNotifiedAt], [p].[DeliveredQty], [p].[DeliveryDate], [p].[Department], [p].[DueDate], [p].[EstimatedCost], [p].[IsDeleted], [p].[MachineDepreciationPerUnit], [p].[MachineOutsourcePerUnit], [p].[MachineOwned], [p].[MarginPct], [p].[Mode], [p].[OrderDate], [p].[OrderNumber], [p].[PaymentTermsNote], [p].[PrintingCostPerPiece], [p].[ProductName], [p].[ProductionMode], [p].[Profit], [p].[Qty], [p].[RowVersion], [p].[SalePrice], [p].[Status], [p].[SuggestedRescheduleDate], [p].[TargetMarginPct], [p].[Variance], [p].[VariancePct], [p].[WastePercent], [p].[WorkCardToken]
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[Status] NOT IN (N'delivered', N'cancelled')
@@ -1157,7 +961,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS [w0] ON [s].[WarehouseId] = [w0].[Id]
       WHERE [i0].[IsDeleted] = CAST(0 AS bit) AND [w0].[IsDeleted] = CAST(0 AS bit) AND [s].[WarehouseId] = @filter_WarehouseId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (19ms) [Parameters=[@moneyScale='?' (DbType = Double), @filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (17ms) [Parameters=[@moneyScale='?' (DbType = Double), @filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(SUM((CAST([s].[Qty] AS float) / @moneyScale) * (CAST(COALESCE([s].[AvgCost], [i0].[AvgCost]) AS float) / @moneyScale)), 0.0E0)
       FROM [StockBalances] AS [s]
       INNER JOIN (
@@ -1172,7 +976,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS [w0] ON [s].[WarehouseId] = [w0].[Id]
       WHERE [i0].[IsDeleted] = CAST(0 AS bit) AND [w0].[IsDeleted] = CAST(0 AS bit) AND [s].[WarehouseId] = @filter_WarehouseId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (48ms) [Parameters=[@filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (25ms) [Parameters=[@filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM [StockBalances] AS [s]
       INNER JOIN (
@@ -1187,7 +991,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS [w0] ON [s].[WarehouseId] = [w0].[Id]
       WHERE [i0].[IsDeleted] = CAST(0 AS bit) AND [w0].[IsDeleted] = CAST(0 AS bit) AND [s].[WarehouseId] = @filter_WarehouseId AND ([s].[Qty] <= 0.0 OR ([i0].[MinQty] > 0.0 AND [s].[Qty] < [i0].[MinQty]))
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (8ms) [Parameters=[@filter_WarehouseId='?' (DbType = Int32), @p='?' (DbType = Int32), @p2='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (21ms) [Parameters=[@filter_WarehouseId='?' (DbType = Int32), @p='?' (DbType = Int32), @p2='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT [i0].[Id] AS [ItemId], [i0].[Sku], [i0].[Name], [w0].[NameAr] AS [Warehouse], [s].[WarehouseId], COALESCE([i0].[BaseUnit], N'قطعة') AS [Unit], [s].[Qty], [i0].[AvgCost] AS [ItemAvgCost], [s].[AvgCost] AS [WarehouseAvgCost], [i0].[MinQty]
       FROM [StockBalances] AS [s]
       INNER JOIN (
@@ -1223,7 +1027,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           WHERE [i0].[IsDeleted] = CAST(0 AS bit) AND [w0].[IsDeleted] = CAST(0 AS bit) AND [s0].[WarehouseId] = @filter_WarehouseId
       ) AND [s].[WarehouseId] = @filter_WarehouseId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (5ms) [Parameters=[@p='?' (DbType = Int32), @fromDate='?' (DbType = DateTime2), @toDate='?' (DbType = DateTime2), @filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@p='?' (DbType = Int32), @fromDate='?' (DbType = DateTime2), @toDate='?' (DbType = DateTime2), @filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(@p) [s].[Id], [s].[CreatedAt], [i0].[Sku], [i0].[Name], [w0].[NameAr] AS [Warehouse], [s].[MovementType], [s].[Qty], [s].[UnitCost], [s].[ReferenceType], [s].[ReferenceId], [s].[Reason], [s].[TotalCost], [s].[WarehouseId]
       FROM [StockMovements] AS [s]
       INNER JOIN (
@@ -1241,7 +1045,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
 warn: Microsoft.EntityFrameworkCore.Query[10103]
       The query uses the 'First'/'FirstOrDefault' operator without 'OrderBy' and filter operators. This may lead to unpredictable results.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (11ms) [Parameters=[@moneyScale='?' (DbType = Double), @fromDate='?' (DbType = DateTime2), @toDate='?' (DbType = DateTime2), @filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (12ms) [Parameters=[@moneyScale='?' (DbType = Double), @fromDate='?' (DbType = DateTime2), @toDate='?' (DbType = DateTime2), @filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) COALESCE(SUM(CASE
           WHEN [s0].[Qty] > 0.0 THEN [s0].[Qty]
           ELSE 0.0
@@ -1289,7 +1093,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       OUTPUT INSERTED.[Id]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8);
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [s].[Qty], [i0].[AvgCost] AS [ItemAvgCost], [s].[AvgCost] AS [WarehouseAvgCost], [i0].[MinQty], [i0].[Name]
       FROM [StockBalances] AS [s]
       INNER JOIN (
@@ -1506,7 +1310,6 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT [s].[Id], [s].[Name], [s].[LeadTimeDays]
       FROM [Suppliers] AS [s]
       WHERE [s].[IsDeleted] = CAST(0 AS bit)
-RAIL|show id=NavSectionButton_Dashboard rowH=38 scale=1 host=Grid children=3 rail=3x18 op=1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@p='?' (DbType = Int32), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(@p) [p].[Id], [p].[OrderNumber], [p].[CustomerId], [p].[Qty], [p].[DueDate]
@@ -1550,6 +1353,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT TOP(1) [a].[Value]
       FROM [AppSettings] AS [a]
       WHERE [a].[Key] = N'license.databaseMachine'
+RAIL|show id=NavSectionButton_Dashboard rowH=38 scale=1 host=Grid children=3 rail=3x18 op=1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@soon='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
       SELECT [l].[Id], [l].[LicenseKey], [l].[ExpiresAt]
@@ -1564,7 +1368,6 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT [d].[Id], [d].[CardKey], [d].[IsHidden], [d].[SortOrder], [d].[UserId]
       FROM [DashboardCardPreferences] AS [d]
       WHERE [d].[UserId] = @userId
-GHOST|exit=104ms
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [u].[RoleId]
@@ -1576,14 +1379,13 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [RolePermissions] AS [r]
       WHERE [r].[RoleId] = @roleId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@p0='?' (Size = 250), @p1='?' (DbType = DateTime2), @p2='?' (Size = 250), @p3='?' (Size = 250), @p4='?' (Size = 250), @p5='?' (Size = 4000), @p6='?' (Size = 4000), @p7='?' (Size = 400), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[@p0='?' (Size = 250), @p1='?' (DbType = DateTime2), @p2='?' (Size = 250), @p3='?' (Size = 250), @p4='?' (Size = 250), @p5='?' (Size = 4000), @p6='?' (Size = 4000), @p7='?' (Size = 400), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SET IMPLICIT_TRANSACTIONS OFF;
       SET NOCOUNT ON;
       INSERT INTO [AuditLogs] ([Action], [At], [EntityId], [EntityName], [MachineName], [NewValueJson], [OldValueJson], [Reason], [UserId])
       OUTPUT INSERTED.[Id]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8);
-FRAME|target=0|grab=118|afterSave=187|file=motion-small\transition-000ms.png
-GHOST|exit=254ms
+FRAME|target=0|grab=121|afterSave=190|file=motion-small\transition-000ms.png
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [u].[RoleId]
@@ -1626,7 +1428,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[DueDate] < @today AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@p='?' (DbType = Int32), @openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@p='?' (DbType = Int32), @openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(@p) [p].[Id], [p].[ActualCost], [p].[ClosedAt], [p].[CreatedAt], [p].[CustomerGoodsPerUnit], [p].[CustomerId], [p].[DelayNotifiedAt], [p].[DeliveredQty], [p].[DeliveryDate], [p].[Department], [p].[DueDate], [p].[EstimatedCost], [p].[IsDeleted], [p].[MachineDepreciationPerUnit], [p].[MachineOutsourcePerUnit], [p].[MachineOwned], [p].[MarginPct], [p].[Mode], [p].[OrderDate], [p].[OrderNumber], [p].[PaymentTermsNote], [p].[PrintingCostPerPiece], [p].[ProductName], [p].[ProductionMode], [p].[Profit], [p].[Qty], [p].[RowVersion], [p].[SalePrice], [p].[Status], [p].[SuggestedRescheduleDate], [p].[TargetMarginPct], [p].[Variance], [p].[VariancePct], [p].[WastePercent], [p].[WorkCardToken]
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
@@ -1659,6 +1461,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[OrderDate] >= @weekStart AND [p].[OrderDate] <= @today
       GROUP BY [p].[OrderDate]
+RAIL|show id=NavSectionButton_Dashboard rowH=38 scale=1 host=Grid children=3 rail=3x18 op=1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
@@ -1701,7 +1504,6 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT COUNT(*)
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[OrderDate] >= @monthStart AND [p].[OrderDate] <= @today
-RAIL|show id=NavSectionButton_Dashboard rowH=38 scale=1 host=Grid children=3 rail=3x18 op=1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@prevStart='?' (DbType = Date), @prevEnd='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
@@ -1877,7 +1679,6 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT [d].[Id], [d].[CardKey], [d].[IsHidden], [d].[SortOrder], [d].[UserId]
       FROM [DashboardCardPreferences] AS [d]
       WHERE [d].[UserId] = @userId
-GHOST|exit=220ms
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [u].[RoleId]
@@ -1889,14 +1690,13 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [RolePermissions] AS [r]
       WHERE [r].[RoleId] = @roleId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@p0='?' (Size = 250), @p1='?' (DbType = DateTime2), @p2='?' (Size = 250), @p3='?' (Size = 250), @p4='?' (Size = 250), @p5='?' (Size = 4000), @p6='?' (Size = 4000), @p7='?' (Size = 400), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@p0='?' (Size = 250), @p1='?' (DbType = DateTime2), @p2='?' (Size = 250), @p3='?' (Size = 250), @p4='?' (Size = 250), @p5='?' (Size = 4000), @p6='?' (Size = 4000), @p7='?' (Size = 400), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SET IMPLICIT_TRANSACTIONS OFF;
       SET NOCOUNT ON;
       INSERT INTO [AuditLogs] ([Action], [At], [EntityId], [EntityName], [MachineName], [NewValueJson], [OldValueJson], [Reason], [UserId])
       OUTPUT INSERTED.[Id]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8);
-FRAME|target=90|grab=93|afterSave=147|file=motion-small\transition-090ms.png
-GHOST|exit=250ms
+FRAME|target=90|grab=109|afterSave=164|file=motion-small\transition-090ms.png
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [u].[RoleId]
@@ -1939,7 +1739,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[DueDate] < @today AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@p='?' (DbType = Int32), @openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@p='?' (DbType = Int32), @openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(@p) [p].[Id], [p].[ActualCost], [p].[ClosedAt], [p].[CreatedAt], [p].[CustomerGoodsPerUnit], [p].[CustomerId], [p].[DelayNotifiedAt], [p].[DeliveredQty], [p].[DeliveryDate], [p].[Department], [p].[DueDate], [p].[EstimatedCost], [p].[IsDeleted], [p].[MachineDepreciationPerUnit], [p].[MachineOutsourcePerUnit], [p].[MachineOwned], [p].[MarginPct], [p].[Mode], [p].[OrderDate], [p].[OrderNumber], [p].[PaymentTermsNote], [p].[PrintingCostPerPiece], [p].[ProductName], [p].[ProductionMode], [p].[Profit], [p].[Qty], [p].[RowVersion], [p].[SalePrice], [p].[Status], [p].[SuggestedRescheduleDate], [p].[TargetMarginPct], [p].[Variance], [p].[VariancePct], [p].[WastePercent], [p].[WorkCardToken]
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
@@ -2024,12 +1824,12 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT COUNT(*)
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[DueDate] >= @prevStart AND [p].[DueDate] <= @prevEnd AND [p].[Status] NOT IN (N'completed', N'delivered', N'cancelled')
+RAIL|show id=NavSectionButton_Dashboard rowH=38 scale=1 host=Grid children=3 rail=3x18 op=1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@prevStart='?' (DbType = Date), @prevEnd='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(SUM([i].[Total]), 0.0)
       FROM [Invoices] AS [i]
       WHERE [i].[IsDeleted] = CAST(0 AS bit) AND [i].[IsDeleted] = CAST(0 AS bit) AND [i].[Status] <> N'cancelled' AND [i].[InvoiceDate] >= @prevStart AND [i].[InvoiceDate] <= @prevEnd
-RAIL|show id=NavSectionButton_Dashboard rowH=38 scale=1 host=Grid children=3 rail=3x18 op=1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@start='?' (DbType = DateTime2), @end='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(SUM(CAST([s].[TotalCost] AS float) * CAST(CASE
@@ -2190,7 +1990,6 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT [d].[Id], [d].[CardKey], [d].[IsHidden], [d].[SortOrder], [d].[UserId]
       FROM [DashboardCardPreferences] AS [d]
       WHERE [d].[UserId] = @userId
-GHOST|exit=381ms
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [u].[RoleId]
@@ -2208,8 +2007,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO [AuditLogs] ([Action], [At], [EntityId], [EntityName], [MachineName], [NewValueJson], [OldValueJson], [Reason], [UserId])
       OUTPUT INSERTED.[Id]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8);
-FRAME|target=220|grab=233|afterSave=274|file=motion-small\transition-220ms.png
-GHOST|exit=200ms
+FRAME|target=220|grab=229|afterSave=276|file=motion-small\transition-220ms.png
 FRAMES: DONE
-20:49:09.314 done 0
-20:49:09.319 process exit
+20:58:04.222 done 0
+20:58:04.227 process exit

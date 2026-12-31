@@ -1,9 +1,3 @@
 MOTION|systemAnimations=False
-GHOST|exit=151ms
-GHOST|exit=225ms
-GHOST|exit=137ms
-GHOST|exit=27ms
-GHOST|exit=101ms
-GHOST|exit=186ms
-MOTION|transitions=3|wall=277,297,246|frames=5|midGhost=True|midPixels=708x645|afterGhost=Collapsed|afterSource=null|afterOpacity=1|reducedGhost=Visible|reducedOpacity=1
+MOTION|transitions=3|wall=286,279,242|frames=4|midGhost=True|midPixels=708x645|afterGhost=Collapsed|afterSource=null|afterOpacity=1|reducedGhost=Visible|reducedOpacity=1
 MOTION-CHECK: PASS
