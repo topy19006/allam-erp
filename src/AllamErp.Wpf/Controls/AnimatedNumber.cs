@@ -274,9 +274,9 @@ public sealed class AnimatedNumber : Panel
             return;
         }
 
-        if (SameShape(previous, text))
+        if (SameShape(StripIsolation(previous), StripIsolation(text)))
         {
-            RollDigits(text);
+            RollDigits(StripIsolation(text));
             return;
         }
 
@@ -284,6 +284,22 @@ public sealed class AnimatedNumber : Panel
         // فبنعيد البناء وندخل بتلاشي بدل ما نلف أرقام مش بتاعت بعض.
         _buildMode = BuildMode.Fade;
         InvalidateMeasure();
+    }
+
+    /// <summary>بيشيل محارف العزل والاتجاه اللي مش بتترسم (U+202A..U+202E، U+2066..U+2069، U+200E/U+200F).</summary>
+    private static string StripIsolation(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return string.Empty;
+        var builder = new System.Text.StringBuilder(text.Length);
+        foreach (var ch in text)
+        {
+            if (ch is '\u202A' or '\u202B' or '\u202C' or '\u202D' or '\u202E'
+                or '\u2066' or '\u2067' or '\u2068' or '\u2069'
+                or '\u200E' or '\u200F') continue;
+            builder.Append(ch);
+        }
+
+        return builder.ToString();
     }
 
     private static bool SameShape(string previous, string next)
@@ -373,7 +389,10 @@ public sealed class AnimatedNumber : Panel
         _built = true;
         _buildMode = BuildMode.Instant;
 
-        if (!IsNumericText(text))
+        // محارف العزل (U+202A/U+202C وغيرها) جاية مع نصوص MoneyFormat/Ltr — لو خدت خانة
+        // بتزحزح الرقم كله وبيبان فاضي، فبنشيلها قبل التقسيم.
+        var cellText = StripIsolation(text);
+        if (!IsNumericText(cellText))
         {
             BuildFallback(text, mode != BuildMode.Instant);
             return;
@@ -383,10 +402,17 @@ public sealed class AnimatedNumber : Panel
         _cellHeight = metrics.Height;
         _cellWidth = metrics.Width;
 
-        var fromZero = mode == BuildMode.FromZero;
-        for (var i = 0; i < text.Length; i++)
+        // مقاس مش متاح (خط لسه ماستقرش/عرض صفر): نص عادي بدل خانات بتترسم فاضية.
+        if (_cellHeight <= 0 || _cellWidth <= 0)
         {
-            var ch = text[i];
+            BuildFallback(text, mode != BuildMode.Instant);
+            return;
+        }
+
+        var fromZero = mode == BuildMode.FromZero;
+        for (var i = 0; i < cellText.Length; i++)
+        {
+            var ch = cellText[i];
             if (char.IsAsciiDigit(ch)) AddDigitCell(ch - '0', fromZero);
             else AddStaticCell(ch);
         }
@@ -418,21 +444,36 @@ public sealed class AnimatedNumber : Panel
 
     private void AddDigitCell(int digit, bool fromZero)
     {
-        var strip = new TextBlock
+        // الخانة = سطمبة من ١٠ سطور، كل سطر بارتفاع الخانة بالظبط، جوه Border بيقص.
+        // مابنعتمدش على LineHeight في TextBlock واحد: لو الـpitch الفعلي ماطابقش
+        // ارتفاع الخانة، الحركة بتوقف بين سطرين والرقم بيبان فاضي.
+        var strip = new StackPanel
         {
-            Text = "0\n1\n2\n3\n4\n5\n6\n7\n8\n9",
-            FontFamily = EffectiveFontFamily(),
-            FontSize = EffectiveFontSize(),
-            FontWeight = EffectiveFontWeight(),
-            FontStyle = EffectiveFontStyle(),
-            LineHeight = _cellHeight,
-            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
-            TextAlignment = TextAlignment.Center,
-            TextWrapping = TextWrapping.NoWrap,
+            Orientation = Orientation.Vertical,
             Width = _cellWidth,
             IsHitTestVisible = false
         };
-        Typography.SetNumeralAlignment(strip, FontNumeralAlignment.Tabular);
+
+        for (var line = 0; line <= 9; line++)
+        {
+            var block = new TextBlock
+            {
+                Text = line.ToString(CultureInfo.InvariantCulture),
+                FontFamily = EffectiveFontFamily(),
+                FontSize = EffectiveFontSize(),
+                FontWeight = EffectiveFontWeight(),
+                FontStyle = EffectiveFontStyle(),
+                Width = _cellWidth,
+                Height = _cellHeight,
+                LineHeight = _cellHeight,
+                LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
+                TextAlignment = TextAlignment.Center,
+                TextWrapping = TextWrapping.NoWrap,
+                IsHitTestVisible = false
+            };
+            Typography.SetNumeralAlignment(block, FontNumeralAlignment.Tabular);
+            strip.Children.Add(block);
+        }
 
         var shift = new TranslateTransform();
         strip.RenderTransform = shift;
