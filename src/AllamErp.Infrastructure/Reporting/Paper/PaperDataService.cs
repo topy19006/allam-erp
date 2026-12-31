@@ -35,6 +35,18 @@ public sealed class PaperDataService
     private static PaperTable Table(PaperColumn[] columns, IEnumerable<string[]> rows) =>
         new(columns, rows.Select(r => (IReadOnlyList<string>)r).ToList());
 
+    /// <summary>
+    /// ملاحظة الفاتورة المطبوعة. «مسودة» بتطلع بس للفاتورة المسودة فعلًا.
+    /// الفواتير بتتسجل بحالة <c>issued</c> (مش <c>posted</c>)، فالشرط القديم كان بيطبع
+    /// «مسودة — لم تُرحّل بعد» على كل فاتورة صادرة.
+    /// </summary>
+    private static string InvoiceNote(string status) => status switch
+    {
+        AllamErp.Domain.Entities.InvoiceStatus.Draft => "مسودة — لم تُرحّل بعد",
+        AllamErp.Domain.Entities.InvoiceStatus.Cancelled => "فاتورة ملغاة — غير صالحة للمحاسبة",
+        _ => "من تسجيل الفاتورة — معلم مكتملة وفي انتظار التحصيل"
+    };
+
     private static string StatusLabel(string status) => status switch
     {
         "draft" => "مسودة",
@@ -131,7 +143,7 @@ public sealed class PaperDataService
             await _settings.FooterAsync(cancellationToken),
             CustomerCode: customer?.Code,
             QtyTotal: (int)Math.Round(invoice.Lines.Sum(l => l.Qty)),
-            Note: invoice.Status == "posted" ? "من تسجيل الفاتورة — معلم مكتملة وفي انتظار التحصيل" : "مسودة — لم تُرحّل بعد",
+            Note: InvoiceNote(invoice.Status),
             DeliveryPlace: customer?.DeliveryAddress ?? customer?.Address,
             DeliveryDate: deliveryDate,
             Cartons: null,
