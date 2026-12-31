@@ -185,7 +185,7 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
             var pricePerMetre = MarginLadderCalculator.PriceFor(costPerMetreValue, margin);
             RequiredPricePerMetre = MoneyFormat.Amount(pricePerMetre);
             RequiredPricePerPiece = MoneyFormat.Amount(RoundingPolicy.Money(pricePerMetre * metresPerPieceValue));
-            MarginLabel = $"{(margin).ToString("N0", CultureInfo.InvariantCulture)}%";
+            MarginLabel = ArFormat.Percent(margin, "N0");
 
             var revenue = RoundingPolicy.Money(pricePerMetre * cost.BillableMetres);
             OrderRevenue = MoneyFormat.Amount(revenue);
