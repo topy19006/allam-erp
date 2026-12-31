@@ -1,0 +1,28 @@
+name: apply-print-fix
+
+# مؤقت: بيطبّق باتش إصلاحات ورق الطباعة على الفرع وبيمسح نفسه والباتش بعد ما يطبّق.
+# (الرفع في البيئة دي ملف-ملف، فالباتش بيوصل في رفعة واحدة والفرع بيطلع نضيف.)
+
+on:
+  push:
+    branches: [ fix/print-documents ]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply the patch, drop the scaffolding, push
+        run: |
+          set -euo pipefail
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          git apply --index fix-src.patch
+          git rm -q fix-src.patch
+          git rm -q .github/workflows/apply-print-fix.yml
+          git commit -m "feat(print): ترويسة موحّدة من الإعدادات + أمر شراء كمستند مورد + إذن استلام + إجمالي أمر الشغل"
+          git push origin HEAD:fix/print-documents
