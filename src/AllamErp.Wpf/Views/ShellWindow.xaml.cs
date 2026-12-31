@@ -17,15 +17,11 @@ public partial class ShellWindow : Window
     private bool _isFullScreen;
     private WindowState _stateBeforeFullScreen = WindowState.Normal;
 
-    public ShellWindow(ShellViewModel viewModel, IServiceProvider services)
+    public ShellWindow(ShellViewModel viewModel)
     {
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;
-
-        // الكارت بيقرا أرقامه من نطاق خدماته بنفسه؛ بنعرّفه بالحاوية هنا عشان يشتغل في أي
-        // مضيف بيبني الشل من الـDI (التطبيق أو أداة اللقطات) من غير ما الشاشة الأب تمرّرها.
-        AllamErp.Wpf.Views.ChangeSummaryCard.HostServices = services;
         _viewModel.LogoutRequested += OnLogout;
         _viewModel.ToastRequested += OnToast;
         Notifications.StackHeightChanged += OnNotificationStackHeight;
