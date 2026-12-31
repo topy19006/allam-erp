@@ -14,7 +14,7 @@ for p in root.rglob("*.xaml"):
         if key and target:
             styles.setdefault(key.group(1), set()).add(target.group(1).split(":")[-1])
 
-pattern = re.compile(r'<([A-Za-z][A-Za-z0-9_.]*)\b((?:(?!/>|>)[\s\S])*?)(?<![A-Za-z])Style="\{StaticResource ([A-Za-z0-9_.]+)\}"')
+pattern = re.compile(r'<([A-Za-z][A-Za-z0-9_.:]*)\b((?:(?!/>|>)[\s\S])*?)(?<![A-Za-z])Style="\{StaticResource ([A-Za-z0-9_.]+)\}"')
 
 problems = []
 for p in root.rglob("*.xaml"):
@@ -27,8 +27,9 @@ for p in root.rglob("*.xaml"):
         targets = styles.get(key)
         if not targets:
             continue
-        short = {t.split(".")[-1] for t in targets}
-        if tag.split(".")[-1] not in short:
+        # البادئة مساحة أسماء مش جزء من اسم النوع: <ui:Foo> هو Foo نفسه.
+        short = {t.split(":")[-1].split(".")[-1] for t in targets}
+        if tag.split(":")[-1].split(".")[-1] not in short:
             line = text[:m.start()].count("\n") + 1
             problems.append(f"{p.relative_to(root.parent)}:{line}: <{tag}> uses Style {key} (TargetType={','.join(sorted(targets))})")
 
