@@ -360,6 +360,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
 
     /// <summary>المستخدم أكّد إنه عايز خصم بيصفّر الفاتورة — بيتصفّر مع أي تغيير في الخصم.</summary>
     private bool _zeroTotalConfirmed;
+    private bool _companyProfileWarningShownThisSession;
 
     public async Task LoadAsync()
     {
@@ -649,6 +650,40 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         }
     }
 
+    private async Task<bool> WarnAboutCompanyProfileAsync()
+    {
+        var companyName = await _settings.GetAsync(AllamErp.Shared.SettingKeys.CompanyName);
+        var taxNumber = await _settings.GetAsync(AllamErp.Shared.SettingKeys.CompanyTaxNo);
+        var alreadyShown = _companyProfileWarningShownThisSession ||
+            bool.TryParse(await _settings.GetAsync(AllamErp.Shared.SettingKeys.CompanyProfileTaxWarningShown), out var shown) && shown;
+
+        var isTaxInvoice = InvoiceKind?.Key is AllamErp.Domain.Entities.InvoiceKinds.Tax
+            or AllamErp.Domain.Entities.InvoiceKinds.Exempt;
+        if (!InvoiceCompanyProfileWarning.ShouldShow(isTaxInvoice, alreadyShown, companyName, taxNumber))
+            return false;
+
+        var choice = await AllamErp.Wpf.Views.ConfirmDialog.AskTwoChoiceAsync(null,
+            "بيانات الشركة ناقصة", InvoiceCompanyProfileWarning.Message(companyName, taxNumber),
+            "سجّله", "كمّل");
+
+        // الملاحظة مرة واحدة لكل قاعدة بيانات. فشل حفظ علامة العرض ما يمنعش إصدار الفاتورة.
+        _companyProfileWarningShownThisSession = true;
+        try
+        {
+            await _settings.SetAsync(AllamErp.Shared.SettingKeys.CompanyProfileTaxWarningShown, "true");
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Warning(ex, "Could not remember that the company profile warning was shown");
+        }
+
+        if (choice != AllamErp.Wpf.Views.ConfirmChoice.Confirm) return false;
+
+        await AutosaveAsync();
+        AllamErp.Wpf.Navigation.ShellNavigation.Show("Settings");
+        return true;
+    }
+
     private async Task CreateCoreAsync()
     {
         DropBlankLines();
@@ -721,6 +756,8 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
 
             _zeroTotalConfirmed = true;
         }
+
+        if (await WarnAboutCompanyProfileAsync()) return;
 
         var result = await _sales.CreateInvoiceAsync(request);
         if (result.IsFailure && !string.IsNullOrWhiteSpace(Approver) &&
@@ -897,6 +934,26 @@ public sealed record InvoicePickOption(int Id, string Label);
 
 /// <summary>سطر في مسودة الفاتورة (بند ١٩٥).</summary>
 public sealed record InvoiceDraftLine(string Description, string Qty, string UnitPrice, string VatPct, int? JobId);
+
+/// <summary>شرط عرض تحذير نقص بيانات الشركة قبل إصدار فاتورة ضريبية.</summary>
+internal static class InvoiceCompanyProfileWarning
+{
+    internal static bool ShouldShow(bool isTaxInvoice, bool alreadyShown, string? companyName, string? taxNumber) =>
+        isTaxInvoice && !alreadyShown &&
+        (string.IsNullOrWhiteSpace(companyName) || string.IsNullOrWhiteSpace(taxNumber));
+
+    internal static string Message(string? companyName, string? taxNumber)
+    {
+        var missingName = string.IsNullOrWhiteSpace(companyName);
+        var missingTaxNumber = string.IsNullOrWhiteSpace(taxNumber);
+
+        if (missingName && missingTaxNumber)
+            return "اسم الشركة والرقم الضريبي للشركة مش متسجلين. الفاتورة هتطلع من غيرهم. تحب تسجلهم الأول؟";
+        if (missingTaxNumber)
+            return "الرقم الضريبي للشركة مش متسجل. الفاتورة هتطلع من غيره. تحب تسجله الأول؟";
+        return "اسم الشركة مش متسجل. الفاتورة هتطلع من غيره. تحب تسجله الأول؟";
+    }
+}
 
 /// <summary>محتوى المسودة المحفوظ — بيرجع زي ما هو بعد أي إغلاق.</summary>
 public sealed record InvoiceDraftPayload(int? CustomerId, string DueDate, string DiscountKind, string DiscountValue,

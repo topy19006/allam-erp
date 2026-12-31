@@ -3,6 +3,7 @@ using System.Linq;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection;
+using System.Text.Json;
 using Microsoft.Win32;
 
 namespace AllamSetup;
@@ -36,6 +37,45 @@ static class Installer
     public static bool FailShortcuts;
     public static bool SlowInstall;
     /// <summary>عدد ملفات البرنامج اللي اتأكد وجودها بعد التثبيت.</summary>
+
+    public static string? DatabasePathFromPayload()
+    {
+        try
+        {
+            var connectionString = Environment.GetEnvironmentVariable("ALLAM_ERP_CONNECTION");
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                using var zipStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("client.zip")
+                    ?? throw new InvalidOperationException("ملفات البرنامج مش موجودة جوه المثبّت");
+                using var archive = new ZipArchive(zipStream, ZipArchiveMode.Read);
+                var settingsEntry = archive.Entries.FirstOrDefault(entry =>
+                    entry.FullName.Equals("appsettings.json", StringComparison.OrdinalIgnoreCase));
+                if (settingsEntry is null) return null;
+
+                using var settingsStream = settingsEntry.Open();
+                using var settings = JsonDocument.Parse(settingsStream);
+                if (!settings.RootElement.TryGetProperty("ConnectionStrings", out var connectionStrings) ||
+                    !connectionStrings.TryGetProperty("Default", out var defaultConnection))
+                    return null;
+                connectionString = defaultConnection.GetString();
+            }
+
+            if (string.IsNullOrWhiteSpace(connectionString)) return null;
+            var source = connectionString
+                .Split(';', StringSplitOptions.RemoveEmptyEntries)
+                .Select(part => part.Split('=', 2))
+                .Where(parts => parts.Length == 2 && parts[0].Trim().Equals("Data Source", StringComparison.OrdinalIgnoreCase))
+                .Select(parts => parts[1].Trim())
+                .FirstOrDefault();
+
+            return string.IsNullOrWhiteSpace(source) ? null : Environment.ExpandEnvironmentVariables(source);
+        }
+        catch (Exception ex)
+        {
+            LogError("database-config", ex);
+            return null;
+        }
+    }
 
     public static void LogLine(string msg)
     {

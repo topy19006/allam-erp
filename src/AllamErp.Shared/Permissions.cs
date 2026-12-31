@@ -51,6 +51,8 @@ public static class SettingKeys
     public const string DeductDefectsFromWage = "Production.DeductDefectsFromWage";
     public const string CompanyName = "Company.Name";
     public const string CompanyTaxNo = "Company.TaxRegNo";
+    /// <summary>تم عرض تحذير نقص بيانات الشركة قبل أول فاتورة ضريبية.</summary>
+    public const string CompanyProfileTaxWarningShown = "Sales.CompanyProfileTaxWarningShown";
     public const string CompanyCommercialRegNo = "Company.CommercialRegNo";
     public const string CompanyPhone = "Company.Phone";
     public const string CompanyEmail = "Company.Email";

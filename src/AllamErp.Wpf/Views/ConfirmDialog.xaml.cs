@@ -41,11 +41,31 @@ public partial class ConfirmDialog : Window
     }
 
     /// <summary>
+    /// سؤال باختيارين من غير زر إلغاء. إغلاق النافذة يُعامل كاختيار بديل، عشان يفضل المسار
+    /// اللي ما يوقفش العملية هو الافتراضي.
+    /// </summary>
+    public static Task<ConfirmChoice> AskTwoChoiceAsync(Window? owner, string title, string body,
+        string confirmText, string alternativeText, bool danger = false) =>
+        AskChoiceCoreAsync(owner, title, body, confirmText, alternativeText, danger, includeCancel: false);
+
+    /// <summary>
     /// سؤال باختيارين + إلغاء. بيستخدمه سقف الطباعة: «اطبع ملخص» ولا «Excel بكل الصفوف»؟
     /// الزر البديل بيظهر بس لما يتبعتله نص.
     /// </summary>
     public static Task<ConfirmChoice> AskChoiceAsync(Window? owner, string title, string body,
-        string confirmText, string? alternativeText, bool danger = false)
+        string confirmText, string? alternativeText, bool danger = false) =>
+        AskChoiceCoreAsync(owner, title, body, confirmText, alternativeText, danger, includeCancel: true);
+
+    private static Task<ConfirmChoice> AskChoiceCoreAsync(Window? owner, string title, string body,
+        string confirmText, string? alternativeText, bool danger, bool includeCancel)
+    {
+        var dialog = CreateChoiceDialog(owner, title, body, confirmText, alternativeText, danger, includeCancel);
+        dialog.ShowDialog();
+        return Task.FromResult(dialog._choice);
+    }
+
+    internal static ConfirmDialog CreateChoiceDialog(Window? owner, string title, string body,
+        string confirmText, string? alternativeText, bool danger, bool includeCancel)
     {
         var dialog = new ConfirmDialog
         {
@@ -71,8 +91,15 @@ public partial class ConfirmDialog : Window
             dialog.AlternativeButton.Visibility = Visibility.Visible;
         }
 
-        dialog.ShowDialog();
-        return Task.FromResult(dialog._choice);
+        if (!includeCancel)
+        {
+            dialog.AlternativeButton.Style = (Style)dialog.FindResource("SecondaryButton");
+            dialog.CancelButton.Visibility = Visibility.Collapsed;
+            dialog.CancelButton.IsCancel = false;
+            dialog._choice = ConfirmChoice.Alternative;
+        }
+
+        return dialog;
     }
 
     private void OnConfirm(object sender, RoutedEventArgs e)
