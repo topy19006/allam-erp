@@ -79,7 +79,11 @@ public sealed class SeparationOptions
                 _ => i % 2 == 0 ? 22.5 : 67.5,
             };
         }
-        public double DotGainPercent { get; set; } = 20;
+        /// <summary>
+        /// تعويض dot gain المكبس (٠–٦٠٪). صفر = الفيلم بيطلع بقناع التغطية بالحرف.
+        /// أي رقم أكبر بينقّص حبر الفيلم بنفس المقدار عشان المطبوع يقع على درجة التصميم.
+        /// </summary>
+        public double DotGainPercent { get; set; }
         public byte MinDotPercent { get; set; } = 3;
         public byte MaxDotPercent { get; set; } = 98;
     }

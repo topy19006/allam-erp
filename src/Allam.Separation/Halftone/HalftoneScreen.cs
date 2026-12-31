@@ -424,12 +424,17 @@ public static class HalftoneScreen
         return n == 0 ? 0 : sum / (n * 255.0);
     }
 
-    /// <summary>منحنى النقطة: dot gain بيزوّد الحبر، والحدود بتمنع النقط الميتة والمسدودة.</summary>
+    /// <summary>
+    /// منحنى النقطة: dot gain حقيقة على المكبس (الحبر بينتشر فالنقطة بتكبر)، فالفيلم لازم
+    /// يطلع أقل من القناع بنفس المقدار عشان المطبوع يقع على درجة التصميم. قبل كده كان
+    /// بيزوّد الحبر على الفيلم — يعني تعويض في الاتجاه الغلط، والفيلم بيطبع أغمق من القناع
+    /// بـ١٢–٢١٪ نسبي. صفر = الفيلم = القناع بالحرف، والحدود بتمنع النقط الميتة والمسدودة.
+    /// </summary>
     public static double ApplyCurve(double average, double dotGainPercent, byte minDotPercent, byte maxDotPercent)
     {
         var v = Math.Clamp(double.IsNaN(average) ? 0 : average, 0, 1);
         var gain = Math.Clamp(SafeGain(dotGainPercent), 0, 60) / 100.0;
-        v = Math.Clamp(v + gain * v * (1 - v) * 2, 0, 1);
+        v = Math.Clamp(v - gain * v * (1 - v) * 2, 0, 1);
         if (v <= 0.004) return 0;
         var (min, max) = SafeDotRange(minDotPercent, maxDotPercent);
         return Math.Clamp(v, min / 100.0, max / 100.0);
