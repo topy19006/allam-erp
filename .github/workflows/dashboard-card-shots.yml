@@ -36,15 +36,17 @@ jobs:
           New-Item -ItemType File -Force -Path card-shots/capture.log | Out-Null
           $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
           $order = "orders,kpis,decisions,production,overdue,treasury,goal,operations,materials"
+          # ارتفاع أكبر من الشاشة عشان كل الأقسام تبان في اللقطة، مش اللي فوق بس.
           $jobs = @(
-            @("card-shots/01-default.png",          @()),
-            @("card-shots/02-reordered.png",        @("--card-order", $order)),
-            @("card-shots/03-reopened.png",         @()),
-            @("card-shots/04-hidden.png",           @("--hide-card", "materials")),
-            @("card-shots/05-reopened-hidden.png",  @())
+            @("card-shots/01-default.png",          @(), "1920", "2600"),
+            @("card-shots/02-reordered.png",        @("--card-order", $order), "1920", "2600"),
+            @("card-shots/03-reopened.png",         @(), "1920", "2600"),
+            @("card-shots/04-hidden.png",           @("--hide-card", "materials"), "1920", "2600"),
+            @("card-shots/05-reopened-hidden.png",  @(), "1920", "2600"),
+            @("card-shots/06-narrow.png",           @(), "1100", "2200")
           )
           foreach ($j in $jobs) {
-            $a = @("--screen","Dashboard","--width","1920","--height","1080","--out",$j[0],"--fail-on-error") + $j[1]
+            $a = @("--screen","Dashboard","--width",$j[2],"--height",$j[3],"--out",$j[0],"--fail-on-error") + $j[1]
             & $snap @a 2>&1 | Tee-Object -FilePath card-shots/capture.log -Append | Out-Host
             if ($LASTEXITCODE -ne 0) { throw "اللقطة $($j[0]) فشلت (exit $LASTEXITCODE)" }
           }
