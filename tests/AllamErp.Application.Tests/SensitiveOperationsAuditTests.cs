@@ -41,10 +41,78 @@ public sealed class SensitiveOperationsAuditTests
     }
 
     private static AppDbContext Context(string name) =>
-        new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(name).Options,
+        new(new DbContextOptionsBuilder<AppDbContext>()
+                .UseInMemoryDatabase(name)
+                // خدمات بتفتح معاملة، والـInMemory بيرمي تحذير المعاملات كاستثناء.
+                .ConfigureWarnings(warnings => warnings.Ignore(
+                    Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning))
+                .Options,
             new PermissionEnforcer(new Manager()));
 
+    /// <summary>
+    /// قاعدة SQLite حقيقية في الذاكرة. أي خدمة بترقّم مستند بتمر على
+    /// DocumentSequenceService اللي بيقرأ الاتصال المباشر (GetDbConnection)،
+    /// وده بيشتغل على قاعدة علائقية بس — فالاختبارات دي مش على الـInMemory.
+    /// </summary>
+    private static async Task<(AppDbContext Db, Microsoft.Data.Sqlite.SqliteConnection Connection)> SqliteAsync()
+    {
+        var connection = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var db = new AppDbContext(
+            new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options,
+            new PermissionEnforcer(new Manager()));
+        await db.Database.EnsureCreatedAsync();
+        return (db, connection);
+    }
+
     private static AuditWriter Writer(AppDbContext db) => new(db, new Manager(), new FixedClock());
+
+    /// <summary>
+    /// شجرة حسابات مربوطة + سنة مالية مفتوحة. أي عملية بتترحّل بقيد محاسبي محتاجة
+    /// الاتنين، وإلا الخدمة بترجع "ربط الحسابات غير مكتمل" أو "لا توجد فترة مالية".
+    /// </summary>
+    private static async Task SeedChartAndYearAsync(AppDbContext db)
+    {
+        var chart = new (string Key, string Code, string Name, string Type, string Side)[]
+        {
+            (AccountKeys.Inventory, "1310", "مخزون", "asset", "debit"),
+            (AccountKeys.AccountsReceivable, "1210", "عملاء", "asset", "debit"),
+            (AccountKeys.OtherRevenue, "4120", "إيراد آخر", "revenue", "credit"),
+            (AccountKeys.SalesRevenue, "4110", "مبيعات", "revenue", "credit"),
+            (AccountKeys.OutputVat, "4130", "ضريبة مخرجات", "liability", "credit"),
+            (AccountKeys.CostOfGoodsSold, "5100", "تكلفة النشاط", "expense", "debit"),
+            (AccountKeys.OperatingExpenses, "6210", "مصروفات تشغيل", "expense", "debit")
+        };
+
+        foreach (var row in chart)
+        {
+            db.Accounts.Add(new Account
+            {
+                Code = row.Code, Name = row.Name, AccountType = row.Type, NormalSide = row.Side, IsActive = true
+            });
+            db.AccountMappings.Add(new AccountMapping { MappingKey = row.Key, AccountCode = row.Code });
+        }
+
+        var year = new FiscalYear
+        {
+            YearCode = 2026, StartDate = new DateOnly(2026, 1, 1), EndDate = new DateOnly(2026, 12, 31),
+            Status = FiscalStatus.Open
+        };
+        for (var month = 1; month <= 12; month++)
+        {
+            var start = new DateOnly(2026, month, 1);
+            year.Periods.Add(new FiscalPeriod
+            {
+                PeriodNo = month,
+                NameAr = start.ToString("MMMM", System.Globalization.CultureInfo.InvariantCulture),
+                StartDate = start,
+                EndDate = start.AddMonths(1).AddDays(-1),
+                Status = FiscalStatus.Open
+            });
+        }
+        db.FiscalYears.Add(year);
+        await db.SaveChangesAsync();
+    }
 
     [Fact]
     public async Task Changing_a_sale_price_is_audited_with_old_and_new_values()
@@ -67,6 +135,57 @@ public sealed class SensitiveOperationsAuditTests
         row.OldValueJson.Should().Contain("100");
         row.NewValueJson.Should().Contain("120");
         row.Reason.Should().Be("زيادة خامات");
+    }
+
+    [Fact]
+    public async Task Adjusting_stock_is_audited()
+    {
+        var (db, connection) = await SqliteAsync();
+        await using var connectionScope = connection; // الاتصال بيتقفل آخر حاجة
+        await using var dbScope = db;
+        var clock = new FixedClock();
+        // التسوية بتترحّل بقيد، فمحتاجة شجرة حسابات مربوطة وسنة مالية مفتوحة.
+        await SeedChartAndYearAsync(db);
+        db.Warehouses.Add(new Warehouse { Code = "WH-9", NameAr = "مخزن", Kind = "raw" });
+        db.Items.Add(new Item
+        {
+            Sku = "SKU-9", Name = "صنف", BaseUnit = "قطعة", SalePrice = 10m, AvgCost = 6m,
+            IsActive = true, CreatedAt = new DateTime(2026, 1, 1)
+        });
+        await db.SaveChangesAsync();
+
+        var service = new InventoryService(db,
+            new JournalPostingService(db, new DocumentSequenceService(db), clock),
+            new DocumentSequenceService(db), new SettingsService(db), Writer(db), new Manager(), clock,
+            new ApprovalService(db, new Manager(), Writer(db), clock));
+
+        // الأكواد المقبولة إنجليزي (damage/theft/entry_error/count_difference/expiry/other)
+        // والعربي للعرض بس — فبناخد الثابت من الكود نفسه مش نص.
+        var result = await service.AdjustAsync(1, 1, 5m, StockAdjustmentReason.CountDifference, "تسوية جرد");
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+
+        var row = await db.AuditLogs.AsNoTracking().SingleAsync(a => a.Action == "stock.adjust");
+        row.EntityName.Should().Be(nameof(StockAdjustment));
+        row.UserId.Should().Be(3, "تسوية المخزون لازم تتسجل باسم اللي عملها");
+    }
+
+    [Fact]
+    public async Task Creating_a_user_is_audited()
+    {
+        await using var db = Context(nameof(Creating_a_user_is_audited));
+        var clock = new FixedClock();
+        db.Roles.Add(new Role { Id = 11, Name = "cashier", NameAr = "كاشير" });
+        await db.SaveChangesAsync();
+
+        var service = new UserAdminService(db, new Pbkdf2PasswordHasher(), new SettingsService(db),
+            new ApprovalService(db, new Manager(), Writer(db), clock), Writer(db), new Manager(), clock);
+
+        var result = await service.CreateAsync("newuser", "مستخدم جديد", 11, "Passw0rd!2026", true, null);
+        result.IsSuccess.Should().BeTrue(result.IsFailure ? result.Error.Message : string.Empty);
+
+        var row = await db.AuditLogs.AsNoTracking().SingleAsync(a => a.Action == "user.create");
+        row.EntityName.Should().Be(nameof(User));
+        row.UserId.Should().Be(3, "إنشاء مستخدم لازم يتسجل باسم اللي عمله");
     }
 
     [Fact]
