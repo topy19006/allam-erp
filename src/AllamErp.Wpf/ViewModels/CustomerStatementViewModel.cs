@@ -64,8 +64,8 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
     [ObservableProperty] private string balanceLabel = "الرصيد";
     [ObservableProperty] private string balance = "0.00";
     [ObservableProperty] private string creditBalance = "0.00";
-    [ObservableProperty] private string totalDebit = "0.00";
-    [ObservableProperty] private string totalCredit = "0.00";
+    [ObservableProperty] private string totalDebit = "—";
+    [ObservableProperty] private string totalCredit = "—";
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private CustomerOption? selectedCustomer;
 
@@ -73,11 +73,11 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
     [ObservableProperty] private string summaryNote = string.Empty;
 
     // ملخص أعمار الديون فوق الكشف (بند ١٠٩)
-    [ObservableProperty] private string agingCurrent = "0.00";
-    [ObservableProperty] private string aging30 = "0.00";
-    [ObservableProperty] private string aging60 = "0.00";
-    [ObservableProperty] private string aging90 = "0.00";
-    [ObservableProperty] private string agingOver90 = "0.00";
+    [ObservableProperty] private string agingCurrent = "—";
+    [ObservableProperty] private string aging30 = "—";
+    [ObservableProperty] private string aging60 = "—";
+    [ObservableProperty] private string aging90 = "—";
+    [ObservableProperty] private string agingOver90 = "—";
 
     private readonly AppDbContext _agingDb;
 
