@@ -59,6 +59,24 @@ public static class Program
         }
     }
 
+    /// <summary>بيكتب ترتيب كروت الرئيسية المحفوظ جنب اللقطة — دليل إن الحفظ اشتغل فعلًا.</summary>
+    private static void DumpWidgetLayout(string outFile, string stage)
+    {
+        try
+        {
+            var json = AllamErp.Wpf.Shell.WidgetLayouts.Store
+                .LoadAsync("dashboard.kpis").GetAwaiter().GetResult().ToJson();
+            var folder = Path.GetDirectoryName(Path.GetFullPath(outFile)) ?? ".";
+            Directory.CreateDirectory(folder);
+            File.AppendAllText(Path.Combine(folder, "layout-diag.txt"),
+                $"{Path.GetFileName(outFile)} [{stage}] {json}{Environment.NewLine}");
+        }
+        catch (Exception error)
+        {
+            Console.WriteLine($"widget layout diag failed: {error.Message}");
+        }
+    }
+
     private static void Log(string message)
     {
         var line = $"{DateTime.Now:HH:mm:ss.fff} {message}{Environment.NewLine}";
@@ -362,6 +380,7 @@ public static class Program
         // والأداة بتبني مضيفها بنفسها — فبنوصّلها بمضيف الأداة عشان الحفظ والقراءة يشتغلوا في اللقطات.
         AllamErp.Wpf.Shell.WidgetLayouts.Store =
             new AllamErp.Wpf.Shell.SettingsWidgetLayoutStore(host.Services);
+        DumpWidgetLayout(outFile, "start");
 
         // قاعدة جديدة على SQLite: لازم الجداول تتوجد قبل ما أي hosted service يقرأ منها
         // (من غير كده الأداة بتفشل بـno such table: AppSettings على أول تشغيل).
@@ -1510,6 +1529,7 @@ public static class Program
                     throw new InvalidOperationException("تثبيت السحب البرمجي فشل");
                 // الحفظ في الإعدادات غير متزامن — بنسيب وقت كافي قبل ما اللقطة تتاخد.
                 Pump(3000);
+                DumpWidgetLayout(outFile, "after-commit");
                 Log("drag committed");
             }
         }
