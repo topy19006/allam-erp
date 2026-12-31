@@ -61,14 +61,14 @@ jobs:
         run: |
           $stash = Join-Path $env:RUNNER_TEMP 'drag-shots'
           New-Item -ItemType Directory -Force -Path $stash | Out-Null
-          Copy-Item 'drag-shots\*.png' $stash -Force
+          Copy-Item 'drag-shots\*' $stash -Force
           git config user.name 'Instinct'
           git config user.email 'agent@allam.local'
           $branch = "shots/drag-$env:GITHUB_RUN_ID"
           git checkout --orphan $branch
           git rm -rf . --quiet
           New-Item -ItemType Directory -Force -Path shots | Out-Null
-          Copy-Item (Join-Path $stash '*.png') shots -Force
+          Copy-Item (Join-Path $stash '*') shots -Force
           git add shots
           git commit -m "shots: سحب وترتيب كروت الرئيسية (run $env:GITHUB_RUN_ID)"
           git push origin $branch
