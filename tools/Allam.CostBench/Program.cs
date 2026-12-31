@@ -20,6 +20,7 @@ public static class Program
             ["silk"] = SilkScenarios.Run(),
             ["sewing"] = SewingScenarios.Run(),
             ["printing"] = PrintingScenarios.Run(),
+            ["hard"] = HardScenarios.Run(),
             ["perf"] = Perf.Run()
         };
 
