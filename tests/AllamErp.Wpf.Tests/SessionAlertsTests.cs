@@ -95,6 +95,90 @@ public sealed class SessionAlertsTests
     }
 
     [Fact]
+    public void A_below_minimum_item_is_a_warning_not_an_out_of_stock_one()
+    {
+        var alerts = SessionAlerts.Build(new[] { Alert("below-min", "شيلانة جير", "باقي 3 والحد الأدنى 5") });
+
+        alerts.Should().HaveCount(1);
+        alerts[0].Kind.Should().Be(NotificationKind.Warning, "الصنف اللي باقي منه 3 لسه محتاج يتطلب، مش واقف");
+        alerts[0].Title.Should().Be("صنف تحت الحد الأدنى");
+        alerts[0].ScreenKey.Should().Be("Items");
+    }
+
+    [Fact]
+    public void An_empty_item_is_an_error_with_its_own_wording()
+    {
+        var alerts = SessionAlerts.Build(new[] { Alert("out-of-stock", "شيلانة جير", "الرصيد 0 والحد الأدنى 5") });
+
+        alerts.Should().HaveCount(1);
+        alerts[0].Kind.Should().Be(NotificationKind.Error, "الصنف اللي رصيده صفر بيوقف الشغل");
+        alerts[0].Title.Should().Be("صنف خلص");
+    }
+
+    [Fact]
+    public void Empty_and_below_minimum_stay_two_separate_cards()
+    {
+        var alerts = SessionAlerts.Build(new[]
+        {
+            Alert("out-of-stock", "قطن", "الرصيد 0"),
+            Alert("below-min", "صابون", "باقي 2 والحد الأدنى 10"),
+        });
+
+        alerts.Should().HaveCount(2, "اللي خلص واللي قرب يخلص حاجتين مختلفين، وكل واحد بيتجمّع لوحده");
+        alerts.Select(a => a.Title).Should().BeEquivalentTo("صنف خلص", "صنف تحت الحد الأدنى");
+    }
+
+    [Fact]
+    public void More_than_three_below_minimum_items_collapse_into_one_card()
+    {
+        var many = Enumerable.Range(1, 5)
+            .Select(i => Alert("below-min", $"صنف {i}", "باقي 2 والحد الأدنى 10"))
+            .ToList();
+
+        var alerts = SessionAlerts.Build(many);
+
+        alerts.Should().HaveCount(1);
+        alerts[0].Message.Should().Contain("5");
+        alerts[0].Kind.Should().Be(NotificationKind.Warning);
+    }
+
+    [Fact]
+    public void The_same_failure_twice_in_the_same_minute_is_one_updating_card()
+    {
+        var now = new DateTimeOffset(2026, 12, 31, 22, 15, 10, TimeSpan.FromHours(2));
+
+        var first = SessionAlerts.BuildFailure("حفظ الفاتورة", "ERR-1", now);
+        var second = SessionAlerts.BuildFailure("حفظ الفاتورة", "ERR-2", now.AddSeconds(20));
+
+        second.Key.Should().Be(first.Key, "نفس النوع في نفس الدقيقة = كارت واحد بيتحدّث");
+        first.Message.Should().Contain("ERR-1");
+        second.Message.Should().Contain("2", "الكارت لازم يقول إنها اتكررت مرتين");
+        second.Message.Should().Contain("ERR-2");
+    }
+
+    [Fact]
+    public void The_same_failure_in_two_minutes_is_two_cards()
+    {
+        var now = new DateTimeOffset(2026, 12, 31, 22, 15, 10, TimeSpan.FromHours(2));
+
+        var first = SessionAlerts.BuildFailure("طباعة", "ERR-1", now);
+        var second = SessionAlerts.BuildFailure("طباعة", "ERR-2", now.AddMinutes(2));
+
+        second.Key.Should().NotBe(first.Key, "دقيقة جديدة = حادثة جديدة، مش تحديث لكارت قديم");
+    }
+
+    [Fact]
+    public void Two_different_failure_types_in_the_same_minute_are_two_cards()
+    {
+        var now = new DateTimeOffset(2026, 12, 31, 22, 15, 10, TimeSpan.FromHours(2));
+
+        var save = SessionAlerts.BuildFailure("حفظ الفاتورة", "ERR-1", now);
+        var print = SessionAlerts.BuildFailure("طباعة الفاتورة", "ERR-2", now.AddSeconds(5));
+
+        print.Key.Should().NotBe(save.Key);
+    }
+
+    [Fact]
     public void Publishing_is_a_no_op_when_no_shell_is_registered()
     {
         // من غير شل (اختبارات/أدوات) مفيش استعلام ومفيش إشعار — البرنامج بيفتح عادي.
