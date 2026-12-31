@@ -7,6 +7,7 @@ using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -230,7 +231,7 @@ public sealed partial class SalesProfitLostViewModel : ObservableObject
         foreach (var row in profits)
         {
             _allCustomers.Add(new ProfitCustomerUiRow(row.Name, Money(row.Revenue), Money(row.Returns),
-                Money(row.Cost), Money(row.Profit), $"{row.MarginPct:0.##}%",
+                Money(row.Cost), Money(row.Profit), ArFormat.Percent(row.MarginPct, "0.##"),
                 row.InvoiceCount.ToString(CultureInfo.InvariantCulture)));
         }
 
