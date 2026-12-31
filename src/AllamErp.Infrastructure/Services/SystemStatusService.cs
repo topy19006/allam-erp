@@ -113,7 +113,21 @@ public sealed class SystemStatusService
         var license = await _license.GetStoredLicenseAsync(cancellationToken);
         if (license is null)
         {
-            items.Add(new SystemStatusItem("الترخيص", "حالة الترخيص", "غير مفعل", "fail", "فعّل البرنامج بكود الترخيص"));
+            // «غير مفعل» وحدها مش كفاية: العميل لازم يشوف باقي كام يوم في التجربة قبل ما
+            // البرنامج يتحول لوضع القراءة. نفس الرقم اللي في تنبيه الشل (TrialDaysLeft).
+            var trialLeft = _license.TrialDaysLeft;
+            if (trialLeft is > 0)
+            {
+                items.Add(new SystemStatusItem("الترخيص", "حالة الترخيص",
+                    $"تجربة — باقي {trialLeft} يوم",
+                    trialLeft <= 3 ? "warn" : "ok",
+                    "فعّل البرنامج بكود الترخيص قبل ما التجربة تخلص — بعدها البرنامج يبقى قراءة فقط"));
+            }
+            else
+            {
+                items.Add(new SystemStatusItem("الترخيص", "حالة الترخيص", "غير مفعل", "fail",
+                    "فعّل البرنامج بكود الترخيص — البرنامج في وضع القراءة فقط"));
+            }
         }
         else
         {
