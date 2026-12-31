@@ -101,7 +101,7 @@ public sealed partial class InventoryQueryService
     {
         // «النهاردة» يوم محلي، والحركة متسجلة UTC — الاتنين لازم يتحوّلوا لنفس المرجع
         // وإلا كل صنف بيطلع يوم زيادة كل ليلة بين ١٢ و٢ الصبح.
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = _clock.Today;
         var balances = await (
             from balance in _db.StockBalances.AsNoTracking()
             join item in _db.Items.AsNoTracking() on balance.ItemId equals item.Id
