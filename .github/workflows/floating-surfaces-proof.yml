@@ -1,0 +1,90 @@
+name: floating-surfaces-proof
+
+# لقطات كل سطح عائم (ديالوج، لوحة أوامر، قائمة منسدلة، قائمة فرعية، توست، نافذة «حول»)
+# في الثيمين، على شاشات فيها بيانات. الهدف: قياس تباين النص اللي *جوه* السطح العائم.
+# اللقطات بترجع على فرع لوحده (glass-shots-floating) عشان ما تحرّكش راس أي PR.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: floating-surfaces-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  proof:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish the snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture floating surfaces (light + dark)
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $dir = "docs/glass/floating"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+
+          # اسم، شاشة، وسيطات إضافية
+          $jobs = @(
+            @("20-dialog",   "Stock", @("--width","1280","--height","900","--select-row","--click-modal","حذف صورة الصنف")),
+            @("21-palette",  "Stock", @("--width","1280","--height","900","--command-palette")),
+            @("22-search",   "Stock", @("--width","1280","--height","900","--palette","قطن")),
+            @("23-menu",     "Stock", @("--width","1440","--height","900","--open-menu","file")),
+            @("24-submenu",  "Stock", @("--width","1440","--height","900","--open-menu","file","--open-submenu","recent")),
+            @("25-toast",    "Stock", @("--width","1440","--height","900","--toast-undo")),
+            @("26-about",    "Stock", @("--width","1280","--height","900","--about-live"))
+          )
+
+          foreach ($j in $jobs) {
+            foreach ($theme in @("light", "dark")) {
+              $out = Join-Path $dir "$($j[0])-$theme.png"
+              $a = @("--screen", $j[1], "--out", $out, "--exact-render", "--demo-license") + $j[2]
+              if ($theme -eq "dark") { $a += @("--theme", "dark") }
+              & $snap @a 2>&1 | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "capture.log") -Append | Out-Host
+              if (-not (Test-Path $out)) { Write-Host "MISSING $($j[0])-$theme" }
+            }
+          }
+
+      - name: Summary
+        if: always()
+        shell: pwsh
+        run: |
+          $dir = "docs/glass/floating"
+          $files = Get-ChildItem -Path $dir -Filter *.png -ErrorAction SilentlyContinue
+          "shots=$($files.Count)" | Set-Content -Encoding utf8 (Join-Path $dir "summary.txt")
+          $files | ForEach-Object { "$($_.Name) $($_.Length)" }
+
+      - name: Upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: floating-surfaces
+          path: docs/glass/floating
+          if-no-files-found: warn
+
+      - name: Commit the shots to a shots branch
+        if: always()
+        shell: pwsh
+        run: |
+          git config user.name "floating-proof"
+          git config user.email "floating-proof@users.noreply.github.com"
+          git add docs/glass/floating
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Host "nothing to commit"; exit 0 }
+          git commit -m "proof(floating): لقطات الأسطح العائمة"
+          git push --force origin "HEAD:refs/heads/glass-shots-floating"
