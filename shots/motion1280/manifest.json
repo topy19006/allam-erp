@@ -1,0 +1,37 @@
+[
+  {
+    "Screen": "PriceChange",
+    "Theme": "light",
+    "File": "shots\\motion1280\\PriceChange-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "CreditNotes",
+    "Theme": "light",
+    "File": "shots\\motion1280\\CreditNotes-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "PaperCenter",
+    "Theme": "light",
+    "File": "shots\\motion1280\\PaperCenter-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "SublimationRolls",
+    "Theme": "light",
+    "File": "shots\\motion1280\\SublimationRolls-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "SublimationCalculator",
+    "Theme": "light",
+    "File": "shots\\motion1280\\SublimationCalculator-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  }
+]
