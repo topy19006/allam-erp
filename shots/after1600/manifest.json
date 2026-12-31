@@ -1,0 +1,170 @@
+[
+  {
+    "Screen": "ReportProfitability",
+    "Theme": "light",
+    "File": "shots\\after1600\\ReportProfitability-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportProfitability",
+    "Theme": "dark",
+    "File": "shots\\after1600\\ReportProfitability-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportIdleStock",
+    "Theme": "light",
+    "File": "shots\\after1600\\ReportIdleStock-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportIdleStock",
+    "Theme": "dark",
+    "File": "shots\\after1600\\ReportIdleStock-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportProductivity",
+    "Theme": "light",
+    "File": "shots\\after1600\\ReportProductivity-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportProductivity",
+    "Theme": "dark",
+    "File": "shots\\after1600\\ReportProductivity-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportStockAging",
+    "Theme": "light",
+    "File": "shots\\after1600\\ReportStockAging-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportStockAging",
+    "Theme": "dark",
+    "File": "shots\\after1600\\ReportStockAging-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportQuality",
+    "Theme": "light",
+    "File": "shots\\after1600\\ReportQuality-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportQuality",
+    "Theme": "dark",
+    "File": "shots\\after1600\\ReportQuality-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportWaste",
+    "Theme": "light",
+    "File": "shots\\after1600\\ReportWaste-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportWaste",
+    "Theme": "dark",
+    "File": "shots\\after1600\\ReportWaste-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportComparison",
+    "Theme": "light",
+    "File": "shots\\after1600\\ReportComparison-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportComparison",
+    "Theme": "dark",
+    "File": "shots\\after1600\\ReportComparison-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "StockReports",
+    "Theme": "light",
+    "File": "shots\\after1600\\StockReports-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "StockReports",
+    "Theme": "dark",
+    "File": "shots\\after1600\\StockReports-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "AccountingReports",
+    "Theme": "light",
+    "File": "shots\\after1600\\AccountingReports-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "AccountingReports",
+    "Theme": "dark",
+    "File": "shots\\after1600\\AccountingReports-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "TopCustomers",
+    "Theme": "light",
+    "File": "shots\\after1600\\TopCustomers-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "TopCustomers",
+    "Theme": "dark",
+    "File": "shots\\after1600\\TopCustomers-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "SalesAnalysis",
+    "Theme": "light",
+    "File": "shots\\after1600\\SalesAnalysis-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "SalesAnalysis",
+    "Theme": "dark",
+    "File": "shots\\after1600\\SalesAnalysis-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "CustomerStatement",
+    "Theme": "light",
+    "File": "shots\\after1600\\CustomerStatement-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "CustomerStatement",
+    "Theme": "dark",
+    "File": "shots\\after1600\\CustomerStatement-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  }
+]
