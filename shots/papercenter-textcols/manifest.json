@@ -1,0 +1,16 @@
+[
+  {
+    "Screen": "PaperCenter",
+    "Theme": "light",
+    "File": "shots\\papercenter-textcols\\PaperCenter-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "PaperCenter",
+    "Theme": "dark",
+    "File": "shots\\papercenter-textcols\\PaperCenter-dark-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  }
+]
