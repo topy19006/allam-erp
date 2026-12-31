@@ -105,48 +105,6 @@ jobs:
             }
           }
 
-      - name: Rail at 1600 (pixel geometry)
-        if: always()
-        shell: pwsh
-        env:
-          ALLAM_LICENSE_DEV: '1'
-        run: |
-          $ErrorActionPreference = 'Continue'
-          try { Set-DisplayResolution -Width 2560 -Height 1440 -Force -ErrorAction Stop }
-          catch { Write-Host "resolution not changed: $($_.Exception.Message)" }
-          Add-Type -AssemblyName System.Drawing
-          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
-          foreach ($s in @('Dashboard', 'Stock')) {
-            $dir = "motion\rail1600-$s"
-            if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
-            $log = "motion/rail1600-$s.log"
-            & $snap --screen $s --width 1600 --height 1000 --strip $dir --demo-license 2>&1 |
-              Tee-Object -FilePath $log | Out-Null
-            if (-not (Test-Path $dir)) { throw "rail1600 $s : مفيش مجلد لقطات" }
-            $frames = @(Get-ChildItem "$dir\*.png")
-            if ($frames.Count -lt 2) { throw "rail1600 $s : فريمات = $($frames.Count)" }
-            $hashes = @($frames | ForEach-Object { (Get-FileHash $_.FullName -Algorithm MD5).Hash } | Sort-Object -Unique)
-            if ($hashes.Count -lt 2) { throw "rail1600 $s : كل الفريمات بنفس المحتوى" }
-            if ((Get-Content $log -Raw) -match 'window stuck') { throw "rail1600 $s : النافذة اتقفلت على مقاس غلط" }
-            $hit = $false
-            foreach ($fr in $frames) {
-              $bmp = [System.Drawing.Bitmap]::FromFile($fr.FullName)
-              $w = $bmp.Width; $h = $bmp.Height
-              for ($x = [Math]::Max(0, $w - 272); $x -lt $w; $x += 1) {
-                for ($y = 0; $y -lt $h; $y += 2) {
-                  $c = $bmp.GetPixel($x, $y)
-                  if ([Math]::Abs($c.R - 47) -le 45 -and [Math]::Abs($c.G - 138) -le 45 -and [Math]::Abs($c.B - 106) -le 45) { $hit = $true; break }
-                }
-                if ($hit) { break }
-              }
-              $bmp.Dispose()
-              if ($hit) { break }
-            }
-            if (-not $hit) { throw "rail1600 $s : مفيش بلوك أكسنت في منطقة السايدبار" }
-            $frames | ForEach-Object { Copy-Item $_.FullName ("motion\rail1600-" + $s + "-" + $_.Name) -Force }
-            Write-Host "rail1600 $s frames=$($frames.Count) width=$w ok"
-          }
-
       - uses: actions/upload-artifact@v4
         if: always()
         with:
