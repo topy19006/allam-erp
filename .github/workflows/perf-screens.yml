@@ -41,6 +41,7 @@ jobs:
         shell: pwsh
         env:
           ALLAM_ERP_CONNECTION: 'Data Source=${{ github.workspace }}\perf-demo.db'
+          Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Information
         run: |
           New-Item -ItemType Directory -Force -Path perf | Out-Null
           $ErrorActionPreference = 'Continue'
@@ -57,6 +58,7 @@ jobs:
         shell: pwsh
         env:
           ALLAM_ERP_CONNECTION: 'Data Source=${{ github.workspace }}\perf-2000.db'
+          Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Information
         run: |
           $ErrorActionPreference = 'Continue'
           $invoices = '${{ github.event.inputs.invoices }}'
@@ -105,6 +107,34 @@ jobs:
           foreach ($r in $worstRatio) { $md.Add("| $($r.screen) | $($r.demo_ms) | $($r.big_ms) | x$($r.ratio) |") }
           $md | Set-Content perf/report.md -Encoding utf8
           Get-Content perf/report.md | Write-Host
+
+      - name: Count SQL commands per screen (N+1 signal)
+        shell: pwsh
+        run: |
+          function CountQueries($logPath, $outPath) {
+            if (-not (Test-Path $logPath)) { Write-Host "missing $logPath"; return }
+            $rows = New-Object System.Collections.Generic.List[string]
+            $rows.Add("screen`tsql_commands")
+            $current = ''
+            $n = 0
+            foreach ($line in Get-Content $logPath) {
+              if ($line -match '^LOAD\|([^|]+)\|') {
+                if ($current) { $rows.Add("$current`t$n") }
+                $current = $Matches[1]
+                $n = 0
+              } elseif ($line -match 'Executed DbCommand') {
+                $n++
+              }
+            }
+            if ($current) { $rows.Add("$current`t$n") }
+            $rows | Set-Content $outPath -Encoding utf8
+          }
+          CountQueries perf/load-demo.log perf/queries-demo.tsv
+          CountQueries perf/load-2000.log perf/queries-2000.tsv
+          if (Test-Path perf/queries-2000.tsv) {
+            $q = @(Import-Csv perf/queries-2000.tsv -Delimiter "`t" | Sort-Object { [int]$_.sql_commands } -Descending)
+            $q | Select-Object -First 12 | ForEach-Object { Write-Host "$($_.screen) -> $($_.sql_commands) SQL commands" }
+          }
 
       - name: Publish the results on a per-run branch
         if: always()
