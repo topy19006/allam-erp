@@ -2355,19 +2355,32 @@ public static class Program
         var context = (shell.CurrentView as FrameworkElement)?.DataContext;
         var hasLoadingFlag = context?.GetType().GetProperty("IsLoading")?.PropertyType == typeof(bool);
 
-        // سقف ٢٠ ثانية بالوقت الحقيقي: الشاشة اللي بتعدّيه بتتسجل ٢٠٠٠٠ ومش بتوقف القياس كله.
+        // الشاشة بتملا صفوفها واحد ورا التاني في بعض الحالات، فـ«فيه صف» مش معناها «الأرقام ظهرت».
+        // بنقيس اللحظة اللي عدّ الصفوف وقف فيها وهي أكبر من صفر — دي لحظة ظهور الأرقام.
+        var lastCount = -1;
+        var settledAt = 0L;
         while (watch.ElapsedMilliseconds < 20000)
         {
             Pump(20);
             if (shell.CurrentView is not DependencyObject view) break;
+            var now = watch.ElapsedMilliseconds;
             var currentItems = CountItems(view);
             var currentLoading = ReadIsLoading((shell.CurrentView as FrameworkElement)?.DataContext);
+            if (currentItems != lastCount)
+            {
+                lastCount = currentItems;
+                settledAt = now;
+            }
+
             if (currentItems > 0) items = currentItems;
             loading = currentLoading;
-            if (items > 0 && !currentLoading) break;
+            if (items > 0 && !currentLoading && now - settledAt >= 250) break;
             // شاشة خلصت تحميل ومفيش صفوف: مفيش «أرقام» نستناها — بنقف بعد ثانية ونص.
-            if (items == 0 && watch.ElapsedMilliseconds >= 1500 && (!hasLoadingFlag || !currentLoading)) break;
+            if (items == 0 && now >= 1500 && (!hasLoadingFlag || !currentLoading)) break;
         }
+
+        watch.Stop();
+        return items > 0 ? settledAt : watch.ElapsedMilliseconds;
 
         watch.Stop();
         return watch.ElapsedMilliseconds;
