@@ -288,22 +288,38 @@ public partial class ShellSidebar : UserControl
         if (viewModel is null) return null;
 
         ViewModels.NavItem? current = null;
-        foreach (var group in viewModel.SidebarItems)
+
+        // (١) المختصرات — الرئيسية والتنبيهات ومركز الطباعة ولوحة المالك وتقرير الربحية
+        // بنودها بتتعرض في مجموعة «المختصرات» مش في SidebarItems، فلازم تتفحص الأول.
+        foreach (var shortcut in viewModel.ShortcutItems)
         {
-            foreach (var child in group.Children)
+            if (shortcut.IsCurrent)
             {
-                if (child.IsCurrent)
+                current = shortcut;
+                break;
+            }
+        }
+
+        // (٢) الأقسام وشاشاتها
+        if (current is null)
+        {
+            foreach (var group in viewModel.SidebarItems)
+            {
+                foreach (var child in group.Children)
                 {
-                    current = child;
+                    if (child.IsCurrent)
+                    {
+                        current = child;
+                        break;
+                    }
+                }
+
+                if (current is not null) break;
+                if (group.IsCurrent)
+                {
+                    current = group;
                     break;
                 }
-            }
-
-            if (current is not null) break;
-            if (group.IsCurrent)
-            {
-                current = group;
-                break;
             }
         }
 
