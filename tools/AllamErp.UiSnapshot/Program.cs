@@ -1863,6 +1863,12 @@ public static class Program
             return ScreenCapture.Capture(window, chrome, out contentPercent);
         }
 
+        // حلقة التركيز (٣px بلون الأكسنت) حوالين أي زر واخد تركيز بتقرأ في اللقطة كعيب
+        // في التصميم، وهي مش جزء من الشاشة. بنشيل تركيز الكيبورد قبل التصوير — اللقطة
+        // بتبقى نفس اللي المستخدم شايفه وهو مش واقف على الزرار.
+        System.Windows.Input.Keyboard.ClearFocus();
+        Pump(80);
+
         var shot = Grab(out var contentPercent);
         Log($"captured {shot.PixelWidth}x{shot.PixelHeight} content {contentPercent}%");
         if (shot.PixelWidth != width || shot.PixelHeight != height)
