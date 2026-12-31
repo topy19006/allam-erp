@@ -166,7 +166,7 @@
                                 <DataGridTextColumn Header="Qty" Binding="{Binding Qty}" Width="60"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="Unit Price" Binding="{Binding UnitPrice}" Width="80"
+                                <DataGridTextColumn Header="Unit" Binding="{Binding UnitPrice}" Width="80"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <DataGridTextColumn Header="Total" Binding="{Binding Total}" Width="80"
