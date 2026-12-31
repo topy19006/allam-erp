@@ -131,7 +131,11 @@ public sealed class PaperDataService
             await _settings.FooterAsync(cancellationToken),
             CustomerCode: customer?.Code,
             QtyTotal: (int)Math.Round(invoice.Lines.Sum(l => l.Qty)),
-            Note: invoice.Status == "posted" ? "من تسجيل الفاتورة — معلم مكتملة وفي انتظار التحصيل" : "مسودة — لم تُرحّل بعد",
+            // «مسودة» تظهر بس على الفاتورة اللي لسه draft. أي حالة تانية (issued / posted /
+            // partially_paid / paid) فاتورة اتسجلت ومرحّلة — الفرق بينهم داخلي ومش حاجة تخص العميل.
+            Note: invoice.Status == AllamErp.Domain.Entities.InvoiceStatus.Draft
+                ? "مسودة — لم تُرحّل بعد"
+                : "من تسجيل الفاتورة — معلم مكتملة وفي انتظار التحصيل",
             DeliveryPlace: customer?.DeliveryAddress ?? customer?.Address,
             DeliveryDate: deliveryDate,
             Cartons: null,
