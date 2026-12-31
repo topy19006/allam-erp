@@ -140,6 +140,34 @@ public sealed partial class AccountingReportsViewModel : ReportPageViewModel
         _tax = tax;
         _prices = prices;
         _gaps = gaps;
+
+        // فلاج محلي (مش في الأب المشترك): «فيه فلتر شغال؟» — الحالة الفاضية كانت مربوطة
+        // بـFiltered="True" ثابت، فكانت بتقول «مفيش نتائج للبحث» على نظام مفيهوش ولا فاتورة.
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(FromDate) or nameof(ToDate) or nameof(IsMonthPreset)
+                or nameof(IsTodayPreset) or nameof(IsWeekPreset) or nameof(IsCustomPreset))
+            {
+                OnPropertyChanged(nameof(HasFilter));
+            }
+        };
+    }
+
+    /// <summary>
+    /// فيه فلتر فعّله المستخدم بنفسه؟ الفترة الافتراضية هي «الشهر الحالي» (يوم أول الشهر → النهارده)،
+    /// فأي حاجة غيرها معناها إنه غيّر الفلتر بنفسه.
+    /// </summary>
+    public bool HasFilter
+    {
+        get
+        {
+            if (!IsMonthPreset) return true;
+            var today = _clock.Today;
+            var monthStart = new DateTime(today.Year, today.Month, 1);
+            if (FromDate is { } from && from.Date != monthStart) return true;
+            if (ToDate is { } to && to.Date != today.ToDateTime(TimeOnly.MinValue).Date) return true;
+            return false;
+        }
     }
 
     public override string ReportKey => "accounting-integrity";
