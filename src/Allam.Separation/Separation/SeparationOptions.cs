@@ -97,6 +97,12 @@ public sealed class SeparationOptions
         /// <summary>أرضية بيضا أوتوماتيك من شفافية التصميم (PNG بخلفية شفافة).</summary>
         public bool AutoFromTransparency { get; set; }
 
+        /// <summary>
+        /// أرضية بيضا للتصميمات اللي مالهاش شفافية (JPEG بخلفية ورق): السيلويت بيتاخد من
+        /// تغطية الحبر. مفتوح افتراضيًا — تصميم معتم على قماش غامق من غير أرضية = طبعة تالفة.
+        /// </summary>
+        public bool AutoFromOpaque { get; set; } = true;
+
         /// <summary>الشوك بتاع الأرضية الأوتوماتيك — ١ مم للداخل عشان ما تبانش من بره الحبر.</summary>
         public double AutoShrinkMm { get; set; } = 1.0;
 
