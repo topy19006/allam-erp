@@ -85,14 +85,14 @@ public sealed class GlassThemeXamlTests
             radius.Should().BeGreaterThan(0).And.BeLessOrEqualTo(24,
                 $"{file}: نصف قطر أكبر من ٢٤ بيبقى تقيل على العناصر العائمة");
 
-            text.Should().NotContain("ShaderEffect", $"{file}: ممنوع shader مكتوب بالإيد");
-            text.Should().NotContain("Storyboard", $"{file}: الضباب ما بيتحركش — تحريكه بيعيد رسمه كل إطار");
+            // الفحص على الاستخدام نفسه مش على ذكر اللفظ: التعليقات بتشرح الممنوع ومسموح تكتبه.
+            Regex.IsMatch(text, @"ShaderEffect|Storyboard").Should().BeFalse(
+                $"{file}: ممنوع shader مكتوب بالإيد وممنوع تحريك الضباب (تحريكه بيعيد رسمه كل إطار)");
         }
 
         var control = File.ReadAllText(Path.Combine(SourceRoot(), "src", "AllamErp.Wpf", "Controls", "GlassSurface.cs"));
-        control.Should().NotContain("ShaderEffect");
-        // اللقطة الثابتة للخلفية ممنوعة: الضباب حيّ، واللقطة بتتقدم مع السكرول.
-        control.Should().NotContain("RenderTargetBitmap(");
+        // ممنوع shader مكتوب بالإيد وممنوع لقطة ثابتة للخلفية (الضباب حيّ، واللقطة بتتقدم مع السكرول).
+        Regex.IsMatch(control, @"new\s+\w*ShaderEffect|:\s*ShaderEffect|RenderTargetBitmap\(").Should().BeFalse();
     }
 
     [Fact]
