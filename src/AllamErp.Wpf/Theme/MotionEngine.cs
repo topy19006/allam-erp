@@ -95,8 +95,8 @@ public static class MotionEngine
     public static void ScreenIn(ContentControl host)
     {
         var group = EnsureHostTransform(host);
-        var slide = (TranslateTransform)group.Children[0];
-        var scale = (ScaleTransform)group.Children[1];
+        var slide = SlideOf(group) ?? new TranslateTransform();
+        var scale = ScaleOf(group) ?? new ScaleTransform(1, 1);
 
         if (!Enabled)
         {
@@ -216,44 +216,72 @@ public static class MotionEngine
 
     // ===================== مسار السبرينج =====================
 
-    static void TransitionSpring(ContentControl host, Image ghost)
+    /// <summary>
+    /// اللقطات اللي بتتلاشى دلوقتي — **لكل لقطة على حدة**، مش فلاج ساكن على الكلاس.
+    /// فلاج ساكن كان بيخلط بين نافذتين أو بين تنقّلين ورا بعض بسرعة: تلاشي يخلص بعد ما
+    /// انتقال جديد بدأ، فلقطة تتخفي في نص انتقال تاني أو تفضل على الشاشة.
+    /// </summary>
+    static readonly ConditionalWeakTable<Image, object> GhostFades = new();
+
+    /// <summary>اللقطة دي بتتلاشى دلوقتي؟ (الشل بيسأل عشان ما يعيدش تشغيل التلاشي من الأول).</summary>
+    public static bool IsGhostFading(Image? ghost) => ghost is not null && GhostFades.TryGetValue(ghost, out _);
+
+    /// <summary>
+    /// تلاشي اللقطة القديمة في ٩٠ms (ورقة الحركة) واختفاؤها عند نهايتها.
+    ///
+    /// الشيل بيناديها لحظة أخذ اللقطة — قبل ما الشاشة الجديدة تتبني — عشان التلاشي يبدأ
+    /// فورًا مهما طال بناء الشاشة. قبل كده كان بيبدأ جوه الانتقال، والانتقال بيتنادى بعد
+    /// البناء، فالمقاس كان ١٤٧–٢٧٥ms بدل ٩٠. الانتقال بيناديها كخطة تانية لو مابدأتش.
+    /// </summary>
+    public static void FadeOutGhost(Image? ghost)
     {
-        var group = EnsureHostTransform(host);
-        var slide = (TranslateTransform)group.Children[0];
-        var scale = (ScaleTransform)group.Children[1];
-        EnsureGhostTransform(ghost);
+        if (ghost is null || GhostFades.TryGetValue(ghost, out _)) return;
+        if (ghost.Visibility != Visibility.Visible) return;
 
-        // نقطة البداية قبل أول إطار — مفيش وميض لأن الشاشة الجديدة بتبدأ شفافة.
-        host.BeginAnimation(UIElement.OpacityProperty, null);
-        ghost.BeginAnimation(UIElement.OpacityProperty, null);
-        host.Opacity = 0;
-        slide.Y = -ScreenOffset;
-        scale.ScaleX = ScreenScaleFrom;
-        scale.ScaleY = ScreenScaleFrom;
-        ghost.Opacity = 1;
-
-        _springHost = host;
-        _springGhost = ghost;
-        _springPending = 3;
-        _springStart = SpringMotion.Now;
-
-        // اللقطة القديمة ليها مؤقتها المستقل: ٩٠ms زي ورقة الحركة.
-        // قبل كده كانت على سبرينج Fade ومربوطة بنهاية باقي الحركة، فكانت بتتقاس ١٦٨–٥٥٦ms
-        // (الشاشة القديمة تفضل باينة نص ثانية على Invoice). دلوقتي بتختفي عند ٩٠ms بالظبط
-        // ومابتستناش استقرار الشاشة الجديدة.
-        var ghostFade = new DoubleAnimation(1, 0, Ms(MotionTokens.ScreenExitMs))
+        GhostFades.Add(ghost, new object());
+        var fade = new DoubleAnimation(ghost.Opacity, 0, Ms(MotionTokens.ScreenExitMs))
         {
             EasingFunction = MotionTokens.LegacyEase(),
             FillBehavior = FillBehavior.Stop
         };
-        ghostFade.Completed += (_, _) =>
+        fade.Completed += (_, _) =>
         {
             ghost.BeginAnimation(UIElement.OpacityProperty, null);
             ghost.Opacity = 0;
             ghost.Source = null;
             ghost.Visibility = Visibility.Collapsed;
+            GhostFades.Remove(ghost);
         };
-        ghost.BeginAnimation(UIElement.OpacityProperty, ghostFade);
+        ghost.BeginAnimation(UIElement.OpacityProperty, fade);
+    }
+
+    static void TransitionSpring(ContentControl host, Image ghost)
+    {
+        var group = EnsureHostTransform(host);
+        var slide = SlideOf(group) ?? new TranslateTransform();
+        var scale = ScaleOf(group) ?? new ScaleTransform(1, 1);
+        EnsureGhostTransform(ghost);
+
+        // نقطة البداية قبل أول إطار — مفيش وميض لأن الشاشة الجديدة بتبدأ شفافة.
+        host.BeginAnimation(UIElement.OpacityProperty, null);
+        host.Opacity = 0;
+        slide.Y = -ScreenOffset;
+        scale.ScaleX = ScreenScaleFrom;
+        scale.ScaleY = ScreenScaleFrom;
+
+        // لو الشيل بدأ التلاشي لحظة أخذ اللقطة، مابنلمسوش: إعادة ضبط الشفافية لـ١ كانت
+        // هتلغي التلاشي اللي شغال. لو محدش بدأه (نداء مباشر من فحص)، بنبدأه هنا.
+        if (!IsGhostFading(ghost))
+        {
+            ghost.BeginAnimation(UIElement.OpacityProperty, null);
+            ghost.Opacity = 1;
+            FadeOutGhost(ghost);
+        }
+
+        _springHost = host;
+        _springGhost = ghost;
+        _springPending = 3;
+        _springStart = SpringMotion.Now;
 
         SpringMotion.Attach(host, SpringProperty.Opacity, 1, SpringProfile.Surface, 0, OnSpringFinished, true);
         SpringMotion.Attach(host, SpringProperty.TranslateY, 0, SpringProfile.Surface, 0, OnSpringFinished, true);
@@ -285,8 +313,8 @@ public static class MotionEngine
     static void TransitionLegacy(ContentControl host, Image ghost)
     {
         var group = EnsureHostTransform(host);
-        var slide = (TranslateTransform)group.Children[0];
-        var scale = (ScaleTransform)group.Children[1];
+        var slide = SlideOf(group) ?? new TranslateTransform();
+        var scale = ScaleOf(group) ?? new ScaleTransform(1, 1);
         EnsureGhostTransform(ghost);
 
         host.Opacity = 0;
@@ -305,9 +333,11 @@ public static class MotionEngine
         Add(storyboard, ghost, GhostSlidePath, 0, ScreenExitOffset, exit, TimeSpan.Zero, ease);
 
         Add(storyboard, host, "(UIElement.Opacity)", 0, 1, enter, begin, ease);
-        Add(storyboard, host, HostSlidePath, -ScreenOffset, 0, enter, begin, ease);
-        Add(storyboard, host, HostScaleXPath, ScreenScaleFrom, 1, enter, begin, ease);
-        Add(storyboard, host, HostScaleYPath, ScreenScaleFrom, 1, enter, begin, ease);
+        // استهداف الترانسفورم نفسه بدل مسار نصي بالـindex — أي ترانسفورم جديد في الأول
+        // كان بيكسر حركة الشاشة في طريق v6 من غير أي خطأ.
+        AddDirect(storyboard, slide, TranslateTransform.YProperty, -ScreenOffset, 0, enter, begin, ease);
+        AddDirect(storyboard, scale, ScaleTransform.ScaleXProperty, ScreenScaleFrom, 1, enter, begin, ease);
+        AddDirect(storyboard, scale, ScaleTransform.ScaleYProperty, ScreenScaleFrom, 1, enter, begin, ease);
 
         storyboard.Completed += (_, _) => CompleteLegacy(host, ghost, storyboard);
 
@@ -336,6 +366,24 @@ public static class MotionEngine
         };
         Storyboard.SetTarget(animation, target);
         Storyboard.SetTargetProperty(animation, new PropertyPath(path));
+        storyboard.Children.Add(animation);
+    }
+
+    /// <summary>
+    /// نفس `Add` بس بيستهدف خاصية على الكائن نفسه (مش مسار نصي بالـindex).
+    /// المسار النصي `Children[0]` بيكسر لو أي ترانسفورم تاني اتضاف في الأول.
+    /// </summary>
+    static void AddDirect(Storyboard storyboard, DependencyObject target, DependencyProperty property,
+        double from, double to, Duration duration, TimeSpan begin, IEasingFunction ease)
+    {
+        var animation = new DoubleAnimation(from, to, duration)
+        {
+            BeginTime = begin,
+            EasingFunction = ease,
+            FillBehavior = FillBehavior.HoldEnd
+        };
+        Storyboard.SetTarget(animation, target);
+        Storyboard.SetTargetProperty(animation, new PropertyPath(property));
         storyboard.Children.Add(animation);
     }
 
@@ -405,13 +453,13 @@ public static class MotionEngine
         host.BeginAnimation(UIElement.OpacityProperty, null);
         host.Opacity = 1;
 
-        if (host.RenderTransform is not TransformGroup group || group.Children.Count < 2) return;
-        if (group.Children[0] is TranslateTransform slide)
+        if (host.RenderTransform is not TransformGroup group) return;
+        if (SlideOf(group) is { } slide)
         {
             slide.BeginAnimation(TranslateTransform.YProperty, null);
             slide.Y = 0;
         }
-        if (group.Children[1] is ScaleTransform scale)
+        if (ScaleOf(group) is { } scale)
         {
             scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
             scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
@@ -423,6 +471,7 @@ public static class MotionEngine
     static void CleanupGhost(Image? ghost)
     {
         if (ghost is null) return;
+        GhostFades.Remove(ghost);
 
         ghost.BeginAnimation(UIElement.OpacityProperty, null);
         ghost.Opacity = 1;
@@ -436,10 +485,23 @@ public static class MotionEngine
     }
 
     /// <summary>الشاشة بتتحرك رأسيًا وتكبر بس — TransformGroup (Translate + Scale) حول المنتصف.</summary>
+    /// <summary>
+    /// بيلاقي الإزاحة والتكبير **بالنوع** مش بالترتيب جوه الـTransformGroup.
+    /// الترتيب بالـindex هشّ: أي كود بيحط ترانسفورم في الأول (Tilt3D مثلاً) بيكسر حركة
+    /// الشاشة بصمت — الشفافية تفضل شغالة والحركة تختفي.
+    /// </summary>
+    static TranslateTransform? SlideOf(TransformGroup group) => group.Children.OfType<TranslateTransform>().FirstOrDefault();
+
+    static ScaleTransform? ScaleOf(TransformGroup group) => group.Children.OfType<ScaleTransform>().FirstOrDefault();
+
     static TransformGroup EnsureHostTransform(ContentControl host)
     {
-        if (host.RenderTransform is TransformGroup existing && existing.Children.Count >= 2)
+        if (host.RenderTransform is TransformGroup existing)
+        {
+            if (SlideOf(existing) is null) existing.Children.Add(new TranslateTransform());
+            if (ScaleOf(existing) is null) existing.Children.Add(new ScaleTransform(1, 1));
             return existing;
+        }
 
         var group = new TransformGroup();
         group.Children.Add(new TranslateTransform());
