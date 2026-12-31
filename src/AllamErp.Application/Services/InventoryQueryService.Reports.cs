@@ -236,7 +236,7 @@ public sealed partial class InventoryQueryService
     public async Task<IReadOnlyList<BatchExpiryRow>> ExpiringBatchesAsync(int withinDays,
         CancellationToken cancellationToken = default)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
+        var today = _clock.Today;
         var limit = today.AddDays(Math.Abs(withinDays));
 
         var batches = await _db.ItemBatches.AsNoTracking()
