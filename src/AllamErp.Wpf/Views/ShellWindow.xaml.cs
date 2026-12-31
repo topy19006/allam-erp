@@ -130,9 +130,15 @@ public partial class ShellWindow : Window
         var height = (int)Math.Ceiling(ScreenHost.ActualHeight);
         if (width < 1 || height < 1) return;
 
+        // قياس تكلفة لقطة الشبح: UpdateLayout + رستر كامل للشاشة القديمة على الـUI thread.
+        // مقفول بمتغيّر بيئة زي باقي أدوات القياس، عشان مايأثرش على اللي بيقيسه.
+        var snapshotWatch = System.Diagnostics.Stopwatch.StartNew();
         var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(ScreenHost);
         bitmap.Freeze();
+        snapshotWatch.Stop();
+        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ALLAM_GHOST_TRACE")))
+            Console.WriteLine($"GHOST|snapshot={snapshotWatch.ElapsedMilliseconds}ms");
 
         ScreenGhost.Source = bitmap;
         ScreenGhost.Opacity = 1;
