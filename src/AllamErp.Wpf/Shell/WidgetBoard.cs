@@ -149,10 +149,10 @@ public static class WidgetBoard
         // الكروت بتتولّد بعد التحميل (بيانات الرئيسية بتيجي async)، و`host.Items` وقت الربط
         // لسه ItemCollection فاضي — فأي اشتراك عليه بيروح هدر. المولّد هو اللي بيقولنا
         // اللحظة اللي الكروت بقت موجودة فعلًا.
-        state.ContainersHandler ??= (sender, _) =>
+        state.ContainersHandler ??= new EventHandler((sender, _) =>
         {
             if (sender is not ItemContainerGenerator generator) return;
-            if (generator.Status != GeneratorStatus.ContainersGenerated) return;
+            if (generator.Status != System.Windows.Controls.Primitives.GeneratorStatus.ContainersGenerated) return;
             if (state.PendingApply) return;
 
             // بعد ما التوليد يخلص، مش وهو شغال — الترتيب بينقل عناصر في المصدر نفسه.
@@ -162,7 +162,7 @@ public static class WidgetBoard
                 state.PendingApply = false;
                 EnsureOrder(state);
             }), DispatcherPriority.Loaded);
-        };
+        });
         host.ItemContainerGenerator.StatusChanged += state.ContainersHandler;
 
         if (host.Items is INotifyCollectionChanged notify) notify.CollectionChanged += OnItemsChanged;
