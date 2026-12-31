@@ -10,7 +10,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24">
         <StackPanel>
             <TextBlock Text="أسعار الترخيص" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="كل الخطط بتفتح البرنامج كامل · الفرق في المدة بس · الأسعار قبل ضريبة 14٪"
+            <TextBlock Text="كل الخطط بتفتح البرنامج كامل · الفرق في المدة بس · الأسعار قبل ضريبة 14%"
                        Style="{StaticResource CardDescription}" Margin="0,6,0,18" TextWrapping="Wrap" />
 
             <ItemsControl ItemsSource="{Binding Plans}">
