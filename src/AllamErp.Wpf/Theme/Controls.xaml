@@ -1095,4 +1095,28 @@
             </Setter.Value>
         </Setter>
     </Style>
+
+    <!--
+        عدّاد الأرقام (NumberFlow) — رقم بيتحرك من قيمته القديمة للجديدة بدل ما يقفز.
+        الأرقام بتاخد خط Inter (NumFont) وأرقام ثابتة العرض، والاتجاه LTR جوه أي شاشة عربية
+        زي باقي الأرقام في البرنامج. الكارت بيحدد المحاذاة يمين داخل عرضه المتاح.
+    -->
+    <Style x:Key="AnimatedNumberKpi" TargetType="{x:Type controls:AnimatedNumber}">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource NumFont}" />
+        <Setter Property="TextElement.FontSize" Value="{StaticResource FontKpi}" />
+        <Setter Property="TextElement.FontWeight" Value="Bold" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Right" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+
+    <!-- نفس شكل NumberInCard بس لعدّاد الأرقام (إجماليات الكروت والتقارير). -->
+    <Style x:Key="AnimatedNumberInCard" TargetType="{x:Type controls:AnimatedNumber}">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource NumFont}" />
+        <Setter Property="TextElement.FontSize" Value="{StaticResource CardNumberSize}" />
+        <Setter Property="TextElement.FontWeight" Value="SemiBold" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="HorizontalContentAlignment" Value="Right" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
 </ResourceDictionary>
