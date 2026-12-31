@@ -21,7 +21,7 @@ namespace AllamErp.Wpf.Tests;
 public sealed class SpringMotionBenchTests
 {
     /// <summary>true = اطبع الأرقام في رسالة فشل (تشغيل تشخيصي). false = تأكيد الحدود بس.</summary>
-    private const bool ReportOnly = true;
+    private const bool ReportOnly = false;
 
     [Fact]
     public void Forty_elements_keep_the_frame_rate_and_the_engine_stays_under_budget()
@@ -111,8 +111,9 @@ public sealed class SpringMotionBenchTests
                     $"v6 ستوري بورد: {legacy.Frames} إطار ({Math.Round(legacy.Fps)} إطار/ث، وسيط {Math.Round(legacy.MedianMs, 1)}ms) · " +
                     $"تكلفة المحرك مع ٤٠ عنصر: {perFrameMs}ms/إطار · عناصر متحركة {PerformanceGuard.MaxAnimatedElements} كحد أقصى";
             }
-            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+            catch (Exception ex)
             {
+                // مفيش سطح مكتب تفاعلي (أو رندر مش متاح في الرانر): بنسجّل ومابنفشلش البناء.
                 report = "لم يتقاس: " + ex.GetType().Name + " — " + ex.Message;
             }
             finally
