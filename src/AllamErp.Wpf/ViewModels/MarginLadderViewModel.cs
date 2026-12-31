@@ -25,7 +25,7 @@ public sealed class MarginLadderRowItem
         IsLimit = isLimit;
         Tone = row.IsTheoreticalLimit ? "warning" : "normal";
         Tooltip = row.IsTheoreticalLimit
-            ? $"١٠٠٪ حد أقصى نظري — السعر بيقرب من المالانهاية، فالحساب بيقف عند {row.MarginPct:0.#}٪"
+            ? $"100٪ حد أقصى نظري — السعر بيقرب من المالانهاية، فالحساب بيقف عند {row.MarginPct:0.#}٪"
             : $"{row.MarginPct:0.#}٪ هامش على سعر {unitTitle}";
     }
 

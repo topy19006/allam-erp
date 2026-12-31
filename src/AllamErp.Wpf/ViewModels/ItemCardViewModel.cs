@@ -457,7 +457,7 @@ public sealed partial class ItemCardViewModel : ObservableObject
         }
 
         var result = AllamErp.Wpf.Services.ScreenExporter.ExportAll($"كارت الصنف — {ItemSku}", columns, rows, summary);
-        ExportMessage = (result.All(r => r.Ok) ? "اتحفظت ٣ ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
+        ExportMessage = (result.All(r => r.Ok) ? "اتحفظت 3 ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
         HasExportMessage = true;
     }
 

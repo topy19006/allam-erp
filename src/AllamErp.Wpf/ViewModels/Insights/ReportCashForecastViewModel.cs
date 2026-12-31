@@ -19,7 +19,7 @@ public sealed class ReportCashForecastViewModel : InsightTableViewModel
 
     public override string ReportKey => "cash";
 
-    public override string ReportTitle => "توقع الكاش ٣٠ يوم";
+    public override string ReportTitle => "توقع الكاش 30 يوم";
 
     public override bool ShowPeriod => false;
 

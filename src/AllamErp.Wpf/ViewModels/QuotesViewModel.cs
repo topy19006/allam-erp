@@ -71,7 +71,7 @@ public sealed partial class QuoteLineDraft : ObservableObject
         if (!AllamErp.Shared.ArabicInput.TryNumber(UnitPrice, out var price)) return "السعر مش رقم";
         if (price < 0m) return "السعر مايكونش بالسالب";
         if (!AllamErp.Shared.ArabicInput.TryNumber(VatPct, out var vat)) return "نسبة الضريبة مش رقم";
-        if (vat is < 0m or > 100m) return "نسبة الضريبة بين ٠ و١٠٠";
+        if (vat is < 0m or > 100m) return "نسبة الضريبة بين 0 و100";
         return null;
     }
 }
@@ -302,7 +302,7 @@ public sealed partial class QuotesViewModel : ObservableObject
                 new[] { "العرض ساري حتى التاريخ المذكور، وبعد كده الأسعار قابلة للتغيير." },
                 new[] { "مدة التنفيذ تبدأ من تاريخ استلام مقدم الأمر واعتماد التصميم." },
                 new[] { "أي تعديل في التصميم أو الكميات بعد الاعتماد بيغيّر السعر والمدة." },
-                new[] { "الدفع: ٥٠٪ مقدم و٥٠٪ عند التسليم، إلا لو فيه اتفاق مكتوب غير كده." }
+                new[] { "الدفع: 50٪ مقدم و50٪ عند التسليم، إلا لو فيه اتفاق مكتوب غير كده." }
             }, Array.Empty<string>()),
             new("الإجمالي", new[]
             {

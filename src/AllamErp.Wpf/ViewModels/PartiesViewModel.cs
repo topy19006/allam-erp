@@ -227,7 +227,7 @@ public sealed partial class PartiesViewModel : ObservableObject
 
         var results = AllamErp.Wpf.Services.ScreenExporter.ExportAll(Title, columns, rows, summary);
         AllamErp.Wpf.Navigation.ShellNavigation.Toast(results.All(r => r.Ok)
-            ? "اتحفظت ٣ ملفات: Excel و PDF و Word"
+            ? "اتحفظت 3 ملفات: Excel و PDF و Word"
             : results.First(r => !r.Ok).Message);
     }
 

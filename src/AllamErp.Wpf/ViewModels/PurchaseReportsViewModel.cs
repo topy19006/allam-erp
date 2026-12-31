@@ -192,8 +192,8 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
             }
 
             Subtitle = $"{statement.Supplier} — الرصيد {Num(statement.Balance)} ج.م · " +
-                       $"مستحق حالي {Num(statement.Aging.Current)} · ٣٠ يوم {Num(statement.Aging.Days30)} · " +
-                       $"٦٠ يوم {Num(statement.Aging.Days60)} · أكثر {Num(statement.Aging.Days90Plus)}";
+                       $"مستحق حالي {Num(statement.Aging.Current)} · 30 يوم {Num(statement.Aging.Days30)} · " +
+                       $"60 يوم {Num(statement.Aging.Days60)} · أكثر {Num(statement.Aging.Days90Plus)}";
             CurrentLabel = Num(statement.Aging.Current);
             LateLabel = Num(statement.Aging.Days90Plus);
             TotalLabel = Num(statement.Aging.Total);

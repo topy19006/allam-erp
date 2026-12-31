@@ -313,7 +313,7 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
             $"عهد متأخرة: {OverdueCount} (مدة الرجوع المتوقعة {ExpectedReturnDays.ToString("N0", CultureInfo.InvariantCulture)} يوم)"
         });
 
-        ExportMessage = (result.All(r => r.Ok) ? "اتحفظت ٣ ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
+        ExportMessage = (result.All(r => r.Ok) ? "اتحفظت 3 ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
         HasExportMessage = true;
     }
 

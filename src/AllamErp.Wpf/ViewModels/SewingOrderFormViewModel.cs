@@ -60,7 +60,7 @@ public sealed partial class SewingStageFormRow : ObservableObject
 public sealed record SewingMarginRow(int MarginPct, string MarginLabel, string PricePerPiece, string OrderTotal,
     string OrderProfit, bool IsTheoretical)
 {
-    public string Note => IsTheoretical ? "حد نظري — مفيش سعر بيوصل ١٠٠٪ ربح صافي" : string.Empty;
+    public string Note => IsTheoretical ? "حد نظري — مفيش سعر بيوصل 100٪ ربح صافي" : string.Empty;
 }
 
 /// <summary>

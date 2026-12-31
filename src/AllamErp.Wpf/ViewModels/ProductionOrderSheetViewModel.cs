@@ -310,7 +310,7 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject
             Code = OrderNumber,
             Subtitle = "أمر تشغيل ومراحل وكميات",
             FooterNote = "الورقة دي بتتطبع من نظام علام تكستايل — أي تعديل بعد الطباعة يتسجل في سجل التغييرات.",
-            PageLabel = "صفحة ١ من ١"
+            PageLabel = "صفحة 1 من 1"
         };
         model.Meta.Add(("العميل", CustomerName));
         model.Meta.Add(("الصنف", ProductName));

@@ -156,7 +156,7 @@ public sealed partial class PriceChangeViewModel : ObservableObject
             }
             if (percent is <= -100m or >= 1000m)
             {
-                Message = "النسبة لازم تكون أكبر من −١٠٠٪ وأقل من ١٠٠٠٪.";
+                Message = "النسبة لازم تكون أكبر من −100٪ وأقل من 1000٪.";
                 return;
             }
 

@@ -193,7 +193,7 @@ public sealed partial class CollectionsViewModel : ObservableObject
         }
         else if (!AllamErp.Shared.ArabicInput.TryDate(Date, out date))
         {
-            Message = "التاريخ مش تاريخ صحيح — اكتبه 2026-12-31 أو ٣١/١٢/٢٠٢٦.";
+            Message = "التاريخ مش تاريخ صحيح — اكتبه 2026-12-31 أو 31/12/2026.";
             MessageTone = "danger";
             return;
         }

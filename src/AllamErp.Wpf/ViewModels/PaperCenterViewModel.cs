@@ -110,7 +110,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
                 ? (string.IsNullOrWhiteSpace(Search)
                     ? "مفيش سجلات من النوع ده لسه."
                     : $"مفيش سجل بالبحث «{Search.Trim()}» — جرّب رقم أو اسم تاني.")
-                : $"{Records.Count} سجل جاهز للطباعة" + (Records.Count >= 500 ? " (بيبان أحدث ٥٠٠ — استخدم البحث للوصول لمستند أقدم)" : string.Empty);
+                : $"{Records.Count} سجل جاهز للطباعة" + (Records.Count >= 500 ? " (بيبان أحدث 500 — استخدم البحث للوصول لمستند أقدم)" : string.Empty);
         }
         catch (Exception ex)
         {

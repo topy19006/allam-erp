@@ -18,16 +18,16 @@ public partial class PricingViewModel : ObservableObject
 
     public IReadOnlyList<Plan> Plans { get; } = new List<Plan>
     {
-        new("يومي", "يوم واحد", "٦٠", "للتجربة السريعة", false),
-        new("٣٠ يوم", "شهر", "٦٠٠", "يعني ٢٠ في اليوم", false),
-        new("ربع سنوي", "٣ شهور", "١٬٥٠٠", "يعني ٥٠٠ في الشهر", false),
-        new("سنوي", "١٢ شهر", "٤٬٨٠٠", "يعني ٤٠٠ في الشهر", true),
-        new("دائم", "مرة واحدة", "١٢٬٠٠٠", "من غير تجديد", false)
+        new("يومي", "يوم واحد", "60", "للتجربة السريعة", false),
+        new("30 يوم", "شهر", "600", "يعني 20 في اليوم", false),
+        new("ربع سنوي", "3 شهور", "1,500", "يعني 500 في الشهر", false),
+        new("سنوي", "12 شهر", "4,800", "يعني 400 في الشهر", true),
+        new("دائم", "مرة واحدة", "12,000", "من غير تجديد", false)
     };
 
-    public string TrialTitle => "جرّب ١٤ يوم مجانًا";
+    public string TrialTitle => "جرّب 14 يوم مجانًا";
     public string TrialNote => "من غير كارت ومن غير التزام · البرنامج بيفتح كامل، وبياناتك بتفضل زي ما هي لو اشتركت.";
-    public string Footnote => "الأسعار بالجنيه المصري قبل ضريبة ١٤٪ · الترخيص مربوط بجهاز واحد · الطلب والدفع على واتساب مع المالك.";
+    public string Footnote => "الأسعار بالجنيه المصري قبل ضريبة 14٪ · الترخيص مربوط بجهاز واحد · الطلب والدفع على واتساب مع المالك.";
 
     public sealed record Include(string Title, string Sub);
 
@@ -48,7 +48,7 @@ public partial class PricingViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void StartTrial() => OpenWhatsApp("عايز أبدأ التجربة المجانية ١٤ يوم في علام تكستايل.");
+    private void StartTrial() => OpenWhatsApp("عايز أبدأ التجربة المجانية 14 يوم في علام تكستايل.");
 
     internal static void OpenWhatsApp(string message)
     {

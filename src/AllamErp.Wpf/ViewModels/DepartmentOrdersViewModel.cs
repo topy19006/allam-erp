@@ -407,7 +407,7 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
         // فالأمر يتسجل بإيراد صفر أو بتاريخ تسليم المستخدم ماكتبهوش من غير ما حد ياخد باله.
         if (!AllamErp.Shared.ArabicInput.TryNumber(PriceText, out var price))
         {
-            ErrorMessage = "سعر البيع مش رقم صحيح — اكتب رقم زي 120 أو ١٢٠٫٥.";
+            ErrorMessage = "سعر البيع مش رقم صحيح — اكتب رقم زي 120 أو 120.5.";
             return;
         }
 
@@ -416,7 +416,7 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
             due = _clock.Today.AddDays(7);
         else if (!AllamErp.Shared.ArabicInput.TryDate(DueDateText, out due))
         {
-            ErrorMessage = "تاريخ التسليم مش تاريخ صحيح — اكتبه 2026-12-31 أو ٣١/١٢/٢٠٢٦.";
+            ErrorMessage = "تاريخ التسليم مش تاريخ صحيح — اكتبه 2026-12-31 أو 31/12/2026.";
             return;
         }
 
@@ -446,7 +446,7 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
         {
             if (!AllamErp.Shared.ArabicInput.TryInt(ColorsText, out colorsCount) || colorsCount < 1)
             {
-                ErrorMessage = "«عدد الألوان» لازم تكون رقم صحيح من ١ وأكثر.";
+                ErrorMessage = "«عدد الألوان» لازم تكون رقم صحيح من 1 وأكثر.";
                 return;
             }
         }
@@ -456,7 +456,7 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
         {
             if (!AllamErp.Shared.ArabicInput.TryInt(ScreensText, out screensCount) || screensCount < 1)
             {
-                ErrorMessage = "«عدد الشاشات» لازم تكون رقم صحيح من ١ وأكثر.";
+                ErrorMessage = "«عدد الشاشات» لازم تكون رقم صحيح من 1 وأكثر.";
                 return;
             }
         }

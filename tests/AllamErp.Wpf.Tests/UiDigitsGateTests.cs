@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -101,49 +102,11 @@ public sealed class UiDigitsGateTests
         problems.Should().BeEmpty("نصوص الـViewModels بأرقام لاتينية بس:\n" + string.Join("\n", problems));
     }
 
-    /// <summary>الملفات اللي لسه فيها أرقام عربي-هندية — بتقصر كل مرحلة وممنوع تزيد.</summary>
-    private static readonly string[] Pending =
-    {
-        "src/AllamErp.Wpf/ViewModels/AccountingViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/CollectionsViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/CustomerFabricCustodyViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/DashboardViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/DepartmentOrdersViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/DtfCalculatorViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/Insights/ReportCashForecastViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/Insights/ReportSupplierAgingViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/Insights/ReportYearOverYearViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/InventoryViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/InvoiceEditorViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/InvoiceViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/ItemCardViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/MarginLadderViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/PaperCenterViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/PartiesViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/PartyProfileViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/PayrollRunViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/PriceChangeViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/PricingViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/ProductionCapacityViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/ProductionOrderSheetViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/PurchaseReportsViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/QuotesViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/ReportIdleStockViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/ReportStockAgingViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/SalesViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/SeparationWorkspaceViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/SewingOrderFormViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/ShellViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/SilkMaterialsViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/SilkOrderFormViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/SilkReceiptViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/SilkTechViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/StockCountViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/StockReportsViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/StockViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/SublimationCalculatorViewModel.cs",
-        "src/AllamErp.Wpf/ViewModels/WorkshopCustodyViewModel.cs",
-    };
+    /// <summary>
+    /// مفيش استثناءات: كل نصوص الواجهة بقت بأرقام لاتينية. القايمة دي كانت ٧٤ ملف واتفرّغت،
+    /// وأي ملف جديد بيرجع فيه رقم عربي-هندي بيفشل الاختبار على طول.
+    /// </summary>
+    private static readonly string[] Pending = Array.Empty<string>();
 
     private static string Relative(string root, string file) =>
         Path.GetRelativePath(root, file).Replace('\\', '/');

@@ -81,7 +81,7 @@ public sealed partial class ProductionCapacityViewModel : ObservableObject
     public async Task LoadAsync()
     {
         var today = _clock.Today;
-        Subtitle = $"من {today:dd/MM/yyyy} · ٧ أيام قدام";
+        Subtitle = $"من {today:dd/MM/yyyy} · 7 أيام قدام";
 
         var load = await _production.CapacityLoadAsync(today, 7);
         _allLoad.Clear();
