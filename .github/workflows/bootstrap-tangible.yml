@@ -21,22 +21,25 @@ jobs:
           git config user.email "topy19006@users.noreply.github.com"
       - name: Stage patches
         run: cp -r patches /tmp/patches
-      - name: Push branches
+      - name: Push branch
         run: |
-          set -euo pipefail
+          set -uo pipefail
           git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-          push_one() {
-            f="$1"; br="$2"; msg="$3"
-            echo "=== $br from $f"
-            git checkout -f -B "$br" origin/main
-            if ! git am < "/tmp/patches/$f"; then
+          br="fix/numbers-batch-1"
+          git checkout -f -B "$br" origin/main
+          base64 -d /tmp/patches/b1.b64 > /tmp/b1.txz
+          echo "sha: $(sha256sum /tmp/b1.txz)"
+          mkdir -p /tmp/b1 && tar xJf /tmp/b1.txz -C /tmp
+          for f in $(ls /tmp/b1/*.patch | sort); do
+            echo "=== $f"
+            if ! git am < "$f"; then
               git am --abort || true
-              git apply "/tmp/patches/$f"
-              git add -A
-              git commit -m "$msg"
+              if git apply "$f"; then
+                git add -A && git commit -m "apply $(basename $f)"
+              else
+                echo "SKIP $(basename $f)"
+              fi
             fi
-            git push -f origin "$br"
-            echo "pushed $br at $(git rev-parse HEAD)"
-          }
-          push_one frames.patch fix/tangible-frames "fix(ui-snapshot): restore the --tangible-frames hook"
-          push_one system3.patch ui/tangible-system-clean "feat(tangible): system module"
+          done
+          git push -f origin "$br"
+          echo "pushed $br at $(git rev-parse HEAD)"
