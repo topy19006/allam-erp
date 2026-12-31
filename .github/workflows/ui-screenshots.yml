@@ -183,7 +183,15 @@ jobs:
             @("SupplierInvoice", "app-shots/dark-07-supplier-invoice.png"),
             @("PurchaseMatch",   "app-shots/dark-08-purchase-match.png"),
             @("Invoice",         "app-shots/dark-09-invoice.png"),
-            @("Collections",     "app-shots/dark-10-collections.png")
+            @("Collections",     "app-shots/dark-10-collections.png"),
+            @("ReportManagement",   "app-shots/dark-11-report-management.png"),
+            @("ReportYearOverYear", "app-shots/dark-12-year-over-year.png"),
+            @("ReportTopItems",     "app-shots/dark-13-top-items.png"),
+            @("MarginLadder",       "app-shots/dark-14-margin-ladder.png"),
+            @("OperationModes",     "app-shots/dark-15-operation-modes.png"),
+            @("Integrations",       "app-shots/dark-16-integrations.png"),
+            @("Settings",           "app-shots/dark-17-settings.png"),
+            @("AuditLog",           "app-shots/dark-18-audit-log.png")
           )
           foreach ($d in $dark) {
             & $snap --screen $d[0] --theme dark --width 1920 --height 1080 --out $d[1] --datacontext-check --fail-on-error 2>&1 | Tee-Object -FilePath app-shots/dark-capture.log -Append | Out-Host
