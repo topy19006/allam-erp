@@ -2292,11 +2292,11 @@ public static class Program
             return 4;
         }
 
-        var rows = new List<string> { "screen\tms\titems\tloading\tnote" };
+        var rows = new List<string> { "screen\tms\titems\tloading\tnote\tcreate_ms\tlayout_ms\trender_ms" };
         var skipped = 0;
 
         // تسخين: أول شاشة بتدفع JIT ومكتبات WPF أول مرة، وده مش زمن الشاشة نفسها.
-        MeasureScreen(shell, "Dashboard", out _, out _);
+        MeasureScreen(shell, "Dashboard", out _, out _, out _, out _, out _);
 
         foreach (var line in File.ReadAllLines(listPath))
         {
@@ -2310,15 +2310,18 @@ public static class Program
             if (arg.Length > 0)
             {
                 // الشاشة اللي بتحتاج وسيط (زي supplier) مش بتتقاس من غير وسيط — بتتسجل مش skipped.
-                rows.Add($"{key}\t0\t0\tfalse\tskipped-arg:{arg}");
+                rows.Add($"{key}\t0\t0\tfalse\tskipped-arg:{arg}\t0\t0\t0");
                 skipped++;
                 continue;
             }
 
-            var ms = MeasureScreen(shell, key, out var items, out var loading);
+            var ms = MeasureScreen(shell, key, out var items, out var loading,
+                out var createMs, out var layoutMs, out var renderMs);
             Console.WriteLine($"LOAD|{key}|{ms}");
-            Log($"LOAD {key} {ms}ms items={items} loading={loading}");
-            rows.Add($"{key}\t{ms}\t{items}\t{loading}\t");
+            // (١) إنشاء (٢) بيانات+شجرة (٣) layout (٤) رسم
+            Console.WriteLine($"PROF|{key}|{createMs}|{ms}|{layoutMs}|{renderMs}|{items}");
+            Log($"PROF {key} create={createMs} total={ms} layout={layoutMs} render={renderMs} items={items}");
+            rows.Add($"{key}\t{ms}\t{items}\t{loading}\t{createMs}\t{layoutMs}\t{renderMs}");
         }
 
         var file = ValueOf(args, "--timing-file");
@@ -2334,7 +2337,8 @@ public static class Program
         return 0;
     }
 
-    private static long MeasureScreen(ShellViewModel shell, string key, out int items, out bool loading)
+    private static long MeasureScreen(ShellViewModel shell, string key, out int items, out bool loading,
+        out long createMs, out long layoutMs, out long renderMs)
     {
         // ShowScreen بيرجّع نفس الشاشة لو هي المعروضة بالفعل (حماية من تحميلين على نفس الـDbContext)،
         // فمن غير القفلة على شاشة محايدة، شاشتين ورا بعض بنفس المفتاح بتتقاس ٠ms.
@@ -2350,7 +2354,11 @@ public static class Program
         var watch = Stopwatch.StartNew();
         items = 0;
         loading = false;
+        layoutMs = 0;
+        renderMs = 0;
         shell.ShowScreen(key);
+        // (١) إنشاء الشاشة: الـscope + الـViewModel + الـDI + شجرة XAML الأولية.
+        createMs = watch.ElapsedMilliseconds;
 
         var context = (shell.CurrentView as FrameworkElement)?.DataContext;
         var hasLoadingFlag = context?.GetType().GetProperty("IsLoading")?.PropertyType == typeof(bool);
@@ -2380,10 +2388,32 @@ public static class Program
         }
 
         watch.Stop();
-        return items > 0 ? settledAt : watch.ElapsedMilliseconds;
+        var total = items > 0 ? settledAt : watch.ElapsedMilliseconds;
 
-        watch.Stop();
-        return watch.ElapsedMilliseconds;
+        // (٣) الـlayout و(٤) الرسم: بيتقاسوا بعد ما الأرقام ثبتت، عشان نفصلهم عن تحميل البيانات.
+        if (shell.CurrentView is FrameworkElement screenView && screenView.ActualWidth > 0 && screenView.ActualHeight > 0)
+        {
+            var layoutWatch = Stopwatch.StartNew();
+            screenView.UpdateLayout();
+            layoutMs = layoutWatch.ElapsedMilliseconds;
+
+            var renderWatch = Stopwatch.StartNew();
+            try
+            {
+                var bitmap = new RenderTargetBitmap(
+                    (int)Math.Round(screenView.ActualWidth), (int)Math.Round(screenView.ActualHeight),
+                    96, 96, PixelFormats.Pbgra32);
+                bitmap.Render(screenView);
+            }
+            catch (Exception ex)
+            {
+                Log($"PROF_RENDER_FAILED {key}: {ex.Message}");
+            }
+
+            renderMs = renderWatch.ElapsedMilliseconds;
+        }
+
+        return total;
     }
 
     private static int CountItems(DependencyObject root)
