@@ -246,7 +246,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="سلم الأسعار" Style="{StaticResource CardTitle}" />
-                        <TextBlock Text="كل نسبة ربح مقابلها سعر البيع — من ١٠٪ لـ٩٠٪."
+                        <TextBlock Text="كل نسبة ربح مقابلها سعر البيع — من 10% لـ90%."
                                    Style="{StaticResource CardDescription}" TextWrapping="Wrap" Margin="0,2,0,0" />
                     </StackPanel>
                     <Border Grid.Column="1" Background="{DynamicResource Surface3Brush}" CornerRadius="{StaticResource PillRadius}"
