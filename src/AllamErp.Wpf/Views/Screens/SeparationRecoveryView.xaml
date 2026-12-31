@@ -30,12 +30,12 @@
             </Border>
         </Grid>
 
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0">
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0" VerticalAlignment="Top">
             <Grid>
                 <ListBox ItemsSource="{Binding Snapshots}" SelectedItem="{Binding SelectedSnapshot}"
                          Background="Transparent" BorderThickness="0" Margin="4"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                         AutomationProperties.Name="نسخ الاسترداد">
+                         AutomationProperties.Name="نسخ الاسترداد" MaxHeight="460">
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">
                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
