@@ -64,7 +64,11 @@ public static class FocusFlow
         if (host.IsLoaded) Queue(host);
     }
 
-    private static void Queue(ContentControl host, DispatcherPriority priority = DispatcherPriority.Loaded) =>
+    // أوفرهيدين مش قيمة افتراضية: DispatcherPriority.Loaded حقل static readonly مش ثابت
+    // وقت الكومبايل، فمينفعش يبقى default parameter (CS1736).
+    private static void Queue(ContentControl host) => Queue(host, DispatcherPriority.Loaded);
+
+    private static void Queue(ContentControl host, DispatcherPriority priority) =>
         host.Dispatcher.BeginInvoke(priority, new Action(() => FocusFirst(host)));
 
     private static void FocusFirst(ContentControl host)
