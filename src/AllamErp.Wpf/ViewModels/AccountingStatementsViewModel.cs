@@ -193,20 +193,20 @@ public sealed partial class AccountingStatementsViewModel : ReportPageViewModel
     // ميزان المراجعة
     [ObservableProperty] private string trialState = "—";
     [ObservableProperty] private bool trialBalanced;
-    [ObservableProperty] private string trialOpeningDebitTotal = "0.00";
-    [ObservableProperty] private string trialOpeningCreditTotal = "0.00";
-    [ObservableProperty] private string trialDebitTotal = "0.00";
-    [ObservableProperty] private string trialCreditTotal = "0.00";
-    [ObservableProperty] private string trialClosingDebitTotal = "0.00";
-    [ObservableProperty] private string trialClosingCreditTotal = "0.00";
+    [ObservableProperty] private string trialOpeningDebitTotal = "—";
+    [ObservableProperty] private string trialOpeningCreditTotal = "—";
+    [ObservableProperty] private string trialDebitTotal = "—";
+    [ObservableProperty] private string trialCreditTotal = "—";
+    [ObservableProperty] private string trialClosingDebitTotal = "—";
+    [ObservableProperty] private string trialClosingCreditTotal = "—";
 
     // دفتر الأستاذ
     [ObservableProperty] private string ledgerAccountLabel = "—";
-    [ObservableProperty] private string ledgerOpening = "0.00";
+    [ObservableProperty] private string ledgerOpening = "—";
     [ObservableProperty] private string ledgerOpeningSide = "—";
-    [ObservableProperty] private string ledgerDebitTotal = "0.00";
-    [ObservableProperty] private string ledgerCreditTotal = "0.00";
-    [ObservableProperty] private string ledgerClosing = "0.00";
+    [ObservableProperty] private string ledgerDebitTotal = "—";
+    [ObservableProperty] private string ledgerCreditTotal = "—";
+    [ObservableProperty] private string ledgerClosing = "—";
     [ObservableProperty] private string ledgerDirection = "—";
 
     // قائمة الدخل والميزانية
@@ -216,19 +216,19 @@ public sealed partial class AccountingStatementsViewModel : ReportPageViewModel
 
     // أعمار الديون
     [ObservableProperty] private bool agingSuppliers;
-    [ObservableProperty] private string agingTotal = "0.00";
-    [ObservableProperty] private string agingCurrent = "0.00";
-    [ObservableProperty] private string agingDays30 = "0.00";
-    [ObservableProperty] private string agingDays60 = "0.00";
-    [ObservableProperty] private string agingDays90 = "0.00";
-    [ObservableProperty] private string agingOver90 = "0.00";
+    [ObservableProperty] private string agingTotal = "—";
+    [ObservableProperty] private string agingCurrent = "—";
+    [ObservableProperty] private string agingDays30 = "—";
+    [ObservableProperty] private string agingDays60 = "—";
+    [ObservableProperty] private string agingDays90 = "—";
+    [ObservableProperty] private string agingOver90 = "—";
 
     // الضريبة
     [ObservableProperty] private string vatState = "—";
-    [ObservableProperty] private string vatOutputTotal = "0.00";
-    [ObservableProperty] private string vatInputTotal = "0.00";
-    [ObservableProperty] private string vatNetTotal = "0.00";
-    [ObservableProperty] private string vatDifferenceTotal = "0.00";
+    [ObservableProperty] private string vatOutputTotal = "—";
+    [ObservableProperty] private string vatInputTotal = "—";
+    [ObservableProperty] private string vatNetTotal = "—";
+    [ObservableProperty] private string vatDifferenceTotal = "—";
 
     /// <summary>نص الفترة اللي بيتطبع في ترويسة التقرير.</summary>
     public string PeriodLabelText => PeriodLabel;
