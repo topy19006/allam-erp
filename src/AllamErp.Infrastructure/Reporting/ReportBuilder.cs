@@ -1066,12 +1066,22 @@ public sealed partial class ReportBuilder
             j.Status, Money(j.ActualCost)
         }).ToList();
 
+        // التكلفة الفعلية بتتكتب على أمر الطباعة عند التنفيذ؛ الأمر اللي لسه من غير تكلفة
+        // كان بيظهر ٠٫٠٠ في التصدير كأن التكلفة صفر — لازم تنبيه إن الرقم مش نهائي.
+        var missingCost = jobs.Count(j => j.ActualCost <= 0m);
+        var summary = new List<string>
+        {
+            $"{Count(jobs.Count)} أمر", $"إجمالي التكلفة {Money(jobs.Sum(j => j.ActualCost))}"
+        };
+        if (missingCost > 0)
+            summary.Add($"تنبيه: {missingCost} أمر من {jobs.Count} من غير تكلفة مسجّلة — الإجمالي ناقص.");
+
         return new[]
         {
             Section("أوامر الطباعة",
                 new[] { ("الأمر", 1.1f, false), ("التصميم", 1.7f, false), ("العميل", 1.7f, false), ("مطلوب", 0.9f, true), ("مطبوع", 0.9f, true), ("تالف", 0.8f, true), ("نسبة التنفيذ", 1f, true), ("الحالة", 1f, false), ("التكلفة", 1.1f, true) },
                 rows,
-                $"{Count(jobs.Count)} أمر", $"إجمالي التكلفة {Money(jobs.Sum(j => j.ActualCost))}")
+                summary.ToArray())
         };
     }
 }
