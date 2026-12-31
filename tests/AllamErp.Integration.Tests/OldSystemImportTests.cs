@@ -704,9 +704,9 @@ public sealed class OldSystemImportTests : IDisposable
             .GetAwaiter().GetResult();
 
         result.IsFailure.Should().BeTrue();
-        result.Error.Message.Should().Contain("ناقصة جداول");
-        result.Error.Message.Should().Contain("accounts");
+        result.Error.Message.Should().Contain("مش قاعدة بيانات النظام القديم");
         result.Error.Message.Should().Contain("قاعدة قسم المصنع");
+        result.Error.Message.Should().Contain("accounts");
         db.Customers.Count().Should().Be(0);
         db.Suppliers.Count().Should().Be(0);
         db.Items.Count().Should().Be(0);
