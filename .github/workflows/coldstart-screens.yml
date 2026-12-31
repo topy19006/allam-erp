@@ -53,6 +53,12 @@ jobs:
             $rows = New-Object System.Collections.Generic.List[string]
             $rows.Add("key`texit`tview`tdc`tbindingErrors`tbanner`texception`tpngBytes")
             foreach ($key in $screens) {
+              # كل شاشة على قاعدة فاضية من أول وجديد: الأداة بتحضّر بيانات أساسية (PrepareAsync)
+              # في كل عملية، فلو القاعدة اتشاركت بين الشاشات بترفض التحضير بـUNIQUE constraint.
+              if ($noSeed) {
+                $dbPath = "$env:GITHUB_WORKSPACE\$dbName"
+                if (Test-Path $dbPath) { Remove-Item $dbPath -Force -ErrorAction SilentlyContinue }
+              }
               $png = "cold/$mode/$key.png"
               $a = @('--screen', $key, '--width', '1600', '--height', '1000', '--out', $png,
                      '--datacontext-check', '--fail-on-error')
