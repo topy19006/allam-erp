@@ -26,7 +26,7 @@ jobs:
           set -uo pipefail
           failed=0
           git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-          for spec in "fix/rtl-motion:rtlfix"; do
+          for spec in "fix/numbers-batch-3:idle"; do
             rest="$spec"
             mode="main"
             case "$spec" in
