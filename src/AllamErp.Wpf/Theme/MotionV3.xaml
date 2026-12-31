@@ -17,7 +17,8 @@
 
     <!-- v7: نفس المدد بالحرف، والمنحنى بقى منحنى محرك السبرينج الواحد (SpringEasingFunction).
          MotionEaseOut/Move = سبرينج A (520/38) زي كل الأسطح، وMotionEasePop = سبرينج B
-         (نفس الصلابة بتخميد 32.638 = تجاوز ٤٪) لأن البوب ده على عناصر بتتنقر. -->
+         (نفس الصلابة بتخميد ButtonDamping ≈32.65 = تجاوز ٤٪) لأن البوب ده على عناصر بتتنقر.
+         الأرقام كلها من MotionTokens — مفيش رقم سبرينج مكتوب بإيده هنا. -->
     <motion:SpringEasingFunction x:Key="MotionEaseOut"
                                  Stiffness="{x:Static motion:MotionTokens.SurfaceStiffness}"
                                  Damping="{x:Static motion:MotionTokens.SurfaceDamping}" />
