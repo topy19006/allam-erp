@@ -118,7 +118,7 @@ public sealed partial class DtfViewModel : ObservableObject, IReloadableScreen
             InFilm = kpis.InFilm.ToString("N0", CultureInfo.InvariantCulture);
             InPowder = kpis.InPowder.ToString("N0", CultureInfo.InvariantCulture);
             InPress = kpis.InPress.ToString("N0", CultureInfo.InvariantCulture);
-            AverageMargin = kpis.AverageMarginPct.ToString("N2", CultureInfo.InvariantCulture) + "٪";
+            AverageMargin = ArFormat.Number(kpis.AverageMarginPct, "N2") + "٪";
             OpenRevenue = MoneyFormat.Amount(kpis.OpenRevenue);
             OpenProfit = MoneyFormat.Amount(kpis.OpenProfit);
             PressedToday = kpis.PressedPiecesToday.ToString("N0", CultureInfo.InvariantCulture);
