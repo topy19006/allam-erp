@@ -232,7 +232,7 @@
         </StackPanel>
 
         <!-- ===== سلم الأسعار ===== -->
-        <Border Grid.Column="1" Style="{StaticResource Card}" Padding="18,16" VerticalAlignment="Stretch">
+        <Border Grid.Column="1" Style="{StaticResource Card}" Padding="18,16" VerticalAlignment="Top">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -295,7 +295,7 @@
 
                                     <!-- السعر -->
                                     <TextBlock Grid.Column="2" Text="{Binding Price}" Style="{StaticResource RailValue}"
-                                               MinWidth="92" TextAlignment="Left" VerticalAlignment="Center"
+                                               MinWidth="96" FontSize="{StaticResource FontMd}" TextAlignment="Left" VerticalAlignment="Center"
                                                AutomationProperties.Name="السعر المطلوب" />
                                 </Grid>
                             </DataTemplate>
