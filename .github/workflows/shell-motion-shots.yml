@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - 'feat/shell-motion*'
+      - 'feat/ghost-exit*'
 
 permissions:
   contents: write
