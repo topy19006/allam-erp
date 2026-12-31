@@ -248,6 +248,13 @@
                             <TextBlock Text="فجوات مسلسل المستندات" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="الفجوة معناها رقم مستند اتحذف أو اتلغى — لو مش متوقع، راجع سجل الحذف."
                                        Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
+                            <Border Background="{DynamicResource DangerSoftBrush}" CornerRadius="{StaticResource InnerRadius}"
+                                    Padding="12,10" Margin="0,10,0,0"
+                                    Visibility="{Binding HasOffSystem, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding OffSystemNote}" Style="{StaticResource Caption}"
+                                           TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}"
+                                           FontWeight="SemiBold" />
+                            </Border>
                         </StackPanel>
                         <DataGrid Grid.Row="1" ItemsSource="{Binding GapRows}" Margin="8,0,8,12" MaxHeight="420"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول فجوات المسلسل">
