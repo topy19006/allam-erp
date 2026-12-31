@@ -327,7 +327,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="الفاتورة" Width="120">
+                            <DataGridTemplateColumn Header="الفاتورة" Width="Auto" MinWidth="150">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border Background="{DynamicResource Surface3Brush}" CornerRadius="6" Padding="8,3"
