@@ -495,28 +495,17 @@ public static class Program
         }
 
         PrepareAsync(host.Services).GetAwaiter().GetResult();
-
-        // قاعدة فاضية زي أول تشغيل حقيقي: من غير أي داتا تجريبية.
-        // البذر بيخبّي بالظبط المشاكل اللي المستخدم بيشوفها أول مرة (شاشة على صفر، جدول فاضي،
-        // رسالة فاضية غلط)، فالتشغيل البارد لازم يقدر يشوف الشاشات على قاعدة فاضية.
-        if (args.Contains("--no-seed"))
+        try
         {
-            Log("demo seed skipped (--no-seed)");
+            SeedDemoAsync(host.Services).GetAwaiter().GetResult();
         }
-        else
+        catch (Exception ex)
         {
-            try
-            {
-                SeedDemoAsync(host.Services).GetAwaiter().GetResult();
-            }
-            catch (Exception ex)
-            {
-                // بيانات العرض لازم تكون سليمة: تخطّي البذر بصمت كان بيخلّي الشاشات تتصور من بيانات
-                // ناقصة (فواتير بـPaidAmount من غير سند قبض) وإحنا مش واخدين بالنا.
-                Log($"demo seed FAILED: {ex}");
-                Environment.ExitCode = 1;
-                throw;
-            }
+            // بيانات العرض لازم تكون سليمة: تخطّي البذر بصمت كان بيخلّي الشاشات تتصور من بيانات
+            // ناقصة (فواتير بـPaidAmount من غير سند قبض) وإحنا مش واخدين بالنا.
+            Log($"demo seed FAILED: {ex}");
+            Environment.ExitCode = 1;
+            throw;
         }
 
         var licenseCode = ValueOf(args, "--license-code");
@@ -1942,6 +1931,63 @@ public static class Program
         // بتبقى نفس اللي المستخدم شايفه وهو مش واقف على الزرار.
         System.Windows.Input.Keyboard.ClearFocus();
         Pump(80);
+
+        // --focus-tab <n>: بيحرّك التركيز بالكيبورد n مرة قبل اللقطة، بعد ClearFocus فوق
+        // (ClearFocus بتشيل التركيز عشان اللقطات العادية تطلع من غير حلقة على أي زر).
+        // الغرض: «إطار التركيز باين» يبقى مُثبت بصورة من تشغيل حقيقي مش بكلام في تقرير.
+        // بيطبع كمان كل عنصر وقف عليه، فاللقطة تبقى مربوطة باسم العنصر مش بالعين بس.
+        if (int.TryParse(ValueOf(args, "--focus-tab"), out var focusTabs) && focusTabs > 0)
+        {
+            var stops = new List<string>();
+            for (var i = 0; i < focusTabs; i++)
+            {
+                window.MoveFocus(new System.Windows.Input.TraversalRequest(
+                    System.Windows.Input.FocusNavigationDirection.Next));
+                Pump(150);
+                var focused = System.Windows.Input.Keyboard.FocusedElement as FrameworkElement;
+                var label = focused is null
+                    ? "null"
+                    : System.Windows.Automation.AutomationProperties.GetName(focused);
+                if (focused is not null && string.IsNullOrWhiteSpace(label)) label = focused.GetType().Name;
+                stops.Add($"{i + 1}:{label}");
+            }
+
+            Pump(400);
+            Console.WriteLine($"FOCUS|tabs={focusTabs}|{string.Join(" > ", stops)}");
+            Log($"FOCUS tabs={focusTabs} {string.Join(" > ", stops)}");
+
+            // --focus-arrow <Down|Right|Up|Left>: بعد ما التركيز يوصل، بنبعت سهم واحد ونشوف
+            // العنصر اللي وقف عليه اتغيّر ولا لأ. ده اللي بيثبت إن التنقّل جوه جدول القراءة
+            // فقط شغال بالأسهم، فالجدول يقدر يبقى وقفة Tab واحدة من غير ما يبقى حبس.
+            var arrowName = ValueOf(args, "--focus-arrow");
+            if (!string.IsNullOrWhiteSpace(arrowName)
+                && Enum.TryParse<System.Windows.Input.Key>(arrowName, true, out var arrowKey))
+            {
+                string Describe(object? element)
+                {
+                    if (element is not FrameworkElement fe) return element is null ? "null" : element.GetType().Name;
+                    var name = System.Windows.Automation.AutomationProperties.GetName(fe);
+                    return string.IsNullOrWhiteSpace(name) ? fe.GetType().Name : fe.GetType().Name + ":" + name;
+                }
+
+                var before = Describe(System.Windows.Input.Keyboard.FocusedElement);
+                var inputSource = PresentationSource.FromVisual(window);
+                if (inputSource is not null)
+                {
+                    var keyArgs = new System.Windows.Input.KeyEventArgs(
+                        System.Windows.Input.Keyboard.PrimaryDevice, inputSource, 0, arrowKey)
+                    {
+                        RoutedEvent = System.Windows.Input.Keyboard.KeyDownEvent
+                    };
+                    System.Windows.Input.InputManager.Current.ProcessInput(keyArgs);
+                    Pump(500);
+                }
+
+                var after = Describe(System.Windows.Input.Keyboard.FocusedElement);
+                Console.WriteLine($"ARROW|{arrowKey}|before={before}|after={after}|moved={before != after}");
+                Log($"ARROW {arrowKey} before={before} after={after} moved={before != after}");
+            }
+        }
 
         var shot = Grab(out var contentPercent);
         Log($"captured {shot.PixelWidth}x{shot.PixelHeight} content {contentPercent}%");
