@@ -126,7 +126,7 @@ jobs:
             if (-not $name) { continue }
             $strip = "zero-shots\strip-$name"
             & $snap --screen $name --width 1920 --height 1080 --exact-render --out "zero-shots\$name-settled.png" --strip $strip 2>&1 | Out-Host
-            foreach ($i in 0..2) {
+            foreach ($i in 0..11) {
               $frame = Join-Path $strip ("strip-{0:00}.png" -f $i)
               if (Test-Path $frame) { Copy-Item $frame "zero-shots\$name-before-$i.png" -Force }
             }
