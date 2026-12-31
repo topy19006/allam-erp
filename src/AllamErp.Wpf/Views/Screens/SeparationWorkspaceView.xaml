@@ -332,7 +332,7 @@
                             <TextBlock Text="تقييم المتجه" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="{Binding VectorVerdict}" FontWeight="SemiBold" FontSize="{StaticResource FontBody}"
                                        TextWrapping="Wrap" Margin="0,2,0,2" />
-                            <TextBlock Text="{Binding VectorConfidence, StringFormat=ثقة {0}%}"
+                            <TextBlock Text="{Binding VectorConfidence, Converter={StaticResource Percent}, ConverterParameter=0, StringFormat=ثقة {0}}"
                                        Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}" />
                             <TextBlock Text="{Binding VectorReasons}" Style="{StaticResource CardDescription}"
                                        FontSize="{StaticResource FontLabel}" TextWrapping="Wrap" Margin="0,2,0,4" />
