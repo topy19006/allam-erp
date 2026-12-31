@@ -403,6 +403,8 @@
     <Style x:Key="AppTextBox" TargetType="TextBox">
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
+        <!-- لون النص من الثيم: من غير السطر ده الكنترول بياخد لون النظام (شبه أسود) وبيبان باهت على الكارت الغامق -->
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
         <Setter Property="Padding" Value="14,0" />
         <Setter Property="Height" Value="{StaticResource ControlHeight}" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
@@ -484,6 +486,7 @@
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="FlowDirection" Value="RightToLeft" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
     </Style>
 
     <!-- القايمة المنسدلة: نفس شكل باقي الحقول، ومؤشر نزول مرسوم بالثيم بدل مؤشر ويندوز القديم -->
