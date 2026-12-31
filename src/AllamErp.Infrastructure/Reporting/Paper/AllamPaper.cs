@@ -69,7 +69,9 @@ public sealed record InvoicePaperModel(
     string? IssuedBy = null,
     string? Kind = null,
     // خصم الفاتورة شامل الضريبة (الإجمالي قبل الخصم − الإجمالي). صفر = مفيش خصم.
-    decimal DiscountWithVat = 0m);
+    decimal DiscountWithVat = 0m,
+    // الإشعارات الدائنة غير الملغاة: المتبقي المطبوع بيقلّ بقيمتها زي الشاشة بالظبط.
+    decimal Credited = 0m);
 
 /// <summary>
 /// قواعد الورق المطبوع: A4، هوامش آمنة ١١/١١/٧ مم، أسود فقط، أرقام بعرض ثابت،
