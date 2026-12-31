@@ -77,7 +77,12 @@ public static class SessionAlerts
                 "افتح الخزائن", "CashBoxes"));
         }
 
-        return result;
+        // نفس المفتاح مرتين في نفس اللحظة (استعلام رجع نفس الأمر مرتين، أو نداء متكرر
+        // في نفس الدقيقة) = إشعار واحد. التجميع هنا مش معتمد على المركز.
+        return result
+            .GroupBy(alert => alert.Key, StringComparer.Ordinal)
+            .Select(group => group.First())
+            .ToList();
     }
 
     /// <summary>
@@ -116,6 +121,15 @@ public static class SessionAlerts
     /// </summary>
     public static async Task PublishAsync(IServiceProvider provider)
     {
+        // مفيش شل مسجّل (اختبارات، أدوات) = مفيش مكان نعرض فيه، فمفيش استعلام أصلًا.
+        // التحذير في اللوج مقصود: لو ده حصل في الإنتاج يبقى الإشعارات بتختفي في صمت،
+        // وده بالظبط العيب اللي الملف ده اتعمل عشان يمنعه.
+        if (!Navigation.ShellNavigation.HasNotifyHandler)
+        {
+            Serilog.Log.Warning("SessionAlerts: no shell handler registered — session alerts skipped");
+            return;
+        }
+
         try
         {
             using var scope = provider.GetRequiredService<IServiceScopeFactory>().CreateScope();
@@ -135,7 +149,17 @@ public static class SessionAlerts
             var negative = balances.Where(balance => balance < 0m).ToList();
             if (negative.Count > 0) negativeCash = negative.Min();
 
-            foreach (var alert in Build(alerts, negativeCash)) Navigation.ShellNavigation.Notify(alert);
+            var ready = Build(alerts, negativeCash);
+
+            // الهاندلر ممكن يكون اتفك بين الحارس والنداء — لو حصل، بنقولها في اللوج
+            // بعدد الإشعارات اللي ضاعت بدل ما تختفي في صمت.
+            if (!Navigation.ShellNavigation.HasNotifyHandler)
+            {
+                Serilog.Log.Warning("SessionAlerts: no shell handler registered, {Count} alerts dropped", ready.Count);
+                return;
+            }
+
+            foreach (var alert in ready) Navigation.ShellNavigation.Notify(alert);
         }
         catch (Exception)
         {
