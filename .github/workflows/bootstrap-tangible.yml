@@ -25,23 +25,29 @@ jobs:
         run: |
           set -uo pipefail
           git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-          for spec in "fix/numbers-batch-3:nb6"; do
-            br="${spec%%:*}"
-            name="${spec##*:}"
+          for spec in "fix/numbers-batch-3:nbfix:append"; do
+            rest="${spec%:append}"
+            mode="main"
+            if [ "$rest" != "$spec" ]; then mode="append"; fi
+            br="${rest%%:*}"
+            name="${rest##*:}"
             blob="/tmp/patches/$name.b64"
             if [ ! -f "$blob" ]; then echo "SKIP $br (no $name.b64)"; continue; fi
-            echo "### $br from $name.b64"
-            git checkout -f -B "$br" origin/main
+            echo "### $br from $name.b64 mode=$mode"
+            if [ "$mode" = "append" ]; then
+              git checkout -f -B "$br" "origin/$br"
+            else
+              git checkout -f -B "$br" origin/main
+            fi
             base64 -d "$blob" > "/tmp/$name.txz"
             echo "xz sha: $(sha256sum /tmp/$name.txz)"
             rm -rf "/tmp/$name" && mkdir -p "/tmp/$name"
             tar xJf "/tmp/$name.txz" -C "/tmp/$name"
             for f in $(ls /tmp/$name/*.patch | sort); do
               echo "=== $f"
-              if head -1 "$f" | grep -q '^From '; then
-                echo "mail patch: git am"
-                git am < "$f" || { git am --abort || true; patch -p1 -N --fuzz=3 < "$f" || echo "FAILED $(basename "$f")"; }
-              elif git apply -3 "$f" 2>/tmp/ga.err; then
+              if git apply --exclude='.github/workflows/*' "$f" 2>/tmp/ga.err; then
+                echo "git apply ok"
+              elif git apply -3 --exclude='.github/workflows/*' "$f" 2>>/tmp/ga.err; then
                 echo "git apply -3 ok"
                 if [ -n "$(git ls-files -u)" ]; then
                   echo "CONFLICT from $(basename "$f")"
@@ -51,11 +57,9 @@ jobs:
                   echo "FAILED $(basename "$f")"
                 fi
               else
-                echo "git apply -3 failed:"
+                echo "APPLY FAILED: $(basename "$f")"
                 head -3 /tmp/ga.err
-                git checkout -- . 2>/dev/null || true
-                git clean -qfd 2>/dev/null || true
-                if patch -p1 -N --fuzz=3 < "$f"; then echo "patch ok"; else echo "FAILED $(basename "$f")"; fi
+                echo "FAILED $(basename "$f")"
               fi
               find . -name '*.rej' -delete 2>/dev/null || true
               find . -name '*.orig' -delete 2>/dev/null || true
