@@ -38,6 +38,15 @@ public static class TangibleMotion
     private const double FallbackDurationMs = 260;
     private const int CounterMs = 480;
 
+    /// <summary>
+    /// معامل سرعة الحركة: ١ = الطبيعي. أداة اللقطات بتبطّأه (٠٫٢) عشان الكاميرا تلحق تصوّر
+    /// الفريمات وسط الحركة — الفريمات بتبقى دليل مرئي على الحركة نفسها، مش رسم توضيحي.
+    /// </summary>
+    public static double SpeedFactor { get; set; } = 1d;
+
+    private static double Slow(double milliseconds) =>
+        milliseconds * (SpeedFactor <= 0d ? 1d : SpeedFactor);
+
     // =====================================================================
     //  Entrance
     // =====================================================================
@@ -82,14 +91,14 @@ public static class TangibleMotion
         if (targets.Count == 0) return;
 
         var animate = !Effects.ReducedMotion;
-        var duration = new Duration(TimeSpan.FromMilliseconds(Number(host, "DurCard", FallbackDurationMs)));
+        var duration = new Duration(TimeSpan.FromMilliseconds(Slow(Number(host, "DurCard", FallbackDurationMs))));
         var ease = host.TryFindResource("EaseOut") as IEasingFunction;
 
         for (var index = 0; index < targets.Count; index++)
         {
             var target = targets[index];
             var slide = Slide(target);
-            var delay = TimeSpan.FromMilliseconds(StaggerMs * Math.Min(index, MaxStaggered - 1));
+            var delay = TimeSpan.FromMilliseconds(Slow(StaggerMs * Math.Min(index, MaxStaggered - 1)));
 
             if (!animate || !Effects.TryEnter())
             {
@@ -272,7 +281,7 @@ public static class TangibleMotion
 
         const int steps = 24;
         var tick = 0;
-        var timer = new DispatcherTimerShim(TimeSpan.FromMilliseconds(CounterMs / (double)steps));
+        var timer = new DispatcherTimerShim(TimeSpan.FromMilliseconds(Slow(CounterMs) / steps));
         timer.Tick(() =>
         {
             tick++;
