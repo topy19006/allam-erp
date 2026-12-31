@@ -120,18 +120,22 @@ public static class MotionProof
         if (weak)
         {
             AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
+            // تقييد الـaffinity لوحده مش بيغيّر عدد الأنوية اللي .NET بيقراه على رانر GitHub،
+            // فبنستخدم مفتاح الفحص الصريح عشان شرط «أنوية ≤ ٢» يتغطى فعلًا.
+            AllamErp.Wpf.Theme.PerformanceGuard.CoreCountOverride = 2;
             AllamErp.Wpf.Theme.PerformanceGuard.Restart();
             Pump(2400);
             markdown.AppendLine("### حارس الأداء");
             markdown.AppendLine();
-            markdown.AppendLine($"- الأنوية: **{AllamErp.Wpf.Theme.PerformanceGuard.CoreCount}** · وسيط زمن الإطار: "
+            markdown.AppendLine($"- الأنوية الحقيقية: **{Environment.ProcessorCount}** · الأنوية اللي الحارس شايفها: "
+                + $"**{AllamErp.Wpf.Theme.PerformanceGuard.CoreCount}** (تجاوز فحص) · وسيط زمن الإطار: "
                 + $"**{Fmt(AllamErp.Wpf.Theme.PerformanceGuard.MedianFrameMs)}ms** ({AllamErp.Wpf.Theme.PerformanceGuard.SampleCount} عيّنة) · "
                 + $"جهاز بطيء: **{(AllamErp.Wpf.Theme.PerformanceGuard.SlowDevice ? "أيوه" : "لأ")}**");
             markdown.AppendLine();
             if (!AllamErp.Wpf.Theme.PerformanceGuard.SlowDevice)
                 problems.Add("وضع الجهاز الضعيف ما اتفعّلش: الحارس شايف الجهاز سريع");
             if (AllamErp.Wpf.Theme.PerformanceGuard.CoreCount > 2)
-                problems.Add($"تقييد الأنوية ما اشتغلش: {AllamErp.Wpf.Theme.PerformanceGuard.CoreCount} أنوية متاحة");
+                problems.Add($"مفتاح الأنوية ما اشتغلش: الحارس شايف {AllamErp.Wpf.Theme.PerformanceGuard.CoreCount}");
         }
         else
         {
@@ -148,7 +152,7 @@ public static class MotionProof
         var runs = new List<TransitionRun>();
         markdown.AppendLine("## انتقال الشاشات");
         markdown.AppendLine();
-        markdown.AppendLine("| من | إلى | أول رسم | اللقطة اختفت | استقر | إزاحة البداية | تجاوز | عناصر متحركة | FPS وسيط | أسوأ إطار |");
+        markdown.AppendLine("| من | إلى | أول رسم | اللقطة شفافة ١٠٠٪ | استقر | إزاحة البداية | تجاوز | عناصر متحركة | FPS وسيط | أسوأ إطار |");
         markdown.AppendLine("|---|---|---|---|---|---|---|---|---|---|");
 
         for (var i = 0; i < screens.Count; i++)
@@ -325,8 +329,18 @@ public static class MotionProof
         result.OvershootPx = frames.Max(f => f.Y);
         result.ScaleOvershoot = frames.Max(f => f.Scale) - 1;
 
-        var ghostGone = frames.FirstOrDefault(f => !f.GhostVisible && f.T > 20);
-        result.GhostGoneMs = ghostGone == null ? -1 : ghostGone.T;
+        // «اللقطة اختفت» = شفافيتها وصلت صفر (٩٠ms في المواصفة).
+        // قياس اختفاء العنصر نفسه بيحصل بعد ما الستوري بورد كله يخلص، فبيقرا أطول من الحقيقة.
+        var faded = frames.FirstOrDefault(f => f.GhostVisible && f.GhostOpacity <= 0.02);
+        if (faded != null)
+        {
+            result.GhostGoneMs = faded.T;
+        }
+        else
+        {
+            var gone = frames.FirstOrDefault(f => !f.GhostVisible && f.T > 20);
+            result.GhostGoneMs = gone == null ? -1 : gone.T;
+        }
         var ghostSeen = frames.FirstOrDefault(f => f.GhostVisible);
         result.GhostVisibleAtMs = ghostSeen == null ? -1 : ghostSeen.T;
 
