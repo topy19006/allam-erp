@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -146,12 +147,12 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
 
     partial void OnSelectedStageChanged(DailyEntryOption? value)
     {
-        if (!_loading && value is not null) _ = LoadWorkersAsync();
+        if (!_loading && value is not null) UiTask.Fire(LoadWorkersAsync, nameof(ProductionDailyEntryViewModel));
     }
 
     partial void OnSelectedOrderChanged(DailyEntryOption? value)
     {
-        if (!_loading && value is not null) _ = LoadWorkersAsync();
+        if (!_loading && value is not null) UiTask.Fire(LoadWorkersAsync, nameof(ProductionDailyEntryViewModel));
     }
 
     /// <summary>لو المستخدم غيّر تاريخ الشغل، أسعار القطع بتتحل من جديد على التاريخ الجديد.</summary>
@@ -160,7 +161,7 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
         if (_loading) return;
         if (!DateOnly.TryParseExact((value ?? string.Empty).Trim(), AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out _)) return;
-        _ = LoadWorkersAsync(refreshRatesOnly: true);
+        UiTask.Fire(() => LoadWorkersAsync(refreshRatesOnly: true), nameof(ProductionDailyEntryViewModel));
     }
 
     private async Task LoadWorkersAsync(bool refreshRatesOnly = false)
