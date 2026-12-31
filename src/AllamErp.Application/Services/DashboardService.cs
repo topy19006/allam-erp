@@ -54,7 +54,7 @@ public sealed class DashboardService
 
         var monthSales = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= monthStart && i.InvoiceDate <= today)
-            .SumAsync(i => i.Total, cancellationToken);
+            .SumAsync(i => i.Total - i.VatAmount, cancellationToken);
 
         var openStatuses = new[] { "completed", "delivered", "cancelled" };
 
