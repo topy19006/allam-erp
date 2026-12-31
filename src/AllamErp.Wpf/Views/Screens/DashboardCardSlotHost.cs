@@ -60,6 +60,13 @@ internal sealed class DashboardCardSlotHost
         }
 
         var host = new DashboardCardSlotHost(onDrop);
+        host.WrapAll(cards);
+        return host;
+    }
+
+    /// <summary>بيلفّ الأقسام في أماكنها وبيوصل أحداث السحب على كل مكان.</summary>
+    private void WrapAll(IReadOnlyList<(string Key, FrameworkElement? Card)> cards)
+    {
         foreach (var (key, card) in cards)
         {
             var parent = (Panel)card!.Parent;
@@ -106,10 +113,8 @@ internal sealed class DashboardCardSlotHost
             frame.Drop += (_, e) => OnDrop(slot, e);
             AutomationProperties.SetHelpText(frame, "اسحب القسم ده وحطه على قسم تاني عشان تغيّر مكانه — الترتيب بيتحفظ لحسابك.");
 
-            host._slots.Add(slot);
+            _slots.Add(slot);
         }
-
-        return host;
     }
 
     /// <summary>بيحط كل قسم في مكانه حسب ترتيب المستخدم المحفوظ.</summary>
