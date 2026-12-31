@@ -1257,6 +1257,8 @@ function Block-Masters {
     Click-Named 'حفظ'
     Pause 3.0
     Test-ErrorBanner $script:ShellWin
+    Prove-ItemExists 'after-save'
+    Show-ItemCard 'after-save'
 
     Goto 'فاتورة' 3.0
     Pause 1.8
@@ -1275,6 +1277,41 @@ function Block-Masters {
     Click-Named 'حفظ العميل الجديد واختياره'
     Pause 3.0
     Test-ErrorBanner $script:ShellWin
+}
+
+# بحث البرنامج (Ctrl+K) بالكود: إثبات إن الصنف اتحفظ فعلًا — قايمة «الأصناف»
+# بتعرض أرصدة المخزن بس، فالصنف الجديد مش بيظهر فيها.
+function Prove-ItemExists([string]$Tag) {
+    try {
+        Close-Palette
+        Focus-Win $script:ShellWin
+        Send-Keys '^k'
+        Pause 1.2
+        $q = Wait-Id $script:Root 'PaletteQuery' 8
+        if ($null -eq $q) { Write-Log "$Tag : palette didn't open"; return }
+        Set-Field $q 'INK-W01' 25
+        Pause 2.2
+        Dump-Tree ("search-" + $Tag)
+        $hit = Find-NLike $script:Root 'INK-W01'
+        if ($null -ne $hit) { Write-Log "$Tag : INK-W01 found in app search (item exists)" }
+        else { Write-Log "$Tag : WARN INK-W01 not in app search" }
+        Pause 1.5
+        Send-Keys '{ESC}'
+        Pause 0.8
+        Close-Palette
+    } catch { Write-Log ("$Tag : search failed: " + $_.Exception.Message) }
+}
+
+function Show-ItemCard([string]$Tag) {
+    try {
+        Goto 'كارت الصنف' 4.0
+        Pause 2.0
+        Pick-Combo-By-Name 'اختار الصنف' 'INK-W01'
+        Pause 2.5
+        $nm = Find-NLike $script:ShellWin 'حبر بلاستيسول'
+        if ($null -ne $nm) { Write-Log "$Tag : item card shows the item" } else { Write-Log "$Tag : WARN item card didn't show it" }
+        Pause 3.5
+    } catch { Write-Log ("$Tag : item card failed: " + $_.Exception.Message) }
 }
 
 function Set-Line-Field([string]$Name, [string]$Value) {
@@ -1588,7 +1625,10 @@ function Block-Reopen {
     Goto 'الأصناف' 4.0
     Pause 3.0
     $item = Find-NLike $script:ShellWin 'حبر بلاستيسول'
-    if ($null -eq $item) { Write-Log 'WARN: الصنف مش ظاهر في قايمة الأصناف' } else { Write-Log 'data persisted: item visible after restart' }
+    if ($null -eq $item) { Write-Log 'WARN: الصنف مش ظاهر في قايمة الأصناف (القايمة أرصدة مش سجل أصناف)' } else { Write-Log 'data persisted: item visible after restart' }
+    Pause 2.0
+    Prove-ItemExists 'after-restart'
+    Show-ItemCard 'after-restart'
     Pause 3.0
 }
 
