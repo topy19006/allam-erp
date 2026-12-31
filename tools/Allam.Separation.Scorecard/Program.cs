@@ -208,7 +208,11 @@ internal static class Program
         Case("circle_light", Circle(600, 200, Rgb.FromHex("#B0202E")), "#FFFFFF", false);
         Case("thinlines_dark", Lines(800, 400, 2, Rgb.FromHex("#B0202E")), "#1B1B2F", true);
         Case("thinlines3_dark", Lines(800, 400, 3, Rgb.FromHex("#B0202E")), "#1B1B2F", true);
-        Case("opaque_white_bg", Rect(600, 600, 150, 150, 450, 450, Rgb.FromHex("#B0202E"), transparent: false), "#1B1B2F", false);
+        // ١ بكسل على ٣٠٠ DPI = ٠٫٠٨٥ مم — أرفع من ٠٫١ مم. الأرضية لازم تفضل موجودة برضه.
+        Case("thinlines1_dark", Lines(800, 400, 1, Rgb.FromHex("#B0202E")), "#1B1B2F", true);
+        // تصميم معتم (JPEG بخلفية ورق) على قماش غامق: الأرضية بتتبني من تغطية الحبر — من غيرها
+        // الطبعة بتطلع على القماش الغامق مباشرة. الحالة دي بقت متوقّعة (AutoFromOpaque مفتوح).
+        Case("opaque_white_bg", Rect(600, 600, 150, 150, 450, 450, Rgb.FromHex("#B0202E"), transparent: false), "#1B1B2F", true);
     }
 
     private static (int Min, int Max) Bounds(Mask m)

@@ -62,14 +62,36 @@ public class UnderbaseTests
     }
 
     [Fact]
-    public void OpaqueDesign_HasNoTransparency_SoNoUnderbase()
+    public void OpaqueDesign_OnDarkGarment_GetsAnUnderbaseFromInkCoverage()
+    {
+        // تصميم JPEG بخلفية ورق على قماش غامق: مفيش شفافية، فالسيلويت بيتاخد من تغطية الحبر.
+        // من غير كده الطبعة بتنزل على القماش الغامق مباشرة وتضيع.
+        var image = new PixelBuffer(400, 400, 300);
+        image.Fill(Rgb.White);
+        for (var y = 100; y < 300; y++)
+        for (var x = 100; x < 300; x++)
+            image.SetRgb(x, y, Rgb.FromHex("#B0202E"));
+
+        var channels = ProcessSeparator.Separate(image, Options(Rgb.FromHex("#1B1B2F")), out _, out _);
+        var report = ProcessSeparator.LastUnderbase!;
+        Assert.False(report.HasTransparency);
+        Assert.True(report.Applied, report.Reason);
+        Assert.Contains("تغطية الحبر", report.Reason);
+        var underbase = channels.First(c => c.Kind == ChannelKind.Underbase);
+        Assert.True(underbase.Coverage.CountNonZero() > 0);
+        // الأرضية جوه الحبر بس: بكسل الورق الأبيض مش داخل فيها
+        Assert.Equal(0, underbase.Coverage[5, 5]);
+    }
+
+    [Fact]
+    public void OpaqueDesign_WithTheOpaqueSwitchOff_ProducesNoUnderbase()
     {
         var image = new PixelBuffer(400, 400, 300);
         image.Fill(Rgb.FromHex("#B0202E"));
-        var channels = ProcessSeparator.Separate(image, Options(Rgb.FromHex("#1B1B2F")), out _, out _);
-        var report = ProcessSeparator.LastUnderbase;
-        Assert.NotNull(report);
-        Assert.False(report!.HasTransparency);
+        var options = Options(Rgb.FromHex("#1B1B2F"));
+        options.Underbase.AutoFromOpaque = false;
+        var channels = ProcessSeparator.Separate(image, options, out _, out _);
+        var report = ProcessSeparator.LastUnderbase!;
         Assert.False(report.Applied);
         Assert.DoesNotContain(channels, c => c.Kind == ChannelKind.Underbase);
     }
@@ -103,9 +125,11 @@ public class UnderbaseTests
     }
 
     [Fact]
-    public void ThinLineArt_RaisesTheThinLineWarning()
+    public void ThinLineArt_KeepsTheUnderbaseByReducingTheChoke()
     {
-        // خطوط رفيعة: الشوك ١ مم بياكل معظم الأرضية، فلازم يطلع التحذير.
+        // خطوط رفيعة: الشوك ١ مم كان بيشيل السيلويت كله والقناة تختفي، يعني التصميم
+        // بيتطبع على قماش غامق من غير أرضية بيضا خالص. دلوقتي الشوك بيقلّل لحد ما نص
+        // السيلويت يفضل، والأرضية تطلع موجودة بعرض الحبر بدل ما تختفي.
         var image = new PixelBuffer(600, 600, 300);
         for (var y = 100; y < 500; y++)
         for (var x = 100; x < 500; x++)
@@ -113,11 +137,30 @@ public class UnderbaseTests
             if (x % 20 < 3) image.SetRgb(x, y, Rgb.FromHex("#101010"));
         }
 
-        ProcessSeparator.Separate(image, Options(Rgb.FromHex("#1B1B2F")), out _, out _);
+        var channels = ProcessSeparator.Separate(image, Options(Rgb.FromHex("#1B1B2F")), out _, out _);
         var report = ProcessSeparator.LastUnderbase!;
         Assert.True(report.Applied);
-        Assert.True(report.ShrinkRemovedShare > 0.40, $"removed {report.ShrinkRemovedShare:P0}");
-        Assert.True(report.ThinLineRisk);
+        Assert.True(report.ShrinkPx > report.EffectiveShrinkPx, $"شوك {report.ShrinkPx}px ← فعلي {report.EffectiveShrinkPx}px");
+        Assert.Equal(50, report.FloorPercent);
+        Assert.False(report.ThinLineRisk, $"removed {report.ShrinkRemovedShare:P0}");
+        var underbase = channels.First(c => c.Kind == ChannelKind.Underbase);
+        Assert.True(underbase.Coverage.CountNonZero() > 0);
+    }
+
+    [Fact]
+    public void OnePixelLine_KeepsAnUnderbase()
+    {
+        // ١ بكسل على ٣٠٠ DPI = ٠٫٠٨٥ مم — أرفع من ٠٫١ مم. حتى الحالة دي لازم تطلع أرضية.
+        var image = new PixelBuffer(600, 600, 300);
+        for (var y = 100; y < 500; y += 24)
+        for (var x = 100; x < 500; x++)
+            image.SetRgb(x, y, Rgb.FromHex("#101010"));
+
+        var channels = ProcessSeparator.Separate(image, Options(Rgb.FromHex("#1B1B2F")), out _, out _);
+        var report = ProcessSeparator.LastUnderbase!;
+        Assert.True(report.Applied, report.Reason);
+        var underbase = channels.First(c => c.Kind == ChannelKind.Underbase);
+        Assert.True(underbase.Coverage.CountNonZero() > 0);
     }
 
     [Fact]

@@ -33,7 +33,9 @@ public class PantoneMatcherTests
             new() { Name = "أحمر", InkColor = Rgb.FromHex("#C8102E"), Coverage = new Mask(2, 2), IsFlat = true },
             new() { Name = "غريب", InkColor = new Rgb(3, 4, 5), Coverage = new Mask(2, 2), IsFlat = true },
         };
-        var report = PantoneMatcher.Build(channels, threshold: 1.0);
+        // الحد ٠٫٥ مش ١٫٠: بعد ما اتضاف Process Black C، الأسود الغامق جدًا (#030405)
+        // بقى مطابق للأساسي بفرق أقل من ١، فالحالة «بدون مطابق» بقت بحد أضيق.
+        var report = PantoneMatcher.Build(channels, threshold: 0.5);
         Assert.Equal(2, report.Matches.Count);
         Assert.Contains(report.Uncovered, m => m.InkName == "غريب");
         Assert.DoesNotContain(report.Uncovered, m => m.InkName == "أحمر");

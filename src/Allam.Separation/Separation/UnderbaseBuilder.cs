@@ -48,9 +48,12 @@ public static class UnderbaseBuilder
         var dpi = image.Dpi > 0 ? image.Dpi : 300;
         var shrinkPx = (int)Math.Round(shrinkMm / 25.4 * dpi);
 
-        if (!hasTransparency)
+        // تصميم من غير شفافية (JPEG بخلفية ورق): السيلويت بيتاخد من تغطية الحبر نفسها،
+        // لأن الحبر مش بيغطي الورق. من غير كده أي تصميم JPEG على قماش غامق كان بيتطبع
+        // من غير أرضية بيضا خالص. الخيار بيتقفل من الشاشة لو المستخدم مش عايزه.
+        if (!hasTransparency && !options.Underbase.AutoFromOpaque)
         {
-            report = new UnderbaseReport(false, share, false, "التصميم مش بخلفية شفافة", 0, 0, 0, shrinkPx, shrinkMm);
+            report = new UnderbaseReport(false, share, false, "التصميم مش بخلفية شفافة والأرضية من الحبر مقفولة", 0, 0, 0, shrinkPx, shrinkMm);
             return null;
         }
 
@@ -85,6 +88,13 @@ public static class UnderbaseBuilder
         // حد أدنى للمساحة: لو الشوك ١ مم شال أكتر من المسموح (خطوط رفيعة)،
         // بنقل الشوك لأكبر قيمة لسه بتحقق الحد — بنصّف البحث بدل ما نعد بكسل بكسل.
         var floorPercent = Math.Clamp(options.Underbase.MinAreaPercent, 0, 70);
+
+        // خطوط أرفع من الشوك: الشوك ١ مم على خط ٠٫٢ مم كان بيشيل السيلويت كله، والقناة
+        // كانت بتختفي — التصميم بيتطبع على قماش غامق من غير أرضية بيضا خالص. بدل الاختفاء
+        // بنقلّل الشوك لأكبر قيمة تحافظ على نص السيلويت، فالأرضية تفضل موجودة بعرض الحبر.
+        if (floorPercent == 0 && shrinkPx > 0 && shrunk.CountNonZero() * 2 < before)
+            floorPercent = 50;
+
         if (floorPercent > 0 && shrinkPx > 0)
         {
             var target = (long)Math.Ceiling(before * floorPercent / 100.0);
@@ -104,7 +114,8 @@ public static class UnderbaseBuilder
         }
 
         var after = shrunk.CountNonZero();
-        report = new UnderbaseReport(true, share, true, "أرضية بيضا من الشفافية", before, after, before - after,
+        var reason = hasTransparency ? "أرضية بيضا من الشفافية" : "أرضية بيضا من تغطية الحبر (تصميم من غير شفافية)";
+        report = new UnderbaseReport(hasTransparency, share, true, reason, before, after, before - after,
             shrinkPx, shrinkMm, effectivePx, floorPercent);
         return shrunk;
     }
