@@ -20,7 +20,7 @@ jobs:
   shots:
     runs-on: windows-latest
     env:
-      ALLAM_ERP_CONNECTION: 'Data Source=${{ github.workspace }}\cards.db'
+      ALLAM_ERP_CONNECTION: 'Data Source=${{ github.workspace }}\cards-${{ github.run_id }}-${{ github.run_attempt }}.db'
     steps:
       - uses: actions/checkout@v4
 
@@ -53,6 +53,11 @@ jobs:
             @("card-shots/07-first-run.png",        @("--no-seed"), "1920", "2600")
           )
           foreach ($j in $jobs) {
+            if ($j[0] -eq "card-shots/07-first-run.png") {
+              # The cold-start proof must not reuse the demo database from captures 01-06.
+              $firstRunDb = Join-Path $env:GITHUB_WORKSPACE "cards-first-run-$($env:GITHUB_RUN_ID)-$($env:GITHUB_RUN_ATTEMPT).db"
+              $env:ALLAM_ERP_CONNECTION = "Data Source=$firstRunDb"
+            }
             $a = @("--screen","Dashboard","--width",$j[2],"--height",$j[3],"--out",$j[0],"--fail-on-error") + $j[1]
             & $snap @a 2>&1 | Tee-Object -FilePath card-shots/capture.log -Append | Out-Host
             if ($LASTEXITCODE -ne 0) { throw "اللقطة $($j[0]) فشلت (exit $LASTEXITCODE)" }
