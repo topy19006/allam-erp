@@ -27,6 +27,7 @@ public partial class ShellSidebar : UserControl
     private double _railTop = double.NaN;
     private bool _railSyncing;
     private bool _railVisible;
+    private bool _railLoggedMissing;
 
     public ShellSidebar()
     {
@@ -146,6 +147,9 @@ public partial class ShellSidebar : UserControl
             Dispatcher.BeginInvoke(new Action(() => SyncRail(animate: true)), DispatcherPriority.Loaded);
     }
 
+    /// <summary>تشخيص الشريط في السجلات (RAIL|...) — بيتشال لما الشكل يتثبت.</summary>
+    private static void Trace(string message) => Console.WriteLine("RAIL|" + message);
+
     /// <summary>بيحسب مكان البند الحالي وبيحرّك الشريط عليه. Transform وOpacity بس.</summary>
     private void SyncRail(bool animate)
     {
@@ -156,6 +160,8 @@ public partial class ShellSidebar : UserControl
             var row = CurrentRow();
             if (row is null)
             {
+                if (_railVisible || _railTop >= 0) Trace("no row — hiding");
+                else if (!_railLoggedMissing) { _railLoggedMissing = true; Trace("no row (first pass) vm=" + (_viewModel is null ? "null" : "ok")); }
                 ActiveRail.BeginAnimation(UIElement.OpacityProperty, null);
                 ActiveRail.Opacity = 0;
                 _railVisible = false;
@@ -168,8 +174,9 @@ public partial class ShellSidebar : UserControl
             {
                 origin = row.TransformToVisual(NavRailLayer).Transform(new Point(0, 0));
             }
-            catch (InvalidOperationException)
+            catch (InvalidOperationException ex)
             {
+                Trace("transform failed: " + ex.GetType().Name);
                 return;
             }
 
@@ -183,6 +190,7 @@ public partial class ShellSidebar : UserControl
             if (!_railVisible)
             {
                 _railVisible = true;
+                Trace($"show row={row.GetType().Name} h={row.ActualHeight:0.#} top={targetTop:0.#} scale={targetScale:0.##} id={AutomationProperties.GetAutomationId(row)}");
                 var fadeMs = ShellMotionSpec.ExitMsFor(ShellMotionSpec.SpringEnabled);
                 ActiveRail.BeginAnimation(UIElement.OpacityProperty,
                     new DoubleAnimation(0, 1, new Duration(TimeSpan.FromMilliseconds(fadeMs)))

@@ -105,7 +105,16 @@ public static class ShellTransition
     {
         var board = _active;
         _active = null;
-        if (board is not null) board.Stop();
+
+        // زمن الحركة من ساعة الستوري بورد نفسها (مش wall clock): تأخير الـdispatcher
+        // على رانر بطيء بيزوّد الـwall clock من غير ما يغيّر مدة الحركة الفعلية.
+        var clockMs = 0;
+        if (board is not null)
+        {
+            try { clockMs = (int)(board.GetCurrentTime() ?? TimeSpan.Zero).TotalMilliseconds; }
+            catch (InvalidOperationException) { clockMs = 0; }
+            board.Stop();
+        }
 
         if (_host is not null)
         {
@@ -127,7 +136,7 @@ public static class ShellTransition
             _ghost.Visibility = Visibility.Collapsed;
         }
 
-        var elapsed = _clock is null ? 0 : (int)_clock.ElapsedMilliseconds;
+        var elapsed = clockMs > 0 ? clockMs : (_clock is null ? 0 : (int)_clock.ElapsedMilliseconds);
         _host = null;
         _ghost = null;
         _slide = null;
