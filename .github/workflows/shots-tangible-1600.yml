@@ -53,6 +53,9 @@ jobs:
       - name: Capture the empty-state screens at 1600x1000
         shell: pwsh
         run: |
+          # قاعدة لوحدها: الخطوات اللي قبل كده بتبذر بيانات عرض في tangible1600.db،
+          # فلو استخدمنا نفس الملف الشاشات مش هتبقى فاضية.
+          $env:ALLAM_ERP_CONNECTION = 'Data Source=${{ github.workspace }}\tangible1600-empty.db'
           New-Item -ItemType Directory -Force -Path shots/1600-empty | Out-Null
           $snap = "publish-snap\AllamErp.UiSnapshot.exe"
           $empty = @('Purchases','PurchaseOrderEditor','GoodsReceiptEntry','SupplierInvoice','SupplierReturn',
