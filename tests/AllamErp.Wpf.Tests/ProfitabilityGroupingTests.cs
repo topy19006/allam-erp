@@ -9,7 +9,7 @@ namespace AllamErp.Wpf.Tests;
 /// <summary>
 /// شاشة ربحية الأمر كانت بتطلّع بانر «حصل خطأ غير متوقع» مع أي بيانات فيها أوامر:
 /// ترتيب التجميع كان بيعمل decimal.Parse على نص النسبة المعروض، والنص ده خارج من
-/// ArFormat.Percent مزخرف بعوازل اتجاه (U+2066/U+2069) وعلامة ٪، فالـParse بيرمي FormatException.
+/// ArFormat.Percent مزخرف بحروف اتجاه (U+202A/U+202C) وعلامة %، فالـParse بيرمي FormatException.
 /// الإصلاح: الترتيب بقى على MarginValue الرقمي. الاختبار ده يمنع رجوع العيب.
 /// </summary>
 public sealed class ProfitabilityGroupingTests
@@ -19,8 +19,8 @@ public sealed class ProfitabilityGroupingTests
     {
         var shown = ArFormat.Percent(16.666m, "0.0");
 
-        // النص المعروض فيه عوازل اتجاه، فمينفعش يتحوّل لرقم — أي كود بيرجع لـParse عليه هيفشل.
-        shown.Should().Contain("\u2066");
+        // النص المعروض فيه حروف اتجاه، فمينفعش يتحوّل لرقم — أي كود بيرجع لـParse عليه هيفشل.
+        shown.Should().Contain("\u202A");
         var parsed = decimal.TryParse(shown, System.Globalization.NumberStyles.Number,
             System.Globalization.CultureInfo.InvariantCulture, out _);
         parsed.Should().BeFalse();

@@ -223,7 +223,6 @@ public sealed class MonthlySummaryIncrementalTests : IDisposable
         db.Customers.Add(customer);
         await db.SaveChangesAsync();
 
-        // ملخص كبير: ٢٠ ألف حركة على ٢٤ شهر × ٢٠ صنف × ٣ مخازن، و٢٠ ألف فاتورة على ١٢ شهر × ٥٠٠ عميل.
         var customers = Enumerable.Range(0, 500)
             .Select(i => new Customer { Code = $"SAVE-C-{i:000}", Name = $"عميل {i}", CreatedAt = clock.UtcNow })
             .ToList();
@@ -234,38 +233,43 @@ public sealed class MonthlySummaryIncrementalTests : IDisposable
         db.Items.AddRange(items);
         await db.SaveChangesAsync();
 
-        var start = new DateTime(2025, 1, 1, 9, 0, 0, DateTimeKind.Utc);
-        foreach (var batch in Enumerable.Range(0, 20_000).Select(i => new StockMovement
-                 {
-                     ItemId = items[i % items.Count].Id,
-                     WarehouseId = warehouseId,
-                     MovementType = i % 2 == 0 ? "in" : "out",
-                     Qty = (i % 30) + 1,
-                     TotalCost = (i % 30) + 1,
-                     CreatedAt = start.AddDays(i % 720)
-                 }).Chunk(2_000))
-        {
-            db.StockMovements.AddRange(batch);
-            await db.SaveChangesAsync();
-            db.ChangeTracker.Clear();
-        }
+        // ملخص كبير: ٢٠ ألف حركة على ٢٤ شهر × ٢٠ صنف × ٣ مخازن، و٢٠ ألف فاتورة على ١٢ شهر × ٥٠٠ عميل.
+        // الزرع بـSQL مباشر بدل ٤٠ ألف صف عن طريق EF: الإعداد مش هو اللي بيتقاس، ومش عايزينه
+        // يبقى سبب فشل الاختبار على ماكينة بطيئة. الأعمدة العشرية مخزّنة ×١٠^٤ فالقيم
+        // بتتكتب بوحدتها (١ ج.م = ١٠٠٠٠).
+        await db.Database.ExecuteSqlRawAsync("""
+            WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 19999)
+            INSERT INTO StockMovements (ItemId, WarehouseId, MovementType, Qty, UnitCost, TotalCost, CreatedAt)
+            SELECT (SELECT Id FROM Items WHERE Sku = 'SAVE-I-' || printf('%02d', i % 20)),
+                   {0},
+                   CASE WHEN i % 2 = 0 THEN 'in' ELSE 'out' END,
+                   ((i % 30) + 1) * 10000,
+                   0,
+                   ((i % 30) + 1) * 10000,
+                   datetime('2025-01-01 09:00:00', '+' || (i % 720) || ' days')
+            FROM n;
+            """, warehouseId);
 
-        foreach (var batch in Enumerable.Range(0, 20_000).Select(i => new Invoice
-                 {
-                     InvoiceNumber = $"INV-SAVE-{i:000000}",
-                     CustomerId = customers[i % customers.Count].Id,
-                     InvoiceDate = DateOnly.FromDateTime(start.AddDays(i % 360)),
-                     Status = "issued",
-                     Subtotal = 200m,
-                     Total = 200m,
-                     PaidAmount = 0m,
-                     CreatedAt = clock.UtcNow
-                 }).Chunk(2_000))
-        {
-            db.Invoices.AddRange(batch);
-            await db.SaveChangesAsync();
-            db.ChangeTracker.Clear();
-        }
+        await db.Database.ExecuteSqlRawAsync("""
+            WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 19999)
+            INSERT INTO Invoices (InvoiceNumber, CustomerId, InvoiceDate, Status, Kind, DiscountKind, CurrencyCode,
+                                  Subtotal, DiscountValue, DiscountAmount, AdditionAmount, VatAmount, VatRatePct,
+                                  Total, PaidAmount, FxRate, BaseTotal, CogsAmount, CogsPosted, CommissionPosted,
+                                  CommissionPct, CommissionAmount, InstallmentCount, CreatedAt, IsDeleted, RowVersion)
+            SELECT 'INV-SAVE-' || printf('%06d', i),
+                   (SELECT Id FROM Customers WHERE Code = 'SAVE-C-' || printf('%03d', i % 500)),
+                   date('2025-01-01', '+' || (i % 360) || ' days'),
+                   'issued', 'normal', 'none', 'EGP',
+                   200 * 10000, 0, 0, 0, 0, 0,
+                   200 * 10000, 0, 10000, 200 * 10000, 0, 0, 0,
+                   0, 0, 0,
+                   datetime('now'), 0, x'00000000'
+            FROM n;
+            """);
+
+        // الملخص بيتعمل مرة واحدة من التفصيلي (زي التشغيل الحقيقي بعد الترقية) — والتوقيت
+        // بعد كده على حفظ فاتورة واحدة بس.
+        await _scope.ServiceProvider.GetRequiredService<MonthlySummaryService>().RebuildAsync();
 
         var single = new Invoice
         {
@@ -279,10 +283,28 @@ public sealed class MonthlySummaryIncrementalTests : IDisposable
             CreatedAt = clock.UtcNow
         };
 
+        // الحفظ الأول بعد الزرع بيشيل تكلفة التهيئة (خطة الاستعلام + JIT) — بنقيس الحفظ
+        // المستقر، زي ما بيحصل في الاستخدام العادي بعد أول عملية.
+        var warmup = new Invoice
+        {
+            InvoiceNumber = "INV-SAVE-WARMUP",
+            CustomerId = customer.Id,
+            InvoiceDate = new DateOnly(2026, 6, 1),
+            Status = "issued",
+            Subtotal = 100m,
+            Total = 100m,
+            PaidAmount = 0m,
+            CreatedAt = clock.UtcNow
+        };
+        db.Invoices.Add(warmup);
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+
         db.Invoices.Add(single);
         var watch = System.Diagnostics.Stopwatch.StartNew();
         await db.SaveChangesAsync();
         watch.Stop();
+        Console.WriteLine($"حفظ فاتورة واحدة: {watch.ElapsedMilliseconds}ms");
 
         watch.ElapsedMilliseconds.Should().BeLessThan(100,
             "حفظ فاتورة عادية لازم يفضل تحت ١٠٠ مللي حتى والملخص كبير — لو عدّى، الملخص يتحدّث بالـrebuild الدوري بدل كل حفظ");

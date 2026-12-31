@@ -205,8 +205,11 @@ public sealed class SewingServiceTests : IDisposable
             .GetRequiredService<IEnumerable<IDepartmentOrderSource>>()
             .First(s => s.DepartmentKey == Departments.Sewing);
 
+        // تاريخ التسليم لازم يبقى بعد تاريخ الأمر، والأمر بيتسجّل بتاريخ اليوم — فبنحسبه من الساعة
+        // بدل ما نثبّت تاريخ، عشان الاختبار مايفشلش لما اليوم يعدّي التاريخ المثبّت.
+        var today = _scope.ServiceProvider.GetRequiredService<IClock>().Today;
         var draft = new DepartmentOrderDraft(customerId, "تيشيرت قطن — أبيض", 250, 30m,
-            new DateOnly(2026, 12, 30), OperationMode.CmtForOthers, MachineOwned: false, WastePercent: 4m,
+            today.AddDays(7), OperationMode.CmtForOthers, MachineOwned: false, WastePercent: 4m,
             MachineDepreciationPerUnit: 0m, MachineOutsourcePerUnit: 2.5m, CustomerGoodsPerUnit: 0m);
 
         var result = await source.CreateAsync(draft);
