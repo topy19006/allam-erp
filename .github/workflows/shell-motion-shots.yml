@@ -64,6 +64,8 @@ jobs:
             Tee-Object -FilePath motion/motion.log | Out-Host
           $code = $LASTEXITCODE
           Get-Content motion/motion.log | Select-String -Pattern 'MOTION' | ForEach-Object { Write-Host $_.Line }
+          Get-Content motion/motion.log | Select-String -Pattern 'MOTION' | ForEach-Object { $_.Line } |
+            Set-Content -Encoding utf8 motion/motion-summary.log
           if ($code -ne 0) { throw 'فحص الحركة فشل — شوف motion/motion.log' }
 
       - name: Sidebar stills (section current / child current)
