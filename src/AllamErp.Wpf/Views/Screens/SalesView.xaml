@@ -103,7 +103,7 @@
                     <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="16,0">
                         <TextBlock Text="إجمالي مبيعات الشهر" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <controls:AnimatedNumber Text="{Binding TotalLabel}"
+                            <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding TotalLabel}"
                                                  TextElement.FontFamily="{StaticResource NumFont}"
                                                  TextElement.FontSize="{StaticResource CardNumberSize}"
                                                  TextElement.FontWeight="Bold"
@@ -118,7 +118,7 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="16,0">
                         <TextBlock Text="المحصّل" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <controls:AnimatedNumber Text="{Binding CollectedLabel}"
+                            <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding CollectedLabel}"
                                                  TextElement.FontFamily="{StaticResource NumFont}"
                                                  TextElement.FontSize="{StaticResource CardNumberSize}"
                                                  TextElement.FontWeight="Bold"
@@ -133,7 +133,7 @@
                     <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="16,0">
                         <TextBlock Text="المستحق" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <controls:AnimatedNumber Text="{Binding OutstandingLabel}"
+                            <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding OutstandingLabel}"
                                                  TextElement.FontFamily="{StaticResource NumFont}"
                                                  TextElement.FontSize="{StaticResource CardNumberSize}"
                                                  TextElement.FontWeight="Bold"
@@ -148,7 +148,7 @@
                     <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="16,0">
                         <TextBlock Text="متأخر السداد" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <controls:AnimatedNumber Text="{Binding OverdueLabel}"
+                            <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding OverdueLabel}"
                                                  TextElement.FontFamily="{StaticResource NumFont}"
                                                  TextElement.FontSize="{StaticResource CardNumberSize}"
                                                  TextElement.FontWeight="Bold"
