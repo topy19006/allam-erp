@@ -1,0 +1,41 @@
+[
+  {
+    "mode": "light",
+    "report": {
+      "weak": false,
+      "runs": [],
+      "reduced": {
+        "settleMs": 0.4,
+        "offsetPx": 0.0,
+        "shapeDiffPercent": 0.0
+      },
+      "problems": []
+    }
+  },
+  {
+    "mode": "dark",
+    "report": {
+      "weak": false,
+      "runs": [],
+      "reduced": {
+        "settleMs": 0.5,
+        "offsetPx": 0.0,
+        "shapeDiffPercent": 0.0
+      },
+      "problems": []
+    }
+  },
+  {
+    "mode": "weak",
+    "report": {
+      "weak": true,
+      "runs": [],
+      "reduced": {
+        "settleMs": 0.3,
+        "offsetPx": 0.0,
+        "shapeDiffPercent": 0.0
+      },
+      "problems": []
+    }
+  }
+]

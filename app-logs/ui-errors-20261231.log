@@ -1,0 +1,24 @@
+2026-12-31 19:42:52.014 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 19:43:18.305 +00:00 [DBG] load-gate start DashboardViewModel 33635514
+2026-12-31 19:43:18.706 +00:00 [INF] startup mark shell 0ms
+2026-12-31 19:43:18.707 +00:00 [INF] startup summary process=27781ms total=2ms marks=shell=0ms
+2026-12-31 19:43:19.450 +00:00 [DBG] load-gate end DashboardViewModel 33635514
+2026-12-31 19:43:23.308 +00:00 [DBG] load-gate start AdminSettingsViewModel 31419124
+2026-12-31 19:43:24.121 +00:00 [DBG] load-gate end AdminSettingsViewModel 31419124
+2026-12-31 19:43:34.062 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 19:43:36.922 +00:00 [DBG] load-gate start DashboardViewModel 5324476
+2026-12-31 19:43:37.273 +00:00 [INF] startup mark shell 1ms
+2026-12-31 19:43:37.274 +00:00 [INF] startup summary process=3464ms total=2ms marks=shell=0ms
+2026-12-31 19:43:38.179 +00:00 [DBG] load-gate end DashboardViewModel 5324476
+2026-12-31 19:43:41.858 +00:00 [DBG] load-gate start AdminSettingsViewModel 7402494
+2026-12-31 19:43:42.709 +00:00 [DBG] load-gate end AdminSettingsViewModel 7402494
+2026-12-31 19:43:53.154 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 19:43:56.091 +00:00 [DBG] load-gate start DashboardViewModel 5324476
+2026-12-31 19:43:56.405 +00:00 [INF] startup mark shell 0ms
+2026-12-31 19:43:56.407 +00:00 [INF] startup summary process=3510ms total=2ms marks=shell=0ms
+2026-12-31 19:43:57.287 +00:00 [DBG] load-gate end DashboardViewModel 5324476
+2026-12-31 19:44:00.727 +00:00 [INF] PERF|guard-start|cores=4|initial-slow=False
+2026-12-31 19:44:00.727 +00:00 [INF] PERF|guard-start|cores=2|initial-slow=True
+2026-12-31 19:44:02.748 +00:00 [INF] PERF|guard-verdict|cores=2|medianFrameMs=11.1|frames=131|slow=True
+2026-12-31 19:44:03.512 +00:00 [DBG] load-gate start AdminSettingsViewModel 63768630
+2026-12-31 19:44:04.578 +00:00 [DBG] load-gate end AdminSettingsViewModel 63768630
