@@ -229,7 +229,7 @@
                             <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
                                            Title="مفيش حسابات في الفترة دي"
                                            Hint="مفيش حركة على أي حساب في الفترة — غيّر الفترة من فوق أو ابدأ بقيد جديد."
-                                           Filtered="True"
+                                           Filtered="{Binding HasFilter}"
                                            ActionText="امسح الفلتر"
                                            ActionCommand="{Binding ClearFilterCommand}"
                                            Visibility="{Binding TrialRows.Count, Converter={StaticResource EmptyCollection}}" />
