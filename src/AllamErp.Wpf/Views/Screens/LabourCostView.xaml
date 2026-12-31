@@ -24,7 +24,7 @@
                 <TextBlock Text="أجور لكل قسم ومرحلة ونسبتها من تكلفة الإنتاج ومقارنة بالشهر اللي فات" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="220" Margin="0,0,8,0"
+                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="320" Margin="0,0,8,0"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          FlowDirection="RightToLeft" VerticalContentAlignment="Center"
                          AutomationProperties.Name="بحث في تكلفة العمالة بالقسم أو المرحلة" />

@@ -40,7 +40,9 @@ public sealed class OwnerDashboardViewModel : InsightTableViewModel
         _data ??= await _service.OwnerDashboardAsync();
         var cards = _data.Numbers.Select(n => new KpiCard(n.Title,
             n.Unit == "ج.م" ? Money(n.Value) : $"{(n.Value).ToString("N0", CultureInfo.InvariantCulture)} {n.Unit}", n.IsGood ? "good" : "danger", DeltaText(n))).ToList();
-        cards.AddRange(_data.Alerts.Select(a => new KpiCard(a.Title, a.Detail, "warning")));
+        // التنبيهات نصوص مش أرقام — تون «note» عشان تتكتب بنص عادي مقلوب صح،
+        // مش بخط الأرقام الكبير اللي كان بيقص الجملة ويقلب اتجاهها.
+        cards.AddRange(_data.Alerts.Select(a => new KpiCard(a.Title, a.Detail, "note")));
         return cards;
     }
 
