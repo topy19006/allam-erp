@@ -4,7 +4,7 @@
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
-    <Grid>
+    <Grid ui:TangibleMotion.Entrance="True">
         <StackPanel Margin="{StaticResource StackGap}">
 
             <!-- ١) الهيدر -->
@@ -61,7 +61,7 @@
             </Border>
 
             <!-- ٣) بلوك الجدول: عنوان + جدول + فوتر ثابت -->
-            <Border Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
+            <Border ui:TangibleMotion.Glass="True" Style="{StaticResource Card}" Padding="0" Margin="0,0,0,12">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
