@@ -951,6 +951,9 @@ public static class Program
             Directory.CreateDirectory(framesFolder);
             AllamErp.Wpf.Theme.ThemeService.AnimationOverride = true;
             AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            // تسخين: أول انتقال بيدفع تكلفة الـJIT فبيتأخر عن الهدف — بنعمله مرة بره السلّم.
+            shell.ShowScreen("Stock");
+            Pump(1200);
             shell.ShowScreen("Dashboard");
             Pump(1500);
 
@@ -1090,9 +1093,9 @@ public static class Program
                 var expectedEnter = AllamErp.Wpf.Navigation.ShellMotionSpec.EnterMsFor(spring: true);
                 foreach (var ms in durations)
                 {
-                    if (ms > expectedEnter + 120)
+                    if (ms > expectedEnter + 40)
                         problems.Add($"ساعة الحركة خلصت عند {ms}ms — أكتر من {expectedEnter}ms");
-                    if (ms < expectedEnter - 120)
+                    if (ms < expectedEnter - 40)
                         problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقل من {expectedEnter}ms (الحركة بتتقص)");
                 }
                 // عدد الفريمات معلوماتي: الـrunner مالوش شاشة حقيقية فمش بيرسم ٦٠ هرتز،
