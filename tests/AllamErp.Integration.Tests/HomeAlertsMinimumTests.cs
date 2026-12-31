@@ -100,4 +100,32 @@ public sealed class HomeAlertsMinimumTests : IDisposable
         alerts.Should().NotContain(a => a.Key.EndsWith($":{noMinimum.Id}"),
             "الصنف اللي مفيش له حد أدنى مابيتنبّهش");
     }
+
+    [Fact]
+    public async Task كارت_تحت_الحد_بيعد_الصنف_مرة_واحدة_بإجمالي_المخازن()
+    {
+        var db = _scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+
+        var first = new Warehouse { Code = "W1", NameAr = "المخزن الأول", Kind = "raw" };
+        var second = new Warehouse { Code = "W2", NameAr = "المخزن التاني", Kind = "raw" };
+        db.Warehouses.AddRange(first, second);
+
+        var spread = new Item { Sku = "SKU-SPREAD", Name = "صنف موزّع", MinQty = 5m };
+        var shortItem = new Item { Sku = "SKU-SHORT", Name = "صنف ناقص", MinQty = 5m };
+        db.Items.AddRange(spread, shortItem);
+        await db.SaveChangesAsync();
+
+        db.StockBalances.AddRange(
+            new StockBalance { ItemId = spread.Id, WarehouseId = first.Id, Qty = 3m, UpdatedAt = DateTime.UtcNow },
+            new StockBalance { ItemId = spread.Id, WarehouseId = second.Id, Qty = 3m, UpdatedAt = DateTime.UtcNow },
+            new StockBalance { ItemId = shortItem.Id, WarehouseId = first.Id, Qty = 2m, UpdatedAt = DateTime.UtcNow });
+        await db.SaveChangesAsync();
+
+        var clock = _scope.ServiceProvider.GetRequiredService<IClock>();
+        var kpis = await Home(db).LoadKpisAsync(clock.Today, new DateOnly(clock.Today.Year, clock.Today.Month, 1));
+
+        kpis.ItemsBelowMinimum.Should().Be(1,
+            "الصنف الموزّع إجماليه ٦ والحد ٥ فمش محتاج يتطلب، والعدّ بالمخزن كان هيعدّه مرتين");
+    }
 }
