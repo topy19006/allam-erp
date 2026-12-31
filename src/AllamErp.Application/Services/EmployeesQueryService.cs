@@ -1,3 +1,4 @@
+using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +8,7 @@ namespace AllamErp.Application.Services;
 public sealed record EmployeeRow(int Id, string Code, string Name, string JobTitle, string Department,
     DateOnly HireDate, decimal Salary, string Status);
 
-public sealed record EmployeesSummary(int Total, int Departments, decimal MonthlySalaries, int OnLeave);
+public sealed record EmployeesSummary(int Total, int Departments, decimal PayrollNetThisMonth);
 
 public sealed record EmployeesPage(IReadOnlyList<EmployeeRow> Rows, EmployeesSummary Summary, int TotalCount);
 
@@ -69,12 +70,18 @@ public sealed partial class EmployeesQueryService
             .ToListAsync(cancellationToken);
 
         var all = await _db.Employees.Where(e => !e.IsDeleted)
-            .Select(e => new { e.Department, e.BaseSalaryOrRate, e.FixedAllowance, e.Status })
+            .Select(e => new { e.Department })
             .ToListAsync(cancellationToken);
 
-        var summary = new EmployeesSummary(all.Count, all.Select(x => x.Department).Distinct().Count(),
-            all.Where(x => x.Status == "active").Sum(x => x.BaseSalaryOrRate + x.FixedAllowance),
-            all.Count(x => x.Status != "active"));
+        // «رواتب الشهر» بتيجي من المسير نفسه (صافي البنود) — مش من جمع الأساسي والبدلات:
+        // العامل بالقطعة أساسه سعر قطعة، وجمعه كأنه راتب شهري بيدي رقم غلط.
+        var month = _clock.Today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+        var payrollNet = await (from line in _db.PayrollLines.AsNoTracking()
+                                join run in _db.PayrollRuns.AsNoTracking() on line.PayrollRunId equals run.Id
+                                where run.Month == month
+                                select (decimal?)line.NetPay).SumAsync(cancellationToken) ?? 0m;
+
+        var summary = new EmployeesSummary(all.Count, all.Select(x => x.Department).Distinct().Count(), payrollNet);
 
         return new EmployeesPage(rows, summary, total);
     }

@@ -6,6 +6,7 @@ using AllamErp.Wpf.Controls.ProdHr;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Domain.Calculators;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -191,10 +192,16 @@ public sealed partial class ProductionScheduleViewModel : ObservableObject
             // ---- متأخر ----
             LateOrders.Clear();
             var latePieces = 0;
-            foreach (var order in orders.Where(o => o.DueDate < today).OrderBy(o => o.DueDate))
+            // «متأخر» بتعريف واحد (ProductionLate) وآخر مرحلة نشطة — مش Max على كل المراحل.
+            var activeStages = _stages.Where(s => s.IsActive).OrderBy(s => s.SortOrder).ToList();
+            var lastStageId = activeStages.Count > 0 ? activeStages[^1].Id : 0;
+            foreach (var order in orders.Where(o => ProductionLate.IsLate(o.DueDate, o.Qty,
+                         _progress.Where(p => p.ProductionOrderId == order.Id && p.StageId == lastStageId)
+                             .Select(p => p.QtyCompleted).DefaultIfEmpty(0).Max(),
+                         o.Status, today)).OrderBy(o => o.DueDate))
             {
                 var daysLate = today.DayNumber - order.DueDate.DayNumber;
-                var completed = _progress.Where(p => p.ProductionOrderId == order.Id)
+                var completed = _progress.Where(p => p.ProductionOrderId == order.Id && p.StageId == lastStageId)
                     .Select(p => p.QtyCompleted).DefaultIfEmpty(0).Max();
                 var remaining = Math.Max(0, order.Qty - completed);
                 latePieces += remaining;
@@ -212,7 +219,7 @@ public sealed partial class ProductionScheduleViewModel : ObservableObject
             var weekEnd = today.AddDays(7);
             foreach (var order in orders.Where(o => o.DueDate >= today && o.DueDate <= weekEnd).OrderBy(o => o.DueDate))
             {
-                var completed = _progress.Where(p => p.ProductionOrderId == order.Id)
+                var completed = _progress.Where(p => p.ProductionOrderId == order.Id && p.StageId == lastStageId)
                     .Select(p => p.QtyCompleted).DefaultIfEmpty(0).Max();
                 var remaining = Math.Max(0, order.Qty - completed);
                 weekPieces += remaining;
