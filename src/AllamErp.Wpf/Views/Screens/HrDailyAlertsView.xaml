@@ -200,7 +200,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="عهدة متأخرة (أكتر من ٣٠ يوم)" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="عهدة متأخرة (أكتر من 30 يوم)" Style="{StaticResource SectionTitle}" />
                                 <TextBlock Text="خامات أو أدوات لسه مع العامل" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                             </StackPanel>
                             <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="10,3" VerticalAlignment="Center"
