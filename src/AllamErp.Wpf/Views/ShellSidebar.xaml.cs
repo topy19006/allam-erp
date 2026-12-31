@@ -180,8 +180,13 @@ public partial class ShellSidebar : UserControl
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(ViewModels.ShellViewModel.SelectedNav) or nameof(ViewModels.ShellViewModel.IsCompact))
-            Dispatcher.BeginInvoke(new Action(() => SyncIndicator(animate: true)), DispatcherPriority.Loaded);
+        if (e.PropertyName is not (nameof(ViewModels.ShellViewModel.SelectedNav) or nameof(ViewModels.ShellViewModel.IsCompact)))
+            return;
+
+        // السفر بيبدأ فورًا مش بعد الليّوت: أول layout pass بعد تغيير الشاشة بيثبّت المؤشر
+        // على الصف الجديد، فلو استنينا الـLoaded كانت الحركة اتلغت قبل ما تبدأ.
+        Trace($"nav {e.PropertyName} visible={_indicatorVisible} spring={ShellMotionSpec.SpringEnabled}");
+        SyncIndicator(animate: true);
     }
 
     /// <summary>تشخيص الشريط في السجلات (RAIL|...) — بيتشال لما الشكل يتثبت.</summary>
@@ -297,6 +302,7 @@ public partial class ShellSidebar : UserControl
                 // المؤشر بيسافر دلوقتي وتغيّر الليّوت (فتح القسم اللي فيه الشاشة الجديدة مثلًا):
                 // مش بنقطّع الحركة — هو جوه الصف فهيمشي معاه، والحركة بتكمل لآخرها.
                 if (!animate && _indicatorTravelling) return;
+                Trace($"snap visible={_indicatorVisible} animate={animate} spring={ShellMotionSpec.SpringEnabled}");
                 SnapIndicator(railScale);
                 return;
             }
@@ -351,8 +357,8 @@ public partial class ShellSidebar : UserControl
 
         if (_indicatorVisible) return;
         _indicatorVisible = true;
-        Trace($"show pill={ActivePill.ActualWidth:0.#}x{ActivePill.ActualHeight:0.#} " +
-              $"rowH={(_indicatorRow is null ? 0 : _indicatorRow.ActualHeight):0.#}");
+        Trace($"show rowH={(_indicatorRow is null ? 0 : _indicatorRow.ActualHeight):0.#} " +
+              $"host={(_indicatorHost?.GetType().Name ?? "null")}");
     }
 
     /// <summary>
