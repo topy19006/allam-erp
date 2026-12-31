@@ -43,7 +43,8 @@
                         <Border Style="{StaticResource MotionCard}" Margin="0,0,8,8" Padding="14,12">
                             <StackPanel>
                                 <TextBlock Text="{Binding Title}" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding Value}" Margin="0,5,0,0" FontSize="{StaticResource FontH2}">
+                                <TextBlock Text="{Binding Value}" Margin="0,5,0,0" FontSize="{StaticResource FontH2}"
+                                           TextWrapping="Wrap">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource NumberInCard}">
                                             <Style.Triggers>
