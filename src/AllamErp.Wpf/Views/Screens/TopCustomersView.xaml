@@ -142,22 +142,22 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="0.9*" MinWidth="90" />
-                        <DataGridTextColumn Header="فواتير" Binding="{Binding InvoicesLabel}" Width="0.7*" MinWidth="70"
+                        <DataGridTextColumn Header="فواتير" Binding="{Binding InvoicesLabel}" Width="Auto" MinWidth="70"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="1*" MinWidth="100"
+                        <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="Auto" MinWidth="100"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="محصّل" Binding="{Binding CollectedLabel}" Width="1*" MinWidth="100"
+                        <DataGridTextColumn Header="محصّل" Binding="{Binding CollectedLabel}" Width="Auto" MinWidth="100"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="متبقي" Binding="{Binding OutstandingLabel}" Width="1*" MinWidth="100"
+                        <DataGridTextColumn Header="متبقي" Binding="{Binding OutstandingLabel}" Width="Auto" MinWidth="100"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="1*" MinWidth="100"
+                        <DataGridTextColumn Header="الربح" Binding="{Binding ProfitLabel}" Width="Auto" MinWidth="100"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="0.8*" MinWidth="80"
+                        <DataGridTextColumn Header="النسبة" Binding="{Binding PctLabel}" Width="Auto" MinWidth="80"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>
