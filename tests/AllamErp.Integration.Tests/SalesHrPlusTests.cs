@@ -483,7 +483,8 @@ public sealed class SalesHrPlusTests : IDisposable
         db.Employees.Add(employee);
         await db.SaveChangesAsync();
 
-        var request = await leaves.RequestAsync(employee.Id, "annual", today.AddDays(1), today.AddDays(3));
+        var leaveStart = today.DayOfYear <= 5 ? today : today.AddDays(-2);
+        var request = await leaves.RequestAsync(employee.Id, "annual", leaveStart, leaveStart.AddDays(2));
         request.IsSuccess.Should().BeTrue(request.IsFailure ? request.Error.Message : string.Empty);
         (await leaves.ApproveAsync(request.Value.Id)).IsSuccess.Should().BeTrue();
 
