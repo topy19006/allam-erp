@@ -1,4 +1,4 @@
-14:15:33.635 start
+14:53:47.280 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -113,7 +113,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "Shifts" AS "s")
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT EXISTS (
           SELECT 1
           FROM "FiscalYears" AS "f"
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-14:15:35.656 resolving shell window
+14:53:49.164 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-14:15:36.135 shell resolved
+14:53:49.598 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -377,7 +377,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@weekStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@weekStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT "p"."WorkDate" AS "Day", COALESCE(SUM("p"."QtyGood"), 0) AS "Qty"
       FROM "ProductionLogs" AS "p"
       WHERE "p"."WorkDate" >= @weekStart AND "p"."WorkDate" <= @today
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-14:15:38.698 window forced to 1600x931 (client 1600x900), actual 1600x931
-14:15:38.699 shell initialized after 0 ms (completed=True)
+14:53:52.216 window forced to 1600x931 (client 1600x900), actual 1600x931
+14:53:52.217 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -721,10 +721,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "s0"."PoId" = @SelectedOrder_Id
       ORDER BY "s"."Id" DESC
 DATACONTEXT PurchaseMatch view=PurchaseMatchView dc=PurchaseMatchViewModel binding-errors=0
-14:15:42.272 DATACONTEXT PurchaseMatch view=PurchaseMatchView dc=PurchaseMatchViewModel binding-errors=0
-14:15:42.273 window 1600x931 view PurchaseMatchView
-14:15:42.915 title bar 39px — window 1600x939, content 900px requested
-14:15:42.966 captured 1600x900 content 96%
-14:15:42.998 rendered PurchaseMatch
-14:15:43.024 done 0
-14:15:43.026 process exit
+14:53:55.801 DATACONTEXT PurchaseMatch view=PurchaseMatchView dc=PurchaseMatchViewModel binding-errors=0
+14:53:55.802 window 1600x931 view PurchaseMatchView
+14:53:56.447 title bar 39px — window 1600x939, content 900px requested
+14:53:56.522 captured 1600x900 content 96%
+14:53:56.561 rendered PurchaseMatch
+14:53:56.595 done 0
+14:53:56.597 process exit

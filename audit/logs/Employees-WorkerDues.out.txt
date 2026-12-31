@@ -1,4 +1,4 @@
-14:19:13.305 start
+14:57:13.676 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -113,7 +113,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "Shifts" AS "s")
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT EXISTS (
           SELECT 1
           FROM "FiscalYears" AS "f"
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-14:19:15.347 resolving shell window
+14:57:15.495 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-14:19:15.824 shell resolved
+14:57:15.916 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -524,7 +524,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(ef_sum(CAST("p"."QtyGood" AS TEXT)), '0.0')
       FROM "ProductionLogs" AS "p"
       WHERE "p"."WorkDate" >= @monthStart AND "p"."WorkDate" <= @today
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-14:19:18.388 window forced to 1600x931 (client 1600x900), actual 1600x931
-14:19:18.388 shell initialized after 0 ms (completed=True)
+14:57:18.091 window forced to 1600x931 (client 1600x900), actual 1600x931
+14:57:18.092 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -693,10 +693,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT "p"."Id", "p"."DefaultPieceRate", "p"."DepartmentKey", "p"."IsActive", "p"."Name", "p"."SortOrder"
       FROM "ProductionStages" AS "p"
 DATACONTEXT WorkerDues view=WorkerDuesView dc=WorkerDuesViewModel binding-errors=0
-14:19:21.958 DATACONTEXT WorkerDues view=WorkerDuesView dc=WorkerDuesViewModel binding-errors=0
-14:19:21.959 window 1600x931 view WorkerDuesView
-14:19:22.607 title bar 39px — window 1600x939, content 900px requested
-14:19:22.673 captured 1600x900 content 96%
-14:19:22.706 rendered WorkerDues
-14:19:22.731 done 0
-14:19:22.733 process exit
+14:57:21.656 DATACONTEXT WorkerDues view=WorkerDuesView dc=WorkerDuesViewModel binding-errors=0
+14:57:21.657 window 1600x931 view WorkerDuesView
+14:57:22.306 title bar 39px — window 1600x939, content 900px requested
+14:57:22.367 captured 1600x900 content 96%
+14:57:22.400 rendered WorkerDues
+14:57:22.438 done 0
+14:57:22.440 process exit
