@@ -1,3 +1,4 @@
+using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 
 namespace AllamErp.Domain.Calculators;
@@ -169,6 +170,9 @@ public static class SilkOrderCosting
     public static SilkOrderSheet Calculate(SilkOrderInput input)
     {
         var qty = input.Quantity;
+        // مدخل سالب غلطة إدخال، ومينفعش يتحوّل لسطر تكلفة بالسالب بهدوء:
+        // قبل كده سعر شبلونة −٨٥٠ كان بيقلّل تكلفة الأمر ٢٥٥٠ جنيه من غير أي تحذير.
+        RejectNegatives(input);
         if (qty <= 0)
         {
             return new SilkOrderSheet(Array.Empty<SilkCostLineResult>(), 0, 0, 0, 0, 0, 0, 0, 0, 0m, 0,
@@ -268,6 +272,38 @@ public static class SilkOrderCosting
 
         return new SilkOrderSheet(lines, materials, labour, overhead, waste, totalCost, unitCost, revenue, profit,
             margin, unitCost, profit < 0, revenue > 0 && revenue < totalCost, blanksInCost, colors, screens);
+    }
+
+    /// <summary>
+    /// كل مبالغ ورقة التكلفة مبالغ بتتدفع — السالب فيها غلطة إدخال، مش رقم سالب على الورقة.
+    /// النسبة السالبة (الهالك) نفس الحكاية. الرسالة عربي وفيها اسم البند زي باقي المحركات.
+    /// </summary>
+    private static void RejectNegatives(SilkOrderInput input)
+    {
+        Check(input.ScreenCostPerScreen, "سعر الشبلونة");
+        Check(input.FilmCostPerColor, "سعر الفيلم للون");
+        Check(input.EmulsionCostPerScreen, "سعر الإيمولشن للشبلونة");
+        Check(input.SensitizerCostPerScreen, "سعر السنسيتايزر للشبلونة");
+        Check(input.BlockerCostTotal, "تكلفة البلاكر");
+        Check(input.BenzineCostTotal, "تكلفة البنزين");
+        Check(input.SolventCostTotal, "تكلفة التنظيف / السولفت");
+        Check(input.LabourCostPerPiece, "أجر الطباعة للقطعة");
+        Check(input.ElectricityCostPerPiece, "كهرباء وفرن للقطعة");
+        Check(input.BlanksCostPerPiece, "تكلفة القماش / القطعة");
+        Check(input.UnitRevenuePerPiece, "سعر بيع القطعة");
+        Check(input.WastePercent, "نسبة الهالك");
+        if (input.ColorsCount < 0) throw new DomainException("عدد الألوان مالهوش قيمة سالبة.");
+        if (input.ScreensCount < 0) throw new DomainException("عدد الشبلونات مالهوش قيمة سالبة.");
+        foreach (var ink in input.Inks ?? Array.Empty<SilkInkSpec>())
+        {
+            if (ink.GramsPerPiece < 0m) throw new DomainException($"حبر {ink.Name}: الجرامات للقطعة مالهاش قيمة سالبة.");
+            if (ink.PricePerKg < 0m) throw new DomainException($"حبر {ink.Name}: سعر الكيلو مالهوش قيمة سالبة.");
+        }
+    }
+
+    private static void Check(decimal value, string label)
+    {
+        if (value < 0m) throw new DomainException($"{label} مالهوش قيمة سالبة.");
     }
 
     private static void AddFixed(List<SilkCostLineResult> lines, SilkCostKind kind, string title, long total,
