@@ -5,6 +5,7 @@
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:charts="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:conv="clr-namespace:AllamErp.Wpf.Converters"
+             xmlns:shell="clr-namespace:AllamErp.Wpf.Shell"
              xmlns:dash="clr-namespace:AllamErp.Wpf.Views.Screens"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
@@ -98,14 +99,6 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <!-- خلايا جدول «أحدث الفواتير»: الأرقام والتواريخ LTR بهوامش 4 مش 10، عشان
-             العمود يبقى كفايته وما يتقصش أول خانة (1,000 كانت بتطلع ,000 و01/01/2027 كانت /01/2027). -->
-        <Style x:Key="InvoiceCell" TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
-            <Setter Property="Margin" Value="4,0" />
-        </Style>
-        <Style x:Key="InvoiceDateCell" TargetType="TextBlock" BasedOn="{StaticResource MoneyText}">
-            <Setter Property="Margin" Value="4,0" />
-        </Style>
         <!-- شريط هدف الشهر فوق الكارت الغامق: المسار غامق والملء أخضر الأكسنت -->
         <Style x:Key="HeroGoalBar" TargetType="ProgressBar" BasedOn="{StaticResource GoalBar}">
             <Setter Property="Background" Value="{DynamicResource HeroGridBrush}" />
@@ -158,6 +151,8 @@
                                  AutomationProperties.Name="تبويب تخصيص الكروت"
                                  IsChecked="{Binding IsCustomizeTab, Mode=OneWay}"
                                  Command="{Binding SelectTabCommand}" CommandParameter="customize" />
+                    <!-- قفل ترتيب كروت «نظرة عامة»: الواجهة ترجع للافتراضي والمحفوظ بيفضل -->
+                    <shell:WidgetBoardLock Board="dashboard.kpis" Margin="12,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </Grid>
 
@@ -499,6 +494,7 @@
 
                     <!-- 4 كروت KPI: الرقم بيعد من صفر مرة واحدة عند الفتح -->
                     <ItemsControl x:Name="KpiGrid" Grid.Column="1" ItemsSource="{Binding Kpis}" Margin="16,0,16,0"
+                                  shell:WidgetBoard.Board="dashboard.kpis"
                                   Visibility="{Binding CardRows[kpis].IsVisible, Converter={StaticResource BoolToVis}}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -646,7 +642,7 @@
                             <DataGrid Grid.Row="1" ItemsSource="{Binding Orders}" RowStyle="{StaticResource MotionRow}"
                                       Margin="8,12,8,8" MaxHeight="300" VerticalScrollBarVisibility="Auto">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="الفاتورة" Width="1.1*" MinWidth="72">
+                                    <DataGridTemplateColumn Header="الفاتورة" Width="100">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <Border Background="{DynamicResource NeutralSoftBrush}" CornerRadius="6"
@@ -657,13 +653,12 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="80" />
-                                    <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="0.9*" MinWidth="58"
-                                                        ElementStyle="{StaticResource InvoiceCell}" />
-                                    <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="1.0*" MinWidth="64" />
-                                    <DataGridTextColumn Header="التسليم" Binding="{Binding Due}" Width="1.3*" MinWidth="84"
-                                                        ElementStyle="{StaticResource InvoiceDateCell}" />
-                                    <DataGridTemplateColumn Header="الحالة" Width="1.4*" MinWidth="88">
+                                    <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" MinWidth="120" />
+                                    <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="70"
+                                                        ElementStyle="{StaticResource NumericCell}" />
+                                    <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="90" />
+                                    <DataGridTextColumn Header="التسليم" Binding="{Binding Due}" Width="110" />
+                                    <DataGridTemplateColumn Header="الحالة" Width="96">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <Border Style="{StaticResource MotionPill}"
