@@ -288,6 +288,7 @@ public sealed partial class PartiesViewModel : ObservableObject
     partial void OnSearchTextChanged(string value)
     {
         OnPropertyChanged(nameof(HasFilter));
+        OnPropertyChanged(nameof(ClearFilterText));
         if (value.Length > 0 && value.Length < AllamErp.Wpf.Services.Debouncer.MinimumLength) return;
         _searchDebounce.Run(() => ReloadAsync());
     }
@@ -295,8 +296,12 @@ public sealed partial class PartiesViewModel : ObservableObject
     partial void OnOnlyWithBalanceChanged(bool value)
     {
         OnPropertyChanged(nameof(HasFilter));
+        OnPropertyChanged(nameof(ClearFilterText));
         _ = ReloadAsync();
     }
+
+    /// <summary>نص زرار الحالة الفاضية — فاضي لما مفيش فلتر، فالزرار يختفي.</summary>
+    public string ClearFilterText => HasFilter ? "امسح الفلتر" : string.Empty;
 
     /// <summary>فلتر شغال فعلاً — عشان الحالة الفاضية ما تقولش «مفيش نتائج للبحث» على نظام فاضي.</summary>
     public bool HasFilter => !string.IsNullOrWhiteSpace(SearchText) || OnlyWithBalance;
