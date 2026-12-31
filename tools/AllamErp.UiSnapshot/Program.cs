@@ -103,26 +103,6 @@ public static class Program
     }
 
     /// <summary>بيلاقي عنصر القسم في شجرة القائمة الجانبية (أول عنصر الـDataContext بتاعه هو البند).</summary>
-    /// <summary>
-    /// بيلاقي صف القائمة بـAutomationId بتاعه (NavSectionButton_&lt;key&gt;) بدل ما يقارن الـDataContext بالمرجع.
-    /// المقارنة بالمرجع بتفشل لو الشل عمل wrapper أو instance تانية، وساعتها الأداة كانت بترجع no-row.
-    /// </summary>
-    static FrameworkElement? FindByAutomationId(DependencyObject root, string automationId)
-    {
-        if (root is FrameworkElement element
-            && System.Windows.Automation.AutomationProperties.GetAutomationId(element) == automationId)
-            return element;
-
-        var count = VisualTreeHelper.GetChildrenCount(root);
-        for (var i = 0; i < count; i++)
-        {
-            var found = FindByAutomationId(VisualTreeHelper.GetChild(root, i), automationId);
-            if (found is not null) return found;
-        }
-
-        return null;
-    }
-
     static FrameworkElement? FindNavItem(DependencyObject root, object item)
     {
         if (root is FrameworkElement element && ReferenceEquals(element.DataContext, item)) return element;
@@ -968,9 +948,7 @@ public static class Program
             {
                 foreach (var other in shell.SidebarItems) other.IsExpanded = ReferenceEquals(other, hoverTarget);
                 Pump(900);
-                // الأول بالـAutomationId (ثابت ومش معتمد على مرجع الـDataContext)، وبعدها بالمرجع.
-                var hoverRow = FindByAutomationId(window, $"NavSectionButton_{hoverTarget.Key}")
-                               ?? FindNavItem(window, hoverTarget);
+                var hoverRow = FindNavItem(window, hoverTarget);
                 hoverRow?.BringIntoView();
                 Pump(400);
                 var hoverMode = SidebarHoverShot.Apply(hoverRow, Pump);
@@ -1028,44 +1006,6 @@ public static class Program
         if (args.Contains("--motion-proof"))
             return MotionProof.Run(window, shell, args);
 
-        // ===== فرامات الانتقال (--motion-frames) =====
-        // سلّم 0/90/220ms من تشغيل حقيقي. كل لقطة من انتقال جديد (Dashboard → Stock) عشان
-        // كل هدف يتقاس من أول الحركة، ومكتوب معاه الزمن الفعلي اللي اتلقطت عنده.
-        if (ValueOf(args, "--motion-frames") is { Length: > 0 } framesFolder)
-        {
-            Directory.CreateDirectory(framesFolder);
-            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = true;
-            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
-            // تسخين: أول انتقال بيدفع تكلفة الـJIT فبيتأخر عن الهدف — بنعمله مرة بره السلّم.
-            shell.ShowScreen("Stock");
-            Pump(1200);
-            shell.ShowScreen("Dashboard");
-            Pump(1500);
-
-            foreach (var target in new[] { 0, 90, 220 })
-            {
-                shell.ShowScreen("Dashboard");
-                Pump(900);
-
-                var clock = Stopwatch.StartNew();
-                shell.ShowScreen("Stock");
-                var wait = target - (int)clock.ElapsedMilliseconds;
-                if (wait > 0) Pump(wait);
-
-                var grab = (int)clock.ElapsedMilliseconds;
-                var frame = ScreenCapture.Capture(window, 0, out _);
-                var path = Path.Combine(framesFolder, $"transition-{target:000}ms.png");
-                ScreenCapture.Save(frame, path);
-                Console.WriteLine($"FRAME|target={target}|grab={grab}|afterSave={(int)clock.ElapsedMilliseconds}|file={path}");
-                Pump(700);
-            }
-
-            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
-            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
-            Console.WriteLine("FRAMES: DONE");
-            return 0;
-        }
-
         // ===== فحص الحركة (--motion-check) =====
         // بيقيس الانتقال على تشغيل حقيقي، وبيضغط مرتين ورا بعض، وبيتأكد إن مفيش لقطة فاضية
         // ولا طبقات متراكمة، وإن الحركة المخفّضة بتدي تلاشي بس.
@@ -1102,7 +1042,7 @@ public static class Program
             if (screenHost is not null && screenGhost is not null)
             {
                 // الـrunner بيبقى فيه حركة ويندوز مقفولة، فبنفرضها مفتوحة عشان الفحص يجرّب الانتقال
-                // الكامل (سبرينج ٢٦٠ms + لقطة ٩٠ms) بدل ما يعدّي على مسار الـfallback.
+                // الكامل (٣٢٠ms + لقطة) بدل ما يعدّي على مسار الحركة المخفّضة.
                 Console.WriteLine($"MOTION|systemAnimations={AllamErp.Wpf.Theme.ThemeService.AnimationsEnabled}");
                 AllamErp.Wpf.Theme.ThemeService.AnimationOverride = true;
                 AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
@@ -1114,13 +1054,13 @@ public static class Program
                 shell.ShowScreen("Dashboard");
                 Pump(900);
 
-                AllamErp.Wpf.Navigation.ShellTransition.Completed += Collect;
+                AllamErp.Wpf.Theme.MotionEngine.TransitionCompleted += Collect;
 
                 // (١) انتقال واحد: لقطة في نص الحركة + قياس المدة
                 frames = 0;
                 sampling = true;
                 shell.ShowScreen("Stock");
-                Pump(60);
+                Pump(120);
                 var ghostMidVisible = screenGhost.Visibility == Visibility.Visible && screenGhost.Source is not null;
                 var midPixels = screenGhost.Source is BitmapSource midBitmap ? $"{midBitmap.PixelWidth}x{midBitmap.PixelHeight}" : "none";
                 var hostMidOpacity = screenHost.Opacity;
@@ -1153,7 +1093,7 @@ public static class Program
                 if (screenHost.RenderTransform is TransformGroup rapidGroup && rapidGroup.Children.Count > 2)
                     problems.Add("فيه ترانسفورم زيادة على الشاشة (طبقات)");
 
-                // (٣) الـfallback (تقليل الحركة أو جهاز بطيء): نفس الشكل بمدد v6 — ١٤٠ خروج و٢٢٠ دخول
+                // (٣) الحركة المخفّضة: تلاشي ١٢٠ بس، بدون لقطة
                 AllamErp.Wpf.Theme.ThemeService.AnimationOverride = false;
                 AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
                 shell.ShowScreen("Stock");
@@ -1164,24 +1104,21 @@ public static class Program
                 AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
                 AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
 
-                if (reducedGhost != Visibility.Visible) problems.Add("الـfallback مش بيعرض لقطة الشاشة القديمة");
+                if (reducedGhost == Visibility.Visible) problems.Add("الحركة المخفّضة لسه بتاخد لقطة");
                 if (Math.Abs(reducedOpacity - 1) > 0.01) problems.Add("الحركة المخفّضة سابت الشاشة مش ظاهرة");
 
-                AllamErp.Wpf.Navigation.ShellTransition.Completed -= Collect;
+                AllamErp.Wpf.Theme.MotionEngine.TransitionCompleted -= Collect;
 
                 CompositionTarget.Rendering -= onFrame;
 
                 // زمن الحركة = فرق أول وآخر فريم. الـCompleted بيتأخر بتأخير الـdispatcher فمش مقياس للحركة.
                 // الساعة بتاعة الحركة: لازم تخلص عند ٣٢٠ms (٨٠ تداخل + ٢٤٠ دخول)
-                // الانتقالات دي اتقاست على مسار السبرينج (AnimationOverride=true فوق)،
-                // فالمتوقع ٢٦٠ms + تأخير الـdispatcher على رانر بطيء.
-                var expectedEnter = AllamErp.Wpf.Navigation.ShellMotionSpec.EnterMsFor(spring: true);
                 foreach (var ms in durations)
                 {
-                    if (ms > expectedEnter + 400)
-                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أكتر من {expectedEnter}ms");
-                    if (ms < expectedEnter - 20)
-                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقل من {expectedEnter}ms (الحركة بتتقص)");
+                    if (ms > AllamErp.Wpf.Theme.MotionEngine.ScreenTotal + 40)
+                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أكتر من {AllamErp.Wpf.Theme.MotionEngine.ScreenTotal}ms");
+                    if (ms < AllamErp.Wpf.Theme.MotionEngine.ScreenTotal - 40)
+                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقل من {AllamErp.Wpf.Theme.MotionEngine.ScreenTotal}ms (الحركة بتتقص)");
                 }
                 // عدد الفريمات معلوماتي: الـrunner مالوش شاشة حقيقية فمش بيرسم ٦٠ هرتز،
                 // فمش معيار فشل — زمن الحركة (ساعة الستوري بورد) هو المعيار.
@@ -1545,6 +1482,66 @@ public static class Program
 
         // تحديد صف وفوكس على البحث عشان لقطة تبديل الوضع الليلي توري إن الحالة سليمة بعد التبديل.
         if (args.Contains("--select-row")) SelectFirstRow(shell.CurrentView as DependencyObject);
+
+        // --hover-tooltip <نص>: بيفتح تلميح العنصر اللي نص تلميحه بيطابق، بنفس الـToolTip
+        // الضمني بتاع الثيم، وبيصوّر الشاشة (التلميح بيترسم في Popup بنافذة منفصلة).
+        if (ValueOf(args, "--hover-tooltip") is { Length: > 0 } tipTarget)
+        {
+            var tipHost = FindByTooltip(shell.CurrentView as DependencyObject, tipTarget)
+                          ?? FindByTooltip(window, tipTarget)
+                          ?? throw new InvalidOperationException($"عنصر بتلميح «{tipTarget}» مش موجود");
+            var tip = new System.Windows.Controls.ToolTip
+            {
+                Content = tipHost.ToolTip,
+                PlacementTarget = tipHost,
+                Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+                StaysOpen = true
+            };
+            if (ValueOf(args, "--overlay-at") is { Length: > 0 } tipAt)
+            {
+                var tipParts = tipAt.Split(',');
+                if (tipParts.Length == 2)
+                {
+                    tip.Placement = System.Windows.Controls.Primitives.PlacementMode.Absolute;
+                    tip.HorizontalOffset = double.Parse(tipParts[0]);
+                    tip.VerticalOffset = double.Parse(tipParts[1]);
+                }
+            }
+            tip.IsOpen = true;
+            Pump(700);
+            var tipShot = ScreenCapture.CaptureScreenArea(0, 0, width, height);
+            ScreenCapture.Save(tipShot, outFile);
+            tip.IsOpen = false;
+            Log($"tooltip captured for '{tipTarget}'");
+            return 0;
+        }
+
+        // --context-menu <اسم>: بيفتح قائمة السياق بتاعة العنصر (بالاسم/الـAutomationId) ويصوّرها.
+        if (ValueOf(args, "--context-menu") is { Length: > 0 } cmTarget)
+        {
+            var cmHost = FindWithContextMenu(window, cmTarget)
+                         ?? throw new InvalidOperationException($"عنصر بقائمة سياق «{cmTarget}» مش موجود");
+            var cm = cmHost.ContextMenu!;
+            cm.PlacementTarget = cmHost;
+            cm.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            if (ValueOf(args, "--overlay-at") is { Length: > 0 } cmAt)
+            {
+                var cmParts = cmAt.Split(',');
+                if (cmParts.Length == 2)
+                {
+                    cm.Placement = System.Windows.Controls.Primitives.PlacementMode.Absolute;
+                    cm.HorizontalOffset = double.Parse(cmParts[0]);
+                    cm.VerticalOffset = double.Parse(cmParts[1]);
+                }
+            }
+            cm.IsOpen = true;
+            Pump(900);
+            var cmShot = ScreenCapture.CaptureScreenArea(0, 0, width, height);
+            ScreenCapture.Save(cmShot, outFile);
+            cm.IsOpen = false;
+            Log($"context menu captured for '{cmTarget}' ({cm.Items.Count} items)");
+            return 0;
+        }
         // --click <اسم>: بيضغط زر على الشاشة الحالية قبل اللقطة، بالاسم اللي في
         // AutomationProperties.Name أو AutomationId أو نص الزر.
         // --click-modal: نفس الضغطة بس الزرار بيفتح نافذة (ShowDialog) — بنستنى النافذة
@@ -2042,6 +2039,30 @@ public static class Program
             if (found is not null) return found;
         }
 
+        return null;
+    }
+
+
+    /// <summary>أول عنصر نص تلميحه بيطابق الاسم المطلوب (بعد توحيد المسافات).</summary>
+    private static FrameworkElement? FindByTooltip(DependencyObject? root, string wanted)
+    {
+        if (root is null) return null;
+        if (root is FrameworkElement fe && fe.ToolTip is string tip
+            && NormalizeLabel(tip) == NormalizeLabel(wanted)) return fe;
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+            if (FindByTooltip(System.Windows.Media.VisualTreeHelper.GetChild(root, i), wanted) is { } hit) return hit;
+        return null;
+    }
+
+    /// <summary>أول عنصر عنده ContextMenu واسمه/نصه بيطابق المطلوب.</summary>
+    private static FrameworkElement? FindWithContextMenu(DependencyObject? root, string wanted)
+    {
+        if (root is null) return null;
+        if (root is FrameworkElement fe && fe.ContextMenu is not null && MatchesButton(fe, wanted)) return fe;
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+            if (FindWithContextMenu(System.Windows.Media.VisualTreeHelper.GetChild(root, i), wanted) is { } hit) return hit;
         return null;
     }
 
@@ -2909,21 +2930,6 @@ public static class Program
             Log("payroll seeded");
         }
 
-        // رصيد الخزنة لازم يطابق مستنداته: البذر بيعمل سندات قبض للفواتير المدفوعة من غير ما يزوّد
-        // رصيد الخزنة، فكان بيطلع ٠ في هيرو الرئيسية مع إن فيه تحصيل النهاردة — وده بيوهم إن مفيش فلوس.
-        var demoBox = await db.CashBoxes.OrderBy(b => b.Id).FirstOrDefaultAsync();
-        if (demoBox is not null)
-        {
-            var demoIn = await db.Vouchers.Where(v => v.VoucherType == "receipt")
-                .SumAsync(v => (decimal?)v.Amount) ?? 0m;
-            var demoOut = await db.Vouchers.Where(v => v.VoucherType == "payment")
-                .SumAsync(v => (decimal?)v.Amount) ?? 0m;
-            const decimal demoOpeningBalance = 50000m; // رصيد افتتاحي لبيانات العرض بس
-            demoBox.Balance = demoOpeningBalance + demoIn - demoOut;
-            await db.SaveChangesAsync();
-            Log($"treasury: opening {demoOpeningBalance:N0} + in {demoIn:N0} - out {demoOut:N0} = {demoBox.Balance:N0}");
-        }
-
         Log("demo data seeded");
     }
 
@@ -3058,13 +3064,6 @@ public static class Program
                 new SalesLineRequest(1, null, "تشغيل خياطة 200 قطعة", 200m, 35m, 0m, 14m),
                 new SalesLineRequest(2, null, "تغليف", 200m, 1.5m, 0m, 14m)
             }, DiscountKind.Percent, 5m, 100m, "شحن"));
-
-        // فيكستشر ضريبة القيمة المضافة ١٤٪ (نسبة مصر الحقيقية): بند ١٠٠٠ × ٢ = صافي ٢٠٠٠،
-        // ضريبة ٢٨٠، إجمالي ٢٢٨٠. متعمّد يكون آخر فاتورة بتاريخ النهاردة عشان شاشة الفواتير
-        // تفتح عليه، فتظهر الأرقام دي في لقطات المراجعة.
-        await sales.CreateInvoiceAsync(new InvoiceRequest(customer.Id, today, null,
-            new[] { new SalesLineRequest(1, null, "بند ضريبة 14% · 1000 × 2", 2m, 1000m, 0m, 14m) },
-            DiscountKind.None, 0m, 0m, null));
     }
 
     /// <summary>مسار ملف القاعدة من نص اتصال SQLite.</summary>
