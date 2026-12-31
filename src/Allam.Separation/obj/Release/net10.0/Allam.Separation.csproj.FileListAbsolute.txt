@@ -1,0 +1,13 @@
+D:\a\allam-erp\allam-erp\src\Allam.Separation\bin\Release\net10.0\Allam.Separation.deps.json
+D:\a\allam-erp\allam-erp\src\Allam.Separation\bin\Release\net10.0\Allam.Separation.dll
+D:\a\allam-erp\allam-erp\src\Allam.Separation\bin\Release\net10.0\Allam.Separation.pdb
+D:\a\allam-erp\allam-erp\src\Allam.Separation\obj\Release\net10.0\Allam.Separation.csproj.AssemblyReference.cache
+D:\a\allam-erp\allam-erp\src\Allam.Separation\obj\Release\net10.0\Allam.Separation.GeneratedMSBuildEditorConfig.editorconfig
+D:\a\allam-erp\allam-erp\src\Allam.Separation\obj\Release\net10.0\Allam.Separation.AssemblyInfoInputs.cache
+D:\a\allam-erp\allam-erp\src\Allam.Separation\obj\Release\net10.0\Allam.Separation.AssemblyInfo.cs
+D:\a\allam-erp\allam-erp\src\Allam.Separation\obj\Release\net10.0\Allam.Separation.csproj.CoreCompileInputs.cache
+D:\a\allam-erp\allam-erp\src\Allam.Separation\obj\Release\net10.0\Allam.Separation.sourcelink.json
+D:\a\allam-erp\allam-erp\src\Allam.Separation\obj\Release\net10.0\Allam.Separation.dll
+D:\a\allam-erp\allam-erp\src\Allam.Separation\obj\Release\net10.0\refint\Allam.Separation.dll
+D:\a\allam-erp\allam-erp\src\Allam.Separation\obj\Release\net10.0\Allam.Separation.pdb
+D:\a\allam-erp\allam-erp\src\Allam.Separation\obj\Release\net10.0\ref\Allam.Separation.dll
