@@ -97,7 +97,14 @@
                               HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                               Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="80" />
+                            <DataGridTemplateColumn Header="الكود" Width="80">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الموظف" Binding="{Binding Name}" Width="1.6*" MinWidth="120" />
                             <DataGridTextColumn Header="الإجمالي" Binding="{Binding Gross}" ElementStyle="{StaticResource NumericCell}" Width="100" />
                             <DataGridTextColumn Header="ضريبة" Binding="{Binding Tax}" ElementStyle="{StaticResource NumericCell}" Width="90" />
