@@ -209,7 +209,14 @@
                               MaxHeight="440" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="أعمار الديون لكل طرف">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="0.8*" MinWidth="80" />
+                            <DataGridTemplateColumn Header="الكود" Width="0.8*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="1.8*" MinWidth="140" />
                             <DataGridTextColumn Header="الهاتف" Binding="{Binding Phone}" Width="1*" MinWidth="110" />
                             <DataGridTextColumn Header="الرصيد" Binding="{Binding BalanceLabel}" Width="1*" MinWidth="100"
