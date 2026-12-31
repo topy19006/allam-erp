@@ -4,7 +4,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <StackPanel Margin="{StaticResource StackGap}">
+    <StackPanel Margin="{StaticResource StackGap}" ui:TangibleMotion.Entrance="True">
 
         <!-- الهيدر -->
         <Grid Margin="0,0,0,12">
@@ -38,27 +38,27 @@
             <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="كمية الأمر" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding OrderQtyLabel}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding OrderQtyLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="المسلَّم" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding DeliveredLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding DeliveredLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="المتبقي" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding RemainingLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding RemainingLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="جاهز للتسليم" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding ReadyCountLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding ReadyCountLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                     <TextBlock Text="{Binding ReadyPiecesLabel, StringFormat={}{0} قطعة}"
                                Style="{StaticResource KpiLabel}" Margin="0,4,0,0" />
