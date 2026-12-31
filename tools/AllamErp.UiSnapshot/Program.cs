@@ -1,7 +1,9 @@
+using System.Globalization;
 using System.Linq;
 using System.IO;
 using System.Security.Cryptography;
 using AllamErp.Infrastructure.Licensing;
+using AllamErp.Infrastructure.Reporting;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -563,6 +565,12 @@ public static class Program
                 $"note={paperModel.Note}");
             return 0;
         }
+
+        // ===== جرد طباعة المستندات (--print-audit <مجلد>) =====
+        // بيطبع كل نوع مستند من نفس الخدمة والقالب اللي زر الطباعة في الشاشة بيندبه، وبيعمل audit.csv
+        // بأرقام المصدر اللي الورق لازم يطابقها — عشان الجرد يبقى على الورق نفسه مش على الكود.
+        if (ValueOf(args, "--print-audit") is { Length: > 0 } auditFolder)
+            return PrintAuditAsync(host.Services, auditFolder).GetAwaiter().GetResult();
 
         var licenseCode = ValueOf(args, "--license-code");
         if (!string.IsNullOrWhiteSpace(licenseCode))
@@ -2409,6 +2417,199 @@ public static class Program
     }
 
     /// <summary>Demo rows so a rendered screen shows realistic numbers. Snapshot database only.</summary>
+    /// <summary>
+    /// جرد طباعة المستندات: كل نوع من نفس المسار اللي زر الطباعة في الشاشة بيندبه (نفس الخدمة ونفس القالب)،
+    /// والملف بيتحفظ في المجلد المطلوب، وأرقام المصدر بتتكتب في audit.csv عشان تتقارن بنص الـPDF.
+    /// </summary>
+    private static async Task<int> PrintAuditAsync(IServiceProvider services, string folder)
+    {
+        Directory.CreateDirectory(folder);
+        QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+        QuestPDF.Settings.UseEnvironmentFonts = true;
+
+        using var scope = services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var db = sp.GetRequiredService<AppDbContext>();
+        var paper = sp.GetRequiredService<PaperPrintService>();
+        var print = sp.GetRequiredService<PrintService>();
+        var sales = sp.GetRequiredService<SalesService>();
+        var settings = sp.GetRequiredService<SettingsService>();
+        var purchases = sp.GetRequiredService<PurchasesQueryService>();
+        var inventory = sp.GetRequiredService<InventoryQueryService>();
+        var today = DateOnly.FromDateTime(DateTime.Today);
+
+        var lines = new List<string> { "kind|file|result|record|numbers" };
+        void Add(string kind, string file, string result, string record, string numbers) =>
+            lines.Add($"{kind}|{file}|{result}|{record}|{numbers}");
+        static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+
+        // ١) أمر شراء — نفس اللي زر «طباعة» في شاشة المشتريات بيعمله (ملف واحد بكل أمر وسطوره).
+        try
+        {
+            var order = await db.PurchaseOrders.AsNoTracking().Where(o => !o.IsDeleted)
+                .OrderBy(o => o.Id).FirstOrDefaultAsync();
+            if (order is null) Add("purchase-order", "", "NO_RECORD", "", "");
+            else
+            {
+                var supplierName = await db.Suppliers.AsNoTracking()
+                    .Where(s => s.Id == order.SupplierId).Select(s => s.Name).FirstOrDefaultAsync() ?? "—";
+                var orderLines = await purchases.OrderLinesAsync(order.Id);
+                var section = new ExportSection(
+                    $"أمر {order.PoNumber} — {supplierName} — {Money(order.Total)} ج.م",
+                    new[]
+                    {
+                        new ExportColumn("الكود", 1f), new ExportColumn("الصنف", 2.4f),
+                        new ExportColumn("الكمية", 1f, true), new ExportColumn("السعر", 1f, true),
+                        new ExportColumn("الإجمالي", 1.2f, true)
+                    },
+                    orderLines.Select(l => (IReadOnlyList<string>)new[]
+                    {
+                        l.Sku, l.Name, l.Qty.ToString("N2", CultureInfo.InvariantCulture),
+                        l.UnitPrice.ToString("N2", CultureInfo.InvariantCulture), Money(l.Total)
+                    }).ToList(),
+                    new[] { $"عدد السطور: {orderLines.Count}" });
+                ReportExporter.Pdf("أوامر شراء مختارة", $"جرد الطباعة — {order.PoNumber}",
+                    new[] { section }, ExportHeader.Default, Path.Combine(folder, "purchase-order.pdf"));
+                Add("purchase-order", "purchase-order.pdf", "OK", order.PoNumber,
+                    $"supplier={supplierName};total={Money(order.Total)};lines={orderLines.Count}");
+            }
+        }
+        catch (Exception ex) { Add("purchase-order", "", $"FAIL {ex.GetType().Name}: {ex.Message}", "", ""); }
+
+        // ٢) أمر شغل — مركز الطباعة → PaperPrintService(WorkOrder).
+        try
+        {
+            var order = await db.ProductionOrders.AsNoTracking().OrderBy(o => o.Id).FirstOrDefaultAsync();
+            if (order is null) Add("work-order", "", "NO_RECORD", "", "");
+            else
+            {
+                var result = await paper.PrintAsync(PaperKind.WorkOrder, order.Id);
+                if (result.IsFailure) Add("work-order", "", $"FAIL {result.Error.Message}", order.OrderNumber, "");
+                else
+                {
+                    File.Copy(result.Value, Path.Combine(folder, "work-order.pdf"), true);
+                    var customer = await db.Customers.AsNoTracking()
+                        .Where(c => c.Id == order.CustomerId).Select(c => c.Name).FirstOrDefaultAsync() ?? "—";
+                    Add("work-order", "work-order.pdf", "OK", order.OrderNumber, $"customer={customer};qty={order.Qty}");
+                }
+            }
+        }
+        catch (Exception ex) { Add("work-order", "", $"FAIL {ex.GetType().Name}: {ex.Message}", "", ""); }
+
+        // ٣ و٤) سند قبض وسند صرف — نفس PrintService.PrintVoucherAsync اللي شاشة السندات بتندبه.
+        foreach (var voucherType in new[] { "receipt", "payment" })
+        {
+            var kind = voucherType == "receipt" ? "receipt-voucher" : "payment-voucher";
+            try
+            {
+                var voucher = await db.Vouchers.AsNoTracking()
+                    .Where(v => v.VoucherType == voucherType).OrderBy(v => v.Id).FirstOrDefaultAsync();
+                if (voucher is null) { Add(kind, "", "NO_RECORD", "", ""); continue; }
+                var boxName = await db.CashBoxes.AsNoTracking()
+                    .Where(b => b.Id == voucher.CashBoxId).Select(b => b.Name).FirstOrDefaultAsync() ?? "—";
+                var partyName = await print.PartyNameAsync(voucher.PartyType, voucher.PartyId);
+                var result = await print.PrintVoucherAsync(voucher, boxName, partyName);
+                if (result.IsFailure) Add(kind, "", $"FAIL {result.Error.Message}", voucher.VoucherNumber, "");
+                else
+                {
+                    File.Copy(result.Value, Path.Combine(folder, $"{kind}.pdf"), true);
+                    Add(kind, $"{kind}.pdf", "OK", voucher.VoucherNumber,
+                        $"amount={Money(voucher.Amount)};party={partyName};box={boxName};date={voucher.VoucherDate:dd/MM/yyyy}");
+                }
+            }
+            catch (Exception ex) { Add(kind, "", $"FAIL {ex.GetType().Name}: {ex.Message}", "", ""); }
+        }
+
+        // ٥ و٦) كشف حساب عميل ومورد — نفس SalesDocuments.PartyStatement اللي زر «طباعة PDF» بيندبه.
+        var company = new CompanyHeader(
+            await settings.GetAsync(SettingKeys.CompanyName) ?? "علام تكستايل",
+            await settings.GetAsync(SettingKeys.CompanyAddress) ?? string.Empty,
+            await settings.GetAsync(SettingKeys.CompanyTaxNo),
+            await settings.GetAsync(SettingKeys.CompanyPhone));
+        try
+        {
+            var customer = await db.Customers.AsNoTracking().OrderBy(c => c.Id).FirstOrDefaultAsync();
+            var statement = customer is null
+                ? null
+                : await sales.StatementAsync("customer", customer.Id, today.AddMonths(-3), today);
+            if (statement is null) Add("customer-statement", "", "NO_RECORD", "", "");
+            else
+            {
+                var model = new AllamErp.Infrastructure.Reporting.PartyStatementPrintModel(company, "كشف حساب عميل",
+                    statement.PartyName, statement.PartyCode, statement.From, statement.To, statement.OpeningBalance,
+                    statement.Rows.Select(r => new AllamErp.Infrastructure.Reporting.PartyStatementPrintRow(
+                        r.Date, r.Document, r.Description, r.Debit, r.Credit, r.Balance)).ToList(),
+                    statement.TotalDebit, statement.TotalCredit, statement.ClosingBalance);
+                AllamErp.Infrastructure.Reporting.SalesDocuments.PartyStatement(model)
+                    .GeneratePdf(Path.Combine(folder, "customer-statement.pdf"));
+                Add("customer-statement", "customer-statement.pdf", "OK", statement.PartyCode,
+                    $"opening={Money(statement.OpeningBalance)};debit={Money(statement.TotalDebit)};" +
+                    $"credit={Money(statement.TotalCredit)};closing={Money(statement.ClosingBalance)};rows={statement.Rows.Count}");
+            }
+        }
+        catch (Exception ex) { Add("customer-statement", "", $"FAIL {ex.GetType().Name}: {ex.Message}", "", ""); }
+
+        try
+        {
+            var supplier = await db.Suppliers.AsNoTracking().Where(s => !s.IsDeleted)
+                .OrderBy(s => s.Id).FirstOrDefaultAsync();
+            if (supplier is null) Add("supplier-statement", "", "NO_RECORD", "", "");
+            else
+            {
+                var statement = await purchases.SupplierStatementAsync(supplier.Id);
+                var model = new AllamErp.Infrastructure.Reporting.PartyStatementPrintModel(company, "كشف حساب مورد",
+                    statement.Supplier, supplier.Code, today.AddMonths(-3), today, 0m,
+                    statement.Rows.Select(r => new AllamErp.Infrastructure.Reporting.PartyStatementPrintRow(
+                        r.Date, r.Document, r.Type, r.Debit, r.Credit, r.Balance)).ToList(),
+                    statement.Rows.Sum(r => r.Debit), statement.Rows.Sum(r => r.Credit), statement.Balance);
+                AllamErp.Infrastructure.Reporting.SalesDocuments.PartyStatement(model)
+                    .GeneratePdf(Path.Combine(folder, "supplier-statement.pdf"));
+                Add("supplier-statement", "supplier-statement.pdf", "OK", supplier.Code,
+                    $"rows={statement.Rows.Count};debit={Money(statement.Rows.Sum(r => r.Debit))};" +
+                    $"credit={Money(statement.Rows.Sum(r => r.Credit))};balance={Money(statement.Balance)};" +
+                    $"aging-total={Money(statement.Aging.Total)}");
+            }
+        }
+        catch (Exception ex) { Add("supplier-statement", "", $"FAIL {ex.GetType().Name}: {ex.Message}", "", ""); }
+
+        // ٧) جرد المخزون — نفس اللي «طباعة الجرد» في شاشة المخزون بيعمله.
+        try
+        {
+            var page = await inventory.LoadAsync(new InventoryFilter(null, null, null, 1, 5000));
+            var columns = new List<ExportColumn>
+            {
+                new("الكود", 1f), new("الصنف", 2.4f), new("المخزن", 1.4f), new("الوحدة", 0.9f),
+                new("الرصيد", 1f, true), new("الحد الأدنى", 1f, true), new("متوسط التكلفة", 1.2f, true),
+                new("القيمة", 1.2f, true), new("الحالة", 1f)
+            };
+            var rows = page.Rows.Select(row => (IReadOnlyList<string>)new[]
+            {
+                row.Sku, row.Name, row.Warehouse, row.Unit,
+                row.Qty.ToString("N2", CultureInfo.InvariantCulture), row.MinQty.ToString("N2", CultureInfo.InvariantCulture),
+                Money(row.AvgCost), Money(row.Value), row.Status
+            }).ToList();
+            var summary = new[]
+            {
+                $"أصناف: {page.Summary.ItemCount.ToString("N0", CultureInfo.InvariantCulture)}",
+                $"قيمة المخزون: {Money(page.Summary.TotalValue)} ج.م",
+                $"تحت الحد الأدنى: {page.Summary.BelowMinimum.ToString("N0", CultureInfo.InvariantCulture)}"
+            };
+            ReportExporter.Pdf("جرد المخزون", $"جرد الطباعة — {today:dd/MM/yyyy}",
+                new[] { new ExportSection("جرد المخزون", columns, rows, summary) },
+                ExportHeader.Default, Path.Combine(folder, "stock-count.pdf"));
+            Add("stock-count", "stock-count.pdf", "OK", $"rows={rows.Count}",
+                $"items={page.Summary.ItemCount};value={Money(page.Summary.TotalValue)};below={page.Summary.BelowMinimum}");
+        }
+        catch (Exception ex) { Add("stock-count", "", $"FAIL {ex.GetType().Name}: {ex.Message}", "", ""); }
+
+        // ٨) إذن استلام — شاشة الاستلام فيها «تسجيل الاستلام» بس، مفيش زر طباعة ولا قالب مستند.
+        Add("goods-receipt", "", "NO_PRINT_PATH", "", "شاشة GoodsReceiptEntry مفيهاش زر طباعة ولا قالب مستند");
+
+        await File.WriteAllLinesAsync(Path.Combine(folder, "audit.csv"), lines);
+        foreach (var line in lines) Console.WriteLine(line);
+        return 0;
+    }
+
     private static async Task SeedDemoAsync(IServiceProvider services)
     {
         using var scope = services.CreateScope();
