@@ -158,9 +158,11 @@ public static class SessionAlerts
 
             foreach (var alert in ready) Navigation.ShellNavigation.Notify(alert);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // إشعارات الجلسة رفاهية: لو الاستعلام فشل، البرنامج بيفتح عادي ومفيش إشعار.
+            // البرنامج بيفتح عادي لو الاستعلام فشل — بس مش في صمت: من غير السطر ده،
+            // «مفيش إشعارات» بيبقى سؤال من غير إجابة.
+            Serilog.Log.Warning(ex, "SessionAlerts: session alerts failed to load");
         }
     }
 }
