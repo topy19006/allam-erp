@@ -223,7 +223,7 @@ public sealed class WidgetBoardTests
 
         window.Show();
         host.UpdateLayout();
-        window.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
+        window.Dispatcher.Invoke(new Action(() => { }), DispatcherPriority.Loaded);
         host.UpdateLayout();
 
         return (window, host, items);
