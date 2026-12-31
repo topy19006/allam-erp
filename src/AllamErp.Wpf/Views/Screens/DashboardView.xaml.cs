@@ -42,18 +42,20 @@ public partial class DashboardView : UserControl
         var rows = stacked ? new[] { 0, 1, 2 } : new[] { 0, 0, 0 };
         var columns = stacked ? new[] { 0, 0, 0 } : new[] { 0, 1, 2 };
         var span = stacked ? 3 : 1;
+        // الموضع بيتظبط على **المكان** (أول مكانين بعد الكارت الغامق)، مش على القسم اللي فيه.
+        // لو ظبطناه على القسم، أي ترتيب محفوظ بيتلغي لما الشاشة تتغيّر — والقسمين يركبوا فوق بعض.
+        var kpiSlot = _cardSlots.Count > 0 ? _cardSlots[0] : (FrameworkElement?)KpiGrid;
+        var attentionSlot = _cardSlots.Count > 1 ? _cardSlots[1] : (FrameworkElement?)AttentionCard;
+
         var cards = stacked
-            ? new FrameworkElement[] { HeroCard, AttentionCard, KpiGrid }
-            : new FrameworkElement[] { HeroCard, KpiGrid, AttentionCard };
+            ? new FrameworkElement?[] { HeroCard, attentionSlot, kpiSlot }
+            : new FrameworkElement?[] { HeroCard, kpiSlot, attentionSlot };
         for (var i = 0; i < cards.Length; i++)
         {
             if (cards[i] is null) continue;
-
-            // القسم بقى جوه مكان ثابت (ContentControl) — الموضع بيتظبط على المكان مش على القسم.
-            var target = SlotFor(cards[i]);
-            Grid.SetRow(target, rows[i]);
-            Grid.SetColumn(target, columns[i]);
-            Grid.SetColumnSpan(target, span);
+            Grid.SetRow(cards[i]!, rows[i]);
+            Grid.SetColumn(cards[i]!, columns[i]);
+            Grid.SetColumnSpan(cards[i]!, span);
         }
 
         ApplyHeroCompact(stacked);
@@ -203,12 +205,4 @@ public partial class DashboardView : UserControl
         return string.Join(",", parts);
     }
 
-    /// <summary>المكان اللي القسم قاعد فيه دلوقتي — أو القسم نفسه لو لسه ما اتلفّش.</summary>
-    private FrameworkElement SlotFor(FrameworkElement card)
-    {
-        foreach (var slot in _cardSlots)
-            if (ReferenceEquals(slot.Content, card)) return slot;
-
-        return card;
-    }
 }
