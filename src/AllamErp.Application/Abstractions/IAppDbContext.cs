@@ -172,6 +172,12 @@ public interface IAppDbContext
     DbSet<ImportBatch> ImportBatches { get; }
     // الأمان: الجلسات المفتوحة وإشعارات المستخدمين.
     DbSet<UserSession> UserSessions { get; }
+
+    /// <summary>
+    /// سجل التدقيق إضافة بس. الحذف مسموح لحاجة واحدة: سياسة الاحتفاظ (بعد أرشفة الصفوف لملف).
+    /// الخدمة دي بس اللي بتفتح العلم قبل الحذف، وأي حذف تاني بيرمي استثناء.
+    /// </summary>
+    bool AllowAuditTrim { get; set; }
     DbSet<UserNotification> UserNotifications { get; }
 
     // القسم ٢ — دقة المحاسبة وسلامة القيود.

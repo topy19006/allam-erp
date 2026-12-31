@@ -100,6 +100,11 @@ public sealed class PermissionAdminService
 
         var existing = await _db.RolePermissions.Where(p => p.RoleId == roleId).ToListAsync(cancellationToken);
 
+        // «قبل» بيتصوّر قبل أي تعديل — سجل الصلاحيات لازم يقول الصلاحيات كانت إيه وبقت إيه.
+        var before = string.Join(",", existing
+            .OrderBy(p => p.ModuleKey, StringComparer.Ordinal)
+            .Select(p => $"{p.ModuleKey}:{p.CanView}/{p.CanCreate}/{p.CanEdit}/{p.CanDelete}/{p.CanExport}"));
+
         foreach (var cell in cells)
         {
             var permission = existing.FirstOrDefault(p => p.ModuleKey == cell.ModuleKey);
@@ -123,6 +128,7 @@ public sealed class PermissionAdminService
         PermissionEnforcer.Invalidate();
 
         await _audit.WriteAsync("permission.save", nameof(RolePermission), roleId.ToString(),
+            oldValueJson: before,
             newValueJson: string.Join(",", cells.Select(c =>
                 $"{c.ModuleKey}:{c.CanView}/{c.CanCreate}/{c.CanEdit}/{c.CanDelete}/{c.CanExport}")),
             cancellationToken: cancellationToken);
