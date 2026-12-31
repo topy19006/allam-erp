@@ -196,7 +196,7 @@ public sealed partial class ProductionScheduleViewModel : ObservableObject
             var activeStages = _stages.Where(s => s.IsActive).OrderBy(s => s.SortOrder).ToList();
             var lastStageId = activeStages.Count > 0 ? activeStages[^1].Id : 0;
             foreach (var order in orders.Where(o => ProductionLate.IsLate(o.DueDate, o.Qty,
-                         _progress.Where(p => p.ProductionOrderId == order.Id && p.StageId == lastStageId)
+                         _progress.Where(p => p.ProductionOrderId == o.Id && p.StageId == lastStageId)
                              .Select(p => p.QtyCompleted).DefaultIfEmpty(0).Max(),
                          o.Status, today)).OrderBy(o => o.DueDate))
             {
