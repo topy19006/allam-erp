@@ -56,6 +56,7 @@ jobs:
           # قاعدة لوحدها: الخطوات اللي قبل كده بتبذر بيانات عرض في tangible1600.db،
           # فلو استخدمنا نفس الملف الشاشات مش هتبقى فاضية.
           $env:ALLAM_ERP_CONNECTION = 'Data Source=${{ github.workspace }}\tangible1600-empty.db'
+          $emptyDb = Join-Path $env:GITHUB_WORKSPACE 'tangible1600-empty.db'
           New-Item -ItemType Directory -Force -Path shots/1600-empty | Out-Null
           $snap = "publish-snap\AllamErp.UiSnapshot.exe"
           $empty = @('Purchases','PurchaseOrderEditor','GoodsReceiptEntry','SupplierInvoice','SupplierReturn',
@@ -65,6 +66,9 @@ jobs:
                      'BankReconciliation','Statements','FinancialReport','CashCount','ManualJournals',
                      'OpeningBalances','PeriodClose','AccountingStatements','AccountingReports')
           foreach ($screen in $empty) {
+            # قاعدة جديدة لكل شاشة: بعض الشاشات بتحضّر بياناتها بنفسها، ولو القاعدة مشتركة
+            # التحضير بيصطدم بمفتاح مكرر (Customers.Code) من الشاشة اللي قبلها.
+            Remove-Item -Force -ErrorAction SilentlyContinue $emptyDb, "$emptyDb-wal", "$emptyDb-shm"
             $out = "shots/1600-empty/$($screen.ToLowerInvariant()).png"
             & $snap --screen $screen --width 1600 --height 1000 --no-seed --out $out --exact-render 2>&1 |
               Tee-Object -FilePath shots/1600.log -Append | Out-Host
