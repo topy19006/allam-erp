@@ -1,0 +1,21 @@
+pid=2756 host-loaded key=dashboard.kpis ready=False items=0
+pid=2756 load key=dashboard.kpis order=[] default=[] locked=False
+pid=2756 apply-skipped items=0
+pid=2756 apply items=4 natural=[أوامر شغالة|أوامر متأخرة|مبيعات الشهر|قيمة المخزون] saved=[] desired=[أوامر شغالة|أوامر متأخرة|مبيعات الشهر|قيمة المخزون] same=True
+pid=2756 apply items=4 natural=[أوامر شغالة|أوامر متأخرة|مبيعات الشهر|قيمة المخزون] saved=[أوامر شغالة|أوامر متأخرة|مبيعات الشهر|قيمة المخزون] desired=[أوامر شغالة|أوامر متأخرة|مبيعات الشهر|قيمة المخزون] same=True
+pid=2360 host-loaded key=dashboard.kpis ready=False items=0
+pid=2360 load key=dashboard.kpis order=[] default=[] locked=False
+pid=2360 apply-skipped items=0
+pid=2360 apply items=4 natural=[أوامر شغالة|أوامر متأخرة|مبيعات الشهر|قيمة المخزون] saved=[] desired=[أوامر شغالة|أوامر متأخرة|مبيعات الشهر|قيمة المخزون] same=True
+pid=2360 apply items=4 natural=[أوامر شغالة|أوامر متأخرة|مبيعات الشهر|قيمة المخزون] saved=[أوامر شغالة|أوامر متأخرة|مبيعات الشهر|قيمة المخزون] desired=[أوامر شغالة|أوامر متأخرة|مبيعات الشهر|قيمة المخزون] same=True
+pid=8812 host-loaded key=dashboard.kpis ready=False items=0
+pid=8812 load key=dashboard.kpis order=[] default=[] locked=False
+pid=8812 apply-skipped items=0
+pid=8812 apply items=4 natural=[أوامر شغالة|أوامر متأخرة|مبيعات الشهر|قيمة المخزون] saved=[] desired=[أوامر شغالة|أوامر متأخرة|مبيعات الشهر|قيمة المخزون] same=True
+pid=8812 apply items=4 natural=[أوامر شغالة|أوامر متأخرة|مبيعات الشهر|قيمة المخزون] saved=[أوامر شغالة|أوامر متأخرة|مبيعات الشهر|قيمة المخزون] desired=[أوامر شغالة|أوامر متأخرة|مبيعات الشهر|قيمة المخزون] same=True
+pid=6280 host-loaded key=dashboard.kpis ready=False items=0
+pid=6280 load key=dashboard.kpis order=[أوامر متأخرة|مبيعات الشهر|أوامر شغالة|قيمة المخزون] default=[أوامر شغالة|أوامر متأخرة|مبيعات الشهر|قيمة المخزون] locked=False
+pid=6280 apply-skipped items=0
+pid=6280 apply items=4 natural=[أوامر شغالة|أوامر متأخرة|مبيعات الشهر|قيمة المخزون] saved=[أوامر متأخرة|مبيعات الشهر|أوامر شغالة|قيمة المخزون] desired=[أوامر متأخرة|مبيعات الشهر|أوامر شغالة|قيمة المخزون] same=False
+pid=6280 reorder-done moved=2 source=ObservableCollection`1 order=[أوامر متأخرة|مبيعات الشهر|أوامر شغالة|قيمة المخزون]
+pid=6280 apply items=4 natural=[أوامر متأخرة|مبيعات الشهر|أوامر شغالة|قيمة المخزون] saved=[أوامر متأخرة|مبيعات الشهر|أوامر شغالة|قيمة المخزون] desired=[أوامر متأخرة|مبيعات الشهر|أوامر شغالة|قيمة المخزون] same=True
