@@ -1,0 +1,76 @@
+name: motion-hover-shots
+
+# لقطات إثبات تحويم صف في القائمة الجانبية (١٩٢٠×١٠٨٠): صف عادي وصف متحوّم، فاتح وغامق.
+# التحويم أكتر حركة بيشوفها المستخدم في القائمة، والفلاج --hover-nav في أداة اللقطات هو اللي بيحطها.
+# الصور بتتنشر على فرع proof/hover-<run_id> — مفيش أي كوميت على main.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish the snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture the sidebar hover states
+        shell: pwsh
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop; Write-Host 'display 1920x1080' }
+          catch { Write-Host "resolution not changed: $($_.Exception.Message)" }
+          New-Item -ItemType Directory -Force -Path hover-shots | Out-Null
+          New-Item -ItemType File -Force -Path hover-shots/capture.log | Out-Null
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          $jobs = @(
+            @('hover-shots/01-plain-light.png', @()),
+            @('hover-shots/02-hover-light.png', @('--hover-nav', 'first')),
+            @('hover-shots/03-plain-dark.png',  @('--theme', 'dark')),
+            @('hover-shots/04-hover-dark.png',  @('--theme', 'dark', '--hover-nav', 'first'))
+          )
+          foreach ($j in $jobs) {
+            $a = @('--screen', 'Dashboard', '--width', '1920', '--height', '1080',
+                   '--out', $j[0], '--exact-render', '--demo-license') + $j[1]
+            & $snap @a 2>&1 | Tee-Object -FilePath hover-shots/capture.log -Append | Out-Host
+            if (-not (Test-Path $j[0])) { throw "لقطة $($j[0]) ماتعملتش" }
+            Write-Host "captured $($j[0]) $((Get-Item $j[0]).Length) bytes"
+          }
+          # لازم يبان في اللوج إن التحويم اتحط فعلًا (pointer = مؤشر حقيقي، fallback-fill = حالة ظاهرة)
+          $modes = @(Select-String -Path hover-shots/capture.log -Pattern 'HOVER_NAV' | ForEach-Object { $_.Line.Trim() })
+          if ($modes.Count -eq 0) { throw 'مفيش سطر HOVER_NAV في اللوج — التحويم ماتحطش' }
+          $modes | ForEach-Object { Write-Host $_ }
+
+      - name: Upload the hover shots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: motion-hover-shots
+          path: hover-shots
+          if-no-files-found: warn
+
+      - name: Publish on a readable branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path hover-shots)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          $branch = "proof/hover-$env:GITHUB_RUN_ID"
+          git checkout --orphan $branch
+          git rm -rf . --quiet
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          Copy-Item 'hover-shots\*' shots -Force
+          git add -f shots
+          git commit -m "hover shots ($env:GITHUB_RUN_ID)"
+          git push origin $branch
+          if ($LASTEXITCODE -ne 0) { throw 'نشر لقطات التحويم فشل' }
+          "LINK|https://github.com/topy19006/allam-erp/tree/$branch/shots" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
