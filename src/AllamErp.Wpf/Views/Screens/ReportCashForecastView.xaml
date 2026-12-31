@@ -43,7 +43,7 @@
                         <Border Style="{StaticResource MotionCard}" Margin="0,0,8,8" Padding="14,12">
                             <StackPanel>
                                 <TextBlock Text="{Binding Title}" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding Value}" Margin="0,5,0,0" TextElement.FontSize="{StaticResource FontH2}">
+ <controls:AnimatedNumber Text="{Binding Value}" Margin="0,5,0,0" TextElement.FontSize="{StaticResource FontH2}">
                                     <controls:AnimatedNumber.Style>
                                         <Style TargetType="{x:Type controls:AnimatedNumber}" BasedOn="{StaticResource AnimatedNumberInCard}">
                                             <Style.Triggers>

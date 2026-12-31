@@ -51,8 +51,14 @@ public sealed class AnimatedNumber : Panel
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure, OnSourceChanged));
 
     /// <summary>أول قيمة بتظهر بتلف من صفر (زي Counter القديم) — مقفولة في الاختبارات.</summary>
+    /// <summary>
+    /// أول ظهور: لف من صفر (true) أو القيمة النهائية على طول (false، الافتراضي).
+    /// الافتراضي «على طول» عن قصد: شاشة الفلوس أول ثانية لازم تعرض أرقامها الحقيقية،
+    /// وأي رقم بيلف مع كل فتحة شاشة كان بيوصل بسقف الحركة (٤٠ عنصر) في الشاشات اللي
+    /// فيها عشرات الأرقام. اللف بيفضل بيحصل عند تغيّر القيمة.
+    /// </summary>
     public static readonly DependencyProperty AnimateOnLoadProperty = DependencyProperty.Register(
-        nameof(AnimateOnLoad), typeof(bool), typeof(AnimatedNumber), new PropertyMetadata(true));
+        nameof(AnimateOnLoad), typeof(bool), typeof(AnimatedNumber), new PropertyMetadata(false));
 
     /// <summary>مكان الأرقام جوه العرض المتاح: يمين (افتراضي) أو شمال أو نص.</summary>
     public static readonly DependencyProperty HorizontalContentAlignmentProperty = DependencyProperty.Register(

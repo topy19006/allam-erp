@@ -101,14 +101,14 @@
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="14,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="إجمالي الفترة الأولى" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding FirstTotal}" TextElement.FontSize="{StaticResource FontH2}"
+ <controls:AnimatedNumber Text="{Binding FirstTotal}" TextElement.FontSize="{StaticResource FontH2}"
  Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="14,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="إجمالي الفترة التانية" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding SecondTotal}" TextElement.FontSize="{StaticResource FontH2}"
+ <controls:AnimatedNumber Text="{Binding SecondTotal}" TextElement.FontSize="{StaticResource FontH2}"
  Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
