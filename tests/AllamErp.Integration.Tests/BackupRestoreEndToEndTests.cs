@@ -358,6 +358,38 @@ public sealed class BackupRestoreEndToEndTests : IDisposable
         after.Should().BeEquivalentTo(before);
     }
     /// <summary>
+    /// البانر «مفيش نسخة احتياطية ناجحة لسه» مصدره BackupHealth من سجل النسخ — لازم يختفي لوحده بعد أول نسخة ناجحة.
+    /// </summary>
+    [Fact]
+    public async Task Backup_health_headline_clears_after_a_successful_backup()
+    {
+        await SeedBusinessDataAsync();
+
+        var backup = await Service<BackupService>().BackupAsync(_backupFolder, "manual");
+        backup.IsSuccess.Should().BeTrue(backup.IsFailure ? backup.Error.Message : string.Empty);
+
+        var health = await Service<BackupHealthService>().HealthAsync();
+        health.LastSuccessAt.Should().NotBeNull("النسخة الناجحة لازم تتسجل في السجل");
+        health.HeadlineAr.Should().NotContain("مفيش نسخة احتياطية ناجحة لسه",
+            "البانر لازم يختفي لوحده بعد أول نسخة ناجحة، من غير ما حد يقفله");
+    }
+
+    /// <summary>
+    /// مجلد مش موجود/مش قابل للكتابة: الرسالة لازم تقول السبب والمسار — ممنوع فشل صامت.
+    /// </summary>
+    [Fact]
+    public async Task Backup_into_a_missing_folder_fails_with_the_path_in_the_message()
+    {
+        await SeedBusinessDataAsync();
+
+        var missing = Path.Combine(_backupFolder, "no-such-subdir", "deeper");
+        var backup = await Service<BackupService>().BackupAsync(missing, "manual");
+
+        backup.IsFailure.Should().BeTrue("النسخة مش ممكن تنجح في مجلد مش موجود");
+        backup.Error.Message.Should().Contain(missing, "رسالة الفشل لازم تذكر المسار اللي فشلت فيه");
+    }
+
+    /// <summary>
     /// النسخة اليدوية لازم تتكتب على الديسك بملف حقيقي وحجم معقول — مش بس تسجّل «نجحت» في السجل.
     /// </summary>
     [Fact]
