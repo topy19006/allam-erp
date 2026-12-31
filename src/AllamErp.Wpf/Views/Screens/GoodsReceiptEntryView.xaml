@@ -142,8 +142,14 @@
                               IsReadOnly="False" MaxHeight="400" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="سطور الاستلام">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="100" IsReadOnly="True"
-                                                ElementStyle="{StaticResource MoneyText}" />
+                            <DataGridTemplateColumn Header="الكود" Width="100">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" IsReadOnly="True"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
                             <DataGridTextColumn Header="المتبقي" Binding="{Binding RemainingLabel}" Width="90" IsReadOnly="True"
