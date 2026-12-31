@@ -51,7 +51,7 @@ public sealed class PaperPrintService
         }
         catch (Exception ex)
         {
-            return Result.Failure<string>(new Error("paper.failed", $"تعذر تجهيز الورق: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}"));
+            return Fail(ex, $"{kind}#{id}");
         }
     }
 
@@ -81,8 +81,7 @@ public sealed class PaperPrintService
         }
         catch (Exception ex)
         {
-            return Result.Failure<string>(new Error("paper.failed",
-                $"تعذر تجهيز الورق: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}"));
+            return Fail(ex, $"purchase-orders[{string.Join(',', ids)}]");
         }
     }
 
@@ -184,5 +183,16 @@ public sealed class PaperPrintService
     {
         var cleaned = new string(value.Where(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_').ToArray());
         return string.IsNullOrWhiteSpace(cleaned) ? "doc" : cleaned;
+    }
+
+    /// <summary>
+    /// فشل الطباعة: السبب الحقيقي بيتسجل (نوع الاستثناء + الرسالة + أول ٣ سطور من الـstack)،
+    /// والمستخدم بيشوف سبب مفهوم + رقم مرجعي — مش «تعذر تجهيز الورق» وخلاص.
+    /// </summary>
+    private static Result<string> Fail(Exception exception, string context)
+    {
+        var error = AllamErp.Application.Services.PaperFailure.Describe(exception, context);
+        Serilog.Log.Error("{PaperFailure}", error.Technical);
+        return Result.Failure<string>(new Error("paper.failed", $"تعذر تجهيز الورق: {error.Display}"));
     }
 }
