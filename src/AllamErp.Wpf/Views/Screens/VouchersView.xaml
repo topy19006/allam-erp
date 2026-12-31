@@ -9,7 +9,7 @@
 
             <!-- ١) الهيدر: العنوان والإجماليات يمين، الأزرار شمال -->
             <!-- TabIndex ٩٩: أزرار الهيدر آخر الشاشة في ترتيب الـTab (شوف FocusFlow) -->
-            <Grid Margin="0,0,0,20" TabIndex="99">
+            <Grid Margin="0,0,0,20" KeyboardNavigation.TabIndex="99">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
