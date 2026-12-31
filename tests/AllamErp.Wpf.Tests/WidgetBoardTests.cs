@@ -48,7 +48,7 @@ public sealed class WidgetBoardTests
         };
 
         layout.Resolve(new[] { "a", "b", "c" }).Should().Equal("a", "b", "c");
-        layout.Order.Should().Equal("c", "a", "b", "القفل مش بيمسح المحفوظ");
+        layout.Order.Should().Equal(new[] { "c", "a", "b" }, "القفل مش بيمسح المحفوظ");
 
         layout.Locked = false;
         layout.Resolve(new[] { "a", "b", "c" }).Should().Equal("c", "a", "b");
