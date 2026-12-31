@@ -102,7 +102,7 @@ public sealed class DashboardCardSlotsTests
                     card.Margin.Should().Be(new Thickness(0));
                 }
 
-                grid.Children.Should().HaveCount(cards.Count, "عدد الأماكن زي عدد الأقسام بالظبط");
+                grid.Children.Count.Should().Be(cards.Count, "عدد الأماكن زي عدد الأقسام بالظبط");
             }
             finally
             {
