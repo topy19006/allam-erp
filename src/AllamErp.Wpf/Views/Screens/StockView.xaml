@@ -459,7 +459,7 @@
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="المستند" Binding="{Binding Reference}" Width="1.4*"
+                            <DataGridTextColumn Header="المستند" Binding="{Binding Reference}" Width="Auto" MinWidth="150"
                                                 ElementStyle="{StaticResource TableCell}" />
                         </DataGrid.Columns>
                     </DataGrid>
