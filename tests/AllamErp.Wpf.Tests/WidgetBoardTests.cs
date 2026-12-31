@@ -155,6 +155,72 @@ public sealed class WidgetBoardTests
     }
 
     [Fact]
+    public void Saved_order_without_a_default_order_is_still_applied()
+    {
+        // الحالة اللي كانت بتضيّع الترتيب: الإعدادات فيها order بس (من غير defaultOrder)
+        // لأن أول حفظ جه قبل ما الشاشة تبني كروتها. لازم الترتيب يفضل، مش يرجع للافتراضي.
+        UiTestThread.Run(() =>
+        {
+            var store = new InMemoryWidgetLayoutStore();
+            store.SaveAsync("test.saved-only", new WidgetLayout
+            {
+                Order = new List<string> { "c", "a", "b" }
+            }).GetAwaiter().GetResult();
+
+            WidgetLayouts.Store = store;
+            var (window, _, items) = BuildBoard("test.saved-only");
+            try
+            {
+                items.Select(card => card.Title).Should().Equal("c", "a", "b");
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public void Saved_order_is_applied_when_the_cards_arrive_after_the_screen_loads()
+    {
+        // الوضع الحقيقي: الشاشة بتفتح والكروت لسه مجتش (بيانات الرئيسية بتتحمّل async)،
+        // فالترتيب بيتحمّل وعدد الكروت صفر. لازم يتطبّق أول ما الكروت تتولد،
+        // مش يفضل الترتيب الافتراضي زي ما كان بيحصل.
+        UiTestThread.Run(() =>
+        {
+            var store = new InMemoryWidgetLayoutStore();
+            store.SaveAsync("test.late", new WidgetLayout
+            {
+                Order = new List<string> { "c", "a", "b" },
+                DefaultOrder = new List<string> { "a", "b", "c" }
+            }).GetAwaiter().GetResult();
+
+            WidgetLayouts.Store = store;
+
+            var items = new ObservableCollection<Card>();
+            var (window, _, _) = BuildBoard("test.late", items);
+            try
+            {
+                items.Should().BeEmpty("الشاشة بتفتح قبل ما الكروت توصل");
+
+                items.Add(new Card("a"));
+                items.Add(new Card("b"));
+                items.Add(new Card("c"));
+
+                window.Dispatcher.Invoke(new Action(() => { }), DispatcherPriority.Loaded);
+                window.Dispatcher.Invoke(new Action(() => { }), DispatcherPriority.Loaded);
+
+                items.Select(card => card.Title).Should().Equal("c", "a", "b",
+                    "الترتيب المحفوظ لازم يتطبّق لما الكروت تتولد");
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
     public void Locking_returns_the_default_order_without_erasing_the_saved_one()
     {
         UiTestThread.Run(() =>
@@ -200,9 +266,10 @@ public sealed class WidgetBoardTests
             "لازم يكون فيه زر قفل للترتيب على الشاشة");
     }
 
-    private static (Window Window, ItemsControl Host, ObservableCollection<Card> Items) BuildBoard(string boardKey)
+    private static (Window Window, ItemsControl Host, ObservableCollection<Card> Items) BuildBoard(
+        string boardKey, ObservableCollection<Card>? cards = null)
     {
-        var items = new ObservableCollection<Card> { new("a"), new("b"), new("c") };
+        var items = cards ?? new ObservableCollection<Card> { new("a"), new("b"), new("c") };
 
         var border = new FrameworkElementFactory(typeof(Border));
         border.SetValue(FrameworkElement.WidthProperty, 120d);
@@ -217,13 +284,14 @@ public sealed class WidgetBoardTests
 
         var host = new ItemsControl
         {
-            ItemsSource = items,
             ItemTemplate = template,
             ItemsPanel = new ItemsPanelTemplate(panel),
             Margin = new Thickness(8)
         };
 
+        // نفس ترتيب الشاشة الحقيقية: خاصية اللوحة بتتقرا من XAML قبل ما الـItemsSource يتربط.
         WidgetBoard.SetBoard(host, boardKey);
+        host.ItemsSource = items;
 
         var window = new Window
         {
