@@ -286,16 +286,18 @@ public sealed class AnimatedNumberTests : IDisposable
     }
 
     /// <summary>
-    /// مضيف واحد لكل الاختبارات: كل Border جديد بيملك العنصر ويرفض حد تاني يضمّه،
-    /// فإعادة التخطيط لنفس العنصر لازم تبقى على نفس المضيف.
+    /// مضيف واحد لكل ثريد: كل Border جديد بيملك العنصر ويرفض حد تاني يضمّه، فإعادة
+    /// التخطيط لنفس العنصر لازم تبقى على نفس المضيف — وكل اختبار بيفتح ثريد STA جديد،
+    /// فالمضيف لازم يكون للثريد (مضيف ساكن كان بيقع بـVerifyAccess بين الاختبارات).
     /// </summary>
-    private static readonly Border Host = new() { Width = 400, Height = 60 };
+    [ThreadStatic] private static Border? _host;
 
     private static AnimatedNumber Layout(AnimatedNumber number)
     {
-        if (!ReferenceEquals(Host.Child, number)) Host.Child = number;
-        Host.Measure(new Size(400, 60));
-        Host.Arrange(new Rect(0, 0, 400, 60));
+        _host ??= new Border { Width = 400, Height = 60 };
+        if (!ReferenceEquals(_host.Child, number)) _host.Child = number;
+        _host.Measure(new Size(400, 60));
+        _host.Arrange(new Rect(0, 0, 400, 60));
         return number;
     }
 
