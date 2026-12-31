@@ -170,7 +170,7 @@
                     </Grid>
                     <Grid Grid.Row="1" Margin="8,0,8,0">
                         <DataGrid ItemsSource="{Binding Mix}" MaxHeight="240" VerticalScrollBarVisibility="Auto"
-                                  Visibility="{Binding Mix, Converter={StaticResource FilledCollection}}"
+                                  Visibility="{Binding Mix.Count, Converter={StaticResource FilledCollection}}"
                                   AutomationProperties.Name="جدول الخلطة">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="ترتيب" Binding="{Binding PrintOrder}" Width="60"
@@ -248,7 +248,7 @@
                     </Grid>
                     <Grid Grid.Row="1" Margin="8,0,8,0">
                         <DataGrid ItemsSource="{Binding Sizes}" MaxHeight="240" VerticalScrollBarVisibility="Auto"
-                                  Visibility="{Binding Sizes, Converter={StaticResource FilledCollection}}"
+                                  Visibility="{Binding Sizes.Count, Converter={StaticResource FilledCollection}}"
                                   AutomationProperties.Name="جدول سقوط المقاسات">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المقاس" Binding="{Binding SizeName}" Width="*" />
@@ -323,7 +323,7 @@
                     </Grid>
                     <Grid Grid.Row="1" Margin="8,0,8,0">
                         <DataGrid ItemsSource="{Binding Fabrics}" MaxHeight="220" VerticalScrollBarVisibility="Auto"
-                                  Visibility="{Binding Fabrics, Converter={StaticResource FilledCollection}}"
+                                  Visibility="{Binding Fabrics.Count, Converter={StaticResource FilledCollection}}"
                                   AutomationProperties.Name="مصفوفة ألوان القماش">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="ترتيب" Binding="{Binding PrintOrder}" Width="60"
