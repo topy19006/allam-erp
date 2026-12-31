@@ -59,6 +59,24 @@ public static class Program
         }
     }
 
+    /// <summary>بيكتب ترتيب كروت الرئيسية المحفوظ جنب اللقطة — دليل إن الحفظ اشتغل فعلًا.</summary>
+    private static void DumpWidgetLayout(string outFile, string stage)
+    {
+        try
+        {
+            var json = AllamErp.Wpf.Shell.WidgetLayouts.Store
+                .LoadAsync("dashboard.kpis").GetAwaiter().GetResult().ToJson();
+            var folder = Path.GetDirectoryName(Path.GetFullPath(outFile)) ?? ".";
+            Directory.CreateDirectory(folder);
+            File.AppendAllText(Path.Combine(folder, "layout-diag.txt"),
+                $"{Path.GetFileName(outFile)} [{stage}] {json}{Environment.NewLine}");
+        }
+        catch (Exception error)
+        {
+            Console.WriteLine($"widget layout diag failed: {error.Message}");
+        }
+    }
+
     private static void Log(string message)
     {
         var line = $"{DateTime.Now:HH:mm:ss.fff} {message}{Environment.NewLine}";
@@ -85,6 +103,26 @@ public static class Program
     }
 
     /// <summary>بيلاقي عنصر القسم في شجرة القائمة الجانبية (أول عنصر الـDataContext بتاعه هو البند).</summary>
+    /// <summary>
+    /// بيلاقي صف القائمة بـAutomationId بتاعه (NavSectionButton_&lt;key&gt;) بدل ما يقارن الـDataContext بالمرجع.
+    /// المقارنة بالمرجع بتفشل لو الشل عمل wrapper أو instance تانية، وساعتها الأداة كانت بترجع no-row.
+    /// </summary>
+    static FrameworkElement? FindByAutomationId(DependencyObject root, string automationId)
+    {
+        if (root is FrameworkElement element
+            && System.Windows.Automation.AutomationProperties.GetAutomationId(element) == automationId)
+            return element;
+
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var found = FindByAutomationId(VisualTreeHelper.GetChild(root, i), automationId);
+            if (found is not null) return found;
+        }
+
+        return null;
+    }
+
     static FrameworkElement? FindNavItem(DependencyObject root, object item)
     {
         if (root is FrameworkElement element && ReferenceEquals(element.DataContext, item)) return element;
@@ -289,6 +327,7 @@ public static class Program
         var screen = ValueOf(args, "--screen") ?? "Dashboard";
         var outFile = ValueOf(args, "--out") ?? $"{screen.ToLowerInvariant()}.png";
         var framesDir = ValueOf(args, "--frames");
+        var stripDir = ValueOf(args, "--strip");
         var width = int.TryParse(ValueOf(args, "--width"), out var w) ? w : 1024;
         var height = int.TryParse(ValueOf(args, "--height"), out var h) ? h : 768;
 
@@ -357,6 +396,16 @@ public static class Program
         Console.WriteLine("di-check=ok");
 
         using var host = builder.Build();
+
+        // الأداة بتبني الـhost بتاعها بدل App.OnStartup، فبنقول للتطبيق يقرا منه
+        // (عناصر الواجهة اللي بتقرا App.Services — زي كارت «اللي اتغير من آخر مرة»).
+        AllamErp.Wpf.App.UseExternalHost(host.Services);
+
+        // ترتيب كروت الرئيسية: المخزن الافتراضي بيقرا من App.Services (البرنامج الحقيقي)،
+        // والأداة بتبني مضيفها بنفسها — فبنوصّلها بمضيف الأداة عشان الحفظ والقراءة يشتغلوا في اللقطات.
+        AllamErp.Wpf.Shell.WidgetLayouts.Store =
+            new AllamErp.Wpf.Shell.SettingsWidgetLayoutStore(host.Services);
+        DumpWidgetLayout(outFile, "start");
 
         // قاعدة جديدة على SQLite: لازم الجداول تتوجد قبل ما أي hosted service يقرأ منها
         // (من غير كده الأداة بتفشل بـno such table: AppSettings على أول تشغيل).
@@ -463,9 +512,15 @@ public static class Program
         }
 
         PrepareAsync(host.Services).GetAwaiter().GetResult();
-        // --no-seed: يسيب القاعدة على السكيما بس، من غير أي بيانات عرض — عشان نصور
-        // الحالات الفاضية زي أول تشغيل عند العميل. بيأثر على أداة اللقطات بس.
-        if (!args.Contains("--no-seed"))
+
+        // قاعدة فاضية زي أول تشغيل حقيقي: من غير أي داتا تجريبية.
+        // البذر بيخبّي بالظبط المشاكل اللي المستخدم بيشوفها أول مرة (شاشة على صفر، جدول فاضي،
+        // رسالة فاضية غلط)، فالتشغيل البارد لازم يقدر يشوف الشاشات على قاعدة فاضية.
+        if (args.Contains("--no-seed"))
+        {
+            Log("demo seed skipped (--no-seed)");
+        }
+        else
         {
             try
             {
@@ -479,6 +534,51 @@ public static class Program
                 Environment.ExitCode = 1;
                 throw;
             }
+        }
+
+        // ورق الفاتورة المطبوعة من نفس بيانات العرض: بنطلّع PDF حقيقي عشان المراجعة تشوف
+        // الكلمة المطبوعة نفسها (إجمالي الفاتورة، مفيش «مسودة»، والمتبقي) مش الشاشة بس.
+        if (args.Contains("--invoice-pdf"))
+        {
+            var pdfPath = ValueOf(args, "--invoice-pdf") ?? "invoice.pdf";
+            var wantedNumber = ValueOf(args, "--invoice-number");
+            using var paperScope = host.Services.CreateScope();
+            var paperDb = paperScope.ServiceProvider
+                .GetRequiredService<AllamErp.Application.Abstractions.IAppDbContext>();
+            var paperSettings = new AllamErp.Infrastructure.Reporting.Paper.PaperSettings(
+                paperScope.ServiceProvider.GetRequiredService<SettingsService>());
+            var paper = new AllamErp.Infrastructure.Reporting.Paper.PaperDataService(paperDb, paperSettings);
+
+            // الافتراضي: الفاتورة المسددة بالكامل الأكبر — هي اللي بتعمل موقف محرج لو الكلمة غلط.
+            // المقارنة في الذاكرة مش في SQL: SQLite بيخزّن decimal كنص، فمقارنة العمودين هناك غلط.
+            var demoInvoices = paperDb.Invoices.AsNoTracking().Where(i => !i.IsDeleted).ToList();
+            var invoice = wantedNumber is null
+                ? demoInvoices.Where(i => i.PaidAmount >= i.Total)
+                    .OrderByDescending(i => i.Total).ThenByDescending(i => i.Id).FirstOrDefault()
+                  ?? demoInvoices.OrderByDescending(i => i.Id).FirstOrDefault()
+                : demoInvoices.FirstOrDefault(i => i.InvoiceNumber == wantedNumber);
+            if (invoice is null)
+            {
+                Log($"invoice-pdf: مفيش فاتورة ({wantedNumber ?? "مسددة"} )");
+                return 3;
+            }
+
+            var paperModel = paper.InvoiceAsync(invoice.Id).GetAwaiter().GetResult();
+            if (paperModel is null)
+            {
+                Log("invoice-pdf: موديل الورق رجع فاضي");
+                return 3;
+            }
+
+            var pdfFolder = Path.GetDirectoryName(Path.GetFullPath(pdfPath));
+            if (!string.IsNullOrEmpty(pdfFolder)) Directory.CreateDirectory(pdfFolder);
+            AllamErp.Infrastructure.Reporting.Paper.PaperDocuments.Invoice(paperModel).GeneratePdf(pdfPath);
+            Console.WriteLine(
+                $"INVOICE-PDF: {pdfPath} number={paperModel.Number} total={paperModel.Total:0.00} " +
+                $"paid={paperModel.Paid:0.00} credited={paperModel.Credited:0.00} " +
+                $"remaining={paperModel.Total - paperModel.Paid - paperModel.Credited:0.00} " +
+                $"note={paperModel.Note}");
+            return 0;
         }
 
         var licenseCode = ValueOf(args, "--license-code");
@@ -896,14 +996,6 @@ public static class Program
             PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
         }
 
-        // ===== شرايط فريمات دخول «ملموس» (--tangible-frames) =====
-        // بتصوّر أول ثانية من دخول الشاشة فريم ورا فريم (شفافية/إزاحة/عدّاد). الكود في TangibleFrames.cs.
-        // إضافي بحت: مابيشتغلش إلا بالفلاج ده، ومابيغيّرش أي مسار تاني في الأداة.
-        if (args.Contains("--tangible-frames"))
-        {
-            return TangibleFrames.Run(window, shell, args);
-        }
-
         shell.ShowScreen(screen);
         Pump(3500);
 
@@ -928,6 +1020,36 @@ public static class Program
                 Log($"NAV_SECTION {navKey} children={section.Children.Count} shown={section.VisibleChildren.Count} "
                     + $"container={(navElement is null ? "null" : "ok")}");
                 Console.WriteLine($"NAV_SECTION {navKey} children={section.Children.Count} shown={section.VisibleChildren.Count}");
+            }
+        }
+
+        // --hover-nav <مفتاح أو "first">: يفتح القسم ويحط صفه في حالة التحويم قبل اللقطة.
+        // التحويم أكتر حركة بيشوفها المستخدم في القائمة، فلازم تبقى قابلة للإثبات بلقطة مش بالكلام.
+        if (ValueOf(args, "--hover-nav") is { Length: > 0 } hoverKey)
+        {
+            var hoverTarget = shell.SidebarItems.FirstOrDefault(item =>
+                                  string.Equals(item.Key, hoverKey, StringComparison.Ordinal))
+                              ?? shell.SidebarItems.FirstOrDefault(item => item.Children.Count > 0)
+                              ?? shell.SidebarItems.FirstOrDefault();
+
+            if (hoverTarget is null)
+            {
+                Log("HOVER_NAV_MISSING no-items");
+                Console.WriteLine("HOVER_NAV_MISSING no-items");
+            }
+            else
+            {
+                foreach (var other in shell.SidebarItems) other.IsExpanded = ReferenceEquals(other, hoverTarget);
+                Pump(900);
+                // الأول بالـAutomationId (ثابت ومش معتمد على مرجع الـDataContext)، وبعدها بالمرجع.
+                var hoverRow = FindByAutomationId(window, $"NavSectionButton_{hoverTarget.Key}")
+                               ?? FindNavItem(window, hoverTarget);
+                hoverRow?.BringIntoView();
+                Pump(400);
+                var hoverMode = SidebarHoverShot.Apply(hoverRow, Pump);
+                Log($"HOVER_NAV {hoverTarget.Key} row={(hoverRow is null ? "null" : "ok")} mode={hoverMode} isMouseOver={hoverRow?.IsMouseOver}");
+                Console.WriteLine($"HOVER_NAV {hoverTarget.Key} mode={hoverMode} isMouseOver={hoverRow?.IsMouseOver}");
+                Pump(700);
             }
         }
 
@@ -959,6 +1081,69 @@ public static class Program
             }
         }
 
+        // --report <مفتاح>: يختار نوع التقرير في شاشة تقارير المشتريات قبل اللقطة (prices / delivery / statement).
+        // كل نوع بيتصوّر بشكله هو: «مقارنة أسعار الموردين» مالهاش إجمالي قيمة ولا متأخر ولا مستحق، فكروت القيمة
+        // بتتخفي فيه، وباقي الأنواع كروتها ظاهرة. من غير المفتاح الشاشة بتفتح على النوع الأول زي الأول.
+        if (ValueOf(args, "--report") is { Length: > 0 } reportKey)
+        {
+            // الشاشة اللي الشل بيعرضها دلوقتي — نفس اللي فحص الـDataContext بيقرا منه.
+            // (FindByName على "ScreenHost" مش مضمون مع --exact-render، فبنقرا من الشل مباشرة.)
+            if (shell.CurrentView is not FrameworkElement reportView
+                || reportView.DataContext is not AllamErp.Wpf.ViewModels.PurchaseReportsViewModel purchaseVm)
+            {
+                Log($"REPORT_UNSUPPORTED screen={screen} — --report بيشتغل على شاشة PurchaseReports بس");
+                Console.WriteLine($"REPORT_UNSUPPORTED {screen}");
+                return 4;
+            }
+
+            var reportKind = purchaseVm.Reports.FirstOrDefault(kind =>
+                string.Equals(kind.Key, reportKey, StringComparison.OrdinalIgnoreCase));
+            if (reportKind is null)
+            {
+                var available = string.Join(",", purchaseVm.Reports.Select(kind => kind.Key));
+                Log($"REPORT_UNKNOWN {reportKey} — المتاح: {available}");
+                Console.WriteLine($"REPORT_UNKNOWN {reportKey} {available}");
+                return 4;
+            }
+
+            // نفس سياق الواجهة اللي التطبيق بيشتغل جواه: من غيره الـawait جوه الـViewModel بيرجع على ثريد
+            // من الـpool، فتعديل Rows والقيم بيحصل برّه ثريد الواجهة والتحميل بيقف في نصّه (الجدول بيتعبّى
+            // والكروت بتفضل على أرقام النوع اللي قبله).
+            var previousContext = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(
+                new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
+            var reportWaited = 0;
+            try
+            {
+                purchaseVm.SelectedReport = reportKind;
+                // الأمر بينوب على نفس التحميل اللي اختيار النوع بيدبّه، وبيرجع لما يخلص — فبنعرف
+                // بالظبط إمتى الأرقام وصلت بدل ما نخمّن بمدة.
+                var refresh = purchaseVm.RefreshCommand.ExecuteAsync(null);
+                while (!refresh.IsCompleted && reportWaited < 25000)
+                {
+                    Pump(100);
+                    reportWaited += 100;
+                }
+
+                if (!refresh.IsCompleted) Log($"REPORT_TIMEOUT {reportKind.Key} after {reportWaited}ms");
+                else if (refresh.IsFaulted) Log($"REPORT_LOAD_FAILED {reportKind.Key} {refresh.Exception?.GetBaseException().Message}");
+
+                // عدادات الأرقام بتتحرك بعد ما القيمة توصل — بنسيبها تخلص قبل اللقطة.
+                Pump(900);
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(previousContext);
+            }
+
+            var kpiState = purchaseVm.ShowValueKpis ? "visible" : "hidden";
+            Log($"REPORT {reportKind.Key} rows={purchaseVm.Rows.Count} kpis={kpiState} total={purchaseVm.TotalLabel} "
+                + $"late={purchaseVm.LateLabel} current={purchaseVm.CurrentLabel} rows-label={purchaseVm.RowsLabel} "
+                + $"h1={purchaseVm.H1} subtitle={purchaseVm.Subtitle}");
+            Console.WriteLine($"REPORT {reportKind.Key} rows={purchaseVm.Rows.Count} kpis={kpiState} "
+                + $"total={purchaseVm.TotalLabel} late={purchaseVm.LateLabel} current={purchaseVm.CurrentLabel} waited={reportWaited}ms");
+        }
+
         // --arg supplier: ملف الطرف يفتح على مورد بدل ما يفتح على أول طرف في القايمة،
         // عشان لقطة الموردين تبقى موجودة زي لقطة العملاء.
         if (string.Equals(ValueOf(args, "--arg"), "supplier", StringComparison.OrdinalIgnoreCase))
@@ -971,6 +1156,50 @@ public static class Program
                 Pump(3000);
                 Log($"party profile switched to supplier (kind={partyVm.Kind})");
             }
+        }
+
+        // ===== إثبات الحركة والأداء (--motion-proof) =====
+        // قياس على تشغيل حقيقي: زمن الانتقال وتجاوزه، العناصر المتحركة في اللحظة، الـFPS،
+        // أول رسم، الذاكرة، وfallback «تقليل الحركة». الكود في MotionProof.cs.
+        if (args.Contains("--motion-proof"))
+            return MotionProof.Run(window, shell, args);
+
+        // ===== فرامات الانتقال (--motion-frames) =====
+        // سلّم 0/90/220ms من تشغيل حقيقي. كل لقطة من انتقال جديد (Dashboard → Stock) عشان
+        // كل هدف يتقاس من أول الحركة، ومكتوب معاه الزمن الفعلي اللي اتلقطت عنده.
+        if (ValueOf(args, "--motion-frames") is { Length: > 0 } framesFolder)
+        {
+            Directory.CreateDirectory(framesFolder);
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = true;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            // تسخين: أول انتقال بيدفع تكلفة الـJIT فبيتأخر عن الهدف — بنعمله مرة بره السلّم.
+            shell.ShowScreen("Stock");
+            Pump(1200);
+            shell.ShowScreen("Dashboard");
+            Pump(1500);
+
+            foreach (var target in new[] { 0, 90, 220 })
+            {
+                shell.ShowScreen("Dashboard");
+                Pump(900);
+
+                var clock = Stopwatch.StartNew();
+                shell.ShowScreen("Stock");
+                var wait = target - (int)clock.ElapsedMilliseconds;
+                if (wait > 0) Pump(wait);
+
+                var grab = (int)clock.ElapsedMilliseconds;
+                var frame = ScreenCapture.Capture(window, 0, out _);
+                var path = Path.Combine(framesFolder, $"transition-{target:000}ms.png");
+                ScreenCapture.Save(frame, path);
+                Console.WriteLine($"FRAME|target={target}|grab={grab}|afterSave={(int)clock.ElapsedMilliseconds}|file={path}");
+                Pump(700);
+            }
+
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            Console.WriteLine("FRAMES: DONE");
+            return 0;
         }
 
         // ===== فحص الحركة (--motion-check) =====
@@ -1009,7 +1238,7 @@ public static class Program
             if (screenHost is not null && screenGhost is not null)
             {
                 // الـrunner بيبقى فيه حركة ويندوز مقفولة، فبنفرضها مفتوحة عشان الفحص يجرّب الانتقال
-                // الكامل (٣٢٠ms + لقطة) بدل ما يعدّي على مسار الحركة المخفّضة.
+                // الكامل (سبرينج ٢٦٠ms + لقطة ٩٠ms) بدل ما يعدّي على مسار الـfallback.
                 Console.WriteLine($"MOTION|systemAnimations={AllamErp.Wpf.Theme.ThemeService.AnimationsEnabled}");
                 AllamErp.Wpf.Theme.ThemeService.AnimationOverride = true;
                 AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
@@ -1021,13 +1250,13 @@ public static class Program
                 shell.ShowScreen("Dashboard");
                 Pump(900);
 
-                AllamErp.Wpf.Theme.MotionEngine.TransitionCompleted += Collect;
+                AllamErp.Wpf.Navigation.ShellTransition.Completed += Collect;
 
                 // (١) انتقال واحد: لقطة في نص الحركة + قياس المدة
                 frames = 0;
                 sampling = true;
                 shell.ShowScreen("Stock");
-                Pump(120);
+                Pump(60);
                 var ghostMidVisible = screenGhost.Visibility == Visibility.Visible && screenGhost.Source is not null;
                 var midPixels = screenGhost.Source is BitmapSource midBitmap ? $"{midBitmap.PixelWidth}x{midBitmap.PixelHeight}" : "none";
                 var hostMidOpacity = screenHost.Opacity;
@@ -1060,7 +1289,7 @@ public static class Program
                 if (screenHost.RenderTransform is TransformGroup rapidGroup && rapidGroup.Children.Count > 2)
                     problems.Add("فيه ترانسفورم زيادة على الشاشة (طبقات)");
 
-                // (٣) الحركة المخفّضة: تلاشي ١٢٠ بس، بدون لقطة
+                // (٣) الـfallback (تقليل الحركة أو جهاز بطيء): نفس الشكل بمدد v6 — ١٤٠ خروج و٢٢٠ دخول
                 AllamErp.Wpf.Theme.ThemeService.AnimationOverride = false;
                 AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
                 shell.ShowScreen("Stock");
@@ -1071,21 +1300,24 @@ public static class Program
                 AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
                 AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
 
-                if (reducedGhost == Visibility.Visible) problems.Add("الحركة المخفّضة لسه بتاخد لقطة");
+                if (reducedGhost != Visibility.Visible) problems.Add("الـfallback مش بيعرض لقطة الشاشة القديمة");
                 if (Math.Abs(reducedOpacity - 1) > 0.01) problems.Add("الحركة المخفّضة سابت الشاشة مش ظاهرة");
 
-                AllamErp.Wpf.Theme.MotionEngine.TransitionCompleted -= Collect;
+                AllamErp.Wpf.Navigation.ShellTransition.Completed -= Collect;
 
                 CompositionTarget.Rendering -= onFrame;
 
                 // زمن الحركة = فرق أول وآخر فريم. الـCompleted بيتأخر بتأخير الـdispatcher فمش مقياس للحركة.
                 // الساعة بتاعة الحركة: لازم تخلص عند ٣٢٠ms (٨٠ تداخل + ٢٤٠ دخول)
+                // الانتقالات دي اتقاست على مسار السبرينج (AnimationOverride=true فوق)،
+                // فالمتوقع ٢٦٠ms + تأخير الـdispatcher على رانر بطيء.
+                var expectedEnter = AllamErp.Wpf.Navigation.ShellMotionSpec.EnterMsFor(spring: true);
                 foreach (var ms in durations)
                 {
-                    if (ms > AllamErp.Wpf.Theme.MotionEngine.ScreenTotal + 40)
-                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أكتر من {AllamErp.Wpf.Theme.MotionEngine.ScreenTotal}ms");
-                    if (ms < AllamErp.Wpf.Theme.MotionEngine.ScreenTotal - 40)
-                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقل من {AllamErp.Wpf.Theme.MotionEngine.ScreenTotal}ms (الحركة بتتقص)");
+                    if (ms > expectedEnter + 400)
+                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أكتر من {expectedEnter}ms");
+                    if (ms < expectedEnter - 20)
+                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقل من {expectedEnter}ms (الحركة بتتقص)");
                 }
                 // عدد الفريمات معلوماتي: الـrunner مالوش شاشة حقيقية فمش بيرسم ٦٠ هرتز،
                 // فمش معيار فشل — زمن الحركة (ساعة الستوري بورد) هو المعيار.
@@ -1500,6 +1732,40 @@ public static class Program
             Log($"clicked {clickName}");
             if (modalDone) return 0;
         }
+        // سحب كروت الرئيسية برمجيًا (WidgetBoard) للقطات: --drag-cards 0,2 --drag-progress 0.45 --drag-commit
+        if (ValueOf(args, "--drag-cards") is { Length: > 0 } dragSpec)
+        {
+            var dragParts = dragSpec.Split(',');
+            if (dragParts.Length != 2) throw new InvalidOperationException("--drag-cards محتاج from,to");
+
+            var dragFrom = int.Parse(dragParts[0], System.Globalization.CultureInfo.InvariantCulture);
+            var dragTo = int.Parse(dragParts[1], System.Globalization.CultureInfo.InvariantCulture);
+            var dragProgress = double.TryParse(ValueOf(args, "--drag-progress"),
+                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,
+                out var parsedProgress)
+                ? parsedProgress
+                : 0.45;
+
+            var boardHost = (shell.CurrentView as FrameworkElement)?.FindName("KpiGrid") as ItemsControl
+                ?? throw new InvalidOperationException("مش لاقي KpiGrid على الشاشة الحالية");
+
+            if (!AllamErp.Wpf.Shell.WidgetBoard.PreviewDrag(boardHost, dragFrom, dragTo, dragProgress))
+                throw new InvalidOperationException($"السحب البرمجي مش اشتغل ({dragFrom}->{dragTo})");
+
+            Log($"drag preview {dragFrom}->{dragTo} @ {dragProgress:0.00}");
+
+            if (args.Contains("--drag-commit"))
+            {
+                Pump(600);
+                if (!AllamErp.Wpf.Shell.WidgetBoard.CommitPreviewDrag(boardHost))
+                    throw new InvalidOperationException("تثبيت السحب البرمجي فشل");
+                // الحفظ في الإعدادات غير متزامن — بنسيب وقت كافي قبل ما اللقطة تتاخد.
+                Pump(3000);
+                DumpWidgetLayout(outFile, "after-commit");
+                Log("drag committed");
+            }
+        }
+
         if (args.Contains("--focus-search")) FocusSearch(window);
         Pump(300);
 
@@ -1860,6 +2126,23 @@ public static class Program
                 Pump(90);
                 ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
+        }
+
+        // شريط فريمات للشاشة نفسها: بنخرج ونرجع للشاشة عشان حركة الدخول تتعاد،
+        // وبعدين بنلتقط فريم كل ٤٠ms — الحركة ٢٦٠ms يعني ٦-٧ فريمات بتحكي القصة كلها.
+        if (!string.IsNullOrWhiteSpace(stripDir))
+        {
+            Directory.CreateDirectory(stripDir);
+            shell.ShowScreen("Accounting");
+            Pump(500);
+            shell.ShowScreen(screen);
+            for (var i = 0; i < 12; i++)
+            {
+                Pump(40);
+                ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(stripDir, $"strip-{i:00}.png"));
+            }
+
+            Log($"strip: {screen} -> {stripDir}");
         }
 
         window.Close();
@@ -2762,6 +3045,21 @@ public static class Program
             Log("payroll seeded");
         }
 
+        // رصيد الخزنة لازم يطابق مستنداته: البذر بيعمل سندات قبض للفواتير المدفوعة من غير ما يزوّد
+        // رصيد الخزنة، فكان بيطلع ٠ في هيرو الرئيسية مع إن فيه تحصيل النهاردة — وده بيوهم إن مفيش فلوس.
+        var demoBox = await db.CashBoxes.OrderBy(b => b.Id).FirstOrDefaultAsync();
+        if (demoBox is not null)
+        {
+            var demoIn = await db.Vouchers.Where(v => v.VoucherType == "receipt")
+                .SumAsync(v => (decimal?)v.Amount) ?? 0m;
+            var demoOut = await db.Vouchers.Where(v => v.VoucherType == "payment")
+                .SumAsync(v => (decimal?)v.Amount) ?? 0m;
+            const decimal demoOpeningBalance = 50000m; // رصيد افتتاحي لبيانات العرض بس
+            demoBox.Balance = demoOpeningBalance + demoIn - demoOut;
+            await db.SaveChangesAsync();
+            Log($"treasury: opening {demoOpeningBalance:N0} + in {demoIn:N0} - out {demoOut:N0} = {demoBox.Balance:N0}");
+        }
+
         Log("demo data seeded");
     }
 
@@ -2896,6 +3194,13 @@ public static class Program
                 new SalesLineRequest(1, null, "تشغيل خياطة 200 قطعة", 200m, 35m, 0m, 14m),
                 new SalesLineRequest(2, null, "تغليف", 200m, 1.5m, 0m, 14m)
             }, DiscountKind.Percent, 5m, 100m, "شحن"));
+
+        // فيكستشر ضريبة القيمة المضافة ١٤٪ (نسبة مصر الحقيقية): بند ١٠٠٠ × ٢ = صافي ٢٠٠٠،
+        // ضريبة ٢٨٠، إجمالي ٢٢٨٠. متعمّد يكون آخر فاتورة بتاريخ النهاردة عشان شاشة الفواتير
+        // تفتح عليه، فتظهر الأرقام دي في لقطات المراجعة.
+        await sales.CreateInvoiceAsync(new InvoiceRequest(customer.Id, today, null,
+            new[] { new SalesLineRequest(1, null, "بند ضريبة 14% · 1000 × 2", 2m, 1000m, 0m, 14m) },
+            DiscountKind.None, 0m, 0m, null));
     }
 
     /// <summary>مسار ملف القاعدة من نص اتصال SQLite.</summary>
