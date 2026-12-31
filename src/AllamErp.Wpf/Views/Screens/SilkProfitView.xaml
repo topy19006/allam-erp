@@ -192,22 +192,22 @@
                             <DataGridTextColumn Header="رقم الأمر" Binding="{Binding JobNumber}" Width="1.2*" MinWidth="120" />
                             <DataGridTextColumn Header="الرسمة" Binding="{Binding JobTitle}" Width="2*" MinWidth="140" />
                             <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.5*" MinWidth="120" />
-                            <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="0.7*" MinWidth="70"
+                            <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="70"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="*" MinWidth="90"
+                            <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="Auto" MinWidth="90"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الخامات" Binding="{Binding Materials}" Width="*" MinWidth="90"
+                            <DataGridTextColumn Header="الخامات" Binding="{Binding Materials}" Width="Auto" MinWidth="90"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="العمالة" Binding="{Binding Labor}" Width="0.9*" MinWidth="80"
+                            <DataGridTextColumn Header="العمالة" Binding="{Binding Labor}" Width="Auto" MinWidth="80"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الهالك" Binding="{Binding Waste}" Width="0.9*" MinWidth="80"
+                            <DataGridTextColumn Header="الهالك" Binding="{Binding Waste}" Width="Auto" MinWidth="80"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="*" MinWidth="90"
+                            <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="90"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTemplateColumn Header="الهامش %" Width="0.9*" MinWidth="80">
