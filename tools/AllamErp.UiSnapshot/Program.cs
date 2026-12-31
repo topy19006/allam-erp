@@ -103,6 +103,26 @@ public static class Program
     }
 
     /// <summary>بيلاقي عنصر القسم في شجرة القائمة الجانبية (أول عنصر الـDataContext بتاعه هو البند).</summary>
+    /// <summary>
+    /// بيلاقي صف القائمة بـAutomationId بتاعه (NavSectionButton_&lt;key&gt;) بدل ما يقارن الـDataContext بالمرجع.
+    /// المقارنة بالمرجع بتفشل لو الشل عمل wrapper أو instance تانية، وساعتها الأداة كانت بترجع no-row.
+    /// </summary>
+    static FrameworkElement? FindByAutomationId(DependencyObject root, string automationId)
+    {
+        if (root is FrameworkElement element
+            && System.Windows.Automation.AutomationProperties.GetAutomationId(element) == automationId)
+            return element;
+
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var found = FindByAutomationId(VisualTreeHelper.GetChild(root, i), automationId);
+            if (found is not null) return found;
+        }
+
+        return null;
+    }
+
     static FrameworkElement? FindNavItem(DependencyObject root, object item)
     {
         if (root is FrameworkElement element && ReferenceEquals(element.DataContext, item)) return element;
@@ -376,6 +396,10 @@ public static class Program
         Console.WriteLine("di-check=ok");
 
         using var host = builder.Build();
+
+        // الأداة بتبني الـhost بتاعها بدل App.OnStartup، فبنقول للتطبيق يقرا منه
+        // (عناصر الواجهة اللي بتقرا App.Services — زي كارت «اللي اتغير من آخر مرة»).
+        AllamErp.Wpf.App.UseExternalHost(host.Services);
 
         // ترتيب كروت الرئيسية: المخزن الافتراضي بيقرا من App.Services (البرنامج الحقيقي)،
         // والأداة بتبني مضيفها بنفسها — فبنوصّلها بمضيف الأداة عشان الحفظ والقراءة يشتغلوا في اللقطات.
@@ -944,7 +968,9 @@ public static class Program
             {
                 foreach (var other in shell.SidebarItems) other.IsExpanded = ReferenceEquals(other, hoverTarget);
                 Pump(900);
-                var hoverRow = FindNavItem(window, hoverTarget);
+                // الأول بالـAutomationId (ثابت ومش معتمد على مرجع الـDataContext)، وبعدها بالمرجع.
+                var hoverRow = FindByAutomationId(window, $"NavSectionButton_{hoverTarget.Key}")
+                               ?? FindNavItem(window, hoverTarget);
                 hoverRow?.BringIntoView();
                 Pump(400);
                 var hoverMode = SidebarHoverShot.Apply(hoverRow, Pump);
@@ -1858,6 +1884,12 @@ public static class Program
 
             return ScreenCapture.Capture(window, chrome, out contentPercent);
         }
+
+        // حلقة التركيز (٣px بلون الأكسنت) حوالين أي زر واخد تركيز بتقرأ في اللقطة كعيب
+        // في التصميم، وهي مش جزء من الشاشة. بنشيل تركيز الكيبورد قبل التصوير — اللقطة
+        // بتبقى نفس اللي المستخدم شايفه وهو مش واقف على الزرار.
+        System.Windows.Input.Keyboard.ClearFocus();
+        Pump(80);
 
         var shot = Grab(out var contentPercent);
         Log($"captured {shot.PixelWidth}x{shot.PixelHeight} content {contentPercent}%");
@@ -2834,6 +2866,21 @@ public static class Program
             if (computed.IsFailure)
                 throw new InvalidOperationException("demo seed payroll FAILED: " + computed.Error?.Message);
             Log("payroll seeded");
+        }
+
+        // رصيد الخزنة لازم يطابق مستنداته: البذر بيعمل سندات قبض للفواتير المدفوعة من غير ما يزوّد
+        // رصيد الخزنة، فكان بيطلع ٠ في هيرو الرئيسية مع إن فيه تحصيل النهاردة — وده بيوهم إن مفيش فلوس.
+        var demoBox = await db.CashBoxes.OrderBy(b => b.Id).FirstOrDefaultAsync();
+        if (demoBox is not null)
+        {
+            var demoIn = await db.Vouchers.Where(v => v.VoucherType == "receipt")
+                .SumAsync(v => (decimal?)v.Amount) ?? 0m;
+            var demoOut = await db.Vouchers.Where(v => v.VoucherType == "payment")
+                .SumAsync(v => (decimal?)v.Amount) ?? 0m;
+            const decimal demoOpeningBalance = 50000m; // رصيد افتتاحي لبيانات العرض بس
+            demoBox.Balance = demoOpeningBalance + demoIn - demoOut;
+            await db.SaveChangesAsync();
+            Log($"treasury: opening {demoOpeningBalance:N0} + in {demoIn:N0} - out {demoOut:N0} = {demoBox.Balance:N0}");
         }
 
         Log("demo data seeded");

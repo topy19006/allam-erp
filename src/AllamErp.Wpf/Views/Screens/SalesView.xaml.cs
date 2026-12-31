@@ -1,3 +1,4 @@
+using AllamErp.Wpf.Controls;
 using System.Windows;
 using AllamErp.Wpf.Navigation;
 using System.Windows.Controls;
@@ -25,6 +26,7 @@ public partial class SalesView : UserControl
     {
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
+        EntranceMotion.Play(this);
     
     }
 

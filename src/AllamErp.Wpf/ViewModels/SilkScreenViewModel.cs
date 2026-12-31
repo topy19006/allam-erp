@@ -116,6 +116,10 @@ public sealed partial class SilkScreenViewModel : ObservableObject
     [ObservableProperty] private string dialogKind = string.Empty;
     [ObservableProperty] private int dialogProduced;
     [ObservableProperty] private int dialogDefects;
+
+    /// أجر/مصنعية القطعة للمرحلة. صفر = مش مسجّل، والربحية بتعلّم الأمر إن العمالة ناقصة.
+    [ObservableProperty] private decimal dialogPieceRate;
+    [ObservableProperty] private string productionLaborHint = string.Empty;
     [ObservableProperty] private decimal dialogAmount;
     [ObservableProperty] private decimal dialogDiscount;
     [ObservableProperty] private decimal dialogDifference;
@@ -248,6 +252,8 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         DialogSubtitle = item.JobNumber + " · " + item.JobTitle;
         DialogProduced = 0;
         DialogDefects = 0;
+        DialogPieceRate = 0m;
+        ProductionLaborHint = string.Empty;
         HasDialogError = false;
         IsDialogOpen = true;
     }
@@ -304,6 +310,12 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         await LoadAsync();
     }
 
+    // الأجر لو مش مسجّل: الشاشة تقول كده قبل الحفظ، مش بعد ما الهامش يطلع غلط.
+    partial void OnDialogPieceRateChanged(decimal value) =>
+        ProductionLaborHint = value > 0m
+            ? string.Empty
+            : "العمالة مش مسجّلة — التكلفة والهامش هيتحسبوا على الخامات والهالك بس.";
+
     [RelayCommand]
     private void CancelDialog() => IsDialogOpen = false;
 
@@ -314,7 +326,8 @@ public sealed partial class SilkScreenViewModel : ObservableObject
 
         if (DialogKind == "production")
         {
-            var produced = await _service.LogProductionAsync(_activeJobId, DialogProduced, DialogDefects);
+            var produced = await _service.LogProductionAsync(_activeJobId, DialogProduced, DialogDefects,
+                DialogPieceRate);
             if (produced.IsFailure)
             {
                 DialogError = produced.Error.Message;

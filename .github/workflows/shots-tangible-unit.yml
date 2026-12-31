@@ -60,6 +60,20 @@ jobs:
             }
           }
 
+      - name: Extra shot — advanced filter panel open (glass surface)
+        if: env.LABEL == 'sales'
+        shell: pwsh
+        run: |
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          foreach ($theme in @('light','dark')) {
+            $out = "shots/sales-filters-$theme.png"
+            $cli = @('--screen', 'Sales', '--width', '1600', '--height', '1000', '--out', $out, '--exact-render',
+                     '--click', 'تصفية متقدمة')
+            if ($theme -eq 'dark') { $cli += @('--theme', 'dark') }
+            & $snap @cli 2>&1 | Tee-Object -FilePath shots/capture.log -Append | Out-Host
+            if (-not (Test-Path $out)) { Write-Host "MISSING sales-filters/$theme" }
+          }
+
       - name: Publish the shots on a per-run branch
         if: always()
         shell: pwsh

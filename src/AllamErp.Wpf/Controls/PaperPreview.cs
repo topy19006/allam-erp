@@ -170,7 +170,8 @@ public sealed class PaperPreview : Border
     public (double Width, double MinHeight) PaperSize => Paper switch
     {
         PaperSizeKind.A4Landscape => (1123, 794),
-        PaperSizeKind.Thermal80 => (302, 620),
+        // ٦٢٠ كانت بتسيب نص الإيصال ورق فاضي — الإيصال بيطول لو محتواه أطول.
+        PaperSizeKind.Thermal80 => (302, 380),
         _ => (794, 1123)
     };
 

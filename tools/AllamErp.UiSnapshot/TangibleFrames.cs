@@ -62,6 +62,8 @@ public static class TangibleFrames
 
             var clock = Stopwatch.StartNew();
             shell.ShowScreen(screen);
+            // نفس سبب اللقطات العادية: مفيش حلقة تركيز على أزرار الشاشة في الفريمات.
+            System.Windows.Input.Keyboard.ClearFocus();
 
             var line = new StringBuilder();
             for (var index = 0; index < count; index++)
