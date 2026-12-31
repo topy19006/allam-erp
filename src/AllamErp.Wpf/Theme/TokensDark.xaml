@@ -40,7 +40,7 @@
     <Color x:Key="InkColor">#F6F2E8</Color>
     <Color x:Key="Ink2Color">#E4DECD</Color>
     <Color x:Key="MutedColor">#ABA392</Color>
-    <Color x:Key="Ink4Color">#8D8574</Color>
+    <Color x:Key="Ink4Color">#9C9484</Color>
 
     <!-- ===== ٤. الأكسنت (أخضر v6) ===== -->
     <Color x:Key="PrimaryColor">#3FC79A</Color>
