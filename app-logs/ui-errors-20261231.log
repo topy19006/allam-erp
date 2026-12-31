@@ -1,0 +1,24 @@
+2026-12-31 19:41:20.170 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 19:41:53.430 +00:00 [DBG] load-gate start DashboardViewModel 33635514
+2026-12-31 19:41:53.841 +00:00 [INF] startup mark shell 1ms
+2026-12-31 19:41:53.842 +00:00 [INF] startup summary process=34710ms total=2ms marks=shell=0ms
+2026-12-31 19:41:54.907 +00:00 [DBG] load-gate end DashboardViewModel 33635514
+2026-12-31 19:41:58.744 +00:00 [DBG] load-gate start PurchasesViewModel 50844171
+2026-12-31 19:41:59.488 +00:00 [DBG] load-gate end PurchasesViewModel 50844171
+2026-12-31 19:42:10.446 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 19:42:14.967 +00:00 [DBG] load-gate start DashboardViewModel 5324476
+2026-12-31 19:42:15.549 +00:00 [INF] startup mark shell 1ms
+2026-12-31 19:42:15.551 +00:00 [INF] startup summary process=5494ms total=3ms marks=shell=0ms
+2026-12-31 19:42:16.755 +00:00 [DBG] load-gate end DashboardViewModel 5324476
+2026-12-31 19:42:20.020 +00:00 [DBG] load-gate start PurchasesViewModel 51879612
+2026-12-31 19:42:21.048 +00:00 [DBG] load-gate end PurchasesViewModel 51879612
+2026-12-31 19:42:30.990 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 19:42:35.633 +00:00 [DBG] load-gate start DashboardViewModel 5324476
+2026-12-31 19:42:36.043 +00:00 [INF] startup mark shell 1ms
+2026-12-31 19:42:36.045 +00:00 [INF] startup summary process=5439ms total=3ms marks=shell=0ms
+2026-12-31 19:42:37.262 +00:00 [DBG] load-gate end DashboardViewModel 5324476
+2026-12-31 19:42:40.106 +00:00 [INF] PERF|guard-start|cores=4|initial-slow=False
+2026-12-31 19:42:40.107 +00:00 [INF] PERF|guard-start|cores=2|initial-slow=True
+2026-12-31 19:42:42.117 +00:00 [INF] PERF|guard-verdict|cores=2|medianFrameMs=14.1|frames=131|slow=True
+2026-12-31 19:42:42.933 +00:00 [DBG] load-gate start PurchasesViewModel 30716380
+2026-12-31 19:42:43.764 +00:00 [DBG] load-gate end PurchasesViewModel 30716380

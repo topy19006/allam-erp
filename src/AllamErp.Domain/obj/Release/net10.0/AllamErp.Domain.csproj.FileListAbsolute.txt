@@ -1,0 +1,16 @@
+D:\a\allam-erp\allam-erp\src\AllamErp.Domain\bin\Release\net10.0\AllamErp.Domain.deps.json
+D:\a\allam-erp\allam-erp\src\AllamErp.Domain\bin\Release\net10.0\AllamErp.Domain.dll
+D:\a\allam-erp\allam-erp\src\AllamErp.Domain\bin\Release\net10.0\AllamErp.Domain.pdb
+D:\a\allam-erp\allam-erp\src\AllamErp.Domain\bin\Release\net10.0\AllamErp.Shared.dll
+D:\a\allam-erp\allam-erp\src\AllamErp.Domain\bin\Release\net10.0\AllamErp.Shared.pdb
+D:\a\allam-erp\allam-erp\src\AllamErp.Domain\obj\Release\net10.0\AllamErp.Domain.csproj.AssemblyReference.cache
+D:\a\allam-erp\allam-erp\src\AllamErp.Domain\obj\Release\net10.0\AllamErp.Domain.GeneratedMSBuildEditorConfig.editorconfig
+D:\a\allam-erp\allam-erp\src\AllamErp.Domain\obj\Release\net10.0\AllamErp.Domain.AssemblyInfoInputs.cache
+D:\a\allam-erp\allam-erp\src\AllamErp.Domain\obj\Release\net10.0\AllamErp.Domain.AssemblyInfo.cs
+D:\a\allam-erp\allam-erp\src\AllamErp.Domain\obj\Release\net10.0\AllamErp.Domain.csproj.CoreCompileInputs.cache
+D:\a\allam-erp\allam-erp\src\AllamErp.Domain\obj\Release\net10.0\AllamErp.Domain.sourcelink.json
+D:\a\allam-erp\allam-erp\src\AllamErp.Domain\obj\Release\net10.0\AllamErp.574855FD.Up2Date
+D:\a\allam-erp\allam-erp\src\AllamErp.Domain\obj\Release\net10.0\AllamErp.Domain.dll
+D:\a\allam-erp\allam-erp\src\AllamErp.Domain\obj\Release\net10.0\refint\AllamErp.Domain.dll
+D:\a\allam-erp\allam-erp\src\AllamErp.Domain\obj\Release\net10.0\AllamErp.Domain.pdb
+D:\a\allam-erp\allam-erp\src\AllamErp.Domain\obj\Release\net10.0\ref\AllamErp.Domain.dll
