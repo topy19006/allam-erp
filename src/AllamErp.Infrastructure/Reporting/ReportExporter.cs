@@ -621,30 +621,34 @@ public static class ReportExporter
         ExportHeader company, string? filePath = null)
     {
         filePath ??= PathFor(title, "docx");
-
-        var body = new StringBuilder();
-        body.Append(Paragraph(company.Name, 34, bold: true, color: "000000"));
-        body.Append(Paragraph(company.Address, 18));
-        if (!string.IsNullOrWhiteSpace(company.TaxNumber))
-            body.Append(LabelLine("الرقم الضريبي: ", company.TaxNumber, 16));
-        body.Append(Paragraph(title, 26, bold: true));
-        if (!string.IsNullOrWhiteSpace(subtitle)) body.Append(Paragraph(subtitle, 18));
         var footer = PrintLine(14);
 
-        foreach (var section in sections)
+        // الملف بيتكتب على القرص وهو بيتولّد. قبل كده كان الـXML كله بيتجمّع في الذاكرة
+        // (body + document = نسختين من نفس المحتوى)، وتقرير ٥٠ ألف صف كان بيوصل ١٫٢ جيجا
+        // ويقتل عملية البرنامج. الصفوف بقت بتتكتب صف ورا صف على الـentry بتاع الـzip.
+        WriteDocx(filePath, title, footer, emit =>
         {
-            if (!string.Equals(section.Title?.Trim(), title.Trim(), StringComparison.Ordinal))
-                body.Append(Paragraph(section.Title, 24, bold: true, color: "000000", spaceBefore: 320));
-            if (section.Rows.Count == 0)
+            emit(Paragraph(company.Name, 34, bold: true, color: "000000"));
+            emit(Paragraph(company.Address, 18));
+            if (!string.IsNullOrWhiteSpace(company.TaxNumber))
+                emit(LabelLine("الرقم الضريبي: ", company.TaxNumber, 16));
+            emit(Paragraph(title, 26, bold: true));
+            if (!string.IsNullOrWhiteSpace(subtitle)) emit(Paragraph(subtitle, 18));
+
+            foreach (var section in sections)
             {
-                body.Append(Paragraph("لا توجد بيانات في الفترة", 18));
-                continue;
+                if (!string.Equals(section.Title?.Trim(), title.Trim(), StringComparison.Ordinal))
+                    emit(Paragraph(section.Title, 24, bold: true, color: "000000", spaceBefore: 320));
+                if (section.Rows.Count == 0)
+                {
+                    emit(Paragraph("لا توجد بيانات في الفترة", 18));
+                    continue;
+                }
+
+                Table(section, emit);
             }
+        });
 
-            body.Append(Table(section));
-        }
-
-        WriteDocx(filePath, title, body.ToString(), footer);
         return filePath;
     }
 
@@ -712,7 +716,8 @@ public static class ReportExporter
         return builder.ToString();
     }
 
-    private static string Table(ExportSection section)
+    /// <summary>نفس الجدول لكن بيكتبه على المخرج مباشرة — الصفوف الكبيرة مش بتتجمع في الذاكرة.</summary>
+    private static void Table(ExportSection section, Action<string> emit)
     {
         var builder = new StringBuilder();
         builder.Append("<w:tbl><w:tblPr><w:bidiVisual/><w:tblW w:w=\"5000\" w:type=\"pct\"/>");
@@ -733,15 +738,18 @@ public static class ReportExporter
                 width: widths[c]));
         builder.Append("</w:tr>");
 
-        var index = 0;
+        emit(builder.ToString());
+        builder.Clear();
+
         foreach (var row in section.Rows)
         {
-            index++;
             builder.Append("<w:tr><w:trPr><w:cantSplit/></w:trPr>");
             for (var i = 0; i < section.Columns.Count; i++)
                 builder.Append(Cell(i < row.Count ? row[i] : string.Empty, bottomBorder: true,
                     width: widths[i]));
             builder.Append("</w:tr>");
+            emit(builder.ToString());
+            builder.Clear();
         }
 
         if (section.Summary.Count == section.Columns.Count && section.Summary.Count > 0)
@@ -763,7 +771,7 @@ public static class ReportExporter
         }
 
         builder.Append("</w:tbl>");
-        return builder.ToString();
+        emit(builder.ToString());
     }
 
     /// <summary>عرض الأعمدة بالتويبس بنسبة العرض المعلن، على عرض النص في A4 بهامش 1134.</summary>
@@ -805,12 +813,14 @@ public static class ReportExporter
     private static string Escape(string text) => text
         .Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;");
 
-    private static void WriteDocx(string filePath, string title, string bodyXml, string footerXml)
+    private static void WriteDocx(string filePath, string title, string footerXml,
+        Action<Action<string>> writeBody)
     {
-        var document = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
+        const string documentHead = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
                        "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" " +
                        "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">" +
-                       "<w:body>" + bodyXml +
+                       "<w:body>";
+        const string documentTail =
                        "<w:sectPr><w:footerReference w:type=\"default\" r:id=\"rId1\"/>" +
                        "<w:pgSz w:w=\"11906\" w:h=\"16838\"/>" +
                        "<w:pgMar w:top=\"1134\" w:right=\"1134\" w:bottom=\"1134\" w:left=\"1134\"/>" +
@@ -853,9 +863,17 @@ public static class ReportExporter
         AddEntry(archive, "[Content_Types].xml", contentTypes);
         AddEntry(archive, "_rels/.rels", rels);
         AddEntry(archive, "docProps/core.xml", core);
-        AddEntry(archive, "word/document.xml", document);
         AddEntry(archive, "word/_rels/document.xml.rels", docRels);
         AddEntry(archive, "word/footer1.xml", footerPart);
+
+        // المستند نفسه بيتكتب متدفق: رأس الـXML، وبعدين كل صف بييجي من اللي بيبني المستند،
+        // وبعدين الخاتمة — فالذاكرة بتفضل ثابتة مهما كبر التقرير.
+        var entry = archive.CreateEntry("word/document.xml", CompressionLevel.Optimal);
+        using var entryStream = entry.Open();
+        using var writer = new StreamWriter(entryStream, new UTF8Encoding(false), 64 * 1024);
+        writer.Write(documentHead);
+        writeBody(chunk => writer.Write(chunk));
+        writer.Write(documentTail);
     }
 
     private static void AddEntry(ZipArchive archive, string name, string content)
