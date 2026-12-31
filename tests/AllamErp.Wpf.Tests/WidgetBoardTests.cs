@@ -210,7 +210,7 @@ public sealed class WidgetBoardTests
                 window.Dispatcher.Invoke(new Action(() => { }), DispatcherPriority.Loaded);
                 window.Dispatcher.Invoke(new Action(() => { }), DispatcherPriority.Loaded);
 
-                items.Select(card => card.Title).Should().Equal("c", "a", "b",
+                items.Select(card => card.Title).Should().Equal(new[] { "c", "a", "b" },
                     "الترتيب المحفوظ لازم يتطبّق لما الكروت تتولد");
             }
             finally
