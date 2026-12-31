@@ -1,0 +1,5 @@
+parties.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+partyprofile.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+partymerge.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+partyduplicates.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+purchases.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
