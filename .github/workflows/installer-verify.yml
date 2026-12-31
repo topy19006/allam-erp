@@ -151,6 +151,30 @@ jobs:
             $g.Dispose(); $bmp.Dispose()
           }
 
+          # تشخيص يبان في صفحة الـrun نفسها (الـlogs مش بتتفتح لكل الناس): نوافذ البرنامج
+          # المفتوحة، وعناوين النوافذ اللي UI Automation شايفها، وآخر سطور لوج البرنامج.
+          function Dump-Diagnostics([string]$tag) {
+            try {
+              $procs = Get-Process AllamErp -ErrorAction SilentlyContinue
+              $info = if ($procs) { ($procs | ForEach-Object { "pid=$($_.Id) title='$($_.MainWindowTitle)'" }) -join ' ; ' } else { 'no AllamErp process' }
+              $wins = @()
+              try {
+                $tops = $root.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)
+                foreach ($w in $tops) { $wins += ("'" + $w.Current.Name + "'") }
+              } catch { $wins += 'uia-failed' }
+              Write-Host "::error::[$tag] process: $info"
+              Write-Host "::error::[$tag] top windows: $($wins -join ' , ')"
+              $seed = Join-Path $dir 'firstrun.json'
+              Write-Host "::error::[$tag] firstrun.json exists: $(Test-Path $seed)"
+              $logDir = Join-Path $env:LOCALAPPDATA 'AllamERP\logs'
+              if (Test-Path $logDir) {
+                $f = Get-ChildItem $logDir -Filter *.log -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+                if ($f) { Write-Host ("::error::[$tag] app log tail: " + (((Get-Content $f.FullName -Tail 10) -join ' ~ '))) }
+                else { Write-Host "::error::[$tag] no log file in $logDir" }
+              } else { Write-Host "::error::[$tag] no log folder ($logDir)" }
+            } catch { Write-Host "::error::[$tag] diagnostics failed: $_" }
+          }
+
           # --- ١) تشغيل البرنامج من مجلد التثبيت ---
           # المثبّت بيكتب firstrun.json فيه كلمة سر القاعدة اللي ولّدها، فالبرنامج بيفتح على
           # شاشة كود الاسترجاع مباشرة من غير خطوة كلمة سر. لو الملف مش موجود (تشغيل يدوي
@@ -186,28 +210,28 @@ jobs:
             Start-Sleep -Milliseconds 500
             [System.Windows.Forms.SendKeys]::SendWait($secret)
             $cf = Find-ById 'ConfirmInput'
-            if (-not $cf) { throw 'خانة تأكيد كلمة السر مش موجودة' }
+            if (-not $cf) { Dump-Diagnostics 'خانة تأكيد كلمة السر مش موجودة'; throw 'خانة تأكيد كلمة السر مش موجودة' }
             $cf.SetFocus()
             Start-Sleep -Milliseconds 300
             [System.Windows.Forms.SendKeys]::SendWait($secret)
 
             # --- ٣) إنشاء القاعدة: لازم يطلع بلوك الكود جوّه الشاشة، والزرار يتقفل ---
             $primary = Find-ById 'PrimaryButton'
-            if (-not $primary) { throw 'زرار الإنشاء مش موجود' }
+            if (-not $primary) { Dump-Diagnostics 'زرار الإنشاء مش موجود'; throw 'زرار الإنشاء مش موجود' }
             $primary.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
             $deadline = (Get-Date).AddSeconds(60)
             while ((Get-Date) -lt $deadline -and -not $codeEl) {
               Start-Sleep -Milliseconds 500
               $codeEl = Find-ById 'RecoveryCodeText'
             }
-            if (-not $codeEl) { Shot 'recovery-failure.png'; throw 'بلوك كود الاسترجاع ما ظهرش' }
+            if (-not $codeEl) { Shot 'recovery-failure.png'; Dump-Diagnostics 'بلوك كود الاسترجاع ما ظهرش'; throw 'بلوك كود الاسترجاع ما ظهرش' }
           }
           $code = $codeEl.Current.Name
           Write-Host "recovery code on screen: $code"
           if ($code -notmatch '^[0-9A-Z]{5}(-[0-9A-Z]{5}){3}$') { throw "شكل الكود غلط: $code" }
           if (-not (Test-Path (Join-Path $data 'allam.db'))) { Write-Host 'db not created yet (expected: بعد التأكيد)' }
           $primary = Find-ById 'PrimaryButton'
-          if ($primary.Current.IsEnabled) { throw 'زرار الإنشاء مفتوح قبل تأكيد الحفظ' }
+          if ($primary.Current.IsEnabled) { Dump-Diagnostics 'زرار الإنشاء مفتوح قبل تأكيد الحفظ'; throw 'زرار الإنشاء مفتوح قبل تأكيد الحفظ' }
           Write-Host 'gate: create button is disabled before confirmation'
           Shot 'recovery-02-code-shown.png'
 
@@ -220,7 +244,7 @@ jobs:
           if ($clip -ne $code) { throw "النسخ مش شغال: '$clip' != '$code'" }
           $feedback = Find-ById 'SaveFeedback'
           Write-Host "feedback after copy: $($feedback.Current.Name)"
-          if ($feedback.Current.Name -notmatch 'اتنسخ') { throw 'مفيش تأكيد ظاهر بعد النسخ' }
+          if ($feedback.Current.Name -notmatch 'اتنسخ') { Dump-Diagnostics 'مفيش تأكيد ظاهر بعد النسخ'; throw 'مفيش تأكيد ظاهر بعد النسخ' }
 
           # --- ٥) حفظ في ملف (حوار حفظ حقيقي) ---
           $savePath = Join-Path $env:USERPROFILE 'allam-recovery-test.txt'
@@ -233,21 +257,21 @@ jobs:
           Start-Sleep -Milliseconds 600
           [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
           Start-Sleep -Seconds 2
-          if (-not (Test-Path $savePath)) { Shot 'recovery-failure.png'; throw 'ملف الكود ما اتحفظش' }
+          if (-not (Test-Path $savePath)) { Shot 'recovery-failure.png'; Dump-Diagnostics 'ملف الكود ما اتحفظش'; throw 'ملف الكود ما اتحفظش' }
           $saved = Get-Content $savePath -Raw -Encoding UTF8
           Write-Host "saved file bytes: $((Get-Item $savePath).Length)"
           Write-Host $saved
-          if ($saved -notmatch [regex]::Escape($code)) { throw 'الكود مش جوه الملف المحفوظ' }
-          if ($saved -notmatch 'تاريخ الإنشاء') { throw 'الملف مفيهوش تاريخ الإنشاء' }
-          if ($saved -notmatch 'إزاي تستخدمه') { throw 'الملف مفيهوش تعليمات الاستخدام' }
+          if ($saved -notmatch [regex]::Escape($code)) { Dump-Diagnostics 'الكود مش جوه الملف المحفوظ'; throw 'الكود مش جوه الملف المحفوظ' }
+          if ($saved -notmatch 'تاريخ الإنشاء') { Dump-Diagnostics 'الملف مفيهوش تاريخ الإنشاء'; throw 'الملف مفيهوش تاريخ الإنشاء' }
+          if ($saved -notmatch 'إزاي تستخدمه') { Dump-Diagnostics 'الملف مفيهوش تعليمات الاستخدام'; throw 'الملف مفيهوش تعليمات الاستخدام' }
 
           # --- ٦) التأكيد بيفتح الزرار، والإنشاء بيكمّل ---
           $check = Find-ById 'ConfirmSavedCheck'
-          if (-not $check) { throw 'علامة التأكيد مش موجودة' }
+          if (-not $check) { Dump-Diagnostics 'علامة التأكيد مش موجودة'; throw 'علامة التأكيد مش موجودة' }
           $check.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
           Start-Sleep -Milliseconds 800
           $primary = Find-ById 'PrimaryButton'
-          if (-not $primary.Current.IsEnabled) { throw 'الزرار ما اتفتحش بعد التأكيد' }
+          if (-not $primary.Current.IsEnabled) { Dump-Diagnostics 'الزرار ما اتفتحش بعد التأكيد'; throw 'الزرار ما اتفتحش بعد التأكيد' }
           Write-Host 'gate: create button enabled after confirmation'
           Shot 'recovery-04-confirmed.png'
           $primary.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
@@ -255,13 +279,13 @@ jobs:
           $db = Join-Path $data 'allam.db'
           $deadline = (Get-Date).AddSeconds(180)
           while ((Get-Date) -lt $deadline -and -not (Test-Path $db)) { Start-Sleep -Seconds 2 }
-          if (-not (Test-Path $db)) { Shot 'recovery-failure.png'; throw 'قاعدة البيانات ما اتعملتش' }
+          if (-not (Test-Path $db)) { Shot 'recovery-failure.png'; Dump-Diagnostics 'قاعدة البيانات ما اتعملتش'; throw 'قاعدة البيانات ما اتعملتش' }
           Start-Sleep -Seconds 3
           $recoveryFile = "$db.recovery"
-          if (-not (Test-Path $recoveryFile)) { throw 'ملف الاسترجاع ما اتكتبش' }
+          if (-not (Test-Path $recoveryFile)) { Dump-Diagnostics 'ملف الاسترجاع ما اتكتبش'; throw 'ملف الاسترجاع ما اتكتبش' }
           Write-Host "db: $((Get-Item $db).Length) bytes · recovery: $((Get-Item $recoveryFile).Length) bytes"
           $stillOpen = Find-ById 'RecoveryCodeText'
-          if ($stillOpen) { throw 'الشاشة فضلت مفتوحة بعد الإنشاء' }
+          if ($stillOpen) { Dump-Diagnostics 'الشاشة فضلت مفتوحة بعد الإنشاء'; throw 'الشاشة فضلت مفتوحة بعد الإنشاء' }
           Shot 'recovery-05-after-create.png'
 
           # --- ٦ب) أول تشغيل: تعيين كلمة سر المدير بضغطة ماوس حقيقية، وبعدها الدخول ---
@@ -305,7 +329,7 @@ jobs:
           [System.Windows.Forms.SendKeys]::SendWait($adminPass)
           Start-Sleep -Milliseconds 300
           $saveBtn = Find-ById 'FirstRunSaveButton'
-          if (-not $saveBtn) { throw 'زرار حفظ وابدأ مش موجود' }
+          if (-not $saveBtn) { Dump-Diagnostics 'زرار حفظ وابدأ مش موجود'; throw 'زرار حفظ وابدأ مش موجود' }
           Click-El $saveBtn
           Write-Host 'clicked حفظ وابدأ with a real mouse click'
           Start-Sleep -Seconds 4
@@ -320,17 +344,17 @@ jobs:
           }
           if (-not $userNameBox) { Shot 'login-failure.png'; throw 'الشاشة ما اتحولتش لصفحة الدخول بعد حفظ كلمة سر المدير' }
           Write-Host 'screen switched to the login panel'
-          if ((Find-ById 'FirstRunPasswordInput')) { throw 'لوحة تعيين كلمة السر لسه ظاهرة بعد النجاح' }
+          if ((Find-ById 'FirstRunPasswordInput')) { Dump-Diagnostics 'لوحة تعيين كلمة السر لسه ظاهرة بعد النجاح'; throw 'لوحة تعيين كلمة السر لسه ظاهرة بعد النجاح' }
           if ($userNameBox.Current.Name -notmatch 'admin') { Write-Host "username box shows: $($userNameBox.Current.Name)" }
 
           # زرار «تفعيل البرنامج»: لازم يفتح شاشة الترخيص بضغطة حقيقية
           $actBtn = Find-ById 'ActivationButton'
-          if (-not $actBtn) { throw 'زرار تفعيل البرنامج مش موجود' }
+          if (-not $actBtn) { Dump-Diagnostics 'زرار تفعيل البرنامج مش موجود'; throw 'زرار تفعيل البرنامج مش موجود' }
           Click-El $actBtn
           Start-Sleep -Seconds 4
           Shot 'login-03-activation.png'
           $lic = Find-ByName 'الترخيص والتفعيل'
-          if (-not $lic) { throw 'شاشة الترخيص ما فتحتش من زرار التفعيل' }
+          if (-not $lic) { Dump-Diagnostics 'شاشة الترخيص ما فتحتش من زرار التفعيل'; throw 'شاشة الترخيص ما فتحتش من زرار التفعيل' }
           Write-Host 'activation window opened from the button'
           $lic.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
           Start-Sleep -Seconds 2
@@ -342,7 +366,7 @@ jobs:
           $loginPw.SetFocus(); Start-Sleep -Milliseconds 400
           [System.Windows.Forms.SendKeys]::SendWait($adminPass)
           $loginBtn = Find-ById 'LoginButton'
-          if (-not $loginBtn) { throw 'زرار الدخول مش موجود' }
+          if (-not $loginBtn) { Dump-Diagnostics 'زرار الدخول مش موجود'; throw 'زرار الدخول مش موجود' }
           # العنصر ممكن يبقى قديم بعد ما حوار الترخيص اتقفل، فبنعيد البحث قبل القياس
           Start-Sleep -Milliseconds 500
           $loginBtn = Find-ById 'LoginButton'
@@ -373,7 +397,7 @@ jobs:
           # --- ٦ج) كل شاشة فيها فورم: الحقول بترسم، مش مقصوصة ---
           # بنتنقل بين الشاشات من لوحة الأوامر (Ctrl+K) بالترتيب، فبنغطي كل شاشات البرنامج
           $shellWin = Find-ByName 'علام تكستايل — نظام إدارة مصانع الملابس'
-          if (-not $shellWin) { throw 'نافذة البرنامج مش موجودة' }
+          if (-not $shellWin) { Dump-Diagnostics 'نافذة البرنامج مش موجودة'; throw 'نافذة البرنامج مش موجودة' }
           $ct = [System.Windows.Automation.AutomationElement]
           $listCond = New-Object System.Windows.Automation.PropertyCondition($ct::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)
           $editCond = New-Object System.Windows.Automation.PropertyCondition($ct::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
@@ -462,7 +486,7 @@ jobs:
             $pal = Find-ByName 'لوحة الأوامر'
             if (-not $pal) { throw "لوحة الأوامر مافتحتش عشان $title" }
             $q = Find-ById 'PaletteQuery'
-            if (-not $q) { throw 'خانة بحث لوحة الأوامر مش موجودة' }
+            if (-not $q) { Dump-Diagnostics 'خانة بحث لوحة الأوامر مش موجودة'; throw 'خانة بحث لوحة الأوامر مش موجودة' }
             $q.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($title)
             Start-Sleep -Milliseconds 800
             [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
@@ -495,7 +519,7 @@ jobs:
             Start-Sleep -Milliseconds 900
           } catch { Write-Host "maximize before sidebar test failed: $($_.Exception.Message)" }
           $toggle = Find-ById 'SidebarToggle'
-          if (-not $toggle) { throw 'زرار طي القائمة مش موجود' }
+          if (-not $toggle) { Dump-Diagnostics 'زرار طي القائمة مش موجود'; throw 'زرار طي القائمة مش موجود' }
           $stateFile = Join-Path $env:LOCALAPPDATA 'AllamERP\ui-state.json'
           function Read-State { if (Test-Path $stateFile) { (Get-Content $stateFile -Raw) } else { '' } }
           function Invoke-Toggle { (Find-ById 'SidebarToggle').GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 1200 }
@@ -510,7 +534,7 @@ jobs:
           Invoke-Toggle
           $back = Read-State
           Write-Host "ui-state back  : $back"
-          if ($back -eq $after) { throw 'الطي والفتح مش بيتحفظوا بالتبادل' }
+          if ($back -eq $after) { Dump-Diagnostics 'الطي والفتح مش بيتحفظوا بالتبادل'; throw 'الطي والفتح مش بيتحفظوا بالتبادل' }
           Write-Host 'sidebar state toggles back'
           Shot 'sidebar-toggle.png'
 
@@ -521,7 +545,7 @@ jobs:
           # --- ٧) الأيقونة: الـexe + الاختصار ---
           if (Get-Command ie4uinit.exe -ErrorAction SilentlyContinue) { ie4uinit.exe -show }
           $exeIcon = [System.Drawing.Icon]::ExtractAssociatedIcon($exe)
-          if (-not $exeIcon) { throw 'الـexe مفيهوش أيقونة خالص' }
+          if (-not $exeIcon) { Dump-Diagnostics 'الـexe مفيهوش أيقونة خالص'; throw 'الـexe مفيهوش أيقونة خالص' }
           $exeIcon.ToBitmap().Save((Join-Path $PWD 'shots/icon-exe-32.png'))
           $refIcon = New-Object System.Drawing.Icon((Join-Path $dir 'allam.ico'), 32, 32)
           $refIcon.ToBitmap().Save((Join-Path $PWD 'shots/icon-reference-32.png'))
@@ -534,7 +558,7 @@ jobs:
             }
           }
           Write-Host "exe icon pixels differing from allam.ico: $diff"
-          if ($diff -gt 40) { throw 'أيقونة الـexe مش هي أيقونة البرنامج' }
+          if ($diff -gt 40) { Dump-Diagnostics 'أيقونة الـexe مش هي أيقونة البرنامج'; throw 'أيقونة الـexe مش هي أيقونة البرنامج' }
 
           $result = Join-Path $env:TEMP 'allam-silent-result.txt'
           $desktop = (Select-String -Path $result -Pattern '^desktop=').Line.Substring(8)
