@@ -49,6 +49,12 @@ jobs:
                 fi
               fi
             done
+            newtree="$(git rev-parse HEAD^{tree})"
+            oldtree="$(git rev-parse "origin/$br^{tree}" 2>/dev/null || echo none)"
+            if [ "$newtree" = "$oldtree" ]; then
+              echo "UNCHANGED $br (tree $newtree) - no push, no new CI run"
+              continue
+            fi
             git push -f origin "$br"
             echo "pushed $br at $(git rev-parse HEAD)"
           done
