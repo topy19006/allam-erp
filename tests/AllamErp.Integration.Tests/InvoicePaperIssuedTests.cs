@@ -55,7 +55,8 @@ public sealed class InvoicePaperIssuedTests : IDisposable
 
     private IAppDbContext Db => _scope.ServiceProvider.GetRequiredService<IAppDbContext>();
 
-    private PaperDataService Paper() => new(Db, new PaperSettings(new SettingsService(Db)));
+    private PaperDataService Paper() => new(Db, new PaperSettings(new SettingsService(Db)),
+        _scope.ServiceProvider.GetRequiredService<IClock>());
 
     public void Dispose()
     {
