@@ -1,0 +1,272 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using AllamErp.Wpf.Controls;
+using FluentAssertions;
+using Xunit;
+
+namespace AllamErp.Wpf.Tests;
+
+/// <summary>
+/// عدّاد الأرقام (NumberFlow): رقم بيتحرك من قيمته القديمة للجديدة بخانة خانة.
+/// الاختبارات بتدور محرك السبرينج بنفسها (ManualTicking) بخطوة معروفة، فمفيش
+/// اعتماد على مؤقت ولا على سرعة الجهاز.
+/// </summary>
+[Collection("AnimatedNumber")]
+public sealed class AnimatedNumberTests : IDisposable
+{
+    private readonly bool _manual;
+    private readonly int _maxLive;
+    private readonly bool? _reduced;
+
+    public AnimatedNumberTests()
+    {
+        _manual = AnimatedNumber.ManualTicking;
+        _maxLive = AnimatedNumber.MaxLiveCells;
+        _reduced = AnimatedNumber.ForceReducedMotion;
+        AnimatedNumber.ManualTicking = true;
+    }
+
+    public void Dispose()
+    {
+        AnimatedNumber.ManualTicking = _manual;
+        AnimatedNumber.MaxLiveCells = _maxLive;
+        AnimatedNumber.ForceReducedMotion = _reduced;
+    }
+
+    [Fact]
+    public void Formats_latin_digits_with_thousands_and_decimals()
+    {
+        AnimatedNumber.FormatValue(486940m, "N0", parentheses: false).Should().Be("486,940");
+        AnimatedNumber.FormatValue(1234.5m, "N2", parentheses: false).Should().Be("1,234.50");
+        AnimatedNumber.FormatValue(0m, "N0", parentheses: false).Should().Be("0");
+    }
+
+    [Fact]
+    public void Negative_amounts_use_parentheses_only_when_asked()
+    {
+        AnimatedNumber.FormatValue(-8352.5m, "N2", parentheses: true).Should().Be("(8,352.50)");
+        AnimatedNumber.FormatValue(-8352.5m, "N2", parentheses: false).Should().Be("-8,352.50");
+
+        // القيمة اللي بتتقرب لصفر مابتتعرضش كسالب — نفس قاعدة MoneyFormat.
+        AnimatedNumber.FormatValue(-0.001m, "N2", parentheses: true).Should().Be("0.00");
+    }
+
+    [Fact]
+    public void Decimals_are_read_from_the_format_pattern()
+    {
+        AnimatedNumber.DecimalsOf("N0").Should().Be(0);
+        AnimatedNumber.DecimalsOf("N2").Should().Be(2);
+        AnimatedNumber.DecimalsOf("#,##0.###").Should().Be(3);
+    }
+
+    [Fact]
+    public void Non_numeric_text_is_shown_as_is_without_cells()
+    {
+        UiTestThread.Run(() =>
+        {
+            var number = Layout(new AnimatedNumber { Text = "3 موظفين" });
+
+            number.DigitCellCount.Should().Be(0);
+            number.CurrentText.Should().Be("3 موظفين");
+            number.IsAnimating.Should().BeFalse();
+            number.Children.OfType<TextBlock>().Single().FlowDirection.Should().Be(FlowDirection.RightToLeft);
+        });
+    }
+
+    [Fact]
+    public void Rolls_every_digit_to_its_new_value()
+    {
+        UiTestThread.Run(() =>
+        {
+            var number = Layout(new AnimatedNumber { Value = 486320m, Format = "N0", AnimateOnLoad = false });
+
+            number.CurrentText.Should().Be("486,320");
+            number.DigitCellCount.Should().Be(6);
+            number.DigitPositions.Should().Equal(4d, 8d, 6d, 3d, 2d, 0d);
+
+            number.Value = 486940m;
+
+            number.IsAnimating.Should().BeTrue("الرقم اتغيّر فكل خانة اتحركت");
+            number.DigitPositions.Should().Equal(4d, 8d, 6d, 3d, 2d, 0d, "الحركة بتبدأ من القيمة القديمة مش بتقفز");
+
+            AnimatedNumber.StepForTests(40);
+            number.DigitPositions.Should().NotEqual(new[] { 4d, 8d, 6d, 9d, 4d, 0d }, "لسه في نص الحركة");
+
+            AnimatedNumber.StepForTests(600);
+            number.DigitPositions.Should().Equal(4d, 8d, 6d, 9d, 4d, 0d);
+            number.IsAnimating.Should().BeFalse();
+        });
+    }
+
+    [Fact]
+    public void No_animation_when_the_number_does_not_change()
+    {
+        UiTestThread.Run(() =>
+        {
+            var number = Layout(new AnimatedNumber { Value = 120m, Format = "N0", AnimateOnLoad = false });
+
+            number.Value = 120m;
+
+            number.IsAnimating.Should().BeFalse("الفرق صفر — مفيش حركة");
+            AnimatedNumber.LiveTrackCount.Should().Be(0);
+            number.DigitPositions.Should().Equal(1d, 2d, 0d);
+        });
+    }
+
+    [Fact]
+    public void Digit_count_change_rebuilds_and_fades_instead_of_rolling()
+    {
+        UiTestThread.Run(() =>
+        {
+            var number = Layout(new AnimatedNumber { Value = 999m, Format = "N0", AnimateOnLoad = false });
+            number.DigitCellCount.Should().Be(3);
+
+            number.Value = 1000m;
+            number = Layout(number);
+
+            number.CurrentText.Should().Be("1,000");
+            number.DigitCellCount.Should().Be(4, "الفواصل والأرقام اتبنوا من جديد");
+            number.DigitPositions.Should().Equal(1d, 0d, 0d, 0d);
+
+            AnimatedNumber.StepForTests(600);
+            number.Opacity.Should().Be(1);
+            number.IsAnimating.Should().BeFalse();
+        });
+    }
+
+    [Fact]
+    public void Digits_are_laid_out_left_to_right_inside_an_rtl_screen()
+    {
+        UiTestThread.Run(() =>
+        {
+            var number = new AnimatedNumber { Value = 486940m, Format = "N0", AnimateOnLoad = false };
+            var host = new Border { Child = number, Width = 400, Height = 60, FlowDirection = FlowDirection.RightToLeft };
+            host.Measure(new Size(400, 60));
+            host.Arrange(new Rect(0, 0, 400, 60));
+
+            number.FlowDirection.Should().Be(FlowDirection.LeftToRight);
+
+            var cells = number.ArrangedCells;
+            cells.Should().HaveCount(7, "٦ أرقام + فاصلة");
+            cells[0].X.Should().BeLessThan(cells[^1].X, "أول رقم على الشمال زي أي رقم لاتيني");
+            cells[^1].Right.Should().BeApproximately(400, 0.6, "الرقم بيتصف على حافة الكارت اليمين");
+        });
+    }
+
+    [Fact]
+    public void Spring_settles_in_about_260ms_and_never_overshoots()
+    {
+        UiTestThread.Run(() =>
+        {
+            AnimatedNumber.ForceReducedMotion = false;
+
+            var number = Layout(new AnimatedNumber { Value = 0m, Format = "N0", AnimateOnLoad = false });
+            number.Value = 9m;
+
+            var elapsed = 0d;
+            var last = 0d;
+            while (number.IsAnimating && elapsed < 2000)
+            {
+                AnimatedNumber.StepForTests(16);
+                elapsed += 16;
+                var position = number.DigitPositions[0];
+                position.Should().BeGreaterThanOrEqualTo(last - 0.001, "سبرينج A مالوش تجاوز");
+                position.Should().BeLessThanOrEqualTo(9.0001);
+                last = position;
+            }
+
+            number.DigitPositions[0].Should().BeApproximately(9d, 0.001);
+            elapsed.Should().BeInRange(200, 520, "المواصفة ≈260ms للوصول للسكون البصري");
+        });
+    }
+
+    [Fact]
+    public void Reduced_motion_uses_the_v6_duration_instead_of_the_spring()
+    {
+        UiTestThread.Run(() =>
+        {
+            AnimatedNumber.ForceReducedMotion = true;
+
+            var number = Layout(new AnimatedNumber { Value = 0m, Format = "N0", AnimateOnLoad = false });
+            number.Value = 9m;
+
+            AnimatedNumber.StepForTests(AnimatedNumber.ReducedRollMs - 20);
+            number.IsAnimating.Should().BeTrue("مدة v6 لسه مخلصتش");
+
+            AnimatedNumber.StepForTests(40);
+            number.IsAnimating.Should().BeFalse();
+            number.DigitPositions[0].Should().BeApproximately(9d, 0.001);
+        });
+    }
+
+    [Fact]
+    public void Live_cell_budget_caps_the_animation_and_snaps_the_rest()
+    {
+        UiTestThread.Run(() =>
+        {
+            AnimatedNumber.MaxLiveCells = 2;
+
+            var number = Layout(new AnimatedNumber { Value = 111111m, Format = "N0", AnimateOnLoad = false });
+            number.Value = 123456m;
+            number = Layout(number);
+
+            number.DigitCellCount.Should().Be(7, "٦ أرقام + فاصلة");
+
+            AnimatedNumber.LiveTrackCount.Should().BeLessThanOrEqualTo(2, "سقف ٤٠ عنصر متحرك في اللحظة");
+
+            AnimatedNumber.StepForTests(600);
+            number.DigitPositions.Should().Equal(1d, 2d, 3d, 4d, 5d, 6d);
+        });
+    }
+
+    [Fact]
+    public void Theme_styles_for_the_counter_exist()
+    {
+        UiTestThread.Run(() =>
+        {
+            var app = WpfThemeResources.Ensure();
+
+            var kpi = app.TryFindResource("AnimatedNumberKpi") as Style;
+            kpi.Should().NotBeNull("ستايل الكارت لازم يكون في Theme/Controls.xaml");
+            kpi!.TargetType.Should().Be(typeof(AnimatedNumber));
+            kpi.Setters.OfType<Setter>().Should().Contain(setter => setter.Property == TextElement.FontSizeProperty);
+
+            app.TryFindResource("AnimatedNumberInCard").Should().BeOfType<Style>("ستايل الإجماليات");
+        });
+    }
+
+    [Fact]
+    public void Kpi_card_shows_its_value_through_the_counter()
+    {
+        UiTestThread.Run(() =>
+        {
+            var card = new AllamErp.Wpf.Controls.ProdHr.KpiCard { Label = "مبيعات", Value = "1,234.50" };
+            card.Measure(new Size(300, 120));
+            card.Arrange(new Rect(0, 0, 300, 120));
+
+            var counter = Descendants(card).OfType<AnimatedNumber>().Single();
+            counter.CurrentText.Should().Be("1,234.50");
+            counter.DigitCellCount.Should().Be(6);
+        });
+    }
+
+    private static AnimatedNumber Layout(AnimatedNumber number)
+    {
+        var host = new Border { Child = number, Width = 400, Height = 60 };
+        host.Measure(new Size(400, 60));
+        host.Arrange(new Rect(0, 0, 400, 60));
+        return number;
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            yield return child;
+            foreach (var nested in Descendants(child)) yield return nested;
+        }
+    }
+}
