@@ -1,0 +1,729 @@
+diff --git a/src/AllamErp.Infrastructure/Reporting/Paper/AllamPaperV2.cs b/src/AllamErp.Infrastructure/Reporting/Paper/AllamPaperV2.cs
+index bde8e3ef..55402058 100644
+--- a/src/AllamErp.Infrastructure/Reporting/Paper/AllamPaperV2.cs
++++ b/src/AllamErp.Infrastructure/Reporting/Paper/AllamPaperV2.cs
+@@ -65,17 +65,31 @@ public static class AllamPaperV2
+ 
+                 row.ConstantItem(92, Unit.Millimetre).Column(grid =>
+                 {
+-                    grid.Item().Row(r1 =>
++                    // الخانة الفاضية بتختفي خالص — «—» في خانة السجل التجاري بتخلي العميل
++                    // يفتكر البرنامج بيهيس. اللي الشركة مالياه بس هو اللي بيتطبع.
++                    var facts = new List<(string Label, string Value)>();
++                    if (!string.IsNullOrWhiteSpace(company.TaxId)) facts.Add(("البطاقة الضريبية", company.TaxId!));
++                    if (!string.IsNullOrWhiteSpace(company.Cr)) facts.Add(("السجل التجاري", company.Cr!));
++                    if (!string.IsNullOrWhiteSpace(company.Address)) facts.Add(("العنوان", company.Address!));
++                    var phones = company.Phones.Count > 0 ? string.Join(" · ", company.Phones) : null;
++                    if (!string.IsNullOrWhiteSpace(phones)) facts.Add(("التليفون", phones!));
++
++                    for (var i = 0; i < facts.Count; i += 2)
+                     {
+-                        r1.RelativeItem().Element(c => Micro(c, "البطاقة الضريبية", company.TaxId));
+-                        r1.RelativeItem().PaddingRight(6).Element(c => Micro(c, "السجل التجاري", company.Cr));
+-                    });
+-                    grid.Item().PaddingTop(1.4f, Unit.Millimetre).Row(r2 =>
+-                    {
+-                        r2.RelativeItem().Element(c => Micro(c, "العنوان", company.Address));
+-                        r2.RelativeItem().PaddingRight(6).Element(c =>
+-                            Micro(c, "التليفون", company.Phones.Count > 0 ? string.Join(" · ", company.Phones) : null));
+-                    });
++                        var first = facts[i];
++                        var second = i + 1 < facts.Count ? facts[i + 1] : default;
++                        var hasSecond = i + 1 < facts.Count;
++                        var rowItem = grid.Item();
++                        if (i > 0) rowItem = rowItem.PaddingTop(1.4f, Unit.Millimetre);
++                        rowItem.Row(r =>
++                        {
++                            r.RelativeItem().Element(c => Micro(c, first.Label, first.Value));
++                            if (hasSecond)
++                                r.RelativeItem().PaddingRight(6).Element(c => Micro(c, second.Label, second.Value));
++                            else
++                                r.RelativeItem();
++                        });
++                    }
+                 });
+             });
+ 
+diff --git a/src/AllamErp.Infrastructure/Reporting/Paper/PaperCards.cs b/src/AllamErp.Infrastructure/Reporting/Paper/PaperCards.cs
+index c11f322e..a3eef311 100644
+--- a/src/AllamErp.Infrastructure/Reporting/Paper/PaperCards.cs
++++ b/src/AllamErp.Infrastructure/Reporting/Paper/PaperCards.cs
+@@ -19,7 +19,10 @@ public sealed record WorkOrderPaperModel(
+     PaperTable Materials,
+     string? Notes,
+     IReadOnlyList<PaperSignature> Signatures,
+-    string FooterNote);
++    string FooterNote,
++    // الكمية وسعر البيع: الإجمالي في الورق بيتحسب منهم (كمية × سعر) مش رقم مكتوب بإيده.
++    decimal Qty = 0m,
++    decimal UnitPrice = 0m);
+ 
+ /// <summary>
+ /// الرسمة على الكارت: الصورة الأصلية مع بياناتها ومقاسها الحقيقي بالمليمتر (اللي الفيلم بيطبع عليه ١:١).
+@@ -116,6 +119,24 @@ public static class PaperCards
+                         Fit(model.Operations, 26f, 180f, 80f, 85f, 75f, 74f)));
+                 }
+ 
++                if (model.Qty > 0m && model.UnitPrice > 0m)
++                {
++                    // إجمالي التشغيل = الكمية × سعر البيع. نفس الرقمين اللي في «بيانات المنتج»
++                    // فوق، فمستحيل الورق يطلع رقمين مختلفين لنفس الأمر.
++                    column.Item().PaddingTop(3f, Unit.Millimetre).Row(row =>
++                    {
++                        row.RelativeItem().Element(c => AllamPaperV2.GrandTotal(c, "إجمالي التشغيل",
++                            model.Qty * model.UnitPrice));
++                        row.ConstantItem(96, Unit.Millimetre).Column(col =>
++                        {
++                            col.Item().Element(c => AllamPaperV2.Caption(c, "الحساب"));
++                            col.Item().PaddingTop(0.8f, Unit.Millimetre)
++                                .Element(c => AllamPaperV2.Rtl(c,
++                                    $"{Qty(model.Qty)} × {Money(model.UnitPrice)}", 6.6f));
++                        });
++                    });
++                }
++
+                 if (model.Materials.Rows.Count > 0)
+                 {
+                     column.Item().Element(c => AllamPaperV2.Section(c, "04", "الخامات", "تُصرف من المخزن بإذن صرف"));
+@@ -135,6 +156,13 @@ public static class PaperCards
+ 
+     private static string Day(DateOnly date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+ 
++    /// <summary>كمية بحجم الورق: رقم صحيح من غير كسور، وغير كده خانتين.</summary>
++    private static string Qty(decimal value) => value == decimal.Truncate(value)
++        ? value.ToString("N0", CultureInfo.InvariantCulture)
++        : value.ToString("N2", CultureInfo.InvariantCulture);
++
++    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
++
+     private static string Printed() => DateTime.Now.ToString("dd/MM/yyyy · HH:mm", CultureInfo.InvariantCulture);
+ 
+     /// <summary>خانات شريط الأرقام كخانات بيانات كبيرة في صندوق التصميم.</summary>
+diff --git a/src/AllamErp.Infrastructure/Reporting/Paper/PaperDataService.cs b/src/AllamErp.Infrastructure/Reporting/Paper/PaperDataService.cs
+index 13a88e63..be6e6803 100644
+--- a/src/AllamErp.Infrastructure/Reporting/Paper/PaperDataService.cs
++++ b/src/AllamErp.Infrastructure/Reporting/Paper/PaperDataService.cs
+@@ -256,6 +256,132 @@ public sealed class PaperDataService
+             materials,
+             order.PaymentTermsNote,
+             await _settings.SignaturesAsync("workorder", cancellationToken),
++            await _settings.FooterAsync(cancellationToken),
++            order.Qty,
++            order.SalePrice);
++    }
++
++    // ===== ٠٩أ — أمر شراء كمستند مورد رسمي =====
++
++    public async Task<PurchaseOrderPaperModel?> PurchaseOrderAsync(int orderId, CancellationToken cancellationToken = default)
++    {
++        var order = await _db.PurchaseOrders.AsNoTracking()
++            .FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
++        if (order is null) return null;
++
++        var supplier = await _db.Suppliers.AsNoTracking()
++            .FirstOrDefaultAsync(s => s.Id == order.SupplierId, cancellationToken);
++
++        var lines = await _db.PurchaseOrderLines.AsNoTracking()
++            .Where(l => l.PoId == orderId)
++            .Join(_db.Items.AsNoTracking(), l => l.ItemId, i => i.Id, (l, i) => new { Line = l, Item = i })
++            .OrderBy(x => x.Line.Id)
++            .ToListAsync(cancellationToken);
++
++        // الإجماليات بتتحسب من البنود نفسها — قبل الضريبة والضريبة والإجمالي كلهم من مصدر واحد،
++        // فمستحيل الورق يطلع رقمين مختلفين لنفس الأمر.
++        var subtotal = RoundingPolicy.Money(lines.Sum(x => x.Line.Qty * x.Line.UnitPrice));
++        var vat = RoundingPolicy.Money(lines.Sum(x => x.Line.Qty * x.Line.UnitPrice * x.Line.VatRatePct / 100m));
++
++        var table = Table(new[]
++        {
++            new PaperColumn("الكود", 80),
++            new PaperColumn("الصنف", 230),
++            new PaperColumn("الكمية", 65, true),
++            new PaperColumn("السعر", 65, true),
++            new PaperColumn("الضريبة %", 60, true),
++            new PaperColumn("الإجمالي", 80, true)
++        }, lines.Select(x => new[]
++        {
++            x.Item.Sku,
++            x.Item.Name,
++            Q(x.Line.Qty),
++            M(x.Line.UnitPrice),
++            x.Line.VatRatePct == 0m ? "—" : M(x.Line.VatRatePct),
++            M(RoundingPolicy.Money(x.Line.Qty * x.Line.UnitPrice))
++        }));
++
++        return new PurchaseOrderPaperModel(
++            await _settings.CompanyAsync(cancellationToken),
++            order.PoNumber,
++            order.OrderDate,
++            order.ExpectedDate,
++            supplier?.Name ?? "—",
++            supplier?.CommRegNo,
++            supplier?.TaxRegNo,
++            supplier?.Address,
++            supplier?.Phone,
++            table,
++            subtotal,
++            vat,
++            RoundingPolicy.Money(subtotal + vat),
++            (string?)null,
++            await _settings.SignaturesAsync("purchaseorder", cancellationToken),
++            await _settings.FooterAsync(cancellationToken));
++    }
++
++    // ===== ٠٩ب — إذن استلام =====
++
++    public async Task<GoodsReceiptPaperModel?> GoodsReceiptAsync(int receiptId, CancellationToken cancellationToken = default)
++    {
++        var receipt = await _db.GoodsReceipts.AsNoTracking()
++            .Include(r => r.Lines)
++            .FirstOrDefaultAsync(r => r.Id == receiptId, cancellationToken);
++        if (receipt is null) return null;
++
++        var supplier = await _db.Suppliers.AsNoTracking()
++            .FirstOrDefaultAsync(s => s.Id == receipt.SupplierId, cancellationToken);
++        var po = receipt.PoId is { } poId
++            ? await _db.PurchaseOrders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == poId, cancellationToken)
++            : null;
++
++        var itemIds = receipt.Lines.Select(l => l.ItemId).Distinct().ToList();
++        var items = await _db.Items.AsNoTracking().Where(i => itemIds.Contains(i.Id))
++            .ToDictionaryAsync(i => i.Id, i => new { i.Sku, i.Name }, cancellationToken);
++
++        var table = Table(new[]
++        {
++            new PaperColumn("الكود", 80),
++            new PaperColumn("الصنف", 210),
++            new PaperColumn("المستلم", 65, true),
++            new PaperColumn("المقبول", 65, true),
++            new PaperColumn("المرفوض", 65, true),
++            new PaperColumn("السعر", 70, true),
++            new PaperColumn("القيمة", 80, true)
++        }, receipt.Lines.OrderBy(l => l.Id).Select(l =>
++        {
++            var item = items.TryGetValue(l.ItemId, out var found) ? found : null;
++            return new[]
++            {
++                item?.Sku ?? "—",
++                item?.Name ?? "—",
++                Q(l.ReceivedQty),
++                Q(l.AcceptedQty),
++                Q(l.RejectedQty),
++                M(l.UnitPrice),
++                M(RoundingPolicy.Money(l.AcceptedQty * l.UnitPrice))
++            };
++        }));
++
++        return new GoodsReceiptPaperModel(
++            await _settings.CompanyAsync(cancellationToken),
++            receipt.ReceiptNumber,
++            receipt.ReceiptDate,
++            supplier?.Name ?? "—",
++            supplier?.CommRegNo,
++            supplier?.TaxRegNo,
++            supplier?.Address,
++            supplier?.Phone,
++            po?.PoNumber,
++            null,
++            string.Empty,
++            string.Empty,
++            table,
++            RoundingPolicy.Money(receipt.Lines.Sum(l => l.AcceptedQty * l.UnitPrice)),
++            receipt.LandedCostTotal > 0m
++                ? $"تكلفة إضافية محمّلة على الاستلام: {M(receipt.LandedCostTotal)} ج.م"
++                : null,
++            await _settings.SignaturesAsync("receipt", cancellationToken),
+             await _settings.FooterAsync(cancellationToken));
+     }
+ 
+diff --git a/src/AllamErp.Infrastructure/Reporting/Paper/PaperPurchase.cs b/src/AllamErp.Infrastructure/Reporting/Paper/PaperPurchase.cs
+new file mode 100644
+index 00000000..55c373aa
+--- /dev/null
++++ b/src/AllamErp.Infrastructure/Reporting/Paper/PaperPurchase.cs
+@@ -0,0 +1,182 @@
++using System.Globalization;
++using QuestPDF.Fluent;
++using QuestPDF.Helpers;
++using QuestPDF.Infrastructure;
++
++namespace AllamErp.Infrastructure.Reporting.Paper;
++
++/// <summary>
++/// أمر شراء كمستند مورد رسمي: ترويسة الشركة، بيانات المورد كاملة، البنود، ثم
++/// قبل الضريبة + الضريبة + الإجمالي — والتلاتة محسوبين من البنود نفسها مش أرقام مكتوبة بإيدها.
++/// </summary>
++public sealed record PurchaseOrderPaperModel(
++    PaperCompany Company,
++    string Number,
++    DateOnly Date,
++    DateOnly? ExpectedDate,
++    string SupplierName,
++    string? SupplierCr,
++    string? SupplierTaxId,
++    string? SupplierAddress,
++    string? SupplierPhone,
++    PaperTable Lines,
++    decimal Subtotal,
++    decimal VatAmount,
++    decimal Total,
++    string? Notes,
++    IReadOnlyList<PaperSignature> Signatures,
++    string FooterNote);
++
++/// <summary>
++/// إذن استلام البضاعة: بيخرج مع الخزنة ومع البضاعة نفسها — مورد، أمر الشراء، المخزن،
++/// والبنود بالكميات المستلمة والمرفوضة، وتوقيعات المستلم وأمين المخزن.
++/// </summary>
++public sealed record GoodsReceiptPaperModel(
++    PaperCompany Company,
++    string Number,
++    DateOnly Date,
++    string SupplierName,
++    string? SupplierCr,
++    string? SupplierTaxId,
++    string? SupplierAddress,
++    string? SupplierPhone,
++    string? PoNumber,
++    string? WarehouseName,
++    string ReceivedBy,
++    string StoreKeeper,
++    PaperTable Lines,
++    decimal Total,
++    string? Notes,
++    IReadOnlyList<PaperSignature> Signatures,
++    string FooterNote);
++
++/// <summary>ورق المشتريات: أمر الشراء وإذن الاستلام.</summary>
++public static class PaperPurchase
++{
++    public static IDocument PurchaseOrder(PurchaseOrderPaperModel model) =>
++        Document.Create(container => container.Page(page => PurchaseOrderPage(page, model)));
++
++    /// <summary>أوامر شراء كتير في ملف واحد — صفحة لكل أمر، كل واحدة كاملة بترويسة الشركة.</summary>
++    public static IDocument PurchaseOrders(IReadOnlyList<PurchaseOrderPaperModel> models) =>
++        Document.Create(container =>
++        {
++            foreach (var model in models)
++                container.Page(page => PurchaseOrderPage(page, model));
++        });
++
++    private static void PurchaseOrderPage(PageDescriptor page, PurchaseOrderPaperModel model)
++    {
++        {
++            AllamPaper.Setup(page);
++            page.Content().Column(column =>
++            {
++                column.Item().Element(c => AllamPaperV2.Identity(c, model.Company));
++
++                column.Item().Element(c => AllamPaperV2.Title(c, "أمر شراء", "PURCHASE ORDER",
++                    ("رقم الأمر", model.Number),
++                    ("التاريخ", Day(model.Date)),
++                    ("التوريد المتوقع", model.ExpectedDate is { } expected ? Day(expected) : null)));
++
++                var supplierCells = Cells(
++                    ("المورد", model.SupplierName),
++                    ("السجل التجاري", model.SupplierCr),
++                    ("البطاقة الضريبية", model.SupplierTaxId),
++                    ("العنوان", model.SupplierAddress),
++                    ("التليفون", model.SupplierPhone));
++                if (supplierCells.Length > 0)
++                {
++                    column.Item().Element(c => AllamPaperV2.Section(c, "01", "بيانات المورد"));
++                    column.Item().Element(c => AllamPaperV2.CellRow(c, supplierCells));
++                }
++
++                column.Item().Element(c => AllamPaperV2.Section(c, "02", "بنود الأمر",
++                    $"{model.Lines.Rows.Count} بند"));
++                column.Item().Element(c => AllamPaperV2.Table(c, model.Lines));
++
++                column.Item().PaddingTop(3f, Unit.Millimetre).Row(row =>
++                {
++                    row.RelativeItem().Element(c => AllamPaperV2.GrandTotal(c, "الإجمالي", model.Total));
++
++                    row.ConstantItem(96, Unit.Millimetre).Column(col =>
++                    {
++                        col.Item().Element(c => AllamPaperV2.FactRows(c,
++                            ("قبل الضريبة", Money(model.Subtotal)),
++                            ("الضريبة", Money(model.VatAmount))));
++                    });
++                });
++
++                column.Item().PaddingTop(2f, Unit.Millimetre)
++                    .Element(c => AllamPaperV2.Notes(c, "ملاحظات وشروط التوريد", model.Notes, 16f));
++
++                column.Item().Element(c => AllamPaperV2.SignatureBoxes(c, model.Signatures));
++            });
++
++            AllamPaperV2.Footer(page, "أمر شراء", model.Number, Printed(), null);
++        }
++    }
++
++    public static IDocument GoodsReceipt(GoodsReceiptPaperModel model) => Document.Create(container =>
++    {
++        container.Page(page =>
++        {
++            AllamPaper.Setup(page);
++            page.Content().Column(column =>
++            {
++                column.Item().Element(c => AllamPaperV2.Identity(c, model.Company));
++
++                column.Item().Element(c => AllamPaperV2.Title(c, "إذن استلام", "GOODS RECEIPT NOTE",
++                    ("رقم الإذن", model.Number),
++                    ("التاريخ", Day(model.Date)),
++                    ("أمر الشراء", model.PoNumber)));
++
++                var cells = Cells(
++                    ("المورد", model.SupplierName),
++                    ("السجل التجاري", model.SupplierCr),
++                    ("البطاقة الضريبية", model.SupplierTaxId),
++                    ("العنوان", model.SupplierAddress),
++                    ("التليفون", model.SupplierPhone),
++                    ("المخزن", model.WarehouseName),
++                    ("المستلم", model.ReceivedBy),
++                    ("أمين المخزن", model.StoreKeeper));
++                if (cells.Length > 0)
++                {
++                    column.Item().Element(c => AllamPaperV2.Section(c, "01", "بيانات الاستلام"));
++                    column.Item().Element(c => AllamPaperV2.CellRow(c, cells));
++                }
++
++                column.Item().Element(c => AllamPaperV2.Section(c, "02", "البنود المستلمة",
++                    $"{model.Lines.Rows.Count} بند"));
++                column.Item().Element(c => AllamPaperV2.Table(c, model.Lines));
++
++                column.Item().PaddingTop(3f, Unit.Millimetre).Row(row =>
++                {
++                    row.RelativeItem().Element(c => AllamPaperV2.GrandTotal(c, "إجمالي القيمة", model.Total));
++                    row.ConstantItem(96, Unit.Millimetre).Column(col =>
++                    {
++                        col.Item().Element(c => AllamPaperV2.Caption(c, "عدد البنود"));
++                        col.Item().PaddingTop(0.8f, Unit.Millimetre)
++                            .Element(c => AllamPaperV2.Rtl(c,
++                                model.Lines.Rows.Count.ToString("N0", CultureInfo.InvariantCulture), 6.6f));
++                    });
++                });
++
++                column.Item().PaddingTop(2f, Unit.Millimetre)
++                    .Element(c => AllamPaperV2.Notes(c, "ملاحظات الاستلام", model.Notes, 16f));
++
++                column.Item().Element(c => AllamPaperV2.SignatureBoxes(c, model.Signatures));
++            });
++
++            AllamPaperV2.Footer(page, "إذن استلام", model.Number, Printed(), null);
++        });
++    });
++
++    /// <summary>خانات بيانات: الفاضي بيتشال خالص بدل ما يطلع «—» على الورق.</summary>
++    private static (string Label, string? Value)[] Cells(params (string Label, string? Value)[] cells) =>
++        cells.Where(cell => !string.IsNullOrWhiteSpace(cell.Value)).ToArray();
++
++    private static string Day(DateOnly date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
++
++    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
++
++    private static string Printed() => DateTime.Now.ToString("dd/MM/yyyy · HH:mm", CultureInfo.InvariantCulture);
++}
+diff --git a/src/AllamErp.Wpf/Services/PaperPrintService.cs b/src/AllamErp.Wpf/Services/PaperPrintService.cs
+index f19ebac9..4ad65101 100644
+--- a/src/AllamErp.Wpf/Services/PaperPrintService.cs
++++ b/src/AllamErp.Wpf/Services/PaperPrintService.cs
+@@ -18,6 +18,8 @@ public enum PaperKind
+     WarehouseIssue,
+     Voucher,
+     Delivery,
++    PurchaseOrder,
++    GoodsReceipt,
+     Report
+ }
+ 
+@@ -53,6 +55,37 @@ public sealed class PaperPrintService
+         }
+     }
+ 
++    /// <summary>
++    /// أوامر شراء مختارة في ملف واحد — صفحة لكل أمر، كل صفحة مستند مورد كامل.
++    /// نفس القالب اللي بيطلع من مركز الطباعة، مش تصدير جدول.
++    /// </summary>
++    public async Task<Result<string>> PrintPurchaseOrdersAsync(IReadOnlyList<int> ids,
++        CancellationToken cancellationToken = default)
++    {
++        var models = new List<PurchaseOrderPaperModel>();
++        foreach (var id in ids)
++        {
++            var model = await _data.PurchaseOrderAsync(id, cancellationToken);
++            if (model is not null) models.Add(model);
++        }
++
++        if (models.Count == 0)
++            return Result.Failure<string>(new Error("paper.missing", "مفيش أوامر شراء بالأرقام دي"));
++
++        var path = Path.Combine(PrintService.PrintFolder,
++            $"purchase-orders-{DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}.pdf");
++        try
++        {
++            PaperPurchase.PurchaseOrders(models).GeneratePdf(path);
++            return Result.Success(path);
++        }
++        catch (Exception ex)
++        {
++            return Result.Failure<string>(new Error("paper.failed",
++                $"تعذر تجهيز الورق: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}"));
++        }
++    }
++
+     /// <summary>عنوان الورق بالعربي — للعرض في الشاشة والرسائل.</summary>
+     public static string Title(PaperKind kind) => kind switch
+     {
+@@ -63,6 +96,8 @@ public sealed class PaperPrintService
+         PaperKind.CostSheet => "ورقة تكلفة",
+         PaperKind.WarehouseIssue => "إذن صرف مخزن",
+         PaperKind.Voucher => "قسيمة قبض / دفع",
++        PaperKind.PurchaseOrder => "أمر شراء",
++        PaperKind.GoodsReceipt => "إذن استلام",
+         PaperKind.Delivery => "إذن تسليم",
+         _ => "تقرير المبيعات والإنتاج"
+     };
+@@ -122,6 +157,18 @@ public sealed class PaperPrintService
+                 if (model is null) return new BuiltDocument(null, string.Empty);
+                 return new BuiltDocument(PaperSheets.Delivery(model), $"delivery-{Safe(model.Number)}");
+             }
++            case PaperKind.PurchaseOrder:
++            {
++                var model = await _data.PurchaseOrderAsync(id, cancellationToken);
++                if (model is null) return new BuiltDocument(null, string.Empty);
++                return new BuiltDocument(PaperPurchase.PurchaseOrder(model), $"purchase-{Safe(model.Number)}");
++            }
++            case PaperKind.GoodsReceipt:
++            {
++                var model = await _data.GoodsReceiptAsync(id, cancellationToken);
++                if (model is null) return new BuiltDocument(null, string.Empty);
++                return new BuiltDocument(PaperPurchase.GoodsReceipt(model), $"receipt-{Safe(model.Number)}");
++            }
+             default:
+             {
+                 var today = DateOnly.FromDateTime(DateTime.Today);
+diff --git a/src/AllamErp.Wpf/ViewModels/GoodsReceiptEntryViewModel.cs b/src/AllamErp.Wpf/ViewModels/GoodsReceiptEntryViewModel.cs
+index 5e01b680..4e40f4ec 100644
+--- a/src/AllamErp.Wpf/ViewModels/GoodsReceiptEntryViewModel.cs
++++ b/src/AllamErp.Wpf/ViewModels/GoodsReceiptEntryViewModel.cs
+@@ -127,12 +127,15 @@ public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
+     private readonly InventoryService _inventory;
+     private readonly PurchasesQueryService _purchases;
+     private readonly IAppDbContext _db;
++    private readonly AllamErp.Wpf.Services.PaperPrintService _paper;
+ 
+-    public GoodsReceiptEntryViewModel(InventoryService inventory, PurchasesQueryService purchases, IAppDbContext db)
++    public GoodsReceiptEntryViewModel(InventoryService inventory, PurchasesQueryService purchases, IAppDbContext db,
++        AllamErp.Wpf.Services.PaperPrintService paper)
+     {
+         _inventory = inventory;
+         _purchases = purchases;
+         _db = db;
++        _paper = paper;
+     }
+ 
+     public ObservableCollection<ReceiptOption> Orders { get; } = new();
+@@ -153,6 +156,9 @@ public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
+     [ObservableProperty] private string valueTotal = "0";
+     [ObservableProperty] private string overReceiptWarning = string.Empty;
+     [ObservableProperty] private bool hasOverReceipt;
++    /// <summary>آخر إذن استلام اتسجل من الشاشة دي — أساس زر الطباعة.</summary>
++    [ObservableProperty] private int? lastReceiptId;
++    [ObservableProperty] private string lastReceiptNumber = string.Empty;
+ 
+     private bool _loading;
+ 
+@@ -326,11 +332,41 @@ public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
+             return;
+         }
+ 
+-        Message = $"اتسجل استلام {received.Value.ReceiptNumber} على {request.Count} سطر، والباقي لسه مستني على الأمر.";
++        LastReceiptId = received.Value.Id;
++        LastReceiptNumber = received.Value.ReceiptNumber;
++        Message = $"اتسجل استلام {received.Value.ReceiptNumber} على {request.Count} سطر، والباقي لسه مستني على الأمر. " +
++                  "تقدر تطبع الإذن من الزرار اللي جانبه.";
+         HasMessage = true;
+         await LoadAsync();
+     }
+ 
++    /// <summary>
++    /// طباعة إذن الاستلام اللي اتسجل للتو: نفس مسار الطباعة الرسمي (PaperPrintService) — الورق
++    /// اللي بيمشي مع الخزنة ومع البضاعة، ومش تقرير من الشاشة.
++    /// </summary>
++    [RelayCommand]
++    private async Task PrintReceiptAsync()
++    {
++        if (LastReceiptId is not { } id)
++        {
++            Message = "لسه مفيش استلام اتسجل من الشاشة دي — سجّل الاستلام الأول وبعدين اطبع الإذن.";
++            HasMessage = true;
++            return;
++        }
++
++        var printed = await _paper.PrintAsync(AllamErp.Wpf.Services.PaperKind.GoodsReceipt, id);
++        if (printed.IsFailure)
++        {
++            Message = printed.Error.Message;
++            HasMessage = true;
++            return;
++        }
++
++        Message = $"اتطبع إذن الاستلام: {printed.Value}";
++        HasMessage = true;
++        AllamErp.Wpf.Services.PrintService.Open(printed.Value);
++    }
++
+     [RelayCommand]
+     private Task RefreshAsync() => LoadAsync();
+ 
+diff --git a/src/AllamErp.Wpf/ViewModels/PaperCenterViewModel.cs b/src/AllamErp.Wpf/ViewModels/PaperCenterViewModel.cs
+index 957ff9d1..8cee1584 100644
+--- a/src/AllamErp.Wpf/ViewModels/PaperCenterViewModel.cs
++++ b/src/AllamErp.Wpf/ViewModels/PaperCenterViewModel.cs
+@@ -62,6 +62,10 @@ public sealed partial class PaperCenterViewModel : ObservableObject
+             "المبلغ كتابةً والخزينة وطريقة الدفع", true));
+         Types.Add(new PaperTypeRow(PaperKind.Delivery, "إذن تسليم",
+             "المحتويات والكراتين والمستندات المرافقة", true));
++        Types.Add(new PaperTypeRow(PaperKind.PurchaseOrder, "أمر شراء",
++            "بيانات المورد والبنود وقبل الضريبة والضريبة والإجمالي", true));
++        Types.Add(new PaperTypeRow(PaperKind.GoodsReceipt, "إذن استلام",
++            "المورد وأمر الشراء والكميات المستلمة والمرفوضة وتوقيعات الاستلام", true));
+         Types.Add(new PaperTypeRow(PaperKind.Report, "تقرير المبيعات والإنتاج",
+             "أرقام الفترة، الإيراد الشهري، أوامر الشهر، المستحقات، وأفضل العملاء", false));
+     }
+@@ -289,6 +293,52 @@ public sealed partial class PaperCenterViewModel : ObservableObject
+                     r.Amount.ToString("N2", CultureInfo.InvariantCulture))).ToList();
+             }
+ 
++            case PaperKind.PurchaseOrder:
++            {
++                var query = from order in _db.PurchaseOrders.AsNoTracking()
++                            join supplier in _db.Suppliers.AsNoTracking() on order.SupplierId equals supplier.Id
++                            where !order.IsDeleted
++                            select new
++                            {
++                                order.Id, order.PoNumber, order.OrderDate, order.Total,
++                                SupplierName = supplier.Name
++                            };
++
++                if (hasTerm)
++                {
++                    query = query.Where(x => x.PoNumber.Contains(term!) || x.SupplierName.Contains(term!));
++                }
++
++                var rows = await query.OrderByDescending(x => x.OrderDate).ThenByDescending(x => x.Id)
++                    .Take(pageSize).ToListAsync();
++
++                return rows.Select(r => new PaperRecordRow(r.Id, r.PoNumber, r.SupplierName,
++                    r.OrderDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), "أمر شراء",
++                    r.Total.ToString("N2", CultureInfo.InvariantCulture))).ToList();
++            }
++
++            case PaperKind.GoodsReceipt:
++            {
++                var query = from receipt in _db.GoodsReceipts.AsNoTracking()
++                            join supplier in _db.Suppliers.AsNoTracking() on receipt.SupplierId equals supplier.Id
++                            select new
++                            {
++                                receipt.Id, receipt.ReceiptNumber, receipt.ReceiptDate,
++                                SupplierName = supplier.Name
++                            };
++
++                if (hasTerm)
++                {
++                    query = query.Where(x => x.ReceiptNumber.Contains(term!) || x.SupplierName.Contains(term!));
++                }
++
++                var rows = await query.OrderByDescending(x => x.ReceiptDate).ThenByDescending(x => x.Id)
++                    .Take(pageSize).ToListAsync();
++
++                return rows.Select(r => new PaperRecordRow(r.Id, r.ReceiptNumber, r.SupplierName,
++                    r.ReceiptDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), "إذن استلام", "")).ToList();
++            }
++
+             case PaperKind.Delivery:
+             {
+                 var query = from note in _db.DeliveryNotes.AsNoTracking()
+diff --git a/src/AllamErp.Wpf/ViewModels/PurchasesViewModel.cs b/src/AllamErp.Wpf/ViewModels/PurchasesViewModel.cs
+index f5727286..bdfd9fd9 100644
+--- a/src/AllamErp.Wpf/ViewModels/PurchasesViewModel.cs
++++ b/src/AllamErp.Wpf/ViewModels/PurchasesViewModel.cs
+@@ -76,6 +76,7 @@ public sealed partial class PurchasesViewModel : ObservableObject
+ 
+     private readonly PurchasesQueryService _purchases;
+     private readonly AllamErp.Shared.IClock _clock;
++    private readonly AllamErp.Wpf.Services.PaperPrintService _paper;
+ 
+     [ObservableProperty] private bool isLoading = true;
+     [ObservableProperty] private string searchText = UiState.Get("purchases.search");
+@@ -100,10 +101,12 @@ public sealed partial class PurchasesViewModel : ObservableObject
+     private int _page = 1;
+     private int _total;
+ 
+-    public PurchasesViewModel(PurchasesQueryService purchases, AllamErp.Shared.IClock clock)
++    public PurchasesViewModel(PurchasesQueryService purchases, AllamErp.Shared.IClock clock,
++        AllamErp.Wpf.Services.PaperPrintService paper)
+     {
+         _purchases = purchases;
+         _clock = clock;
++        _paper = paper;
+         var today = _clock.Today;
+         MonthLabel = $"{ArabicMonths[today.Month - 1]} {today.Year.ToString(CultureInfo.InvariantCulture)}";
+ 
+@@ -303,29 +306,20 @@ public sealed partial class PurchasesViewModel : ObservableObject
+                 $"هيتطبع {selected.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر شراء في ملف واحد. نكمل؟",
+                 "اطبع")) return;
+ 
+-        var sections = new List<ExportSection>();
+-        foreach (var order in selected)
+-        {
+-            var lines = await _purchases.OrderLinesAsync(order.Id);
+-            sections.Add(new ExportSection($"أمر {order.Number} — {order.Supplier} — {order.Total} ج.م",
+-                new[] { new ExportColumn("الكود", 1f), new ExportColumn("الصنف", 2.4f),
+-                    new ExportColumn("الكمية", 1f, true), new ExportColumn("السعر", 1f, true),
+-                    new ExportColumn("الإجمالي", 1.2f, true) },
+-                lines.Select(l => (IReadOnlyList<string>)new[]
+-                {
+-                    l.Sku, l.Name, QtyFormat.Value(l.Qty),
+-                    l.UnitPrice.ToString("N2", CultureInfo.InvariantCulture),
+-                    l.Total.ToString("N2", CultureInfo.InvariantCulture)
+-                }).ToList(),
+-                new[] { $"المتبقي للتوريد: {order.Remaining} ج.م" }));
+-        }
+-
++        // مستند مورد رسمي لكل أمر — مش تقرير جدول: ترويسة الشركة وبيانات المورد والبنود
++        // وقبل الضريبة والضريبة والإجمالي، وصفحة لكل أمر في نفس الملف.
+         try
+         {
+-            var path = ReportExporter.Pdf("أوامر شراء مختارة",
+-                $"{selected.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر — طُبع {DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}",
+-                sections, ExportHeader.Default);
+-            Message = $"اتحفظ ملف الأوامر: {path}";
++            var printed = await _paper.PrintPurchaseOrdersAsync(selected.Select(order => order.Id).ToList());
++            if (printed.IsFailure)
++            {
++                Message = printed.Error.Message;
++                HasMessage = true;
++                return;
++            }
++
++            Message = $"اتحفظ ملف الأوامر: {printed.Value}";
++            AllamErp.Wpf.Services.PrintService.Open(printed.Value);
+         }
+         catch (Exception ex)
+         {
+diff --git a/src/AllamErp.Wpf/Views/Screens/GoodsReceiptEntryView.xaml b/src/AllamErp.Wpf/Views/Screens/GoodsReceiptEntryView.xaml
+index 4f363352..334e7a48 100644
+--- a/src/AllamErp.Wpf/Views/Screens/GoodsReceiptEntryView.xaml
++++ b/src/AllamErp.Wpf/Views/Screens/GoodsReceiptEntryView.xaml
+@@ -55,6 +55,9 @@
+                                  TextAlignment="Right" AutomationProperties.Name="تكلفة إضافية"
+                                  Text="{Binding LandedCost, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                     </StackPanel>
++                    <Button Grid.Column="3" Content="طباعة إذن الاستلام" Style="{StaticResource SecondaryButton}"
++                            Margin="0,0,8,0" Command="{Binding PrintReceiptCommand}"
++                            AutomationProperties.Name="طباعة إذن الاستلام" />
+                     <Button Grid.Column="3" Content="تسجيل الاستلام" Style="{StaticResource PrimaryButton}"
+                             VerticalAlignment="Bottom" Command="{Binding ReceiveCommand}"
+                             AutomationProperties.Name="تسجيل الاستلام" />
