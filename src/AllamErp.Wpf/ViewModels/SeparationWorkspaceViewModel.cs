@@ -808,6 +808,14 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     [ObservableProperty]
     private int _underbaseFloorPercent;
 
+    /// <summary>
+    /// أرضية بيضا للتصميمات اللي مالهاش شفافية (JPEG بخلفية ورق): السيلويت بيتاخد من
+    /// تغطية الحبر. مقفول = السلوك القديم (أرضية من الشفافية بس). مفتوح افتراضيًا لأن
+    /// تصميم معتم على قماش غامق من غير أرضية بيضا = طبعة تالفة.
+    /// </summary>
+    [ObservableProperty]
+    private bool _autoUnderbaseOpaque = true;
+
     [ObservableProperty]
     private string _underbaseSummary = string.Empty;
 
@@ -849,6 +857,8 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     }
 
     partial void OnAutoUnderbaseChanged(bool value) => MarkDirty();
+
+    partial void OnAutoUnderbaseOpaqueChanged(bool value) => MarkDirty();
 
     /// <summary>رسالة «الملف مش مقروء بطبقات» لملفات إليستريتور/PDF.</summary>
     [ObservableProperty]
@@ -1368,6 +1378,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         _options.Halftone.AnglePreset = AnglePresetLabel.StartsWith("45") ? "pair45" : "pair22";
         _options.Halftone.DotShape = DotShapeLabel == "بيضاوية" ? "oval" : "round";
         _options.Underbase.AutoFromTransparency = AutoUnderbase;
+        _options.Underbase.AutoFromOpaque = AutoUnderbaseOpaque;
         _options.Underbase.MinAreaPercent = UnderbaseFloorPercent;
         _options.Underbase.AutoShrinkMm = UnderbaseShrinkMm;
         _options.Underbase.ChokeMm = ChokeMm;

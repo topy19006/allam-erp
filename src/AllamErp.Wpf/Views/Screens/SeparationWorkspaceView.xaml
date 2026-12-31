@@ -499,6 +499,9 @@
 
                         <CheckBox Content="أرضية بيضا من الشفافية" IsChecked="{Binding AutoUnderbase}"
                                   Margin="0,10,0,0" />
+                        <CheckBox Content="أرضية بيضا للتصميمات الغامقة (من غير شفافية)"
+                                  IsChecked="{Binding AutoUnderbaseOpaque}"
+                                  IsEnabled="{Binding AutoUnderbase}" Margin="0,4,0,0" />
                         <TextBlock Text="{Binding UnderbaseLabel}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}" />
                         <Grid Margin="0,2,0,0">
                             <Grid.ColumnDefinitions>
