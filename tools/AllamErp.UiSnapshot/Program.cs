@@ -933,6 +933,10 @@ public static class Program
         shell.ShowScreen(screen);
         Pump(3500);
 
+        // تشخيص ترتيب أقسام الرئيسية: مين قاعد فين بعد التحميل — بيتطبع في سجل اللقطات.
+        if (shell.CurrentView is AllamErp.Wpf.Views.Screens.DashboardView dashboard)
+            Console.WriteLine($"card slots: {dashboard.DescribeCardSlots()}");
+
         // --nav <مفتاح القسم>: يفتح القسم في القائمة (ويقفل الباقي) ويمرّر القائمة عليه،
         // عشان اللقطة تبيّن **كل** أبناء القسم مش أول شاشة بس. بيشتغل مع أي قسم، مش الإعدادات بس.
         if (ValueOf(args, "--nav") is { Length: > 0 } navKey)
