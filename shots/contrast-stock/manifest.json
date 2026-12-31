@@ -1,0 +1,16 @@
+[
+  {
+    "Screen": "Stock",
+    "Theme": "dark",
+    "File": "shots\\contrast-stock\\Stock-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "StockCount",
+    "Theme": "dark",
+    "File": "shots\\contrast-stock\\StockCount-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  }
+]
