@@ -1,4 +1,4 @@
-09:52:45.714 start
+11:27:20.548 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (6ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-09:52:47.870 resolving shell window
+11:27:22.482 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-09:52:48.382 shell resolved
+11:27:22.942 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -360,7 +360,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" < @today AND "p"."Status" NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (8ms) [Parameters=[@openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "p"."Id", "p"."ActualCost", "p"."ClosedAt", "p"."CreatedAt", "p"."CustomerGoodsPerUnit", "p"."CustomerId", "p"."DelayNotifiedAt", "p"."DeliveredQty", "p"."DeliveryDate", "p"."Department", "p"."DueDate", "p"."EstimatedCost", "p"."IsDeleted", "p"."MachineDepreciationPerUnit", "p"."MachineOutsourcePerUnit", "p"."MachineOwned", "p"."MarginPct", "p"."Mode", "p"."OrderDate", "p"."OrderNumber", "p"."PaymentTermsNote", "p"."PrintingCostPerPiece", "p"."ProductName", "p"."ProductionMode", "p"."Profit", "p"."Qty", "p"."RowVersion", "p"."SalePrice", "p"."Status", "p"."SuggestedRescheduleDate", "p"."TargetMarginPct", "p"."Variance", "p"."VariancePct", "p"."WastePercent", "p"."WorkCardToken"
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-09:52:51.050 window forced to 1600x931 (client 1600x900), actual 1600x931
-09:52:51.051 shell initialized after 0 ms (completed=True)
+11:27:25.524 window forced to 1600x931 (client 1600x900), actual 1600x931
+11:27:25.525 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -686,10 +686,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ORDER BY "p"."Id" DESC
       LIMIT 1
 DATACONTEXT SilkCalculator view=SilkCalculatorView dc=SilkCalculatorViewModel binding-errors=0
-09:52:54.674 DATACONTEXT SilkCalculator view=SilkCalculatorView dc=SilkCalculatorViewModel binding-errors=0
-09:52:54.675 window 1600x931 view SilkCalculatorView
-09:52:55.326 title bar 39px — window 1600x939, content 900px requested
-09:52:55.392 captured 1600x900 content 96%
-09:52:55.424 rendered SilkCalculator
-09:52:55.450 done 0
-09:52:55.452 process exit
+11:27:29.125 DATACONTEXT SilkCalculator view=SilkCalculatorView dc=SilkCalculatorViewModel binding-errors=0
+11:27:29.126 window 1600x931 view SilkCalculatorView
+11:27:29.762 title bar 39px — window 1600x939, content 900px requested
+11:27:29.810 captured 1600x900 content 96%
+11:27:29.839 rendered SilkCalculator
+11:27:29.868 done 0
+11:27:29.870 process exit

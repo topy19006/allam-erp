@@ -1,4 +1,4 @@
-10:16:09.123 start
+11:49:34.018 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (6ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-10:16:11.200 resolving shell window
+11:49:35.920 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-10:16:11.683 shell resolved
+11:49:36.370 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-10:16:14.276 window forced to 1600x931 (client 1600x900), actual 1600x931
-10:16:14.277 shell initialized after 0 ms (completed=True)
+11:49:38.780 window forced to 1600x931 (client 1600x900), actual 1600x931
+11:49:38.781 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -716,11 +716,11 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "j0"."IsPosted" AND "j"."AccountId" = @accountId AND "j0"."EntryDate" >= @fromDate AND "j0"."EntryDate" <= @toDate
       ORDER BY "j0"."EntryDate", "j0"."Id", "j"."Id"
 DATACONTEXT GeneralLedger view=GeneralLedgerView dc=GeneralLedgerViewModel binding-errors=1
-10:16:17.889 DATACONTEXT GeneralLedger view=GeneralLedgerView dc=GeneralLedgerViewModel binding-errors=1
-10:16:17.890 BINDING-ERROR GeneralLedger: BindingExpression path error: 'Cards' property not found on 'object' ''GeneralLedgerViewModel' (HashCode=14923450)'. BindingExpression:Path=Cards; DataItem='GeneralLedgerViewModel' (HashCode=14923450); target element is 'ItemsControl' (Name=''); target property is 'ItemsSource' (type 'IEnumerable')
-10:16:17.890 window 1600x931 view GeneralLedgerView
-10:16:18.550 title bar 39px — window 1600x939, content 900px requested
-10:16:18.601 captured 1600x900 content 96%
-10:16:18.635 rendered GeneralLedger
-10:16:18.660 done 0
-10:16:18.663 process exit
+11:49:42.368 DATACONTEXT GeneralLedger view=GeneralLedgerView dc=GeneralLedgerViewModel binding-errors=1
+11:49:42.369 BINDING-ERROR GeneralLedger: BindingExpression path error: 'Cards' property not found on 'object' ''GeneralLedgerViewModel' (HashCode=14923450)'. BindingExpression:Path=Cards; DataItem='GeneralLedgerViewModel' (HashCode=14923450); target element is 'ItemsControl' (Name=''); target property is 'ItemsSource' (type 'IEnumerable')
+11:49:42.369 window 1600x931 view GeneralLedgerView
+11:49:43.038 title bar 39px — window 1600x939, content 900px requested
+11:49:43.105 captured 1600x900 content 96%
+11:49:43.135 rendered GeneralLedger
+11:49:43.162 done 0
+11:49:43.163 process exit

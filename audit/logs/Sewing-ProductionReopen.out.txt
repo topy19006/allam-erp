@@ -1,4 +1,4 @@
-09:51:28.872 start
+11:26:02.041 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (8ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (6ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -58,7 +58,7 @@ info: Microsoft.Hosting.Lifetime[0]
 info: Microsoft.Hosting.Lifetime[0]
       Content root path: D:\a\allam-erp\allam-erp
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT COUNT(*) FROM "sqlite_master" WHERE "type" = 'table' AND "rootpage" IS NOT NULL;
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-09:51:31.092 resolving shell window
+11:26:03.977 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-09:51:31.635 shell resolved
+11:26:04.454 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-09:51:34.295 window forced to 1600x931 (client 1600x900), actual 1600x931
-09:51:34.296 shell initialized after 0 ms (completed=True)
+11:26:07.055 window forced to 1600x931 (client 1600x900), actual 1600x931
+11:26:07.057 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -662,7 +662,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "u"."Id" = @userId
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@roleId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@roleId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "r"."Id", "r"."CanCreate", "r"."CanDelete", "r"."CanEdit", "r"."CanExport", "r"."CanView", "r"."ModuleKey", "r"."RoleId"
       FROM "RolePermissions" AS "r"
       WHERE "r"."RoleId" = @roleId
@@ -705,10 +705,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT "u"."Id", "u"."CreatedAt", "u"."EmployeeId", "u"."FailedAttempts", "u"."FullName", "u"."IsActive", "u"."LastLoginAt", "u"."LastPasswordChangeAt", "u"."LockedUntil", "u"."MustChangePassword", "u"."PasswordHash", "u"."PinHash", "u"."PinSetAt", "u"."PrinterA4", "u"."PrinterReceipt", "u"."RoleId", "u"."RowVersion", "u"."UserName"
       FROM "Users" AS "u"
 DATACONTEXT ProductionReopen view=ProductionReopenView dc=ProductionReopenViewModel binding-errors=0
-09:51:37.852 DATACONTEXT ProductionReopen view=ProductionReopenView dc=ProductionReopenViewModel binding-errors=0
-09:51:37.853 window 1600x931 view ProductionReopenView
-09:51:38.488 title bar 39px — window 1600x939, content 900px requested
-09:51:38.534 captured 1600x900 content 96%
-09:51:38.567 rendered ProductionReopen
-09:51:38.594 done 0
-09:51:38.596 process exit
+11:26:10.618 DATACONTEXT ProductionReopen view=ProductionReopenView dc=ProductionReopenViewModel binding-errors=0
+11:26:10.618 window 1600x931 view ProductionReopenView
+11:26:11.261 title bar 39px — window 1600x939, content 900px requested
+11:26:11.308 captured 1600x900 content 96%
+11:26:11.339 rendered ProductionReopen
+11:26:11.368 done 0
+11:26:11.370 process exit

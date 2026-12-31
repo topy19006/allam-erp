@@ -1,4 +1,4 @@
-09:48:32.268 start
+11:23:12.111 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (6ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-09:48:34.410 resolving shell window
+11:23:14.040 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -319,7 +319,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'Data.SizeLimitMegabytes'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
       FROM "Users" AS "u"
       WHERE "u"."Id" = @userId
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-09:48:34.943 shell resolved
+11:23:14.505 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-09:48:37.713 window forced to 1600x931 (client 1600x900), actual 1600x931
-09:48:37.714 shell initialized after 0 ms (completed=True)
+11:23:17.024 window forced to 1600x931 (client 1600x900), actual 1600x931
+11:23:17.025 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -785,7 +785,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
 warn: Microsoft.EntityFrameworkCore.Query[10103]
       The query uses the 'First'/'FirstOrDefault' operator without 'OrderBy' and filter operators. This may lead to unpredictable results.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@fromDate='?' (DbType = DateTime), @toDate='?' (DbType = DateTime), @filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@fromDate='?' (DbType = DateTime), @toDate='?' (DbType = DateTime), @filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(SUM(CASE
           WHEN "s0"."Qty" > 0 THEN "s0"."Qty"
           ELSE 0
@@ -817,10 +817,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       GROUP BY "s0"."Key"
       LIMIT 1
 DATACONTEXT Stock view=StockView dc=StockViewModel binding-errors=0
-09:48:41.306 DATACONTEXT Stock view=StockView dc=StockViewModel binding-errors=0
-09:48:41.307 window 1600x931 view StockView
-09:48:41.947 title bar 39px — window 1600x939, content 900px requested
-09:48:42.000 captured 1600x900 content 96%
-09:48:42.036 rendered Stock
-09:48:42.066 done 0
-09:48:42.068 process exit
+11:23:20.605 DATACONTEXT Stock view=StockView dc=StockViewModel binding-errors=0
+11:23:20.605 window 1600x931 view StockView
+11:23:21.244 title bar 39px — window 1600x939, content 900px requested
+11:23:21.295 captured 1600x900 content 96%
+11:23:21.326 rendered Stock
+11:23:21.353 done 0
+11:23:21.355 process exit

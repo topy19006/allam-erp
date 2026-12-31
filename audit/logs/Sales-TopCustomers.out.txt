@@ -1,4 +1,4 @@
-09:58:50.207 start
+11:33:12.416 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-09:58:52.252 resolving shell window
+11:33:14.346 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-09:58:52.731 shell resolved
+11:33:14.805 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -355,7 +355,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (8ms) [Parameters=[@today='?' (DbType = Date), @openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" < @today AND "p"."Status" NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-09:58:55.305 window forced to 1600x931 (client 1600x900), actual 1600x931
-09:58:55.306 shell initialized after 0 ms (completed=True)
+11:33:17.356 window forced to 1600x931 (client 1600x900), actual 1600x931
+11:33:17.357 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -693,10 +693,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "i2" ON "i0"."ItemId" = "i2"."Id"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @fromDate AND "i"."InvoiceDate" <= @toDate
 DATACONTEXT TopCustomers view=TopCustomersView dc=TopCustomersViewModel binding-errors=0
-09:58:58.870 DATACONTEXT TopCustomers view=TopCustomersView dc=TopCustomersViewModel binding-errors=0
-09:58:58.871 window 1600x931 view TopCustomersView
-09:58:59.534 title bar 39px — window 1600x939, content 900px requested
-09:58:59.585 captured 1600x900 content 96%
-09:58:59.617 rendered TopCustomers
-09:58:59.644 done 0
-09:58:59.646 process exit
+11:33:20.915 DATACONTEXT TopCustomers view=TopCustomersView dc=TopCustomersViewModel binding-errors=0
+11:33:20.916 window 1600x931 view TopCustomersView
+11:33:21.564 title bar 39px — window 1600x939, content 900px requested
+11:33:21.632 captured 1600x900 content 96%
+11:33:21.662 rendered TopCustomers
+11:33:21.690 done 0
+11:33:21.692 process exit

@@ -1,4 +1,4 @@
-10:05:57.621 start
+11:39:57.787 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-10:05:59.706 resolving shell window
+11:39:59.726 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-10:06:00.188 shell resolved
+11:40:00.181 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-10:06:02.813 window forced to 1600x931 (client 1600x900), actual 1600x931
-10:06:02.814 shell initialized after 0 ms (completed=True)
+11:40:02.659 window forced to 1600x931 (client 1600x900), actual 1600x931
+11:40:02.660 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -747,7 +747,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 19), @p1='?' (DbType = DateTime), @p2='?' (Size = 7), @p3='?' (Size = 18), @p4='?' (Size = 13), @p5='?' (Size = 8), @p6='?', @p7='?', @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@p0='?' (Size = 19), @p1='?' (DbType = DateTime), @p2='?' (Size = 7), @p3='?' (Size = 18), @p4='?' (Size = 13), @p5='?' (Size = 8), @p6='?', @p7='?', @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
@@ -762,10 +762,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       WHERE "e"."Period" = @month
 DATACONTEXT HrEvaluations view=HrEvaluationsView dc=HrEvaluationsViewModel binding-errors=0
-10:06:06.398 DATACONTEXT HrEvaluations view=HrEvaluationsView dc=HrEvaluationsViewModel binding-errors=0
-10:06:06.399 window 1600x931 view HrEvaluationsView
-10:06:07.048 title bar 39px — window 1600x939, content 900px requested
-10:06:07.100 captured 1600x900 content 96%
-10:06:07.132 rendered HrEvaluations
-10:06:07.162 done 0
-10:06:07.165 process exit
+11:40:06.216 DATACONTEXT HrEvaluations view=HrEvaluationsView dc=HrEvaluationsViewModel binding-errors=0
+11:40:06.217 window 1600x931 view HrEvaluationsView
+11:40:06.857 title bar 39px — window 1600x939, content 900px requested
+11:40:06.902 captured 1600x900 content 96%
+11:40:06.931 rendered HrEvaluations
+11:40:06.958 done 0
+11:40:06.959 process exit

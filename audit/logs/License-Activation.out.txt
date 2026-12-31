@@ -1,4 +1,4 @@
-10:13:55.187 start
+11:47:24.991 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -254,6 +254,6 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = 'license.serial'
       LIMIT 1
-10:13:59.665 rendered Activation 1120x760
-10:13:59.689 done 0
-10:13:59.691 process exit
+11:47:29.244 rendered Activation 1120x760
+11:47:29.265 done 0
+11:47:29.267 process exit

@@ -1,4 +1,4 @@
-10:16:28.954 start
+11:49:53.059 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (6ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-10:16:31.015 resolving shell window
+11:49:54.942 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-10:16:31.494 shell resolved
+11:49:55.405 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-10:16:34.074 window forced to 1600x931 (client 1600x900), actual 1600x931
-10:16:34.075 shell initialized after 0 ms (completed=True)
+11:49:57.880 window forced to 1600x931 (client 1600x900), actual 1600x931
+11:49:57.881 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -711,51 +711,11 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT "s"."BillDate", "s"."Subtotal", "s"."VatAmount"
       FROM "SupplierBills" AS "s"
       WHERE "s"."BillDate" >= @yearStart AND "s"."BillDate" <= @yearEnd
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@mappingKey='?' (Size = 9)], CommandType='Text', CommandTimeout='5']
-      SELECT "a"."Id", "a"."AccountCode", "a"."Description", "a"."MappingKey", "a"."RowVersion"
-      FROM "AccountMappings" AS "a"
-      WHERE "a"."MappingKey" = @mappingKey
-      LIMIT 1
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@mapping_AccountCode='?' (Size = 4)], CommandType='Text', CommandTimeout='5']
-      SELECT "a"."Id", "a"."AccountType", "a"."Balance", "a"."Code", "a"."IsActive", "a"."IsHeader", "a"."Name", "a"."NormalSide", "a"."ParentId", "a"."RowVersion"
-      FROM "Accounts" AS "a"
-      WHERE "a"."Code" = @mapping_AccountCode
-      LIMIT 1
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@mappingKey='?' (Size = 8)], CommandType='Text', CommandTimeout='5']
-      SELECT "a"."Id", "a"."AccountCode", "a"."Description", "a"."MappingKey", "a"."RowVersion"
-      FROM "AccountMappings" AS "a"
-      WHERE "a"."MappingKey" = @mappingKey
-      LIMIT 1
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@mapping_AccountCode='?' (Size = 4)], CommandType='Text', CommandTimeout='5']
-      SELECT "a"."Id", "a"."AccountType", "a"."Balance", "a"."Code", "a"."IsActive", "a"."IsHeader", "a"."Name", "a"."NormalSide", "a"."ParentId", "a"."RowVersion"
-      FROM "Accounts" AS "a"
-      WHERE "a"."Code" = @mapping_AccountCode
-      LIMIT 1
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@yearStart='?' (DbType = Date), @yearEnd='?' (DbType = Date), @p='?' (DbType = Int32), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
-      SELECT "j0"."EntryDate", "j"."AccountId", "j"."Debit", "j"."Credit"
-      FROM "JournalLines" AS "j"
-      INNER JOIN "JournalEntries" AS "j0" ON "j"."JournalEntryId" = "j0"."Id"
-      WHERE "j0"."IsPosted" AND "j0"."EntryDate" >= @yearStart AND "j0"."EntryDate" <= @yearEnd AND ("j"."AccountId" = @p OR "j"."AccountId" = @p3)
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@yearStart='?' (DbType = Date), @yearEnd='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT "i"."InvoiceDate", "i"."Subtotal", "i"."VatAmount"
-      FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."InvoiceDate" >= @yearStart AND "i"."InvoiceDate" <= @yearEnd
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@yearStart='?' (DbType = Date), @yearEnd='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT "s"."BillDate", "s"."Subtotal", "s"."VatAmount"
-      FROM "SupplierBills" AS "s"
-      WHERE "s"."BillDate" >= @yearStart AND "s"."BillDate" <= @yearEnd
 DATACONTEXT VatReturn view=VatReturnView dc=VatReturnViewModel binding-errors=0
-10:16:37.688 DATACONTEXT VatReturn view=VatReturnView dc=VatReturnViewModel binding-errors=0
-10:16:37.689 window 1600x931 view VatReturnView
-10:16:38.321 title bar 39px — window 1600x939, content 900px requested
-10:16:38.372 captured 1600x900 content 96%
-10:16:38.404 rendered VatReturn
-10:16:38.430 done 0
-10:16:38.432 process exit
+11:50:01.465 DATACONTEXT VatReturn view=VatReturnView dc=VatReturnViewModel binding-errors=0
+11:50:01.466 window 1600x931 view VatReturnView
+11:50:02.116 title bar 39px — window 1600x939, content 900px requested
+11:50:02.181 captured 1600x900 content 96%
+11:50:02.210 rendered VatReturn
+11:50:02.235 done 0
+11:50:02.237 process exit
