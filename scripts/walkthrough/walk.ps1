@@ -244,16 +244,25 @@ function Maximize-Win([System.Windows.Automation.AutomationElement]$Win) {
 }
 
 # كل نوافذ البرنامج لازم تبقى مكبّرة على الشاشة — أي نافذة صغيرة بتكشف سطح المكتب وعلامة Test Mode
-function Ensure-Maximized {
-    foreach ($w in Get-TopWindows) {
-        try {
-            $n = [string]$w.Current.Name
-            if (-not $n) { continue }
-            if ($n -notlike '*علام تكستايل*' -and $n -notlike '*نظام إدارة مصانع*' -and $n -notlike '*تسجيل الدخول*' -and $n -notlike '*قاعدة البيانات*' -and $n -notlike '*لوحة الأوامر*') { continue }
-            $r = $w.Current.BoundingRectangle
-            if ($r.Width -lt 1900 -or $r.Height -lt 1000) { Maximize-Win $w }
-        } catch { }
-    }
+function Ensure-Maximized([int]$Seconds = 0) {
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    do {
+        $allBig = $true
+        foreach ($w in Get-TopWindows) {
+            try {
+                $n = [string]$w.Current.Name
+                if (-not $n) { continue }
+                if ($n -notlike '*علام تكستايل*' -and $n -notlike '*نظام إدارة مصانع*' -and $n -notlike '*تسجيل الدخول*' -and $n -notlike '*قاعدة البيانات*') { continue }
+                $r = $w.Current.BoundingRectangle
+                if ($r.Width -lt 1900 -or $r.Height -lt 1000) {
+                    Maximize-Win $w
+                    $allBig = $false
+                }
+            } catch { }
+        }
+        if ($allBig) { return }
+        Start-Sleep -Milliseconds 400
+    } while ((Get-Date) -lt $deadline)
 }
 
 function Click-El([System.Windows.Automation.AutomationElement]$El, [string]$Label = '') {
@@ -1078,7 +1087,16 @@ function Block-FirstRun {
     $script:ShellWin = $shell
     Focus-Win $script:ShellWin
     Maximize-Win $script:ShellWin
-    Pause 3.0
+    Ensure-Maximized 15
+    # استنى لحد ما محتوى الشل يظهر (كان بيبان أبيض فاضي لثواني)
+    $readyBy = (Get-Date).AddSeconds(30)
+    do {
+        $probe = Find-NLike $script:ShellWin 'أهلاً'
+        if ($null -eq $probe) { $probe = Find-N $script:ShellWin 'الرئيسية' 'ListItem' }
+        if ($null -ne $probe) { break }
+        Start-Sleep -Milliseconds 500
+    } while ((Get-Date) -lt $readyBy)
+    Pause 2.0
     Test-ErrorBanner $script:ShellWin
 
     # نسخة احتياطية بدري: البانر «مفيش نسخة احتياطية ناجحة لسه» بيظهر في كل الشاشات لحد أول نسخة
@@ -1475,6 +1493,7 @@ function Block-Reopen {
     $script:ShellWin = $shell
     Focus-Win $script:ShellWin
     Maximize-Win $script:ShellWin
+    Ensure-Maximized 15
     Pause 3.0
 
     Goto 'فاتورة' 4.0
@@ -1689,7 +1708,7 @@ function Run-Block([string]$Id, [string]$Title, [scriptblock]$Body) {
         return
     }
     Silence-Desktop
-    Ensure-Maximized
+    Ensure-Maximized 12
     Begin-Block $Id $Title
     try {
         & $Body
