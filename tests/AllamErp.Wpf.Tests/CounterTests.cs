@@ -7,36 +7,37 @@ using Xunit;
 namespace AllamErp.Wpf.Tests;
 
 /// <summary>
-/// العدّاد القديم (<see cref="Counter"/>) بقى واجهة رقيقة فوق <see cref="AnimatedNumber"/>،
-/// فلازم ياخد نفس قاعدة أول ظهور: AnimateOnLoad=false يعني القيمة النهائية على طول.
+/// العدّاد القديم (<see cref="Counter"/>) بقى واجهة رقيقة فوق <see cref="AnimatedNumber"/>:
+/// نفس التنسيق، نفس التوكنز، ونفس قاعدة أول ظهور. الافتراضي في <see cref="Counter"/>
+/// لسه «لف من صفر» زي سلوكه القديم بالظبط — الشاشات اللي عليه مش بتفقد حركتها.
 /// </summary>
 public sealed class CounterTests
 {
+    [Fact]
+    public void Counter_rolls_from_zero_on_first_value_by_default()
+    {
+        UiTestThread.Run(() =>
+        {
+            var text = new TextBlock();
+
+            WithMotion(() => Counter.SetValue(text, 120));
+
+            Counter.IsAnimatingForTests(text).Should().BeTrue("الافتراضي زي السلوك القديم: لف من صفر");
+        });
+    }
+
     [Fact]
     public void Counter_without_animate_on_load_starts_at_the_final_value()
     {
         UiTestThread.Run(() =>
         {
             var text = new TextBlock();
+            Counter.SetAnimateOnLoad(text, false);
 
             Counter.SetValue(text, 1234.5);
 
-            text.Text.Should().Be("1,234.50", "أول قيمة بتظهر على طول — مفيش لف من صفر");
+            text.Text.Should().Be("1,234.50", "AnimateOnLoad=false معناها القيمة النهائية على طول");
             Counter.IsAnimatingForTests(text).Should().BeFalse();
-        });
-    }
-
-    [Fact]
-    public void Counter_with_animate_on_load_rolls_from_zero()
-    {
-        UiTestThread.Run(() =>
-        {
-            var text = new TextBlock();
-            Counter.SetAnimateOnLoad(text, true);
-
-            WithMotion(() => Counter.SetValue(text, 120));
-
-            Counter.IsAnimatingForTests(text).Should().BeTrue("AnimateOnLoad=true يعني لف من صفر");
         });
     }
 
@@ -46,6 +47,7 @@ public sealed class CounterTests
         UiTestThread.Run(() =>
         {
             var text = new TextBlock();
+            Counter.SetAnimateOnLoad(text, false);
             Counter.SetValue(text, 100);
             Counter.IsAnimatingForTests(text).Should().BeFalse();
 
@@ -61,12 +63,28 @@ public sealed class CounterTests
         UiTestThread.Run(() =>
         {
             var text = new TextBlock();
+            Counter.SetAnimateOnLoad(text, false);
             Counter.SetValue(text, 250);
 
-            Counter.SetValue(text, 250);
+            WithMotion(() => Counter.SetValue(text, 250));
 
-            Counter.IsAnimatingForTests(text).Should().BeFalse();
+            Counter.IsAnimatingForTests(text).Should().BeFalse("الفرق صفر — مفيش حركة");
             text.Text.Should().Be("250");
+        });
+    }
+
+    [Fact]
+    public void Counter_uses_the_same_number_format_as_animated_number()
+    {
+        UiTestThread.Run(() =>
+        {
+            var text = new TextBlock();
+            Counter.SetAnimateOnLoad(text, false);
+
+            Counter.SetValue(text, 486320);
+
+            text.Text.Should().Be(AnimatedNumber.FormatValue(486320m, "N0", parentheses: false));
+            text.Text.Should().Be("486,320");
         });
     }
 
@@ -85,19 +103,5 @@ public sealed class CounterTests
             ThemeService.AnimationOverride = null;
             AnimatedNumber.ForceReducedMotion = null;
         }
-    }
-
-    [Fact]
-    public void Counter_uses_the_same_number_format_as_animated_number()
-    {
-        UiTestThread.Run(() =>
-        {
-            var text = new TextBlock();
-
-            Counter.SetValue(text, 486320);
-
-            text.Text.Should().Be(AnimatedNumber.FormatValue(486320m, "N0", parentheses: false));
-            text.Text.Should().Be("486,320");
-        });
     }
 }

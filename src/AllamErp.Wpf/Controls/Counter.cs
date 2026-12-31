@@ -9,7 +9,8 @@ namespace AllamErp.Wpf.Controls;
 /// عدّاد رقم على <see cref="TextBlock"/> — واجهة رقيقة فوق <see cref="AnimatedNumber"/>:
 /// نفس التنسيق (أرقام لاتينية، فواصل آلاف، خانتين عشريتين)، نفس التوكنز
 /// (<see cref="MotionTokens"/>، سبرينج A ≈260ms)، ونفس قاعدة أول ظهور:
-/// <c>AnimateOnLoad = false</c> معناها القيمة النهائية بتظهر على طول من غير لف من صفر.
+/// <c>AnimateOnLoad</c> الافتراضي <c>true</c> = لف من صفر زي السلوك القديم،
+/// و<c>false</c> = القيمة النهائية على طول.
 /// </summary>
 /// <remarks>
 /// لسه موجود عشان الشاشات اللي على الـattached property القديم (زي DashboardView) تاخد
@@ -20,9 +21,12 @@ public static class Counter
     public static readonly DependencyProperty ValueProperty = DependencyProperty.RegisterAttached(
         "Value", typeof(double), typeof(Counter), new PropertyMetadata(0d, OnValueChanged));
 
-    /// <summary>أول قيمة تظهر وهي بتلف من صفر بدل ما تظهر على طول. الافتراضي: false.</summary>
+    /// <summary>
+    /// أول قيمة تلف من صفر زي سلوك العدّاد القديم بالظبط — الافتراضي true.
+    /// اللي عايز القيمة النهائية على طول يكتب <c>controls:Counter.AnimateOnLoad="False"</c>.
+    /// </summary>
     public static readonly DependencyProperty AnimateOnLoadProperty = DependencyProperty.RegisterAttached(
-        "AnimateOnLoad", typeof(bool), typeof(Counter), new PropertyMetadata(false));
+        "AnimateOnLoad", typeof(bool), typeof(Counter), new PropertyMetadata(true));
 
     private static readonly DependencyProperty AnimatedProperty = DependencyProperty.RegisterAttached(
         "Animated", typeof(bool), typeof(Counter), new PropertyMetadata(false));
