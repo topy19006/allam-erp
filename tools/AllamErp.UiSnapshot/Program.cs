@@ -2298,8 +2298,10 @@ public static class Program
         // تسخين: أول شاشة بتدفع JIT ومكتبات WPF أول مرة، وده مش زمن الشاشة نفسها.
         MeasureScreen(shell, "Dashboard", out _, out _, out _, out _, out _);
 
+        var measuredScreens = 0;
         foreach (var line in File.ReadAllLines(listPath))
         {
+            if (screensLimit > 0 && measuredScreens >= screensLimit) break;
             var raw = line.Trim();
             if (raw.Length == 0 || raw.StartsWith("#", StringComparison.Ordinal)) continue;
             var parts = raw.Split('|');
@@ -2315,6 +2317,7 @@ public static class Program
                 continue;
             }
 
+            measuredScreens++;
             var ms = MeasureScreen(shell, key, out var items, out var loading,
                 out var createMs, out var layoutMs, out var renderMs);
             Console.WriteLine($"LOAD|{key}|{ms}");
@@ -2329,6 +2332,13 @@ public static class Program
             Log($"HIT {key} cached={hitMs}ms items={hitItems}");
             rows.Add($"{key}\t{ms}\t{items}\t{loading}\t{createMs}\t{layoutMs}\t{renderMs}\t{hitMs}\t{hitItems}");
         }
+
+        // ذاكرة العملية بعد الجولة: ده اللي بيحدد سقف الكاش المسموح.
+        var workingSetMb = Environment.WorkingSet / (1024 * 1024);
+        var managedMb = GC.GetTotalMemory(forceFullCollection: true) / (1024 * 1024);
+        Console.WriteLine($"MEM|{AllamErp.Wpf.Navigation.NavigationService.MaxCachedScreens}|{workingSetMb}|{managedMb}");
+        Log($"MEM cacheLimit={AllamErp.Wpf.Navigation.NavigationService.MaxCachedScreens} "
+            + $"workingSetMB={workingSetMb} managedMB={managedMb} screens={measuredScreens}");
 
         var file = ValueOf(args, "--timing-file");
         if (!string.IsNullOrWhiteSpace(file))
@@ -2373,7 +2383,7 @@ public static class Program
         // بنقيس اللحظة اللي عدّ الصفوف وقف فيها وهي أكبر من صفر — دي لحظة ظهور الأرقام.
         var lastCount = -1;
         var settledAt = 0L;
-        while (watch.ElapsedMilliseconds < 20000)
+        while (watch.ElapsedMilliseconds < 8000)
         {
             Pump(20);
             if (shell.CurrentView is not DependencyObject view) break;
