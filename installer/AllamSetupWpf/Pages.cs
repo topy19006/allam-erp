@@ -355,7 +355,7 @@ sealed class DatabasePage : InstallerPage
 
         // مكان القاعدة: بيتعرض للمعلومة، والبرنامج بيعملها أول تشغيل.
         var dbPath = System.IO.Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AllamERP", "allam-erp.db");
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AllamERP", "allam.db");
         var pathCard = new StackPanel();
         pathCard.Children.Add(T("مكان قاعدة البيانات", "H2"));
         var pathText = T(dbPath, "Body");
