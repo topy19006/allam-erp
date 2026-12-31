@@ -171,8 +171,8 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
             else BankSide.Add(line);
         }
 
-        BankSideLabel = $"بنك — {BankSide.Count} حركة بإجمالي {(BankSide.Sum(l => l.AmountValue)).ToString("N2", CultureInfo.InvariantCulture)}";
-        BookSideLabel = $"دفاتر — {BookSide.Count} حركة بإجمالي {(BookSide.Sum(l => l.AmountValue)).ToString("N2", CultureInfo.InvariantCulture)}";
+        BankSideLabel = $"بنك — {BankSide.Count} حركة بإجمالي {ArFormat.Number((BankSide.Sum(l => l.AmountValue)), "N2")}";
+        BookSideLabel = $"دفاتر — {BookSide.Count} حركة بإجمالي {ArFormat.Number((BookSide.Sum(l => l.AmountValue)), "N2")}";
         UnmatchedLabel = BankSide.Count == 0
             ? "كل الحركات مطابقة"
             : $"{BankSide.Count} حركة في البنك لسه مش في الدفاتر";
@@ -191,7 +191,7 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
         }
 
         var result = await _reconciliation.CreateAsync(AccountCode, date, closing);
-        StatusMessage = result.IsSuccess ? $"اتعملت تسوية والفرق {(result.Value.Difference).ToString("N2", CultureInfo.InvariantCulture)}" : result.Error.Message;
+        StatusMessage = result.IsSuccess ? $"اتعملت تسوية والفرق {ArFormat.Number((result.Value.Difference), "N2")}" : result.Error.Message;
         await LoadAsync();
     }
 
