@@ -1,0 +1,30 @@
+[
+  {
+    "Screen": "SilkOrders",
+    "Theme": "light",
+    "File": "shots\\silk-1080\\SilkOrders-light-1920x1080.png",
+    "Ok": true,
+    "Note": "1920x1080"
+  },
+  {
+    "Screen": "SilkOrders",
+    "Theme": "dark",
+    "File": "shots\\silk-1080\\SilkOrders-dark-1920x1080.png",
+    "Ok": true,
+    "Note": "1920x1080"
+  },
+  {
+    "Screen": "SilkProfit",
+    "Theme": "light",
+    "File": "shots\\silk-1080\\SilkProfit-light-1920x1080.png",
+    "Ok": true,
+    "Note": "1920x1080"
+  },
+  {
+    "Screen": "SilkProfit",
+    "Theme": "dark",
+    "File": "shots\\silk-1080\\SilkProfit-dark-1920x1080.png",
+    "Ok": true,
+    "Note": "1920x1080"
+  }
+]
