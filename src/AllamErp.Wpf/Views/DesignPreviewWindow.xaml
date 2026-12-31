@@ -25,7 +25,7 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button Content="−" Style="{StaticResource SecondaryButton}" Width="36" Click="OnZoomOut"
                         AutomationProperties.AutomationId="PreviewZoomOut" AutomationProperties.Name="تصغير" />
-                <TextBlock x:Name="ZoomText" Text="100%" VerticalAlignment="Center" Margin="10,0"
+                <TextBlock x:Name="ZoomText" FlowDirection="LeftToRight" Text="100%" VerticalAlignment="Center" Margin="10,0"
                            FontWeight="SemiBold" MinWidth="48" TextAlignment="Center" />
                 <Button Content="+" Style="{StaticResource SecondaryButton}" Width="36" Click="OnZoomIn"
                         AutomationProperties.AutomationId="PreviewZoomIn" AutomationProperties.Name="تكبير" />
