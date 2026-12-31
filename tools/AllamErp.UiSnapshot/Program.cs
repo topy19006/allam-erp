@@ -937,6 +937,24 @@ public static class Program
         shell.ShowScreen(screen);
         Pump(3500);
 
+        // --wait-notifications: إشعارات الجلسة بتتحمّل async بعد فتح الشل، فاللقطة الثابتة
+        // بعد ٣٫٥ ثانية ممكن تسبقها وتطلع من غير كروت. بنستنى ظهورها (أو مهلة) عشان
+        // اللقطة تبقى دليل إن الإشعارات بتيجي من البيانات، مش من سيدر.
+        if (args.Contains("--wait-notifications"))
+        {
+            var notifications = FindByName<AllamErp.Wpf.Controls.NotificationCenter>(window, "Notifications");
+            var notificationWait = 0;
+            while (notifications is not null && notifications.Count == 0 && notificationWait < 12000)
+            {
+                Pump(200);
+                notificationWait += 200;
+            }
+
+            Log($"notifications visible: {notifications?.Count ?? -1} after {notificationWait} ms");
+            Console.WriteLine($"NOTIFICATIONS count={notifications?.Count ?? -1} waited={notificationWait}");
+        }
+
+
         // --nav <مفتاح القسم>: يفتح القسم في القائمة (ويقفل الباقي) ويمرّر القائمة عليه،
         // عشان اللقطة تبيّن **كل** أبناء القسم مش أول شاشة بس. بيشتغل مع أي قسم، مش الإعدادات بس.
         if (ValueOf(args, "--nav") is { Length: > 0 } navKey)
