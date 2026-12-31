@@ -1,0 +1,12 @@
+pid=7520 host-loaded key=dashboard.kpis ready=False items=0
+pid=7520 load key=dashboard.kpis order=[] default=[] locked=False
+pid=7520 apply-skipped items=0
+pid=6768 host-loaded key=dashboard.kpis ready=False items=0
+pid=6768 load key=dashboard.kpis order=[] default=[] locked=False
+pid=6768 apply-skipped items=0
+pid=6556 host-loaded key=dashboard.kpis ready=False items=0
+pid=6556 load key=dashboard.kpis order=[] default=[] locked=False
+pid=6556 apply-skipped items=0
+pid=5796 host-loaded key=dashboard.kpis ready=False items=0
+pid=5796 load key=dashboard.kpis order=[أوامر متأخرة|مبيعات الشهر|أوامر شغالة|قيمة المخزون] default=[] locked=False
+pid=5796 apply-skipped items=0
