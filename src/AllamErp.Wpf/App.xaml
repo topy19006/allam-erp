@@ -12,6 +12,16 @@
                 <ResourceDictionary Source="Theme/Motion.xaml" />
                 <ResourceDictionary Source="Theme/ShellMotion.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <!-- ===== ألوان النظام اللي WPF بيرسم بيها القوايم ===== -->
+            <!-- MenuItem الافتراضي (وقائمة السياق والتلميح) بياخد التبرّيز وسطح القائمة
+                 من SystemColors بـDynamicResource. من غير ما نلمس أي template، بنخلي
+                 الألوان دي تتبع توكنز الثيم — فتتغيّر مع الوضع الليلي زي أي حاجة تانية. -->
+            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="{DynamicResource Surface2Color}" />
+            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="{DynamicResource InkColor}" />
+            <SolidColorBrush x:Key="{x:Static SystemColors.MenuBrushKey}" Color="{DynamicResource SurfaceColor}" />
+            <SolidColorBrush x:Key="{x:Static SystemColors.MenuTextBrushKey}" Color="{DynamicResource InkColor}" />
+            <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="{DynamicResource SurfaceColor}" />
+            <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}" Color="{DynamicResource InkColor}" />
             <conv:EmptyToCollapsedConverter x:Key="EmptyToCollapsed" />
             <conv:ImagePathConverter x:Key="ImagePath" />
             <conv:EmptyCollectionToVisibleConverter x:Key="EmptyCollection" />
