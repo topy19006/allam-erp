@@ -21,9 +21,15 @@ public sealed record InvoiceLineRow(int LineNo, string Description, decimal Qty,
 
 public sealed record InvoiceDetail(int Id, string Number, string Customer, string CustomerCode, string? Phone,
     string? Address, DateOnly Date, DateOnly? DueDate, string Status, decimal Subtotal, decimal Discount,
-    decimal Net, decimal Vat, decimal Total, decimal Paid, IReadOnlyList<InvoiceLineRow> Lines)
+    decimal Net, decimal Vat, decimal Total, decimal Paid, IReadOnlyList<InvoiceLineRow> Lines,
+    decimal Credited = 0m)
 {
-    public decimal Remaining => Total - Paid;
+    /// <summary>
+    /// المتبقي الحقيقي على الفاتورة = الإجمالي − المدفوع − الإشعارات الدائنة غير الملغاة.
+    /// قبل كده كان الإشعار الدائن مش داخل الحساب، ففاتورة اتعمل عليها مرتجع كانت الشاشة
+    /// بتقول إن عليها ١٣٬٩٤٩٫٣٢ والمطلوب فعلاً ١١٬٨٠٣٫٢٧.
+    /// </summary>
+    public decimal Remaining => Total - Paid - Credited;
 }
 
 public sealed record SalesSummary(decimal Total, decimal Collected, decimal Outstanding, decimal Overdue,
@@ -775,12 +781,19 @@ public sealed partial class SalesService
                 l.Discount, l.Net))
             .ToListAsync(cancellationToken);
 
-        var net = RoundingPolicy.Money(invoice.Subtotal - invoice.DiscountAmount);
+        // الصافي المخزّن في Subtotal بعد خصم الفاتورة (الخصم اتوزّع على السطور وقت الحساب)،
+        // فطرح DiscountAmount تاني كان بيخصم الخصم مرتين: فاتورة ١٠٬٠٠٠ بخصم ٧٥٠ كانت تتعرض
+        // بصافي ٨٬٥٠٠ وضريبة ٢٬٠٤٥ بدل ٩٬٢٥٠ و١٬٢٩٥.
+        var net = RoundingPolicy.Money(invoice.Subtotal);
+        // الإشعارات الدائنة غير الملغاة — المتبقي بيقلّ بقيمتها زي رصيد العميل بالظبط.
+        var credited = RoundingPolicy.Money(await _db.CreditNotes.AsNoTracking()
+            .Where(c => c.InvoiceId == invoiceId && c.Status != "cancelled")
+            .SumAsync(c => (decimal?)c.Total, cancellationToken) ?? 0m);
         return new InvoiceDetail(invoice.Id, invoice.InvoiceNumber, customer?.Name ?? "—", customer?.Code ?? "—",
             customer?.Phone, customer?.Address, invoice.InvoiceDate, invoice.DueDate, invoice.Status,
             RoundingPolicy.Money(invoice.Subtotal), RoundingPolicy.Money(invoice.DiscountAmount), net,
-            RoundingPolicy.Money(invoice.Total - net), RoundingPolicy.Money(invoice.Total),
-            RoundingPolicy.Money(invoice.PaidAmount), lines);
+            RoundingPolicy.Money(invoice.VatAmount), RoundingPolicy.Money(invoice.Total),
+            RoundingPolicy.Money(invoice.PaidAmount), lines, credited);
     }
 
     public async Task<List<QuoteListRow>> ListQuotesAsync(DateOnly fromDate, DateOnly toDate,

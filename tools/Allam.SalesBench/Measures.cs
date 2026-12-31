@@ -265,11 +265,13 @@ public static class Measures
             lineMismatch == 0, "مقارنة Subtotal بمجموع Net لكل سطر"));
 
         // raw-sql-ok: COUNT لعدد الفواتير المختلفة، والسماحية ١٠٠ وحدة = ٠٫٠١.
+        // Subtotal مخزّن صافي بعد خصم الفاتورة (الخصم اتوزّع على السطور)، فطرح DiscountAmount
+        // هنا كان بيفشل على أي فاتورة فيها خصم — والفحص كان بيعدّي لأن الزرع مابيعملش خصومات.
         var totalMismatch = await ScalarAsync(db, """
             SELECT COUNT(*) FROM Invoices
-            WHERE ABS(Total - (Subtotal - DiscountAmount + AdditionAmount + VatAmount)) > 100
+            WHERE ABS(Total - (Subtotal + AdditionAmount + VatAmount)) > 100
             """);
-        checks.Add(new NumberCheck("Total = الصافي − الخصم + الإضافات + الضريبة", "٠ فاتورة مختلفة",
+        checks.Add(new NumberCheck("Total = الصافي + الإضافات + الضريبة", "٠ فاتورة مختلفة",
             $"{totalMismatch} فاتورة", totalMismatch == 0, "قاعدة حساب إجمالي الفاتورة"));
 
         // raw-sql-ok: COUNT لعدد الفواتير المختلفة، والسماحية ١٠٠ وحدة = ٠٫٠١.

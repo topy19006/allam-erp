@@ -23,9 +23,19 @@ public static class StreamingExcelWriter
         var worksheetPart = workbookPart.AddNewPart<WorksheetPart>();
         var sheetData = new SheetData();
 
+        // عرض الأعمدة: قبل كده كل الأعمدة كانت على العرض الافتراضي (١٣ حرف)، فأسماء العملاء
+        // وأرقام الفواتير كانت بتتقص والأرقام الطويلة بتطلع ####. بناخد أول ٢٠٠ صف بس في
+        // الذاكرة عشان نحسب العرض (نفس معادلة FitColumns في ReportExporter)، والباقي بيفضل متدفق.
+        const int sampleRows = 200;
+        var buffer = new List<IReadOnlyList<string>>(sampleRows);
+        using var source = rows.GetEnumerator();
+        while (buffer.Count < sampleRows && source.MoveNext()) buffer.Add(source.Current);
+        var widths = ColumnWidths(headers, buffer);
+
         using (var writer = OpenXmlWriter.Create(worksheetPart))
         {
             writer.WriteStartElement(new Worksheet());
+            WriteColumns(writer, widths);
             writer.WriteStartElement(new SheetData());
 
             // الهيدر
@@ -34,12 +44,15 @@ public static class StreamingExcelWriter
                 WriteCell(writer, header, bold: true);
             writer.WriteEndElement();
 
-            foreach (var row in rows)
+            void WriteRow(IReadOnlyList<string> row)
             {
                 writer.WriteStartElement(new Row());
                 foreach (var value in row) WriteCell(writer, value, bold: false);
                 writer.WriteEndElement();
             }
+
+            foreach (var row in buffer) WriteRow(row);
+            while (source.MoveNext()) WriteRow(source.Current);
 
             writer.WriteEndElement(); // SheetData
             writer.WriteEndElement(); // Worksheet
@@ -82,6 +95,9 @@ public static class StreamingExcelWriter
             writer.WriteStartElement(new Worksheet());
             // fitToPage لازم يتكتب قبل SheetData في ترتيب المخطط.
             writer.WriteElement(new SheetProperties { PageSetupProperties = new PageSetupProperties { FitToPage = true } });
+            // عرض الأعمدة قبل الصفوف: من غيرها كل الأعمدة بترجع للعرض الافتراضي ١٣ حرف،
+            // وأسماء العملاء وأرقام الفواتير بتتقص والأرقام الطويلة بتطلع ####.
+            WriteColumns(writer, SectionWidths(sections, columns));
             writer.WriteStartElement(new SheetData());
 
             writer.WriteStartElement(new Row());
@@ -137,6 +153,68 @@ public static class StreamingExcelWriter
     {
         ArgumentNullException.ThrowIfNull(project);
         return Write(path, sheetName, headers, items.Select(project));
+    }
+
+    /// <summary>عرض كل عمود من العنوان وأول صفوف: ١٢ حرف كحد أدنى، ٤٢ كأقصى (زي FitColumns).</summary>
+    private static List<double> ColumnWidths(IReadOnlyList<string> headers,
+        IReadOnlyList<IReadOnlyList<string>> sample)
+    {
+        var widths = new List<double>(headers.Count);
+        for (var column = 0; column < headers.Count; column++)
+        {
+            var widest = 12.0;
+            var header = headers[column] ?? string.Empty;
+            if (header.Length > 0) widest = Math.Max(widest, Math.Min(42, header.Length * 1.2 + 2));
+            foreach (var row in sample)
+            {
+                if (column >= row.Count) continue;
+                var text = row[column];
+                if (string.IsNullOrEmpty(text)) continue;
+                widest = Math.Max(widest, Math.Min(42, text.Length * 1.2 + 2));
+            }
+
+            widths.Add(Math.Round(widest, 2));
+        }
+
+        return widths;
+    }
+
+    /// <summary>عرض أعمدة التقرير من عناوين الأقسام وأول ١٢٠ صف في كل قسم (١٢–٤٢ حرف).</summary>
+    private static List<double> SectionWidths(
+        IReadOnlyList<(string Title, IReadOnlyList<string> Columns, IReadOnlyList<IReadOnlyList<string>> Rows)> sections,
+        int columns)
+    {
+        var widths = Enumerable.Repeat(12.0, Math.Max(1, columns)).ToList();
+        foreach (var section in sections)
+        {
+            for (var c = 0; c < section.Columns.Count && c < widths.Count; c++)
+            {
+                var header = section.Columns[c] ?? string.Empty;
+                if (header.Length > 0) widths[c] = Math.Max(widths[c], Math.Min(42, header.Length * 1.2 + 2));
+            }
+
+            foreach (var row in section.Rows.Take(120))
+                for (var c = 0; c < row.Count && c < widths.Count; c++)
+                {
+                    var text = row[c];
+                    if (string.IsNullOrEmpty(text)) continue;
+                    widths[c] = Math.Max(widths[c], Math.Min(42, text.Length * 1.2 + 2));
+                }
+        }
+
+        return widths.Select(width => Math.Round(width, 2)).ToList();
+    }
+
+    private static void WriteColumns(OpenXmlWriter writer, IReadOnlyList<double> widths)
+    {
+        if (widths.Count == 0) return;
+        writer.WriteStartElement(new Columns());
+        for (var i = 0; i < widths.Count; i++)
+            writer.WriteElement(new Column
+            {
+                Min = (uint)(i + 1), Max = (uint)(i + 1), Width = widths[i], CustomWidth = true
+            });
+        writer.WriteEndElement();
     }
 
     private static void WriteCell(OpenXmlWriter writer, string? value, bool bold)

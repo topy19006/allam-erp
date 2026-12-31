@@ -166,7 +166,8 @@ public sealed class InvoiceCostingService
 
         return rows.Select(r =>
         {
-            var net = RoundingPolicy.Money(r.Subtotal - r.DiscountAmount + r.AdditionAmount);
+            // Subtotal صافي بعد الخصم؛ خصمه تاني كان بيقلّل إيراد الفاتورة في ربحية الفواتير.
+            var net = RoundingPolicy.Money(r.Subtotal + r.AdditionAmount);
             var cogs = RoundingPolicy.Money(r.CogsAmount);
             return new InvoiceProfitRow(r.Id, r.InvoiceNumber, r.InvoiceDate, r.Name, net, cogs,
                 RoundingPolicy.Money(net - cogs));
