@@ -1,3 +1,3 @@
 MOTION|systemAnimations=False
-MOTION|transitions=3|wall=287,286,241|frames=4|midGhost=True|midPixels=708x645|afterGhost=Collapsed|afterSource=null|afterOpacity=1|reducedGhost=Visible|reducedOpacity=1
+MOTION|transitions=3|wall=290,282,248|frames=4|midGhost=True|midPixels=708x645|afterGhost=Collapsed|afterSource=null|afterOpacity=1|reducedGhost=Visible|reducedOpacity=1
 MOTION-CHECK: PASS
