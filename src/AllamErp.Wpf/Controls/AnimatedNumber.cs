@@ -150,8 +150,17 @@ public sealed class AnimatedNumber : Panel
     /// <summary>تجبر مسار الحركة المخفّضة (مدد v6) في الاختبارات.</summary>
     public static bool? ForceReducedMotion { get; set; }
 
-    /// <summary>الاختبار بيدوّر التِك بنفسه بدل مؤقت الـDispatcher.</summary>
-    internal static bool ManualTicking { get; set; }
+    /// <summary>
+    /// الاختبار بيدوّر التِك بنفسه بدل مؤقت الـDispatcher. لكل ثريد قيمته:
+    /// اختبار بيدوّر الحركة بنفسه مايوقفش مؤقت شاشة بتترسم في اختبار تاني على ثريد موازي.
+    /// </summary>
+    [ThreadStatic] private static bool _manualTicking;
+
+    internal static bool ManualTicking
+    {
+        get => _manualTicking;
+        set => _manualTicking = value;
+    }
 
     internal static int LiveTrackCount => NumberSpring.LiveCount;
 
