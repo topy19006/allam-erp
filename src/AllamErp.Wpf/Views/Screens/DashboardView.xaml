@@ -5,6 +5,7 @@
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:charts="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:conv="clr-namespace:AllamErp.Wpf.Converters"
+             xmlns:shell="clr-namespace:AllamErp.Wpf.Shell"
              xmlns:dash="clr-namespace:AllamErp.Wpf.Views.Screens"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
@@ -150,6 +151,8 @@
                                  AutomationProperties.Name="تبويب تخصيص الكروت"
                                  IsChecked="{Binding IsCustomizeTab, Mode=OneWay}"
                                  Command="{Binding SelectTabCommand}" CommandParameter="customize" />
+                    <!-- قفل ترتيب كروت «نظرة عامة»: الواجهة ترجع للافتراضي والمحفوظ بيفضل -->
+                    <shell:WidgetBoardLock Board="dashboard.kpis" Margin="12,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </Grid>
 
@@ -491,6 +494,7 @@
 
                     <!-- 4 كروت KPI: الرقم بيعد من صفر مرة واحدة عند الفتح -->
                     <ItemsControl x:Name="KpiGrid" Grid.Column="1" ItemsSource="{Binding Kpis}" Margin="16,0,16,0"
+                                  shell:WidgetBoard.Board="dashboard.kpis"
                                   Visibility="{Binding CardRows[kpis].IsVisible, Converter={StaticResource BoolToVis}}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
