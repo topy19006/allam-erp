@@ -162,14 +162,14 @@
                                   FlowDirection="LeftToRight" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="سطور العرض الإنجليزي">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Description" Binding="{Binding Description}" Width="1.6*" MinWidth="110" />
-                                <DataGridTextColumn Header="Qty" Binding="{Binding Qty}" Width="60"
+                                <DataGridTextColumn Header="الوصف" Binding="{Binding Description}" Width="1.6*" MinWidth="110" />
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="60"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="Unit" Binding="{Binding UnitPrice}" Width="80"
+                                <DataGridTextColumn Header="سعر الوحدة" Binding="{Binding UnitPrice}" Width="80"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="Total" Binding="{Binding Total}" Width="80"
+                                <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="80"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>

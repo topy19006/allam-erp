@@ -769,6 +769,24 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="10,0" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+        <!-- قالب الخلية الافتراضي في WPF بيسيب الـContentPresenter ممدود، فالـTextBlock بياخد
+             ارتفاع الخلية ويرسم النص فوق — والخلية الرقمية (NumericCell بـVerticalAlignment=Center)
+             بتقعد في النص، فالصف الواحد كان بيطلع ببازلاينين (تاريخ تحت وباقي الصف فوق).
+             التوسيط هنا على مستوى الخلية بيوحّدهم لكل الجداول مرة واحدة. -->
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridCell">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter VerticalAlignment="Center"
+                                          SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
         <Style.Triggers>
             <!-- الصف المختار بيلوّن الصف نفسه؛ الخلية مالهاش لون فاضي يغطّيه
                  (كانت بتطلع أبيض في الوضع الليلي). -->
