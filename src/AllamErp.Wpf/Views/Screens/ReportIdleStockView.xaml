@@ -6,7 +6,7 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <Grid controls:ScrollKeeper.Track="True">
-        <StackPanel Margin="{StaticResource StackGap}">
+        <StackPanel controls:TangibleReveal.Stagger="True" Margin="{StaticResource StackGap}">
 
             <!-- ١) الهيدر -->
             <Grid>
@@ -31,7 +31,7 @@
             <!-- ٢) الكروت -->
             <UniformGrid Columns="3">
                 <Border Style="{StaticResource MotionCard}" Margin="{StaticResource CardGap}"
-                        Padding="{StaticResource CardPadding}">
+                        Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="قيمة الراكد (60 + 90 يوم)" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding IdleValue}" Style="{StaticResource KpiNumber}"
@@ -39,7 +39,7 @@
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Margin="{StaticResource CardGap}"
-                        Padding="{StaticResource CardPadding}">
+                        Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="بلا حركة 60 يوم" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding Idle60Count}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
@@ -47,7 +47,7 @@
                                    Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
+                <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="بلا حركة 90 يوم" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding Idle90Count}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />

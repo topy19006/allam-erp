@@ -20,12 +20,15 @@ public sealed class SilkProfitRowItem
         Materials = row.Materials.ToString("N2", CultureInfo.InvariantCulture);
         Labor = row.Labor.ToString("N2", CultureInfo.InvariantCulture);
         Waste = row.Waste.ToString("N2", CultureInfo.InvariantCulture);
-        Profit = MoneyFormat.Amount(row.Profit);
-        ProfitPct = ArFormat.Percent(row.ProfitPct, "N1");
+        // تكلفة مش مسجّلة: مفيش ربح ولا هامش يتعرضوا — الرقم كان بيطلع = الإيراد وهامش ١٠٠٪.
+        Profit = row.CostMissing ? "—" : MoneyFormat.Amount(row.Profit);
+        ProfitPct = row.CostMissing ? "—" : ArFormat.Percent(row.ProfitPct, "N1");
         // نفس معايير تنبيه الهامش في الفواتير: أخضر فوق ٢٠٪، برتقالي ١٠-٢٠٪، أحمر تحت ١٠٪
-        MarginTone = row.ProfitPct < 0m ? "danger" : row.ProfitPct < 10m ? "danger"
+        MarginTone = row.CostMissing ? "warning"
+            : row.ProfitPct < 0m ? "danger" : row.ProfitPct < 10m ? "danger"
             : row.ProfitPct < 20m ? "warning" : "success";
-        Status = row.ProfitPct < 0m ? "خسران" : row.ProfitPct < 20m ? "هامش ضعيف" : "مربح";
+        Status = row.CostMissing ? "التكلفة غير مسجّلة"
+            : row.ProfitPct < 0m ? "خسران" : row.ProfitPct < 20m ? "هامش ضعيف" : "مربح";
         StatusTone = MarginTone;
     }
 
@@ -74,6 +77,9 @@ public sealed partial class SilkProfitViewModel : ObservableObject
         ToDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
+    [ObservableProperty] private bool hasProfitNote;
+    [ObservableProperty] private string profitNote = string.Empty;
+
     public ObservableCollection<SilkProfitRowItem> Rows { get; } = new();
 
     private readonly List<SilkProfitRowItem> _allRows = new();
@@ -107,6 +113,10 @@ public sealed partial class SilkProfitViewModel : ObservableObject
             TotalMaterials = rows.Sum(r => r.Materials).ToString("N2", CultureInfo.InvariantCulture);
             TotalLabor = rows.Sum(r => r.Labor).ToString("N2", CultureInfo.InvariantCulture);
             TotalWaste = rows.Sum(r => r.Waste).ToString("N2", CultureInfo.InvariantCulture);
+
+            var missingCost = rows.Count(r => r.CostMissing);
+            HasProfitNote = missingCost > 0;
+            ProfitNote = missingCost > 0 ? $"تكلفة {missingCost} أمر غير مسجّلة — الربح مش دقيق" : string.Empty;
 
             var productivity = await _silk.ProductivityAsync(from, to);
             PiecesPerHour = productivity.Current.PiecesPerHour.ToString("N1", CultureInfo.InvariantCulture);

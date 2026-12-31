@@ -117,7 +117,7 @@
                         <DataGrid ItemsSource="{Binding Table}" AutoGenerateColumns="True" AutoGeneratingColumn="OnAutoGeneratingColumn" MaxHeight="430"
                                   VerticalScrollBarVisibility="Auto"
                                   controls:NumericColumns.Enabled="True"
-                                  Visibility="{Binding Table, Converter={StaticResource FilledCollection}}"
+                                  Visibility="{Binding Table.Count, Converter={StaticResource FilledCollection}}"
                                   AutomationProperties.Name="أوامر الإنتاج" />
                         <controls:EmptyState controls:FilterEmpty.Source="{Binding}" Title="مفيش بيانات في الفترة دي"
                                              Hint="غيّر الفترة من شريط التقرير فوق، أو ارجع بعد ما تتسجل بيانات."

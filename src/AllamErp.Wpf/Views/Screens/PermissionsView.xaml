@@ -23,7 +23,7 @@
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                       Padding="{StaticResource StackGap}">
-            <StackPanel>
+            <StackPanel controls:TangibleReveal.Stagger="True">
 
                 <!-- ١) صف العنوان -->
                 <Grid Margin="{StaticResource StackGap}">
@@ -43,7 +43,7 @@
                 </Grid>
 
                 <!-- ٢) اختيار الدور -->
-                <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}">
+                <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}" controls:Spotlight.On="True">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="240" />

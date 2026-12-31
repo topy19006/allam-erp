@@ -107,6 +107,9 @@
                     <TextBlock Text="صافي الربح" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding TotalProfit}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding ProfitNote}" Style="{StaticResource Caption}"
+                               Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" Margin="0,2,0,0"
+                               Visibility="{Binding HasProfitNote, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -181,7 +184,7 @@
 
                 <Grid Grid.Row="1" Margin="8,0,8,0">
                     <DataGrid ItemsSource="{Binding Rows}" MaxHeight="430" VerticalScrollBarVisibility="Auto"
-                              Visibility="{Binding Rows, Converter={StaticResource FilledCollection}}"
+                              Visibility="{Binding Rows.Count, Converter={StaticResource FilledCollection}}"
                               AutomationProperties.Name="ربحية أوامر الطباعة">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="رقم الأمر" Binding="{Binding JobNumber}" Width="1.2*" MinWidth="120" />

@@ -93,7 +93,7 @@
                         <Grid Grid.Row="1" Margin="8,0,8,0">
                             <DataGrid ItemsSource="{Binding Rolls}" SelectedItem="{Binding SelectedRoll}" MaxHeight="360"
                                       VerticalScrollBarVisibility="Auto"
-                                      Visibility="{Binding Rolls, Converter={StaticResource FilledCollection}}"
+                                      Visibility="{Binding Rolls.Count, Converter={StaticResource FilledCollection}}"
                                       AutomationProperties.Name="رولات مخزن السبليميشن">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="رقم الرول" Binding="{Binding RollNumber}" Width="1.2*" />
@@ -239,7 +239,7 @@
                         </Grid>
                         <Grid Grid.Row="1" Margin="8,0,8,0">
                             <DataGrid ItemsSource="{Binding Custody}" MaxHeight="300" VerticalScrollBarVisibility="Auto"
-                                      Visibility="{Binding Custody, Converter={StaticResource FilledCollection}}"
+                                      Visibility="{Binding Custody.Count, Converter={StaticResource FilledCollection}}"
                                       AutomationProperties.Name="أمانة قماش العملاء">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.6*" />
