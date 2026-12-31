@@ -116,6 +116,8 @@ public class GlassSurface : ContentControl
         _tracker = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(100) };
         _tracker.Tick += (_, _) => Sync();
 
+        Sync();
+
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
         SizeChanged += (_, _) =>
@@ -317,12 +319,13 @@ public class GlassSurface : ContentControl
     /// <summary>بيزامن منطقة الضباب مع مكان السطح الحالي جوه الـBackdrop.</summary>
     private void Sync()
     {
-        if (_blurRect is null) return;
-
         var backdrop = Backdrop;
         var live = FrostEligible && backdrop is not null;
 
+        // الصبغة بتتحدد حتى لو القالب لسه ماتعمّلش — السطح بيبان صح من أول لحظة.
         Tint = live ? _tintFrosted : _tintSolid;
+
+        if (_blurRect is null) return;
         _blurRect.Visibility = live ? Visibility.Visible : Visibility.Collapsed;
 
         if (!live || ActualWidth < 1 || ActualHeight < 1) return;
