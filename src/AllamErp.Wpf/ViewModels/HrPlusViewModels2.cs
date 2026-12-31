@@ -401,7 +401,11 @@ public sealed partial class HrEvaluationsViewModel : ObservableObject
             Bottom.Add(new EvaluationUiRow(row.EmployeeName, N(row.Efficiency), N(row.Punctuality), N(row.Quality),
                 N(row.Total)));
 
-        Show($"اتقيّم {result.Value.Count} موظف لشهر {month}");
+        var monthLabel = DateOnly.TryParseExact(month + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out var monthDate)
+            ? monthDate.ToString("MM/yyyy", CultureInfo.InvariantCulture)
+            : month;
+        Show($"اتقيّم {result.Value.Count} موظف لشهر {monthLabel}");
     }
 
     [RelayCommand]

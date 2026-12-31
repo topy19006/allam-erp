@@ -39,12 +39,30 @@
                         <TextBlock Text="المستخدمون والصلاحيات" Style="{StaticResource PageTitle}" />
                         <TextBlock Text="إضافة مستخدم، تصفير السر، PIN الورشة، ومحاولات الدخول"
                                    Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
-                    <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
-                             Style="{StaticResource AppTextBox}"
-                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                             AutomationProperties.Name="بحث في المستخدمين" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
+                        <Border Background="{DynamicResource Surface2Brush}" BorderBrush="{DynamicResource BorderBrushSoft}"
+                                BorderThickness="1" CornerRadius="{StaticResource SmallRadius}"
+                                Height="{StaticResource ControlHeight}" Margin="0,0,8,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="&#xE721;" Style="{StaticResource IconGlyph}"
+                                           Foreground="{DynamicResource SecondaryInkBrush}" Margin="10,0"
+                                           VerticalAlignment="Center" />
+                                <Grid Grid.Column="1" Width="200">
+                                    <TextBox BorderThickness="0" Background="Transparent" VerticalContentAlignment="Center"
+                                             FontFamily="{StaticResource AppFont}" FontSize="{StaticResource FontBase}"
+                                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="بحث في المستخدمين" />
+                                    <TextBlock Text="ابحث بالاسم أو اسم المستخدم..." Style="{StaticResource Hint}"
+                                               VerticalAlignment="Center" IsHitTestVisible="False"
+                                               Visibility="{Binding SearchText, Converter={StaticResource Placeholder}}" />
+                                </Grid>
+                            </Grid>
+                        </Border>
                         <Button Content="تحديث" Style="{StaticResource SecondaryButton}"
                                 Command="{Binding RefreshCommand}" AutomationProperties.Name="تحديث المستخدمين" />
                     </StackPanel>

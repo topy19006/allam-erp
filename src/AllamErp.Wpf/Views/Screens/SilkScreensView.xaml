@@ -28,7 +28,7 @@
         </Grid>
 
         <!-- ٢) كروت الأرقام: تسمية 11/500 ورقم 34/700 جدولي -->
-        <UniformGrid Columns="4">
+        <UniformGrid Columns="2">
             <Border Style="{StaticResource MotionCard}" Padding="0" Margin="{StaticResource CardGap}">
                 <StackPanel>
                     <TextBlock Text="شبلونات جاهزة" Style="{StaticResource KpiLabel}" Margin="{StaticResource CardHeaderPadding}" />

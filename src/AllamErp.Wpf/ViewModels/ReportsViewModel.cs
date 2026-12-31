@@ -186,13 +186,25 @@ public sealed partial class ReportsViewModel : ObservableObject
 
     [ObservableProperty] private string favoriteToAdd = "owner";
 
-    /// <summary>مفاتيح كل التقارير: الفهرس القديم + تقارير القسم ٩.</summary>
-    public IReadOnlyList<string> FavoriteKeys { get; } = ReportCatalogService.Catalog.Select(c => c.Key)
+    /// <summary>مفاتيح كل التقارير: الفهرس القديم + تقارير القسم ٩ — بالمفتاح والاسم العربي.</summary>
+    public IReadOnlyList<ReportPickOption> FavoriteKeys { get; } = ReportCatalogService.Catalog
+        .Select(c => new ReportPickOption(c.Key, c.Title))
         .Concat(new[]
         {
             "owner", "cash", "supplierAging", "orderCost", "onTime", "materialUse", "plan", "departments",
             "topItems", "lostSales", "purchaseUse", "management", "yearOverYear", "dailyOps"
-        }).ToList();
+        }.Select(key => new ReportPickOption(key, ReportFavoritesService.TitleFor(key))))
+        .ToList();
+
+    /// <summary>اسم الشهر بالعربي مع سنة بأرقام لاتينية — "December 2026" مكانهش في واجهة عربية.</summary>
+    private static readonly string[] ArabicMonths =
+    {
+        "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+        "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
+    };
+
+    private static string ArabicMonth(int month) =>
+        month is >= 1 and <= 12 ? ArabicMonths[month - 1] : month.ToString(CultureInfo.InvariantCulture);
 
     [RelayCommand]
     private async Task ToggleFavoriteAsync()
@@ -248,7 +260,7 @@ public sealed partial class ReportsViewModel : ObservableObject
         try
         {
             var today = DateTime.Today;
-            MonthLabel = new DateOnly(today.Year, today.Month, 1).ToString("MMMM yyyy", CultureInfo.InvariantCulture);
+            MonthLabel = ArabicMonth(today.Month) + " " + today.Year.ToString(CultureInfo.InvariantCulture);
 
             var schedules = await _catalog.LoadSchedulesAsync();
             Schedules.Clear();
@@ -523,3 +535,6 @@ public sealed partial class ReportsViewModel : ObservableObject
 
 /// <summary>سطر في «تقريري المفضل»: عنوان التقرير والشاشة اللي بيفتحها.</summary>
 public sealed record FavoriteNavRow(string ReportKey, string Title, string ScreenKey);
+
+/// <summary>اختيار تقرير في قايمة المفضلة: المفتاح للتنفيذ والاسم العربي للعرض.</summary>
+public sealed record ReportPickOption(string Key, string Title);

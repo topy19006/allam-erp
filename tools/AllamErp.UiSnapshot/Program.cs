@@ -554,6 +554,7 @@ public static class Program
         app.Resources["InverseBoolToVisibility"] = new AllamErp.Wpf.Converters.InverseBoolToVisibilityConverter();
         app.Resources["StatusToArabic"] = new AllamErp.Wpf.Converters.StatusToArabicConverter();
         app.Resources["RatioStar"] = new AllamErp.Wpf.Converters.RatioStarConverter();
+        app.Resources["ImagePath"] = new AllamErp.Wpf.Converters.ImagePathConverter();
         // Percent كان ناقص من القايمة دي، فشاشتين (SilkJobFormView و MarginLadderView) كانوا
         // بيفشلوا بـXamlParseException «Cannot find resource named 'Percent'» في الجرد.
         app.Resources["Percent"] = new AllamErp.Wpf.Converters.PercentConverter();

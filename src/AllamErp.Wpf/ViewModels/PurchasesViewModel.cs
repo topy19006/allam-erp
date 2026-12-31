@@ -122,6 +122,9 @@ public sealed partial class PurchasesViewModel : ObservableObject
 
     public bool HasSelection => SelectedCount > 0;
 
+    /// <summary>كل الأوامر محددة؟ (تشيك بوكس رأس العمود بتعرض الحالة دي).</summary>
+    public bool AllSelected => Rows.Count > 0 && SelectedCount == Rows.Count;
+
     private string? StatusKey => StatusFilter switch
     {
         "مسودة" => "draft",
@@ -162,6 +165,7 @@ public sealed partial class PurchasesViewModel : ObservableObject
                     {
                         OnPropertyChanged(nameof(SelectedCount));
                         OnPropertyChanged(nameof(HasSelection));
+                        OnPropertyChanged(nameof(AllSelected));
                     }
                 };
                 Rows.Add(item);
@@ -279,6 +283,7 @@ public sealed partial class PurchasesViewModel : ObservableObject
         foreach (var row in Rows) row.IsSelected = select;
         OnPropertyChanged(nameof(SelectedCount));
         OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(AllSelected));
     }
 
     /// <summary>طباعة الأوامر المختارة: ملف واحد بكل أمر وسطوره.</summary>

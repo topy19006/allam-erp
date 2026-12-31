@@ -603,6 +603,17 @@ public sealed partial class ShellViewModel : ObservableObject
         ("SeparationRecovery", "استرجاع السيباريشن")
     };
 
+    /// <summary>
+    /// عنوان شاشة سياق: الشاشات اللي مالهاش بند في القائمة كان الهيدر بيعرض مفتاحها
+    /// بالإنجليزي (GeneralLedger، VatReturn…) بدل اسمها العربي.
+    /// </summary>
+    private static string? ContextScreenTitle(string key)
+    {
+        foreach (var entry in ContextScreens)
+            if (string.Equals(entry.Key, key, StringComparison.Ordinal)) return entry.Title;
+        return null;
+    }
+
     /// <summary>كل مدخل وصول ممكن: بنود القائمة + شاشات السياق في البحث. مصدر واحد للاختبار والبحث.</summary>
     internal static IReadOnlyList<(string Key, string Title)> AllScreenEntries()
     {
@@ -892,7 +903,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
         // عنوان الهيدر = اسم الشاشة نفسها؛ ولو الشاشة مش في القائمة (زي شاشة استرداد) بنعرض اسم قسمها.
         var screenItem = SidebarItems.SelectMany(g => g.Children).FirstOrDefault(c => c.Key == key);
-        CurrentScreenTitle = screenItem?.Title ?? menuKey;
+        CurrentScreenTitle = screenItem?.Title ?? ContextScreenTitle(key) ?? menuKey;
         _suppressNavigation = true;
         try
         {

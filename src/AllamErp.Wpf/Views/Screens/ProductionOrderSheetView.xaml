@@ -172,12 +172,10 @@
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="الفرق" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Style="{StaticResource KpiNumber}" Margin="0,8,0,0"
-                               Foreground="{Binding VarianceBrush}">
-                        <Run Text="{Binding VarianceLabel, Mode=OneWay}" />
-                        <Run Text=" · " />
-                        <Run Text="{Binding VariancePercentLabel, Mode=OneWay}" />
-                    </TextBlock>
+                    <TextBlock Text="{Binding VarianceLabel}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0"
+                               Foreground="{Binding VarianceBrush}" />
+                    <TextBlock Text="{Binding VariancePercentLabel}" Style="{StaticResource CardDescription}"
+                               Foreground="{Binding VarianceBrush}" Margin="0,2,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>

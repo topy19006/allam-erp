@@ -162,7 +162,13 @@
                                        Margin="0,3,0,10" TextWrapping="Wrap" />
                             <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Kinds}"
                                       SelectedItem="{Binding SelectedKind}" Margin="{StaticResource GapTight}"
-                                      AutomationProperties.Name="نوع الاستيراد" />
+                                      AutomationProperties.Name="نوع الاستيراد">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Converter={StaticResource StatusToArabic}}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
                             <Button Content="تنزيل القالب" Style="{StaticResource SecondaryButton}" Margin="{StaticResource GapTight}"
  Command="{Binding MakeTemplateCommand}"
                                     AutomationProperties.Name="تنزيل القالب" />

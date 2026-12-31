@@ -65,7 +65,11 @@
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="16,12">
                 <StackPanel>
-                    <TextBlock Text="نسبة التحصيل" Style="{StaticResource KpiLabel}" />
+                    <Grid>
+                        <TextBlock Text="نسبة التحصيل" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding ProgressPct, Converter={StaticResource Percent}, ConverterParameter=0}" Style="{StaticResource KpiLabel}"
+                                   HorizontalAlignment="Left" FlowDirection="LeftToRight" />
+                    </Grid>
                     <ProgressBar Height="10" Margin="0,8,0,0" Minimum="0" Maximum="100"
                                  Value="{Binding ProgressPct, Mode=OneWay}"
                                  Foreground="{DynamicResource PrimaryBrush}"
@@ -105,7 +109,13 @@
                     <StackPanel Grid.Column="2" Margin="0,0,12,0">
                         <TextBlock Text="طريقة الدفع" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
                         <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Methods}"
-                                  SelectedItem="{Binding Method}" AutomationProperties.Name="طريقة الدفع" />
+                                  SelectedItem="{Binding Method}" AutomationProperties.Name="طريقة الدفع">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Converter={StaticResource StatusToArabic}}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                     </StackPanel>
                     <StackPanel Grid.Column="3" Margin="0,0,12,0">
                         <TextBlock Text="الخزنة/البنك" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
