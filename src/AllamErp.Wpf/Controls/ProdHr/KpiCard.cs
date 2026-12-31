@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
 
 namespace AllamErp.Wpf.Controls.ProdHr;
@@ -30,7 +31,8 @@ public sealed class KpiCard : Border
     private readonly Border _stripe = new();
     private readonly TextBlock _glyph = new();
     private readonly TextBlock _label = new();
-    private readonly TextBlock _value = new();
+    // رقم الكارت عدّاد بيتحرك من القيمة القديمة للجديدة (NumberFlow) — بدل TextBlock ثابت.
+    private readonly AllamErp.Wpf.Controls.AnimatedNumber _value = new() { AnimateOnLoad = true };
     private readonly TextBlock _hint = new();
 
     public KpiCard()
@@ -64,14 +66,12 @@ public sealed class KpiCard : Border
         _label.TextWrapping = TextWrapping.Wrap;
         _label.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryInkBrush");
 
-        _value.SetResourceReference(TextBlock.FontSizeProperty, "FontKpi");
-        _value.FontWeight = FontWeights.Bold;
-        _value.FlowDirection = FlowDirection.LeftToRight;
-        _value.TextAlignment = TextAlignment.Right;
-        // في RTL الـRight بيتقلب شمال، فالرقم بياخد عرض الكارت كله والنص يتصف يمين
+        _value.SetResourceReference(TextElement.FontSizeProperty, "FontKpi");
+        TextElement.SetFontWeight(_value, FontWeights.Bold);
+        // في RTL الـRight بيتقلب شمال، فالرقم بياخد عرض الكارت كله ويتصف يمين جوه نفسه
         _value.HorizontalAlignment = HorizontalAlignment.Stretch;
         _value.Margin = new Thickness(0, 2, 0, 0);
-        _value.SetResourceReference(TextBlock.ForegroundProperty, "InkBrush");
+        _value.SetResourceReference(TextElement.ForegroundProperty, "InkBrush");
 
         _hint.FontSize = 11;
         _hint.Margin = new Thickness(0, 2, 0, 0);
