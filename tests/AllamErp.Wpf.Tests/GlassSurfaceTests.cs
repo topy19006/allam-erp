@@ -54,8 +54,8 @@ public sealed class GlassThemeXamlTests
     }
 
     [Theory]
-    [InlineData("Glass.xaml", "Theme/Tokens.xaml")]
-    [InlineData("GlassDark.xaml", "Theme/TokensDark.xaml")]
+    [InlineData("Glass.xaml", "Tokens.xaml")]
+    [InlineData("GlassDark.xaml", "TokensDark.xaml")]
     public void Text_over_the_glass_stays_readable(string glassFile, string tokensFile)
     {
         var background = ParseColor(tokensFile, "AppBackgroundColor");
