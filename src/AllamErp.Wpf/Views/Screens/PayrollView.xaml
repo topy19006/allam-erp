@@ -92,6 +92,21 @@
             </Grid>
         </Border>
 
+        <!-- تنبيه: موظف على المسير ومش في المسودة — لفت نظر، مش حساب أوتوماتيك -->
+        <Border Margin="0,0,0,12" Padding="14,10" CornerRadius="{StaticResource ControlRadius}"
+                Background="{DynamicResource WarningSoftBrush}" BorderBrush="{DynamicResource WarningBrush}"
+                BorderThickness="1"
+                Visibility="{Binding HasNotInRunWarning, Converter={StaticResource BoolToVis}}"
+                AutomationProperties.Name="موظفين مش في المسير">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}"
+                           FontSize="{StaticResource IconSize}" Foreground="{DynamicResource WarningBrush}"
+                           VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBlock Text="{Binding NotInRunWarning}" Style="{StaticResource Body}"
+                           TextWrapping="Wrap" VerticalAlignment="Center" />
+            </StackPanel>
+        </Border>
+
         <!-- ٣) الكروت: ٤ كحد أقصى -->
         <UniformGrid Columns="4" Margin="0,0,0,12">
             <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">

@@ -170,6 +170,13 @@ public sealed partial class PayrollViewModel : ObservableObject
     [ObservableProperty] private string totalAbsence = "0.00";
     [ObservableProperty] private string totalCarried = "0.00";
     [ObservableProperty] private string employeesLabel = "0 موظف";
+
+    /// <summary>
+    /// موظفين شغالين (نشط أو إجازة) ومش موجودين في المسودة — بيتلفت نظر المحاسب ليهم،
+    /// ومش بيتحسبوا أوتوماتيك: هو اللي يقرر يعمل مسير جديد ولا لأ.
+    /// </summary>
+    [ObservableProperty] private string notInRunWarning = string.Empty;
+    [ObservableProperty] private bool hasNotInRunWarning;
     [ObservableProperty] private string totalBaseLabel = "0.00";
     [ObservableProperty] private string totalExtraLabel = "0.00";
     [ObservableProperty] private string totalDeductionLabel = "0.00";
@@ -231,6 +238,8 @@ public sealed partial class PayrollViewModel : ObservableObject
             TotalDuesLabel = "0.00";
             TotalTaxLabel = "0.00";
             EmployeesLabel = "0 موظف";
+            NotInRunWarning = string.Empty;
+            HasNotInRunWarning = false;
             return;
         }
 
@@ -275,6 +284,22 @@ public sealed partial class PayrollViewModel : ObservableObject
         TotalCarried = "0.00";
         EmployeesLabel = _allLines.Count.ToString("N0", CultureInfo.InvariantCulture) + " موظف";
         RecalculateTotals();
+        await LoadNotInRunWarningAsync(run);
+    }
+
+    /// <summary>
+    /// اللي على المسير ومش في المسودة: بيتكتب بالاسم وتاريخ التعيين — مش بيتحسب، ومش بيتنسى.
+    /// </summary>
+    private async Task LoadNotInRunWarningAsync(PayrollRun run)
+    {
+        var missing = await _payroll.EmployeesNotInRunAsync(run.Id);
+
+        HasNotInRunWarning = missing.Count > 0;
+        NotInRunWarning = HasNotInRunWarning
+            ? string.Join(" · ", missing.Select(m =>
+                $"موظف مش في المسير: {m.Name} — اتعيّن " +
+                m.HireDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)))
+            : string.Empty;
     }
 
     /// <summary>إجمالي الأساسي والإضافي والخصم والصافي — بيتحدّث مع أي تعديل على المسير.</summary>

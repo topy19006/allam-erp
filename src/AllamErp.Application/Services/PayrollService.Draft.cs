@@ -12,6 +12,9 @@ public sealed record PayrollDraftResult(PayrollRun Run, int Employees, decimal T
     IReadOnlyList<string> SkippedEmployees, int NoRecordDays);
 
 /// <summary>سطر محسوب قبل الحفظ: السطر نفسه + سجلات الإنتاج والسلفة اللي اتحسب عليها.</summary>
+/// <summary>موظف شغال ومش في المسير — الاسم وتاريخ التعيين بس، للعرض.</summary>
+public sealed record NotInRunEmployee(string Name, DateOnly HireDate);
+
 internal sealed record ComputedPayrollLine(Employee Employee, PayrollLine Line,
     IReadOnlyList<ProductionLog> Logs, Loan? Loan, LoanInstallment? DueInstallment);
 
@@ -28,6 +31,27 @@ internal sealed record PayrollComputation(DateOnly Start, DateOnly End, int Mont
 /// </summary>
 public sealed partial class PayrollService
 {
+    /// <summary>
+    /// موظفين شغالين (نشط أو إجازة) ومش موجودين في مسير معيّن — اتعيّنوا بعد ما المسودة اتحسبت.
+    /// المسير مش بيضمهم أوتوماتيك: الشاشة بتلفت النظر ليهم، والقرار للمحاسب.
+    /// </summary>
+    public async Task<IReadOnlyList<NotInRunEmployee>> EmployeesNotInRunAsync(int payrollRunId,
+        CancellationToken cancellationToken = default)
+    {
+        var inRun = await _db.PayrollLines.AsNoTracking()
+            .Where(l => l.PayrollRunId == payrollRunId)
+            .Select(l => l.EmployeeId)
+            .ToListAsync(cancellationToken);
+        var ids = inRun.ToHashSet();
+
+        var missing = await _db.Employees.AsNoTracking()
+            .Where(e => !e.IsDeleted && (e.Status == "active" || e.Status == "leave") && !ids.Contains(e.Id))
+            .OrderBy(e => e.HireDate).ThenBy(e => e.Code)
+            .Select(e => new NotInRunEmployee(e.FullName, e.HireDate))
+            .ToListAsync(cancellationToken);
+        return missing;
+    }
+
     /// <summary>اختيار الأيام اللي ملهاش سجل حضور: بدون خصم (افتراضي)، تخصم كغياب، أو تحسبها حضور.</summary>
     public const string NoRecordLeave = "leave";
     public const string NoRecordAbsent = "absent";
