@@ -38,6 +38,8 @@ jobs:
           $jobs = @(
             @("Stock",   "shots/stock-light.png",   @()),
             @("Stock",   "shots/stock-dark.png",    @("--theme","dark")),
+            # صف محدد عشان شريط الإجراءات الجماعية الزجاجي يبان في اللقطة
+            @("Stock",   "shots/stock-selected.png", @("--select-row")),
             @("Reports", "shots/reports-light.png", @()),
             @("Reports", "shots/reports-dark.png",  @("--theme","dark"))
           )
