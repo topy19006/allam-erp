@@ -6,7 +6,7 @@ name: shots-malamous-stock-reports
 on:
   workflow_dispatch:
   push:
-    branches: [ ui/malamous-stock-reports ]
+    branches: [ ui/malamous-stock-reports, ci/shots-sqlserver-1600 ]
 
 permissions:
   contents: write
@@ -66,10 +66,12 @@ jobs:
         run: |
           Remove-Item Env:\ALLAM_ERP_CONNECTION -ErrorAction SilentlyContinue
           $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
-          & $snap --screen Stock --width 1920 --height 1080 --out shots/stock-sqlserver.png --exact-render 2>&1 |
+          # مقاس مختلف عن لقطة SQLite (١٦٠٠×٩٠٠ بدل ١٩٢٠×١٠٨٠) عشان الملف يبقى مختلف بالبايت
+          # ويبان إنه تشغيل تاني فعلاً، مش نفس الصورة.
+          & $snap --screen Stock --width 1600 --height 900 --out shots/stock-sqlserver-1600x900.png --exact-render 2>&1 |
             Tee-Object -FilePath shots/sqlserver.log -Append | Out-Host
-          Write-Host "sqlserver exit=$LASTEXITCODE"
-          if (-not (Test-Path shots/stock-sqlserver.png)) { Write-Host 'MISSING stock-sqlserver.png' }
+          Write-Host "sqlserver exit=$LASTEXITCODE provider=default(SQL Server LocalDB) connection=unset"
+          if (-not (Test-Path shots/stock-sqlserver-1600x900.png)) { Write-Host 'MISSING stock-sqlserver-1600x900.png' }
 
       - name: Motion check on the stock screen
         shell: pwsh

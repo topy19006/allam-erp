@@ -1,7 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Animation;
 using AllamErp.Wpf.Theme;
 using AllamErp.Wpf.ViewModels;
 
@@ -10,6 +8,9 @@ namespace AllamErp.Wpf.Views.Screens;
 public partial class StockView : UserControl
 {
     private readonly StockViewModel _viewModel;
+    /// <summary>إزاحة ظهور الشريط — نفس إزاحة انتقال الشاشة في المحرك (١٢px).</summary>
+    private const double BulkBarOffset = 12;
+
     private bool _bulkBarShown;
 
     public StockView(StockViewModel viewModel)
@@ -68,48 +69,27 @@ public partial class StockView : UserControl
     }
 
     /// <summary>
-    /// حركة الشريط: شفافية + إزاحة ١٢px بس (transform وopacity، مفيش إعادة تخطيط).
-    /// مع «تقليل الحركة» في ويندوز بينزل ويطلع فورًا بنفس الشكل، من غير أي أنيميشن.
+    /// حركة الشريط بسبرينج السطح (520/38 ≈ ٢٦٠ms) — Transform وOpacity بس، مفيش إعادة تخطيط.
+    /// المحرك نفسه بيرجع لمدد v6 (90/140/220) لو «تقليل الحركة» مفعّل في ويندوز أو الجهاز بطيء
+    /// أو عدّينا سقف الـ٤٠ عنصر متحرك — نفس الشكل بالظبط، المدة بس اللي تتغيّر.
     /// </summary>
     private void AnimateBulkBar(bool show)
     {
-        if (!MotionEngine.Enabled)
-        {
-            BulkBar.BeginAnimation(OpacityProperty, null);
-            BulkBarShift.BeginAnimation(TranslateTransform.YProperty, null);
-            BulkBar.Opacity = show ? 1 : 0;
-            BulkBarShift.Y = show ? 0 : 12;
-            if (!show) BulkBar.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        var duration = (Duration)FindResource("DurCard");
-        var ease = (EasingFunctionBase)FindResource("EaseOut");
-
-        var fade = new DoubleAnimation
-        {
-            To = show ? 1 : 0,
-            Duration = duration,
-            EasingFunction = ease,
-            FillBehavior = FillBehavior.HoldEnd
-        };
-
         if (!show)
         {
-            // القفل بيتحسب على آخر الحركة، والشريط بيتشال بعدها من الشجرة عشان مايغطّيش الجدول.
-            fade.Completed += (_, _) =>
+            // القفل بيتنادى مرة واحدة بعد ما الحركة تخلص، والشريط بيتشال من الشجرة
+            // عشان مايغطّيش الجدول وهو مخفي.
+            SpringMotion.Attach(BulkBar, SpringProperty.Opacity, 0, SpringProfile.Surface, 0, () =>
             {
                 if (!_bulkBarShown) BulkBar.Visibility = Visibility.Collapsed;
-            };
+            });
+        }
+        else
+        {
+            SpringMotion.Attach(BulkBar, SpringProperty.Opacity, 1, SpringProfile.Surface);
         }
 
-        BulkBar.BeginAnimation(OpacityProperty, fade);
-        BulkBarShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation
-        {
-            To = show ? 0 : 12,
-            Duration = duration,
-            EasingFunction = ease,
-            FillBehavior = FillBehavior.HoldEnd
-        });
+        SpringMotion.Attach(BulkBar, SpringProperty.TranslateY, show ? 0 : BulkBarOffset,
+            SpringProfile.Surface);
     }
 }
