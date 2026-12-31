@@ -438,7 +438,7 @@
                                 <TextBlock x:Name="PlaceholderText" Margin="{TemplateBinding Padding}"
                                            VerticalAlignment="Center" HorizontalAlignment="Right"
                                            TextAlignment="Right" TextTrimming="CharacterEllipsis"
-                                           Foreground="{DynamicResource SecondaryInkBrush}" Opacity="0.7"
+                                           Foreground="{DynamicResource SecondaryInkBrush}" Opacity="0.9"
                                            IsHitTestVisible="False" Visibility="Collapsed"
                                            Text="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}" />
                             </Grid>
@@ -566,7 +566,7 @@
                              عشان الكومبو اللي لسه ما اختارش حاجة يبقى فيه كلمة تقول هو بيسأل عن إيه. -->
                         <TextBlock x:Name="ComboPlaceholder" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
                                    HorizontalAlignment="Right" IsHitTestVisible="False"
-                                   TextTrimming="CharacterEllipsis" Opacity="0.7" Visibility="Collapsed"
+                                   TextTrimming="CharacterEllipsis" Opacity="0.9" Visibility="Collapsed"
                                    Foreground="{DynamicResource SecondaryInkBrush}"
                                    Text="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}" />
 
