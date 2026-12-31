@@ -1075,6 +1075,69 @@ public static class Program
             }
         }
 
+        // --report <مفتاح>: يختار نوع التقرير في شاشة تقارير المشتريات قبل اللقطة (prices / delivery / statement).
+        // كل نوع بيتصوّر بشكله هو: «مقارنة أسعار الموردين» مالهاش إجمالي قيمة ولا متأخر ولا مستحق، فكروت القيمة
+        // بتتخفي فيه، وباقي الأنواع كروتها ظاهرة. من غير المفتاح الشاشة بتفتح على النوع الأول زي الأول.
+        if (ValueOf(args, "--report") is { Length: > 0 } reportKey)
+        {
+            // الشاشة اللي الشل بيعرضها دلوقتي — نفس اللي فحص الـDataContext بيقرا منه.
+            // (FindByName على "ScreenHost" مش مضمون مع --exact-render، فبنقرا من الشل مباشرة.)
+            if (shell.CurrentView is not FrameworkElement reportView
+                || reportView.DataContext is not AllamErp.Wpf.ViewModels.PurchaseReportsViewModel purchaseVm)
+            {
+                Log($"REPORT_UNSUPPORTED screen={screen} — --report بيشتغل على شاشة PurchaseReports بس");
+                Console.WriteLine($"REPORT_UNSUPPORTED {screen}");
+                return 4;
+            }
+
+            var reportKind = purchaseVm.Reports.FirstOrDefault(kind =>
+                string.Equals(kind.Key, reportKey, StringComparison.OrdinalIgnoreCase));
+            if (reportKind is null)
+            {
+                var available = string.Join(",", purchaseVm.Reports.Select(kind => kind.Key));
+                Log($"REPORT_UNKNOWN {reportKey} — المتاح: {available}");
+                Console.WriteLine($"REPORT_UNKNOWN {reportKey} {available}");
+                return 4;
+            }
+
+            // نفس سياق الواجهة اللي التطبيق بيشتغل جواه: من غيره الـawait جوه الـViewModel بيرجع على ثريد
+            // من الـpool، فتعديل Rows والقيم بيحصل برّه ثريد الواجهة والتحميل بيقف في نصّه (الجدول بيتعبّى
+            // والكروت بتفضل على أرقام النوع اللي قبله).
+            var previousContext = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(
+                new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
+            var reportWaited = 0;
+            try
+            {
+                purchaseVm.SelectedReport = reportKind;
+                // الأمر بينوب على نفس التحميل اللي اختيار النوع بيدبّه، وبيرجع لما يخلص — فبنعرف
+                // بالظبط إمتى الأرقام وصلت بدل ما نخمّن بمدة.
+                var refresh = purchaseVm.RefreshCommand.ExecuteAsync(null);
+                while (!refresh.IsCompleted && reportWaited < 25000)
+                {
+                    Pump(100);
+                    reportWaited += 100;
+                }
+
+                if (!refresh.IsCompleted) Log($"REPORT_TIMEOUT {reportKind.Key} after {reportWaited}ms");
+                else if (refresh.IsFaulted) Log($"REPORT_LOAD_FAILED {reportKind.Key} {refresh.Exception?.GetBaseException().Message}");
+
+                // عدادات الأرقام بتتحرك بعد ما القيمة توصل — بنسيبها تخلص قبل اللقطة.
+                Pump(900);
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(previousContext);
+            }
+
+            var kpiState = purchaseVm.ShowValueKpis ? "visible" : "hidden";
+            Log($"REPORT {reportKind.Key} rows={purchaseVm.Rows.Count} kpis={kpiState} total={purchaseVm.TotalLabel} "
+                + $"late={purchaseVm.LateLabel} current={purchaseVm.CurrentLabel} rows-label={purchaseVm.RowsLabel} "
+                + $"h1={purchaseVm.H1} subtitle={purchaseVm.Subtitle}");
+            Console.WriteLine($"REPORT {reportKind.Key} rows={purchaseVm.Rows.Count} kpis={kpiState} "
+                + $"total={purchaseVm.TotalLabel} late={purchaseVm.LateLabel} current={purchaseVm.CurrentLabel} waited={reportWaited}ms");
+        }
+
         // --arg supplier: ملف الطرف يفتح على مورد بدل ما يفتح على أول طرف في القايمة،
         // عشان لقطة الموردين تبقى موجودة زي لقطة العملاء.
         if (string.Equals(ValueOf(args, "--arg"), "supplier", StringComparison.OrdinalIgnoreCase))

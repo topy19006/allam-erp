@@ -176,11 +176,11 @@
                                                 ElementStyle="{StaticResource TableCellStrong}" />
                             <DataGridTextColumn Header="الطرف" Binding="{Binding Party}" Width="1.4*" MinWidth="95"
                                                 ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1*" MinWidth="80"
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="80"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTextColumn Header="البيان" Binding="{Binding Detail}" Width="1.8*" MinWidth="100"
                                                 ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Amount}" Width="0.9*" MinWidth="80"
+                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Amount}" Width="Auto" MinWidth="80"
                                                 ElementStyle="{StaticResource NumericCell}" />
                         </DataGrid.Columns>
                     </DataGrid>

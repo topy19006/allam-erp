@@ -58,9 +58,9 @@ public sealed partial class SalesViewModel : ObservableObject
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private string statusFilter = "الكل";
     [ObservableProperty] private string totalLabel = "0";
-    [ObservableProperty] private string collectedLabel = "0";
-    [ObservableProperty] private string outstandingLabel = "0";
-    [ObservableProperty] private string overdueLabel = "0";
+    [ObservableProperty] private string collectedLabel = "—";
+    [ObservableProperty] private string outstandingLabel = "—";
+    [ObservableProperty] private string overdueLabel = "—";
     [ObservableProperty] private string collectedHint = string.Empty;
     [ObservableProperty] private string outstandingHint = string.Empty;
     [ObservableProperty] private string overdueHint = string.Empty;

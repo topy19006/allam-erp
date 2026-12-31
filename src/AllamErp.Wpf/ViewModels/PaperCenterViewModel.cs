@@ -335,6 +335,11 @@ public sealed partial class PaperCenterViewModel : ObservableObject
             return;
         }
 
+        // الفاتورة الضريبية بس: تنبيه بيانات الشركة الناقصة (مرة في الجلسة، ومش بيمنع).
+        if (SelectedType.Kind == PaperKind.Invoice &&
+            !await CompanyDataNotice.AllowPrintAsync(System.Windows.Application.Current?.MainWindow, _db))
+            return;
+
         IsLoading = true;
         try
         {

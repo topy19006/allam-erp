@@ -149,7 +149,7 @@
                             </DataGridTemplateColumn>
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2.4*"
                                             ElementStyle="{StaticResource TableCellStrong}" />
-                        <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="1*"
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="Auto" MinWidth="72"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTemplateColumn Header="حذف" Width="112">
@@ -218,7 +218,7 @@
                             </DataGridTemplateColumn>
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2.4*"
                                             ElementStyle="{StaticResource TableCellStrong}" />
-                        <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="1*"
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="Auto" MinWidth="72"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>
@@ -281,9 +281,9 @@
                                                     ElementStyle="{StaticResource TableCell}" />
                                 <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1*"
                                                     ElementStyle="{StaticResource MoneyText}" />
-                                <DataGridTextColumn Header="السطور" Binding="{Binding Lines}" Width="0.8*"
+                                <DataGridTextColumn Header="السطور" Binding="{Binding Lines}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="1*"
+                                <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}"

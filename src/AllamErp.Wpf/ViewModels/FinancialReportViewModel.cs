@@ -17,20 +17,20 @@ public sealed partial class FinancialReportViewModel : ObservableObject
     public FinancialReportViewModel(ProfitabilityService profitability) => _profitability = profitability;
 
     [ObservableProperty] private string periodLabel = string.Empty;
-    [ObservableProperty] private string sewingRevenue = "0.00";
-    [ObservableProperty] private string printingRevenue = "0.00";
-    [ObservableProperty] private string totalRevenue = "0.00";
-    [ObservableProperty] private string sewingCost = "0.00";
+    [ObservableProperty] private string sewingRevenue = "—";
+    [ObservableProperty] private string printingRevenue = "—";
+    [ObservableProperty] private string totalRevenue = "—";
+    [ObservableProperty] private string sewingCost = "—";
 
     /// <summary>تكلفة أوامر الطباعة المربوطة بأوامر الخياطة — بند منفصل، مش مضموم على الخياطة.</summary>
-    [ObservableProperty] private string linkedPrintingCost = "0.00";
-    [ObservableProperty] private string printingCost = "0.00";
-    [ObservableProperty] private string totalCost = "0.00";
+    [ObservableProperty] private string linkedPrintingCost = "—";
+    [ObservableProperty] private string printingCost = "—";
+    [ObservableProperty] private string totalCost = "—";
     [ObservableProperty] private string profit = "0.00";
     [ObservableProperty] private string margin = "0.0٪";
-    [ObservableProperty] private string invoicedRevenue = "0.00";
+    [ObservableProperty] private string invoicedRevenue = "—";
     [ObservableProperty] private int standaloneJobs;
-    [ObservableProperty] private string standaloneJobsText = "0";
+    [ObservableProperty] private string standaloneJobsText = "—";
     [ObservableProperty] private bool costMissing;
     [ObservableProperty] private string costMissingNote = string.Empty;
 

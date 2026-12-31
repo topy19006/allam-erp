@@ -439,9 +439,9 @@
                                       AutomationProperties.Name="بنود تكلفة أمر السبليميشن">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="البند" Binding="{Binding Label}" Width="2*" />
-                                    <DataGridTextColumn Header="البوكيه" Binding="{Binding BucketLabel}" Width="0.9*" ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="للمتر" Binding="{Binding PerMetre}" Width="0.9*" ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="1*" EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                    <DataGridTextColumn Header="البوكيه" Binding="{Binding BucketLabel}" Width="Auto" MinWidth="72" ElementStyle="{StaticResource NumericCell}" />
+                                    <DataGridTextColumn Header="للمتر" Binding="{Binding PerMetre}" Width="Auto" MinWidth="72" ElementStyle="{StaticResource NumericCell}" />
+                                    <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="Auto" MinWidth="72" EditingElementStyle="{StaticResource NumericCellEditor}" />
                                     <DataGridTextColumn Header="الأساس" Binding="{Binding Basis}" Width="1.6*" />
                                 </DataGrid.Columns>
                             </DataGrid>
@@ -476,10 +476,10 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="المرحلة" Binding="{Binding StageLabel}" Width="1.6*" />
                                     <DataGridTextColumn Header="التاريخ" Binding="{Binding WorkDate}" Width="1*" />
-                                    <DataGridTextColumn Header="داخل" Binding="{Binding MetresIn, StringFormat={}{0:N2}}" Width="0.8*" ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="خارج" Binding="{Binding MetresOut, StringFormat={}{0:N2}}" Width="0.8*" ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="هالك" Binding="{Binding MetresDefect, StringFormat={}{0:N2}}" Width="0.7*" ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost, StringFormat={}{0:N2}}" Width="0.9*" EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                    <DataGridTextColumn Header="داخل" Binding="{Binding MetresIn, StringFormat={}{0:N2}}" Width="Auto" MinWidth="72" ElementStyle="{StaticResource NumericCell}" />
+                                    <DataGridTextColumn Header="خارج" Binding="{Binding MetresOut, StringFormat={}{0:N2}}" Width="Auto" MinWidth="72" ElementStyle="{StaticResource NumericCell}" />
+                                    <DataGridTextColumn Header="هالك" Binding="{Binding MetresDefect, StringFormat={}{0:N2}}" Width="Auto" MinWidth="72" ElementStyle="{StaticResource NumericCell}" />
+                                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost, StringFormat={}{0:N2}}" Width="Auto" MinWidth="72" EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 </DataGrid.Columns>
                             </DataGrid>
                             <ui:EmptyState Grid.Row="1" VerticalAlignment="Top" Margin="20,16,20,24"

@@ -1,0 +1,96 @@
+name: shots-purchase-reports
+
+# لقطتين لتقارير المشتريات من build حقيقي:
+#  • «مقارنة أسعار الموردين» (--report prices) — كروت القيمة مخفية لأن التقرير مالوش إجمالي قيمة.
+#  • «متابعة مواعيد التوريد» (--report delivery) و«كشف حساب المورد» (--report statement) — كل الكروت ظاهرة.
+# فاتح وغامق، ١٩٢٠×١٢٠٠. الصور بتتكوميت على فرع shots/purchase-reports-<run_id>
+# عشان تتراجع من غير تسجيل دخول. بيشتغل على فرع الشغل ده وباليد.
+
+on:
+  push:
+    branches: [ ui/purchase-report-kpis ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shots-purchase-reports-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish the snapshot tool (also builds the WPF app)
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          if ($LASTEXITCODE -ne 0) { throw 'أداة اللقطات ما اتبنتش' }
+          if (-not (Test-Path publish-snapshot\AllamErp.UiSnapshot.exe)) { throw 'مفيش exe بعد النشر' }
+
+      - name: Capture the two purchase reports
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+
+          # أول لقطة هي اللي بتبذر الداتا التجريبية، فبنعملها على شاشة تانية الأول.
+          & $snap --screen Dashboard --width 1920 --height 1200 --out shots/warmup.png 2>&1 | Out-Host
+
+          $jobs = @(
+            @("prices",   "shots/purchase-prices-light.png",   @()),
+            @("prices",   "shots/purchase-prices-dark.png",    @("--theme", "dark")),
+            @("delivery", "shots/purchase-delivery-light.png", @()),
+            @("delivery", "shots/purchase-delivery-dark.png",  @("--theme", "dark")),
+            @("statement", "shots/purchase-statement-light.png", @()),
+            @("statement", "shots/purchase-statement-dark.png",  @("--theme", "dark"))
+          )
+
+          $missing = @()
+          foreach ($j in $jobs) {
+            $a = @("--screen", "PurchaseReports", "--report", $j[0], "--width", "1920", "--height", "1200",
+                   "--out", $j[1], "--exact-render", "--datacontext-check") + $j[2]
+            & $snap @a 2>&1 | Tee-Object -FilePath shots/capture.log -Append | Out-Host
+            if (Test-Path $j[1]) {
+              $size = (Get-Item $j[1]).Length
+              Write-Host "captured $($j[1]) $size bytes"
+              if ($size -lt 20000) { $missing += "$($j[1]) (صغيرة: $size بايت)" }
+            } else {
+              $missing += $j[1]
+            }
+          }
+
+          # دليل من التشغيل نفسه: كل لقطة بتطبع سطور REPORT بنوع التقرير وحالة الكروت.
+          Get-Content shots/capture.log | Select-String -Pattern 'REPORT|REPORT_UNKNOWN|REPORT_UNSUPPORTED|BINDING' |
+            ForEach-Object { Write-Host $_ }
+
+          if ($missing.Count -gt 0) { throw "لقطات ناقصة: $($missing -join ', ')" }
+
+      - name: Upload as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: purchase-report-shots
+          path: shots
+
+      - name: Publish the shots on a branch so they can be reviewed
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path shots/purchase-prices-light.png)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          git checkout -B "shots/purchase-reports-${{ github.run_id }}"
+          git add -f shots
+          git commit -m "shots: تقارير المشتريات — أسعار (كروت مخفية) ومواعيد التوريد (كل الكروت) (run ${{ github.run_id }})" 2>$null
+          if ($LASTEXITCODE -ne 0) { Write-Host 'مفيش تغيير في اللقطات' }
+          git push --force origin "HEAD:refs/heads/shots/purchase-reports-${{ github.run_id }}"

@@ -227,11 +227,11 @@
                     <DataGridTextColumn Header="التصميم" Binding="{Binding Title}" Width="2*" MinWidth="140" />
                     <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.4*" MinWidth="120" />
                     <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="1*" MinWidth="100" />
-                    <DataGridTextColumn Header="مطلوب" Binding="{Binding Qty}" ElementStyle="{StaticResource NumericCell}" Width="0.7*" MinWidth="70" EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                    <DataGridTextColumn Header="مطبوع" Binding="{Binding Printed}" ElementStyle="{StaticResource NumericCell}" Width="0.7*" MinWidth="70" />
-                    <DataGridTextColumn Header="هالك" Binding="{Binding Waste}" ElementStyle="{StaticResource NumericCell}" Width="0.6*" MinWidth="60" />
-                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" ElementStyle="{StaticResource NumericCell}" Width="0.8*" MinWidth="80" EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                    <DataGridTextColumn Header="السعر" Binding="{Binding Price}" ElementStyle="{StaticResource NumericCell}" Width="0.8*" MinWidth="80" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                    <DataGridTextColumn Header="مطلوب" Binding="{Binding Qty}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="70" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                    <DataGridTextColumn Header="مطبوع" Binding="{Binding Printed}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="70" />
+                    <DataGridTextColumn Header="هالك" Binding="{Binding Waste}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="60" />
+                    <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="80" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                    <DataGridTextColumn Header="السعر" Binding="{Binding Price}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="80" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Border>

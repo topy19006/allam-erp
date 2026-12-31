@@ -126,18 +126,18 @@
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,0" MaxHeight="430"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول مستحقات العامل">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1.2*"
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="1.4*" />
                         <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="1.4*" />
-                        <DataGridTextColumn Header="سليم" Binding="{Binding QtyGood}" Width="0.9*"
+                        <DataGridTextColumn Header="سليم" Binding="{Binding QtyGood}" Width="Auto" MinWidth="72"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="السعر" Binding="{Binding Rate}" Width="1*"
+                        <DataGridTextColumn Header="السعر" Binding="{Binding Rate}" Width="Auto" MinWidth="72"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الأجر" Binding="{Binding Wage}" Width="1.1*"
+                        <DataGridTextColumn Header="الأجر" Binding="{Binding Wage}" Width="Auto" MinWidth="72"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTemplateColumn Header="الحالة" Width="1*">

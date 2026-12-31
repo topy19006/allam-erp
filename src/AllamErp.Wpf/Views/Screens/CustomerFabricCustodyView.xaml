@@ -124,9 +124,9 @@
                                                     ElementStyle="{StaticResource MoneyText}" />
                                 <DataGridTextColumn Header="النوع" Binding="{Binding KindLabel}" Width="1.1*"
                                                     ElementStyle="{StaticResource TableCell}" />
-                                <DataGridTextColumn Header="أمتار" Binding="{Binding Metres}" Width="0.8*"
+                                <DataGridTextColumn Header="أمتار" Binding="{Binding Metres}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="الرصيد بعده" Binding="{Binding RunningBalance}" Width="1*"
+                                <DataGridTextColumn Header="الرصيد بعده" Binding="{Binding RunningBalance}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="الأمر" Binding="{Binding Order}" Width="1*"
                                                     ElementStyle="{StaticResource TableCell}" />
@@ -174,7 +174,7 @@
                                                     ElementStyle="{StaticResource MoneyText}" />
                                 <DataGridTextColumn Header="النوع" Binding="{Binding KindLabel}" Width="1.2*"
                                                     ElementStyle="{StaticResource TableCell}" />
-                                <DataGridTextColumn Header="أمتار" Binding="{Binding Metres}" Width="0.8*"
+                                <DataGridTextColumn Header="أمتار" Binding="{Binding Metres}" Width="Auto" MinWidth="72"
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -317,12 +317,12 @@
                                             IsReadOnly="True" ElementStyle="{StaticResource TableCell}" />
                         <DataGridTextColumn Header="القماش" Binding="{Binding Fabric}" Width="2*"
                                             IsReadOnly="True" ElementStyle="{StaticResource TableCellStrong}" />
-                        <DataGridTextColumn Header="رصيد الدفتر" Binding="{Binding SystemMetres}" Width="1*"
+                        <DataGridTextColumn Header="رصيد الدفتر" Binding="{Binding SystemMetres}" Width="Auto" MinWidth="72"
                                             IsReadOnly="True" ElementStyle="{StaticResource NumericCell}" />
-                        <DataGridTextColumn Header="المعدود" Width="1*"
+                        <DataGridTextColumn Header="المعدود" Width="Auto" MinWidth="72"
                                             Binding="{Binding CountedMetres, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                        <DataGridTextColumn Header="الفرق" Binding="{Binding VarianceLabel}" Width="1.2*"
+                        <DataGridTextColumn Header="الفرق" Binding="{Binding VarianceLabel}" Width="Auto" MinWidth="72"
                                             IsReadOnly="True" ElementStyle="{StaticResource NumericCell}" />
                     </DataGrid.Columns>
                 </DataGrid>

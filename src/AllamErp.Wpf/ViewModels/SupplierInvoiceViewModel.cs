@@ -43,9 +43,9 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
     [ObservableProperty] private string billValue = "0";
     [ObservableProperty] private string billDate = DateTime.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     [ObservableProperty] private string dueDate = DateTime.Today.AddDays(30).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
-    [ObservableProperty] private string receivedValue = "0";
-    [ObservableProperty] private string varianceLabel = "0";
-    [ObservableProperty] private string openBillsLabel = "0";
+    [ObservableProperty] private string receivedValue = "—";
+    [ObservableProperty] private string varianceLabel = "—";
+    [ObservableProperty] private string openBillsLabel = "—";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
     [ObservableProperty] private string matchHint = "اختار أمر الشراء وشوف المطابقة جنب بعض";

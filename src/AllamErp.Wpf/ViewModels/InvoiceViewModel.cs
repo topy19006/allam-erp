@@ -124,7 +124,7 @@ public sealed partial class InvoiceViewModel : ObservableObject
     [ObservableProperty] private string customerAddress = "—";
     [ObservableProperty] private string invoiceDate = "—";
     [ObservableProperty] private string dueDate = "—";
-    [ObservableProperty] private string subtotal = "0.00";
+    [ObservableProperty] private string subtotal = "—";
     [ObservableProperty] private string discount = "0.00";
 
     /// <summary>
@@ -137,13 +137,13 @@ public sealed partial class InvoiceViewModel : ObservableObject
             : Discount.TrimStart('-');
 
     partial void OnDiscountChanged(string value) => OnPropertyChanged(nameof(DiscountDisplay));
-    [ObservableProperty] private string net = "0.00";
+    [ObservableProperty] private string net = "—";
     [ObservableProperty] private string vat = "0.00";
     [ObservableProperty] private string total = "0.00";
     [ObservableProperty] private string paid = "0.00";
     [ObservableProperty] private string remaining = "0.00";
-    [ObservableProperty] private string linesTotalQty = "0";
-    [ObservableProperty] private string linesTotalAmount = "0.00";
+    [ObservableProperty] private string linesTotalQty = "—";
+    [ObservableProperty] private string linesTotalAmount = "—";
     [ObservableProperty] private double paidPercent;
     [ObservableProperty] private string paidPercentLabel = "تم تحصيل 0%";
     [ObservableProperty] private double paidBarWidth;
@@ -584,6 +584,10 @@ public sealed partial class InvoiceViewModel : ObservableObject
             ShowMessage("اختار فاتورة الأول.", "warning");
             return;
         }
+
+        // بيانات الشركة الناقصة بتعمل ورقة العميل ممكن يرفضها — تنبيه مرة واحدة في الجلسة، مش منع.
+        if (!await CompanyDataNotice.AllowPrintAsync(System.Windows.Application.Current?.MainWindow, _db))
+            return;
 
         var data = await _sales.ReceiptDataAsync(invoiceId);
         if (data is null)

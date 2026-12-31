@@ -429,7 +429,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="الإجمالي المستحق" Style="{StaticResource CardTitle}"
+                                <TextBlock Grid.Column="0" Text="إجمالي الفاتورة" Style="{StaticResource CardTitle}"
                                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,12" />
                                 <StackPanel Grid.Column="1" HorizontalAlignment="Left">
                                     <controls:AnimatedNumber x:Name="TotalCounter" Text="{Binding Total}"
@@ -438,7 +438,7 @@
                                                              TextElement.FontWeight="Bold"
                                                              TextElement.Foreground="{DynamicResource InkBrush}"
                                                              HorizontalContentAlignment="Left" HorizontalAlignment="Left"
-                                                             AutomationProperties.Name="الإجمالي المستحق" />
+                                                             AutomationProperties.Name="إجمالي الفاتورة" />
                                     <TextBlock Text="ج.م · شامل ضريبة القيمة المضافة" Style="{StaticResource Caption}"
                                                HorizontalAlignment="Left" Margin="0,2,0,0" />
                                 </StackPanel>

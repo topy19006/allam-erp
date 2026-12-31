@@ -308,10 +308,10 @@
                                       VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="جدول الهامش">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="الهامش" Binding="{Binding MarginLabel}" ElementStyle="{StaticResource NumericCell}" Width="0.8*" MinWidth="90" />
-                                    <DataGridTextColumn Header="سعر المتر" Binding="{Binding PricePerMetre}" ElementStyle="{StaticResource NumericCell}" Width="1*" MinWidth="100" EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="إجمالي الأمر" Binding="{Binding TotalRevenue}" ElementStyle="{StaticResource NumericCell}" Width="1.2*" MinWidth="120" EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" ElementStyle="{StaticResource NumericCell}" Width="1*" MinWidth="100" />
+                                    <DataGridTextColumn Header="الهامش" Binding="{Binding MarginLabel}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="90" />
+                                    <DataGridTextColumn Header="سعر المتر" Binding="{Binding PricePerMetre}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="100" EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                    <DataGridTextColumn Header="إجمالي الأمر" Binding="{Binding TotalRevenue}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="120" EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                    <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" ElementStyle="{StaticResource NumericCell}" Width="Auto" MinWidth="100" />
                                 </DataGrid.Columns>
                             </DataGrid>
 
