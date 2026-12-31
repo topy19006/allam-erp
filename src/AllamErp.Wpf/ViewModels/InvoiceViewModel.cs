@@ -138,6 +138,7 @@ public sealed partial class InvoiceViewModel : ObservableObject
     [ObservableProperty] private string linesTotalQty = "0";
     [ObservableProperty] private string linesTotalAmount = "0.00";
     [ObservableProperty] private double paidPercent;
+    [ObservableProperty] private string paidPercentLabel = "تم تحصيل 0%";
     [ObservableProperty] private double paidBarWidth;
     [ObservableProperty] private bool hasLines = true;
 
@@ -268,6 +269,7 @@ public sealed partial class InvoiceViewModel : ObservableObject
         LinesTotalQty = detail.Lines.Sum(l => l.Qty).ToString("N0", CultureInfo.InvariantCulture);
         LinesTotalAmount = detail.Lines.Sum(l => l.Total).ToString("N2", CultureInfo.InvariantCulture);
         PaidPercent = detail.Total <= 0 ? 0 : (double)(detail.Paid / detail.Total) * 100;
+        PaidPercentLabel = "تم تحصيل " + ArFormat.Percent((decimal)PaidPercent, "0");
         PaidBarWidth = Math.Round(280 * PaidPercent / 100);
         // «1 أصناف» كانت بتظهر على فاتورة ببند واحد — العدد بيتكتب صح في المفرد والجمع.
         var itemsLabel = Lines.Count == 1
