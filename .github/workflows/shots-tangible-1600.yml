@@ -4,8 +4,11 @@ name: shots-tangible-1600
 # بيشتغل على دفعة العملاء والموردين بس، وبينشر الصور على فرع shots/... مفتوح للمراجعة.
 on:
   workflow_dispatch:
+  # الفحص لازم ييجي من الـPR نفسه مش من push على فروع مسمّاة: PR على فرع مش في القايمة
+  # كان بيقعد ساعات «مستني فحص» ومش هياخد فحص أصلًا.
+  pull_request:
   push:
-    branches: [ ui/tangible-parties, fix/purchases-date-filter ]
+    branches: [ ui/tangible-parties, fix/purchases-date-filter, ui/empty-states ]
 
 permissions:
   contents: write
