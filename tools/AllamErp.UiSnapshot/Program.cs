@@ -358,6 +358,11 @@ public static class Program
 
         using var host = builder.Build();
 
+        // ترتيب كروت الرئيسية: المخزن الافتراضي بيقرا من App.Services (البرنامج الحقيقي)،
+        // والأداة بتبني مضيفها بنفسها — فبنوصّلها بمضيف الأداة عشان الحفظ والقراءة يشتغلوا في اللقطات.
+        AllamErp.Wpf.Shell.WidgetLayouts.Store =
+            new AllamErp.Wpf.Shell.SettingsWidgetLayoutStore(host.Services);
+
         // قاعدة جديدة على SQLite: لازم الجداول تتوجد قبل ما أي hosted service يقرأ منها
         // (من غير كده الأداة بتفشل بـno such table: AppSettings على أول تشغيل).
         try
@@ -1500,10 +1505,11 @@ public static class Program
 
             if (args.Contains("--drag-commit"))
             {
-                Pump(900);
+                Pump(600);
                 if (!AllamErp.Wpf.Shell.WidgetBoard.CommitPreviewDrag(boardHost))
                     throw new InvalidOperationException("تثبيت السحب البرمجي فشل");
-                Pump(900);
+                // الحفظ في الإعدادات غير متزامن — بنسيب وقت كافي قبل ما اللقطة تتاخد.
+                Pump(3000);
                 Log("drag committed");
             }
         }
