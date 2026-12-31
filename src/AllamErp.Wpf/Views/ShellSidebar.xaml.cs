@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Automation;
@@ -28,6 +29,7 @@ public partial class ShellSidebar : UserControl
     private bool _railSyncing;
     private bool _railVisible;
     private bool _railLoggedMissing;
+    private DispatcherTimer? _railRetry;
 
     public ShellSidebar()
     {
@@ -44,6 +46,7 @@ public partial class ShellSidebar : UserControl
         {
             BindViewModel();
             SyncRail(animate: false);
+            StartRailRetry();
         };
         Unloaded += (_, _) => DetachViewModel();
 
@@ -135,6 +138,29 @@ public partial class ShellSidebar : UserControl
         Dispatcher.BeginInvoke(new Action(() => SyncRail(animate: false)), DispatcherPriority.Loaded);
     }
 
+    /// <summary>
+    /// شبكة أمان: أول كام لحظة بعد التحميل الليّوت ممكن يكون لسه مش مستقر، والشريط ميتلاقاش.
+    /// بنعيد المحاولة كل نص ثانية لحد ما يظهر (٦ محاولات بس) وبعدها بنقف.
+    /// </summary>
+    private void StartRailRetry()
+    {
+        if (_railRetry is not null) return;
+        var ticks = 0;
+        _railRetry = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        _railRetry.Tick += (_, _) =>
+        {
+            ticks++;
+            SyncRail(animate: false);
+            if (_railVisible || ticks >= 6)
+            {
+                _railRetry?.Stop();
+                _railRetry = null;
+                Trace($"retry done ticks={ticks} visible={_railVisible}");
+            }
+        };
+        _railRetry.Start();
+    }
+
     private void DetachViewModel()
     {
         if (_viewModel is not null) _viewModel.PropertyChanged -= OnViewModelChanged;
@@ -160,8 +186,16 @@ public partial class ShellSidebar : UserControl
             var row = CurrentRow();
             if (row is null)
             {
-                if (_railVisible || _railTop >= 0) Trace("no row — hiding");
-                else if (!_railLoggedMissing) { _railLoggedMissing = true; Trace("no row (first pass) vm=" + (_viewModel is null ? "null" : "ok")); }
+                if (!_railLoggedMissing)
+                {
+                    _railLoggedMissing = true;
+                    var found = new List<string>();
+                    WalkButtons(NavRailLayer, found);
+                    var current = _viewModel is null ? "no-vm" : CurrentKey();
+                    Trace("no row vm=" + (_viewModel is null ? "null" : "ok") + " groups=" +
+                          (_viewModel is null ? 0 : _viewModel.SidebarItems.Count) +
+                          " current=" + current + " buttons=[" + string.Join(",", found.Take(8)) + "]");
+                }
                 ActiveRail.BeginAnimation(UIElement.OpacityProperty, null);
                 ActiveRail.Opacity = 0;
                 _railVisible = false;
@@ -190,13 +224,12 @@ public partial class ShellSidebar : UserControl
             if (!_railVisible)
             {
                 _railVisible = true;
-                Trace($"show row={row.GetType().Name} h={row.ActualHeight:0.#} top={targetTop:0.#} scale={targetScale:0.##} id={AutomationProperties.GetAutomationId(row)}");
-                var fadeMs = ShellMotionSpec.ExitMsFor(ShellMotionSpec.SpringEnabled);
-                ActiveRail.BeginAnimation(UIElement.OpacityProperty,
-                    new DoubleAnimation(0, 1, new Duration(TimeSpan.FromMilliseconds(fadeMs)))
-                    {
-                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                    });
+                // الشريط بيظهر على طول (مفيش أنيميشن شفافية) — الحركة كلها في مكانه.
+                ActiveRail.BeginAnimation(UIElement.OpacityProperty, null);
+                ActiveRail.Opacity = 1;
+                Trace($"show id={AutomationProperties.GetAutomationId(row)} rowH={row.ActualHeight:0.#} " +
+                      $"top={targetTop:0.#} scale={targetScale:0.##} rail={ActiveRail.ActualWidth:0.#}x{ActiveRail.ActualHeight:0.#} " +
+                      $"op={ActiveRail.Opacity:0.##} layer={NavRailLayer.ActualWidth:0.#}x{NavRailLayer.ActualHeight:0.#}");
             }
         }
         finally
@@ -275,6 +308,38 @@ public partial class ShellSidebar : UserControl
         }
 
         return current is null ? null : FindRow(NavRailLayer, current);
+    }
+
+    /// <summary>بند الشاشة الحالية زي ما الشريط شايفه (للتشخيص).</summary>
+    private string CurrentKey()
+    {
+        if (_viewModel is null) return "none";
+        foreach (var group in _viewModel.SidebarItems)
+        {
+            foreach (var child in group.Children)
+                if (child.IsCurrent) return "child:" + child.Key;
+            if (group.IsCurrent) return "group:" + group.Key;
+        }
+
+        return "none";
+    }
+
+    private static void WalkButtons(DependencyObject root, List<string> found)
+    {
+        if (found.Count >= 8) return;
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count && found.Count < 8; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is Button button)
+            {
+                var id = AutomationProperties.GetAutomationId(button);
+                var key = button.DataContext is ViewModels.NavItem item ? item.Key : button.DataContext?.GetType().Name ?? "null";
+                found.Add(id + "/" + key);
+            }
+
+            WalkButtons(child, found);
+        }
     }
 
     /// <summary>أول زرار الـDataContext بتاعه هو البند ده (صف القسم أو صف الفرع).</summary>

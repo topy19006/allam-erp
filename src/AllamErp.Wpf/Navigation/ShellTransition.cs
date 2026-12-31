@@ -111,7 +111,7 @@ public static class ShellTransition
         var clockMs = 0;
         if (board is not null)
         {
-            try { clockMs = (int)(board.GetCurrentTime() ?? TimeSpan.Zero).TotalMilliseconds; }
+            try { clockMs = (int)board.GetCurrentTime().TotalMilliseconds; }
             catch (InvalidOperationException) { clockMs = 0; }
             board.Stop();
         }
