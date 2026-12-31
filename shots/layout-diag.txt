@@ -1,0 +1,11 @@
+invoice-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+invoice-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+invoice-editor-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+invoice-editor-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+sales-list-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+sales-list-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+credit-notes-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+credit-notes-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+returns-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+returns-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+motion-invoice.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
