@@ -108,6 +108,22 @@ jobs:
           $md | Set-Content perf/report.md -Encoding utf8
           Get-Content perf/report.md | Write-Host
 
+      - name: Ghost snapshot cost (5 screens)
+        shell: pwsh
+        env:
+          ALLAM_ERP_CONNECTION: 'Data Source=${{ github.workspace }}\perf-ghost.db'
+          ALLAM_GHOST_TRACE: '1'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          & publish-snapshot\AllamErp.UiSnapshot.exe --timing-all --screens-limit 5 2>&1 |
+            Tee-Object -FilePath perf/ghost.log | Select-String -Pattern '^GHOST\||^LOAD\|' | Write-Host
+          if (Test-Path perf/ghost.log) {
+            $snaps = @(Select-String -Path perf/ghost.log -Pattern '^GHOST\|snapshot=(\d+)ms' | ForEach-Object { [int]$_.Matches[0].Groups[1].Value })
+            if ($snaps.Count -gt 0) {
+              Write-Host ("ghost snapshot: n={0} median={1}ms max={2}ms" -f $snaps.Count, ($snaps | Sort-Object)[[int]($snaps.Count/2)], ($snaps | Measure-Object -Maximum).Maximum)
+            }
+          }
+
       - name: Memory at cache limits 8 / 16 / 24
         shell: pwsh
         env:
