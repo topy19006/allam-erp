@@ -1,0 +1,10 @@
+Dashboard-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Invoice-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Statements-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+SilkOrders-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Items-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Dashboard-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Invoice-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Statements-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+SilkOrders-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Items-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
