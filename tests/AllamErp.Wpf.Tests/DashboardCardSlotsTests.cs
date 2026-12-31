@@ -137,8 +137,8 @@ public sealed class DashboardCardSlotsTests
             slots.Should().HaveCount(3);
             Grid.GetColumn(slots[0]).Should().Be(1, "المكان بياخد موضع القسم الصريح (Grid.Column)");
             slots[0].Margin.Should().Be(new Thickness(16, 0, 16, 0), "الهامش بيتنقل للمكان");
-            grid.Children.Should().Contain(slots[0]);
-            panel.Children.Should().Contain(slots[2]);
+            grid.Children.Contains(slots[0]).Should().BeTrue("المكان بيقف مكان القسم جوه نفس الحاوية");
+            panel.Children.Contains(slots[2]).Should().BeTrue();
             slots[0].Content.Should().BeSameAs(kpis);
 
             DashboardCardSlotHost.Arrange(slots, new[] { "treasury", "decisions", "kpis" }).Should().BeTrue();
