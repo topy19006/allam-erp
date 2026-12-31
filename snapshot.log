@@ -1,0 +1,29 @@
+19:11:20.961 start
+19:11:42.710 payroll seeded
+19:11:42.710 demo data seeded
+19:11:43.300 resolving shell window
+19:11:44.186 shell resolved
+19:11:45.446 window forced to 1024x799 (client 1024x768), actual 1024x788
+19:11:45.447 window stuck at 1024x788 (requested client 1024x768) — falling back to the offscreen exact render
+19:11:45.447 rendering the shell offscreen at the exact requested size 1024x768
+19:11:45.447 shell initialized after 0 ms (completed=True)
+19:12:19.468 done 0
+19:12:19.470 process exit
+19:12:20.174 start
+19:12:22.357 resolving shell window
+19:12:22.650 shell resolved
+19:12:23.812 window forced to 1024x799 (client 1024x768), actual 1024x788
+19:12:23.812 window stuck at 1024x788 (requested client 1024x768) — falling back to the offscreen exact render
+19:12:23.813 rendering the shell offscreen at the exact requested size 1024x768
+19:12:23.813 shell initialized after 0 ms (completed=True)
+19:12:58.833 done 0
+19:12:58.837 process exit
+19:12:59.504 start
+19:13:01.664 resolving shell window
+19:13:01.954 shell resolved
+19:13:03.106 window forced to 1024x799 (client 1024x768), actual 1024x788
+19:13:03.107 window stuck at 1024x788 (requested client 1024x768) — falling back to the offscreen exact render
+19:13:03.107 rendering the shell offscreen at the exact requested size 1024x768
+19:13:03.107 shell initialized after 0 ms (completed=True)
+19:13:38.209 done 0
+19:13:38.212 process exit
