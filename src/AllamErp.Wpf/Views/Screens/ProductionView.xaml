@@ -153,6 +153,7 @@
                              ToolTip="رقم الأمر أو اسم العميل أو التصميم — البحث بيبدأ بعد 200ms" />
                     <TextBlock Grid.Column="1" Text="بحث برقم الأمر أو العميل أو التصميم"
                                Style="{StaticResource Caption}" VerticalAlignment="Center" IsHitTestVisible="False"
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                                Margin="4,0,0,0"
                                Visibility="{Binding SearchText, Converter={StaticResource Placeholder}}" />
                 </Grid>
