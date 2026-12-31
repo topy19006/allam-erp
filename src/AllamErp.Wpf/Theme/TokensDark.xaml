@@ -91,9 +91,18 @@
     <Color x:Key="HeroGridColor">#262218</Color>
 
     <!-- ===== ٩. حالات التفاعل ===== -->
-    <Color x:Key="FocusRingColor">#263FC79A</Color>
+    <!--
+        حلقة التركيز: كانت #26… (شفافية ١٥٪) — على الكارت (#17150F) كانت ١٫٣٠:١، أي غير مرئية.
+        بقت معتمة بالكامل: ٨٫٥٦:١ على الكارت و٧٫٤٤:١ على أغمق سطح.
+        نفس الحساب والحراسة في FocusRingGateTests.cs.
+    -->
+    <Color x:Key="FocusRingColor">#3FC79A</Color>
     <Color x:Key="FocusBorderColor">#3FC79A</Color>
     <Color x:Key="DangerRingColor">#24FF7A70</Color>
+    <Thickness x:Key="FocusRingThickness">2</Thickness>
+    <Thickness x:Key="FocusRingMargin">-2</Thickness>
+    <CornerRadius x:Key="FocusRingRadius">13</CornerRadius>
+    <CornerRadius x:Key="FocusRingSmallRadius">11</CornerRadius>
     <Color x:Key="TableSelectedColor">#1B2A22</Color>
     <Color x:Key="OverlayColor">#99000000</Color>
 
