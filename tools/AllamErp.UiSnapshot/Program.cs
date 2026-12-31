@@ -488,6 +488,23 @@ public static class Program
             return result.Value.Ok ? 0 : 7;
         }
 
+        // فحص تجميع أرصدة الأطراف: «رصيد المورد = مشتريات − مدفوعات» و«رصيد العميل = فواتير − محصل».
+        // بيطبع الفروق بس (قراءة، من غير أي تعديل) — عشان نتأكد إن اللي على الشاشة بيتجمع صح.
+        if (args.Contains("--party-balances"))
+        {
+            using var balanceScope = host.Services.CreateScope();
+            var reconciliation = balanceScope.ServiceProvider
+                .GetRequiredService<AllamErp.Application.Services.AccountingReconciliationService>();
+            var rows = reconciliation.PartyBalancesAsync().GetAwaiter().GetResult();
+            var mismatched = rows.Where(r => !r.IsMatched).ToList();
+            foreach (var row in rows)
+            {
+                Console.WriteLine($"PARTY {row.Kind} {row.Code} {row.Name}: opening={row.OpeningBalance} documents={row.Documents} computed={row.ComputedBalance} stored={row.BookBalance} diff={row.Difference}{(row.IsMatched ? "" : " MISMATCH")}");
+            }
+            Console.WriteLine($"party-balances rows={rows.Count} mismatched={mismatched.Count}");
+            return mismatched.Count == 0 ? 0 : 8;
+        }
+
         // فحص الداتا المحفوظة بعد إعادة التشغيل: قراءة بس، من غير أي بذر أو تحضير.
         if (args.Contains("--counts"))
         {
@@ -2654,29 +2671,20 @@ public static class Program
             }
         }
 
-        // أرقام فواتير العرض من مولد المستندات نفسه مش نصوص ثابتة: كل رقم بياخد مسلسله
-        // من DocSequences، فالعدّاد بيزيد مع البذر وأول فاتورة حقيقية بتاخد الرقم اللي بعده.
-        var invoiceNumbers = new List<string>();
-        {
-            var numbering = scope.ServiceProvider.GetRequiredService<AllamErp.Application.Abstractions.IDocumentSequenceService>();
-            for (var i = 0; i < 12; i++)
-                invoiceNumbers.Add(await numbering.NextAsync(AllamErp.Domain.Common.DocumentNumber.Invoice, today.Year));
-        }
-
         var invoiceSpecs = new (string Number, int CustomerIndex, int DayOffset, decimal Total, decimal Paid, string Status)[]
         {
-            (invoiceNumbers[11], 0, 0, 48735m, 48735m, "paid"),
-            (invoiceNumbers[10], 1, 1, 32400m, 0m, "issued"),
-            (invoiceNumbers[9], 2, 2, 18900m, 10000m, "partially_paid"),
-            (invoiceNumbers[8], 3, 3, 7650m, 7650m, "paid"),
-            (invoiceNumbers[7], 0, 4, 61200m, 0m, "issued"),
-            (invoiceNumbers[6], 0, 5, 24800m, 24800m, "paid"),
-            (invoiceNumbers[5], 1, 6, 39450m, 20000m, "partially_paid"),
-            (invoiceNumbers[4], 1, 7, 12300m, 12300m, "paid"),
-            (invoiceNumbers[3], 2, 8, 27900m, 0m, "issued"),
-            (invoiceNumbers[2], 3, 9, 16400m, 16400m, "paid"),
-            (invoiceNumbers[1], 0, 10, 9800m, 9800m, "paid"),
-            (invoiceNumbers[0], 2, 11, 21500m, 5000m, "partially_paid")
+            ("SO-2087", 0, 0, 48735m, 48735m, "paid"),
+            ("SO-2086", 1, 1, 32400m, 0m, "issued"),
+            ("SO-2085", 2, 2, 18900m, 10000m, "partially_paid"),
+            ("SO-2084", 3, 3, 7650m, 7650m, "paid"),
+            ("SO-2083", 0, 4, 61200m, 0m, "issued"),
+            ("SO-2082", 0, 5, 24800m, 24800m, "paid"),
+            ("SO-2081", 1, 6, 39450m, 20000m, "partially_paid"),
+            ("SO-2080", 1, 7, 12300m, 12300m, "paid"),
+            ("SO-2079", 2, 8, 27900m, 0m, "issued"),
+            ("SO-2078", 3, 9, 16400m, 16400m, "paid"),
+            ("SO-2077", 0, 10, 9800m, 9800m, "paid"),
+            ("SO-2076", 2, 11, 21500m, 5000m, "partially_paid")
         };
 
         foreach (var spec in invoiceSpecs)
@@ -2739,6 +2747,11 @@ public static class Program
                 await db.SaveChangesAsync();
             }
 
+            // الرصيد مشتق من المستندات: السيدر بيكتب فاتورة وسند قبض، فلازم يحرّك الرصيد
+            // بنفس المبلغ — وإلا الشاشة تقول رقم والمطابقة تحسب رقم تاني.
+            var invoiceCustomer = customers[spec.CustomerIndex % customers.Count];
+            invoiceCustomer.Balance = invoiceCustomer.Balance + lineTotal - paid;
+
             db.InvoiceLines.Add(new InvoiceLine
             {
                 InvoiceId = invoice.Id,
@@ -2768,6 +2781,39 @@ public static class Program
             };
             db.Suppliers.Add(supplier);
             await db.SaveChangesAsync();
+
+            // الرصيد اللي على الشاشة لازم يبقى وراه مستند: استلام خامات بقيمة الرصيد.
+            // الاستلام هو اللي بيرصّد المورد (InventoryService.Purchasing:345)، والمطابقة بتقراه.
+            var receiptValue = supplier.Balance;
+            if (receiptValue > 0m)
+            {
+                var seedReceipt = new GoodsReceipt
+                {
+                    ReceiptNumber = $"GR-DEMO-{i + 1:000}",
+                    SupplierId = supplier.Id,
+                    ReceiptDate = today.AddDays(-20 + i),
+                    LandedCostTotal = 0m,
+                    Status = "received",
+                    CreatedAt = DateTime.UtcNow
+                };
+                db.GoodsReceipts.Add(seedReceipt);
+                await db.SaveChangesAsync();
+                var seedItemId = await db.Items.OrderBy(x => x.Id).Select(x => x.Id).FirstOrDefaultAsync();
+                if (seedItemId > 0)
+                {
+                    db.GoodsReceiptLines.Add(new GoodsReceiptLine
+                    {
+                        ReceiptId = seedReceipt.Id,
+                        ItemId = seedItemId,
+                        ReceivedQty = 1m,
+                        AcceptedQty = 1m,
+                        RejectedQty = 0m,
+                        UnitPrice = receiptValue
+                    });
+                    await db.SaveChangesAsync();
+                }
+            }
+
             suppliers.Add(supplier);
         }
 
@@ -2825,9 +2871,9 @@ public static class Program
             (30, "رصيد افتتاحي — مخزون", "1310", "3110", 250000m),
             (4, "شراء خامات", "1310", "2110", 150000m),
             (5, "تكلفة مبيعات", "5110", "1310", 200000m),
-            (1, $"فاتورة مبيعات {invoiceNumbers[11]}", "1210", "4110", 487350m),
-            (3, $"فاتورة مبيعات {invoiceNumbers[10]}", "1210", "4110", 324000m),
-            (13, $"فاتورة مبيعات {invoiceNumbers[9]}", "1210", "4110", 473150m),
+            (1, "فاتورة مبيعات SO-2087", "1210", "4110", 487350m),
+            (3, "فاتورة مبيعات SO-2086", "1210", "4110", 324000m),
+            (13, "فاتورة مبيعات SO-2085", "1210", "4110", 473150m),
             (6, "إيراد طباعة", "1210", "4120", 184000m),
             (12, "ضريبة مخرجات", "1210", "2120", 61000m),
             (7, "خصم مسموح", "4210", "1210", 18400m),
