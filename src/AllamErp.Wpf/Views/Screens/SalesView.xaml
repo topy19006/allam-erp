@@ -15,6 +15,8 @@
     </UserControl.InputBindings>
     <UserControl.Resources>
         <!-- سطح تفاصيل زجاجي: لون السطح من توكنز الثيم بشفافية خفيفة + ظل عائم.
+             الشفافية بتتحط على العنصر نفسه (Border.Background) مش جوه الـSetter،
+             عشان الـDynamicResource يفضل حيّ مع تبديل الثيم.
              مؤقت لحد ما GlassSurface (#548) ينزل — وقتها يتبدّل بستايل واحد. -->
         <Style x:Key="GlassPanel" TargetType="Border">
             <Setter Property="CornerRadius" Value="{StaticResource ControlRadius}" />
