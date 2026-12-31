@@ -1,0 +1,18 @@
+2026-12-31 18:40:54.020 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 18:41:28.353 +00:00 [DBG] load-gate start DashboardViewModel 55718851
+2026-12-31 18:41:28.512 +00:00 [INF] startup mark shell 1ms
+2026-12-31 18:41:28.514 +00:00 [INF] startup summary process=35682ms total=3ms marks=shell=0ms
+2026-12-31 18:41:29.694 +00:00 [DBG] load-gate end DashboardViewModel 55718851
+2026-12-31 18:41:44.262 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 18:41:49.116 +00:00 [DBG] load-gate start DashboardViewModel 11236298
+2026-12-31 18:41:49.326 +00:00 [INF] startup mark shell 1ms
+2026-12-31 18:41:49.328 +00:00 [INF] startup summary process=5452ms total=3ms marks=shell=0ms
+2026-12-31 18:41:50.791 +00:00 [DBG] load-gate end DashboardViewModel 11236298
+2026-12-31 18:42:05.102 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 18:42:11.988 +00:00 [DBG] load-gate start DashboardViewModel 11236298
+2026-12-31 18:42:12.191 +00:00 [INF] startup mark shell 1ms
+2026-12-31 18:42:12.193 +00:00 [INF] startup summary process=7476ms total=4ms marks=shell=0ms
+2026-12-31 18:42:14.720 +00:00 [DBG] load-gate end DashboardViewModel 11236298
+2026-12-31 18:42:16.472 +00:00 [INF] PERF|guard-start|cores=4|initial-slow=False
+2026-12-31 18:42:16.473 +00:00 [INF] PERF|guard-start|cores=2|initial-slow=True
+2026-12-31 18:42:18.487 +00:00 [INF] PERF|guard-verdict|cores=2|medianFrameMs=19.9|frames=127|slow=True
