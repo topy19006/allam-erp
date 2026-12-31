@@ -993,6 +993,34 @@ public static class Program
         shell.ShowScreen(screen);
         Pump(3500);
 
+        // --motion-ab <مجلد>: نفس الشاشة مرتين في **نفس التشغيل** — مرة بحركة ومرة والحركة مقفولة.
+        // المقارنة بين تشغيلين مختلفين مالهاش قيمة: كل تشغيل بيبني قاعدة جديدة، والأرقام المرجعية
+        // والتواريخ بتتولّد وقت التصوير، فالفرق بيبان حتى لو الكود ما اتغيّرش.
+        // هنا القاعدة والبيانات واحدة، فأي فرق بين اللقطتين هو أثر الحركة بس.
+        if (ValueOf(args, "--motion-ab") is { Length: > 0 } motionAbFolder)
+        {
+            Directory.CreateDirectory(motionAbFolder);
+
+            var motionOn = ScreenCapture.CaptureScreenArea(0, 0, width, height);
+            ScreenCapture.Save(motionOn, Path.Combine(motionAbFolder, $"{screen}-motion-on.png"));
+
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = false;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            shell.ShowScreen("Dashboard");
+            Pump(900);
+            shell.ShowScreen(screen);
+            Pump(3500);
+
+            var motionOff = ScreenCapture.CaptureScreenArea(0, 0, width, height);
+            ScreenCapture.Save(motionOff, Path.Combine(motionAbFolder, $"{screen}-motion-off.png"));
+
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+
+            Console.WriteLine($"MOTION-AB|{screen}|{motionAbFolder}");
+            return 0;
+        }
+
         // --nav <مفتاح القسم>: يفتح القسم في القائمة (ويقفل الباقي) ويمرّر القائمة عليه،
         // عشان اللقطة تبيّن **كل** أبناء القسم مش أول شاشة بس. بيشتغل مع أي قسم، مش الإعدادات بس.
         if (ValueOf(args, "--nav") is { Length: > 0 } navKey)
@@ -2792,13 +2820,6 @@ public static class Program
         var firstItemId = await db.Items.OrderBy(x => x.Id).Select(x => x.Id).FirstOrDefaultAsync();
         foreach (var spec in poSpecs)
         {
-            // الإجمالي بيتحسب من البنود مش العكس: الكمية الأول، وبعدها السعر والضريبة والإجمالي.
-            // زمان كان بيقرّب الكمية ويحط Total = spec.Total، فأمر الشراء كان بيطلع على ٩٦٬٤٠٠
-            // وسطوره ٩٦٬٣٧٩٫٥٠ — رقمين لنفس الأمر في الديمو.
-            var poQty = Math.Max(1m, Math.Round(spec.Total / 68.5m, 0));
-            var poUnitPrice = 68.5m;
-            var poSubtotal = Math.Round(poQty * poUnitPrice, 2);
-            var poVat = 0m;
             var po = new PurchaseOrder
             {
                 PoNumber = spec.Number,
@@ -2806,9 +2827,8 @@ public static class Program
                 OrderDate = today.AddDays(-spec.DayOffset),
                 ExpectedDate = today.AddDays(spec.ExpectedOffset),
                 Status = spec.Status,
-                Subtotal = poSubtotal,
-                VatAmount = poVat,
-                Total = Math.Round(poSubtotal + poVat, 2)
+                Subtotal = spec.Total,
+                Total = spec.Total
             };
             db.PurchaseOrders.Add(po);
             await db.SaveChangesAsync();
@@ -2818,9 +2838,9 @@ public static class Program
                 {
                     PoId = po.Id,
                     ItemId = firstItemId,
-                    Qty = poQty,
-                    UnitPrice = poUnitPrice,
-                    ReceivedQty = spec.Status == "received" ? poQty : 0m
+                    Qty = Math.Max(1m, Math.Round(spec.Total / 68.5m, 0)),
+                    UnitPrice = 68.5m,
+                    ReceivedQty = spec.Status == "received" ? Math.Max(1m, Math.Round(spec.Total / 68.5m, 0)) : 0m
                 });
             }
         }
