@@ -106,21 +106,21 @@
                 <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,8">
                     <StackPanel>
                         <TextBlock Text="قيمة المستلم" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber Text="{Binding ReceivedValue}" TextElement.FontSize="{StaticResource FontH2}"
+ <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding ReceivedValue}" TextElement.FontSize="{StaticResource FontH2}"
  Margin="0,4,0,0" TextElement.Foreground="{DynamicResource PrimaryBrush}" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="14,12" Margin="0,0,0,8">
                     <StackPanel>
                         <TextBlock Text="فرق المطابقة" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber Text="{Binding VarianceLabel}" TextElement.FontSize="{StaticResource FontH2}"
+ <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding VarianceLabel}" TextElement.FontSize="{StaticResource FontH2}"
  Margin="0,4,0,0" TextElement.Foreground="{DynamicResource DangerBrush}" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="14,12">
                     <StackPanel>
                         <TextBlock Text="فواتير مفتوحة" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber Text="{Binding OpenBillsLabel}" TextElement.FontSize="{StaticResource FontH2}"
+ <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding OpenBillsLabel}" TextElement.FontSize="{StaticResource FontH2}"
  Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>

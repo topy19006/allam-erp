@@ -36,28 +36,28 @@
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="عدد المشاكل" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber Text="{Binding TotalIssues}" TextElement.FontSize="{StaticResource FontH2}"
+ <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding TotalIssues}" TextElement.FontSize="{StaticResource FontH2}"
  TextElement.Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="الكمية المتأثرة" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber Text="{Binding TotalQty}" TextElement.FontSize="{StaticResource FontH2}"
+ <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding TotalQty}" TextElement.FontSize="{StaticResource FontH2}"
  Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="تكلفة المشاكل" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber Text="{Binding TotalCost}" TextElement.FontSize="{StaticResource FontH2}"
+ <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding TotalCost}" TextElement.FontSize="{StaticResource FontH2}"
  Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="16,12" controls:Spotlight.On="True">
                     <StackPanel>
                         <TextBlock Text="عيوب لكل 1000 قطعة" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber Text="{Binding DefectsPer1000}" TextElement.FontSize="{StaticResource FontH2}"
+ <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding DefectsPer1000}" TextElement.FontSize="{StaticResource FontH2}"
  TextElement.Foreground="{DynamicResource WarningBrush}" Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                         <TextBlock Text="{Binding ProducedQty, StringFormat=من {0} قطعة منتجة}"
                                    Style="{StaticResource Caption}" Margin="0,4,0,0" />

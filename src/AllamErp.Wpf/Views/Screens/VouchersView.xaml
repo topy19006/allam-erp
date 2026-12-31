@@ -136,7 +136,7 @@
                                 <Border Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12" Margin="0,10,0,8">
                                     <StackPanel>
                                         <TextBlock Text="المبلغ" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
-                                        <controls:AnimatedNumber Text="{Binding AmountText}" 
+                                        <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding AmountText}" 
  HorizontalAlignment="Center" TextElement.FontSize="{StaticResource FontH2}" Style="{StaticResource AnimatedNumberInCard}" />
                                         <TextBlock Text="ج.م" Style="{StaticResource Caption}" HorizontalAlignment="Center" />
                                         <TextBlock Text="{Binding AmountInWords}" Style="{StaticResource Caption}"

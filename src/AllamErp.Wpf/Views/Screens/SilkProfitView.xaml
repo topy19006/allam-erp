@@ -80,25 +80,25 @@
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,8" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="الإيراد" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber Text="{Binding TotalRevenue}" TextElement.FontSize="{StaticResource FontH2}" Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
+ <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding TotalRevenue}" TextElement.FontSize="{StaticResource FontH2}" Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,8" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="الخامات" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber Text="{Binding TotalMaterials}" TextElement.FontSize="{StaticResource FontH2}" Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
+ <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding TotalMaterials}" TextElement.FontSize="{StaticResource FontH2}" Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,8" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="العمالة" Style="{StaticResource Caption}" />
- <controls:AnimatedNumber Text="{Binding TotalLabor}" TextElement.FontSize="{StaticResource FontH2}" Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
+ <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding TotalLabor}" TextElement.FontSize="{StaticResource FontH2}" Margin="0,4,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,8" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="الهالك وإعادة الطباعة" Style="{StaticResource Caption}" />
-                    <controls:AnimatedNumber Text="{Binding TotalWaste}" TextElement.FontSize="{StaticResource FontH2}"
+                    <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding TotalWaste}" TextElement.FontSize="{StaticResource FontH2}"
                                              TextElement.Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0"
                                              Style="{StaticResource AnimatedNumberInCard}" />
                 </StackPanel>
@@ -106,7 +106,7 @@
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,8" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="صافي الربح" Style="{StaticResource Caption}" />
-                    <controls:AnimatedNumber Text="{Binding TotalProfit}" TextElement.FontSize="{StaticResource FontH2}"
+                    <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding TotalProfit}" TextElement.FontSize="{StaticResource FontH2}"
                                              TextElement.Foreground="{DynamicResource PrimaryBrush}" Margin="0,4,0,0"
                                              Style="{StaticResource AnimatedNumberInCard}" />
                     <TextBlock Text="{Binding ProfitNote}" Style="{StaticResource Caption}"
@@ -142,16 +142,16 @@
 
                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom">
                     <TextBlock Text="قطعة/ساعة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
- <controls:AnimatedNumber Text="{Binding PiecesPerHour}" TextElement.FontSize="{StaticResource FontSection}"
+ <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding PiecesPerHour}" TextElement.FontSize="{StaticResource FontSection}"
  Margin="4,0,16,0" VerticalAlignment="Center" Style="{StaticResource AnimatedNumberInCard}" />
                     <TextBlock Text="نسبة الهالك" Style="{StaticResource Caption}" VerticalAlignment="Center" />
- <controls:AnimatedNumber Text="{Binding DefectPct}" TextElement.FontSize="{StaticResource FontSection}"
+ <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding DefectPct}" TextElement.FontSize="{StaticResource FontSection}"
  Margin="4,0,16,0" VerticalAlignment="Center" Style="{StaticResource AnimatedNumberInCard}" />
                     <TextBlock Text="إعادة طباعة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
- <controls:AnimatedNumber Text="{Binding ReprintRate}" TextElement.FontSize="{StaticResource FontSection}"
+ <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding ReprintRate}" TextElement.FontSize="{StaticResource FontSection}"
  Margin="4,0,16,0" VerticalAlignment="Center" Style="{StaticResource AnimatedNumberInCard}" />
                     <TextBlock Text="الفترة السابقة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
- <controls:AnimatedNumber Text="{Binding PreviousPiecesPerHour}" TextElement.FontSize="{StaticResource FontSection}"
+ <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding PreviousPiecesPerHour}" TextElement.FontSize="{StaticResource FontSection}"
  Margin="4,0,0,0" VerticalAlignment="Center" Style="{StaticResource AnimatedNumberInCard}" />
                 </StackPanel>
             </Grid>
