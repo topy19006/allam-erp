@@ -151,6 +151,10 @@ public partial class ShellWindow : Window
 
     private void TrackGhostExit()
     {
+        // أداة قياس بس: بتشتغل لما ALLAM_GHOST_TRACE يتحدد. في الاستخدام العادي مفيش
+        // كتابة لوج ولا مشترك على كل تنقّل — أداة قياس مالهاش إن تأثر على اللي بتقيسه.
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("ALLAM_GHOST_TRACE"))) return;
+
         _ghostClock?.Stop();
         _ghostClock = System.Diagnostics.Stopwatch.StartNew();
         if (_ghostWatch is null)
