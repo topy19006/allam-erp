@@ -483,8 +483,6 @@ public sealed class SalesHrPlusTests : IDisposable
         db.Employees.Add(employee);
         await db.SaveChangesAsync();
 
-        // آخر أيام السنة: today.AddDays(1..3) بيعدّي للسنة اللي بعدها، والرصيد بيتسجّل على سنة الطلب
-        // فالاختبار كان بيدوّر على رصيد السنة الحالية ومالقاهوش. بنختار ٣ أيام جوّه السنة الحالية دايماً.
         var leaveStart = today.DayOfYear <= 5 ? today : today.AddDays(-2);
         var request = await leaves.RequestAsync(employee.Id, "annual", leaveStart, leaveStart.AddDays(2));
         request.IsSuccess.Should().BeTrue(request.IsFailure ? request.Error.Message : string.Empty);
