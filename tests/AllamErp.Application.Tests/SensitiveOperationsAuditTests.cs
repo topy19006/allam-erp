@@ -43,14 +43,76 @@ public sealed class SensitiveOperationsAuditTests
     private static AppDbContext Context(string name) =>
         new(new DbContextOptionsBuilder<AppDbContext>()
                 .UseInMemoryDatabase(name)
-                // الخدمات اللي بتفتح معاملة (تسوية المخزون مثلًا) مش بتشتغل على الـInMemory،
-                // والتحذير بيرمي استثناء — بنتجاهله، والاختبار بيقيس صف التدقيق مش المعاملة.
+                // خدمات بتفتح معاملة، والـInMemory بيرمي تحذير المعاملات كاستثناء.
                 .ConfigureWarnings(warnings => warnings.Ignore(
                     Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning))
                 .Options,
             new PermissionEnforcer(new Manager()));
 
+    /// <summary>
+    /// قاعدة SQLite حقيقية في الذاكرة. أي خدمة بترقّم مستند بتمر على
+    /// DocumentSequenceService اللي بيقرأ الاتصال المباشر (GetDbConnection)،
+    /// وده بيشتغل على قاعدة علائقية بس — فالاختبارات دي مش على الـInMemory.
+    /// </summary>
+    private static async Task<(AppDbContext Db, Microsoft.Data.Sqlite.SqliteConnection Connection)> SqliteAsync()
+    {
+        var connection = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var db = new AppDbContext(
+            new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options,
+            new PermissionEnforcer(new Manager()));
+        await db.Database.EnsureCreatedAsync();
+        return (db, connection);
+    }
+
     private static AuditWriter Writer(AppDbContext db) => new(db, new Manager(), new FixedClock());
+
+    /// <summary>
+    /// شجرة حسابات مربوطة + سنة مالية مفتوحة. أي عملية بتترحّل بقيد محاسبي محتاجة
+    /// الاتنين، وإلا الخدمة بترجع "ربط الحسابات غير مكتمل" أو "لا توجد فترة مالية".
+    /// </summary>
+    private static async Task SeedChartAndYearAsync(AppDbContext db)
+    {
+        var chart = new (string Key, string Code, string Name, string Type, string Side)[]
+        {
+            (AccountKeys.Inventory, "1310", "مخزون", "asset", "debit"),
+            (AccountKeys.AccountsReceivable, "1210", "عملاء", "asset", "debit"),
+            (AccountKeys.OtherRevenue, "4120", "إيراد آخر", "revenue", "credit"),
+            (AccountKeys.SalesRevenue, "4110", "مبيعات", "revenue", "credit"),
+            (AccountKeys.OutputVat, "4130", "ضريبة مخرجات", "liability", "credit"),
+            (AccountKeys.CostOfGoodsSold, "5100", "تكلفة النشاط", "expense", "debit"),
+            (AccountKeys.OperatingExpenses, "6210", "مصروفات تشغيل", "expense", "debit")
+        };
+
+        foreach (var row in chart)
+        {
+            db.Accounts.Add(new Account
+            {
+                Code = row.Code, Name = row.Name, AccountType = row.Type, NormalSide = row.Side, IsActive = true
+            });
+            db.AccountMappings.Add(new AccountMapping { MappingKey = row.Key, AccountCode = row.Code });
+        }
+
+        var year = new FiscalYear
+        {
+            YearCode = 2026, StartDate = new DateOnly(2026, 1, 1), EndDate = new DateOnly(2026, 12, 31),
+            Status = FiscalStatus.Open
+        };
+        for (var month = 1; month <= 12; month++)
+        {
+            var start = new DateOnly(2026, month, 1);
+            year.Periods.Add(new FiscalPeriod
+            {
+                PeriodNo = month,
+                NameAr = start.ToString("MMMM", System.Globalization.CultureInfo.InvariantCulture),
+                StartDate = start,
+                EndDate = start.AddMonths(1).AddDays(-1),
+                Status = FiscalStatus.Open
+            });
+        }
+        db.FiscalYears.Add(year);
+        await db.SaveChangesAsync();
+    }
 
     [Fact]
     public async Task Changing_a_sale_price_is_audited_with_old_and_new_values()
@@ -78,8 +140,12 @@ public sealed class SensitiveOperationsAuditTests
     [Fact]
     public async Task Adjusting_stock_is_audited()
     {
-        await using var db = Context(nameof(Adjusting_stock_is_audited));
+        var (db, connection) = await SqliteAsync();
+        await using var connectionScope = connection; // الاتصال بيتقفل آخر حاجة
+        await using var dbScope = db;
         var clock = new FixedClock();
+        // التسوية بتترحّل بقيد، فمحتاجة شجرة حسابات مربوطة وسنة مالية مفتوحة.
+        await SeedChartAndYearAsync(db);
         db.Warehouses.Add(new Warehouse { Code = "WH-9", NameAr = "مخزن", Kind = "raw" });
         db.Items.Add(new Item
         {
