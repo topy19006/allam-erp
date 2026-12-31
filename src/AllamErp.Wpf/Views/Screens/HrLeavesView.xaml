@@ -41,7 +41,7 @@
             </StackPanel>
         </Grid>
 
-        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,12">
+        <UniformGrid Grid.Row="1" Columns="2" Margin="0,0,0,12">
             <Border Style="{StaticResource MotionCard}" Margin="0,0,16,0" Padding="20,16">
                 <StackPanel>
                     <TextBlock Text="إجمالي الأيام المتاحة" Style="{StaticResource KpiLabel}" />

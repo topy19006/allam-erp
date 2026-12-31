@@ -67,7 +67,7 @@
                 <StackPanel>
                     <Grid>
                         <TextBlock Text="نسبة التحصيل" Style="{StaticResource KpiLabel}" />
-                        <TextBlock Text="{Binding ProgressPct, StringFormat={}{0:0}%}" Style="{StaticResource KpiLabel}"
+                        <TextBlock Text="{Binding ProgressPct, Converter={StaticResource Percent}, ConverterParameter=0}" Style="{StaticResource KpiLabel}"
                                    HorizontalAlignment="Left" FlowDirection="LeftToRight" />
                     </Grid>
                     <ProgressBar Height="10" Margin="0,8,0,0" Minimum="0" Maximum="100"
