@@ -15,8 +15,21 @@ namespace AllamErp.Wpf.Tests;
 /// </summary>
 public sealed class SessionAlertsTests
 {
+    /// <summary>
+    /// نفس شكل التنبيه اللي جاي من <c>HomeInsightsService</c>: النوع الحقيقي في أول المفتاح،
+    /// و<see cref="HomeAlert.Kind"/> فيه العنوان العربي اللي بيتعرض للمستخدم.
+    /// </summary>
     private static HomeAlert Alert(string kind, string title, string detail) =>
-        new($"{kind}:{title}", kind, title, detail, "danger", "افتح", "Screen", null, false, null);
+        new($"{kind}:{title}", ArabicKind(kind), title, detail, "danger", "افتح", "Screen", null, false, null);
+
+    private static string ArabicKind(string kind) => kind switch
+    {
+        "late-order" => "أمر متأخر",
+        "late-customer" => "عميل متأخر",
+        "out-of-stock" => "صنف خلص",
+        "below-min" => "صنف تحت الحد الأدنى",
+        _ => "تنبيه"
+    };
 
     [Fact]
     public void Nothing_to_do_means_no_notifications()
@@ -92,6 +105,23 @@ public sealed class SessionAlertsTests
 
         alerts.Should().HaveCount(1);
         alerts.Select(a => a.Key).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public void The_real_alert_shape_matches_by_key_not_by_the_arabic_label()
+    {
+        // ده الشكل اللي جاي من قاعدة البيانات فعلًا: Kind فيه «أمر متأخر» مش "late-order".
+        // الاعتماد على Kind كان بيخلّي الإشعارات صفر والبيانات مليانة تنبيهات.
+        var alerts = SessionAlerts.Build(new[]
+        {
+            new HomeAlert("late-order:1042", "أمر متأخر", "أمر تشغيل OP-1042",
+                "ورشة النور للملابس — متأخر 3 يوم، 500 قطعة", "danger", "فتح الأمر", "Production", 1042, false, null),
+            new HomeAlert("out-of-stock:7", "صنف خلص", "شيلانة جير 62 شبكة",
+                "الرصيد 0 والحد الأدنى 5", "danger", "فتح المخزون", "Items", 7, false, null),
+        });
+
+        alerts.Should().HaveCount(2, "التنبيهين في البيانات لازم يبقوا إشعارين");
+        alerts.Select(a => a.Title).Should().BeEquivalentTo("أمر إنتاج متأخر", "صنف خلص");
     }
 
     [Fact]
