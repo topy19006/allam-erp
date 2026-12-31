@@ -1,0 +1,11 @@
+<UserControl x:Class="AllamErp.Wpf.Shell.WidgetBoardLock"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <!-- زر قفل ترتيب الكروت: مقفول = الترتيب الافتراضي في العرض والمحفوظ بيفضل زي ما هو -->
+    <Button x:Name="Toggle" Style="{StaticResource IconButton}" Click="OnClick"
+            ToolTip="اقفل ترتيب الكروت — الواجهة ترجع للترتيب الافتراضي والمحفوظ بيفضل"
+            AutomationProperties.Name="قفل ترتيب الكروت">
+        <TextBlock x:Name="Glyph" Style="{StaticResource IconGlyph}" Text="&#xE72E;" />
+    </Button>
+</UserControl>
