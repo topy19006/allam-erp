@@ -1,0 +1,93 @@
+[
+  {
+    "Screen": "AccountingHub",
+    "Theme": "light",
+    "File": "shots\\final-1280\\AccountingHub-light-1280x2400.png",
+    "Ok": true,
+    "Note": "1280x2400"
+  },
+  {
+    "Screen": "AccountingReports",
+    "Theme": "light",
+    "File": "shots\\final-1280\\AccountingReports-light-1280x2400.png",
+    "Ok": true,
+    "Note": "1280x2400"
+  },
+  {
+    "Screen": "AccountingStatements",
+    "Theme": "light",
+    "File": "shots\\final-1280\\AccountingStatements-light-1280x2400.png",
+    "Ok": true,
+    "Note": "1280x2400"
+  },
+  {
+    "Screen": "Accounting",
+    "Theme": "light",
+    "File": "shots\\final-1280\\Accounting-light-1280x2400.png",
+    "Ok": true,
+    "Note": "1280x2400"
+  },
+  {
+    "Screen": "ReportComparison",
+    "Theme": "light",
+    "File": "shots\\final-1280\\ReportComparison-light-1280x2400.png",
+    "Ok": true,
+    "Note": "1280x2400"
+  },
+  {
+    "Screen": "ReportDeliveries",
+    "Theme": "light",
+    "File": "shots\\final-1280\\ReportDeliveries-light-1280x2400.png",
+    "Ok": true,
+    "Note": "1280x2400"
+  },
+  {
+    "Screen": "ReportIdleStock",
+    "Theme": "light",
+    "File": "shots\\final-1280\\ReportIdleStock-light-1280x2400.png",
+    "Ok": true,
+    "Note": "1280x2400"
+  },
+  {
+    "Screen": "ReportProductivity",
+    "Theme": "light",
+    "File": "shots\\final-1280\\ReportProductivity-light-1280x2400.png",
+    "Ok": true,
+    "Note": "1280x2400"
+  },
+  {
+    "Screen": "ReportProfitability",
+    "Theme": "light",
+    "File": "shots\\final-1280\\ReportProfitability-light-1280x2400.png",
+    "Ok": true,
+    "Note": "1280x2400"
+  },
+  {
+    "Screen": "ReportQuality",
+    "Theme": "light",
+    "File": "shots\\final-1280\\ReportQuality-light-1280x2400.png",
+    "Ok": true,
+    "Note": "1280x2400"
+  },
+  {
+    "Screen": "ReportStockAging",
+    "Theme": "light",
+    "File": "shots\\final-1280\\ReportStockAging-light-1280x2400.png",
+    "Ok": true,
+    "Note": "1280x2400"
+  },
+  {
+    "Screen": "ReportWaste",
+    "Theme": "light",
+    "File": "shots\\final-1280\\ReportWaste-light-1280x2400.png",
+    "Ok": true,
+    "Note": "1280x2400"
+  },
+  {
+    "Screen": "Reports",
+    "Theme": "light",
+    "File": "shots\\final-1280\\Reports-light-1280x2400.png",
+    "Ok": true,
+    "Note": "1280x2400"
+  }
+]
