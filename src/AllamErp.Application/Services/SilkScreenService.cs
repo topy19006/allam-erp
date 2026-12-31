@@ -448,16 +448,36 @@ public sealed partial class SilkScreenService
 
         // الكمية الكلية = مخرج آخر مرحلة، والهالك مجموع المراحل — من نفس سجلات أمر الإنتاج.
         var logs = await _db.ProductionLogs.Where(l => l.ProductionOrderId == order.Id).ToListAsync(cancellationToken);
-        var stageNames = await _db.ProductionStages.ToDictionaryAsync(s => s.Id, s => s.Name, cancellationToken);
+        var stageRows = await _db.ProductionStages.AsNoTracking()
+            .Select(s => new { s.Id, s.Name, s.SortOrder }).ToListAsync(cancellationToken);
+        var stageNames = stageRows.ToDictionary(s => s.Id, s => s.Name);
+        var stageOrder = stageRows.ToDictionary(s => s.Id, s => s.SortOrder);
         var finished = logs.Where(l => l.StageId is int id
                                        && stageNames.TryGetValue(id, out var name) && name == "تشطيب")
             .Sum(l => l.QtyGood);
-        job.QtyPrinted = finished > 0
-            ? finished
-            : logs.GroupBy(l => l.StageId).Select(g => g.Sum(x => x.QtyGood)).DefaultIfEmpty(0).Max();
+        // المطبوع = مخرج آخر مرحلة اتسجلت فعلًا (بترتيب المراحل)، مش أكبر رقم في أي مرحلة:
+        // «أكبر رقم» كان بيخلّي الأمر «مكتمل» بعد التحضير (٢٠٠ من ٢٠٠) وهو ما اتطبعش، وبعدين
+        // يرجع «قيد الطباعة» لما التشطيب يطلع ١٩٦ — الحالة كانت بتمشي لورا.
+        var lastLogged = logs.Where(l => l.StageId is int sid && stageOrder.ContainsKey(sid))
+            .GroupBy(l => l.StageId!.Value)
+            .Select(g => new { StageId = g.Key, Good = g.Sum(x => x.QtyGood) })
+            .OrderByDescending(g => stageOrder[g.StageId])
+            .FirstOrDefault();
+        job.QtyPrinted = finished > 0 ? finished : lastLogged?.Good ?? 0;
         job.DefectQty = logs.Sum(l => l.QtyDefect);
-        job.Status = job.QtyPrinted >= job.QtyRequired ? SilkStatus.Completed : SilkStatus.Printing;
+        // «مكتمل» معناها إن التشطيب خلّص الكمية المطلوبة، مش إن أي مرحلة عدّت الرقم.
+        job.Status = finished >= job.QtyRequired ? SilkStatus.Completed : SilkStatus.Printing;
         await _db.SaveChangesAsync(cancellationToken);
+
+        // أجر من غير عامل: بيتحسب في تكلفة الأمر وبيتكتب في المسير مستحيل، لأن الرواتب بتاخد
+        // السجلات اللي عليها EmployeeId بس. بنسجّله في الأودِت عشان الفلوس ما تختفيش بصمت.
+        if (pieceRate > 0m && employeeId is null)
+        {
+            await _audit.WriteAsync("silk.stage.wage.unattributed", nameof(PrintingJob), job.Id.ToString(),
+                newValueJson: $"stage={stage};rate={pieceRate};qty={qtyOut};wage={(qtyOut * pieceRate):0.##};" +
+                              "note=no_employee_will_not_reach_payroll",
+                cancellationToken: cancellationToken);
+        }
 
         await _audit.WriteAsync("silk.stage.production", nameof(PrintingJob), job.Id.ToString(),
             newValueJson: $"stage={stage};in={qtyIn};out={qtyOut};defects={defects};rate={pieceRate};" +
@@ -465,6 +485,21 @@ public sealed partial class SilkScreenService
             cancellationToken: cancellationToken);
 
         return Result.Success(job);
+    }
+
+    /// <summary>
+    /// العمال النشطين لاختيار العامل في تسجيل المرحلة. من غير عامل، أجر المرحلة بيتحسب في
+    /// تكلفة الأمر وما بيوصلش للمسير — فالشاشة لازم تطلب العامل.
+    /// </summary>
+    public async Task<IReadOnlyList<(int Id, string Name)>> ActiveEmployeesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await _db.Employees.AsNoTracking()
+            .Where(e => !e.IsDeleted && e.Status == "active")
+            .OrderBy(e => e.FullName)
+            .Select(e => new { e.Id, e.FullName })
+            .ToListAsync(cancellationToken);
+        return rows.Select(r => (r.Id, r.FullName)).ToList();
     }
 
     /// <summary>تحصيل: يسجّل الدفعة ويعيد حساب المتبقي وحالة السداد.</summary>

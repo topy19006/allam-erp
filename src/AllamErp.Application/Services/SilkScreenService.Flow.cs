@@ -242,9 +242,12 @@ public sealed partial class SilkScreenService
             .FirstOrDefaultAsync(j => j.Id == jobId, cancellationToken);
         if (job is null) return null;
 
-        var labour = await _db.PrintingStageLogs.AsNoTracking().Where(l => l.JobId == jobId)
+        // أجور سجل مراحل الطباعة القديم — احتياطي بس. أمر السلك بيسجّل مراحله على أمر الإنتاج
+        // المربوط، فأجوره مش هنا؛ الاعتماد على السطر ده لوحده كان بيطلّع «عمالة ٠» في شاشة
+        // الإغلاق بينما الإجمالي فيه ٤٤٢ — الأجزاء ما كانتش بتجمع على الإجمالي.
+        var stageLogLabour = await _db.PrintingStageLogs.AsNoTracking().Where(l => l.JobId == jobId)
             .SumAsync(l => (decimal?)l.Wage, cancellationToken) ?? 0m;
-        var quality = await _db.PrintingQualityIssues.AsNoTracking().Where(q => q.JobId == jobId)
+        var stageLogQuality = await _db.PrintingQualityIssues.AsNoTracking().Where(q => q.JobId == jobId)
             .SumAsync(q => (decimal?)(q.Cost + q.ReprintCost), cancellationToken) ?? 0m;
 
         var estimated = job.CostLines.Count > 0
@@ -258,6 +261,10 @@ public sealed partial class SilkScreenService
         var figures = unified.TryGetValue(jobId, out var computed) ? computed : null;
 
         var materials = figures is null ? RoundingPolicy.Money(job.MaterialActualCost) : figures.Materials;
+        // كل سطر في شاشة الإغلاق من نفس التعريف الموحّد، عشان المواد + العمالة + الهالك + المكن
+        // تساوي الإجمالي بالقرش. قبل كده العمالة كانت بتتقري من جدول تاني فالسطور ما كانتش بتجمع.
+        var labour = figures?.Labour ?? RoundingPolicy.Money(stageLogLabour);
+        var quality = figures?.Waste ?? RoundingPolicy.Money(stageLogQuality);
         var actual = figures?.Total ?? RoundingPolicy.Money(materials + labour + quality);
         return new JobCloseCost(job.Id, job.JobNumber, estimated, materials, RoundingPolicy.Money(labour),
             RoundingPolicy.Money(quality), actual,
