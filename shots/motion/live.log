@@ -1,4 +1,4 @@
-23:57:27.843 start
+23:58:02.009 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (41ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (55ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
       FROM [AppSettings] AS [a]
       WHERE [a].[Key] = @key
@@ -62,17 +62,17 @@ info: Microsoft.Hosting.Lifetime[0]
 info: Microsoft.Hosting.Lifetime[0]
       Content root path: D:\a\allam-erp\allam-erp
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (9ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (12ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT 1
 info: Microsoft.EntityFrameworkCore.Migrations[20411]
       Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (9ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (12ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       DECLARE @result int;
       EXEC @result = sp_getapplock @Resource = '__EFMigrationsLock', @LockOwner = 'Session', @LockMode = 'Exclusive';
       SELECT @result
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL
       BEGIN
           CREATE TABLE [__EFMigrationsHistory] (
@@ -85,22 +85,22 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT OBJECT_ID(N'[__EFMigrationsHistory]');
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [MigrationId], [ProductVersion]
       FROM [__EFMigrationsHistory]
       ORDER BY [MigrationId];
 info: Microsoft.EntityFrameworkCore.Migrations[20405]
       No migrations were applied. The database is already up to date.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       DECLARE @result int;
       EXEC @result = sp_releaseapplock @Resource = '__EFMigrationsLock', @LockOwner = 'Session';
       SELECT @result
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -108,7 +108,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -116,7 +116,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (13ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -128,15 +128,15 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT [a].[Code]
       FROM [Accounts] AS [a]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [a].[MappingKey]
       FROM [AccountMappings] AS [a]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (6ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [c].[Id], [c].[Code], [c].[Department], [c].[IsActive], [c].[NameAr]
       FROM [CostCenters] AS [c]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -144,7 +144,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [a].[Key]
       FROM [AppSettings] AS [a]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
@@ -173,7 +173,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -182,7 +182,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -208,7 +208,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -217,7 +217,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (20ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -244,7 +244,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -253,7 +253,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [w].[Id], [w].[BranchId], [w].[Code], [w].[IsDeleted], [w].[Kind], [w].[NameAr], [w].[ParentWarehouseId], [w].[ResponsibleName]
       FROM [Warehouses] AS [w]
       WHERE [w].[IsDeleted] = CAST(0 AS bit) AND [w].[IsDeleted] = CAST(0 AS bit) AND [w].[Kind] = N'central'
@@ -263,7 +263,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [Warehouses] AS [w]
       WHERE [w].[IsDeleted] = CAST(0 AS bit) AND [w].[IsDeleted] = CAST(0 AS bit) AND [w].[ParentWarehouseId] IS NULL AND [w].[Id] <> @central_Id
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [i].[Id], [i].[At], [i].[DangerCount], [i].[DurationMs], [i].[IssueCount], [i].[Scope], [i].[Summary], [i].[TriggerType], [i].[UserName], [i].[WarnCount]
       FROM [IntegrityCheckRuns] AS [i]
       WHERE [i].[DangerCount] > 0
@@ -273,7 +273,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [RestoreTestRuns] AS [r]
       WHERE [r].[Ok] = CAST(0 AS bit)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@AddHours='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[@AddHours='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -282,7 +282,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@AddHours='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[@AddHours='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -291,7 +291,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@AddDays='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[@AddDays='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -300,7 +300,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@AddHours='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[@AddHours='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -309,7 +309,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -332,7 +332,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [Licenses] AS [l]
       WHERE [l].[LicenseKey] = @info_LicenseKey
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (78ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [u].[RoleId]
       FROM [Users] AS [u]
       WHERE [u].[Id] = @userId
@@ -342,14 +342,14 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [RolePermissions] AS [r]
       WHERE [r].[RoleId] = @roleId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (26ms) [Parameters=[@p3='?' (DbType = Int32), @p0='?' (DbType = DateTime2), @p1='?' (DbType = DateTime2), @p2='?' (Size = 4000)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[@p3='?' (DbType = Int32), @p0='?' (DbType = DateTime2), @p1='?' (DbType = DateTime2), @p2='?' (Size = 4000)], CommandType='Text', CommandTimeout='5']
       SET IMPLICIT_TRANSACTIONS OFF;
       SET NOCOUNT ON;
       UPDATE [Licenses] SET [ExpiresAt] = @p0, [IssuedAt] = @p1, [SignedPayload] = @p2
       OUTPUT 1
       WHERE [Id] = @p3;
-23:57:31.104 demo license active for machine 1A22E2148F1FCF68, expires 2027-12-31
-23:57:31.165 resolving shell window
+23:58:05.989 demo license active for machine 1A22E2148F1FCF68, expires 2027-12-31
+23:58:06.063 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (1ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
@@ -406,7 +406,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE [b].[IntegrityOk] = CAST(1 AS bit) AND [b].[TriggerType] <> N'restore'
       ORDER BY [b].[At] DESC
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [b].[Id], [b].[At], [b].[FilePath], [b].[IntegrityOk], [b].[Note], [b].[SizeBytes], [b].[TriggerType]
       FROM [BackupLogs] AS [b]
       WHERE [b].[IntegrityOk] = CAST(0 AS bit)
@@ -417,7 +417,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [AppSettings] AS [a]
       WHERE [a].[Key] = N'Backup.MirrorFolder'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [b].[At]
       FROM [BackupLogs] AS [b]
       WHERE [b].[TriggerType] = N'mirror' AND [b].[IntegrityOk] = CAST(1 AS bit)
@@ -438,14 +438,14 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [RolePermissions] AS [r]
       WHERE [r].[RoleId] = @roleId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (8ms) [Parameters=[@p0='?' (Size = 250), @p1='?' (DbType = DateTime2), @p2='?' (Size = 250), @p3='?' (Size = 250), @p4='?' (Size = 250), @p5='?' (Size = 4000), @p6='?' (Size = 4000), @p7='?' (Size = 400), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@p0='?' (Size = 250), @p1='?' (DbType = DateTime2), @p2='?' (Size = 250), @p3='?' (Size = 250), @p4='?' (Size = 250), @p5='?' (Size = 4000), @p6='?' (Size = 4000), @p7='?' (Size = 400), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SET IMPLICIT_TRANSACTIONS OFF;
       SET NOCOUNT ON;
       INSERT INTO [AuditLogs] ([Action], [At], [EntityId], [EntityName], [MachineName], [NewValueJson], [OldValueJson], [Reason], [UserId])
       OUTPUT INSERTED.[Id]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8);
 RAIL|nav SelectedNav visible=False spring=False
-23:57:31.537 shell resolved
+23:58:06.522 shell resolved
 RAIL|nav IsCompact visible=False spring=False
 RAIL|snap visible=False animate=False spring=False
 RAIL|show rowH=38 host=Grid
@@ -498,7 +498,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE [a].[Key] = @key
 RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (8ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (11ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [s].[Qty], [i0].[AvgCost] AS [ItemAvgCost], [s].[AvgCost] AS [WarehouseAvgCost], [i0].[MinQty], [i0].[Name]
       FROM [StockBalances] AS [s]
       INNER JOIN (
@@ -512,17 +512,20 @@ RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (49ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (43ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT [i].[Subtotal], [i].[AdditionAmount], [i].[FxRate]
       FROM [Invoices] AS [i]
       WHERE [i].[IsDeleted] = CAST(0 AS bit) AND [i].[IsDeleted] = CAST(0 AS bit) AND [i].[Status] <> N'cancelled' AND [i].[InvoiceDate] >= @monthStart AND [i].[InvoiceDate] <= @today
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (5ms) [Parameters=[@openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (15ms) [Parameters=[@openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@today='?' (DbType = Date), @openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@today='?' (DbType = Date), @openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[DueDate] < @today AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
@@ -533,8 +536,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
       ORDER BY [p].[DueDate]
 RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
+RAIL|retry done ticks=1 visible=True
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (3ms) [Parameters=[@customerIds1='?' (DbType = Int32), @customerIds2='?' (DbType = Int32), @customerIds3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT [c].[Id], [c].[Name]
@@ -546,13 +548,11 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@weekStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[@weekStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT [p].[WorkDate] AS [Day], COALESCE(SUM([p].[QtyGood]), 0) AS [Qty]
       FROM [ProductionLogs] AS [p]
       WHERE [p].[WorkDate] >= @weekStart AND [p].[WorkDate] <= @today
       GROUP BY [p].[WorkDate]
-RAIL|snap visible=True animate=False spring=False
-RAIL|retry done ticks=1 visible=True
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (2ms) [Parameters=[@weekStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT [i].[InvoiceDate], [i].[Subtotal], [i].[AdditionAmount], [i].[FxRate]
@@ -652,7 +652,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [StockMovements] AS [s]
       WHERE [s].[CreatedAt] >= @start AND [s].[CreatedAt] <= @end
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@start='?' (DbType = DateTime2), @end='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@start='?' (DbType = DateTime2), @end='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(SUM(CAST([s].[TotalCost] AS float) * CAST(CASE
           WHEN LOWER([s].[MovementType]) = N'out' THEN -1
           ELSE 1
@@ -660,7 +660,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [StockMovements] AS [s]
       WHERE [s].[CreatedAt] >= @start AND [s].[CreatedAt] <= @end
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@asOf='?' (DbType = Date), @limit='?' (DbType = Date), @limit2='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@asOf='?' (DbType = Date), @limit='?' (DbType = Date), @limit2='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT [i].[Id], [i].[InvoiceNumber], [i].[CustomerId], [i].[InvoiceDate], [i].[DueDate], [i].[Total], [i].[PaidAmount], [i].[FxRate]
       FROM [Invoices] AS [i]
       WHERE [i].[IsDeleted] = CAST(0 AS bit) AND [i].[IsDeleted] = CAST(0 AS bit) AND [i].[Status] <> N'cancelled' AND [i].[InvoiceDate] <= @asOf AND CASE
@@ -672,11 +672,11 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END = CAST(1 AS bit)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(SUM([c].[Balance]), 0.0)
       FROM [CashBoxes] AS [c]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (13ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT [v].[VoucherType], [v].[Amount]
       FROM [Vouchers] AS [v]
       WHERE [v].[VoucherDate] = @today
@@ -706,12 +706,12 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [Invoices] AS [i]
       WHERE [i].[IsDeleted] = CAST(0 AS bit) AND [i].[IsDeleted] = CAST(0 AS bit) AND [i].[Status] <> N'cancelled' AND [i].[InvoiceDate] >= @monthStart AND [i].[InvoiceDate] <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(SUM(CAST([p].[QtyGood] AS decimal(18,2))), 0.0)
       FROM [ProductionLogs] AS [p]
       WHERE [p].[WorkDate] >= @monthStart AND [p].[WorkDate] <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(@p) [a].[UserId], [a].[Action], [a].[EntityName], [a].[EntityId], [a].[At]
       FROM [AuditLogs] AS [a]
       ORDER BY [a].[At] DESC
@@ -720,7 +720,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT [u].[Id], [u].[CreatedAt], [u].[EmployeeId], [u].[FailedAttempts], [u].[FullName], [u].[IsActive], [u].[LastLoginAt], [u].[LastPasswordChangeAt], [u].[LockedUntil], [u].[MustChangePassword], [u].[PasswordHash], [u].[PinHash], [u].[PinSetAt], [u].[PrinterA4], [u].[PrinterReceipt], [u].[RoleId], [u].[RowVersion], [u].[UserName]
       FROM [Users] AS [u]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (10ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [i].[Id], [i].[Sku], [i].[Name], [i].[BaseUnit], [i].[AvgCost]
       FROM [Items] AS [i]
       WHERE [i].[IsDeleted] = CAST(0 AS bit) AND ([i].[Name] LIKE N'%حبر%' OR [i].[Name] LIKE N'%إيمولشن%' OR [i].[Name] LIKE N'%ايمولشن%' OR [i].[Name] LIKE N'%استحلاب%' OR [i].[Name] LIKE N'%فيلم%' OR [i].[Name] LIKE N'%شبلون%' OR [i].[Name] LIKE N'%شبلونة%' OR [i].[Name] LIKE N'%شبلونات%' OR [i].[Name] LIKE N'%سكرين%')
@@ -730,7 +730,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [StockBalances] AS [s]
       WHERE [s].[ItemId] IN (@criticalIds1, @criticalIds2, @criticalIds3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@itemIds1='?' (DbType = Int32), @itemIds2='?' (DbType = Int32), @itemIds3='?' (DbType = Int32), @since='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[@itemIds1='?' (DbType = Int32), @itemIds2='?' (DbType = Int32), @itemIds3='?' (DbType = Int32), @since='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
       SELECT [s].[ItemId], [s].[MovementType], [s].[Qty]
       FROM [StockMovements] AS [s]
       WHERE [s].[ItemId] IN (@itemIds1, @itemIds2, @itemIds3) AND [s].[CreatedAt] >= @since
@@ -750,8 +750,12 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT [c].[Id], [c].[Address], [c].[Balance], [c].[Category], [c].[Code], [c].[CommRegNo], [c].[CreatedAt], [c].[CreditBalance], [c].[CreditLimit], [c].[CreditWarningPct], [c].[DefaultVatTreatment], [c].[DeletedAt], [c].[DeliveryAddress], [c].[DeliveryContactName], [c].[DeliveryContactPhone], [c].[GraceDays], [c].[HoldReason], [c].[HoldSince], [c].[IsDeleted], [c].[IsOnHold], [c].[Name], [c].[Notes], [c].[OpeningBalance], [c].[PaymentTermsDays], [c].[PaymentTermsText], [c].[Phone], [c].[RowVersion], [c].[TaxRegNo]
       FROM [Customers] AS [c]
       WHERE [c].[IsDeleted] = CAST(0 AS bit) AND [c].[Id] = @lateCustomerIds1
+23:58:07.938 window forced to 1044x819 (client 1044x788), actual 1044x788
+23:58:07.939 window stuck at 1044x788 (requested client 1044x788) — falling back to the offscreen exact render
+23:58:07.939 rendering the shell offscreen at the exact requested size 1044x788
+23:58:07.939 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (6ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(@p) [i0].[Id], [i0].[Name], [i0].[MinQty], COALESCE(SUM(CAST([s].[Qty] AS float)), 0.0E0) AS [Qty]
       FROM [StockBalances] AS [s]
       INNER JOIN (
@@ -794,20 +798,16 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ORDER BY [p].[OrderNumber]
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
-23:57:33.014 window forced to 1044x819 (client 1044x788), actual 1044x788
-23:57:33.015 window stuck at 1044x788 (requested client 1044x788) — falling back to the offscreen exact render
-23:57:33.015 rendering the shell offscreen at the exact requested size 1044x788
-23:57:33.015 shell initialized after 0 ms (completed=True)
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (19ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [c].[Id], [c].[Address], [c].[Balance], [c].[Category], [c].[Code], [c].[CommRegNo], [c].[CreatedAt], [c].[CreditBalance], [c].[CreditLimit], [c].[CreditWarningPct], [c].[DefaultVatTreatment], [c].[DeletedAt], [c].[DeliveryAddress], [c].[DeliveryContactName], [c].[DeliveryContactPhone], [c].[GraceDays], [c].[HoldReason], [c].[HoldSince], [c].[IsDeleted], [c].[IsOnHold], [c].[Name], [c].[Notes], [c].[OpeningBalance], [c].[PaymentTermsDays], [c].[PaymentTermsText], [c].[Phone], [c].[RowVersion], [c].[TaxRegNo]
       FROM [Customers] AS [c]
       WHERE 0 = 1
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (6ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (25ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [o].[ProductionOrderId], [p1].[Name], [o].[QtyCompleted], [p0].[Qty]
       FROM [OrderStageProgress] AS [o]
       INNER JOIN (
@@ -818,7 +818,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INNER JOIN [ProductionStages] AS [p1] ON [o].[StageId] = [p1].[Id]
       WHERE [p0].[IsDeleted] = CAST(0 AS bit) AND [p0].[Status] NOT IN (N'completed', N'delivered', N'cancelled') AND [o].[Status] <> N'done' AND [o].[Status] <> N'completed'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (13ms) [Parameters=[@stageIds1='?' (Size = 200), @stageIds2='?' (Size = 200), @stageIds3='?' (Size = 200), @stageIds4='?' (Size = 200), @stageIds5='?' (Size = 200), @stageIds6='?' (Size = 200), @stageIds7='?' (Size = 200), @stageIds8='?' (Size = 200), @stageIds9='?' (Size = 200), @stageIds10='?' (Size = 200)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (12ms) [Parameters=[@stageIds1='?' (Size = 200), @stageIds2='?' (Size = 200), @stageIds3='?' (Size = 200), @stageIds4='?' (Size = 200), @stageIds5='?' (Size = 200), @stageIds6='?' (Size = 200), @stageIds7='?' (Size = 200), @stageIds8='?' (Size = 200), @stageIds9='?' (Size = 200), @stageIds10='?' (Size = 200)], CommandType='Text', CommandTimeout='5']
       SELECT [p].[Name], [e1].[FullName], [e].[PieceRate]
       FROM [EmployeeStageRates] AS [e]
       INNER JOIN (
@@ -829,11 +829,11 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INNER JOIN [ProductionStages] AS [p] ON [e].[StageId] = [p].[Id]
       WHERE [e1].[IsDeleted] = CAST(0 AS bit) AND [p].[Name] IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5, @stageIds6, @stageIds7, @stageIds8, @stageIds9, @stageIds10)
 RAIL|snap visible=True animate=False spring=False
-23:57:36.516 window 1044x788 view DashboardView
-23:57:36.830 title bar 31px — window 1044x788, content 788px requested
+23:58:11.449 window 1044x788 view DashboardView
+23:58:11.770 title bar 31px — window 1044x788, content 788px requested
 RAIL|snap visible=True animate=False spring=False
-23:57:37.407 captured 1044x788 content 100%
-23:57:37.431 rendered Dashboard
+23:58:12.415 captured 1044x788 content 100%
+23:58:12.448 rendered Dashboard
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [u].[RoleId]
@@ -909,7 +909,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[DueDate] < @today AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p='?' (DbType = Int32), @openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@p='?' (DbType = Int32), @openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(@p) [p].[Id], [p].[ActualCost], [p].[ClosedAt], [p].[CreatedAt], [p].[CustomerGoodsPerUnit], [p].[CustomerId], [p].[DelayNotifiedAt], [p].[DeliveredQty], [p].[DeliveryDate], [p].[Department], [p].[DueDate], [p].[EstimatedCost], [p].[IsDeleted], [p].[MachineDepreciationPerUnit], [p].[MachineOutsourcePerUnit], [p].[MachineOwned], [p].[MarginPct], [p].[Mode], [p].[OrderDate], [p].[OrderNumber], [p].[PaymentTermsNote], [p].[PrintingCostPerPiece], [p].[ProductName], [p].[ProductionMode], [p].[Profit], [p].[Qty], [p].[RowVersion], [p].[SalePrice], [p].[Status], [p].[SuggestedRescheduleDate], [p].[TargetMarginPct], [p].[Variance], [p].[VariancePct], [p].[WastePercent], [p].[WorkCardToken]
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
@@ -1020,6 +1020,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT [i].[Subtotal], [i].[AdditionAmount], [i].[FxRate]
       FROM [Invoices] AS [i]
       WHERE [i].[IsDeleted] = CAST(0 AS bit) AND [i].[IsDeleted] = CAST(0 AS bit) AND [i].[Status] <> N'cancelled' AND [i].[InvoiceDate] >= @prevStart AND [i].[InvoiceDate] <= @prevEnd
+RAIL|nav SelectedNav visible=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@start='?' (DbType = DateTime2), @end='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(SUM(CAST([s].[TotalCost] AS float) * CAST(CASE
@@ -1077,7 +1078,6 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT TOP(1) [m].[Id], [m].[CreatedAt], [m].[Month], [m].[ProductionTarget], [m].[SalesTarget], [m].[UpdatedAt], [m].[UpdatedByUserId], [m].[Year]
       FROM [MonthlyGoals] AS [m]
       WHERE [m].[Year] = @today_Year AND [m].[Month] = @today_Month
-RAIL|nav SelectedNav visible=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT [i].[Subtotal], [i].[AdditionAmount], [i].[FxRate]
@@ -1098,7 +1098,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT [u].[Id], [u].[CreatedAt], [u].[EmployeeId], [u].[FailedAttempts], [u].[FullName], [u].[IsActive], [u].[LastLoginAt], [u].[LastPasswordChangeAt], [u].[LockedUntil], [u].[MustChangePassword], [u].[PasswordHash], [u].[PinHash], [u].[PinSetAt], [u].[PrinterA4], [u].[PrinterReceipt], [u].[RoleId], [u].[RowVersion], [u].[UserName]
       FROM [Users] AS [u]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [i].[Id], [i].[Sku], [i].[Name], [i].[BaseUnit], [i].[AvgCost]
       FROM [Items] AS [i]
       WHERE [i].[IsDeleted] = CAST(0 AS bit) AND ([i].[Name] LIKE N'%حبر%' OR [i].[Name] LIKE N'%إيمولشن%' OR [i].[Name] LIKE N'%ايمولشن%' OR [i].[Name] LIKE N'%استحلاب%' OR [i].[Name] LIKE N'%فيلم%' OR [i].[Name] LIKE N'%شبلون%' OR [i].[Name] LIKE N'%شبلونة%' OR [i].[Name] LIKE N'%شبلونات%' OR [i].[Name] LIKE N'%سكرين%')
@@ -1129,7 +1129,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [Customers] AS [c]
       WHERE [c].[IsDeleted] = CAST(0 AS bit) AND [c].[Id] = @lateCustomerIds1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(@p) [i0].[Id], [i0].[Name], [i0].[MinQty], COALESCE(SUM(CAST([s].[Qty] AS float)), 0.0E0) AS [Qty]
       FROM [StockBalances] AS [s]
       INNER JOIN (
@@ -1164,10 +1164,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT [d].[Id], [d].[CardKey], [d].[IsHidden], [d].[SortOrder], [d].[UserId]
       FROM [DashboardCardPreferences] AS [d]
       WHERE [d].[UserId] = @userId
-23:57:39.347 strip: Dashboard -> motion\strip-Dashboard
-23:57:39.382 done 0
-23:57:39.386 process exit
-23:57:39.856 start
+23:58:14.292 strip: Dashboard -> motion\strip-Dashboard
+23:58:14.331 done 0
+23:58:14.337 process exit
+23:58:14.831 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -1215,7 +1215,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (41ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (57ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
       FROM [AppSettings] AS [a]
       WHERE [a].[Key] = @key
@@ -1231,17 +1231,17 @@ info: Microsoft.Hosting.Lifetime[0]
 info: Microsoft.Hosting.Lifetime[0]
       Content root path: D:\a\allam-erp\allam-erp
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (9ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (12ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT 1
 info: Microsoft.EntityFrameworkCore.Migrations[20411]
       Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (9ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (13ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       DECLARE @result int;
       EXEC @result = sp_getapplock @Resource = '__EFMigrationsLock', @LockOwner = 'Session', @LockMode = 'Exclusive';
       SELECT @result
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL
       BEGIN
           CREATE TABLE [__EFMigrationsHistory] (
@@ -1254,7 +1254,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT OBJECT_ID(N'[__EFMigrationsHistory]');
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
@@ -1264,12 +1264,12 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
 info: Microsoft.EntityFrameworkCore.Migrations[20405]
       No migrations were applied. The database is already up to date.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       DECLARE @result int;
       EXEC @result = sp_releaseapplock @Resource = '__EFMigrationsLock', @LockOwner = 'Session';
       SELECT @result
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (6ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -1277,7 +1277,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -1285,7 +1285,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -1301,11 +1301,11 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT [a].[MappingKey]
       FROM [AccountMappings] AS [a]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [c].[Id], [c].[Code], [c].[Department], [c].[IsActive], [c].[NameAr]
       FROM [CostCenters] AS [c]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -1317,7 +1317,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT [a].[Key]
       FROM [AppSettings] AS [a]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (6ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -1326,7 +1326,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -1342,7 +1342,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -1351,7 +1351,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -1368,7 +1368,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [AppSettings] AS [a]
       WHERE [a].[Key] = N'Dtf.DefectRatePct'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -1386,7 +1386,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -1413,7 +1413,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -1451,7 +1451,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@AddHours='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[@AddHours='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -1469,7 +1469,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@AddHours='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[@AddHours='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -1478,7 +1478,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -1511,14 +1511,14 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [RolePermissions] AS [r]
       WHERE [r].[RoleId] = @roleId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@p3='?' (DbType = Int32), @p0='?' (DbType = DateTime2), @p1='?' (DbType = DateTime2), @p2='?' (Size = 4000)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@p3='?' (DbType = Int32), @p0='?' (DbType = DateTime2), @p1='?' (DbType = DateTime2), @p2='?' (Size = 4000)], CommandType='Text', CommandTimeout='5']
       SET IMPLICIT_TRANSACTIONS OFF;
       SET NOCOUNT ON;
       UPDATE [Licenses] SET [ExpiresAt] = @p0, [IssuedAt] = @p1, [SignedPayload] = @p2
       OUTPUT 1
       WHERE [Id] = @p3;
-23:57:42.976 demo license active for machine 1A22E2148F1FCF68, expires 2027-12-31
-23:57:43.037 resolving shell window
+23:58:18.919 demo license active for machine 1A22E2148F1FCF68, expires 2027-12-31
+23:58:18.993 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (1ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
@@ -1536,7 +1536,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE [i].[Scope] = N'data'
       ORDER BY [i].[At] DESC
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [i].[At]
       FROM [IntegrityCheckRuns] AS [i]
       WHERE [i].[Scope] = N'database'
@@ -1586,7 +1586,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [AppSettings] AS [a]
       WHERE [a].[Key] = N'Backup.MirrorFolder'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [b].[At]
       FROM [BackupLogs] AS [b]
       WHERE [b].[TriggerType] = N'mirror' AND [b].[IntegrityOk] = CAST(1 AS bit)
@@ -1607,14 +1607,14 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [RolePermissions] AS [r]
       WHERE [r].[RoleId] = @roleId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[@p0='?' (Size = 250), @p1='?' (DbType = DateTime2), @p2='?' (Size = 250), @p3='?' (Size = 250), @p4='?' (Size = 250), @p5='?' (Size = 4000), @p6='?' (Size = 4000), @p7='?' (Size = 400), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@p0='?' (Size = 250), @p1='?' (DbType = DateTime2), @p2='?' (Size = 250), @p3='?' (Size = 250), @p4='?' (Size = 250), @p5='?' (Size = 4000), @p6='?' (Size = 4000), @p7='?' (Size = 400), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SET IMPLICIT_TRANSACTIONS OFF;
       SET NOCOUNT ON;
       INSERT INTO [AuditLogs] ([Action], [At], [EntityId], [EntityName], [MachineName], [NewValueJson], [OldValueJson], [Reason], [UserId])
       OUTPUT INSERTED.[Id]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8);
 RAIL|nav SelectedNav visible=False spring=False
-23:57:43.394 shell resolved
+23:58:19.453 shell resolved
 RAIL|nav IsCompact visible=False spring=False
 RAIL|snap visible=False animate=False spring=False
 RAIL|show rowH=38 host=Grid
@@ -1667,7 +1667,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE [a].[Key] = @key
 RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (9ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (14ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [s].[Qty], [i0].[AvgCost] AS [ItemAvgCost], [s].[AvgCost] AS [WarehouseAvgCost], [i0].[MinQty], [i0].[Name]
       FROM [StockBalances] AS [s]
       INNER JOIN (
@@ -1680,21 +1680,18 @@ RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (45ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (52ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT [i].[Subtotal], [i].[AdditionAmount], [i].[FxRate]
       FROM [Invoices] AS [i]
       WHERE [i].[IsDeleted] = CAST(0 AS bit) AND [i].[IsDeleted] = CAST(0 AS bit) AND [i].[Status] <> N'cancelled' AND [i].[InvoiceDate] >= @monthStart AND [i].[InvoiceDate] <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (16ms) [Parameters=[@openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (22ms) [Parameters=[@openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@today='?' (DbType = Date), @openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@today='?' (DbType = Date), @openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[DueDate] < @today AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
@@ -1704,6 +1701,11 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
       ORDER BY [p].[DueDate]
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+RAIL|retry done ticks=1 visible=True
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (3ms) [Parameters=[@customerIds1='?' (DbType = Int32), @customerIds2='?' (DbType = Int32), @customerIds3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT [c].[Id], [c].[Name]
@@ -1725,8 +1727,6 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT [i].[InvoiceDate], [i].[Subtotal], [i].[AdditionAmount], [i].[FxRate]
       FROM [Invoices] AS [i]
       WHERE [i].[IsDeleted] = CAST(0 AS bit) AND [i].[IsDeleted] = CAST(0 AS bit) AND [i].[Status] <> N'cancelled' AND [i].[InvoiceDate] >= @weekStart AND [i].[InvoiceDate] <= @today
-RAIL|snap visible=True animate=False spring=False
-RAIL|retry done ticks=1 visible=True
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (2ms) [Parameters=[@weekStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT [p].[OrderDate] AS [Day], COUNT(*) AS [Count]
@@ -1746,7 +1746,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END = CAST(1 AS bit)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT [i0].[InvoiceNumber], CASE
           WHEN [c0].[Id] IS NOT NULL THEN [c0].[Name]
           ELSE N'—'
@@ -1798,17 +1798,17 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[OrderDate] >= @monthStart AND [p].[OrderDate] <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@prevStart='?' (DbType = Date), @prevEnd='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (12ms) [Parameters=[@prevStart='?' (DbType = Date), @prevEnd='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[OrderDate] >= @prevStart AND [p].[OrderDate] <= @prevEnd
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@prevStart='?' (DbType = Date), @prevEnd='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@prevStart='?' (DbType = Date), @prevEnd='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[DueDate] >= @prevStart AND [p].[DueDate] <= @prevEnd AND [p].[Status] NOT IN (N'completed', N'delivered', N'cancelled')
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@prevStart='?' (DbType = Date), @prevEnd='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (13ms) [Parameters=[@prevStart='?' (DbType = Date), @prevEnd='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT [i].[Subtotal], [i].[AdditionAmount], [i].[FxRate]
       FROM [Invoices] AS [i]
       WHERE [i].[IsDeleted] = CAST(0 AS bit) AND [i].[IsDeleted] = CAST(0 AS bit) AND [i].[Status] <> N'cancelled' AND [i].[InvoiceDate] >= @prevStart AND [i].[InvoiceDate] <= @prevEnd
@@ -1889,7 +1889,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT [u].[Id], [u].[CreatedAt], [u].[EmployeeId], [u].[FailedAttempts], [u].[FullName], [u].[IsActive], [u].[LastLoginAt], [u].[LastPasswordChangeAt], [u].[LockedUntil], [u].[MustChangePassword], [u].[PasswordHash], [u].[PinHash], [u].[PinSetAt], [u].[PrinterA4], [u].[PrinterReceipt], [u].[RoleId], [u].[RowVersion], [u].[UserName]
       FROM [Users] AS [u]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [i].[Id], [i].[Sku], [i].[Name], [i].[BaseUnit], [i].[AvgCost]
       FROM [Items] AS [i]
       WHERE [i].[IsDeleted] = CAST(0 AS bit) AND ([i].[Name] LIKE N'%حبر%' OR [i].[Name] LIKE N'%إيمولشن%' OR [i].[Name] LIKE N'%ايمولشن%' OR [i].[Name] LIKE N'%استحلاب%' OR [i].[Name] LIKE N'%فيلم%' OR [i].[Name] LIKE N'%شبلون%' OR [i].[Name] LIKE N'%شبلونة%' OR [i].[Name] LIKE N'%شبلونات%' OR [i].[Name] LIKE N'%سكرين%')
@@ -1899,7 +1899,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [StockBalances] AS [s]
       WHERE [s].[ItemId] IN (@criticalIds1, @criticalIds2, @criticalIds3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@itemIds1='?' (DbType = Int32), @itemIds2='?' (DbType = Int32), @itemIds3='?' (DbType = Int32), @since='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[@itemIds1='?' (DbType = Int32), @itemIds2='?' (DbType = Int32), @itemIds3='?' (DbType = Int32), @since='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
       SELECT [s].[ItemId], [s].[MovementType], [s].[Qty]
       FROM [StockMovements] AS [s]
       WHERE [s].[ItemId] IN (@itemIds1, @itemIds2, @itemIds3) AND [s].[CreatedAt] >= @since
@@ -1920,7 +1920,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [Customers] AS [c]
       WHERE [c].[IsDeleted] = CAST(0 AS bit) AND [c].[Id] = @lateCustomerIds1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(@p) [i0].[Id], [i0].[Name], [i0].[MinQty], COALESCE(SUM(CAST([s].[Qty] AS float)), 0.0E0) AS [Qty]
       FROM [StockBalances] AS [s]
       INNER JOIN (
@@ -1942,36 +1942,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT TOP(1) [a].[Value]
       FROM [AppSettings] AS [a]
       WHERE [a].[Key] = N'license.databaseMachine'
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
-      SELECT [l].[Id], [l].[CustomerName], [l].[ExpiresAt], [l].[Features], [l].[IssuedAt], [l].[LicenseKey], [l].[MachineId], [l].[SignedPayload], [l].[Status]
-      FROM [Licenses] AS [l]
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
-      SELECT [a].[Id], [a].[AcknowledgedAt], [a].[AlertKey], [a].[UserId]
-      FROM [AlertAcknowledgements] AS [a]
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
-      SELECT [d].[Id], [d].[CardKey], [d].[IsHidden], [d].[SortOrder], [d].[UserId]
-      FROM [DashboardCardPreferences] AS [d]
-      WHERE [d].[UserId] = @userId
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT [p].[Id], [p].[OrderNumber], [p].[CustomerId], [p].[ProductName], [p].[Qty], [p].[Department], [p].[Status]
-      FROM [ProductionOrders] AS [p]
-      WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[DueDate] = @today AND [p].[Status] NOT IN (N'completed', N'delivered', N'cancelled')
-      ORDER BY [p].[OrderNumber]
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-23:57:44.887 window forced to 1044x819 (client 1044x788), actual 1044x788
-23:57:44.887 window stuck at 1044x788 (requested client 1044x788) — falling back to the offscreen exact render
-23:57:44.887 rendering the shell offscreen at the exact requested size 1044x788
-23:57:44.888 shell initialized after 0 ms (completed=True)
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (26ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
-      SELECT [c].[Id], [c].[Address], [c].[Balance], [c].[Category], [c].[Code], [c].[CommRegNo], [c].[CreatedAt], [c].[CreditBalance], [c].[CreditLimit], [c].[CreditWarningPct], [c].[DefaultVatTreatment], [c].[DeletedAt], [c].[DeliveryAddress], [c].[DeliveryContactName], [c].[DeliveryContactPhone], [c].[GraceDays], [c].[HoldReason], [c].[HoldSince], [c].[IsDeleted], [c].[IsOnHold], [c].[Name], [c].[Notes], [c].[OpeningBalance], [c].[PaymentTermsDays], [c].[PaymentTermsText], [c].[Phone], [c].[RowVersion], [c].[TaxRegNo]
-      FROM [Customers] AS [c]
-      WHERE 0 = 1
+23:58:20.883 window forced to 1044x819 (client 1044x788), actual 1044x788
+23:58:20.884 window stuck at 1044x788 (requested client 1044x788) — falling back to the offscreen exact render
+23:58:20.884 rendering the shell offscreen at the exact requested size 1044x788
+23:58:20.884 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [u].[RoleId]
@@ -1983,7 +1957,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [RolePermissions] AS [r]
       WHERE [r].[RoleId] = @roleId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@p0='?' (Size = 250), @p1='?' (DbType = DateTime2), @p2='?' (Size = 250), @p3='?' (Size = 250), @p4='?' (Size = 250), @p5='?' (Size = 4000), @p6='?' (Size = 4000), @p7='?' (Size = 400), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[@p0='?' (Size = 250), @p1='?' (DbType = DateTime2), @p2='?' (Size = 250), @p3='?' (Size = 250), @p4='?' (Size = 250), @p5='?' (Size = 4000), @p6='?' (Size = 4000), @p7='?' (Size = 400), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SET IMPLICIT_TRANSACTIONS OFF;
       SET NOCOUNT ON;
       INSERT INTO [AuditLogs] ([Action], [At], [EntityId], [EntityName], [MachineName], [NewValueJson], [OldValueJson], [Reason], [UserId])
@@ -1992,7 +1966,40 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
 RAIL|nav SelectedNav visible=True spring=False
 RAIL|snap visible=True animate=True spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (42ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT [l].[Id], [l].[CustomerName], [l].[ExpiresAt], [l].[Features], [l].[IssuedAt], [l].[LicenseKey], [l].[MachineId], [l].[SignedPayload], [l].[Status]
+      FROM [Licenses] AS [l]
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT [a].[Id], [a].[AcknowledgedAt], [a].[AlertKey], [a].[UserId]
+      FROM [AlertAcknowledgements] AS [a]
+RAIL|snap visible=True animate=False spring=False
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
+      SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
+      FROM [AppSettings] AS [a]
+      WHERE [a].[Key] = @key
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (10ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT [d].[Id], [d].[CardKey], [d].[IsHidden], [d].[SortOrder], [d].[UserId]
+      FROM [DashboardCardPreferences] AS [d]
+      WHERE [d].[UserId] = @userId
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (15ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      SELECT [p].[Id], [p].[OrderNumber], [p].[CustomerId], [p].[ProductName], [p].[Qty], [p].[Department], [p].[Status]
+      FROM [ProductionOrders] AS [p]
+      WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[DueDate] = @today AND [p].[Status] NOT IN (N'completed', N'delivered', N'cancelled')
+      ORDER BY [p].[OrderNumber]
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT [c].[Id], [c].[Address], [c].[Balance], [c].[Category], [c].[Code], [c].[CommRegNo], [c].[CreatedAt], [c].[CreditBalance], [c].[CreditLimit], [c].[CreditWarningPct], [c].[DefaultVatTreatment], [c].[DeletedAt], [c].[DeliveryAddress], [c].[DeliveryContactName], [c].[DeliveryContactPhone], [c].[GraceDays], [c].[HoldReason], [c].[HoldSince], [c].[IsDeleted], [c].[IsOnHold], [c].[Name], [c].[Notes], [c].[OpeningBalance], [c].[PaymentTermsDays], [c].[PaymentTermsText], [c].[Phone], [c].[RowVersion], [c].[TaxRegNo]
+      FROM [Customers] AS [c]
+      WHERE 0 = 1
+RAIL|snap visible=True animate=False spring=False
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (52ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [o].[ProductionOrderId], [p1].[Name], [o].[QtyCompleted], [p0].[Qty]
       FROM [OrderStageProgress] AS [o]
       INNER JOIN (
@@ -2002,17 +2009,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS [p0] ON [o].[ProductionOrderId] = [p0].[Id]
       INNER JOIN [ProductionStages] AS [p1] ON [o].[StageId] = [p1].[Id]
       WHERE [p0].[IsDeleted] = CAST(0 AS bit) AND [p0].[Status] NOT IN (N'completed', N'delivered', N'cancelled') AND [o].[Status] <> N'done' AND [o].[Status] <> N'completed'
-RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
-      SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
-      FROM [AppSettings] AS [a]
-      WHERE [a].[Key] = @key
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (12ms) [Parameters=[@stageIds1='?' (Size = 200), @stageIds2='?' (Size = 200), @stageIds3='?' (Size = 200), @stageIds4='?' (Size = 200), @stageIds5='?' (Size = 200), @stageIds6='?' (Size = 200), @stageIds7='?' (Size = 200), @stageIds8='?' (Size = 200), @stageIds9='?' (Size = 200), @stageIds10='?' (Size = 200)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (24ms) [Parameters=[@stageIds1='?' (Size = 200), @stageIds2='?' (Size = 200), @stageIds3='?' (Size = 200), @stageIds4='?' (Size = 200), @stageIds5='?' (Size = 200), @stageIds6='?' (Size = 200), @stageIds7='?' (Size = 200), @stageIds8='?' (Size = 200), @stageIds9='?' (Size = 200), @stageIds10='?' (Size = 200)], CommandType='Text', CommandTimeout='5']
       SELECT [p].[Name], [e1].[FullName], [e].[PieceRate]
       FROM [EmployeeStageRates] AS [e]
       INNER JOIN (
@@ -2024,9 +2022,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE [e1].[IsDeleted] = CAST(0 AS bit) AND [p].[Name] IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5, @stageIds6, @stageIds7, @stageIds8, @stageIds9, @stageIds10)
 warn: Microsoft.EntityFrameworkCore.Query[10103]
       The query uses the 'First'/'FirstOrDefault' operator without 'OrderBy' and filter operators. This may lead to unpredictable results.
-RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (20ms) [Parameters=[@today='?' (DbType = Date), @fromDate='?' (DbType = Date), @toDate='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (32ms) [Parameters=[@today='?' (DbType = Date), @fromDate='?' (DbType = Date), @toDate='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) COALESCE(SUM([s].[Total]), 0.0) AS [Total], COALESCE(SUM([s].[Subtotal] + [s].[AdditionAmount]), 0.0) AS [Net], COALESCE(SUM([s].[VatAmount]), 0.0) AS [Tax], COALESCE(SUM([s].[PaidAmount]), 0.0) AS [Paid], COUNT(*) AS [Count], COUNT(CASE
           WHEN [s].[Total] - [s].[PaidAmount] > 0.0 THEN 1
       END) AS [Open], COUNT(CASE
@@ -2053,12 +2050,12 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS [s]
       GROUP BY [s].[Key]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (13ms) [Parameters=[@fromDate='?' (DbType = Date), @toDate='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[@fromDate='?' (DbType = Date), @toDate='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM [Invoices] AS [i]
       WHERE [i].[IsDeleted] = CAST(0 AS bit) AND [i].[IsDeleted] = CAST(0 AS bit) AND [i].[InvoiceDate] >= @fromDate AND [i].[InvoiceDate] <= @toDate
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (46ms) [Parameters=[@fromDate='?' (DbType = Date), @toDate='?' (DbType = Date), @p='?' (DbType = Int32), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (9ms) [Parameters=[@fromDate='?' (DbType = Date), @toDate='?' (DbType = Date), @p='?' (DbType = Int32), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT [i].[Id], [i].[InvoiceNumber], [i].[InvoiceDate], COALESCE((
           SELECT TOP(1) [c].[Name]
           FROM [Customers] AS [c]
@@ -2068,7 +2065,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ORDER BY [i].[InvoiceDate] DESC, [i].[Id] DESC
       OFFSET @p ROWS FETCH NEXT @p3 ROWS ONLY
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (45ms) [Parameters=[@ids1='?' (DbType = Int32), @ids2='?' (DbType = Int32), @ids3='?' (DbType = Int32), @ids4='?' (DbType = Int32), @ids5='?' (DbType = Int32), @ids6='?' (DbType = Int32), @ids7='?' (DbType = Int32), @ids8='?' (DbType = Int32), @ids9='?' (DbType = Int32), @ids10='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@ids1='?' (DbType = Int32), @ids2='?' (DbType = Int32), @ids3='?' (DbType = Int32), @ids4='?' (DbType = Int32), @ids5='?' (DbType = Int32), @ids6='?' (DbType = Int32), @ids7='?' (DbType = Int32), @ids8='?' (DbType = Int32), @ids9='?' (DbType = Int32), @ids10='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT [i].[InvoiceId], COUNT(*) AS [Count]
       FROM [InvoiceLines] AS [i]
       WHERE [i].[InvoiceId] IN (@ids1, @ids2, @ids3, @ids4, @ids5, @ids6, @ids7, @ids8, @ids9, @ids10)
@@ -2088,11 +2085,11 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SET NOCOUNT ON;
       INSERT INTO [AppSettings] ([Key], [DataType], [MaxValue], [MinValue], [Value])
       VALUES (@p0, @p1, @p2, @p3, @p4);
-23:57:48.472 window 1044x788 view SalesView
-23:57:48.788 title bar 31px — window 1044x788, content 788px requested
+23:58:24.431 window 1044x788 view SalesView
+23:58:24.762 title bar 31px — window 1044x788, content 788px requested
 RAIL|snap visible=True animate=False spring=False
-23:57:49.351 captured 1044x788 content 100%
-23:57:49.376 rendered Sales
+23:58:25.391 captured 1044x788 content 100%
+23:58:25.425 rendered Sales
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [u].[RoleId]
@@ -2134,7 +2131,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       OUTPUT INSERTED.[Id]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8);
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @fromDate='?' (DbType = Date), @toDate='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@today='?' (DbType = Date), @fromDate='?' (DbType = Date), @toDate='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) COALESCE(SUM([s].[Total]), 0.0) AS [Total], COALESCE(SUM([s].[Subtotal] + [s].[AdditionAmount]), 0.0) AS [Net], COALESCE(SUM([s].[VatAmount]), 0.0) AS [Tax], COALESCE(SUM([s].[PaidAmount]), 0.0) AS [Paid], COUNT(*) AS [Count], COUNT(CASE
           WHEN [s].[Total] - [s].[PaidAmount] > 0.0 THEN 1
       END) AS [Open], COUNT(CASE
@@ -2187,10 +2184,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
       FROM [AppSettings] AS [a]
       WHERE [a].[Key] = @key
-23:57:51.188 strip: Sales -> motion\strip-Sales
-23:57:51.215 done 0
-23:57:51.220 process exit
-23:57:51.656 start
+23:58:27.364 strip: Sales -> motion\strip-Sales
+23:58:27.404 done 0
+23:58:27.409 process exit
+23:58:27.862 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -2238,7 +2235,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (98ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (56ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
       FROM [AppSettings] AS [a]
       WHERE [a].[Key] = @key
@@ -2254,17 +2251,17 @@ info: Microsoft.Hosting.Lifetime[0]
 info: Microsoft.Hosting.Lifetime[0]
       Content root path: D:\a\allam-erp\allam-erp
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (9ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (12ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT 1
 info: Microsoft.EntityFrameworkCore.Migrations[20411]
       Acquiring an exclusive lock for migration application. See https://aka.ms/efcore-docs-migrations-lock for more information if this takes too long.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (9ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (12ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       DECLARE @result int;
       EXEC @result = sp_getapplock @Resource = '__EFMigrationsLock', @LockOwner = 'Session', @LockMode = 'Exclusive';
       SELECT @result
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL
       BEGIN
           CREATE TABLE [__EFMigrationsHistory] (
@@ -2277,10 +2274,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT OBJECT_ID(N'[__EFMigrationsHistory]');
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [MigrationId], [ProductVersion]
       FROM [__EFMigrationsHistory]
       ORDER BY [MigrationId];
@@ -2292,7 +2289,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       EXEC @result = sp_releaseapplock @Resource = '__EFMigrationsLock', @LockOwner = 'Session';
       SELECT @result
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (43ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (6ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -2300,7 +2297,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -2308,7 +2305,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -2324,11 +2321,11 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT [a].[MappingKey]
       FROM [AccountMappings] AS [a]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [c].[Id], [c].[Code], [c].[Department], [c].[IsActive], [c].[NameAr]
       FROM [CostCenters] AS [c]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -2340,7 +2337,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT [a].[Key]
       FROM [AppSettings] AS [a]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -2349,7 +2346,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -2357,7 +2354,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -2365,7 +2362,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -2374,7 +2371,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -2409,7 +2406,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -2427,7 +2424,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -2436,7 +2433,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -2460,7 +2457,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [IntegrityCheckRuns] AS [i]
       WHERE [i].[DangerCount] > 0
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (68ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [r].[Id], [r].[At], [r].[DurationMs], [r].[FilePath], [r].[Note], [r].[Ok], [r].[RowCount], [r].[SizeBytes], [r].[TableCount], [r].[UserName]
       FROM [RestoreTestRuns] AS [r]
       WHERE [r].[Ok] = CAST(0 AS bit)
@@ -2474,7 +2471,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@AddHours='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[@AddHours='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -2492,7 +2489,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@AddHours='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[@AddHours='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -2510,7 +2507,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT CASE
           WHEN EXISTS (
               SELECT 1
@@ -2534,14 +2531,14 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [RolePermissions] AS [r]
       WHERE [r].[RoleId] = @roleId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@p3='?' (DbType = Int32), @p0='?' (DbType = DateTime2), @p1='?' (DbType = DateTime2), @p2='?' (Size = 4000)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@p3='?' (DbType = Int32), @p0='?' (DbType = DateTime2), @p1='?' (DbType = DateTime2), @p2='?' (Size = 4000)], CommandType='Text', CommandTimeout='5']
       SET IMPLICIT_TRANSACTIONS OFF;
       SET NOCOUNT ON;
       UPDATE [Licenses] SET [ExpiresAt] = @p0, [IssuedAt] = @p1, [SignedPayload] = @p2
       OUTPUT 1
       WHERE [Id] = @p3;
-23:57:54.915 demo license active for machine 1A22E2148F1FCF68, expires 2027-12-31
-23:57:54.976 resolving shell window
+23:58:31.887 demo license active for machine 1A22E2148F1FCF68, expires 2027-12-31
+23:58:31.962 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (1ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
@@ -2570,7 +2567,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [RestoreTestRuns] AS [r]
       ORDER BY [r].[At] DESC
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [i].[Id], [i].[At], [i].[DangerCount], [i].[DurationMs], [i].[IssueCount], [i].[Scope], [i].[Summary], [i].[TriggerType], [i].[UserName], [i].[WarnCount]
       FROM [IntegrityCheckRuns] AS [i]
       WHERE [i].[Scope] = N'data'
@@ -2592,7 +2589,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [BackupLogs] AS [b]
       ORDER BY [b].[At] DESC
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [b].[At]
       FROM [BackupLogs] AS [b]
       WHERE [b].[IntegrityOk] = CAST(1 AS bit) AND [b].[TriggerType] <> N'restore'
@@ -2630,14 +2627,14 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [RolePermissions] AS [r]
       WHERE [r].[RoleId] = @roleId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (49ms) [Parameters=[@p0='?' (Size = 250), @p1='?' (DbType = DateTime2), @p2='?' (Size = 250), @p3='?' (Size = 250), @p4='?' (Size = 250), @p5='?' (Size = 4000), @p6='?' (Size = 4000), @p7='?' (Size = 400), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@p0='?' (Size = 250), @p1='?' (DbType = DateTime2), @p2='?' (Size = 250), @p3='?' (Size = 250), @p4='?' (Size = 250), @p5='?' (Size = 4000), @p6='?' (Size = 4000), @p7='?' (Size = 400), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SET IMPLICIT_TRANSACTIONS OFF;
       SET NOCOUNT ON;
       INSERT INTO [AuditLogs] ([Action], [At], [EntityId], [EntityName], [MachineName], [NewValueJson], [OldValueJson], [Reason], [UserId])
       OUTPUT INSERTED.[Id]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8);
 RAIL|nav SelectedNav visible=False spring=False
-23:57:55.331 shell resolved
+23:58:32.417 shell resolved
 RAIL|nav IsCompact visible=False spring=False
 RAIL|snap visible=False animate=False spring=False
 RAIL|show rowH=38 host=Grid
@@ -2691,14 +2688,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (97ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (37ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [s].[Qty], [i0].[AvgCost] AS [ItemAvgCost], [s].[AvgCost] AS [WarehouseAvgCost], [i0].[MinQty], [i0].[Name]
       FROM [StockBalances] AS [s]
       INNER JOIN (
@@ -2706,31 +2697,36 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           FROM [Items] AS [i]
           WHERE [i].[IsDeleted] = CAST(0 AS bit)
       ) AS [i0] ON [s].[ItemId] = [i0].[Id]
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (29ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (33ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT [i].[Subtotal], [i].[AdditionAmount], [i].[FxRate]
       FROM [Invoices] AS [i]
       WHERE [i].[IsDeleted] = CAST(0 AS bit) AND [i].[IsDeleted] = CAST(0 AS bit) AND [i].[Status] <> N'cancelled' AND [i].[InvoiceDate] >= @monthStart AND [i].[InvoiceDate] <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (6ms) [Parameters=[@openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@today='?' (DbType = Date), @openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (12ms) [Parameters=[@today='?' (DbType = Date), @openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[DueDate] < @today AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
+RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@p='?' (DbType = Int32), @openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[@p='?' (DbType = Int32), @openStatuses1='?' (Size = 30), @openStatuses2='?' (Size = 30), @openStatuses3='?' (Size = 30)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(@p) [p].[Id], [p].[ActualCost], [p].[ClosedAt], [p].[CreatedAt], [p].[CustomerGoodsPerUnit], [p].[CustomerId], [p].[DelayNotifiedAt], [p].[DeliveredQty], [p].[DeliveryDate], [p].[Department], [p].[DueDate], [p].[EstimatedCost], [p].[IsDeleted], [p].[MachineDepreciationPerUnit], [p].[MachineOutsourcePerUnit], [p].[MachineOwned], [p].[MarginPct], [p].[Mode], [p].[OrderDate], [p].[OrderNumber], [p].[PaymentTermsNote], [p].[PrintingCostPerPiece], [p].[ProductName], [p].[ProductionMode], [p].[Profit], [p].[Qty], [p].[RowVersion], [p].[SalePrice], [p].[Status], [p].[SuggestedRescheduleDate], [p].[TargetMarginPct], [p].[Variance], [p].[VariancePct], [p].[WastePercent], [p].[WorkCardToken]
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[Status] NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
       ORDER BY [p].[DueDate]
 RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
 RAIL|retry done ticks=1 visible=True
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[@customerIds1='?' (DbType = Int32), @customerIds2='?' (DbType = Int32), @customerIds3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[@customerIds1='?' (DbType = Int32), @customerIds2='?' (DbType = Int32), @customerIds3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT [c].[Id], [c].[Name]
       FROM [Customers] AS [c]
       WHERE [c].[IsDeleted] = CAST(0 AS bit) AND [c].[Id] IN (@customerIds1, @customerIds2, @customerIds3)
@@ -2769,7 +2765,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           ELSE CAST(0 AS bit)
       END = CAST(1 AS bit)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT [i0].[InvoiceNumber], CASE
           WHEN [c0].[Id] IS NOT NULL THEN [c0].[Name]
           ELSE N'—'
@@ -2826,17 +2822,17 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[OrderDate] >= @prevStart AND [p].[OrderDate] <= @prevEnd
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@prevStart='?' (DbType = Date), @prevEnd='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@prevStart='?' (DbType = Date), @prevEnd='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[DueDate] >= @prevStart AND [p].[DueDate] <= @prevEnd AND [p].[Status] NOT IN (N'completed', N'delivered', N'cancelled')
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@prevStart='?' (DbType = Date), @prevEnd='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (10ms) [Parameters=[@prevStart='?' (DbType = Date), @prevEnd='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT [i].[Subtotal], [i].[AdditionAmount], [i].[FxRate]
       FROM [Invoices] AS [i]
       WHERE [i].[IsDeleted] = CAST(0 AS bit) AND [i].[IsDeleted] = CAST(0 AS bit) AND [i].[Status] <> N'cancelled' AND [i].[InvoiceDate] >= @prevStart AND [i].[InvoiceDate] <= @prevEnd
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@start='?' (DbType = DateTime2), @end='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (13ms) [Parameters=[@start='?' (DbType = DateTime2), @end='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(SUM(CAST([s].[TotalCost] AS float) * CAST(CASE
           WHEN LOWER([s].[MovementType]) = N'out' THEN -1
           ELSE 1
@@ -2883,7 +2879,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [Customers] AS [c]
       WHERE [c].[IsDeleted] = CAST(0 AS bit) AND [c].[Id] IN (@partyIds1, @partyIds2, @partyIds3, @partyIds4)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (8ms) [Parameters=[@partyIds1='?' (DbType = Int32), @partyIds2='?' (DbType = Int32), @partyIds3='?' (DbType = Int32), @partyIds4='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[@partyIds1='?' (DbType = Int32), @partyIds2='?' (DbType = Int32), @partyIds3='?' (DbType = Int32), @partyIds4='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT [s].[Id], [s].[Address], [s].[Balance], [s].[Category], [s].[Code], [s].[CommRegNo], [s].[CreatedAt], [s].[DeletedAt], [s].[IsActive], [s].[IsDeleted], [s].[LastPurchasePrice], [s].[LeadTimeDays], [s].[Name], [s].[Notes], [s].[PaymentTermsDays], [s].[PaymentTermsText], [s].[Phone], [s].[Rating], [s].[RowVersion], [s].[TaxRegNo], [s].[WhtApplicable], [s].[WhtRatePct]
       FROM [Suppliers] AS [s]
       WHERE [s].[IsDeleted] = CAST(0 AS bit) AND [s].[Id] IN (@partyIds1, @partyIds2, @partyIds3, @partyIds4)
@@ -2903,7 +2899,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [ProductionLogs] AS [p]
       WHERE [p].[WorkDate] >= @monthStart AND [p].[WorkDate] <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(@p) [a].[UserId], [a].[Action], [a].[EntityName], [a].[EntityId], [a].[At]
       FROM [AuditLogs] AS [a]
       ORDER BY [a].[At] DESC
@@ -2922,7 +2918,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM [StockBalances] AS [s]
       WHERE [s].[ItemId] IN (@criticalIds1, @criticalIds2, @criticalIds3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@itemIds1='?' (DbType = Int32), @itemIds2='?' (DbType = Int32), @itemIds3='?' (DbType = Int32), @since='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[@itemIds1='?' (DbType = Int32), @itemIds2='?' (DbType = Int32), @itemIds3='?' (DbType = Int32), @since='?' (DbType = DateTime2)], CommandType='Text', CommandTimeout='5']
       SELECT [s].[ItemId], [s].[MovementType], [s].[Qty]
       FROM [StockMovements] AS [s]
       WHERE [s].[ItemId] IN (@itemIds1, @itemIds2, @itemIds3) AND [s].[CreatedAt] >= @since
@@ -2965,47 +2961,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT TOP(1) [a].[Value]
       FROM [AppSettings] AS [a]
       WHERE [a].[Key] = N'license.databaseMachine'
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
-      SELECT [l].[Id], [l].[CustomerName], [l].[ExpiresAt], [l].[Features], [l].[IssuedAt], [l].[LicenseKey], [l].[MachineId], [l].[SignedPayload], [l].[Status]
-      FROM [Licenses] AS [l]
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
-      SELECT [a].[Id], [a].[AcknowledgedAt], [a].[AlertKey], [a].[UserId]
-      FROM [AlertAcknowledgements] AS [a]
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
-      SELECT [d].[Id], [d].[CardKey], [d].[IsHidden], [d].[SortOrder], [d].[UserId]
-      FROM [DashboardCardPreferences] AS [d]
-      WHERE [d].[UserId] = @userId
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
-      SELECT [p].[Id], [p].[OrderNumber], [p].[CustomerId], [p].[ProductName], [p].[Qty], [p].[Department], [p].[Status]
-      FROM [ProductionOrders] AS [p]
-      WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[DueDate] = @today AND [p].[Status] NOT IN (N'completed', N'delivered', N'cancelled')
-      ORDER BY [p].[OrderNumber]
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
-      SELECT [c].[Id], [c].[Address], [c].[Balance], [c].[Category], [c].[Code], [c].[CommRegNo], [c].[CreatedAt], [c].[CreditBalance], [c].[CreditLimit], [c].[CreditWarningPct], [c].[DefaultVatTreatment], [c].[DeletedAt], [c].[DeliveryAddress], [c].[DeliveryContactName], [c].[DeliveryContactPhone], [c].[GraceDays], [c].[HoldReason], [c].[HoldSince], [c].[IsDeleted], [c].[IsOnHold], [c].[Name], [c].[Notes], [c].[OpeningBalance], [c].[PaymentTermsDays], [c].[PaymentTermsText], [c].[Phone], [c].[RowVersion], [c].[TaxRegNo]
-      FROM [Customers] AS [c]
-      WHERE 0 = 1
-23:57:56.831 window forced to 1044x819 (client 1044x788), actual 1044x788
-23:57:56.831 window stuck at 1044x788 (requested client 1044x788) — falling back to the offscreen exact render
-23:57:56.832 rendering the shell offscreen at the exact requested size 1044x788
-23:57:56.832 shell initialized after 0 ms (completed=True)
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (5ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
-      SELECT [o].[ProductionOrderId], [p1].[Name], [o].[QtyCompleted], [p0].[Qty]
-      FROM [OrderStageProgress] AS [o]
-      INNER JOIN (
-          SELECT [p].[Id], [p].[IsDeleted], [p].[Qty], [p].[Status]
-          FROM [ProductionOrders] AS [p]
-          WHERE [p].[IsDeleted] = CAST(0 AS bit)
-      ) AS [p0] ON [o].[ProductionOrderId] = [p0].[Id]
-      INNER JOIN [ProductionStages] AS [p1] ON [o].[StageId] = [p1].[Id]
-      WHERE [p0].[IsDeleted] = CAST(0 AS bit) AND [p0].[Status] NOT IN (N'completed', N'delivered', N'cancelled') AND [o].[Status] <> N'done' AND [o].[Status] <> N'completed'
+23:58:33.846 window forced to 1044x819 (client 1044x788), actual 1044x788
+23:58:33.847 window stuck at 1044x788 (requested client 1044x788) — falling back to the offscreen exact render
+23:58:33.847 rendering the shell offscreen at the exact requested size 1044x788
+23:58:33.847 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [u].[RoleId]
@@ -3026,7 +2985,57 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
 RAIL|nav SelectedNav visible=True spring=False
 RAIL|snap visible=True animate=True spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (5ms) [Parameters=[@stageIds1='?' (Size = 200), @stageIds2='?' (Size = 200), @stageIds3='?' (Size = 200), @stageIds4='?' (Size = 200), @stageIds5='?' (Size = 200), @stageIds6='?' (Size = 200), @stageIds7='?' (Size = 200), @stageIds8='?' (Size = 200), @stageIds9='?' (Size = 200), @stageIds10='?' (Size = 200)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT [l].[Id], [l].[CustomerName], [l].[ExpiresAt], [l].[Features], [l].[IssuedAt], [l].[LicenseKey], [l].[MachineId], [l].[SignedPayload], [l].[Status]
+      FROM [Licenses] AS [l]
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT [a].[Id], [a].[AcknowledgedAt], [a].[AlertKey], [a].[UserId]
+      FROM [AlertAcknowledgements] AS [a]
+RAIL|snap visible=True animate=False spring=False
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
+      SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
+      FROM [AppSettings] AS [a]
+      WHERE [a].[Key] = @key
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
+      SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
+      FROM [AppSettings] AS [a]
+      WHERE [a].[Key] = @key
+RAIL|snap visible=True animate=False spring=False
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (17ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT [d].[Id], [d].[CardKey], [d].[IsHidden], [d].[SortOrder], [d].[UserId]
+      FROM [DashboardCardPreferences] AS [d]
+      WHERE [d].[UserId] = @userId
+RAIL|snap visible=True animate=False spring=False
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (5ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      SELECT [p].[Id], [p].[OrderNumber], [p].[CustomerId], [p].[ProductName], [p].[Qty], [p].[Department], [p].[Status]
+      FROM [ProductionOrders] AS [p]
+      WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[IsDeleted] = CAST(0 AS bit) AND [p].[DueDate] = @today AND [p].[Status] NOT IN (N'completed', N'delivered', N'cancelled')
+      ORDER BY [p].[OrderNumber]
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (20ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT [c].[Id], [c].[Address], [c].[Balance], [c].[Category], [c].[Code], [c].[CommRegNo], [c].[CreatedAt], [c].[CreditBalance], [c].[CreditLimit], [c].[CreditWarningPct], [c].[DefaultVatTreatment], [c].[DeletedAt], [c].[DeliveryAddress], [c].[DeliveryContactName], [c].[DeliveryContactPhone], [c].[GraceDays], [c].[HoldReason], [c].[HoldSince], [c].[IsDeleted], [c].[IsOnHold], [c].[Name], [c].[Notes], [c].[OpeningBalance], [c].[PaymentTermsDays], [c].[PaymentTermsText], [c].[Phone], [c].[RowVersion], [c].[TaxRegNo]
+      FROM [Customers] AS [c]
+      WHERE 0 = 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (36ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT [o].[ProductionOrderId], [p1].[Name], [o].[QtyCompleted], [p0].[Qty]
+      FROM [OrderStageProgress] AS [o]
+      INNER JOIN (
+          SELECT [p].[Id], [p].[IsDeleted], [p].[Qty], [p].[Status]
+          FROM [ProductionOrders] AS [p]
+          WHERE [p].[IsDeleted] = CAST(0 AS bit)
+      ) AS [p0] ON [o].[ProductionOrderId] = [p0].[Id]
+      INNER JOIN [ProductionStages] AS [p1] ON [o].[StageId] = [p1].[Id]
+      WHERE [p0].[IsDeleted] = CAST(0 AS bit) AND [p0].[Status] NOT IN (N'completed', N'delivered', N'cancelled') AND [o].[Status] <> N'done' AND [o].[Status] <> N'completed'
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (41ms) [Parameters=[@stageIds1='?' (Size = 200), @stageIds2='?' (Size = 200), @stageIds3='?' (Size = 200), @stageIds4='?' (Size = 200), @stageIds5='?' (Size = 200), @stageIds6='?' (Size = 200), @stageIds7='?' (Size = 200), @stageIds8='?' (Size = 200), @stageIds9='?' (Size = 200), @stageIds10='?' (Size = 200)], CommandType='Text', CommandTimeout='5']
       SELECT [p].[Name], [e1].[FullName], [e].[PieceRate]
       FROM [EmployeeStageRates] AS [e]
       INNER JOIN (
@@ -3036,38 +3045,22 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS [e1] ON [e].[EmployeeId] = [e1].[Id]
       INNER JOIN [ProductionStages] AS [p] ON [e].[StageId] = [p].[Id]
       WHERE [e1].[IsDeleted] = CAST(0 AS bit) AND [p].[Name] IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5, @stageIds6, @stageIds7, @stageIds8, @stageIds9, @stageIds10)
-RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (9ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
-      SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
-      FROM [AppSettings] AS [a]
-      WHERE [a].[Key] = @key
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (10ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
-      SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
-      FROM [AppSettings] AS [a]
-      WHERE [a].[Key] = @key
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (13ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (18ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT [w].[Id], [w].[BranchId], [w].[Code], [w].[IsDeleted], [w].[Kind], [w].[NameAr], [w].[ParentWarehouseId], [w].[ResponsibleName]
       FROM [Warehouses] AS [w]
       WHERE [w].[IsDeleted] = CAST(0 AS bit)
       ORDER BY [w].[Id]
 RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (15ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(@p) [p].[Id], [p].[ActualCost], [p].[ClosedAt], [p].[CreatedAt], [p].[CustomerGoodsPerUnit], [p].[CustomerId], [p].[DelayNotifiedAt], [p].[DeliveredQty], [p].[DeliveryDate], [p].[Department], [p].[DueDate], [p].[EstimatedCost], [p].[IsDeleted], [p].[MachineDepreciationPerUnit], [p].[MachineOutsourcePerUnit], [p].[MachineOwned], [p].[MarginPct], [p].[Mode], [p].[OrderDate], [p].[OrderNumber], [p].[PaymentTermsNote], [p].[PrintingCostPerPiece], [p].[ProductName], [p].[ProductionMode], [p].[Profit], [p].[Qty], [p].[RowVersion], [p].[SalePrice], [p].[Status], [p].[SuggestedRescheduleDate], [p].[TargetMarginPct], [p].[Variance], [p].[VariancePct], [p].[WastePercent], [p].[WorkCardToken]
       FROM [ProductionOrders] AS [p]
       WHERE [p].[IsDeleted] = CAST(0 AS bit) AND [p].[Status] NOT IN (N'delivered', N'cancelled')
       ORDER BY [p].[Id] DESC
 RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (18ms) [Parameters=[@filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (16ms) [Parameters=[@filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM [StockBalances] AS [s]
       INNER JOIN (
@@ -3082,7 +3075,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS [w0] ON [s].[WarehouseId] = [w0].[Id]
       WHERE [i0].[IsDeleted] = CAST(0 AS bit) AND [w0].[IsDeleted] = CAST(0 AS bit) AND [s].[WarehouseId] = @filter_WarehouseId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (24ms) [Parameters=[@moneyScale='?' (DbType = Double), @filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (8ms) [Parameters=[@moneyScale='?' (DbType = Double), @filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(SUM((CAST([s].[Qty] AS float) / @moneyScale) * (CAST(COALESCE([s].[AvgCost], [i0].[AvgCost]) AS float) / @moneyScale)), 0.0E0)
       FROM [StockBalances] AS [s]
       INNER JOIN (
@@ -3097,7 +3090,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS [w0] ON [s].[WarehouseId] = [w0].[Id]
       WHERE [i0].[IsDeleted] = CAST(0 AS bit) AND [w0].[IsDeleted] = CAST(0 AS bit) AND [s].[WarehouseId] = @filter_WarehouseId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (6ms) [Parameters=[@filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (49ms) [Parameters=[@filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM [StockBalances] AS [s]
       INNER JOIN (
@@ -3112,7 +3105,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS [w0] ON [s].[WarehouseId] = [w0].[Id]
       WHERE [i0].[IsDeleted] = CAST(0 AS bit) AND [w0].[IsDeleted] = CAST(0 AS bit) AND [s].[WarehouseId] = @filter_WarehouseId AND ([s].[Qty] <= 0.0 OR ([i0].[MinQty] > 0.0 AND [s].[Qty] < [i0].[MinQty]))
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (37ms) [Parameters=[@filter_WarehouseId='?' (DbType = Int32), @p='?' (DbType = Int32), @p2='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (19ms) [Parameters=[@filter_WarehouseId='?' (DbType = Int32), @p='?' (DbType = Int32), @p2='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT [i0].[Id] AS [ItemId], [i0].[Sku], [i0].[Name], [w0].[NameAr] AS [Warehouse], [s].[WarehouseId], COALESCE([i0].[BaseUnit], N'قطعة') AS [Unit], [s].[Qty], [i0].[AvgCost] AS [ItemAvgCost], [s].[AvgCost] AS [WarehouseAvgCost], [i0].[MinQty]
       FROM [StockBalances] AS [s]
       INNER JOIN (
@@ -3129,7 +3122,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ORDER BY [i0].[Sku]
       OFFSET @p ROWS FETCH NEXT @p2 ROWS ONLY
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (35ms) [Parameters=[@filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (12ms) [Parameters=[@filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT MAX([s].[CreatedAt])
       FROM [StockMovements] AS [s]
       WHERE [s].[ItemId] IN (
@@ -3148,7 +3141,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           WHERE [i0].[IsDeleted] = CAST(0 AS bit) AND [w0].[IsDeleted] = CAST(0 AS bit) AND [s0].[WarehouseId] = @filter_WarehouseId
       ) AND [s].[WarehouseId] = @filter_WarehouseId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[@p='?' (DbType = Int32), @fromDate='?' (DbType = DateTime2), @toDate='?' (DbType = DateTime2), @filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@p='?' (DbType = Int32), @fromDate='?' (DbType = DateTime2), @toDate='?' (DbType = DateTime2), @filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(@p) [s].[Id], [s].[CreatedAt], [i0].[Sku], [i0].[Name], [w0].[NameAr] AS [Warehouse], [s].[MovementType], [s].[Qty], [s].[UnitCost], [s].[ReferenceType], [s].[ReferenceId], [s].[Reason], [s].[TotalCost], [s].[WarehouseId]
       FROM [StockMovements] AS [s]
       INNER JOIN (
@@ -3169,7 +3162,7 @@ warn: Microsoft.EntityFrameworkCore.Query[10103]
       The query uses the 'First'/'FirstOrDefault' operator without 'OrderBy' and filter operators. This may lead to unpredictable results.
 RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (15ms) [Parameters=[@moneyScale='?' (DbType = Double), @fromDate='?' (DbType = DateTime2), @toDate='?' (DbType = DateTime2), @filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (14ms) [Parameters=[@moneyScale='?' (DbType = Double), @fromDate='?' (DbType = DateTime2), @toDate='?' (DbType = DateTime2), @filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) COALESCE(SUM(CASE
           WHEN [s0].[Qty] > 0.0 THEN [s0].[Qty]
           ELSE 0.0
@@ -3201,15 +3194,15 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       GROUP BY [s0].[Key]
 RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[@key='?' (Size = 60)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [a].[Key], [a].[DataType], [a].[MaxValue], [a].[MinValue], [a].[Value]
       FROM [AppSettings] AS [a]
       WHERE [a].[Key] = @key
-23:58:00.373 window 1044x788 view StockView
-23:58:00.708 title bar 31px — window 1044x788, content 788px requested
+23:58:37.401 window 1044x788 view StockView
+23:58:37.700 title bar 31px — window 1044x788, content 788px requested
 RAIL|snap visible=True animate=False spring=False
-23:58:01.236 captured 1044x788 content 100%
-23:58:01.263 rendered Stock
+23:58:38.347 captured 1044x788 content 100%
+23:58:38.380 rendered Stock
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT TOP(1) [u].[RoleId]
@@ -3246,6 +3239,6 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       OUTPUT INSERTED.[Id]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8);
 RAIL|nav SelectedNav visible=False spring=False
-23:58:03.111 strip: Stock -> motion\strip-Stock
-23:58:03.136 done 0
-23:58:03.142 process exit
+23:58:40.238 strip: Stock -> motion\strip-Stock
+23:58:40.274 done 0
+23:58:40.281 process exit
