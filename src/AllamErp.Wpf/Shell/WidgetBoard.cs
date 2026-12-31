@@ -50,6 +50,33 @@ public static class WidgetBoard
     private static readonly ConditionalWeakTable<ItemsControl, BoardState> States = new();
     private static readonly List<WeakReference<ItemsControl>> Hosts = new();
 
+    // ===== تشخيص مؤقت (فرع اللقطات بس): كل خطوة في تحميل الترتيب وتطبيقه =====
+    // بيكتب في drag-shots/board-diag.txt جنب اللقطات عشان الفرق بين «الخدمة رجّعت الترتيب»
+    // و«الشاشة طبّقته» يبان من تشغيل حقيقي.
+    private static readonly List<string> TraceLines = new();
+    private static readonly object TraceLock = new();
+
+    private static void TraceAdd(string line)
+    {
+        var row = $"pid={Environment.ProcessId} {line}";
+        lock (TraceLock)
+        {
+            TraceLines.Add(row);
+            if (TraceLines.Count > 40) TraceLines.RemoveAt(0);
+        }
+
+        try
+        {
+            var folder = Path.Combine(Environment.CurrentDirectory, "drag-shots");
+            if (Directory.Exists(folder))
+                File.AppendAllText(Path.Combine(folder, "board-diag.txt"), row + Environment.NewLine);
+        }
+        catch
+        {
+            // التشخيص عمره ما يكسر الشاشة.
+        }
+    }
+
     /// <summary>حالة لوحة واحدة مربوطة بـItemsControl.</summary>
     private sealed class BoardState
     {
@@ -143,6 +170,7 @@ public static class WidgetBoard
     private static void OnHostLoaded(object sender, RoutedEventArgs e)
     {
         if (sender is not ItemsControl host || !States.TryGetValue(host, out var state)) return;
+        TraceAdd($"host-loaded key={state.Key} ready={state.Ready} items={host.Items.Count}");
         if (state.Ready)
         {
             EnsureOrder(state);
@@ -176,12 +204,15 @@ public static class WidgetBoard
         catch (Exception error)
         {
             System.Diagnostics.Debug.WriteLine($"widget board load: {error.Message}");
+            TraceAdd($"load-failed {error.GetType().Name}: {error.Message}");
             layout = new WidgetLayout();
         }
 
         state.Layout = layout ?? new WidgetLayout();
         state.Loading = false;
         state.Ready = true;
+        TraceAdd($"load key={state.Key} order=[{string.Join("|", state.Layout.Order)}] "
+            + $"default=[{string.Join("|", state.Layout.DefaultOrder)}] locked={state.Layout.Locked}");
         ApplyOrder(state);
         RaiseLockChanged(state);
     }
@@ -212,10 +243,20 @@ public static class WidgetBoard
     private static void ApplyOrder(BoardState state)
     {
         var host = state.Host;
-        if (host.Items.Count == 0) return;
+        if (host.Items.Count == 0)
+        {
+            TraceAdd("apply-skipped items=0");
+            return;
+        }
 
         var natural = NaturalKeys(host);
-        if (natural.Count == 0) return;
+        if (natural.Count == 0)
+        {
+            TraceAdd("apply-skipped natural=0");
+            return;
+        }
+
+        var savedBefore = string.Join("|", state.Layout.Order);
 
         // مهم: الافتراضي بيتسجّل أول مرة بس. لو المحفوظ موجود، ما يتمسحش —
         // ده اللي كان بيضيّع ترتيب المستخدم بعد إعادة فتح البرنامج.
@@ -227,7 +268,10 @@ public static class WidgetBoard
 
         var desired = state.Layout.Resolve(natural);
         state.Order = desired;
-        if (desired.SequenceEqual(natural, StringComparer.Ordinal)) return;
+        var unchanged = desired.SequenceEqual(natural, StringComparer.Ordinal);
+        TraceAdd($"apply items={host.Items.Count} natural=[{string.Join("|", natural)}] "
+            + $"saved=[{savedBefore}] desired=[{string.Join("|", desired)}] same={unchanged}");
+        if (unchanged) return;
 
         ReorderInstant(state, desired);
     }
@@ -263,7 +307,11 @@ public static class WidgetBoard
         var host = state.Host;
         var items = host.Items.Cast<object?>().ToList();
         var ordered = MapToItems(items, desired);
-        if (ordered is null) return;
+        if (ordered is null)
+        {
+            TraceAdd("reorder-skipped map-failed");
+            return;
+        }
 
         state.Suppress = true;
         try
@@ -279,6 +327,8 @@ public static class WidgetBoard
         {
             state.Suppress = false;
         }
+
+        TraceAdd($"reorder-done order=[{string.Join("|", NaturalKeys(host))}]");
     }
 
     private static List<object?>? MapToItems(List<object?> items, IReadOnlyList<string> desired)
