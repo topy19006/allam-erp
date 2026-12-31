@@ -150,6 +150,7 @@ public sealed partial class AdminSettingsViewModel : ObservableObject
     [ObservableProperty] private string minPrintingQty = "200";
     [ObservableProperty] private string allowedReturnDays = "7";
     [ObservableProperty] private string absenceBasis = PayrollPolicy.Default;
+    // قيمة الإعداد تُقرأ وتُحفظ؛ ربطها بالتنبيه ينتظر تعريفًا زمنيًا موحّدًا، لأن تعريف التأخير الحالي لا يحمل وقتًا.
     [ObservableProperty] private string lateAlertMinutes = "15";
     [ObservableProperty] private string invoiceDueDays = "30";
     [ObservableProperty] private string idleMinutes = "15";

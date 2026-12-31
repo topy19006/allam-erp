@@ -412,6 +412,8 @@ public sealed class AdminSettingsService
             return Result.Failure(new Error("ops.minOrder", "الحد الأدنى لأمر الطباعة لا يكون بالسالب"));
         if (request.AllowedReturnDays is < 0 or > 365)
             return Result.Failure(new Error("ops.returns", "أيام المرتجع من ٠ إلى ٣٦٥"));
+        if (request.LateAlertMinutes is < 0 or > 240)
+            return Result.Failure(new Error("ops.lateAlert", "دقائق تنبيه التأخير لازم تكون من ٠ إلى ٢٤٠، والصفر يعني التنبيه فور التأخير"));
         // أساس خصم الغياب: الشاشة بتحفظ مفردات المحرك (٢٦/٣٠/أيام الشهر/أيام العمل).
         // القيم القديمة (daily/hourly/none) بتتحول بدل ما تترفض، عشان أي عميل قديم مايتكسرش،
         // وأي قيمة تانية بتترفض برسالة بتقول الخيارات المتاحة.

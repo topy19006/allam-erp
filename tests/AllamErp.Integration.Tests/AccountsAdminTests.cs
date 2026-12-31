@@ -118,6 +118,37 @@ public sealed class AccountsAdminTests : IDisposable
     }
 
     [Fact]
+    public async Task Late_alert_minutes_round_trip_and_rejects_values_outside_zero_to_240()
+    {
+        await SeedAsync();
+        var settings = Service<AdminSettingsService>();
+
+        var initial = await settings.OperationSettingsAsync();
+        initial.LateAlertMinutes.Should().Be(15);
+
+        var immediate = await settings.SaveOperationSettingsAsync(initial with { LateAlertMinutes = 0 });
+        immediate.IsSuccess.Should().BeTrue();
+        (await settings.OperationSettingsAsync()).LateAlertMinutes.Should().Be(0);
+
+        var maxValue = await settings.SaveOperationSettingsAsync(initial with { LateAlertMinutes = 240 });
+        maxValue.IsSuccess.Should().BeTrue();
+        (await settings.OperationSettingsAsync()).LateAlertMinutes.Should().Be(240);
+
+        var saved = await settings.SaveOperationSettingsAsync(initial with { LateAlertMinutes = 42 });
+        saved.IsSuccess.Should().BeTrue();
+        (await settings.OperationSettingsAsync()).LateAlertMinutes.Should().Be(42);
+
+        var tooSmall = await settings.SaveOperationSettingsAsync(initial with { LateAlertMinutes = -1 });
+        tooSmall.IsFailure.Should().BeTrue();
+        tooSmall.Error!.Message.Should().Be("دقائق تنبيه التأخير لازم تكون من ٠ إلى ٢٤٠، والصفر يعني التنبيه فور التأخير");
+
+        var tooLarge = await settings.SaveOperationSettingsAsync(initial with { LateAlertMinutes = 241 });
+        tooLarge.IsFailure.Should().BeTrue();
+        tooLarge.Error!.Message.Should().Be("دقائق تنبيه التأخير لازم تكون من ٠ إلى ٢٤٠، والصفر يعني التنبيه فور التأخير");
+        (await settings.OperationSettingsAsync()).LateAlertMinutes.Should().Be(42);
+    }
+
+    [Fact]
     public async Task Cash_box_transfer_moves_balance_and_posts_journal()
     {
         var db = await SeedAsync();
