@@ -25,8 +25,11 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid>
+    <!-- الخلفية على جذر الصفحة: الحافة اللي تحت الـScrollViewer (بادنج/مساحة فاضية)
+         كانت بتوري السطح اللي ورا الصفحة، وفي الغامق كان بيبان شريط أسود. -->
+    <Grid Background="{DynamicResource BackgroundBrush}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      Background="{DynamicResource BackgroundBrush}"
                       Padding="{StaticResource StackGap}">
             <StackPanel controls:TangibleReveal.Stagger="True">
 
