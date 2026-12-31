@@ -139,7 +139,12 @@ public static class SessionAlerts
     private static void AddGroup(List<SessionAlert> result, IReadOnlyList<HomeAlert> alerts, string kind,
         Func<HomeAlert, SessionAlert> one, Func<int, SessionAlert> many)
     {
-        var matching = alerts.Where(alert => alert.Kind == kind).ToList();
+        // المطابقة على مفتاح التنبيه مش على HomeAlert.Kind: الحقل ده فيه العنوان العربي
+        // («أمر متأخر»)، والنوع الحقيقي في أول المفتاح ("late-order:12"). الاعتماد على Kind
+        // كان بيخلّي كل المجموعات فاضية: بيانات فيها ٣ تنبيهات ومركز الإشعارات على صفر.
+        var matching = alerts
+            .Where(alert => alert.Key.StartsWith(kind + ":", StringComparison.Ordinal))
+            .ToList();
         if (matching.Count == 0) return;
 
         if (matching.Count > MaxPerKind)
