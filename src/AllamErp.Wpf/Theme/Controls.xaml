@@ -738,6 +738,9 @@
         <Style.Resources>
             <Style TargetType="TextBlock">
                 <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                <!-- الخلية الرقمية بتتعرض LTR: WPF بيتجاهل حروف الاتجاه وبيعتمد على الفقرة،
+                     فالنسبة السالبة كانت تظهر «%67.9-» في أي عمود. -->
+                <Setter Property="controls:NumericCellFlow.Enabled" Value="True" />
                 <!-- الخلية بتمدد النص على ارتفاعها، والنص بيفضل فوق، فالخلية النصية والخلية الرقمية
                      (NumericCell بـVerticalAlignment=Center) كانوا بيقعدوا على بازلاينين مختلفين
                      في نفس الصف. التوسيط هنا بيوحّدهم لكل الجداول مرة واحدة. -->
