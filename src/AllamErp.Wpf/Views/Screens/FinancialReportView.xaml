@@ -1,10 +1,11 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.FinancialReportView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:ctl="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <StackPanel Margin="{StaticResource StackGap}">
+    <StackPanel ui:TangibleMotion.Entrance="True" Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر -->
         <Grid Margin="0,0,0,20">
@@ -36,27 +37,27 @@
             <Border Style="{StaticResource Card}" Margin="{StaticResource CardGap}">
                 <StackPanel>
                     <TextBlock Text="إجمالي الإيراد" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding TotalRevenue}" Style="{StaticResource KpiNumber}"
+                    <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding TotalRevenue}" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="{StaticResource CardGap}">
                 <StackPanel>
                     <TextBlock Text="إجمالي التكلفة" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding TotalCost}" Style="{StaticResource KpiNumber}"
+                    <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding TotalCost}" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="{StaticResource CardGap}">
                 <StackPanel>
                     <TextBlock Text="صافي الربح قبل المصروفات" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding Profit}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                    <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding Profit}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="هامش الربح" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding Margin}" Style="{StaticResource KpiNumber}"
+                    <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding Margin}" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource InfoBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
