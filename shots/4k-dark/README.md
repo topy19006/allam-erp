@@ -2,6 +2,6 @@
 
 | # | القسم | الشاشة | الوصف | المسار |
 |---|---|---|---|---|
-| 53 | Sales | InvoiceEditor | محرر الفاتورة | shots/4k-dark/053-InvoiceEditor.png |
+| 160 | أساسي | Dashboard | الرئيسية | shots/4k-dark/160-Dashboard.png |
 
 **اتلقطت: 1 من 1** — المقاس 1600x1000
