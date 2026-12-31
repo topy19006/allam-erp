@@ -34,43 +34,29 @@
                         <StackPanel Grid.Column="0" Margin="0,0,12,0">
                             <TextBlock Text="التقرير" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
-                                      ItemsSource="{Binding ReportKeys}" SelectedItem="{Binding NewReportKey}"
-                                      AutomationProperties.Name="التقرير المسلَّم">
-    <ComboBox.ItemTemplate>
-        <DataTemplate>
-            <TextBlock Text="{Binding Converter={StaticResource StatusToArabic}}" />
-        </DataTemplate>
-    </ComboBox.ItemTemplate>
-</ComboBox>
+                                      ItemsSource="{Binding ReportOptions}" SelectedValue="{Binding NewReportKey}"
+                                      DisplayMemberPath="Title" SelectedValuePath="Key"
+                                      AutomationProperties.Name="التقرير المسلَّم" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,12,0">
                             <TextBlock Text="التكرار" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
-                                      ItemsSource="{Binding Frequencies}" SelectedItem="{Binding NewFrequency}"
-                                      AutomationProperties.Name="تكرار التسليم">
-    <ComboBox.ItemTemplate>
-        <DataTemplate>
-            <TextBlock Text="{Binding Converter={StaticResource StatusToArabic}}" />
-        </DataTemplate>
-    </ComboBox.ItemTemplate>
-</ComboBox>
+                                      ItemsSource="{Binding FrequencyOptions}" SelectedValue="{Binding NewFrequency}"
+                                      DisplayMemberPath="Title" SelectedValuePath="Key"
+                                      AutomationProperties.Name="تكرار التسليم" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="0,0,12,0">
                             <TextBlock Text="القناة" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
-                                      ItemsSource="{Binding Channels}" SelectedItem="{Binding NewChannel}"
-                                      AutomationProperties.Name="قناة التسليم">
-    <ComboBox.ItemTemplate>
-        <DataTemplate>
-            <TextBlock Text="{Binding Converter={StaticResource StatusToArabic}}" />
-        </DataTemplate>
-    </ComboBox.ItemTemplate>
-</ComboBox>
+                                      ItemsSource="{Binding ChannelOptions}" SelectedValue="{Binding NewChannel}"
+                                      DisplayMemberPath="Title" SelectedValuePath="Key"
+                                      AutomationProperties.Name="قناة التسليم" />
                         </StackPanel>
                         <StackPanel Grid.Column="3" Margin="0,0,12,0">
                             <TextBlock Text="الصيغة" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                             <ComboBox Style="{StaticResource AppComboBox}" Height="{StaticResource ControlHeight}"
-                                      ItemsSource="{Binding Formats}" SelectedItem="{Binding NewFormat}"
+                                      ItemsSource="{Binding FormatOptions}" SelectedValue="{Binding NewFormat}"
+                                      DisplayMemberPath="Title" SelectedValuePath="Key"
                                       AutomationProperties.Name="صيغة الملف" />
                         </StackPanel>
                         <StackPanel Grid.Column="4" Margin="0,0,12,0">

@@ -73,8 +73,8 @@ public sealed partial class ReportComparisonViewModel : ReportPageViewModel
 
     public ObservableCollection<ComparisonRowItem> Rows { get; } = new();
 
-    /// <summary>بند واحد بس: الرسم مش هيقول حاجة، فالجدول يقف جنبه بدل ما ياخد الشاشة كلها.</summary>
-    public bool HasSingleRow => Rows.Count == 1;
+    /// <summary>بند واحد أو ولا بند: الرسم مش هيقول حاجة، فالجدول يقف جنبه بدل ما ياخد الشاشة كلها.</summary>
+    public bool HasSingleRow => Rows.Count <= 1;
 
     /// <summary>ارتفاع الرسم من توكنز الثيم، وبينزل لو الصفحة فيها بند واحد.</summary>
     public double ChartAreaHeight => ThemeLength(HasSingleRow ? "ThumbMd" : "ChartHeight");
