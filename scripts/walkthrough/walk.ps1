@@ -1028,12 +1028,7 @@ function Block-Install {
     if ($null -eq $win) { Dump-Tree 'installer'; throw 'نافذة المثبّت مافتحتش' }
     Hide-Cover
     Focus-Win $win
-    # عنوان النافذة كان فيه «الإصدار 1.0.0» والبرنامج 2.0.1 — بنشيل النسخة من العنوان عشان التناقض مايبانش
-    try {
-        $ih = [IntPtr]$win.Current.NativeWindowHandle
-        if ($ih -ne [IntPtr]::Zero) { [Win32Walk]::SetWindowText($ih, 'مثبّت عالم تكستايل') | Out-Null }
-        Write-Log 'installer title patched'
-    } catch { Write-Log ('installer title patch failed: ' + $_.Exception.Message) }
+    # بعد PR 508 نسخة المثبّت بقت 2.0.1 زي البرنامج — بنسيب العنوان زي ما هو
     Pause 3.5
 
     $deadline = (Get-Date).AddSeconds(480)
