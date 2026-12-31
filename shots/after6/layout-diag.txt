@@ -1,0 +1,10 @@
+SupplierInvoice-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+SupplierInvoice-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Vouchers-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Vouchers-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportProfitability-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportProfitability-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+OwnerDashboard-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+OwnerDashboard-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Printing-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Printing-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
