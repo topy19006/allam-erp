@@ -564,10 +564,8 @@
                                  VerticalContentAlignment="Center" Padding="0"
                                  AutomationProperties.AutomationId="SidebarSearch"
                                  AutomationProperties.Name="بحث في البرنامج" />
-                        <TextBlock Text="ابحث في البرنامج" FontSize="{StaticResource FontMicro}"
-                                   Foreground="{DynamicResource SidebarIconBrush}" VerticalAlignment="Center"
-                                   IsHitTestVisible="False"
-                                   Visibility="{Binding Text, ElementName=SidebarSearch, Converter={StaticResource Placeholder}}" />
+                        <!-- النص الإرشادي بييجي من تمبلت AppTextBox (بياخد AutomationProperties.Name)،
+                             فالنصblock الزيادة كان بيطلع نسخة تانية خافتة تحت شارة Ctrl K. -->
                     </Grid>
                     <Border Grid.Column="2" CornerRadius="{StaticResource SbIconSquareRadius}" Padding="4,1"
                             Background="{DynamicResource SidebarHoverBrush}"
