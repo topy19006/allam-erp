@@ -19,7 +19,7 @@
                 <TextBlock Text="احتساب مبدئي ← مراجعة ← اعتماد يقفل الشهر" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
                 </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="220" Margin="0,0,8,0"
+                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="320" Margin="0,0,8,0"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          FlowDirection="RightToLeft" VerticalContentAlignment="Center"
                          AutomationProperties.Name="بحث في سطور المسير بالاسم أو القسم" />

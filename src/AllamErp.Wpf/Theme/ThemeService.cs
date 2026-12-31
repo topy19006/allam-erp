@@ -17,7 +17,9 @@ public static class ThemeService
     public static bool? AnimationOverride { get; set; }
 
     /// <summary>لو المستخدم قافل الأنيميشن في إعدادات ويندوز، بنستخدم مدد صفر.</summary>
-    public static bool AnimationsEnabled => AnimationOverride ?? System.Windows.SystemParameters.ClientAreaAnimation;
+    // القرار: تقليل الحركة في ويندوز، أو جهاز بطيء حسب حارس الأداء (أنوية ≤ ٢ أو وسيط إطار > ٢٤ms).
+    public static bool AnimationsEnabled => AnimationOverride
+        ?? (System.Windows.SystemParameters.ClientAreaAnimation && !PerformanceGuard.SlowDevice);
 
     /// <summary>بيتنادى مرة عند البدء وكل ما إعدادات ويندوز تتغير.</summary>
     public static void ApplyMotion()

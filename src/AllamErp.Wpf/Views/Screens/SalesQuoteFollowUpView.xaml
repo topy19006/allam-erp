@@ -16,7 +16,7 @@
                 <TextBlock Text="متابعة عروض الأسعار" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="الحالة وميعاد المتابعة والتحويل لأمر أو فاتورة" Style="{StaticResource Caption}"
                            Margin="16,0,0,0" VerticalAlignment="Center" />
-                <TextBox Width="220" Height="{StaticResource ControlHeight}" Margin="16,0,0,0"
+                <TextBox Width="320" Height="{StaticResource ControlHeight}" Margin="16,0,0,0"
                          VerticalAlignment="Center" Style="{StaticResource AppTextBox}"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          AutomationProperties.Name="بحث في العروض بالرقم أو العميل أو التليفون" />

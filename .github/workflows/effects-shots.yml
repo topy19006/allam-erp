@@ -1,0 +1,110 @@
+name: effects-shots
+
+# لقطات دليل مؤثرات «ملموس»: نفس الثيم الحقيقي، والمؤثر شغّال/مقفول على نفس التخطيط،
+# والهيكل الرمادي على شاشات حقيقية قبل/بعد. اللقطات بتتنشر على shots/ui تحت shots/effects.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ ui/motion-effects ]
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    env:
+      ALLAM_ERP_CONNECTION: 'Data Source=${{ github.workspace }}\effects.db'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish the proof tool
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.EffectsProof/AllamErp.EffectsProof.csproj -c Release -r win-x64 --self-contained false -o publish-proof
+          if ($LASTEXITCODE -ne 0) { throw 'أداة لقطات المؤثرات ما اتبنتش' }
+
+      - name: Capture the effects on and off (light and dark)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path effects | Out-Null
+          $proof = "publish-proof\AllamErp.EffectsProof.exe"
+          $failed = @()
+          foreach ($theme in @('light', 'dark')) {
+            foreach ($state in @('off', 'on')) {
+              $out = "effects/effects-$state-$theme.png"
+              & $proof --out $out --theme $theme --effects $state 2>&1 |
+                Tee-Object -FilePath effects/capture.log -Append | Out-Host
+              $code = $LASTEXITCODE
+              if (-not (Test-Path $out)) { $failed += "$out (exit=$code)" }
+            }
+          }
+          "failed=$($failed.Count)" | Tee-Object -FilePath effects/summary.txt
+          if ($failed.Count -gt 0) { throw ("لقطات المؤثرات فشلت: " + ($failed -join ' · ')) }
+
+      - name: Publish the snapshot tool (branch)
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-after
+          if ($LASTEXITCODE -ne 0) { throw 'أداة اللقطات ما اتبنتش' }
+
+      - name: Skeleton on real screens (after)
+        shell: pwsh
+        run: |
+          $snap = "publish-after\AllamErp.UiSnapshot.exe"
+          foreach ($screen in @('Dashboard', 'Items', 'Stock')) {
+            $out = "effects/skeleton-after-$($screen.ToLowerInvariant()).png"
+            & $snap --screen $screen --width 1600 --height 900 --out $out --loading 2>&1 |
+              Tee-Object -FilePath effects/skeleton.log -Append | Out-Host
+            Write-Host "after $screen -> $(Test-Path $out)"
+          }
+
+      - name: Publish the snapshot tool (main)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          git fetch origin main --depth=1
+          git worktree add ..\before FETCH_HEAD
+          dotnet publish ..\before\tools\AllamErp.UiSnapshot\AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-before
+
+      - name: Skeleton on real screens (before)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $snap = "publish-before\AllamErp.UiSnapshot.exe"
+          foreach ($screen in @('Dashboard', 'Items', 'Stock')) {
+            $out = "effects/skeleton-before-$($screen.ToLowerInvariant()).png"
+            & $snap --screen $screen --width 1600 --height 900 --out $out --loading 2>&1 |
+              Tee-Object -FilePath effects/skeleton.log -Append | Out-Host
+            Write-Host "before $screen -> $(Test-Path $out)"
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: effects-shots
+          path: effects
+          if-no-files-found: error
+
+      - name: Publish on shots/ui
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path effects)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          git fetch origin shots/ui --depth=1
+          git checkout -B shots/ui FETCH_HEAD
+          New-Item -ItemType Directory -Force -Path shots/effects | Out-Null
+          Copy-Item 'effects\*.png' 'shots/effects' -Force
+          Copy-Item 'effects\*.log' 'shots/effects' -Force -ErrorAction SilentlyContinue
+          Copy-Item 'effects\*.txt' 'shots/effects' -Force -ErrorAction SilentlyContinue
+          git add shots/effects
+          git commit -m 'shots: مؤثرات ملموس (لمعة/شيمر/هيكل)' | Out-Null
+          git push origin shots/ui

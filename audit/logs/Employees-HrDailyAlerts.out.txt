@@ -1,4 +1,4 @@
-13:32:39.169 start
+14:59:59.340 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-13:32:41.185 resolving shell window
+15:00:01.286 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-13:32:41.651 shell resolved
+15:00:01.774 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-13:32:44.207 window forced to 1600x931 (client 1600x900), actual 1600x931
-13:32:44.208 shell initialized after 0 ms (completed=True)
+15:00:04.028 window forced to 1600x931 (client 1600x900), actual 1600x931
+15:00:04.029 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -704,10 +704,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "e"."Status" = 'active' AND "e"."EndDate" IS NOT NULL AND "e"."EndDate" <= @until
       ORDER BY "e"."EndDate"
 DATACONTEXT HrDailyAlerts view=HrDailyAlertsView dc=HrDailyAlertsViewModel binding-errors=0
-13:32:47.790 DATACONTEXT HrDailyAlerts view=HrDailyAlertsView dc=HrDailyAlertsViewModel binding-errors=0
-13:32:47.790 window 1600x931 view HrDailyAlertsView
-13:32:48.455 title bar 39px — window 1600x939, content 900px requested
-13:32:48.505 captured 1600x900 content 96%
-13:32:48.539 rendered HrDailyAlerts
-13:32:48.565 done 0
-13:32:48.567 process exit
+15:00:07.588 DATACONTEXT HrDailyAlerts view=HrDailyAlertsView dc=HrDailyAlertsViewModel binding-errors=0
+15:00:07.589 window 1600x931 view HrDailyAlertsView
+15:00:08.234 title bar 39px — window 1600x939, content 900px requested
+15:00:08.292 captured 1600x900 content 96%
+15:00:08.328 rendered HrDailyAlerts
+15:00:08.360 done 0
+15:00:08.362 process exit

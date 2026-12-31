@@ -17,7 +17,7 @@
                 <TextBlock Text="كل حدث بتاريخه: تعيين، ترقية، راتب، جزاء، إجازة، عقد، تقييم، سلفة" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <TextBox Width="220" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
+                <TextBox Width="320" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
                          VerticalAlignment="Center" Style="{StaticResource AppTextBox}"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          AutomationProperties.Name="بحث في أحداث الموظف بالنوع أو العنوان أو التفاصيل" />

@@ -1,0 +1,170 @@
+name: shots-tangible
+
+# لقطات الاتجاه الجديد «ملموس»: كل شاشة اتغيّرت بمقاس ١٩٢٠×١٢٠٠ — وضع فاتح وغامق.
+# الأداة بترسم بمقياس ٢ (RenderScale)، فالـPNG بيطلع ٣٨٤٠×٢٤٠٠ وبنصغّره لـ١٩٢٠×١٢٠٠
+# (الليّاوت نفسه بيتحسب على ١٩٢٠ فمفيش وضع مضغوط). الأصل بالضعف بيتحفظ جنبه.
+# الصور بتتنشر على فرع shots/... عشان تتراجع من غير تسجيل دخول.
+on:
+  workflow_dispatch:
+    inputs:
+      screens:
+        description: "أسماء الشاشات مفصولة بفاصلة (زي Dashboard,Stock,SilkJob). فاضي = القايمة الافتراضية"
+        required: false
+        default: ""
+      label:
+        description: "وسم الجولة (before / after / جولة-٢ ...)"
+        required: false
+        default: "before"
+      width:
+        description: "عرض الليّاوت بالبكسل"
+        required: false
+        default: "1920"
+      height:
+        description: "ارتفاع الليّاوت بالبكسل"
+        required: false
+        default: "1200"
+      themes:
+        description: "الوضعات المطلوبة (light,dark)"
+        required: false
+        default: "light,dark"
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish the snapshot tool
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          if (-not (Test-Path publish-snapshot\AllamErp.UiSnapshot.exe)) { throw 'أداة اللقطات ما اتبنتش' }
+
+      - name: Capture every screen, light and dark, at 1920x1200
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          Add-Type -AssemblyName System.Drawing
+          $label = '${{ inputs.label }}'
+          if ([string]::IsNullOrWhiteSpace($label)) { $label = 'before' }
+          $screens = '${{ inputs.screens }}'
+          if ([string]::IsNullOrWhiteSpace($screens)) {
+            # الشاشات اللي الاتجاه الجديد بيمسّها في أول موجة — بتتغيّر بالمدخلات.
+            $screens = 'Dashboard,Stock,SilkJob,MarginLadder,SilkCalculator,ReportComparison'
+          }
+          $themes = '${{ inputs.themes }}'
+          if ([string]::IsNullOrWhiteSpace($themes)) { $themes = 'light,dark' }
+          $layoutW = [int]'${{ inputs.width }}'
+          $layoutH = [int]'${{ inputs.height }}'
+          if ($layoutW -le 0) { $layoutW = 1920 }
+          if ($layoutH -le 0) { $layoutH = 1200 }
+
+          $dir = "shots/$label"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          $rows = @()
+
+          foreach ($screen in ($screens -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })) {
+            foreach ($theme in ($themes -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })) {
+              $raw = Join-Path $dir "$screen-$theme-2x.png"
+              $final = Join-Path $dir "$screen-$theme-${layoutW}x${layoutH}.png"
+              $toolArgs = @('--screen', $screen, '--width', "$layoutW", '--height', "$layoutH", '--out', $raw)
+              if ($screen -notin @('Login', 'Activation')) { $toolArgs += '--exact-render' }
+              if ($theme -eq 'dark') { $toolArgs += @('--theme', 'dark') }
+
+              $sw = [System.Diagnostics.Stopwatch]::StartNew()
+              & $snap @toolArgs 2>&1 | Tee-Object -FilePath "$dir/$screen-$theme.log" | Out-Null
+              $sw.Stop()
+
+              if (-not (Test-Path $raw)) {
+                Write-Host "MISSING $screen/$theme"
+                $rows += [pscustomobject]@{ Screen = $screen; Theme = $theme; File = ''; Ok = $false; Note = 'الشاشة مطلعتش' }
+                continue
+              }
+
+              # تصغير ٢× لـ١٩٢٠×١٢٠٠ بجودة عالية — الليّاوت نفسه اتحسب على المقاس الكبير.
+              $source = [System.Drawing.Image]::FromFile((Resolve-Path $raw))
+              $target = New-Object System.Drawing.Bitmap($layoutW, $layoutH)
+              $graphics = [System.Drawing.Graphics]::FromImage($target)
+              $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+              $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+              $graphics.DrawImage($source, 0, 0, $layoutW, $layoutH)
+              $graphics.Dispose()
+              $target.Save((Join-Path (Get-Location) $final), [System.Drawing.Imaging.ImageFormat]::Png)
+              $target.Dispose()
+              $sourceW = $source.Width; $sourceH = $source.Height
+              $source.Dispose()
+
+              $check = [System.Drawing.Image]::FromFile((Resolve-Path $final))
+              $ok = ($check.Width -eq $layoutW -and $check.Height -eq $layoutH)
+              $check.Dispose()
+              Write-Host "$screen/$theme -> $final $($layoutW)x$($layoutH) (ok=$ok, 2x=${sourceW}x${sourceH}, $([int]$sw.Elapsed.TotalSeconds)s)"
+              $rows += [pscustomobject]@{ Screen = $screen; Theme = $theme; File = $final; Ok = $ok; Note = "$($layoutW)x$($layoutH)" }
+            }
+          }
+
+          $rows | ConvertTo-Json -Depth 4 | Set-Content -Path "$dir/manifest.json" -Encoding utf8
+
+          $md = New-Object System.Collections.Generic.List[string]
+          $md.Add("# لقطات «ملموس» — $label")
+          $md.Add('')
+          $md.Add("المقاس: ${layoutW}×${layoutH} · الوضعات: $themes · تشغيل $env:GITHUB_RUN_ID")
+          $md.Add('')
+          $md.Add('| الشاشة | الوضع | الملف | الحالة |')
+          $md.Add('|---|---|---|---|')
+          foreach ($row in $rows) {
+            $name = if ($row.File) { Split-Path $row.File -Leaf } else { '—' }
+            $state = if ($row.Ok) { '✅' } else { '❌ ' + $row.Note }
+            $md.Add("| $($row.Screen) | $($row.Theme) | $name | $state |")
+          }
+          $missing = @($rows | Where-Object { -not $_.Ok }).Count
+          $md.Add('')
+          $md.Add("**اتلقطت: $($rows.Count - $missing) من $($rows.Count)**")
+          $md | Set-Content -Path "$dir/README.md" -Encoding utf8
+          Get-Content "$dir/README.md" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          if ($rows.Count -eq 0) { throw 'مفيش شاشات اتطلبت' }
+          exit 0
+
+      - name: Upload the shots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-tangible
+          path: shots
+          if-no-files-found: warn
+
+      - name: Publish the shots on a readable branch
+        if: always()
+        shell: pwsh
+        run: |
+          $label = '${{ inputs.label }}'
+          if ([string]::IsNullOrWhiteSpace($label)) { $label = 'before' }
+          $dir = "shots/$label"
+          if (-not (Test-Path $dir)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
+          $stash = Join-Path $env:RUNNER_TEMP 'tangible-shots'
+          New-Item -ItemType Directory -Force -Path $stash | Out-Null
+          Copy-Item "$dir\*" $stash -Force -Recurse
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          $branch = "shots/tangible-$label-$env:GITHUB_RUN_ID"
+          git checkout --orphan $branch
+          git rm -rf . --quiet
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Copy-Item "$stash\*" $dir -Force -Recurse
+          git add -f $dir
+          git commit -m "shots: $label ($env:GITHUB_RUN_ID)"
+          for ($i = 1; $i -le 3; $i++) {
+            git push origin "HEAD:refs/heads/$branch"
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 3
+          }
+          if ($LASTEXITCODE -ne 0) { throw 'نشر اللقطات فشل' }
+          "LINK|https://github.com/topy19006/allam-erp/tree/$branch/shots/$label" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY

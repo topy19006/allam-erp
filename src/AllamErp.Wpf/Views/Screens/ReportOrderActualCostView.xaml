@@ -111,12 +111,6 @@
                             <TextBlock Text="أوامر الإنتاج" Style="{StaticResource SectionTitle}" />
                             <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
                         </StackPanel>
-                        <Border Grid.Column="1" CornerRadius="999" Padding="10,3" VerticalAlignment="Center"
-                                Background="{DynamicResource PrimarySoftBrush}">
-                            <TextBlock Text="{Binding Table.Count, StringFormat=صفوف: {0}}"
-                                       FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
-                        </Border>
                     </Grid>
 
                     <Grid Grid.Row="1" Margin="8,0,8,0">

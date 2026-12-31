@@ -1,4 +1,4 @@
-13:55:33.096 start
+14:42:09.014 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       PRAGMA journal_mode = 'wal';
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
@@ -1648,7 +1648,6 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           "PurchaseOrderId" INTEGER NULL,
           "CreatedAt" TEXT NOT NULL
       );
-schema created at D:\a\allam-erp\allam-erp\audit.db
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       CREATE TABLE "Quotes" (
@@ -3454,8 +3453,9 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       CREATE INDEX "IX_WorkshopCustodyLines_CustodyId" ON "WorkshopCustodyLines" ("CustodyId");
+schema created at D:\a\allam-erp\allam-erp\audit.db
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -3467,7 +3467,7 @@ info: Microsoft.Hosting.Lifetime[0]
 info: Microsoft.Hosting.Lifetime[0]
       Content root path: D:\a\allam-erp\allam-erp
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT COUNT(*) FROM "sqlite_master" WHERE "type" = 'table' AND "rootpage" IS NOT NULL;
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
@@ -3775,7 +3775,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6)
       RETURNING "Id";
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = DateTime), @p1='?' (DbType = Int32), @p2='?' (DbType = Int32), @p3='?' (Size = 9), @p4='?' (DbType = Boolean), @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (DbType = DateTime), @p8='?' (DbType = Boolean), @p9='?' (Size = 90), @p10='?', @p11='?' (DbType = DateTime), @p12='?', @p13='?', @p14='?' (DbType = Int32), @p15='?' (Size = 16) (DbType = Binary), @p16='?' (Size = 5)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = DateTime), @p1='?' (DbType = Int32), @p2='?' (DbType = Int32), @p3='?' (Size = 9), @p4='?' (DbType = Boolean), @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (DbType = DateTime), @p8='?' (DbType = Boolean), @p9='?' (Size = 90), @p10='?', @p11='?' (DbType = DateTime), @p12='?', @p13='?', @p14='?' (DbType = Int32), @p15='?' (Size = 16) (DbType = Binary), @p16='?' (Size = 5)], CommandType='Text', CommandTimeout='5']
       INSERT INTO "Users" ("CreatedAt", "EmployeeId", "FailedAttempts", "FullName", "IsActive", "LastLoginAt", "LastPasswordChangeAt", "LockedUntil", "MustChangePassword", "PasswordHash", "PinHash", "PinSetAt", "PrinterA4", "PrinterReceipt", "RoleId", "RowVersion", "UserName")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16)
       RETURNING "Id";
@@ -4941,7 +4941,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ORDER BY "c"."Id"
       LIMIT @p
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
       FROM "Users" AS "u"
       WHERE "u"."Id" = @userId
@@ -7476,18 +7476,12 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           FROM "PrintingJobs" AS "p"
           WHERE NOT ("p"."IsDeleted") AND "p"."JobNumber" = @candidate)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@candidate='?' (Size = 23)], CommandType='Text', CommandTimeout='5']
-      SELECT EXISTS (
-          SELECT 1
-          FROM "PrintingJobs" AS "p"
-          WHERE NOT ("p"."IsDeleted") AND "p"."JobNumber" = @candidate)
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@p5='?' (DbType = Int32), @p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 16) (DbType = Binary), @p6='?' (Size = 16) (DbType = Binary), @p3='?' (DbType = Int64), @p4='?' (Size = 8)], CommandType='Text', CommandTimeout='5']
       UPDATE "PrintingJobs" SET "DefectQty" = @p0, "QtyPrinted" = @p1, "RowVersion" = @p2, "SalePricePerPiece" = @p3, "Status" = @p4
       WHERE "Id" = @p5 AND "RowVersion" = @p6
       RETURNING 1;
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?' (Size = 8), @p3='?', @p4='?' (DbType = DateTime), @p5='?', @p6='?' (DbType = Int32), @p7='?' (DbType = Int32), @p8='?' (DbType = Int64), @p9='?' (DbType = Int64), @p10='?' (DbType = Int64), @p11='?' (DbType = DateTime), @p12='?' (DbType = Int32), @p13='?' (DbType = Int64), @p14='?' (DbType = Int32), @p15='?' (DbType = Int32), @p16='?' (Size = 4), @p17='?' (DbType = Int32), @p18='?', @p19='?' (Size = 16), @p20='?' (DbType = Int32), @p21='?' (DbType = Int64), @p22='?' (DbType = Boolean), @p23='?' (Size = 9), @p24='?' (DbType = Boolean), @p25='?' (DbType = Boolean), @p26='?' (Size = 23), @p27='?' (DbType = Int32), @p28='?' (DbType = Int64), @p29='?' (DbType = Int64), @p30='?' (DbType = Boolean), @p31='?' (DbType = Int64), @p32='?' (DbType = Int32), @p33='?' (DbType = Int32), @p34='?', @p35='?' (Size = 3), @p36='?' (DbType = Int32), @p37='?' (DbType = Int32), @p38='?' (DbType = Int32), @p39='?' (Size = 16) (DbType = Binary), @p40='?' (DbType = Int64), @p41='?' (DbType = Int32), @p42='?' (DbType = Boolean), @p43='?' (DbType = Int64), @p44='?' (DbType = Date), @p45='?' (DbType = Int64), @p46='?' (DbType = Int64), @p47='?' (Size = 12), @p48='?' (DbType = DateTime), @p49='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?' (Size = 8), @p3='?', @p4='?' (DbType = DateTime), @p5='?', @p6='?' (DbType = Int32), @p7='?' (DbType = Int32), @p8='?' (DbType = Int64), @p9='?' (DbType = Int64), @p10='?' (DbType = Int64), @p11='?' (DbType = DateTime), @p12='?' (DbType = Int32), @p13='?' (DbType = Int64), @p14='?' (DbType = Int32), @p15='?' (DbType = Int32), @p16='?' (Size = 4), @p17='?' (DbType = Int32), @p18='?', @p19='?' (Size = 16), @p20='?' (DbType = Int32), @p21='?' (DbType = Int64), @p22='?' (DbType = Boolean), @p23='?' (Size = 9), @p24='?' (DbType = Boolean), @p25='?' (DbType = Boolean), @p26='?' (Size = 21), @p27='?' (DbType = Int32), @p28='?' (DbType = Int64), @p29='?' (DbType = Int64), @p30='?' (DbType = Boolean), @p31='?' (DbType = Int64), @p32='?' (DbType = Int32), @p33='?' (DbType = Int32), @p34='?', @p35='?' (Size = 3), @p36='?' (DbType = Int32), @p37='?' (DbType = Int32), @p38='?' (DbType = Int32), @p39='?' (Size = 16) (DbType = Binary), @p40='?' (DbType = Int64), @p41='?' (DbType = Int32), @p42='?' (DbType = Boolean), @p43='?' (DbType = Int64), @p44='?' (DbType = Date), @p45='?' (DbType = Int64), @p46='?' (DbType = Int64), @p47='?' (Size = 12), @p48='?' (DbType = DateTime), @p49='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
       INSERT INTO "PrintingJobs" ("ActualCost", "ArtworkPath", "BlanksSource", "CloseNotes", "ClosedAt", "ClosedByName", "ClosedByUserId", "ColorsCount", "CostPerPiece", "CostVariance", "CostVariancePct", "CreatedAt", "CreatedByUserId", "CustomerGoodsPerUnit", "CustomerId", "DefectQty", "Department", "DesignId", "DesignImage", "DesignName", "DryerTemp", "EstimatedCostTotal", "FilmReady", "InkType", "IsDeleted", "IsSettled", "JobNumber", "LastEditApprovalId", "MachineDepreciationPerUnit", "MachineOutsourcePerUnit", "MachineOwned", "MaterialActualCost", "MeshCount", "Mode", "Notes", "PrintLocation", "ProductionOrderId", "QtyPrinted", "QtyRequired", "RowVersion", "SalePricePerPiece", "ScreensCount", "ScreensReady", "SettledAmount", "SettledDate", "SettlementDifference", "SettlementDiscount", "Status", "StatusMessageSentAt", "WastePercent")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19, @p20, @p21, @p22, @p23, @p24, @p25, @p26, @p27, @p28, @p29, @p30, @p31, @p32, @p33, @p34, @p35, @p36, @p37, @p38, @p39, @p40, @p41, @p42, @p43, @p44, @p45, @p46, @p47, @p48, @p49)
       RETURNING "Id";
@@ -7504,12 +7498,6 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@candidate='?' (Size = 21)], CommandType='Text', CommandTimeout='5']
-      SELECT EXISTS (
-          SELECT 1
-          FROM "PrintingJobs" AS "p"
-          WHERE NOT ("p"."IsDeleted") AND "p"."JobNumber" = @candidate)
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@candidate='?' (Size = 23)], CommandType='Text', CommandTimeout='5']
       SELECT EXISTS (
           SELECT 1
           FROM "PrintingJobs" AS "p"
@@ -7574,7 +7562,19 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           FROM "PrintingJobs" AS "p"
           WHERE NOT ("p"."IsDeleted") AND "p"."JobNumber" = @candidate)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?' (Size = 8), @p3='?', @p4='?' (DbType = DateTime), @p5='?', @p6='?' (DbType = Int32), @p7='?' (DbType = Int32), @p8='?' (DbType = Int64), @p9='?' (DbType = Int64), @p10='?' (DbType = Int64), @p11='?' (DbType = DateTime), @p12='?' (DbType = Int32), @p13='?' (DbType = Int64), @p14='?' (DbType = Int32), @p15='?' (DbType = Int32), @p16='?' (Size = 4), @p17='?' (DbType = Int32), @p18='?', @p19='?' (Size = 21), @p20='?' (DbType = Int32), @p21='?' (DbType = Int64), @p22='?' (DbType = Boolean), @p23='?' (Size = 6), @p24='?' (DbType = Boolean), @p25='?' (DbType = Boolean), @p26='?' (Size = 21), @p27='?' (DbType = Int32), @p28='?' (DbType = Int64), @p29='?' (DbType = Int64), @p30='?' (DbType = Boolean), @p31='?' (DbType = Int64), @p32='?' (DbType = Int32), @p33='?' (DbType = Int32), @p34='?', @p35='?' (Size = 5), @p36='?' (DbType = Int32), @p37='?' (DbType = Int32), @p38='?' (DbType = Int32), @p39='?' (Size = 16) (DbType = Binary), @p40='?' (DbType = Int64), @p41='?' (DbType = Int32), @p42='?' (DbType = Boolean), @p43='?' (DbType = Int64), @p44='?' (DbType = Date), @p45='?' (DbType = Int64), @p46='?' (DbType = Int64), @p47='?' (Size = 12), @p48='?' (DbType = DateTime), @p49='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@candidate='?' (Size = 23)], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "PrintingJobs" AS "p"
+          WHERE NOT ("p"."IsDeleted") AND "p"."JobNumber" = @candidate)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@candidate='?' (Size = 23)], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "PrintingJobs" AS "p"
+          WHERE NOT ("p"."IsDeleted") AND "p"."JobNumber" = @candidate)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?' (Size = 8), @p3='?', @p4='?' (DbType = DateTime), @p5='?', @p6='?' (DbType = Int32), @p7='?' (DbType = Int32), @p8='?' (DbType = Int64), @p9='?' (DbType = Int64), @p10='?' (DbType = Int64), @p11='?' (DbType = DateTime), @p12='?' (DbType = Int32), @p13='?' (DbType = Int64), @p14='?' (DbType = Int32), @p15='?' (DbType = Int32), @p16='?' (Size = 4), @p17='?' (DbType = Int32), @p18='?', @p19='?' (Size = 21), @p20='?' (DbType = Int32), @p21='?' (DbType = Int64), @p22='?' (DbType = Boolean), @p23='?' (Size = 6), @p24='?' (DbType = Boolean), @p25='?' (DbType = Boolean), @p26='?' (Size = 23), @p27='?' (DbType = Int32), @p28='?' (DbType = Int64), @p29='?' (DbType = Int64), @p30='?' (DbType = Boolean), @p31='?' (DbType = Int64), @p32='?' (DbType = Int32), @p33='?' (DbType = Int32), @p34='?', @p35='?' (Size = 5), @p36='?' (DbType = Int32), @p37='?' (DbType = Int32), @p38='?' (DbType = Int32), @p39='?' (Size = 16) (DbType = Binary), @p40='?' (DbType = Int64), @p41='?' (DbType = Int32), @p42='?' (DbType = Boolean), @p43='?' (DbType = Int64), @p44='?' (DbType = Date), @p45='?' (DbType = Int64), @p46='?' (DbType = Int64), @p47='?' (Size = 12), @p48='?' (DbType = DateTime), @p49='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
       INSERT INTO "PrintingJobs" ("ActualCost", "ArtworkPath", "BlanksSource", "CloseNotes", "ClosedAt", "ClosedByName", "ClosedByUserId", "ColorsCount", "CostPerPiece", "CostVariance", "CostVariancePct", "CreatedAt", "CreatedByUserId", "CustomerGoodsPerUnit", "CustomerId", "DefectQty", "Department", "DesignId", "DesignImage", "DesignName", "DryerTemp", "EstimatedCostTotal", "FilmReady", "InkType", "IsDeleted", "IsSettled", "JobNumber", "LastEditApprovalId", "MachineDepreciationPerUnit", "MachineOutsourcePerUnit", "MachineOwned", "MaterialActualCost", "MeshCount", "Mode", "Notes", "PrintLocation", "ProductionOrderId", "QtyPrinted", "QtyRequired", "RowVersion", "SalePricePerPiece", "ScreensCount", "ScreensReady", "SettledAmount", "SettledDate", "SettlementDifference", "SettlementDiscount", "Status", "StatusMessageSentAt", "WastePercent")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19, @p20, @p21, @p22, @p23, @p24, @p25, @p26, @p27, @p28, @p29, @p30, @p31, @p32, @p33, @p34, @p35, @p36, @p37, @p38, @p39, @p40, @p41, @p42, @p43, @p44, @p45, @p46, @p47, @p48, @p49)
       RETURNING "Id";
@@ -7591,6 +7591,18 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@candidate='?' (Size = 21)], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "PrintingJobs" AS "p"
+          WHERE NOT ("p"."IsDeleted") AND "p"."JobNumber" = @candidate)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@candidate='?' (Size = 23)], CommandType='Text', CommandTimeout='5']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "PrintingJobs" AS "p"
+          WHERE NOT ("p"."IsDeleted") AND "p"."JobNumber" = @candidate)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@candidate='?' (Size = 23)], CommandType='Text', CommandTimeout='5']
       SELECT EXISTS (
           SELECT 1
           FROM "PrintingJobs" AS "p"
@@ -8227,9 +8239,9 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       UPDATE "ProductionLogs" SET "PayrollLineId" = @p0
       WHERE "Id" = @p1
       RETURNING 1;
-13:55:45.505 payroll seeded
-13:55:45.508 demo data seeded
-13:55:46.052 resolving shell window
+14:42:15.518 payroll seeded
+14:42:15.531 demo data seeded
+14:42:16.027 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -8337,7 +8349,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-13:55:47.281 shell resolved
+14:42:17.138 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -8527,7 +8539,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (7ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (12ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(ef_sum(CAST("p"."QtyGood" AS TEXT)), '0.0')
       FROM "ProductionLogs" AS "p"
       WHERE "p"."WorkDate" >= @monthStart AND "p"."WorkDate" <= @today
@@ -8594,7 +8606,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'license.lastSeenUtc'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@p0='?' (Size = 28), @p1='?' (Size = 19)], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 28), @p1='?' (Size = 19)], CommandType='Text', CommandTimeout='30']
       UPDATE [AppSettings] SET [Value] = @p0 WHERE [Key] = @p1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 19), @p1='?' (Size = 28), @p2='?' (Size = 6)], CommandType='Text', CommandTimeout='30']
@@ -8668,8 +8680,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-13:55:50.368 window forced to 1600x931 (client 1600x900), actual 1600x931
-13:55:50.369 shell initialized after 0 ms (completed=True)
+14:42:19.419 window forced to 1600x931 (client 1600x900), actual 1600x931
+14:42:19.420 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -8764,10 +8776,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT "a"."Id", "a"."AcknowledgedAt", "a"."AlertKey", "a"."UserId"
       FROM "AlertAcknowledgements" AS "a"
 DATACONTEXT HomeAlerts view=HomeAlertsView dc=HomeAlertsViewModel binding-errors=0
-13:55:53.914 DATACONTEXT HomeAlerts view=HomeAlertsView dc=HomeAlertsViewModel binding-errors=0
-13:55:53.915 window 1600x931 view HomeAlertsView
-13:55:54.773 title bar 39px — window 1600x939, content 900px requested
-13:55:54.834 captured 1600x900 content 96%
-13:55:54.895 rendered HomeAlerts
-13:55:55.010 done 0
-13:55:55.013 process exit
+14:42:22.952 DATACONTEXT HomeAlerts view=HomeAlertsView dc=HomeAlertsViewModel binding-errors=0
+14:42:22.953 window 1600x931 view HomeAlertsView
+14:42:23.712 title bar 39px — window 1600x939, content 900px requested
+14:42:23.768 captured 1600x900 content 96%
+14:42:23.818 rendered HomeAlerts
+14:42:23.975 done 0
+14:42:23.978 process exit

@@ -1,4 +1,4 @@
-13:42:12.854 start
+15:08:45.831 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-13:42:14.888 resolving shell window
+15:08:47.744 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -319,7 +319,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'Data.SizeLimitMegabytes'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
       FROM "Users" AS "u"
       WHERE "u"."Id" = @userId
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-13:42:15.361 shell resolved
+15:08:48.225 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -524,7 +524,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(ef_sum(CAST("p"."QtyGood" AS TEXT)), '0.0')
       FROM "ProductionLogs" AS "p"
       WHERE "p"."WorkDate" >= @monthStart AND "p"."WorkDate" <= @today
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-13:42:17.886 window forced to 1600x931 (client 1600x900), actual 1600x931
-13:42:17.887 shell initialized after 0 ms (completed=True)
+15:08:50.413 window forced to 1600x931 (client 1600x900), actual 1600x931
+15:08:50.414 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -678,13 +678,13 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."MappingKey" = @mappingKey
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@mapping_AccountCode='?' (Size = 4)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@mapping_AccountCode='?' (Size = 4)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Id", "a"."AccountType", "a"."Balance", "a"."Code", "a"."IsActive", "a"."IsHeader", "a"."Name", "a"."NormalSide", "a"."ParentId", "a"."RowVersion"
       FROM "Accounts" AS "a"
       WHERE "a"."Code" = @mapping_AccountCode
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (6ms) [Parameters=[@mappingKey='?' (Size = 8)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@mappingKey='?' (Size = 8)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Id", "a"."AccountCode", "a"."Description", "a"."MappingKey", "a"."RowVersion"
       FROM "AccountMappings" AS "a"
       WHERE "a"."MappingKey" = @mappingKey
@@ -752,10 +752,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "SupplierBills" AS "s"
       WHERE "s"."BillDate" >= @yearStart AND "s"."BillDate" <= @yearEnd
 DATACONTEXT VatReturn view=VatReturnView dc=VatReturnViewModel binding-errors=0
-13:42:21.488 DATACONTEXT VatReturn view=VatReturnView dc=VatReturnViewModel binding-errors=0
-13:42:21.489 window 1600x931 view VatReturnView
-13:42:22.141 title bar 39px — window 1600x939, content 900px requested
-13:42:22.192 captured 1600x900 content 96%
-13:42:22.224 rendered VatReturn
-13:42:22.251 done 0
-13:42:22.253 process exit
+15:08:53.997 DATACONTEXT VatReturn view=VatReturnView dc=VatReturnViewModel binding-errors=0
+15:08:53.998 window 1600x931 view VatReturnView
+15:08:54.640 title bar 39px — window 1600x939, content 900px requested
+15:08:54.698 captured 1600x900 content 96%
+15:08:54.728 rendered VatReturn
+15:08:54.759 done 0
+15:08:54.761 process exit
