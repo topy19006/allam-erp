@@ -1,16 +1,16 @@
-COLOR-CHECK|silenced.jpg|merge=0|colors=45791|inksBefore=4|inksAfter=4|mean=1.792|p95=6.755|max=14.995|over3=24.18|ms=1089|channels=4
+COLOR-CHECK|silenced.jpg|merge=0|colors=45791|inksBefore=4|inksAfter=4|mean=1.792|p95=6.755|max=14.995|over3=24.18|ms=882|channels=4
    ألوان الملف 45791 ← أحبار قبل الدمج 4 ← بعد الدمج 4 · ΔE متوسط 1.79 · P95 6.75 · أقصى 15.00 · بكسلات فوق ΔE ٣: 24.18٪
-COLOR-CHECK|silenced.jpg|merge=3|colors=45791|inksBefore=4|inksAfter=2|mean=2.089|p95=6.904|max=15.512|over3=24.91|ms=763|channels=2
+COLOR-CHECK|silenced.jpg|merge=3|colors=45791|inksBefore=4|inksAfter=2|mean=2.089|p95=6.904|max=15.512|over3=24.91|ms=687|channels=2
    ألوان الملف 45791 ← أحبار قبل الدمج 4 ← بعد الدمج 2 · ΔE متوسط 2.09 · P95 6.90 · أقصى 15.51 · بكسلات فوق ΔE ٣: 24.91٪
-COLOR-CHECK|built-in-the-dark.jpg|merge=0|colors=32181|inksBefore=3|inksAfter=3|mean=3.684|p95=13.866|max=35.755|over3=40.76|ms=409|channels=3
+COLOR-CHECK|built-in-the-dark.jpg|merge=0|colors=32181|inksBefore=3|inksAfter=3|mean=3.684|p95=13.866|max=35.755|over3=40.76|ms=388|channels=3
    ألوان الملف 32181 ← أحبار قبل الدمج 3 ← بعد الدمج 3 · ΔE متوسط 3.68 · P95 13.87 · أقصى 35.76 · بكسلات فوق ΔE ٣: 40.76٪
-COLOR-CHECK|built-in-the-dark.jpg|merge=3|colors=32181|inksBefore=3|inksAfter=3|mean=3.684|p95=13.866|max=35.755|over3=40.76|ms=415|channels=3
+COLOR-CHECK|built-in-the-dark.jpg|merge=3|colors=32181|inksBefore=3|inksAfter=3|mean=3.684|p95=13.866|max=35.755|over3=40.76|ms=333|channels=3
    ألوان الملف 32181 ← أحبار قبل الدمج 3 ← بعد الدمج 3 · ΔE متوسط 3.68 · P95 13.87 · أقصى 35.76 · بكسلات فوق ΔE ٣: 40.76٪
-COLOR-CHECK|synthetic|merge=0|colors=6|inksBefore=2|inksAfter=2|mean=0.530|p95=1.286|max=1.286|over3=0.00|ms=814|channels=2
+COLOR-CHECK|synthetic|merge=0|colors=6|inksBefore=2|inksAfter=2|mean=0.530|p95=1.286|max=1.286|over3=0.00|ms=613|channels=2
    ألوان الملف 6 ← أحبار قبل الدمج 2 ← بعد الدمج 2 · ΔE متوسط 0.53 · P95 1.29 · أقصى 1.29 · بكسلات فوق ΔE ٣: 0.00٪
-COLOR-CHECK|synthetic|merge=3|colors=6|inksBefore=2|inksAfter=2|mean=0.530|p95=1.286|max=1.286|over3=0.00|ms=807|channels=2
+COLOR-CHECK|synthetic|merge=3|colors=6|inksBefore=2|inksAfter=2|mean=0.530|p95=1.286|max=1.286|over3=0.00|ms=597|channels=2
    ألوان الملف 6 ← أحبار قبل الدمج 2 ← بعد الدمج 2 · ΔE متوسط 0.53 · P95 1.29 · أقصى 1.29 · بكسلات فوق ΔE ٣: 0.00٪
-COLOR-CHECK|synthetic-close|merge=0|colors=4|inksBefore=3|inksAfter=3|mean=1.009|p95=4.034|max=4.034|over3=25.00|ms=739|channels=3
+COLOR-CHECK|synthetic-close|merge=0|colors=4|inksBefore=3|inksAfter=3|mean=1.009|p95=4.034|max=4.034|over3=25.00|ms=597|channels=3
    ألوان الملف 4 ← أحبار قبل الدمج 3 ← بعد الدمج 3 · ΔE متوسط 1.01 · P95 4.03 · أقصى 4.03 · بكسلات فوق ΔE ٣: 25.00٪
-COLOR-CHECK|synthetic-close|merge=3|colors=4|inksBefore=3|inksAfter=3|mean=1.009|p95=4.034|max=4.034|over3=25.00|ms=725|channels=3
+COLOR-CHECK|synthetic-close|merge=3|colors=4|inksBefore=3|inksAfter=3|mean=1.009|p95=4.034|max=4.034|over3=25.00|ms=564|channels=3
    ألوان الملف 4 ← أحبار قبل الدمج 3 ← بعد الدمج 3 · ΔE متوسط 1.01 · P95 4.03 · أقصى 4.03 · بكسلات فوق ΔE ٣: 25.00٪
