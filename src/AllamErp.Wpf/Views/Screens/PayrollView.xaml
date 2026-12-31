@@ -259,21 +259,29 @@
                         <DataGridTemplateColumn Header="الموظف" Width="*" MinWidth="200">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <ph:AvatarTile PersonName="{Binding Employee}" TileSize="26" Margin="0,0,8,0" />
-                                        <TextBlock Text="{Binding Employee}" Style="{StaticResource Body}"
+                                    <!-- Grid مش StackPanel: الـStackPanel بياخد العرض الطبيعي للاسم فيطلع بره الخلية
+                                         (الاسم كان بيتقص من غير نقاط والزرار بتاع المستحقات كان بيتشال خالص).
+                                         Grid بالعرض المتاح بيخلي الاسم ياخد الباقي ويقص بنقاط. -->
+                                    <Grid VerticalAlignment="Center">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ph:AvatarTile Grid.Column="0" PersonName="{Binding Employee}" TileSize="26" Margin="8,0,0,0" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Employee}" Style="{StaticResource Body}"
                                                    FontWeight="SemiBold" VerticalAlignment="Center"
                                                    Foreground="{DynamicResource InkBrush}"
                                                    TextTrimming="CharacterEllipsis" />
-                                        <Button Content="&#xE7BA;" FontFamily="{StaticResource IconFont}"
+                                        <Button Grid.Column="2" Content="&#xE7BA;" FontFamily="{StaticResource IconFont}"
                                                 FontSize="{StaticResource FontMicro}" Style="{StaticResource IconButton}"
-                                                Width="24" Height="24" Margin="8,0,0,0"
+                                                Width="24" Height="24" Margin="0,0,8,0"
                                                 ToolTip="{Binding DuesTooltip}"
                                                 Visibility="{Binding HasDues, Converter={StaticResource BoolToVis}}"
                                                 Command="{Binding DataContext.OpenDuesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}"
                                                 AutomationProperties.Name="{Binding DuesTooltip}" />
-                                    </StackPanel>
+                                    </Grid>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
