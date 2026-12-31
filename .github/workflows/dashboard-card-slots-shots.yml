@@ -48,7 +48,7 @@ jobs:
             @("slots-shots/04-reopened.png", @())
           )
           foreach ($j in $jobs) {
-            $a = @("--screen","Dashboard","--width","1280","--height","1000","--out",$j[0],"--fail-on-error") + $j[1]
+            $a = @("--screen","Dashboard","--width","1280","--height","1000","--out",$j[0],"--fail-on-error","--scroll-top") + $j[1]
             & $snap @a 2>&1 | Tee-Object -FilePath slots-shots/capture.log -Append | Out-Host
             if ($LASTEXITCODE -ne 0) { throw "اللقطة $($j[0]) فشلت (exit $LASTEXITCODE)" }
           }

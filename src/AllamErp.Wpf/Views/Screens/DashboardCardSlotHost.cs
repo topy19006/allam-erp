@@ -141,9 +141,16 @@ internal sealed class DashboardCardSlotHost
     public string Describe() =>
         string.Join(",", _slots.Select((slot, index) => $"{index}:{KeyIn(index)}"));
 
-    /// <summary>مفتاح القسم اللي قاعد في المكان رقم <paramref name="index"/> دلوقتي (مش مفتاح المكان).</summary>
-    private string? KeyIn(int index) =>
-        index >= 0 && index < _slots.Count ? _slots[index].Card.Tag as string : null;
+    /// <summary>
+    /// مفتاح القسم اللي قاعد في المكان رقم <paramref name="index"/> دلوقتي — بنقرا الطفل الفعلي
+    /// جوه المكان مش القسم اللي المكان اتبني بيه، وإلا التشخيص بيفضل يقول الترتيب القديم بعد أي ترتيب.
+    /// </summary>
+    private string? KeyIn(int index)
+    {
+        if (index < 0 || index >= _slots.Count) return null;
+        var children = _slots[index].Frame.Children;
+        return children.Count > 0 && children[0] is FrameworkElement card ? card.Tag as string : null;
+    }
 
     // ===================== السحب والإفلات =====================
 

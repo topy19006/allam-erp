@@ -2100,6 +2100,26 @@ public static class Program
         System.Windows.Input.Keyboard.ClearFocus();
         Pump(80);
 
+        // --scroll-top: الشاشات الطويلة بتفضل واقفة على موضع تمرير قديم، فاللقطة تطلع من نص
+        // الصفحة. بنرجّع التمرير لأول الشاشة (التمرير الخارجي واللي جوه) قبل التصوير.
+        if (args.Contains("--scroll-top") && shell.CurrentView is DependencyObject topRoot)
+        {
+            var scrollers = new List<System.Windows.Controls.ScrollViewer>();
+            for (var node = topRoot; node is not null; node = VisualTreeHelper.GetParent(node))
+                if (node is System.Windows.Controls.ScrollViewer outer) scrollers.Add(outer);
+            scrollers.AddRange(ScrollViewers(topRoot));
+
+            foreach (var scroller in scrollers.Distinct())
+            {
+                scroller.ScrollToVerticalOffset(0);
+                scroller.ScrollToHorizontalOffset(0);
+            }
+
+            (topRoot as FrameworkElement)?.UpdateLayout();
+            Pump(250);
+            Log($"scrolled to top ({scrollers.Count} scrollers)");
+        }
+
         var shot = Grab(out var contentPercent);
         Log($"captured {shot.PixelWidth}x{shot.PixelHeight} content {contentPercent}%");
         if (shot.PixelWidth != width || shot.PixelHeight != height)
