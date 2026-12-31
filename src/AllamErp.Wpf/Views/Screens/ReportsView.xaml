@@ -29,8 +29,10 @@
                         <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Width="200"
                                  Style="{StaticResource SearchBox}" Margin="0,0,8,0"
                                  AutomationProperties.Name="بحث في التقارير" />
-                        <Button Content="{Binding MonthLabel, StringFormat=حزمة الشهر ({0})}" Style="{StaticResource PrimaryButton}"
-                                Command="{Binding MonthBundleCommand}" Margin="0,0,8,0" />
+                        <Button Style="{StaticResource PrimaryButton}"
+                                Command="{Binding MonthBundleCommand}" Margin="0,0,8,0">
+                            <TextBlock Text="{Binding MonthLabel, StringFormat=حزمة الشهر ({0})}" />
+                        </Button>
                         <Button Content="PDF" Style="{StaticResource SecondaryButton}" Command="{Binding ExportPdfCommand}"
                                 Margin="0,0,6,0" />
                         <Button Content="Excel" Style="{StaticResource SecondaryButton}" Command="{Binding ExportExcelCommand}"
@@ -48,7 +50,8 @@
                     <StackPanel>
                         <TextBlock Text="تقريري المفضل" Style="{StaticResource SectionTitle}" />
                         <WrapPanel Margin="0,8,0,0">
-                            <ComboBox Width="220" ItemsSource="{Binding FavoriteKeys}" SelectedItem="{Binding FavoriteToAdd}"
+                            <ComboBox Width="220" ItemsSource="{Binding FavoriteKeys}" SelectedValue="{Binding FavoriteToAdd}"
+                                      DisplayMemberPath="Title" SelectedValuePath="Key"
                                       Margin="0,0,8,8" AutomationProperties.Name="تقرير لإضافته للمفضلة" />
                             <Button Content="ثبّت / شيل" Command="{Binding ToggleFavoriteCommand}" Margin="0,0,12,8" />
                             <ItemsControl ItemsSource="{Binding Favorites}">
