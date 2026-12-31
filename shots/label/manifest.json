@@ -1,0 +1,16 @@
+[
+  {
+    "Screen": "Invoice",
+    "Theme": "light",
+    "File": "shots\\label\\Invoice-light-1600x900.png",
+    "Ok": true,
+    "Note": "1600x900"
+  },
+  {
+    "Screen": "Invoice",
+    "Theme": "dark",
+    "File": "shots\\label\\Invoice-dark-1600x900.png",
+    "Ok": true,
+    "Note": "1600x900"
+  }
+]
