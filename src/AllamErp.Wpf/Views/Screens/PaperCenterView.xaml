@@ -8,7 +8,7 @@
         وتحته كارتين: اختيار النوع على اليمين، وسجلات النوع المختار على الشمال.
         كل لون ومقاس من مفاتيح الثيم، والتخطيط على شبكة ٤pt، والجدول ليه EmptyState.
     -->
-    <Grid Margin="{StaticResource StackGap}">
+    <Grid Margin="{StaticResource StackGap}" ui:TangibleMotion.Entrance="True">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -44,7 +44,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- أنواع الورق: صف مختار بخلفية كوبالت خفيفة وشريط كوبالت ٣px على الحرف -->
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="{StaticResource CardGap}">
+            <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="0" Margin="{StaticResource CardGap}">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Margin="{StaticResource CardHeaderMargin}">
                         <TextBlock Text="أنواع الورق" Style="{StaticResource CardTitle}" />
@@ -111,7 +111,7 @@
             </Border>
 
             <!-- سجلات النوع المختار: بحث، جدول ٤٤ برأس رمادي، وفوتر ثابت بالحالة -->
-            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="0">
+            <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="0">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
