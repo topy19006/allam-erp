@@ -216,6 +216,9 @@
                         <TextBlock Text="تكلفة القطعة" Style="{StaticResource TotalLabel}" />
                         <TextBlock Text="{Binding FormUnitCost}" Style="{StaticResource TotalValue}" />
                     </Grid>
+                    <TextBlock Text="{Binding CostBasisNote}" Style="{StaticResource CardDescription}"
+                               Foreground="#B42318" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Visibility="{Binding HasCostBasisNote, Converter={StaticResource BoolToVis}}" />
                     <Grid Style="{StaticResource TotalRow}">
                         <TextBlock Text="السعر المقترح للقطعة" Style="{StaticResource TotalLabel}" />
                         <TextBlock Text="{Binding FormSuggested}" Style="{StaticResource TotalValue}"

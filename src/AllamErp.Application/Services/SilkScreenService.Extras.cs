@@ -787,6 +787,9 @@ public sealed partial class SilkScreenService
             .GroupBy(q => q.JobId).Select(g => new { JobId = g.Key, Waste = g.Sum(x => x.Cost + x.ReprintCost) })
             .ToDictionaryAsync(x => x.JobId, x => x.Waste, cancellationToken);
 
+        // نفس مصدر تكلفة الخامات اللي شاشة الربحية بتقرا منه: صرف الطباعة + صرف المخزن على الأمر.
+        var materialsByJob = await PrintingMaterialCost.ByJobAsync(_db, jobIds, cancellationToken);
+
         var rows = new List<SilkProfitRow>(jobs.Count);
         foreach (var job in jobs)
         {

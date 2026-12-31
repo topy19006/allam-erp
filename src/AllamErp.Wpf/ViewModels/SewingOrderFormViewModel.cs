@@ -144,6 +144,12 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
     [ObservableProperty] private string marginOrderProfit = "0.00";
     [ObservableProperty] private string marginUnitLabel = "قطعة";
     [ObservableProperty] private string marginExplanation = string.Empty;
+    /// <summary>تحذير إن التكلفة والهامش مبنيين على تقديرات مش على صرف فعلي.</summary>
+    [ObservableProperty] private string costBasisNote = string.Empty;
+
+    public bool HasCostBasisNote => !string.IsNullOrWhiteSpace(CostBasisNote);
+
+    partial void OnCostBasisNoteChanged(string value) => OnPropertyChanged(nameof(HasCostBasisNote));
     [ObservableProperty] private string marginTone = "#0B4A38";
 
     /// <summary>القسم متعبّي ومعطّل في الفورم — الأمر بيتعمل من جوه القسم.</summary>
@@ -197,6 +203,11 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
 
         await FillStageRowsAsync(detail.Stages);
         RecomputeForm();
+
+        // نفس تحذير ورقة التكلفة: الرقم الظاهر مبني على تقدير لحد ما الصرف الفعلي يتسجل.
+        CostBasisNote = detail.CostIsEstimated
+            ? "التكلفة والهامش محسوبين بالتقديري — مفيش صرف فعلي مسجّل على الأمر ده، فالرقم مش نهائي."
+            : string.Empty;
         IsOpen = true;
         return true;
     }

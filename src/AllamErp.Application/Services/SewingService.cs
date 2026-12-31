@@ -62,7 +62,9 @@ public sealed record SewingOrderDetail(
     string ModeLabel,
     SewingCostingResult Costing,
     IReadOnlyList<SewingCostLine> Lines,
-    IReadOnlyList<SewingStageValue> Stages);
+    IReadOnlyList<SewingStageValue> Stages,
+    // التكلفة فيها بنود محسوبة بالتقديري (مفيش صرف فعلي مسجّل عليها) — الشاشة بتطلع تحذير.
+    bool CostIsEstimated = false);
 
 /// <summary>
 /// قسم الخياطة كقسم مستقل: الأوامر بتتعمل من جوه القسم، وبتفضل مربوطة بيه من لحظة الإنشاء.
@@ -132,6 +134,11 @@ public sealed class SewingService
 
         var stages = await LoadStageValuesAsync(orderId, order.Qty, cancellationToken);
 
+        // التكلفة: الفعلي لو موجود وإلا التقديري — نفس قاعدة ورقة التكلفة المطبوعة بالحرف.
+        // قبل كده الشاشة كانت بتقرأ التقديري دايمًا وتقرير الأقسام بيقرأ الفعلي، فنفس الأمر
+        // كان بيطلع برقمين. التحذير بيظهر على الشاشة لما يكون فيه بند بدون فعلي.
+        var costIsEstimated = lines.Any(l => l.Actual <= 0m);
+
         var machineLine = lines.FirstOrDefault(l => l.Category == SewingCostCategories.Machine);
         var machineMinutes = machineLine?.Qty ?? 0m;
         var machineRate = machineLine is { Qty: > 0m }
@@ -147,21 +154,22 @@ public sealed class SewingService
             order.WastePercent,
             machineRate,
             machineMinutes,
-            Amount(lines, SewingCostCategories.Fabric),
-            Amount(lines, SewingCostCategories.Other),
+            CostAmount(lines, SewingCostCategories.Fabric),
+            CostAmount(lines, SewingCostCategories.Other),
             stages.Select(s => new SewingStageInput(s.StageName, s.Qty, s.FeePerPiece, s.WagePerPiece,
                 s.MinutesPerPiece)).ToList()));
 
         var shown = lines
             .Select(l => new SewingCostLine(l.Category, SewingCostCategories.Label(l.Category),
-                l.Description ?? "—", l.Qty, RoundingPolicy.Money(l.Estimated)))
+                l.Description ?? "—", l.Qty, RoundingPolicy.Money(l.Actual > 0m ? l.Actual : l.Estimated)))
             .ToList();
 
         return new SewingOrderDetail(order.Id, order.CustomerId, order.OrderNumber, customerName, order.ProductName, order.Qty,
             order.Mode, order.MachineOwned, order.WastePercent, order.SalePrice, order.TargetMarginPct,
-            machineRate, machineMinutes, Amount(lines, SewingCostCategories.Fabric),
-            Amount(lines, SewingCostCategories.Other), order.OrderDate, order.DueDate, order.Status,
-            order.PaymentTermsNote, OperationModes.TitleAr(order.Mode), costing, shown, stages);
+            machineRate, machineMinutes, CostAmount(lines, SewingCostCategories.Fabric),
+            CostAmount(lines, SewingCostCategories.Other), order.OrderDate, order.DueDate, order.Status,
+            order.PaymentTermsNote, OperationModes.TitleAr(order.Mode), costing, shown, stages,
+            costIsEstimated);
     }
 
     /// <summary>حفظ أمر خياطة: جديد أو تعديل — والحساب بيتخزّن في بنود التكلفة وفي رأس الأمر.</summary>
@@ -395,6 +403,8 @@ public sealed class SewingService
         return values;
     }
 
-    private static decimal Amount(IReadOnlyCollection<OrderCostLine> lines, string category) =>
-        RoundingPolicy.Money(lines.Where(l => l.Category == category).Sum(l => l.Estimated));
+    /// <summary>مبلغ البند بالفعلي لو موجود وإلا التقديري — نفس قاعدة ورقة التكلفة.</summary>
+    private static decimal CostAmount(IReadOnlyCollection<OrderCostLine> lines, string category) =>
+        RoundingPolicy.Money(lines.Where(l => l.Category == category)
+            .Sum(l => l.Actual > 0m ? l.Actual : l.Estimated));
 }

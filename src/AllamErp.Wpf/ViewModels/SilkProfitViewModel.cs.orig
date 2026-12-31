@@ -1,0 +1,150 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AllamErp.Application.Services;
+using AllamErp.Wpf.Formatting;
+using AllamErp.Wpf.Navigation;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AllamErp.Wpf.ViewModels;
+
+public sealed class SilkProfitRowItem
+{
+    public SilkProfitRowItem(SilkProfitRow row)
+    {
+        JobNumber = row.JobNumber;
+        JobTitle = row.JobTitle;
+        CustomerName = row.CustomerName;
+        Qty = row.EffectiveQty.ToString("N0", CultureInfo.InvariantCulture);
+        Revenue = MoneyFormat.Amount(row.Revenue);
+        Materials = row.Materials.ToString("N2", CultureInfo.InvariantCulture);
+        // العمالة مش مسجّلة = الأمر مش بيتحمّل عليه أجر، فالهامش على الخامات والهالك بس.
+        Labor = row.LaborRecorded ? row.Labor.ToString("N2", CultureInfo.InvariantCulture) : "مش مسجّلة";
+        Waste = row.Waste.ToString("N2", CultureInfo.InvariantCulture);
+        // تكلفة مش مسجّلة: مفيش ربح ولا هامش يتعرضوا — الرقم كان بيطلع = الإيراد وهامش ١٠٠٪.
+        Profit = row.CostMissing ? "—" : MoneyFormat.Amount(row.Profit);
+        ProfitPct = row.CostMissing ? "—"
+            : row.LaborRecorded ? ArFormat.Percent(row.ProfitPct, "N1")
+            : ArFormat.Percent(row.ProfitPct, "N1") + " *";
+        // نفس معايير تنبيه الهامش في الفواتير: أخضر فوق ٢٠٪، برتقالي ١٠-٢٠٪، أحمر تحت ١٠٪
+        MarginTone = row.CostMissing ? "warning"
+            : row.ProfitPct < 0m ? "danger" : row.ProfitPct < 10m ? "danger"
+            : row.ProfitPct < 20m ? "warning" : "success";
+        Status = row.CostMissing ? "التكلفة غير مسجّلة"
+            : !row.LaborRecorded ? "هامش على الخامات بس"
+            : row.ProfitPct < 0m ? "خسران" : row.ProfitPct < 20m ? "هامش ضعيف" : "مربح";
+        StatusTone = MarginTone;
+    }
+
+    public string JobNumber { get; }
+    public string JobTitle { get; }
+    public string CustomerName { get; }
+    public string Qty { get; }
+    public string Revenue { get; }
+    public string Materials { get; }
+    public string Labor { get; }
+    public string Waste { get; }
+    public string Profit { get; }
+    public string ProfitPct { get; }
+    public string MarginTone { get; }
+    public string Status { get; }
+    public string StatusTone { get; }
+}
+
+/// <summary>ربحية أوامر الطباعة وإنتاجية الفترة — من تقارير SilkScreenService.</summary>
+public sealed partial class SilkProfitViewModel : ObservableObject
+{
+    private readonly SilkScreenService _silk;
+
+    [ObservableProperty] private bool isLoading = true;
+    [ObservableProperty] private bool isEmpty;
+    [ObservableProperty] private string fromDate = string.Empty;
+    [ObservableProperty] private string toDate = string.Empty;
+    [ObservableProperty] private string totalRevenue = "0.00";
+    [ObservableProperty] private string totalProfit = "0.00";
+    [ObservableProperty] private string totalMaterials = "0.00";
+    [ObservableProperty] private string totalLabor = "0.00";
+    [ObservableProperty] private string totalWaste = "0.00";
+    [ObservableProperty] private string piecesPerHour = "0";
+    [ObservableProperty] private string defectPct = "0";
+    [ObservableProperty] private string reprintRate = "0";
+    [ObservableProperty] private string periodLabel = "—";
+    [ObservableProperty] private string previousLabel = "—";
+    [ObservableProperty] private string previousPiecesPerHour = "0";
+    [ObservableProperty] private string previousDefectPct = "0";
+
+    public SilkProfitViewModel(SilkScreenService silk)
+    {
+        _silk = silk;
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        FromDate = today.AddDays(-30).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        ToDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+    }
+
+    [ObservableProperty] private bool hasProfitNote;
+    [ObservableProperty] private string profitNote = string.Empty;
+
+    public ObservableCollection<SilkProfitRowItem> Rows { get; } = new();
+
+    private readonly List<SilkProfitRowItem> _allRows = new();
+
+    [ObservableProperty] private string searchText = string.Empty;
+
+    partial void OnSearchTextChanged(string value) => ApplyRowFilter();
+
+    /// <summary>بحث محلي في ربحية الأوامر — من غير إعادة تحميل.</summary>
+    private void ApplyRowFilter()
+    {
+        AllamErp.Wpf.Services.LocalSearch.Apply(Rows, _allRows, SearchText);
+        IsEmpty = Rows.Count == 0;
+    }
+
+    public async Task LoadAsync()
+    {
+        IsLoading = true;
+        try
+        {
+            var from = ParseDate(FromDate, DateOnly.FromDateTime(DateTime.Today).AddDays(-30));
+            var to = ParseDate(ToDate, DateOnly.FromDateTime(DateTime.Today));
+
+            var rows = await _silk.ProfitabilityReportAsync(from, to);
+            _allRows.Clear();
+            foreach (var row in rows) _allRows.Add(new SilkProfitRowItem(row));
+            ApplyRowFilter();
+
+            TotalRevenue = rows.Sum(r => r.Revenue).ToString("N2", CultureInfo.InvariantCulture);
+            TotalProfit = rows.Sum(r => r.Profit).ToString("N2", CultureInfo.InvariantCulture);
+            TotalMaterials = rows.Sum(r => r.Materials).ToString("N2", CultureInfo.InvariantCulture);
+            TotalLabor = rows.Sum(r => r.Labor).ToString("N2", CultureInfo.InvariantCulture);
+            TotalWaste = rows.Sum(r => r.Waste).ToString("N2", CultureInfo.InvariantCulture);
+
+            var missingCost = rows.Count(r => r.CostMissing);
+            HasProfitNote = missingCost > 0;
+            ProfitNote = missingCost > 0 ? $"تكلفة {missingCost} أمر غير مسجّلة — الربح مش دقيق" : string.Empty;
+
+            var productivity = await _silk.ProductivityAsync(from, to);
+            PiecesPerHour = productivity.Current.PiecesPerHour.ToString("N1", CultureInfo.InvariantCulture);
+            DefectPct = ArFormat.Percent(productivity.Current.DefectPct, "N1");
+            ReprintRate = ArFormat.Percent(productivity.Current.ReprintRate, "N1");
+            PeriodLabel = productivity.PeriodLabel;
+            PreviousLabel = productivity.PreviousLabel;
+            PreviousPiecesPerHour = productivity.Previous.PiecesPerHour.ToString("N1", CultureInfo.InvariantCulture);
+            PreviousDefectPct = ArFormat.Percent(productivity.Previous.DefectPct, "N1");
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private static DateOnly ParseDate(string value, DateOnly fallback) =>
+        DateOnly.TryParseExact(value, AppDate.AcceptedFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
+            ? parsed
+            : fallback;
+
+    [RelayCommand]
+    private async Task RefreshAsync() => await LoadAsync();
+
+    [RelayCommand]
+    private void Back() => ShellNavigation.Show("Silk");
+}

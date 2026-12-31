@@ -171,7 +171,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="ربحية الأوامر" Style="{StaticResource CardTitle}" />
-                        <TextBlock Text="إيراد وخامات وعمالة وهالك لكل أمر، والهامش بلون حالته"
+                        <TextBlock Text="إيراد وخامات وعمالة وهالك وماكينة لكل أمر، والهامش بلون حالته"
                                    Style="{StaticResource Caption}" Margin="0,4,0,0" />
                     </StackPanel>
                     <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="12,4" VerticalAlignment="Center"
@@ -203,6 +203,9 @@
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الهالك" Binding="{Binding Waste}" Width="0.9*" MinWidth="80"
+                                                ElementStyle="{StaticResource NumericCell}"
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                            <DataGridTextColumn Header="تكلفة تقديرية" Binding="{Binding EstimatedCost}" Width="*" MinWidth="100"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="*" MinWidth="90"

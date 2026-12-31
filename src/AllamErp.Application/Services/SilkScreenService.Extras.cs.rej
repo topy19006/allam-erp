@@ -1,0 +1,53 @@
+--- src/AllamErp.Application/Services/SilkScreenService.Extras.cs
++++ src/AllamErp.Application/Services/SilkScreenService.Extras.cs
+@@ -35,7 +35,10 @@ public sealed record SilkQualityTypeStat(string IssueType, int Times, int Qty, i
+ 
+ public sealed record SilkProfitRow(int JobId, string JobNumber, string JobTitle, string CustomerName,
+     int EffectiveQty, decimal Revenue, decimal Materials, decimal Labor, decimal Waste, decimal Profit,
+-    decimal ProfitPct, decimal EstimatedCost, bool IsLoss, bool CostMissing = false);
++    decimal ProfitPct, decimal EstimatedCost, bool IsLoss, bool CostMissing = false,
++    // العمالة مش مسجّلة على الأمر (سجلات مراحل السلك بتتكتب من غير أجر) — الهامش محسوب على
++    // الخامات والهالك والماكينة بس، فلازم يبان معلّم مش نهائي.
++    bool LabourMissing = false);
+ 
+ public sealed record SilkProductivity(int Jobs, int Pieces, int Defects, int ReprintPieces, decimal Hours,
+     decimal PiecesPerHour, decimal DefectPct, decimal ReprintRate, decimal Revenue);
+@@ -789,17 +795,32 @@ public sealed partial class SilkScreenService
+                 job.SalePricePerPiece, paid);
+             var labor = wages.TryGetValue(job.Id, out var w) ? w : 0m;
+             var waste = issues.TryGetValue(job.Id, out var i) ? i : 0m;
+-            var materials = job.MaterialActualCost > 0m ? job.MaterialActualCost : figures.TotalCost;
++
++            // نموذج تكلفة واحد للشغلانة: المصروف الفعلي + عمالة المراحل + الهالك + الماكينة.
++            // قبل كده «الخامات» كانت بتاخد CostPerPiece × الكمية (وهي تكلفة قطعة كاملة داخلة
++            // فيها عمالة وكهرباء)، وبعدها العمالة بتتضاف تاني — يعني العمالة كانت محسوبة مرتين،
++            // والعمود اسمه «خامات» وهو مش خامات. CostPerPiece بقت تقديرية (EstimatedCost) بس،
++            // ومش داخلة في الربح عشان ما تتضاعفش مع الأجور الفعلية.
++            var materials = materialsByJob.GetValueOrDefault(job.Id);
++            var machineRate = job.MachineOwned ? job.MachineDepreciationPerUnit : job.MachineOutsourcePerUnit;
++            var machine = RoundingPolicy.Money(machineRate * job.QtyRequired);
+             var revenue = figures.TotalDue;
+-            // مفيش خامات ولا عمالة ولا هالك = التكلفة مش مسجّلة. مانطلعش ربح = إيراد وهامش ١٠٠٪.
+-            var costMissing = revenue > 0m && materials + labor + waste == 0m;
+-            var profit = costMissing ? 0m : RoundingPolicy.Money(revenue - materials - labor - waste);
++            // مفيش خامات ولا عمالة ولا هالك ولا ماكينة = التكلفة مش مسجّلة.
++            // مانطلعش ربح = إيراد وهامش ١٠٠٪.
++            var cost = RoundingPolicy.Money(materials + labor + waste + machine);
++            var costMissing = revenue > 0m && cost == 0m;
++            var profit = costMissing ? 0m : RoundingPolicy.Money(revenue - cost);
+             var pct = !costMissing && revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
+ 
++            var labourValue = RoundingPolicy.Money(labor);
++            // سجلات مراحل السلك بتتكتب من غير أجر، فالعمالة بتطلع صفر والأمر ليه كمية — يعني
++            // الهامش محسوب على الخامات بس. بنعلّم الصف بدل ما الرقم يبان نهائي.
++            var labourMissing = figures.EffectiveQty > 0 && labourValue == 0m;
++
+             rows.Add(new SilkProfitRow(job.Id, job.JobNumber, job.DesignName ?? "—",
+                 customers.TryGetValue(job.CustomerId, out var name) ? name : "—", figures.EffectiveQty,
+-                revenue, RoundingPolicy.Money(materials), RoundingPolicy.Money(labor), RoundingPolicy.Money(waste),
+-                profit, pct, figures.TotalCost, profit < 0m, costMissing));
++                revenue, materials, labourValue, RoundingPolicy.Money(waste),
++                profit, pct, figures.TotalCost, profit < 0m, costMissing, labourMissing));
+         }
+ 
+         return rows.OrderByDescending(r => r.Profit).ToList();

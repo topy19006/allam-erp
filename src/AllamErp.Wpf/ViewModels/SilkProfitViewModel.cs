@@ -44,6 +44,9 @@ public sealed class SilkProfitRowItem
     public string Materials { get; }
     public string Labor { get; }
     public string Waste { get; }
+
+    /// <summary>التكلفة التقديرية من ورقة التكلفة — تقدير مش فعلي.</summary>
+    public string EstimatedCost { get; }
     public string Profit { get; }
     public string ProfitPct { get; }
     public string MarginTone { get; }
