@@ -84,11 +84,10 @@ jobs:
           git config user.name 'Instinct'
           git config user.email 'agent@allam.local'
           git fetch origin shots/motion --depth=1
-          if ($LASTEXITCODE -ne 0) { Write-Host 'فرع shots/motion لسه مش موجود' ; exit 0 }
-          git checkout -B shots/motion FETCH_HEAD
+          if ($LASTEXITCODE -eq 0) { git checkout -B shots/motion FETCH_HEAD } else { git checkout -B shots/motion }
           New-Item -ItemType Directory -Force -Path shots/motion | Out-Null
           Copy-Item 'motion\*.png' 'shots/motion' -Force
           Copy-Item 'motion\*.log' 'shots/motion' -Force
           git add shots/motion
           git commit -m 'shots: انتقال الشاشة وشريط التنقل v7' | Out-Null
-          git push origin shots/motion
+          git push origin shots/motion --force
