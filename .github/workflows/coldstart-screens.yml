@@ -1,0 +1,129 @@
+name: coldstart-screens
+
+# تشغيل بارد على شاشات المبيعات/الإنتاج/الموظفين: كل شاشة بتتفتح **مرتين** —
+# مرة على قاعدة فاضية تمامًا (--no-seed، زي أول تشغيل عند المستخدم)
+# ومرة على قاعدة بالداتا التجريبية — والفرق بينهم هو اللي محتاج شغل.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - coldstart/screens
+
+permissions:
+  contents: write
+
+jobs:
+  coldstart:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish the snapshot tool
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          if ($LASTEXITCODE -ne 0) { throw 'أداة اللقطات ما اتبنتش' }
+
+      - name: Open every screen twice — empty database, then seeded
+        shell: pwsh
+        env:
+          SNAP: publish-snapshot\AllamErp.UiSnapshot.exe
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $snap = $env:SNAP
+          $screens = @(
+            'Sales','Quotes','Collections','SalesAnalysis','TopCustomers','SalesReps',
+            'Production','SewingOrders','ProductionOrderSheet','ProductionDailyEntry','ProductionLog',
+            'ProductionSchedule','ProductionStages','ProductionCapacity','ProductionDistribution',
+            'ProductionDelivery','ProductionWaste','ProductionVariance','ProductionReopen','StagePayments',
+            'Employees','EmployeeFile','WorkerDues','Attendance','Payroll','PayrollRun','HrPayslips',
+            'HrLeaves','HrLoans','HrContracts','HrEvaluations','HrTurnover','HrSettlementCalc',
+            'HrDailyAlerts','HrBadgeAttendance','HrAdjustmentRules','HrTimeline','PieceRates','LabourCost',
+            'Loans','Leaves','Adjustments','ReportProductivity'
+          )
+
+          function Run-Pass([string]$mode, [string]$dbName, [bool]$noSeed) {
+            $env:ALLAM_ERP_CONNECTION = "Data Source=$env:GITHUB_WORKSPACE\$dbName"
+            New-Item -ItemType Directory -Force -Path "cold/$mode" | Out-Null
+            $rows = New-Object System.Collections.Generic.List[string]
+            $rows.Add("key`texit`tview`tdc`tbindingErrors`tbanner`texception`tpngBytes")
+            foreach ($key in $screens) {
+              $png = "cold/$mode/$key.png"
+              $a = @('--screen', $key, '--width', '1600', '--height', '1000', '--out', $png,
+                     '--datacontext-check', '--fail-on-error')
+              if ($noSeed) { $a += '--no-seed' }
+              $so = "cold/$mode/$key.out.txt"
+              $se = "cold/$mode/$key.err.txt"
+              $proc = Start-Process -FilePath $snap -ArgumentList $a -NoNewWindow -PassThru `
+                -RedirectStandardOutput $so -RedirectStandardError $se
+              if ($proc.WaitForExit(180000)) { $code = $proc.ExitCode } else { $proc.Kill(); $code = 'TIMEOUT' }
+              $log = @()
+              if (Test-Path $so) { $log += Get-Content $so }
+              if (Test-Path $se) { $log += Get-Content $se }
+              $view = ''
+              $line = @($log | Where-Object { $_ -match 'view \w+$' }) | Select-Object -Last 1
+              if ($line) { $view = ($line -replace '.*view ', '').Trim() }
+              $dc = 'missing'
+              $dcLine = @($log | Where-Object { $_ -match 'DATACONTEXT ' }) | Select-Object -Last 1
+              if ($dcLine -match 'dc=(\w+)') { $dc = $Matches[1] }
+              $bind = @($log | Where-Object { $_ -cmatch 'BINDING-ERROR ' }).Count
+              if ($dcLine -match 'binding-errors=(\d+)') { $bind = [int]$Matches[1] }
+              $banner = @($log | Where-Object { $_ -match 'screen error banner:' }) | Select-Object -Last 1
+              if (-not $banner) { $banner = '' } else { $banner = (($banner -replace '\s+', ' ').Trim()) }
+              if ($banner.Length -gt 200) { $banner = $banner.Substring(0, 200) }
+              $exc = @($log | Where-Object { $_ -match 'Exception|Unhandled' }) | Select-Object -First 1
+              if (-not $exc) { $exc = '' } else { $exc = (($exc -replace '\s+', ' ').Trim()) }
+              if ($exc.Length -gt 200) { $exc = $exc.Substring(0, 200) }
+              $bytes = 0
+              if (Test-Path $png) { $bytes = (Get-Item $png).Length }
+              $rows.Add("$key`t$code`t$view`t$dc`t$bind`t$banner`t$exc`t$bytes")
+              Write-Host "[$mode] $key -> exit=$code dc=$dc bind=$bind png=$bytes"
+            }
+            $rows | Set-Content -Path "cold/$mode.tsv" -Encoding utf8
+          }
+
+          Run-Pass 'empty' 'cold-empty.db' $true
+          Run-Pass 'seeded' 'cold-seeded.db' $false
+
+          $empty = Import-Csv cold/empty.tsv -Delimiter "`t"
+          $seeded = Import-Csv cold/seeded.tsv -Delimiter "`t"
+          $md = New-Object System.Collections.Generic.List[string]
+          $md.Add('# تشغيل بارد: قاعدة فاضية مقابل قاعدة مزروعة')
+          $md.Add('')
+          $md.Add('| الشاشة | فاضية | مزروعة | فرق |')
+          $md.Add('|---|---|---|---|')
+          foreach ($e in $empty) {
+            $s = $seeded | Where-Object { $_.key -eq $e.key } | Select-Object -First 1
+            $flagE = if ($e.exit -ne '0') { "EXIT=$($e.exit)" } elseif ([int]$e.pngBytes -lt 20000) { 'EMPTY' } else { 'OK' }
+            $flagS = if (-not $s) { 'MISSING' } elseif ($s.exit -ne '0') { "EXIT=$($s.exit)" } elseif ([int]$s.pngBytes -lt 20000) { 'EMPTY' } else { 'OK' }
+            $diff = if ($flagE -ne $flagS) { 'مختلف' } else { '' }
+            $md.Add("| $($e.key) | $flagE ($($e.pngBytes)B) | $flagS ($($s.pngBytes)B) | $diff |")
+          }
+          $md | Set-Content -Path cold/compare.md -Encoding utf8
+          Write-Host '===== COMPARE ====='
+          $md | Write-Host
+
+      - name: Publish the shots on a per-run branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path cold)) { exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          $branch = "shots/coldstart-$env:GITHUB_RUN_ID"
+          $stash = Join-Path $env:RUNNER_TEMP 'cold'
+          New-Item -ItemType Directory -Force -Path $stash | Out-Null
+          Copy-Item 'cold\*' $stash -Force -Recurse
+          git checkout --orphan $branch
+          git rm -rf . --quiet
+          New-Item -ItemType Directory -Force -Path cold | Out-Null
+          Copy-Item (Join-Path $stash '*') cold -Force -Recurse
+          git add -f cold
+          git commit -m "shots: coldstart empty vs seeded (run $env:GITHUB_RUN_ID)"
+          git push origin $branch
+          Write-Host "SHOTS_BRANCH=$branch"
