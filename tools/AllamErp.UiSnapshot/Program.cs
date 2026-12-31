@@ -2436,6 +2436,7 @@ public static class Program
         var settings = sp.GetRequiredService<SettingsService>();
         var purchases = sp.GetRequiredService<PurchasesQueryService>();
         var inventory = sp.GetRequiredService<InventoryQueryService>();
+        var vouchers = sp.GetRequiredService<VoucherService>();
         var today = DateOnly.FromDateTime(DateTime.Today);
 
         var lines = new List<string> { "kind|file|result|record|numbers" };
@@ -2504,6 +2505,19 @@ public static class Program
             {
                 var voucher = await db.Vouchers.AsNoTracking()
                     .Where(v => v.VoucherType == voucherType).OrderBy(v => v.Id).FirstOrDefaultAsync();
+                var created = false;
+                if (voucher is null && voucherType == "payment")
+                {
+                    // الداتا التجريبية فيها سندات قبض بس، فبنعمل سند صرف حقيقي بنفس خدمة الشاشة
+                    // (VoucherService.CreatePaymentAsync) ونطبعه — مش قالب بإيدي.
+                    var supplier = await db.Suppliers.Where(s => !s.IsDeleted).OrderBy(s => s.Id).FirstOrDefaultAsync();
+                    var box = await db.CashBoxes.OrderBy(b => b.Id).FirstOrDefaultAsync();
+                    if (supplier is not null && box is not null)
+                    {
+                        var made = await vouchers.CreatePaymentAsync(supplier.Id, box.Id, 5000m, today, "جرد الطباعة");
+                        if (made.IsSuccess) { voucher = made.Value; created = true; }
+                    }
+                }
                 if (voucher is null) { Add(kind, "", "NO_RECORD", "", ""); continue; }
                 var boxName = await db.CashBoxes.AsNoTracking()
                     .Where(b => b.Id == voucher.CashBoxId).Select(b => b.Name).FirstOrDefaultAsync() ?? "—";
@@ -2513,7 +2527,7 @@ public static class Program
                 else
                 {
                     File.Copy(result.Value, Path.Combine(folder, $"{kind}.pdf"), true);
-                    Add(kind, $"{kind}.pdf", "OK", voucher.VoucherNumber,
+                    Add(kind, $"{kind}.pdf", created ? "OK (اتعمل للسجل ده للجرد)" : "OK", voucher.VoucherNumber,
                         $"amount={Money(voucher.Amount)};party={partyName};box={boxName};date={voucher.VoucherDate:dd/MM/yyyy}");
                 }
             }
