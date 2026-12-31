@@ -76,15 +76,6 @@
                 </Border>
             </UniformGrid>
 
-            <ItemsControl ItemsSource="{Binding Cards}" Margin="{StaticResource StackGap}"
-                          Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVisibility}}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <WrapPanel />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-            </ItemsControl>
-
             <!-- ٤) حركة الحساب -->
             <Border Style="{StaticResource Card}" Padding="0" Margin="{StaticResource StackGap}">
                 <Grid>

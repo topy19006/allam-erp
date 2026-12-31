@@ -12,6 +12,7 @@
                 <ResourceDictionary Source="Theme/Motion.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <conv:EmptyToCollapsedConverter x:Key="EmptyToCollapsed" />
+            <conv:ImagePathConverter x:Key="ImagePath" />
             <conv:EmptyCollectionToVisibleConverter x:Key="EmptyCollection" />
             <conv:FilledCollectionToVisibleConverter x:Key="FilledCollection" />
             <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
