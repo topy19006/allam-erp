@@ -14,6 +14,11 @@ permissions:
 jobs:
   shots:
     runs-on: windows-latest
+    env:
+      # قاعدة SQLite زي جرد الشاشات بالظبط. الاتصال الافتراضي للأداة SQL Server LocalDB،
+      # وتجميع قيمة المخزون في InventoryQueryService بيقسم على معامل تخزين SQLite،
+      # فبيطلع صفر على SQL Server — يعني لقطة فيها رقم غلط مش عيب في الشاشة.
+      ALLAM_ERP_CONNECTION: 'Data Source=${{ github.workspace }}\shots.db'
     steps:
       - uses: actions/checkout@v4
 
