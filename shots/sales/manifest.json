@@ -1,0 +1,16 @@
+[
+  {
+    "Screen": "Sales",
+    "Theme": "light",
+    "File": "shots\\sales\\Sales-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Sales",
+    "Theme": "dark",
+    "File": "shots\\sales\\Sales-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  }
+]
