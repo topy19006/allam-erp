@@ -337,6 +337,27 @@ public sealed partial class DtfService
     }
 
     /// <summary>
+    /// تسليم الأمر للعميل: من completed لـdelivered. مش بنسلّم أمر لسه في مرحلة ولا أمر ملغي،
+    /// والتسليم مش بيمسح التكلفة — هو بس بيقفل الأمر بعد ما خلص مراحله.
+    /// </summary>
+    public async Task<Result> MarkDeliveredAsync(int orderId, CancellationToken cancellationToken = default)
+    {
+        var order = await _db.DtfOrders.FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
+        if (order is null) return Result.Failure(new Error("dtf.deliver.missing", "الأمر غير موجود."));
+        if (order.Status == DtfStatus.Cancelled)
+            return Result.Failure(new Error("dtf.deliver.cancelled", "الأمر ملغي."));
+        if (order.Status == DtfStatus.Delivered) return Result.Success();
+        if (order.Status != DtfStatus.Completed)
+            return Result.Failure(new Error("dtf.deliver.stage", "الأمر لسه ما خلصش مراحله — سلّمه بعد الكبس."));
+
+        order.Status = DtfStatus.Delivered;
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("dtf.order.delivered", nameof(DtfOrder), order.Id.ToString(),
+            "completed", "delivered", null, cancellationToken);
+        return Result.Success();
+    }
+
+    /// <summary>
     /// إلغاء أمر: أي خامات اتصرفت عليه بترجع للمخزن بسند إلغاء صرف قبل ما الأمر يتقفل،
     /// وإلا الخامة تتحرق من غير ما تتحسب على حد.
     /// </summary>

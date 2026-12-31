@@ -4085,6 +4085,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<int?>("DtfOrderId")
+                        .HasColumnType("int");
+
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("date");
 

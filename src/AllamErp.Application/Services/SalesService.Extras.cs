@@ -1146,4 +1146,50 @@ public sealed partial class SalesService
 
         return await CreateInvoiceAsync(request, cancellationToken);
     }
+
+    /// <summary>
+    /// فاتورة من أمر DTF: الأمر كان بيتكلف على الشاشة ومش بيوصل لأي فاتورة ولا قيد إيراد.
+    /// بند واحد بوصف الأمر، والكمية والسعر من الأمر نفسه، والربط محفوظ على الفاتورة
+    /// (وقيد الإيراد بيتولد من الفاتورة زي أي فاتورة بيع).
+    /// </summary>
+    public async Task<Result<Invoice>> CreateInvoiceFromDtfAsync(int orderId, DateOnly? invoiceDate = null,
+        CancellationToken cancellationToken = default)
+    {
+        var order = await _db.DtfOrders.AsNoTracking()
+            .FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
+        if (order is null)
+            return Result.Failure<Invoice>(new Error("sales.dtfOrder", "أمر DTF غير موجود"));
+        if (order.Status == DtfStatus.Cancelled)
+            return Result.Failure<Invoice>(new Error("sales.dtfCancelled", "أمر DTF ملغي — مينفعش يتفوتر"));
+
+        var existing = await _db.Invoices.AsNoTracking()
+            .FirstOrDefaultAsync(i => i.DtfOrderId == orderId && !i.IsDeleted, cancellationToken);
+        if (existing is not null)
+            return Result.Failure<Invoice>(new Error("sales.dtfInvoiced",
+                $"أمر DTF متفوتر بالفعل في {existing.InvoiceNumber}"));
+
+        var qty = order.QtyRequired > 0 ? order.QtyRequired : order.QtyProduced;
+        if (qty <= 0)
+            return Result.Failure<Invoice>(new Error("sales.dtfQty", "كمية أمر DTF صفر — ظبط الكمية الأول"));
+
+        // ٤ خانات عشرية زي أعمدة الفلوس، عشان إجمالي البند يرجع مطابق لسعر الأمر بالقرش.
+        var unitPrice = order.SellingPriceTotal > 0m ? Math.Round(order.SellingPriceTotal / qty, 4) : 0m;
+        if (unitPrice <= 0m)
+            return Result.Failure<Invoice>(new Error("sales.dtfPrice",
+                "أمر DTF مفيش له سعر بيع — حدّد سعر الأمر الأول"));
+
+        // نسبة الضريبة الافتراضية من الإعدادات — نفس اللي بتحصل لأي فاتورة بيع من الشاشة.
+        // لو سبتها صفر الفاتورة بتطلع من غير ضريبة والقيد بيطلع ناقص.
+        var vatRate = await _settings.DefaultVatRateAsync(cancellationToken);
+        var lines = new List<SalesLineRequest>
+        {
+            new(1, null, $"DTF — {order.JobName} ({order.OrderNumber})", qty, unitPrice, 0m, vatRate)
+        };
+
+        var date = invoiceDate ?? _clock.Today;
+        var request = new InvoiceRequest(order.CustomerId, date, date.AddDays(30), lines,
+            DiscountKind.None, 0m, 0m, null, DtfOrderId: order.Id);
+
+        return await CreateInvoiceAsync(request, cancellationToken);
+    }
 }
