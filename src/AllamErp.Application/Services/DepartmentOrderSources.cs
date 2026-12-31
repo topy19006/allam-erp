@@ -215,7 +215,7 @@ public sealed class SewingOrderSource : DepartmentOrderSourceBase
                 revenue, cost, profit, !costMissing && revenue > 0m
                     ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m,
                 order.Status, order.DueDate, order.MachineOwned, order.WastePercent,
-                materials, labour, waste, machine, CostBasis: costMissing ? "missing" : basis,
+                materials, labour, waste, machine, CostBasis: costMissing ? "unrecorded" : basis,
                 QtyBilled: billedQty, CostMissing: costMissing));
         }
 
@@ -289,7 +289,7 @@ public sealed class PrintingJobOrderSource : DepartmentOrderSourceBase
                 revenue, cost, profit, !costMissing && revenue > 0m
                     ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m,
                 job.Status, null, job.MachineOwned, job.WastePercent,
-                materials, labour, waste, machine, CostBasis: costMissing ? "missing" : "actual",
+                materials, labour, waste, machine, CostBasis: costMissing ? "unrecorded" : "actual",
                 QtyBilled: billedQty, CostMissing: costMissing));
         }
 
