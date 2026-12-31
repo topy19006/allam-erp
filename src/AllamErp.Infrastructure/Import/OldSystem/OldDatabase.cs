@@ -203,13 +203,25 @@ public sealed class OldDatabase : IDisposable
     public Result ValidateSchema()
     {
         var missingTables = CoreTables.Where(t => !HasTable(t)).ToList();
+
+        // لو الملف شكله قاعدة قسم المصنع بس (زي ملفات tests/fixtures في البرنامج القديم):
+        // نقول للمستخدم بالظبط إنه مش قاعدة المحاسبة الكاملة، مش بس "ناقصة جداول".
+        var factoryShape = HasTable("orders")
+            && (HasTable("raw_materials") || HasTable("payments_received") || HasTable("payroll"));
+        var factoryHint = factoryShape
+            ? " — الملف ده شكله قاعدة قسم المصنع من البرنامج القديم (orders / raw_materials / payroll) ومفيهوش دليل الحسابات؛ المطلوب نسخة قاعدة البرنامج الكاملة (allam.db من مجلد data)"
+            : string.Empty;
+
         if (missingTables.Count == CoreTables.Length)
             return Result.Failure(new Error("import.old.schema",
-                "الملف مش قاعدة بيانات النظام القديم — مفيش أي جدول من الجداول المعروفة (accounts, items, stock_locations, production_orders)"));
+                "الملف مش قاعدة بيانات النظام القديم — مفيش أي جدول من الجداول المعروفة (accounts, items, stock_locations, production_orders)"
+                + factoryHint));
 
         if (missingTables.Count > 0)
+        {
             return Result.Failure(new Error("import.old.schema",
-                $"قاعدة النظام القديم ناقصة جداول: {string.Join(", ", missingTables)} — استخدم نسخة كاملة من البرنامج القديم"));
+                $"قاعدة النظام القديم ناقصة جداول: {string.Join(", ", missingTables)} — استخدم نسخة كاملة من البرنامج القديم{factoryHint}"));
+        }
 
         var missingColumns = new List<string>();
         foreach (var (table, columns) in RequiredColumns)

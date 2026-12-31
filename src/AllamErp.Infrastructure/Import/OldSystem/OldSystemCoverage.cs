@@ -36,6 +36,9 @@ public static class OldSystemCoverage
         "صلاحيات القديم مش متوافقة مع نموذج الجديد، والباسوردات مش بتتنقل");
     private static readonly Group Settings = new("إعدادات وسجلات تشغيل",
         "إعدادات/سجلات مالهاش مقابل مباشر — بتتظبط في الجديد");
+    private static readonly Group Factory = new("قسم المصنع في البرنامج القديم",
+        "أوامر المصنع والمصروفات والمرتبات والمخزون التفصيلي: رأس أمر التشغيل بيتنقل من production_orders، "
+        + "لكن المصروفات والمرتبات والحركات اليومية محتاجة ربط بالحسابات قبل ترحيلها، فبتتسجل هنا ومش بتتحول");
     private static readonly Group Excluded = new("مستثنى بقرار المستخدم",
         "مراكز العمل والوصفات والوحدات المتعددة — محمد استثناها من النظام الجديد");
     private static readonly Group Other = new("أخرى", "مش داخلة في النسخة الحالية من الاستيراد");
@@ -58,7 +61,15 @@ public static class OldSystemCoverage
         ["work_centers"] = Excluded, ["work_center_rates"] = Excluded, ["recipe_operations"] = Excluded,
         ["cost_recipes"] = Excluded, ["cost_recipe_lines"] = Excluded, ["cost_materials"] = Excluded,
         ["cost_material_links"] = Excluded, ["cost_snapshots"] = Excluded, ["unit_conversions"] = Excluded,
-        ["orders"] = Other, ["order_sequences"] = Other, ["production_logs"] = Other,
+        ["orders"] = Factory, ["payments_received"] = Factory, ["printing_jobs"] = Factory,
+        ["production_entries"] = Factory, ["production_stages"] = Factory,
+        ["order_stage_progress"] = Factory, ["order_material_consumption"] = Factory,
+        ["raw_materials"] = Factory, ["material_categories"] = Factory,
+        ["inventory_transactions"] = Factory, ["inventory_expense_links"] = Factory,
+        ["attendance"] = Factory, ["payroll"] = Factory, ["factory_settings"] = Factory,
+        ["print_log"] = Factory, ["print_presets"] = Factory, ["change_log"] = Factory,
+        ["permissions"] = Factory, ["sessions"] = Factory, ["currency_presets"] = Factory,
+        ["schema_migrations"] = Factory, ["order_sequences"] = Other, ["production_logs"] = Other,
         ["order_cost_lines"] = Other, ["production_material_issues"] = Other,
         ["production_material_issue_lines"] = Other, ["production_time_tickets"] = Other
     };
