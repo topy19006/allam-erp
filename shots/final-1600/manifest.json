@@ -1,0 +1,170 @@
+[
+  {
+    "Screen": "Dashboard",
+    "Theme": "light",
+    "File": "shots\\final-1600\\Dashboard-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Dashboard",
+    "Theme": "dark",
+    "File": "shots\\final-1600\\Dashboard-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "SilkJob",
+    "Theme": "light",
+    "File": "shots\\final-1600\\SilkJob-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "SilkJob",
+    "Theme": "dark",
+    "File": "shots\\final-1600\\SilkJob-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Stock",
+    "Theme": "light",
+    "File": "shots\\final-1600\\Stock-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Stock",
+    "Theme": "dark",
+    "File": "shots\\final-1600\\Stock-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Reports",
+    "Theme": "light",
+    "File": "shots\\final-1600\\Reports-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Reports",
+    "Theme": "dark",
+    "File": "shots\\final-1600\\Reports-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Invoice",
+    "Theme": "light",
+    "File": "shots\\final-1600\\Invoice-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Invoice",
+    "Theme": "dark",
+    "File": "shots\\final-1600\\Invoice-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Purchases",
+    "Theme": "light",
+    "File": "shots\\final-1600\\Purchases-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Purchases",
+    "Theme": "dark",
+    "File": "shots\\final-1600\\Purchases-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Parties",
+    "Theme": "light",
+    "File": "shots\\final-1600\\Parties-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Parties",
+    "Theme": "dark",
+    "File": "shots\\final-1600\\Parties-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Sales",
+    "Theme": "light",
+    "File": "shots\\final-1600\\Sales-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Sales",
+    "Theme": "dark",
+    "File": "shots\\final-1600\\Sales-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Production",
+    "Theme": "light",
+    "File": "shots\\final-1600\\Production-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Production",
+    "Theme": "dark",
+    "File": "shots\\final-1600\\Production-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Employees",
+    "Theme": "light",
+    "File": "shots\\final-1600\\Employees-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Employees",
+    "Theme": "dark",
+    "File": "shots\\final-1600\\Employees-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Settings",
+    "Theme": "light",
+    "File": "shots\\final-1600\\Settings-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Settings",
+    "Theme": "dark",
+    "File": "shots\\final-1600\\Settings-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "SystemStatus",
+    "Theme": "light",
+    "File": "shots\\final-1600\\SystemStatus-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "SystemStatus",
+    "Theme": "dark",
+    "File": "shots\\final-1600\\SystemStatus-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  }
+]
