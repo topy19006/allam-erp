@@ -102,22 +102,13 @@
             <Setter Property="Margin" Value="0,26,0,0" />
         </Style>
 
-        <!-- ===== فاتورة المبيعات: جدول البنود بنفس ستايل الجداول بس بصفوف أعرض ===== -->
-        <Style x:Key="InvoiceLinesGrid" TargetType="DataGrid">
-            <Setter Property="RowHeight" Value="46" />
-            <Setter Property="ColumnHeaderHeight" Value="40" />
-            <Setter Property="GridLinesVisibility" Value="Horizontal" />
-            <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource BorderBrushSofter}" />
-            <Setter Property="HeadersVisibility" Value="Column" />
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel x:Name="PageRoot" Margin="{StaticResource StackGap}">
 
             <!-- ===== شريط الأدوات: اختيار الفاتورة والأوامر في سطر واحد ===== -->
-            <Border x:Name="ToolbarCard" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,14">
+            <Border x:Name="ToolbarCard" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,10">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -181,7 +172,7 @@
                     <StackPanel>
 
                         <!-- هيدر المستند: علامة الشركة يمين، عنوان الفاتورة شمال -->
-                        <Grid Margin="0,0,0,18">
+                        <Grid Margin="0,0,0,14">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
@@ -227,7 +218,7 @@
                         <!-- بيانات العميل والأمر -->
                         <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource InnerRadius}"
                                 BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="1"
-                                Padding="18,14" Margin="0,0,0,18">
+                                Padding="16,12" Margin="0,0,0,14">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="2*" />
@@ -291,8 +282,10 @@
                         </Grid>
 
                         <Grid>
-                            <DataGrid x:Name="LinesGrid" Style="{StaticResource InvoiceLinesGrid}"
-                                      ItemsSource="{Binding Lines}" MaxHeight="380"
+                            <DataGrid x:Name="LinesGrid" ItemsSource="{Binding Lines}" MaxHeight="340"
+                                      RowHeight="46" ColumnHeaderHeight="40"
+                                      GridLinesVisibility="Horizontal"
+                                      HorizontalGridLinesBrush="{DynamicResource BorderBrushSofter}"
                                       VerticalScrollBarVisibility="Auto"
                                       IsReadOnly="{Binding IsEditing, Converter={StaticResource NotBool}}"
                                       AutomationProperties.Name="بنود الفاتورة">
@@ -352,7 +345,7 @@
                         </Border>
 
                         <!-- ===== الإجماليات: تسمية يمين وقيمة شمال، والإجمالي الكبير في الآخر ===== -->
-                        <Grid x:Name="TotalsBlock" HorizontalAlignment="Left" Width="540" Margin="0,18,0,0">
+                        <Grid x:Name="TotalsBlock" HorizontalAlignment="Left" Width="540" Margin="0,12,0,0">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
@@ -458,7 +451,7 @@
                         </Grid>
 
                         <!-- ===== سطر التوقيعات ===== -->
-                        <Grid Margin="0,26,0,0">
+                        <Grid Margin="0,18,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
@@ -478,7 +471,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,18,0,10" />
+                        <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,14,0,8" />
 
                         <TextBlock Text="تسليم العميل بمخزن المصنع · بلبيس، الشرقية. الشحن على حساب العميل. الأصناف المرتجعة تُقبل خلال 5 أيام بشرط عدم فتح البوليستر."
                                    Style="{StaticResource Caption}" TextWrapping="Wrap" TextAlignment="Center"
