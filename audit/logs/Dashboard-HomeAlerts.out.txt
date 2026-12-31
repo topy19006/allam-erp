@@ -1,4 +1,4 @@
-06:12:06.175 start
+07:29:52.124 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       PRAGMA journal_mode = 'wal';
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
@@ -1294,7 +1294,6 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           "SourceId" INTEGER NULL,
           "CreatedAt" TEXT NOT NULL
       );
-schema created at D:\a\allam-erp\allam-erp\audit.db
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       CREATE TABLE "OutboundMessages" (
@@ -3166,6 +3165,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       CREATE INDEX "IX_InvoicePayments_PaymentDate_InvoiceId" ON "InvoicePayments" ("PaymentDate", "InvoiceId");
+schema created at D:\a\allam-erp\allam-erp\audit.db
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       CREATE INDEX "IX_Invoices_CustomerId_InvoiceDate" ON "Invoices" ("CustomerId", "InvoiceDate");
@@ -3455,7 +3455,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       CREATE INDEX "IX_WorkshopCustodyLines_CustodyId" ON "WorkshopCustodyLines" ("CustodyId");
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -3467,7 +3467,7 @@ info: Microsoft.Hosting.Lifetime[0]
 info: Microsoft.Hosting.Lifetime[0]
       Content root path: D:\a\allam-erp\allam-erp
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT COUNT(*) FROM "sqlite_master" WHERE "type" = 'table' AND "rootpage" IS NOT NULL;
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
@@ -3775,7 +3775,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6)
       RETURNING "Id";
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@p0='?' (DbType = DateTime), @p1='?' (DbType = Int32), @p2='?' (DbType = Int32), @p3='?' (Size = 9), @p4='?' (DbType = Boolean), @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (DbType = DateTime), @p8='?' (DbType = Boolean), @p9='?' (Size = 90), @p10='?', @p11='?' (DbType = DateTime), @p12='?', @p13='?', @p14='?' (DbType = Int32), @p15='?' (Size = 16) (DbType = Binary), @p16='?' (Size = 5)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = DateTime), @p1='?' (DbType = Int32), @p2='?' (DbType = Int32), @p3='?' (Size = 9), @p4='?' (DbType = Boolean), @p5='?' (DbType = DateTime), @p6='?' (DbType = DateTime), @p7='?' (DbType = DateTime), @p8='?' (DbType = Boolean), @p9='?' (Size = 90), @p10='?', @p11='?' (DbType = DateTime), @p12='?', @p13='?', @p14='?' (DbType = Int32), @p15='?' (Size = 16) (DbType = Binary), @p16='?' (Size = 5)], CommandType='Text', CommandTimeout='5']
       INSERT INTO "Users" ("CreatedAt", "EmployeeId", "FailedAttempts", "FullName", "IsActive", "LastLoginAt", "LastPasswordChangeAt", "LockedUntil", "MustChangePassword", "PasswordHash", "PinHash", "PinSetAt", "PrinterA4", "PrinterReceipt", "RoleId", "RowVersion", "UserName")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16)
       RETURNING "Id";
@@ -4941,7 +4941,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ORDER BY "c"."Id"
       LIMIT @p
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
       FROM "Users" AS "u"
       WHERE "u"."Id" = @userId
@@ -6503,6 +6503,32 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5)
       RETURNING "Id";
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "c"."Id", "c"."AccountCode", "c"."Balance", "c"."BoxType", "c"."BranchId", "c"."Code", "c"."Custodian", "c"."Name", "c"."RowVersion"
+      FROM "CashBoxes" AS "c"
+      ORDER BY "c"."Id"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
+      FROM "MonthlyCustomerBalanceSummaries" AS "m"
+      WHERE "m"."Month" = @months1 AND "m"."CustomerId" = @customerIds1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p3='?' (DbType = Int32), @p0='?' (DbType = Int64), @p1='?' (DbType = Int64), @p2='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      UPDATE "MonthlyCustomerBalanceSummaries" SET "Collected" = @p0, "Remaining" = @p1, "UpdatedAt" = @p2
+      WHERE "Id" = @p3
+      RETURNING 1;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (DbType = Int64), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?' (DbType = Int32), @p5='?' (Size = 3), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?', @p9='?' (DbType = Int32), @p10='?' (Size = 8), @p11='?' (Size = 4), @p12='?' (Size = 6), @p13='?' (DbType = Int32), @p14='?' (DbType = Date), @p15='?' (Size = 15), @p16='?' (Size = 7), @p17='?' (DbType = Int64), @p18='?', @p19='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "Vouchers" ("Amount", "BaseAmount", "CashBoxId", "CreatedAt", "CreatedByUserId", "CurrencyCode", "FxRate", "JournalEntryId", "Notes", "PartyId", "PartyType", "PaymentMethod", "Status", "ToCashBoxId", "VoucherDate", "VoucherNumber", "VoucherType", "WhtAmount", "WhtCertNo", "WhtRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (DbType = Int32), @p2='?' (Size = 7), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "VoucherAllocations" ("Amount", "TargetId", "TargetType", "VoucherId")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
       FROM "MonthlyCustomerBalanceSummaries" AS "m"
@@ -6543,6 +6569,32 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7)
       RETURNING "Id";
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "c"."Id", "c"."AccountCode", "c"."Balance", "c"."BoxType", "c"."BranchId", "c"."Code", "c"."Custodian", "c"."Name", "c"."RowVersion"
+      FROM "CashBoxes" AS "c"
+      ORDER BY "c"."Id"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
+      FROM "MonthlyCustomerBalanceSummaries" AS "m"
+      WHERE "m"."Month" = @months1 AND "m"."CustomerId" = @customerIds1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p3='?' (DbType = Int32), @p0='?' (DbType = Int64), @p1='?' (DbType = Int64), @p2='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      UPDATE "MonthlyCustomerBalanceSummaries" SET "Collected" = @p0, "Remaining" = @p1, "UpdatedAt" = @p2
+      WHERE "Id" = @p3
+      RETURNING 1;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (DbType = Int64), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?' (DbType = Int32), @p5='?' (Size = 3), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?', @p9='?' (DbType = Int32), @p10='?' (Size = 8), @p11='?' (Size = 4), @p12='?' (Size = 6), @p13='?' (DbType = Int32), @p14='?' (DbType = Date), @p15='?' (Size = 15), @p16='?' (Size = 7), @p17='?' (DbType = Int64), @p18='?', @p19='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "Vouchers" ("Amount", "BaseAmount", "CashBoxId", "CreatedAt", "CreatedByUserId", "CurrencyCode", "FxRate", "JournalEntryId", "Notes", "PartyId", "PartyType", "PaymentMethod", "Status", "ToCashBoxId", "VoucherDate", "VoucherNumber", "VoucherType", "WhtAmount", "WhtCertNo", "WhtRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (DbType = Int32), @p2='?' (Size = 7), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "VoucherAllocations" ("Amount", "TargetId", "TargetType", "VoucherId")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
       FROM "MonthlyCustomerBalanceSummaries" AS "m"
@@ -6563,85 +6615,31 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7)
       RETURNING "Id";
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
-      SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
-      FROM "MonthlyCustomerBalanceSummaries" AS "m"
-      WHERE "m"."Month" = @months1 AND "m"."CustomerId" = @customerIds1
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (Size = 17), @p2='?' (DbType = Int64), @p3='?' (DbType = Int32), @p4='?' (DbType = Int32), @p5='?' (DbType = Int32), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?' (DbType = Int32), @p9='?' (DbType = Int64), @p10='?' (DbType = Int64), @p11='?' (DbType = Int64), @p12='?' (DbType = Int64), @p13='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
-      INSERT INTO "InvoiceLines" ("DeliveredQty", "Description", "Discount", "InvoiceId", "ItemId", "LineNo", "Net", "PrintingJobId", "ProductionOrderId", "Qty", "Total", "UnitPrice", "Vat", "VatRatePct")
-      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13)
-      RETURNING "Id";
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?' (DbType = Int32), @p3='?' (DbType = Int64), @p4='?' (DbType = Int64), @p5='?' (DbType = Int32), @p6='?' (DbType = Boolean), @p7='?' (DbType = Int64), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int64), @p10='?' (DbType = Boolean), @p11='?' (DbType = DateTime), @p12='?' (DbType = Int32), @p13='?' (DbType = Int32), @p14='?' (DbType = Int32), @p15='?' (Size = 3), @p16='?' (DbType = Int32), @p17='?' (DbType = Int64), @p18='?' (DbType = Int32), @p19='?' (Size = 4), @p20='?' (DbType = Int64), @p21='?' (DbType = Date), @p22='?' (DbType = Int64), @p23='?' (DbType = Int32), @p24='?' (DbType = Date), @p25='?' (Size = 7), @p26='?' (DbType = Boolean), @p27='?' (DbType = Int32), @p28='?' (Size = 3), @p29='?', @p30='?' (DbType = Int64), @p31='?' (DbType = Int32), @p32='?' (DbType = Int32), @p33='?' (Size = 16) (DbType = Binary), @p34='?' (DbType = Int32), @p35='?' (DbType = Int32), @p36='?' (Size = 6), @p37='?' (DbType = Int32), @p38='?' (DbType = Int64), @p39='?' (DbType = Int64), @p40='?' (DbType = Int64), @p41='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
-      INSERT INTO "Invoices" ("AdditionAmount", "AdditionNote", "ApprovalRequestId", "BaseTotal", "CogsAmount", "CogsJournalEntryId", "CogsPosted", "CommissionAmount", "CommissionPaidAt", "CommissionPct", "CommissionPosted", "CreatedAt", "CreatedByUserId", "CreditHoldApprovalId", "CreditLimitApprovalId", "CurrencyCode", "CustomerId", "DiscountAmount", "DiscountApprovalId", "DiscountKind", "DiscountValue", "DueDate", "FxRate", "InstallmentCount", "InvoiceDate", "InvoiceNumber", "IsDeleted", "JournalEntryId", "Kind", "MinValueExceptionReason", "PaidAmount", "PrintingJobId", "ProductionOrderId", "RowVersion", "SalesRepId", "SourceQuoteId", "Status", "SublimationOrderId", "Subtotal", "Total", "VatAmount", "VatRatePct")
-      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19, @p20, @p21, @p22, @p23, @p24, @p25, @p26, @p27, @p28, @p29, @p30, @p31, @p32, @p33, @p34, @p35, @p36, @p37, @p38, @p39, @p40, @p41)
-      RETURNING "Id";
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p4='?' (DbType = Int32), @p0='?' (DbType = Int32), @p1='?' (DbType = Int64), @p2='?' (DbType = Int64), @p3='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
-      UPDATE "MonthlyCustomerBalanceSummaries" SET "Documents" = @p0, "Invoiced" = @p1, "Remaining" = @p2, "UpdatedAt" = @p3
-      WHERE "Id" = @p4
-      RETURNING 1;
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "c"."Id", "c"."AccountCode", "c"."Balance", "c"."BoxType", "c"."BranchId", "c"."Code", "c"."Custodian", "c"."Name", "c"."RowVersion"
+      FROM "CashBoxes" AS "c"
+      ORDER BY "c"."Id"
+      LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
       FROM "MonthlyCustomerBalanceSummaries" AS "m"
       WHERE "m"."Month" = @months1 AND "m"."CustomerId" = @customerIds1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (Size = 17), @p2='?' (DbType = Int64), @p3='?' (DbType = Int32), @p4='?' (DbType = Int32), @p5='?' (DbType = Int32), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?' (DbType = Int32), @p9='?' (DbType = Int64), @p10='?' (DbType = Int64), @p11='?' (DbType = Int64), @p12='?' (DbType = Int64), @p13='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
-      INSERT INTO "InvoiceLines" ("DeliveredQty", "Description", "Discount", "InvoiceId", "ItemId", "LineNo", "Net", "PrintingJobId", "ProductionOrderId", "Qty", "Total", "UnitPrice", "Vat", "VatRatePct")
-      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13)
-      RETURNING "Id";
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?' (DbType = Int32), @p3='?' (DbType = Int64), @p4='?' (DbType = Int64), @p5='?' (DbType = Int32), @p6='?' (DbType = Boolean), @p7='?' (DbType = Int64), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int64), @p10='?' (DbType = Boolean), @p11='?' (DbType = DateTime), @p12='?' (DbType = Int32), @p13='?' (DbType = Int32), @p14='?' (DbType = Int32), @p15='?' (Size = 3), @p16='?' (DbType = Int32), @p17='?' (DbType = Int64), @p18='?' (DbType = Int32), @p19='?' (Size = 4), @p20='?' (DbType = Int64), @p21='?' (DbType = Date), @p22='?' (DbType = Int64), @p23='?' (DbType = Int32), @p24='?' (DbType = Date), @p25='?' (Size = 7), @p26='?' (DbType = Boolean), @p27='?' (DbType = Int32), @p28='?' (Size = 3), @p29='?', @p30='?' (DbType = Int64), @p31='?' (DbType = Int32), @p32='?' (DbType = Int32), @p33='?' (Size = 16) (DbType = Binary), @p34='?' (DbType = Int32), @p35='?' (DbType = Int32), @p36='?' (Size = 4), @p37='?' (DbType = Int32), @p38='?' (DbType = Int64), @p39='?' (DbType = Int64), @p40='?' (DbType = Int64), @p41='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
-      INSERT INTO "Invoices" ("AdditionAmount", "AdditionNote", "ApprovalRequestId", "BaseTotal", "CogsAmount", "CogsJournalEntryId", "CogsPosted", "CommissionAmount", "CommissionPaidAt", "CommissionPct", "CommissionPosted", "CreatedAt", "CreatedByUserId", "CreditHoldApprovalId", "CreditLimitApprovalId", "CurrencyCode", "CustomerId", "DiscountAmount", "DiscountApprovalId", "DiscountKind", "DiscountValue", "DueDate", "FxRate", "InstallmentCount", "InvoiceDate", "InvoiceNumber", "IsDeleted", "JournalEntryId", "Kind", "MinValueExceptionReason", "PaidAmount", "PrintingJobId", "ProductionOrderId", "RowVersion", "SalesRepId", "SourceQuoteId", "Status", "SublimationOrderId", "Subtotal", "Total", "VatAmount", "VatRatePct")
-      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19, @p20, @p21, @p22, @p23, @p24, @p25, @p26, @p27, @p28, @p29, @p30, @p31, @p32, @p33, @p34, @p35, @p36, @p37, @p38, @p39, @p40, @p41)
-      RETURNING "Id";
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p4='?' (DbType = Int32), @p0='?' (DbType = Int32), @p1='?' (DbType = Int64), @p2='?' (DbType = Int64), @p3='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
-      UPDATE "MonthlyCustomerBalanceSummaries" SET "Documents" = @p0, "Invoiced" = @p1, "Remaining" = @p2, "UpdatedAt" = @p3
-      WHERE "Id" = @p4
+      Executed DbCommand (0ms) [Parameters=[@p3='?' (DbType = Int32), @p0='?' (DbType = Int64), @p1='?' (DbType = Int64), @p2='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      UPDATE "MonthlyCustomerBalanceSummaries" SET "Collected" = @p0, "Remaining" = @p1, "UpdatedAt" = @p2
+      WHERE "Id" = @p3
       RETURNING 1;
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
-      SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
-      FROM "MonthlyCustomerBalanceSummaries" AS "m"
-      WHERE "m"."Month" = @months1 AND "m"."CustomerId" = @customerIds1
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (Size = 17), @p2='?' (DbType = Int64), @p3='?' (DbType = Int32), @p4='?' (DbType = Int32), @p5='?' (DbType = Int32), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?' (DbType = Int32), @p9='?' (DbType = Int64), @p10='?' (DbType = Int64), @p11='?' (DbType = Int64), @p12='?' (DbType = Int64), @p13='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
-      INSERT INTO "InvoiceLines" ("DeliveredQty", "Description", "Discount", "InvoiceId", "ItemId", "LineNo", "Net", "PrintingJobId", "ProductionOrderId", "Qty", "Total", "UnitPrice", "Vat", "VatRatePct")
-      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13)
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (DbType = Int64), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?' (DbType = Int32), @p5='?' (Size = 3), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?', @p9='?' (DbType = Int32), @p10='?' (Size = 8), @p11='?' (Size = 4), @p12='?' (Size = 6), @p13='?' (DbType = Int32), @p14='?' (DbType = Date), @p15='?' (Size = 15), @p16='?' (Size = 7), @p17='?' (DbType = Int64), @p18='?', @p19='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "Vouchers" ("Amount", "BaseAmount", "CashBoxId", "CreatedAt", "CreatedByUserId", "CurrencyCode", "FxRate", "JournalEntryId", "Notes", "PartyId", "PartyType", "PaymentMethod", "Status", "ToCashBoxId", "VoucherDate", "VoucherNumber", "VoucherType", "WhtAmount", "WhtCertNo", "WhtRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
       RETURNING "Id";
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?' (DbType = Int32), @p3='?' (DbType = Int64), @p4='?' (DbType = Int64), @p5='?' (DbType = Int32), @p6='?' (DbType = Boolean), @p7='?' (DbType = Int64), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int64), @p10='?' (DbType = Boolean), @p11='?' (DbType = DateTime), @p12='?' (DbType = Int32), @p13='?' (DbType = Int32), @p14='?' (DbType = Int32), @p15='?' (Size = 3), @p16='?' (DbType = Int32), @p17='?' (DbType = Int64), @p18='?' (DbType = Int32), @p19='?' (Size = 4), @p20='?' (DbType = Int64), @p21='?' (DbType = Date), @p22='?' (DbType = Int64), @p23='?' (DbType = Int32), @p24='?' (DbType = Date), @p25='?' (Size = 7), @p26='?' (DbType = Boolean), @p27='?' (DbType = Int32), @p28='?' (Size = 3), @p29='?', @p30='?' (DbType = Int64), @p31='?' (DbType = Int32), @p32='?' (DbType = Int32), @p33='?' (Size = 16) (DbType = Binary), @p34='?' (DbType = Int32), @p35='?' (DbType = Int32), @p36='?' (Size = 14), @p37='?' (DbType = Int32), @p38='?' (DbType = Int64), @p39='?' (DbType = Int64), @p40='?' (DbType = Int64), @p41='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
-      INSERT INTO "Invoices" ("AdditionAmount", "AdditionNote", "ApprovalRequestId", "BaseTotal", "CogsAmount", "CogsJournalEntryId", "CogsPosted", "CommissionAmount", "CommissionPaidAt", "CommissionPct", "CommissionPosted", "CreatedAt", "CreatedByUserId", "CreditHoldApprovalId", "CreditLimitApprovalId", "CurrencyCode", "CustomerId", "DiscountAmount", "DiscountApprovalId", "DiscountKind", "DiscountValue", "DueDate", "FxRate", "InstallmentCount", "InvoiceDate", "InvoiceNumber", "IsDeleted", "JournalEntryId", "Kind", "MinValueExceptionReason", "PaidAmount", "PrintingJobId", "ProductionOrderId", "RowVersion", "SalesRepId", "SourceQuoteId", "Status", "SublimationOrderId", "Subtotal", "Total", "VatAmount", "VatRatePct")
-      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19, @p20, @p21, @p22, @p23, @p24, @p25, @p26, @p27, @p28, @p29, @p30, @p31, @p32, @p33, @p34, @p35, @p36, @p37, @p38, @p39, @p40, @p41)
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (DbType = Int32), @p2='?' (Size = 7), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "VoucherAllocations" ("Amount", "TargetId", "TargetType", "VoucherId")
+      VALUES (@p0, @p1, @p2, @p3)
       RETURNING "Id";
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p4='?' (DbType = Int32), @p0='?' (DbType = Int32), @p1='?' (DbType = Int64), @p2='?' (DbType = Int64), @p3='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
-      UPDATE "MonthlyCustomerBalanceSummaries" SET "Documents" = @p0, "Invoiced" = @p1, "Remaining" = @p2, "UpdatedAt" = @p3
-      WHERE "Id" = @p4
-      RETURNING 1;
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
-      SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
-      FROM "MonthlyCustomerBalanceSummaries" AS "m"
-      WHERE "m"."Month" = @months1 AND "m"."CustomerId" = @customerIds1
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (Size = 17), @p2='?' (DbType = Int64), @p3='?' (DbType = Int32), @p4='?' (DbType = Int32), @p5='?' (DbType = Int32), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?' (DbType = Int32), @p9='?' (DbType = Int64), @p10='?' (DbType = Int64), @p11='?' (DbType = Int64), @p12='?' (DbType = Int64), @p13='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
-      INSERT INTO "InvoiceLines" ("DeliveredQty", "Description", "Discount", "InvoiceId", "ItemId", "LineNo", "Net", "PrintingJobId", "ProductionOrderId", "Qty", "Total", "UnitPrice", "Vat", "VatRatePct")
-      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13)
-      RETURNING "Id";
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?' (DbType = Int32), @p3='?' (DbType = Int64), @p4='?' (DbType = Int64), @p5='?' (DbType = Int32), @p6='?' (DbType = Boolean), @p7='?' (DbType = Int64), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int64), @p10='?' (DbType = Boolean), @p11='?' (DbType = DateTime), @p12='?' (DbType = Int32), @p13='?' (DbType = Int32), @p14='?' (DbType = Int32), @p15='?' (Size = 3), @p16='?' (DbType = Int32), @p17='?' (DbType = Int64), @p18='?' (DbType = Int32), @p19='?' (Size = 4), @p20='?' (DbType = Int64), @p21='?' (DbType = Date), @p22='?' (DbType = Int64), @p23='?' (DbType = Int32), @p24='?' (DbType = Date), @p25='?' (Size = 7), @p26='?' (DbType = Boolean), @p27='?' (DbType = Int32), @p28='?' (Size = 3), @p29='?', @p30='?' (DbType = Int64), @p31='?' (DbType = Int32), @p32='?' (DbType = Int32), @p33='?' (Size = 16) (DbType = Binary), @p34='?' (DbType = Int32), @p35='?' (DbType = Int32), @p36='?' (Size = 4), @p37='?' (DbType = Int32), @p38='?' (DbType = Int64), @p39='?' (DbType = Int64), @p40='?' (DbType = Int64), @p41='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
-      INSERT INTO "Invoices" ("AdditionAmount", "AdditionNote", "ApprovalRequestId", "BaseTotal", "CogsAmount", "CogsJournalEntryId", "CogsPosted", "CommissionAmount", "CommissionPaidAt", "CommissionPct", "CommissionPosted", "CreatedAt", "CreatedByUserId", "CreditHoldApprovalId", "CreditLimitApprovalId", "CurrencyCode", "CustomerId", "DiscountAmount", "DiscountApprovalId", "DiscountKind", "DiscountValue", "DueDate", "FxRate", "InstallmentCount", "InvoiceDate", "InvoiceNumber", "IsDeleted", "JournalEntryId", "Kind", "MinValueExceptionReason", "PaidAmount", "PrintingJobId", "ProductionOrderId", "RowVersion", "SalesRepId", "SourceQuoteId", "Status", "SublimationOrderId", "Subtotal", "Total", "VatAmount", "VatRatePct")
-      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19, @p20, @p21, @p22, @p23, @p24, @p25, @p26, @p27, @p28, @p29, @p30, @p31, @p32, @p33, @p34, @p35, @p36, @p37, @p38, @p39, @p40, @p41)
-      RETURNING "Id";
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p4='?' (DbType = Int32), @p0='?' (DbType = Int32), @p1='?' (DbType = Int64), @p2='?' (DbType = Int64), @p3='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
-      UPDATE "MonthlyCustomerBalanceSummaries" SET "Documents" = @p0, "Invoiced" = @p1, "Remaining" = @p2, "UpdatedAt" = @p3
-      WHERE "Id" = @p4
-      RETURNING 1;
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
@@ -6683,25 +6681,31 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "Id" = @p4
       RETURNING 1;
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "c"."Id", "c"."AccountCode", "c"."Balance", "c"."BoxType", "c"."BranchId", "c"."Code", "c"."Custodian", "c"."Name", "c"."RowVersion"
+      FROM "CashBoxes" AS "c"
+      ORDER BY "c"."Id"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
       FROM "MonthlyCustomerBalanceSummaries" AS "m"
       WHERE "m"."Month" = @months1 AND "m"."CustomerId" = @customerIds1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (Size = 17), @p2='?' (DbType = Int64), @p3='?' (DbType = Int32), @p4='?' (DbType = Int32), @p5='?' (DbType = Int32), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?' (DbType = Int32), @p9='?' (DbType = Int64), @p10='?' (DbType = Int64), @p11='?' (DbType = Int64), @p12='?' (DbType = Int64), @p13='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
-      INSERT INTO "InvoiceLines" ("DeliveredQty", "Description", "Discount", "InvoiceId", "ItemId", "LineNo", "Net", "PrintingJobId", "ProductionOrderId", "Qty", "Total", "UnitPrice", "Vat", "VatRatePct")
-      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13)
-      RETURNING "Id";
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?' (DbType = Int32), @p3='?' (DbType = Int64), @p4='?' (DbType = Int64), @p5='?' (DbType = Int32), @p6='?' (DbType = Boolean), @p7='?' (DbType = Int64), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int64), @p10='?' (DbType = Boolean), @p11='?' (DbType = DateTime), @p12='?' (DbType = Int32), @p13='?' (DbType = Int32), @p14='?' (DbType = Int32), @p15='?' (Size = 3), @p16='?' (DbType = Int32), @p17='?' (DbType = Int64), @p18='?' (DbType = Int32), @p19='?' (Size = 4), @p20='?' (DbType = Int64), @p21='?' (DbType = Date), @p22='?' (DbType = Int64), @p23='?' (DbType = Int32), @p24='?' (DbType = Date), @p25='?' (Size = 7), @p26='?' (DbType = Boolean), @p27='?' (DbType = Int32), @p28='?' (Size = 3), @p29='?', @p30='?' (DbType = Int64), @p31='?' (DbType = Int32), @p32='?' (DbType = Int32), @p33='?' (Size = 16) (DbType = Binary), @p34='?' (DbType = Int32), @p35='?' (DbType = Int32), @p36='?' (Size = 4), @p37='?' (DbType = Int32), @p38='?' (DbType = Int64), @p39='?' (DbType = Int64), @p40='?' (DbType = Int64), @p41='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
-      INSERT INTO "Invoices" ("AdditionAmount", "AdditionNote", "ApprovalRequestId", "BaseTotal", "CogsAmount", "CogsJournalEntryId", "CogsPosted", "CommissionAmount", "CommissionPaidAt", "CommissionPct", "CommissionPosted", "CreatedAt", "CreatedByUserId", "CreditHoldApprovalId", "CreditLimitApprovalId", "CurrencyCode", "CustomerId", "DiscountAmount", "DiscountApprovalId", "DiscountKind", "DiscountValue", "DueDate", "FxRate", "InstallmentCount", "InvoiceDate", "InvoiceNumber", "IsDeleted", "JournalEntryId", "Kind", "MinValueExceptionReason", "PaidAmount", "PrintingJobId", "ProductionOrderId", "RowVersion", "SalesRepId", "SourceQuoteId", "Status", "SublimationOrderId", "Subtotal", "Total", "VatAmount", "VatRatePct")
-      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19, @p20, @p21, @p22, @p23, @p24, @p25, @p26, @p27, @p28, @p29, @p30, @p31, @p32, @p33, @p34, @p35, @p36, @p37, @p38, @p39, @p40, @p41)
-      RETURNING "Id";
-info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p4='?' (DbType = Int32), @p0='?' (DbType = Int32), @p1='?' (DbType = Int64), @p2='?' (DbType = Int64), @p3='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
-      UPDATE "MonthlyCustomerBalanceSummaries" SET "Documents" = @p0, "Invoiced" = @p1, "Remaining" = @p2, "UpdatedAt" = @p3
-      WHERE "Id" = @p4
+      Executed DbCommand (0ms) [Parameters=[@p3='?' (DbType = Int32), @p0='?' (DbType = Int64), @p1='?' (DbType = Int64), @p2='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      UPDATE "MonthlyCustomerBalanceSummaries" SET "Collected" = @p0, "Remaining" = @p1, "UpdatedAt" = @p2
+      WHERE "Id" = @p3
       RETURNING 1;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (DbType = Int64), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?' (DbType = Int32), @p5='?' (Size = 3), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?', @p9='?' (DbType = Int32), @p10='?' (Size = 8), @p11='?' (Size = 4), @p12='?' (Size = 6), @p13='?' (DbType = Int32), @p14='?' (DbType = Date), @p15='?' (Size = 15), @p16='?' (Size = 7), @p17='?' (DbType = Int64), @p18='?', @p19='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "Vouchers" ("Amount", "BaseAmount", "CashBoxId", "CreatedAt", "CreatedByUserId", "CurrencyCode", "FxRate", "JournalEntryId", "Notes", "PartyId", "PartyType", "PaymentMethod", "Status", "ToCashBoxId", "VoucherDate", "VoucherNumber", "VoucherType", "WhtAmount", "WhtCertNo", "WhtRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (DbType = Int32), @p2='?' (Size = 7), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "VoucherAllocations" ("Amount", "TargetId", "TargetType", "VoucherId")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
@@ -6722,6 +6726,236 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       UPDATE "MonthlyCustomerBalanceSummaries" SET "Documents" = @p0, "Invoiced" = @p1, "Remaining" = @p2, "UpdatedAt" = @p3
       WHERE "Id" = @p4
       RETURNING 1;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "c"."Id", "c"."AccountCode", "c"."Balance", "c"."BoxType", "c"."BranchId", "c"."Code", "c"."Custodian", "c"."Name", "c"."RowVersion"
+      FROM "CashBoxes" AS "c"
+      ORDER BY "c"."Id"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
+      FROM "MonthlyCustomerBalanceSummaries" AS "m"
+      WHERE "m"."Month" = @months1 AND "m"."CustomerId" = @customerIds1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p3='?' (DbType = Int32), @p0='?' (DbType = Int64), @p1='?' (DbType = Int64), @p2='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      UPDATE "MonthlyCustomerBalanceSummaries" SET "Collected" = @p0, "Remaining" = @p1, "UpdatedAt" = @p2
+      WHERE "Id" = @p3
+      RETURNING 1;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (DbType = Int64), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?' (DbType = Int32), @p5='?' (Size = 3), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?', @p9='?' (DbType = Int32), @p10='?' (Size = 8), @p11='?' (Size = 4), @p12='?' (Size = 6), @p13='?' (DbType = Int32), @p14='?' (DbType = Date), @p15='?' (Size = 15), @p16='?' (Size = 7), @p17='?' (DbType = Int64), @p18='?', @p19='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "Vouchers" ("Amount", "BaseAmount", "CashBoxId", "CreatedAt", "CreatedByUserId", "CurrencyCode", "FxRate", "JournalEntryId", "Notes", "PartyId", "PartyType", "PaymentMethod", "Status", "ToCashBoxId", "VoucherDate", "VoucherNumber", "VoucherType", "WhtAmount", "WhtCertNo", "WhtRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (DbType = Int32), @p2='?' (Size = 7), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "VoucherAllocations" ("Amount", "TargetId", "TargetType", "VoucherId")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
+      FROM "MonthlyCustomerBalanceSummaries" AS "m"
+      WHERE "m"."Month" = @months1 AND "m"."CustomerId" = @customerIds1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (Size = 17), @p2='?' (DbType = Int64), @p3='?' (DbType = Int32), @p4='?' (DbType = Int32), @p5='?' (DbType = Int32), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?' (DbType = Int32), @p9='?' (DbType = Int64), @p10='?' (DbType = Int64), @p11='?' (DbType = Int64), @p12='?' (DbType = Int64), @p13='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "InvoiceLines" ("DeliveredQty", "Description", "Discount", "InvoiceId", "ItemId", "LineNo", "Net", "PrintingJobId", "ProductionOrderId", "Qty", "Total", "UnitPrice", "Vat", "VatRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?' (DbType = Int32), @p3='?' (DbType = Int64), @p4='?' (DbType = Int64), @p5='?' (DbType = Int32), @p6='?' (DbType = Boolean), @p7='?' (DbType = Int64), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int64), @p10='?' (DbType = Boolean), @p11='?' (DbType = DateTime), @p12='?' (DbType = Int32), @p13='?' (DbType = Int32), @p14='?' (DbType = Int32), @p15='?' (Size = 3), @p16='?' (DbType = Int32), @p17='?' (DbType = Int64), @p18='?' (DbType = Int32), @p19='?' (Size = 4), @p20='?' (DbType = Int64), @p21='?' (DbType = Date), @p22='?' (DbType = Int64), @p23='?' (DbType = Int32), @p24='?' (DbType = Date), @p25='?' (Size = 7), @p26='?' (DbType = Boolean), @p27='?' (DbType = Int32), @p28='?' (Size = 3), @p29='?', @p30='?' (DbType = Int64), @p31='?' (DbType = Int32), @p32='?' (DbType = Int32), @p33='?' (Size = 16) (DbType = Binary), @p34='?' (DbType = Int32), @p35='?' (DbType = Int32), @p36='?' (Size = 4), @p37='?' (DbType = Int32), @p38='?' (DbType = Int64), @p39='?' (DbType = Int64), @p40='?' (DbType = Int64), @p41='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "Invoices" ("AdditionAmount", "AdditionNote", "ApprovalRequestId", "BaseTotal", "CogsAmount", "CogsJournalEntryId", "CogsPosted", "CommissionAmount", "CommissionPaidAt", "CommissionPct", "CommissionPosted", "CreatedAt", "CreatedByUserId", "CreditHoldApprovalId", "CreditLimitApprovalId", "CurrencyCode", "CustomerId", "DiscountAmount", "DiscountApprovalId", "DiscountKind", "DiscountValue", "DueDate", "FxRate", "InstallmentCount", "InvoiceDate", "InvoiceNumber", "IsDeleted", "JournalEntryId", "Kind", "MinValueExceptionReason", "PaidAmount", "PrintingJobId", "ProductionOrderId", "RowVersion", "SalesRepId", "SourceQuoteId", "Status", "SublimationOrderId", "Subtotal", "Total", "VatAmount", "VatRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19, @p20, @p21, @p22, @p23, @p24, @p25, @p26, @p27, @p28, @p29, @p30, @p31, @p32, @p33, @p34, @p35, @p36, @p37, @p38, @p39, @p40, @p41)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p4='?' (DbType = Int32), @p0='?' (DbType = Int32), @p1='?' (DbType = Int64), @p2='?' (DbType = Int64), @p3='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      UPDATE "MonthlyCustomerBalanceSummaries" SET "Documents" = @p0, "Invoiced" = @p1, "Remaining" = @p2, "UpdatedAt" = @p3
+      WHERE "Id" = @p4
+      RETURNING 1;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "c"."Id", "c"."AccountCode", "c"."Balance", "c"."BoxType", "c"."BranchId", "c"."Code", "c"."Custodian", "c"."Name", "c"."RowVersion"
+      FROM "CashBoxes" AS "c"
+      ORDER BY "c"."Id"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
+      FROM "MonthlyCustomerBalanceSummaries" AS "m"
+      WHERE "m"."Month" = @months1 AND "m"."CustomerId" = @customerIds1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p3='?' (DbType = Int32), @p0='?' (DbType = Int64), @p1='?' (DbType = Int64), @p2='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      UPDATE "MonthlyCustomerBalanceSummaries" SET "Collected" = @p0, "Remaining" = @p1, "UpdatedAt" = @p2
+      WHERE "Id" = @p3
+      RETURNING 1;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (DbType = Int64), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?' (DbType = Int32), @p5='?' (Size = 3), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?', @p9='?' (DbType = Int32), @p10='?' (Size = 8), @p11='?' (Size = 4), @p12='?' (Size = 6), @p13='?' (DbType = Int32), @p14='?' (DbType = Date), @p15='?' (Size = 15), @p16='?' (Size = 7), @p17='?' (DbType = Int64), @p18='?', @p19='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "Vouchers" ("Amount", "BaseAmount", "CashBoxId", "CreatedAt", "CreatedByUserId", "CurrencyCode", "FxRate", "JournalEntryId", "Notes", "PartyId", "PartyType", "PaymentMethod", "Status", "ToCashBoxId", "VoucherDate", "VoucherNumber", "VoucherType", "WhtAmount", "WhtCertNo", "WhtRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (DbType = Int32), @p2='?' (Size = 7), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "VoucherAllocations" ("Amount", "TargetId", "TargetType", "VoucherId")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
+      FROM "MonthlyCustomerBalanceSummaries" AS "m"
+      WHERE "m"."Month" = @months1 AND "m"."CustomerId" = @customerIds1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (Size = 17), @p2='?' (DbType = Int64), @p3='?' (DbType = Int32), @p4='?' (DbType = Int32), @p5='?' (DbType = Int32), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?' (DbType = Int32), @p9='?' (DbType = Int64), @p10='?' (DbType = Int64), @p11='?' (DbType = Int64), @p12='?' (DbType = Int64), @p13='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "InvoiceLines" ("DeliveredQty", "Description", "Discount", "InvoiceId", "ItemId", "LineNo", "Net", "PrintingJobId", "ProductionOrderId", "Qty", "Total", "UnitPrice", "Vat", "VatRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?' (DbType = Int32), @p3='?' (DbType = Int64), @p4='?' (DbType = Int64), @p5='?' (DbType = Int32), @p6='?' (DbType = Boolean), @p7='?' (DbType = Int64), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int64), @p10='?' (DbType = Boolean), @p11='?' (DbType = DateTime), @p12='?' (DbType = Int32), @p13='?' (DbType = Int32), @p14='?' (DbType = Int32), @p15='?' (Size = 3), @p16='?' (DbType = Int32), @p17='?' (DbType = Int64), @p18='?' (DbType = Int32), @p19='?' (Size = 4), @p20='?' (DbType = Int64), @p21='?' (DbType = Date), @p22='?' (DbType = Int64), @p23='?' (DbType = Int32), @p24='?' (DbType = Date), @p25='?' (Size = 7), @p26='?' (DbType = Boolean), @p27='?' (DbType = Int32), @p28='?' (Size = 3), @p29='?', @p30='?' (DbType = Int64), @p31='?' (DbType = Int32), @p32='?' (DbType = Int32), @p33='?' (Size = 16) (DbType = Binary), @p34='?' (DbType = Int32), @p35='?' (DbType = Int32), @p36='?' (Size = 6), @p37='?' (DbType = Int32), @p38='?' (DbType = Int64), @p39='?' (DbType = Int64), @p40='?' (DbType = Int64), @p41='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "Invoices" ("AdditionAmount", "AdditionNote", "ApprovalRequestId", "BaseTotal", "CogsAmount", "CogsJournalEntryId", "CogsPosted", "CommissionAmount", "CommissionPaidAt", "CommissionPct", "CommissionPosted", "CreatedAt", "CreatedByUserId", "CreditHoldApprovalId", "CreditLimitApprovalId", "CurrencyCode", "CustomerId", "DiscountAmount", "DiscountApprovalId", "DiscountKind", "DiscountValue", "DueDate", "FxRate", "InstallmentCount", "InvoiceDate", "InvoiceNumber", "IsDeleted", "JournalEntryId", "Kind", "MinValueExceptionReason", "PaidAmount", "PrintingJobId", "ProductionOrderId", "RowVersion", "SalesRepId", "SourceQuoteId", "Status", "SublimationOrderId", "Subtotal", "Total", "VatAmount", "VatRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19, @p20, @p21, @p22, @p23, @p24, @p25, @p26, @p27, @p28, @p29, @p30, @p31, @p32, @p33, @p34, @p35, @p36, @p37, @p38, @p39, @p40, @p41)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p4='?' (DbType = Int32), @p0='?' (DbType = Int32), @p1='?' (DbType = Int64), @p2='?' (DbType = Int64), @p3='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      UPDATE "MonthlyCustomerBalanceSummaries" SET "Documents" = @p0, "Invoiced" = @p1, "Remaining" = @p2, "UpdatedAt" = @p3
+      WHERE "Id" = @p4
+      RETURNING 1;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
+      FROM "MonthlyCustomerBalanceSummaries" AS "m"
+      WHERE "m"."Month" = @months1 AND "m"."CustomerId" = @customerIds1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (Size = 17), @p2='?' (DbType = Int64), @p3='?' (DbType = Int32), @p4='?' (DbType = Int32), @p5='?' (DbType = Int32), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?' (DbType = Int32), @p9='?' (DbType = Int64), @p10='?' (DbType = Int64), @p11='?' (DbType = Int64), @p12='?' (DbType = Int64), @p13='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "InvoiceLines" ("DeliveredQty", "Description", "Discount", "InvoiceId", "ItemId", "LineNo", "Net", "PrintingJobId", "ProductionOrderId", "Qty", "Total", "UnitPrice", "Vat", "VatRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?' (DbType = Int32), @p3='?' (DbType = Int64), @p4='?' (DbType = Int64), @p5='?' (DbType = Int32), @p6='?' (DbType = Boolean), @p7='?' (DbType = Int64), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int64), @p10='?' (DbType = Boolean), @p11='?' (DbType = DateTime), @p12='?' (DbType = Int32), @p13='?' (DbType = Int32), @p14='?' (DbType = Int32), @p15='?' (Size = 3), @p16='?' (DbType = Int32), @p17='?' (DbType = Int64), @p18='?' (DbType = Int32), @p19='?' (Size = 4), @p20='?' (DbType = Int64), @p21='?' (DbType = Date), @p22='?' (DbType = Int64), @p23='?' (DbType = Int32), @p24='?' (DbType = Date), @p25='?' (Size = 7), @p26='?' (DbType = Boolean), @p27='?' (DbType = Int32), @p28='?' (Size = 3), @p29='?', @p30='?' (DbType = Int64), @p31='?' (DbType = Int32), @p32='?' (DbType = Int32), @p33='?' (Size = 16) (DbType = Binary), @p34='?' (DbType = Int32), @p35='?' (DbType = Int32), @p36='?' (Size = 4), @p37='?' (DbType = Int32), @p38='?' (DbType = Int64), @p39='?' (DbType = Int64), @p40='?' (DbType = Int64), @p41='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "Invoices" ("AdditionAmount", "AdditionNote", "ApprovalRequestId", "BaseTotal", "CogsAmount", "CogsJournalEntryId", "CogsPosted", "CommissionAmount", "CommissionPaidAt", "CommissionPct", "CommissionPosted", "CreatedAt", "CreatedByUserId", "CreditHoldApprovalId", "CreditLimitApprovalId", "CurrencyCode", "CustomerId", "DiscountAmount", "DiscountApprovalId", "DiscountKind", "DiscountValue", "DueDate", "FxRate", "InstallmentCount", "InvoiceDate", "InvoiceNumber", "IsDeleted", "JournalEntryId", "Kind", "MinValueExceptionReason", "PaidAmount", "PrintingJobId", "ProductionOrderId", "RowVersion", "SalesRepId", "SourceQuoteId", "Status", "SublimationOrderId", "Subtotal", "Total", "VatAmount", "VatRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19, @p20, @p21, @p22, @p23, @p24, @p25, @p26, @p27, @p28, @p29, @p30, @p31, @p32, @p33, @p34, @p35, @p36, @p37, @p38, @p39, @p40, @p41)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p4='?' (DbType = Int32), @p0='?' (DbType = Int32), @p1='?' (DbType = Int64), @p2='?' (DbType = Int64), @p3='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      UPDATE "MonthlyCustomerBalanceSummaries" SET "Documents" = @p0, "Invoiced" = @p1, "Remaining" = @p2, "UpdatedAt" = @p3
+      WHERE "Id" = @p4
+      RETURNING 1;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "c"."Id", "c"."AccountCode", "c"."Balance", "c"."BoxType", "c"."BranchId", "c"."Code", "c"."Custodian", "c"."Name", "c"."RowVersion"
+      FROM "CashBoxes" AS "c"
+      ORDER BY "c"."Id"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
+      FROM "MonthlyCustomerBalanceSummaries" AS "m"
+      WHERE "m"."Month" = @months1 AND "m"."CustomerId" = @customerIds1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p3='?' (DbType = Int32), @p0='?' (DbType = Int64), @p1='?' (DbType = Int64), @p2='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      UPDATE "MonthlyCustomerBalanceSummaries" SET "Collected" = @p0, "Remaining" = @p1, "UpdatedAt" = @p2
+      WHERE "Id" = @p3
+      RETURNING 1;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (DbType = Int64), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?' (DbType = Int32), @p5='?' (Size = 3), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?', @p9='?' (DbType = Int32), @p10='?' (Size = 8), @p11='?' (Size = 4), @p12='?' (Size = 6), @p13='?' (DbType = Int32), @p14='?' (DbType = Date), @p15='?' (Size = 15), @p16='?' (Size = 7), @p17='?' (DbType = Int64), @p18='?', @p19='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "Vouchers" ("Amount", "BaseAmount", "CashBoxId", "CreatedAt", "CreatedByUserId", "CurrencyCode", "FxRate", "JournalEntryId", "Notes", "PartyId", "PartyType", "PaymentMethod", "Status", "ToCashBoxId", "VoucherDate", "VoucherNumber", "VoucherType", "WhtAmount", "WhtCertNo", "WhtRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (DbType = Int32), @p2='?' (Size = 7), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "VoucherAllocations" ("Amount", "TargetId", "TargetType", "VoucherId")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
+      FROM "MonthlyCustomerBalanceSummaries" AS "m"
+      WHERE "m"."Month" = @months1 AND "m"."CustomerId" = @customerIds1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (Size = 17), @p2='?' (DbType = Int64), @p3='?' (DbType = Int32), @p4='?' (DbType = Int32), @p5='?' (DbType = Int32), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?' (DbType = Int32), @p9='?' (DbType = Int64), @p10='?' (DbType = Int64), @p11='?' (DbType = Int64), @p12='?' (DbType = Int64), @p13='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "InvoiceLines" ("DeliveredQty", "Description", "Discount", "InvoiceId", "ItemId", "LineNo", "Net", "PrintingJobId", "ProductionOrderId", "Qty", "Total", "UnitPrice", "Vat", "VatRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?' (DbType = Int32), @p3='?' (DbType = Int64), @p4='?' (DbType = Int64), @p5='?' (DbType = Int32), @p6='?' (DbType = Boolean), @p7='?' (DbType = Int64), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int64), @p10='?' (DbType = Boolean), @p11='?' (DbType = DateTime), @p12='?' (DbType = Int32), @p13='?' (DbType = Int32), @p14='?' (DbType = Int32), @p15='?' (Size = 3), @p16='?' (DbType = Int32), @p17='?' (DbType = Int64), @p18='?' (DbType = Int32), @p19='?' (Size = 4), @p20='?' (DbType = Int64), @p21='?' (DbType = Date), @p22='?' (DbType = Int64), @p23='?' (DbType = Int32), @p24='?' (DbType = Date), @p25='?' (Size = 7), @p26='?' (DbType = Boolean), @p27='?' (DbType = Int32), @p28='?' (Size = 3), @p29='?', @p30='?' (DbType = Int64), @p31='?' (DbType = Int32), @p32='?' (DbType = Int32), @p33='?' (Size = 16) (DbType = Binary), @p34='?' (DbType = Int32), @p35='?' (DbType = Int32), @p36='?' (Size = 4), @p37='?' (DbType = Int32), @p38='?' (DbType = Int64), @p39='?' (DbType = Int64), @p40='?' (DbType = Int64), @p41='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "Invoices" ("AdditionAmount", "AdditionNote", "ApprovalRequestId", "BaseTotal", "CogsAmount", "CogsJournalEntryId", "CogsPosted", "CommissionAmount", "CommissionPaidAt", "CommissionPct", "CommissionPosted", "CreatedAt", "CreatedByUserId", "CreditHoldApprovalId", "CreditLimitApprovalId", "CurrencyCode", "CustomerId", "DiscountAmount", "DiscountApprovalId", "DiscountKind", "DiscountValue", "DueDate", "FxRate", "InstallmentCount", "InvoiceDate", "InvoiceNumber", "IsDeleted", "JournalEntryId", "Kind", "MinValueExceptionReason", "PaidAmount", "PrintingJobId", "ProductionOrderId", "RowVersion", "SalesRepId", "SourceQuoteId", "Status", "SublimationOrderId", "Subtotal", "Total", "VatAmount", "VatRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19, @p20, @p21, @p22, @p23, @p24, @p25, @p26, @p27, @p28, @p29, @p30, @p31, @p32, @p33, @p34, @p35, @p36, @p37, @p38, @p39, @p40, @p41)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p4='?' (DbType = Int32), @p0='?' (DbType = Int32), @p1='?' (DbType = Int64), @p2='?' (DbType = Int64), @p3='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      UPDATE "MonthlyCustomerBalanceSummaries" SET "Documents" = @p0, "Invoiced" = @p1, "Remaining" = @p2, "UpdatedAt" = @p3
+      WHERE "Id" = @p4
+      RETURNING 1;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "c"."Id", "c"."AccountCode", "c"."Balance", "c"."BoxType", "c"."BranchId", "c"."Code", "c"."Custodian", "c"."Name", "c"."RowVersion"
+      FROM "CashBoxes" AS "c"
+      ORDER BY "c"."Id"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
+      FROM "MonthlyCustomerBalanceSummaries" AS "m"
+      WHERE "m"."Month" = @months1 AND "m"."CustomerId" = @customerIds1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p3='?' (DbType = Int32), @p0='?' (DbType = Int64), @p1='?' (DbType = Int64), @p2='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      UPDATE "MonthlyCustomerBalanceSummaries" SET "Collected" = @p0, "Remaining" = @p1, "UpdatedAt" = @p2
+      WHERE "Id" = @p3
+      RETURNING 1;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (DbType = Int64), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?' (DbType = Int32), @p5='?' (Size = 3), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?', @p9='?' (DbType = Int32), @p10='?' (Size = 8), @p11='?' (Size = 4), @p12='?' (Size = 6), @p13='?' (DbType = Int32), @p14='?' (DbType = Date), @p15='?' (Size = 15), @p16='?' (Size = 7), @p17='?' (DbType = Int64), @p18='?', @p19='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "Vouchers" ("Amount", "BaseAmount", "CashBoxId", "CreatedAt", "CreatedByUserId", "CurrencyCode", "FxRate", "JournalEntryId", "Notes", "PartyId", "PartyType", "PaymentMethod", "Status", "ToCashBoxId", "VoucherDate", "VoucherNumber", "VoucherType", "WhtAmount", "WhtCertNo", "WhtRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (DbType = Int32), @p2='?' (Size = 7), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "VoucherAllocations" ("Amount", "TargetId", "TargetType", "VoucherId")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
+      FROM "MonthlyCustomerBalanceSummaries" AS "m"
+      WHERE "m"."Month" = @months1 AND "m"."CustomerId" = @customerIds1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (Size = 17), @p2='?' (DbType = Int64), @p3='?' (DbType = Int32), @p4='?' (DbType = Int32), @p5='?' (DbType = Int32), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?' (DbType = Int32), @p9='?' (DbType = Int64), @p10='?' (DbType = Int64), @p11='?' (DbType = Int64), @p12='?' (DbType = Int64), @p13='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "InvoiceLines" ("DeliveredQty", "Description", "Discount", "InvoiceId", "ItemId", "LineNo", "Net", "PrintingJobId", "ProductionOrderId", "Qty", "Total", "UnitPrice", "Vat", "VatRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?', @p2='?' (DbType = Int32), @p3='?' (DbType = Int64), @p4='?' (DbType = Int64), @p5='?' (DbType = Int32), @p6='?' (DbType = Boolean), @p7='?' (DbType = Int64), @p8='?' (DbType = DateTime), @p9='?' (DbType = Int64), @p10='?' (DbType = Boolean), @p11='?' (DbType = DateTime), @p12='?' (DbType = Int32), @p13='?' (DbType = Int32), @p14='?' (DbType = Int32), @p15='?' (Size = 3), @p16='?' (DbType = Int32), @p17='?' (DbType = Int64), @p18='?' (DbType = Int32), @p19='?' (Size = 4), @p20='?' (DbType = Int64), @p21='?' (DbType = Date), @p22='?' (DbType = Int64), @p23='?' (DbType = Int32), @p24='?' (DbType = Date), @p25='?' (Size = 7), @p26='?' (DbType = Boolean), @p27='?' (DbType = Int32), @p28='?' (Size = 3), @p29='?', @p30='?' (DbType = Int64), @p31='?' (DbType = Int32), @p32='?' (DbType = Int32), @p33='?' (Size = 16) (DbType = Binary), @p34='?' (DbType = Int32), @p35='?' (DbType = Int32), @p36='?' (Size = 14), @p37='?' (DbType = Int32), @p38='?' (DbType = Int64), @p39='?' (DbType = Int64), @p40='?' (DbType = Int64), @p41='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "Invoices" ("AdditionAmount", "AdditionNote", "ApprovalRequestId", "BaseTotal", "CogsAmount", "CogsJournalEntryId", "CogsPosted", "CommissionAmount", "CommissionPaidAt", "CommissionPct", "CommissionPosted", "CreatedAt", "CreatedByUserId", "CreditHoldApprovalId", "CreditLimitApprovalId", "CurrencyCode", "CustomerId", "DiscountAmount", "DiscountApprovalId", "DiscountKind", "DiscountValue", "DueDate", "FxRate", "InstallmentCount", "InvoiceDate", "InvoiceNumber", "IsDeleted", "JournalEntryId", "Kind", "MinValueExceptionReason", "PaidAmount", "PrintingJobId", "ProductionOrderId", "RowVersion", "SalesRepId", "SourceQuoteId", "Status", "SublimationOrderId", "Subtotal", "Total", "VatAmount", "VatRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19, @p20, @p21, @p22, @p23, @p24, @p25, @p26, @p27, @p28, @p29, @p30, @p31, @p32, @p33, @p34, @p35, @p36, @p37, @p38, @p39, @p40, @p41)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p4='?' (DbType = Int32), @p0='?' (DbType = Int32), @p1='?' (DbType = Int64), @p2='?' (DbType = Int64), @p3='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      UPDATE "MonthlyCustomerBalanceSummaries" SET "Documents" = @p0, "Invoiced" = @p1, "Remaining" = @p2, "UpdatedAt" = @p3
+      WHERE "Id" = @p4
+      RETURNING 1;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      SELECT "c"."Id", "c"."AccountCode", "c"."Balance", "c"."BoxType", "c"."BranchId", "c"."Code", "c"."Custodian", "c"."Name", "c"."RowVersion"
+      FROM "CashBoxes" AS "c"
+      ORDER BY "c"."Id"
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@months1='?' (Size = 7), @customerIds1='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "m"."Id", "m"."Collected", "m"."Credited", "m"."CustomerId", "m"."Documents", "m"."Invoiced", "m"."Month", "m"."Remaining", "m"."UpdatedAt"
+      FROM "MonthlyCustomerBalanceSummaries" AS "m"
+      WHERE "m"."Month" = @months1 AND "m"."CustomerId" = @customerIds1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p3='?' (DbType = Int32), @p0='?' (DbType = Int64), @p1='?' (DbType = Int64), @p2='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='5']
+      UPDATE "MonthlyCustomerBalanceSummaries" SET "Collected" = @p0, "Remaining" = @p1, "UpdatedAt" = @p2
+      WHERE "Id" = @p3
+      RETURNING 1;
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (DbType = Int64), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?' (DbType = Int32), @p5='?' (Size = 3), @p6='?' (DbType = Int64), @p7='?' (DbType = Int32), @p8='?', @p9='?' (DbType = Int32), @p10='?' (Size = 8), @p11='?' (Size = 4), @p12='?' (Size = 6), @p13='?' (DbType = Int32), @p14='?' (DbType = Date), @p15='?' (Size = 15), @p16='?' (Size = 7), @p17='?' (DbType = Int64), @p18='?', @p19='?' (DbType = Int64)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "Vouchers" ("Amount", "BaseAmount", "CashBoxId", "CreatedAt", "CreatedByUserId", "CurrencyCode", "FxRate", "JournalEntryId", "Notes", "PartyId", "PartyType", "PaymentMethod", "Status", "ToCashBoxId", "VoucherDate", "VoucherNumber", "VoucherType", "WhtAmount", "WhtCertNo", "WhtRatePct")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17, @p18, @p19)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int64), @p1='?' (DbType = Int32), @p2='?' (Size = 7), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      INSERT INTO "VoucherAllocations" ("Amount", "TargetId", "TargetType", "VoucherId")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Id", "s"."Address", "s"."Balance", "s"."Category", "s"."Code", "s"."CommRegNo", "s"."CreatedAt", "s"."DeletedAt", "s"."IsActive", "s"."IsDeleted", "s"."LastPurchasePrice", "s"."LeadTimeDays", "s"."Name", "s"."Notes", "s"."PaymentTermsDays", "s"."PaymentTermsText", "s"."Phone", "s"."Rating", "s"."RowVersion", "s"."TaxRegNo", "s"."WhtApplicable", "s"."WhtRatePct"
@@ -7153,8 +7387,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
       LIMIT 1
-06:12:15.468 demo seed skipped: مدخلات ناقصة في حاسبة السلك سكرين: سعر كيلو الحبر · جرامات الحبر للقطعة · سعر الفيلم للون · سعر الإيمولشن للشبلونة · أجر الطباعة للقطعة · كهرباء وفرن للقطعة · تكلفة التنظيف والسولفت
-06:12:16.027 resolving shell window
+07:29:56.546 demo seed skipped: مدخلات ناقصة في حاسبة السلك سكرين: سعر كيلو الحبر · جرامات الحبر للقطعة · سعر الفيلم للون · سعر الإيمولشن للشبلونة · أجر الطباعة للقطعة · كهرباء وفرن للقطعة · تكلفة التنظيف والسولفت
+07:29:56.975 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -7262,7 +7496,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-06:12:17.411 shell resolved
+07:29:57.966 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -7416,7 +7650,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ORDER BY COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) DESC
       LIMIT @p
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (10ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(SUM("c"."Balance"), 0)
       FROM "CashBoxes" AS "c"
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
@@ -7431,15 +7665,15 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ORDER BY "v"."VoucherDate" DESC, "v"."CreatedAt" DESC
       LIMIT @p
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@partyIds1='?' (DbType = Int32), @partyIds2='?' (DbType = Int32), @partyIds3='?' (DbType = Int32), @partyIds4='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "c"."Id", "c"."Address", "c"."Balance", "c"."Category", "c"."Code", "c"."CommRegNo", "c"."CreatedAt", "c"."CreditBalance", "c"."CreditLimit", "c"."CreditWarningPct", "c"."DefaultVatTreatment", "c"."DeletedAt", "c"."DeliveryAddress", "c"."DeliveryContactName", "c"."DeliveryContactPhone", "c"."GraceDays", "c"."HoldReason", "c"."HoldSince", "c"."IsDeleted", "c"."IsOnHold", "c"."Name", "c"."Notes", "c"."OpeningBalance", "c"."PaymentTermsDays", "c"."PaymentTermsText", "c"."Phone", "c"."RowVersion", "c"."TaxRegNo"
       FROM "Customers" AS "c"
-      WHERE 0
+      WHERE NOT ("c"."IsDeleted") AND "c"."Id" IN (@partyIds1, @partyIds2, @partyIds3, @partyIds4)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@partyIds1='?' (DbType = Int32), @partyIds2='?' (DbType = Int32), @partyIds3='?' (DbType = Int32), @partyIds4='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Id", "s"."Address", "s"."Balance", "s"."Category", "s"."Code", "s"."CommRegNo", "s"."CreatedAt", "s"."DeletedAt", "s"."IsActive", "s"."IsDeleted", "s"."LastPurchasePrice", "s"."LeadTimeDays", "s"."Name", "s"."Notes", "s"."PaymentTermsDays", "s"."PaymentTermsText", "s"."Phone", "s"."Rating", "s"."RowVersion", "s"."TaxRegNo", "s"."WhtApplicable", "s"."WhtRatePct"
       FROM "Suppliers" AS "s"
-      WHERE 0
+      WHERE NOT ("s"."IsDeleted") AND "s"."Id" IN (@partyIds1, @partyIds2, @partyIds3, @partyIds4)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today_Year='?' (DbType = Int32), @today_Month='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "m"."Id", "m"."CreatedAt", "m"."Month", "m"."ProductionTarget", "m"."SalesTarget", "m"."UpdatedAt", "m"."UpdatedByUserId", "m"."Year"
@@ -7452,7 +7686,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (13ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(ef_sum(CAST("p"."QtyGood" AS TEXT)), '0.0')
       FROM "ProductionLogs" AS "p"
       WHERE "p"."WorkDate" >= @monthStart AND "p"."WorkDate" <= @today
@@ -7519,7 +7753,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'license.lastSeenUtc'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 28), @p1='?' (Size = 19)], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (4ms) [Parameters=[@p0='?' (Size = 28), @p1='?' (Size = 19)], CommandType='Text', CommandTimeout='30']
       UPDATE [AppSettings] SET [Value] = @p0 WHERE [Key] = @p1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 19), @p1='?' (Size = 28), @p2='?' (Size = 6)], CommandType='Text', CommandTimeout='30']
@@ -7593,8 +7827,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-06:12:20.479 window forced to 1600x931 (client 1600x900), actual 1600x931
-06:12:20.481 shell initialized after 0 ms (completed=True)
+07:30:00.223 window forced to 1600x931 (client 1600x900), actual 1600x931
+07:30:00.224 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -7689,10 +7923,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT "a"."Id", "a"."AcknowledgedAt", "a"."AlertKey", "a"."UserId"
       FROM "AlertAcknowledgements" AS "a"
 DATACONTEXT HomeAlerts view=HomeAlertsView dc=HomeAlertsViewModel binding-errors=0
-06:12:24.076 DATACONTEXT HomeAlerts view=HomeAlertsView dc=HomeAlertsViewModel binding-errors=0
-06:12:24.077 window 1600x931 view HomeAlertsView
-06:12:25.011 title bar 39px — window 1600x939, content 900px requested
-06:12:25.070 captured 1600x900 content 96%
-06:12:25.131 rendered HomeAlerts
-06:12:25.239 done 0
-06:12:25.242 process exit
+07:30:03.784 DATACONTEXT HomeAlerts view=HomeAlertsView dc=HomeAlertsViewModel binding-errors=0
+07:30:03.786 window 1600x931 view HomeAlertsView
+07:30:04.541 title bar 39px — window 1600x939, content 900px requested
+07:30:04.605 captured 1600x900 content 96%
+07:30:04.629 rendered HomeAlerts
+07:30:04.653 done 0
+07:30:04.654 process exit

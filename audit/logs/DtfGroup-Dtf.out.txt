@@ -1,4 +1,4 @@
-06:20:08.215 start
+07:35:46.664 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (8ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -58,7 +58,7 @@ info: Microsoft.Hosting.Lifetime[0]
 info: Microsoft.Hosting.Lifetime[0]
       Content root path: D:\a\allam-erp\allam-erp
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT COUNT(*) FROM "sqlite_master" WHERE "type" = 'table' AND "rootpage" IS NOT NULL;
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
@@ -113,7 +113,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "Shifts" AS "s")
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT EXISTS (
           SELECT 1
           FROM "FiscalYears" AS "f"
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-06:20:10.961 resolving shell window
+07:35:48.067 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -319,7 +319,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'Data.SizeLimitMegabytes'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
       FROM "Users" AS "u"
       WHERE "u"."Id" = @userId
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-06:20:11.600 shell resolved
+07:35:48.396 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -503,15 +503,15 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ORDER BY "v"."VoucherDate" DESC, "v"."CreatedAt" DESC
       LIMIT @p
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@partyIds1='?' (DbType = Int32), @partyIds2='?' (DbType = Int32), @partyIds3='?' (DbType = Int32), @partyIds4='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "c"."Id", "c"."Address", "c"."Balance", "c"."Category", "c"."Code", "c"."CommRegNo", "c"."CreatedAt", "c"."CreditBalance", "c"."CreditLimit", "c"."CreditWarningPct", "c"."DefaultVatTreatment", "c"."DeletedAt", "c"."DeliveryAddress", "c"."DeliveryContactName", "c"."DeliveryContactPhone", "c"."GraceDays", "c"."HoldReason", "c"."HoldSince", "c"."IsDeleted", "c"."IsOnHold", "c"."Name", "c"."Notes", "c"."OpeningBalance", "c"."PaymentTermsDays", "c"."PaymentTermsText", "c"."Phone", "c"."RowVersion", "c"."TaxRegNo"
       FROM "Customers" AS "c"
-      WHERE 0
+      WHERE NOT ("c"."IsDeleted") AND "c"."Id" IN (@partyIds1, @partyIds2, @partyIds3, @partyIds4)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@partyIds1='?' (DbType = Int32), @partyIds2='?' (DbType = Int32), @partyIds3='?' (DbType = Int32), @partyIds4='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Id", "s"."Address", "s"."Balance", "s"."Category", "s"."Code", "s"."CommRegNo", "s"."CreatedAt", "s"."DeletedAt", "s"."IsActive", "s"."IsDeleted", "s"."LastPurchasePrice", "s"."LeadTimeDays", "s"."Name", "s"."Notes", "s"."PaymentTermsDays", "s"."PaymentTermsText", "s"."Phone", "s"."Rating", "s"."RowVersion", "s"."TaxRegNo", "s"."WhtApplicable", "s"."WhtRatePct"
       FROM "Suppliers" AS "s"
-      WHERE 0
+      WHERE NOT ("s"."IsDeleted") AND "s"."Id" IN (@partyIds1, @partyIds2, @partyIds3, @partyIds4)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today_Year='?' (DbType = Int32), @today_Month='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "m"."Id", "m"."CreatedAt", "m"."Month", "m"."ProductionTarget", "m"."SalesTarget", "m"."UpdatedAt", "m"."UpdatedByUserId", "m"."Year"
@@ -524,7 +524,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (5ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (3ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(ef_sum(CAST("p"."QtyGood" AS TEXT)), '0.0')
       FROM "ProductionLogs" AS "p"
       WHERE "p"."WorkDate" >= @monthStart AND "p"."WorkDate" <= @today
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-06:20:14.735 window forced to 1600x931 (client 1600x900), actual 1600x931
-06:20:14.736 shell initialized after 0 ms (completed=True)
+07:35:50.393 window forced to 1600x931 (client 1600x900), actual 1600x931
+07:35:50.394 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -884,7 +884,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "DtfSheets" AS "d"
       WHERE NOT ("d"."IsDeleted") AND NOT ("d"."IsDeleted") AND "d"."CreatedAt" >= @monthStart
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "d1"."Id", "d1"."ActualMaterialsCost", "d1"."ArtworkPath", "d1"."CompletedAt", "d1"."CostPerPiece", "d1"."CreatedAt", "d1"."CreatedByUserId", "d1"."CustomerGoodsPerUnit", "d1"."CustomerId", "d1"."DefectQty", "d1"."Department", "d1"."DesignApprovedAt", "d1"."DueDate", "d1"."EstimatedCostTotal", "d1"."FilmAreaM2", "d1"."FilmConsumableId", "d1"."FilmLengthM", "d1"."IsDeleted", "d1"."JobName", "d1"."MachineDepreciationPerUnit", "d1"."MachineOutsourcePerUnit", "d1"."MachineOwned", "d1"."MarginPct", "d1"."Mode", "d1"."Notes", "d1"."OrderNumber", "d1"."PackingEfficiencyPct", "d1"."PressProfileId", "d1"."PrintedAreaM2", "d1"."PrinterId", "d1"."ProductionOrderId", "d1"."QtyProduced", "d1"."QtyRequired", "d1"."QualityMode", "d1"."RowVersion", "d1"."SellingPriceTotal", "d1"."SheetsCount", "d1"."Stage", "d1"."Status", "d1"."WastePercent", "d1"."WhiteCoveragePct", "d1"."WhiteInkMode", "d0"."Id", "d0"."AllowRotation", "d0"."CustomerApproved", "d0"."HeightCm", "d0"."ImagePath", "d0"."Name", "d0"."Notes", "d0"."OrderId", "d0"."Qty", "d0"."WidthCm"
       FROM (
           SELECT "d"."Id", "d"."ActualMaterialsCost", "d"."ArtworkPath", "d"."CompletedAt", "d"."CostPerPiece", "d"."CreatedAt", "d"."CreatedByUserId", "d"."CustomerGoodsPerUnit", "d"."CustomerId", "d"."DefectQty", "d"."Department", "d"."DesignApprovedAt", "d"."DueDate", "d"."EstimatedCostTotal", "d"."FilmAreaM2", "d"."FilmConsumableId", "d"."FilmLengthM", "d"."IsDeleted", "d"."JobName", "d"."MachineDepreciationPerUnit", "d"."MachineOutsourcePerUnit", "d"."MachineOwned", "d"."MarginPct", "d"."Mode", "d"."Notes", "d"."OrderNumber", "d"."PackingEfficiencyPct", "d"."PressProfileId", "d"."PrintedAreaM2", "d"."PrinterId", "d"."ProductionOrderId", "d"."QtyProduced", "d"."QtyRequired", "d"."QualityMode", "d"."RowVersion", "d"."SellingPriceTotal", "d"."SheetsCount", "d"."Stage", "d"."Status", "d"."WastePercent", "d"."WhiteCoveragePct", "d"."WhiteInkMode"
@@ -896,10 +896,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       LEFT JOIN "DtfOrderDesigns" AS "d0" ON "d1"."Id" = "d0"."OrderId"
       ORDER BY "d1"."Id" DESC
 DATACONTEXT Dtf view=DtfView dc=DtfViewModel binding-errors=0
-06:20:18.305 DATACONTEXT Dtf view=DtfView dc=DtfViewModel binding-errors=0
-06:20:18.306 window 1600x931 view DtfView
-06:20:18.982 title bar 39px — window 1600x939, content 900px requested
-06:20:19.050 captured 1600x900 content 96%
-06:20:19.100 rendered Dtf
-06:20:19.139 done 0
-06:20:19.141 process exit
+07:35:53.959 DATACONTEXT Dtf view=DtfView dc=DtfViewModel binding-errors=0
+07:35:53.959 window 1600x931 view DtfView
+07:35:54.603 title bar 39px — window 1600x939, content 900px requested
+07:35:54.650 captured 1600x900 content 96%
+07:35:54.675 rendered Dtf
+07:35:54.694 done 0
+07:35:54.695 process exit

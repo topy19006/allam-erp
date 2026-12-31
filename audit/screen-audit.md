@@ -8,8 +8,8 @@
 - لقطة أصغر من 20KB (شاشة فاضية/مقصوصة): 0
 
 ## اللي فشل
-- Silk/SilkJob exit=1 banner= exc=06:17:41.284 FAILED: System.Windows.Markup.XamlParseException: Provide value on 'System.Windows.StaticResourceExtension' threw an exception.
-- Insights/MarginLadder exit=1 banner= exc=06:38:04.144 FAILED: System.Windows.Markup.XamlParseException: Provide value on 'System.Windows.StaticResourceExtension' threw an exception.
+- Silk/SilkJob exit=1 banner= exc=07:34:02.113 FAILED: System.Windows.Markup.XamlParseException: Provide value on 'System.Windows.StaticResourceExtension' threw an exception.
+- Insights/MarginLadder exit=1 banner= exc=07:49:14.736 FAILED: System.Windows.Markup.XamlParseException: Provide value on 'System.Windows.StaticResourceExtension' threw an exception.
 
 ## من غير ViewModel
 - Silk/SilkJob
