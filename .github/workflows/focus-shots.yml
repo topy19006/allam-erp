@@ -1,0 +1,108 @@
+name: focus-shots
+
+# إثبات «التركيز بالكيبورد باين» بلقطات من تشغيل حقيقي:
+#   before = شاشة على مرجع قديم (main) — الحلقة القديمة بشفافية ١٥٪
+#   after  = نفس الشاشة على الفرع — حلقة ٢px معتمة
+# كل لقطة بيتحرك لها التركيز بالـTab n مرة قبل التصوير، واللوج بيطبع اسم العنصر اللي وقف
+# عليه، فالصورة تبقى مربوطة بعنصر معروف مش بتخمين.
+#
+# على المرجع القديم الأداة مش فاهمة --focus-tab فبتتجاهله وبتصوّر من غير تركيز — وده
+# بالظبط «قبل»: مفيش حاجة على الشاشة بتقول للمستخدم هو واقف فين.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ focus-keyboard ]
+    inputs:
+      before_ref:
+        description: 'المرجع اللي بيتصوّر كـ«قبل» (سيبه main)'
+        default: 'main'
+      after_ref:
+        description: 'الفرع اللي بيتصوّر كـ«بعد» (سيبه فاضي = الفرع الحالي)'
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ref: ${{ inputs.before_ref || 'main' }}
+            label: before
+          - ref: ${{ inputs.after_ref || github.ref_name }}
+            label: after
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish the snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture focus states
+        shell: pwsh
+        run: |
+          $out = "focus-shots/${{ matrix.label }}"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          New-Item -ItemType File -Force -Path "$out/capture.log" | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+
+          # الشاشة | عدد التابات (١ = أول حقل، لأن أزرار الهيدر بقت آخر ترتيب الـTab) | اسم الملف | ثيم
+          # الشاشة | تابات | اسم الملف | ثيم | سهم (اختياري)
+          $jobs = @(
+            @("InvoiceEditor", "1", "invoice-customer", @(), ""),
+            @("InvoiceEditor", "1", "invoice-customer", @("--theme","dark"), ""),
+            @("Vouchers",      "1", "voucher-treasury", @(), ""),
+            @("Vouchers",      "1", "voucher-treasury", @("--theme","dark"), ""),
+            @("SilkMaterials", "1", "material-job",     @(), ""),
+            @("SilkMaterials", "1", "material-job",     @("--theme","dark"), ""),
+            @("SilkOrderForm", "1", "order-customer",   @(), ""),
+            @("ItemCard",      "1", "item-picker",      @(), ""),
+            @("Vouchers",      "7", "voucher-grid-7",   @(), "Down"),
+            @("Vouchers",      "8", "voucher-grid-8",   @(), "Down"),
+            @("Vouchers",      "9", "voucher-grid-9",   @(), "Down"),
+            @("SilkMaterials", "13", "material-grid-13",@(), "Down"),
+            @("SilkMaterials", "14", "material-grid-14",@(), "Down"),
+            @("SilkMaterials", "15", "material-grid-15",@(), "Down")
+          )
+
+          Add-Type -AssemblyName System.Drawing
+          $missing = @()
+          foreach ($j in $jobs) {
+            $theme = if ($j[3].Count -gt 0) { "-dark" } else { "-light" }
+            $file = "$out/$($j[2])$theme.png"
+            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080",
+                   "--out", $file, "--exact-render", "--focus-tab", $j[1]) + $j[3]
+            if ($j[4]) { $a += @("--focus-arrow", $j[4]) }
+            & $snap @a 2>&1 | Tee-Object -FilePath "$out/capture.log" -Append | Out-Host
+            if (-not (Test-Path $file)) {
+              Write-Host "MISSING $file"
+              $missing += $file
+            } else {
+              $img = [System.Drawing.Image]::FromFile((Resolve-Path $file))
+              Write-Host "captured $file $($img.Width)x$($img.Height)"
+              $img.Dispose()
+            }
+          }
+
+          # سطور FOCUS من اللوج: كل تاب وقف على إيه — دي اللي بتترجم الصورة.
+          Select-String -Path "$out/capture.log" -Pattern '^(FOCUS|ARROW)\|' | ForEach-Object { $_.Line } |
+            Tee-Object -FilePath "$out/focus-stops.txt"
+          "missing=$($missing.Count) of $($jobs.Count)" | Tee-Object -FilePath "$out/summary.txt"
+          $missing | ForEach-Object { $_ } | Tee-Object -FilePath "$out/summary.txt" -Append
+          if ($missing.Count -gt 0) { exit 1 }
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: focus-shots-${{ matrix.label }}
+          path: focus-shots
+          if-no-files-found: error
