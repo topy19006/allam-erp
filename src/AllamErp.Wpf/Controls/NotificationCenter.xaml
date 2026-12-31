@@ -7,8 +7,8 @@
     <!-- إشعارات متراكمة في ركن الشاشة: كل تنبيه بيدخل بسبرينج من تحت، بيقعد وقته،
          وبعدها بيختفي. الكارت نفسه RTL جوه وعاء LTR عشان الركن يتحدد بدقة
          (الركن الشمال تحت، بعيد عن القايمة الجانبية اللي على اليمين). -->
-    <ItemsControl x:Name="ItemsHost" Width="360" HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                  Margin="0,0,0,26" AutomationProperties.Name="التنبيهات الحالية">
+    <ItemsControl x:Name="ItemsHost" Width="320" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                  Margin="16,0,0,16" AutomationProperties.Name="التنبيهات الحالية">
         <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
                 <StackPanel Orientation="Vertical" />
@@ -16,7 +16,7 @@
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
             <DataTemplate>
-                <Border x:Name="Card" Loaded="OnCardLoaded" Width="360" Margin="0,0,0,8" Padding="12,10"
+                <Border x:Name="Card" Loaded="OnCardLoaded" Width="320" Margin="0,0,0,8" Padding="12,10"
                         FlowDirection="RightToLeft" Opacity="0"
                         Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSoft}"
                         BorderThickness="1" CornerRadius="{StaticResource CardRadius}"
@@ -33,10 +33,10 @@
 
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Title}" Style="{StaticResource Body}" FontWeight="SemiBold"
-                                       TextWrapping="Wrap" MaxWidth="240"
+                                       TextWrapping="Wrap" MaxWidth="200"
                                        Visibility="{Binding HasTitle, Converter={StaticResource BoolToVis}}" />
                             <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}"
-                                       Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" MaxWidth="240" />
+                                       Foreground="{DynamicResource InkBrush}" TextWrapping="Wrap" MaxWidth="200" />
                             <Border x:Name="ActionHost" HorizontalAlignment="Right" Margin="0,6,0,0" Opacity="0"
                                     Visibility="{Binding HasAction, Converter={StaticResource BoolToVis}}">
                                 <Button Content="{Binding ActionLabel}" Style="{StaticResource GhostButton}"

@@ -24,26 +24,27 @@ public sealed class NotificationCenterTests
             center.Push("فاتورة متأخرة");
 
             center.Visible.Should().HaveCount(3);
-            center.Pending.Should().BeEmpty();
         });
     }
 
     [Fact]
-    public void Extra_notifications_wait_in_a_queue_and_promote_when_a_card_leaves()
+    public void A_fourth_notification_closes_the_oldest_one()
     {
         OnUi(() =>
         {
             var center = new NotificationCenter();
-            for (var index = 0; index < NotificationCenter.MaxVisible + 2; index++)
-                center.Push("تنبيه رقم " + index);
+            center.Push("الأول");
+            center.Push("التاني");
+            center.Push("التالت");
 
             center.Visible.Should().HaveCount(NotificationCenter.MaxVisible);
-            center.Pending.Should().HaveCount(2);
 
-            center.Dismiss(center.Visible[0]);
+            center.Push("الرابع");
 
+            // الستاك مابيعديش ٣، والأقدم هو اللي بيقفل — الشاشة مش لوحة إعلانات.
             center.Visible.Should().HaveCount(NotificationCenter.MaxVisible);
-            center.Pending.Should().HaveCount(1);
+            center.Visible[0].Message.Should().Be("التاني");
+            center.Visible[^1].Message.Should().Be("الرابع");
         });
     }
 

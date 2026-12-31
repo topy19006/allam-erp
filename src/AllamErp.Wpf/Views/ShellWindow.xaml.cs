@@ -24,6 +24,7 @@ public partial class ShellWindow : Window
         DataContext = viewModel;
         _viewModel.LogoutRequested += OnLogout;
         _viewModel.ToastRequested += OnToast;
+        Notifications.StackHeightChanged += OnNotificationStackHeight;
         _viewModel.Navigating += OnNavigating;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         _viewModel.SelectedNav = _viewModel.SidebarItems[0];
@@ -143,6 +144,19 @@ public partial class ShellWindow : Window
     private void AnimateScreenIn()
     {
         AllamErp.Wpf.Theme.MotionEngine.Transition(ScreenHost, ScreenGhost, null);
+    }
+
+    /// <summary>
+    /// الشل بيسيب مساحة تحت المحتوى القابل للسكرول بقدر ارتفاع ستاك الإشعارات،
+    /// عشان أي زرار في آخر الشاشة مايفضلش مستخبي تحت الإشعارات.
+    /// </summary>
+    private void OnNotificationStackHeight(object? sender, double height)
+    {
+        var padding = (Thickness)FindResource("PagePadding");
+        var bottom = padding.Bottom + (height > 0d ? height + 12d : 0d);
+        var margin = new Thickness(padding.Left, padding.Top, padding.Right, bottom);
+        ScreenHost.Margin = margin;
+        ScreenGhost.Margin = margin;
     }
 
     /// <summary>
