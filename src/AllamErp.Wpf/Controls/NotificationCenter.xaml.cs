@@ -233,7 +233,7 @@ public partial class NotificationCenter : UserControl
 
         Push(new NotificationItem("اتحفظ أمر التشغيل SILK-1042 واتحوّل للمخزن.", NotificationKind.Success,
             "تم الحفظ", "demo.saved", lifetime: life));
-        Push(new NotificationItem("فاتورة 2026/318 عدّت ميعاد التحصيل بـ ٣ أيام.", NotificationKind.Warning,
+        Push(new NotificationItem("فاتورة 2026/318 عدّت ميعاد التحصيل بـ 3 أيام.", NotificationKind.Warning,
             "تحصيل متأخر", "demo.late", "افتح الفاتورة", () => { }, life));
         Push(new NotificationItem("النسخة الاحتياطية اليومية خلصت الساعة 02:00.", NotificationKind.Info,
             "نسخة احتياطية", "demo.backup", lifetime: life));
