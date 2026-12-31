@@ -1,4 +1,4 @@
-#Requires -Version 5
+﻿#Requires -Version 5
 <#
     cover.ps1 — خلفية غامقة باسم البرنامج بتغطي سطح المكتب طول التسجيل.
 

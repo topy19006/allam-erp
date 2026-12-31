@@ -578,6 +578,9 @@ $script:NavMap = @{
     'المخزون'                  = 'Items|'
     'الأصناف'                  = 'Items|Items'
     'حركات المخزون والجرد'     = 'Items|Stock'
+    'الجرد الفعلي'             = 'Items|StockCount'
+    'نقل بين المخازن'          = 'Items|StockTransfer'
+    'تقارير المخزون'           = 'Items|StockReports'
     'كارت الصنف'               = 'Items|ItemCard'
     'فاتورة'                   = 'Sales|Invoice'
     'محرر الفاتورة'            = 'Sales|InvoiceEditor'
@@ -1126,9 +1129,11 @@ function Block-FirstRun {
         $probe = Find-NLike $script:ShellWin 'أهلاً'
         if ($null -eq $probe) { $probe = Find-N $script:ShellWin 'الرئيسية' 'ListItem' }
         if ($null -ne $probe) { break }
+        Dismiss-Banner | Out-Null
         Start-Sleep -Milliseconds 500
     } while ((Get-Date) -lt $readyBy)
-    Pause 2.0
+    Pause 1.0
+    Dismiss-Banner | Out-Null
     Test-ErrorBanner $script:ShellWin
     # البانر «مفيش نسخة احتياطية ناجحة لسه» يتقفل فورًا — مش بعد النسخة
     if (Dismiss-Banner) { Write-Log 'backup banner dismissed (early)' }
@@ -1417,23 +1422,21 @@ function Block-Stock {
         $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
         $cell = $walker.GetFirstChild($row)
         $i = 0
-        while ($null -ne $cell -and $i -lt 4) { $cell = $walker.GetNextSibling($cell); $i++ }
-        if ($null -eq $cell) { throw 'خانة الكمية المعدودة مش موجودة' }
-        Write-Log ("count: counted cell = '" + $cell.Current.Name + "'")
-        $done = $false
-        try {
-            $cell.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('12')
-            $done = $true
-        } catch { }
-        if (-not $done) {
-            $r = $cell.Current.BoundingRectangle
-            [Win32Walk]::DoubleClick([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
-            Pause 0.8
-            Send-Keys '12'
-            Pause 0.6
-            Send-Keys '{TAB}'
-            $done = $true
+        while ($null -ne $cell) {
+            try { Write-Log ("count: cell $i = '" + $cell.Current.Name + "' " + $cell.Current.ControlType.ProgrammaticName) } catch { }
+            if ($i -eq 4) { break }
+            $cell = $walker.GetNextSibling($cell)
+            $i++
         }
+        if ($null -eq $cell) { throw 'خانة الكمية المعدودة مش موجودة' }
+        # نقر حقيقي على الخانة وبعدها كتابة — نفس اللي المستخدم بيعمله
+        $r = $cell.Current.BoundingRectangle
+        [Win32Walk]::Click([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
+        Pause 0.9
+        Send-Keys '^a'
+        Send-Keys '12'
+        Pause 0.6
+        Send-Keys '{TAB}'
         Pause 1.5
         Write-Log 'count: اعتماد الجرد'
         Click-Named 'اعتماد الجرد'
@@ -1715,6 +1718,8 @@ function Close-SystemDialogs {
 
 function Silence-Desktop {
     Close-Flyouts
+    for ($round = 0; $round -lt 3; $round++) {
+    $busy = $false
     foreach ($w in Get-TopWindows) {
         try {
             $cls = $w.Current.ClassName
@@ -1725,6 +1730,15 @@ function Silence-Desktop {
                     $b = Find-N $w $lbl 'Button'
                     if ($null -ne $b) { try { $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { }; break }
                 }
+                $busy = $true
+                continue
+            }
+            # أي مربع حوار ويندوز مش بتاع البرنامج (زي رسالة ملف الترحيل) بيتقفل فورًا
+            if ($cls -eq '#32770' -and $n -notlike '*علام تكستايل*') {
+                $h0 = [IntPtr]$w.Current.NativeWindowHandle
+                if ($h0 -ne [IntPtr]::Zero) { [Win32Walk]::PostMessage($h0, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null }
+                Write-Log "system dialog closed: $n"
+                $busy = $true
                 continue
             }
             if ($cls -eq 'ConsoleWindowClass' -or $cls -eq 'CASCADIA_HOSTING_WINDOW_CLASS' -or $n -like '*HostedCompute*' -or $n -like '*Runner.Worker*' -or $n -like '*System Properties*' -or $n -like '*pwsh*' -or $n -like '*PowerShell*') {
@@ -1732,6 +1746,9 @@ function Silence-Desktop {
                 if ($h -ne [IntPtr]::Zero) { [Win32Walk]::ShowWindow($h, 6) | Out-Null }
             }
         } catch { }
+    }
+    if (-not $busy) { break }
+    Pause 0.8
     }
 }
 
