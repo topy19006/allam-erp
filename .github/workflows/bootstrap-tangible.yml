@@ -26,7 +26,7 @@ jobs:
           set -uo pipefail
           failed=0
           git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-          for spec in "fix/numbers-batch-3:attfix:sync"; do
+          for spec in "fix/numbers-batch-3:attfix2:sync"; do
             rest="$spec"
             mode="main"
             case "$spec" in
@@ -43,7 +43,7 @@ jobs:
             else
               git checkout -f -B "$br" "origin/$br"
               if [ "$mode" = "sync" ]; then
-                if git merge --no-edit -m "merge main into $br" origin/main; then
+                if git merge -X ours --no-edit -m "merge main into $br" origin/main; then
                   echo "merged origin/main"
                 else
                   echo "MERGE CONFLICT with origin/main"
