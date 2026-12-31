@@ -71,22 +71,22 @@ public sealed partial class AccountingHubViewModel : ObservableObject
     }
 
     [ObservableProperty] private string subtitle = string.Empty;
-    [ObservableProperty] private string cashLabel = "0.00";
-    [ObservableProperty] private string receivableLabel = "0.00";
-    [ObservableProperty] private string payableLabel = "0.00";
-    [ObservableProperty] private string vatLabel = "0.00";
-    [ObservableProperty] private string inventoryLabel = "0.00";
-    [ObservableProperty] private string revenueLabel = "0.00";
-    [ObservableProperty] private string expenseLabel = "0.00";
-    [ObservableProperty] private string profitLabel = "0.00";
-    [ObservableProperty] private string assetsLabel = "0.00";
-    [ObservableProperty] private string liabilitiesLabel = "0.00";
+    [ObservableProperty] private string cashLabel = "—";
+    [ObservableProperty] private string receivableLabel = "—";
+    [ObservableProperty] private string payableLabel = "—";
+    [ObservableProperty] private string vatLabel = "—";
+    [ObservableProperty] private string inventoryLabel = "—";
+    [ObservableProperty] private string revenueLabel = "—";
+    [ObservableProperty] private string expenseLabel = "—";
+    [ObservableProperty] private string profitLabel = "—";
+    [ObservableProperty] private string assetsLabel = "—";
+    [ObservableProperty] private string liabilitiesLabel = "—";
     [ObservableProperty] private string trialLabel = "متوازن";
     [ObservableProperty] private string trialDetail = string.Empty;
     [ObservableProperty] private bool trialBalanced = true;
-    [ObservableProperty] private string accountsLabel = "0";
-    [ObservableProperty] private string postedLabel = "0";
-    [ObservableProperty] private string draftsLabel = "0";
+    [ObservableProperty] private string accountsLabel = "—";
+    [ObservableProperty] private string postedLabel = "—";
+    [ObservableProperty] private string draftsLabel = "—";
     [ObservableProperty] private string periodLabel = string.Empty;
     [ObservableProperty] private bool isLoading;
 
