@@ -188,6 +188,18 @@ public sealed class WidgetBoardTests
         });
     }
 
+    [Fact]
+    public void Dashboard_home_cards_are_wired_to_the_board_and_its_lock()
+    {
+        var xaml = File.ReadAllText(Path.Combine(SourceRoot(), "src", "AllamErp.Wpf", "Views", "Screens",
+            "DashboardView.xaml"));
+
+        xaml.Should().Contain("shell:WidgetBoard.Board=\"dashboard.kpis\"",
+            "كروت الرئيسية لازم تكون مربوطة بلوحة السحب والترتيب");
+        xaml.Should().Contain("<shell:WidgetBoardLock",
+            "لازم يكون فيه زر قفل للترتيب على الشاشة");
+    }
+
     private static (Window Window, ItemsControl Host, ObservableCollection<Card> Items) BuildBoard(string boardKey)
     {
         var items = new ObservableCollection<Card> { new("a"), new("b"), new("c") };
