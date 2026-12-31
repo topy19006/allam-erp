@@ -285,10 +285,7 @@
                                         <Border x:Name="LadderBar" Height="8" CornerRadius="{StaticResource PillRadius}"
                                                 RenderTransformOrigin="1,0.5">
                                             <Border.Background>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                    <GradientStop Color="{DynamicResource PrimaryLightColor}" Offset="0" />
-                                                    <GradientStop Color="{DynamicResource PrimaryColor}" Offset="1" />
-                                                </LinearGradientBrush>
+                                                <SolidColorBrush Color="{DynamicResource PrimaryColor}" />
                                             </Border.Background>
                                             <Border.RenderTransform>
                                                 <ScaleTransform ScaleX="0" ScaleY="1" />
