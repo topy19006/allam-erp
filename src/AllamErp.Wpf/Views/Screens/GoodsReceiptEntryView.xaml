@@ -5,7 +5,7 @@
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <StackPanel Margin="{StaticResource StackGap}">
+    <StackPanel ui:TangibleMotion.Entrance="True" Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر -->
         <Grid Margin="0,0,0,16">

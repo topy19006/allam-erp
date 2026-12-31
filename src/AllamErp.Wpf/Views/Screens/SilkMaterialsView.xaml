@@ -126,7 +126,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Width="120" Height="34" FlowDirection="LeftToRight"
+                        <TextBox Style="{StaticResource AppTextBox}" Width="195" Height="34" FlowDirection="LeftToRight"
                                  AutomationProperties.Name="تاريخ السند"
                                  Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
@@ -163,11 +163,11 @@
             <DockPanel LastChildFill="False">
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
                     <TextBlock Text="الفترة" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBox Style="{StaticResource AppTextBox}" Width="124" Height="34" FlowDirection="LeftToRight"
+                    <TextBox Style="{StaticResource AppTextBox}" Width="195" Height="34" FlowDirection="LeftToRight"
                              AutomationProperties.Name="من تاريخ"
                              Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                     <TextBlock Text="إلى" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0" />
-                    <TextBox Style="{StaticResource AppTextBox}" Width="124" Height="34" FlowDirection="LeftToRight"
+                    <TextBox Style="{StaticResource AppTextBox}" Width="195" Height="34" FlowDirection="LeftToRight"
                              AutomationProperties.Name="إلى تاريخ"
                              Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                     <TextBlock Text="النوع" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,8,0" />
@@ -210,7 +210,7 @@
 
                 <Grid Grid.Row="1" Margin="8,0,8,0">
                     <DataGrid ItemsSource="{Binding Rows}" MaxHeight="430" VerticalScrollBarVisibility="Auto"
-                              Visibility="{Binding Rows, Converter={StaticResource FilledCollection}}"
+                              Visibility="{Binding Rows.Count, Converter={StaticResource FilledCollection}}"
                               AutomationProperties.Name="سجل صرف وإرجاع الخامات">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="رقم السند" Binding="{Binding IssueNumber}" Width="150" />

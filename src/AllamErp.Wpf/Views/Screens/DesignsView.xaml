@@ -41,7 +41,7 @@
                 <Grid>
                     <ListBox ItemsSource="{Binding Designs}" SelectedItem="{Binding SelectedDesign}"
                              Background="Transparent" BorderThickness="0"
-                             Visibility="{Binding Designs, Converter={StaticResource FilledCollection}}"
+                             Visibility="{Binding Designs.Count, Converter={StaticResource FilledCollection}}"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>

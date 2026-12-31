@@ -196,7 +196,7 @@
 
                     <Grid Grid.Row="1" Margin="8,0,8,0">
                         <DataGrid ItemsSource="{Binding Rows}" MaxHeight="380" VerticalScrollBarVisibility="Auto"
-                                  Visibility="{Binding Rows, Converter={StaticResource FilledCollection}}"
+                                  Visibility="{Binding Rows.Count, Converter={StaticResource FilledCollection}}"
                                   AutomationProperties.Name="سجل مشاكل الجودة">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="0.9*" MinWidth="85" />
@@ -268,7 +268,7 @@
 
                     <Grid>
                         <DataGrid ItemsSource="{Binding Stats}" MaxHeight="240"
-                                  Visibility="{Binding Stats, Converter={StaticResource FilledCollection}}"
+                                  Visibility="{Binding Stats.Count, Converter={StaticResource FilledCollection}}"
                                   AutomationProperties.Name="أكتر المشاكل تكرارًا">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المشكلة" Binding="{Binding IssueType}" Width="*" />

@@ -78,25 +78,25 @@
                     </StackPanel>
                     <StackPanel Margin="0,0,16,12">
                         <TextBlock Text="عدد الألوان" Style="{StaticResource Label}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Width="90"
+                        <TextBox Style="{StaticResource AppTextBox}" Width="125"
                                  Text="{Binding ColorsCount, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="عدد الألوان" ui:Input.NumericOnly="True" />
                     </StackPanel>
                     <StackPanel Margin="0,0,16,12">
                         <TextBlock Text="عدد الشبكة" Style="{StaticResource Label}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Width="90"
+                        <TextBox Style="{StaticResource AppTextBox}" Width="125"
                                  Text="{Binding MeshCount, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="عدد الشبكة" ui:Input.NumericOnly="True" />
                     </StackPanel>
                     <StackPanel Margin="0,0,16,12">
                         <TextBlock Text="حد الاستخدام" Style="{StaticResource Label}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Width="90"
+                        <TextBox Style="{StaticResource AppTextBox}" Width="125"
                                  Text="{Binding MaxUses, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="حد الاستخدام" />
                     </StackPanel>
                     <StackPanel Margin="0,0,16,12">
                         <TextBlock Text="تكلفة الشبلونة" Style="{StaticResource Label}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Width="100"
+                        <TextBox Style="{StaticResource AppTextBox}" Width="125"
                                  Text="{Binding ScreenCost, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="تكلفة الشبلونة" ui:Input.NumericOnly="True" />
                     </StackPanel>
@@ -168,7 +168,7 @@
                 <Grid Grid.Row="2" Margin="8,0,8,0">
                     <DataGrid ItemsSource="{Binding Screens}" SelectedItem="{Binding SelectedScreen}"
                               MaxHeight="430" VerticalScrollBarVisibility="Auto"
-                              Visibility="{Binding Screens, Converter={StaticResource FilledCollection}}"
+                              Visibility="{Binding Screens.Count, Converter={StaticResource FilledCollection}}"
                               AutomationProperties.Name="جدول الشبلونات">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="رقم الشبلونة" Binding="{Binding ScreenNo}" Width="140"

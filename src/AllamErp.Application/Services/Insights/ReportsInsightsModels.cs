@@ -155,7 +155,7 @@ public sealed record YearCompareRow(string Label, decimal ThisYear, decimal Last
 public sealed record MonthlyTrendPoint(string MonthLabel, decimal ThisYear, decimal LastYear);
 
 public sealed record YearOverYearReport(int Year, int PreviousYear, string MonthName, DateOnly From, DateOnly To,
-    IReadOnlyList<YearCompareRow> Rows, IReadOnlyList<MonthlyTrendPoint> Trend);
+    IReadOnlyList<YearCompareRow> Rows, IReadOnlyList<MonthlyTrendPoint> Trend, int MissingCostInvoices = 0);
 
 // ===== بند ١٦٩: مؤشرات تشغيل الورشة اليومية =====
 

@@ -47,5 +47,9 @@
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
       <_Parameter1>AllamErp.Wpf.Tests</_Parameter1>
     </AssemblyAttribute>
+    <!-- أداة اللقطات بتحتاج معامل التبطيء بتاع التصوير (ProofSpeedFactor) — داخلي، مش جزء من البرنامج. -->
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>AllamErp.UiSnapshot</_Parameter1>
+    </AssemblyAttribute>
   </ItemGroup>
 </Project>

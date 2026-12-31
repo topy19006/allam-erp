@@ -11,6 +11,8 @@ using AllamErp.Shared;
 
 namespace AllamErp.Wpf.ViewModels;
 
+public sealed record PartyCategoryOption(string Key, string Label);
+
 public sealed class PartyContactItem
 {
     public PartyContactItem(PartyContactRow row)
@@ -105,6 +107,15 @@ public sealed partial class PartyProfileViewModel : ObservableObject
     [ObservableProperty] private string balanceLabel = "0.00";
     [ObservableProperty] private string creditLabel = "—";
     [ObservableProperty] private string category = "factory";
+
+    /// <summary>التصنيف بيتعرض عربي — المفتاح الإنجليزي هو اللي بيتحفظ.</summary>
+    [ObservableProperty] private PartyCategoryOption? selectedCategory;
+
+    partial void OnSelectedCategoryChanged(PartyCategoryOption? value)
+    {
+        if (value is not null)
+            Category = value.Key;
+    }
     [ObservableProperty] private string creditLimit = "0";
     [ObservableProperty] private string creditWarningPct = "80";
     [ObservableProperty] private string paymentTerms = string.Empty;
@@ -156,7 +167,13 @@ public sealed partial class PartyProfileViewModel : ObservableObject
     /// <summary>بند ١٥١: آخر ٥ حركات جنب البيانات.</summary>
     public ObservableCollection<PartyDocumentItem> LastMovements { get; } = new();
     public ObservableCollection<SilkPickOption> Items { get; } = new();
-    public ObservableCollection<string> Categories { get; } = new() { "factory", "brand", "merchant", "individual" };
+    public ObservableCollection<PartyCategoryOption> Categories { get; } = new()
+    {
+        new("factory", "مصنع"),
+        new("brand", "براند"),
+        new("merchant", "تاجر"),
+        new("individual", "فرد"),
+    };
 
     /// <summary>تحميل واحد بس في المرة — نفس الـDbContext مايستحملش عمليتين مع بعض.</summary>
     private readonly System.Threading.SemaphoreSlim _gate = new(1, 1);
@@ -324,6 +341,7 @@ public sealed partial class PartyProfileViewModel : ObservableObject
             ? "مفتوح"
             : $"{profile.CreditStatus} · الحد {MoneyFormat.Amount(profile.CreditLimit)} · تنبيه عند {ArFormat.Percent(profile.CreditWarningPct, "N0")}";
         Category = profile.Category;
+        SelectedCategory = Categories.FirstOrDefault(o => o.Key == profile.Category) ?? Categories[0];
         CreditLimit = profile.CreditLimit.ToString(CultureInfo.InvariantCulture);
         CreditWarningPct = profile.CreditWarningPct.ToString(CultureInfo.InvariantCulture);
         PaymentTerms = profile.PaymentTerms ?? string.Empty;
