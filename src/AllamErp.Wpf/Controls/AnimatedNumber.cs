@@ -386,6 +386,12 @@ public sealed class AnimatedNumber : Panel
 
         // أول بناء: AnimateOnLoad ساعتها هو الحقيقة (مش القيمة اللي كانت وقت تغيير الـValue).
         var mode = _built ? _buildMode : AnimateOnLoad ? BuildMode.FromZero : BuildMode.Instant;
+
+        // التلاشي بيبدأ من Opacity=0 ويستنى سبرينج. لو العنصر لسه مش محمّل (أو الرسم
+        // بيحصل قبل ما محرك الحركة يدور — زي أداة اللقطات) مفيش سبرينج هيلحق يشتغل،
+        // فالشاشة تفضل شفافة. في الحالة دي بنبني على طول.
+        if (mode == BuildMode.Fade && !IsLoaded) mode = BuildMode.Instant;
+
         _built = true;
         _buildMode = BuildMode.Instant;
 
