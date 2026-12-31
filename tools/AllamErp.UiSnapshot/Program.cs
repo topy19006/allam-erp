@@ -73,7 +73,11 @@ public static class Program
                     .GetRequiredService<AllamErp.Infrastructure.Persistence.AppDbContext>();
                 var source = db.Database.GetDbConnection().DataSource;
                 var keys = db.AppSettings.Select(row => row.Key).ToList();
-                dbInfo = $"db={source} settingsRows={keys.Count} hasWidgetKey={keys.Any(k => k.Contains("widgets.dashboard"))}";
+                var user = scope.ServiceProvider.GetService<AllamErp.Application.Abstractions.ICurrentUser>();
+                var userId = user?.UserId ?? 0;
+                var boardKey = AllamErp.Wpf.Shell.SettingsWidgetLayoutStore.KeyFor("dashboard.kpis", userId);
+                var widgetKeys = keys.Where(k => k.Contains("widgets.dashboard")).ToList();
+                dbInfo = $"db={source} settingsRows={keys.Count} userId={userId} key={boardKey} rows=[{string.Join(",", widgetKeys)}]";
             }
 
             var folder = Path.GetDirectoryName(Path.GetFullPath(outFile)) ?? ".";
@@ -484,6 +488,7 @@ public static class Program
         try
         {
             SeedDemoAsync(host.Services).GetAwaiter().GetResult();
+            DumpWidgetLayout(host.Services, outFile, "after-signin");
         }
         catch (Exception ex)
         {
