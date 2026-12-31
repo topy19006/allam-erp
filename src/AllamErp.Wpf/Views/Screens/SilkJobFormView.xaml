@@ -792,6 +792,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
@@ -823,7 +824,7 @@
                     <!-- الأرقام: إجمالي التكلفة / القطعة / الإيراد -->
                     <StackPanel Grid.Row="2" Margin="0,0,0,10">
                         <TextBlock Text="إجمالي تكلفة الأمر" Style="{StaticResource RailLabel}" HorizontalAlignment="Right" />
-                        <TextBlock x:Name="TotalCostText" Text="{Binding TotalJobCost}" Style="{StaticResource RailHero}"
+                        <TextBlock x:Name="TotalCostText" Style="{StaticResource RailHero}"
                                    HorizontalAlignment="Right" Margin="0,2,0,0" />
 
                         <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SidebarHoverBrush}" Margin="0,8,0,8" />
@@ -835,12 +836,12 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="تكلفة القطعة" Style="{StaticResource RailLabel}" />
-                                <TextBlock x:Name="UnitCostText" Text="{Binding TotalUnitCost}" Style="{StaticResource RailBig}"
+                                <TextBlock x:Name="UnitCostText" Style="{StaticResource RailBig}"
                                            Margin="0,2,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="1">
                                 <TextBlock Text="إجمالي الإيراد" Style="{StaticResource RailLabel}" />
-                                <TextBlock x:Name="RevenueText" Text="{Binding TotalRevenue}" Style="{StaticResource RailBig}"
+                                <TextBlock x:Name="RevenueText" Style="{StaticResource RailBig}"
                                            Margin="0,2,0,0" />
                             </StackPanel>
                         </Grid>
@@ -856,12 +857,12 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="الهامش المتوقع" Style="{StaticResource RailLabel}" />
-                                <TextBlock x:Name="MarginText" Text="{Binding ProfitMargin}" Style="{StaticResource RailHero}"
+                                <TextBlock x:Name="MarginText" Style="{StaticResource RailHero}"
                                            Foreground="{Binding MarginTone}" Margin="0,2,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                 <TextBlock Text="صافي الربح" Style="{StaticResource RailLabel}" HorizontalAlignment="Right" />
-                                <TextBlock x:Name="ProfitText" Text="{Binding NetProfit}" Style="{StaticResource RailBig}"
+                                <TextBlock x:Name="ProfitText" Style="{StaticResource RailBig}"
                                            Foreground="{Binding ProfitTone}" Margin="0,2,0,0" />
                             </StackPanel>
                         </Grid>
@@ -1025,7 +1026,7 @@
                     </StackPanel>
 
                     <!-- تذييل الرِيل -->
-                    <Border Grid.Row="6" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SidebarHoverBrush}" Padding="0,8,0,0">
+                    <Border Grid.Row="7" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SidebarHoverBrush}" Padding="0,8,0,0">
                         <UniformGrid Columns="3">
                             <StackPanel>
                                 <TextBlock Text="الكمية" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource HeroMutedBrush}" HorizontalAlignment="Center" />
