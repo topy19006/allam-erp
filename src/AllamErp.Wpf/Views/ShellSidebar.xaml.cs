@@ -1,8 +1,14 @@
+using System;
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using AllamErp.Wpf.Controls;
+using AllamErp.Wpf.Navigation;
 
 namespace AllamErp.Wpf.Views;
 
@@ -11,9 +17,17 @@ namespace AllamErp.Wpf.Views;
 /// الملف ده لوحده ملك البيلد — مفيش شاشة تانية بتعدّل فيه.
 /// إحساس العمق بيتعلّق من هنا مش من XAML: الـtransform الطبقي (skew + scale) بيتعمل في الكود
 /// على الصف اللي تحت الماوس بس، فالـXAML مابيشوفش أي نوع 3D.
+///
+/// شريط التنقل: عنصر واحد (ActiveRail) بيسافر بين البنود بـTranslate + Scale — مش شريط
+/// بيختفي ويظهر في كل صف. الحركة سبرينج A، والطول بيتغيّر بـScaleY عشان مفيش تحريك Layout.
 /// </summary>
 public partial class ShellSidebar : UserControl
 {
+    private ViewModels.ShellViewModel? _viewModel;
+    private double _railTop = double.NaN;
+    private bool _railSyncing;
+    private bool _railVisible;
+
     public ShellSidebar()
     {
         InitializeComponent();
@@ -23,6 +37,20 @@ public partial class ShellSidebar : UserControl
         AddHandler(Mouse.MouseLeaveEvent, new MouseEventHandler(OnPointerLeave), true);
 
         SidebarSearch.PreviewKeyDown += OnSearchKeyDown;
+
+        DataContextChanged += (_, _) => BindViewModel();
+        Loaded += (_, _) =>
+        {
+            BindViewModel();
+            SyncRail(animate: false);
+        };
+        Unloaded += (_, _) => DetachViewModel();
+
+        // السكرول بيحرّك المحتوى نفسه، فالشريط بيتثبّت على مكانه الجديد فورًا (مش بيلحقه بأنيميشن).
+        NavScroll.ScrollChanged += (_, _) => SyncRail(animate: false);
+
+        // أي تغيير في الليّوت (فتح/قفل قسم، طي القائمة، تغيير مقاس) — الشريط يتبع البند الجديد.
+        LayoutUpdated += (_, _) => SyncRail(animate: true);
     }
 
     /// <summary>Ctrl+K من أي مكان في البرنامج بيركّز على الخانة دي (ShellWindow بينده عليها).</summary>
@@ -88,5 +116,170 @@ public partial class ShellSidebar : UserControl
         }
 
         return false;
+    }
+
+    // ===== شريط التنقل الواحد =====
+
+    private void BindViewModel()
+    {
+        var next = DataContext as ViewModels.ShellViewModel;
+        if (ReferenceEquals(next, _viewModel)) return;
+
+        DetachViewModel();
+        _viewModel = next;
+        _railTop = double.NaN;
+        if (_viewModel is null) return;
+
+        _viewModel.PropertyChanged += OnViewModelChanged;
+        Dispatcher.BeginInvoke(new Action(() => SyncRail(animate: false)), DispatcherPriority.Loaded);
+    }
+
+    private void DetachViewModel()
+    {
+        if (_viewModel is not null) _viewModel.PropertyChanged -= OnViewModelChanged;
+        _viewModel = null;
+    }
+
+    private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ViewModels.ShellViewModel.SelectedNav) or nameof(ViewModels.ShellViewModel.IsCompact))
+            Dispatcher.BeginInvoke(new Action(() => SyncRail(animate: true)), DispatcherPriority.Loaded);
+    }
+
+    /// <summary>بيحسب مكان البند الحالي وبيحرّك الشريط عليه. Transform وOpacity بس.</summary>
+    private void SyncRail(bool animate)
+    {
+        if (_railSyncing) return;
+        _railSyncing = true;
+        try
+        {
+            var row = CurrentRow();
+            if (row is null)
+            {
+                ActiveRail.BeginAnimation(UIElement.OpacityProperty, null);
+                ActiveRail.Opacity = 0;
+                _railVisible = false;
+                _railTop = double.NaN;
+                return;
+            }
+
+            Point origin;
+            try
+            {
+                origin = row.TransformToVisual(NavRailLayer).Transform(new Point(0, 0));
+            }
+            catch (InvalidOperationException)
+            {
+                return;
+            }
+
+            var railHeight = ActiveRail.Height > 0 ? ActiveRail.Height : 18;
+            var targetTop = origin.Y + (row.ActualHeight - railHeight) / 2;
+            var targetScale = RailScaleFor(row);
+
+            if (double.IsNaN(_railTop) || !animate) ApplyRail(targetTop, targetScale, animate: false);
+            else if (Math.Abs(targetTop - _railTop) > 0.5) ApplyRail(targetTop, targetScale, animate: true);
+
+            if (!_railVisible)
+            {
+                _railVisible = true;
+                var fadeMs = ShellMotionSpec.ExitMsFor(ShellMotionSpec.SpringEnabled);
+                ActiveRail.BeginAnimation(UIElement.OpacityProperty,
+                    new DoubleAnimation(0, 1, new Duration(TimeSpan.FromMilliseconds(fadeMs)))
+                    {
+                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                    });
+            }
+        }
+        finally
+        {
+            _railSyncing = false;
+        }
+    }
+
+    private void ApplyRail(double top, double scale, bool animate)
+    {
+        _railTop = top;
+
+        if (!animate)
+        {
+            RailTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+            RailScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            RailTranslate.Y = top;
+            RailScale.ScaleY = scale;
+            return;
+        }
+
+        if (ShellMotionSpec.SpringEnabled)
+        {
+            RailTranslate.BeginAnimation(TranslateTransform.YProperty,
+                ShellMotionSpec.SpringA(RailTranslate.Y, top, ShellMotionSpec.EnterMs));
+            RailScale.BeginAnimation(ScaleTransform.ScaleYProperty,
+                ShellMotionSpec.SpringA(RailScale.ScaleY, scale, ShellMotionSpec.EnterMs));
+            return;
+        }
+
+        // الـfallback: نفس الشكل بمدد v6.
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var duration = new Duration(TimeSpan.FromMilliseconds(ShellMotionSpec.FallbackSlowMs));
+        RailTranslate.BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(RailTranslate.Y, top, duration) { EasingFunction = ease });
+        RailScale.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(RailScale.ScaleY, scale, duration) { EasingFunction = ease });
+    }
+
+    private double RailScaleFor(FrameworkElement row)
+    {
+        var railHeight = ActiveRail.Height > 0 ? ActiveRail.Height : 18;
+        var isChild = AutomationProperties.GetAutomationId(row)
+            .StartsWith("NavScreenButton_", StringComparison.Ordinal);
+        var target = isChild ? ChildRailHeight() : railHeight;
+        return Math.Max(0.1, Math.Min(1, target / railHeight));
+    }
+
+    private double ChildRailHeight() =>
+        TryFindResource("SbChildRailHeight") is double value && value > 0 ? value : 13;
+
+    /// <summary>البند المعروض دلوقتي: الشاشة اللي جوه قسم، وإلا القسم نفسه.</summary>
+    private FrameworkElement? CurrentRow()
+    {
+        var viewModel = _viewModel;
+        if (viewModel is null) return null;
+
+        ViewModels.NavItem? current = null;
+        foreach (var group in viewModel.SidebarItems)
+        {
+            foreach (var child in group.Children)
+            {
+                if (child.IsCurrent)
+                {
+                    current = child;
+                    break;
+                }
+            }
+
+            if (current is not null) break;
+            if (group.IsCurrent)
+            {
+                current = group;
+                break;
+            }
+        }
+
+        return current is null ? null : FindRow(NavRailLayer, current);
+    }
+
+    /// <summary>أول زرار الـDataContext بتاعه هو البند ده (صف القسم أو صف الفرع).</summary>
+    private static Button? FindRow(DependencyObject root, object item)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is Button button && ReferenceEquals(button.DataContext, item)) return button;
+            if (FindRow(child, item) is { } found) return found;
+        }
+
+        return null;
     }
 }

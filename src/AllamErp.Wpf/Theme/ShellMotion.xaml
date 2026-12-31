@@ -1,0 +1,30 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!--
+        ورقة حركة الشل v7 «ملموس» — المرجع الوحيد لأرقام انتقال الشاشة وشريط التنقل.
+        سبرينج A: stiffness 520 / damping 38 ≈ 260ms من غير تجاوز — لكل الأسطح والانتقالات.
+        سبرينج B: نفس السرعة بتجاوز 4% — للأزرار بس (MotionEngine/ImplicitMotion، مش هنا).
+        الـfallback: مدد v6 (90/140/220) من غير أي تغيير في الشكل.
+        ممنوع رقم حركة مكتوب بالنص في أي ملف تاني: الكود بيقرا من هنا،
+        واختبار ShellMotionSpecTests بيفشل لو الورقة والكود اختلفوا.
+    -->
+    <sys:Double x:Key="ShellSpringAStiffness">520</sys:Double>
+    <sys:Double x:Key="ShellSpringADamping">38</sys:Double>
+    <sys:Double x:Key="ShellSpringBStiffness">520</sys:Double>
+    <sys:Double x:Key="ShellSpringBDamping">32.63</sys:Double>
+
+    <!-- انتقال الشاشة: القديمة صورة بتختفي ٩٠ms، والجديدة سبرينج ٢٦٠ms بإزاحة ١٢px -->
+    <Duration x:Key="ShellScreenExit">0:0:0.09</Duration>
+    <Duration x:Key="ShellScreenEnter">0:0:0.26</Duration>
+    <sys:Double x:Key="ShellScreenOffset">12</sys:Double>
+
+    <!-- الـfallback: مدد v6 الحالية، نفس الشكل -->
+    <Duration x:Key="ShellFallbackFast">0:0:0.09</Duration>
+    <Duration x:Key="ShellFallbackBase">0:0:0.14</Duration>
+    <Duration x:Key="ShellFallbackSlow">0:0:0.22</Duration>
+
+    <!-- أقصى عدد عناصر متحركة في اللحظة -->
+    <sys:Int32 x:Key="ShellMaxAnimatedElements">40</sys:Int32>
+</ResourceDictionary>
