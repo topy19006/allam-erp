@@ -1,0 +1,9 @@
+kind|file|result|record|numbers
+purchase-order|purchase-order.pdf|OK|PO-3012|supplier=مصنع الأقمشة الحديثة;total=96,400.00;lines=1
+work-order|work-order.pdf|OK|OP-1042|customer=ورشة النور للملابس;qty=500
+receipt-voucher|receipt-voucher.pdf|OK|RV-DEMO-SO-2087|amount=48,720.00;party=ورشة النور للملابس;box=الخزينة الرئيسية;date=31/12/2026
+payment-voucher|payment-voucher.pdf|OK (اتعمل للسجل ده للجرد)|VCH-2026-0001|amount=5,000.00;party=مصنع الأقمشة الحديثة;box=الخزينة الرئيسية;date=31/12/2026
+customer-statement|customer-statement.pdf|OK|C-0001|opening=0.00;debit=154,107.00;credit=0.00;closing=154,107.00;rows=6
+supplier-statement|supplier-statement.pdf|OK|SUP-001|rows=4;debit=5,000.00;credit=0.00;balance=36,800.00;aging-total=0.00
+stock-count|stock-count.pdf|OK|rows=12|items=12;value=605,675.00;below=4
+goods-receipt||NO_PRINT_PATH||شاشة GoodsReceiptEntry مفيهاش زر طباعة ولا قالب مستند
