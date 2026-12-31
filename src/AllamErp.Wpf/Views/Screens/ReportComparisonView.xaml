@@ -186,7 +186,7 @@
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,0" MaxHeight="380"
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول مقارنة الفترات">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="البند" Binding="{Binding Label}" Width="*" />
+                            <DataGridTextColumn Header="البند" Binding="{Binding Label}" Width="*" MinWidth="200" />
                             <DataGridTextColumn Header="الفترة الأولى" Binding="{Binding First}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
