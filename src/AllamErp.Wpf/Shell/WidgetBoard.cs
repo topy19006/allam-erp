@@ -84,6 +84,8 @@ public static class WidgetBoard
         public string Key = string.Empty;
         public WidgetLayout Layout = new();
         public bool Hooked;
+        public EventHandler? ContainersHandler;
+        public bool PendingApply;
         public bool Loading;
         public bool Ready;
         public bool Suppress;
@@ -144,6 +146,25 @@ public static class WidgetBoard
         host.PreviewKeyDown += OnKeyDown;
         host.IsVisibleChanged += OnVisibleChanged;
 
+        // الكروت بتتولّد بعد التحميل (بيانات الرئيسية بتيجي async)، و`host.Items` وقت الربط
+        // لسه ItemCollection فاضي — فأي اشتراك عليه بيروح هدر. المولّد هو اللي بيقولنا
+        // اللحظة اللي الكروت بقت موجودة فعلًا.
+        state.ContainersHandler ??= (sender, _) =>
+        {
+            if (sender is not ItemContainerGenerator generator) return;
+            if (generator.Status != GeneratorStatus.ContainersGenerated) return;
+            if (state.PendingApply) return;
+
+            // بعد ما التوليد يخلص، مش وهو شغال — الترتيب بينقل عناصر في المصدر نفسه.
+            state.PendingApply = true;
+            state.Host.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                state.PendingApply = false;
+                EnsureOrder(state);
+            }), DispatcherPriority.Loaded);
+        };
+        host.ItemContainerGenerator.StatusChanged += state.ContainersHandler;
+
         if (host.Items is INotifyCollectionChanged notify) notify.CollectionChanged += OnItemsChanged;
         AutomationProperties.SetHelpText(host, "اسحب الكارت لتغيير مكانه، أو Ctrl مع الأسهم من الكيبورد.");
 
@@ -161,6 +182,8 @@ public static class WidgetBoard
         host.LostMouseCapture -= OnLostCapture;
         host.PreviewKeyDown -= OnKeyDown;
         host.IsVisibleChanged -= OnVisibleChanged;
+        if (state.ContainersHandler is not null)
+            host.ItemContainerGenerator.StatusChanged -= state.ContainersHandler;
 
         if (host.Items is INotifyCollectionChanged notify) notify.CollectionChanged -= OnItemsChanged;
         state.Hooked = false;
@@ -214,6 +237,11 @@ public static class WidgetBoard
         TraceAdd($"load key={state.Key} order=[{string.Join("|", state.Layout.Order)}] "
             + $"default=[{string.Join("|", state.Layout.DefaultOrder)}] locked={state.Layout.Locked}");
         ApplyOrder(state);
+        if (state.Host.Items.Count == 0)
+        {
+            // التحميل خلص قبل ما الكروت تتولد — بنعيد المحاولة بعد ما الشاشة تخلص بناءها.
+            state.Host.Dispatcher.BeginInvoke(new Action(() => EnsureOrder(state)), DispatcherPriority.Loaded);
+        }
         RaiseLockChanged(state);
     }
 
