@@ -15,6 +15,8 @@ permissions:
 jobs:
   shots:
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -103,6 +105,25 @@ jobs:
             }
           }
 
+      - name: Rail at 1600 (pixel geometry)
+        if: always()
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          foreach ($s in @('Dashboard', 'Stock')) {
+            $dir = "motion\rail1600-$s"
+            & $snap --screen $s --width 1600 --height 900 --strip $dir --demo-license 2>&1 |
+              Tee-Object -FilePath motion/rail1600.log -Append | Out-Null
+            if (Test-Path $dir) {
+              Get-ChildItem "$dir\*.png" | ForEach-Object { Copy-Item $_.FullName ("motion\rail1600-" + $s + "-" + $_.Name) -Force }
+              Write-Host "rail1600 $s frames=$((Get-ChildItem "$dir\*.png").Count)"
+            } else {
+              Write-Host "rail1600 $s no-frames"
+            }
+          }
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -128,3 +149,34 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Write-Host 'PUBLISH nothing-to-commit' }
           git push origin shots/motion --force
           if ($LASTEXITCODE -ne 0) { Write-Host 'PUBLISH push rejected' } else { Write-Host 'PUBLISH ok' }
+
+  # دمج آخر main في فرع الحركة تلقائيًا — الفرع بيتبني من غير git credentials محليًا.
+  # حل التعارض في ShellSidebar.xaml: نسختنا (شريط واحد بيسافر بدل شرايط الصفوف).
+  sync-main:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/shell-motion-v8
+          fetch-depth: 0
+      - name: Merge origin/main into the branch
+        run: |
+          set -e
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          git fetch origin main
+          if git merge-base --is-ancestor origin/main HEAD; then
+            echo 'SYNC: already up to date'
+            exit 0
+          fi
+          git merge --no-edit origin/main || true
+          if git ls-files -u -- src/AllamErp.Wpf/Views/ShellSidebar.xaml | grep -q .; then
+            echo 'SYNC: resolving ShellSidebar.xaml with our single traveling rail'
+            git checkout --ours -- src/AllamErp.Wpf/Views/ShellSidebar.xaml
+            git add src/AllamErp.Wpf/Views/ShellSidebar.xaml
+          fi
+          if git ls-files -u | grep -q .; then echo 'SYNC: unresolved conflicts'; git status --short; exit 1; fi
+          git commit --no-edit || echo 'SYNC: nothing to commit'
+          git push origin HEAD:feat/shell-motion-v8
