@@ -526,8 +526,10 @@ public sealed partial class DashboardViewModel : ObservableObject
             $"{(overview.Kpis.LateOrders).ToString("N0", CultureInfo.InvariantCulture)} متأخرة", "success", "\uE787", k.OrdersSpark));
         Kpis.Add(new KpiCardItem("أوامر متأخرة", k.LateOrders.ToString("N0"), "أمر",
             $"{(overview.OpenAlerts).ToString("N0", CultureInfo.InvariantCulture)} تنبيه معلّق", "danger", "\uE7BA", null));
-        Kpis.Add(new KpiCardItem("مبيعات الشهر", k.MonthSales.ToString("N0"), "ج.م",
-            $"{ArFormat.Percent(overview.Goal.SalesPct, "0.#")} من الهدف", "info", "\uE9D2", k.SalesSpark));
+        Kpis.Add(new KpiCardItem("صافي المبيعات", k.MonthSales.ToString("N0"), "ج.م",
+            overview.Goal.HasGoal
+                ? $"{ArFormat.Percent(overview.Goal.SalesPct, "0.#")} من الهدف"
+                : "مفيش هدف متسجل", "info", "\uE9D2", k.SalesSpark));
         Kpis.Add(new KpiCardItem("قيمة المخزون", k.StockValue.ToString("N0"), "ج.م",
             $"{(k.ItemsBelowMinimum).ToString("N0", CultureInfo.InvariantCulture)} تحت الحد", "warning", "\uE7B8", null));
 
@@ -542,12 +544,14 @@ public sealed partial class DashboardViewModel : ObservableObject
         GreetingTitle = string.IsNullOrWhiteSpace(firstName) ? "أهلاً" : $"أهلاً {firstName}";
 
         HeroSalesValue = k.MonthSales.ToString("N0", CultureInfo.InvariantCulture);
-        HeroCompareChip = overview.SalesComparison.IsFlat
-            ? "= زي الفترة السابقة"
-            : $"{(overview.SalesComparison.IsUp ? "▲" : "▼")} {ArFormat.Percent(Math.Abs(overview.SalesComparison.DeltaPct), "0.#")} عن الفترة السابقة";
+        HeroCompareChip = !overview.SalesComparison.HasPrevious
+            ? "مفيش فترة سابقة للمقارنة"
+            : overview.SalesComparison.IsFlat
+                ? "= زي الفترة السابقة"
+                : $"{(overview.SalesComparison.IsUp ? "▲" : "▼")} {ArFormat.Percent(Math.Abs(overview.SalesComparison.DeltaPct), "0.#")} عن الفترة السابقة";
         HeroCompareUp = overview.SalesComparison.IsUp && !overview.SalesComparison.IsFlat;
         HeroCompareFlat = overview.SalesComparison.IsFlat;
-        HeroTargetPct = ArFormat.Percent(overview.Goal.SalesPct, "0.#");
+        HeroTargetPct = overview.Goal.HasGoal ? ArFormat.Percent(overview.Goal.SalesPct, "0.#") : "مفيش هدف";
         HeroTargetPercent = (double)Math.Clamp(overview.Goal.SalesPct, 0m, 100m);
         HeroStockValue = k.StockValue.ToString("N0", CultureInfo.InvariantCulture);
         HeroCashIn = overview.Treasury.TodayIn.ToString("N0", CultureInfo.InvariantCulture);
