@@ -57,7 +57,7 @@
                                                                Foreground="{DynamicResource SecondaryInkBrush}" />
                                                 </Border>
                                             </StackPanel>
-                                            <controls:AnimatedNumber Text="{Binding Balance}" 
+                                            <controls:AnimatedNumber AnimateOnLoad="False" Text="{Binding Balance}" 
  TextElement.FontSize="{StaticResource FontH2}" Margin="0,10,0,0" Style="{StaticResource AnimatedNumberInCard}" />
                                             <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,0">
                                                 <Run Text="آخر حركة: " /><Run Text="{Binding LastMovement, Mode=OneWay}" />
