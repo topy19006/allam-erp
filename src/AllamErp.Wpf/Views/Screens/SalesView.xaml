@@ -21,11 +21,6 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
             <Setter Property="Effect" Value="{StaticResource PopoverShadow}" />
-            <Setter Property="Background">
-                <Setter.Value>
-                    <SolidColorBrush Color="{DynamicResource SurfaceColor}" Opacity="0.92" />
-                </Setter.Value>
-            </Setter>
         </Style>
 
         <!-- حالة الفاتورة: لون موحّد من التوكنز في كل جداول المبيعات (بند ١١٥) -->
@@ -227,6 +222,9 @@
                     <Border Grid.Row="2" Style="{StaticResource GlassPanel}" Padding="12,10"
                             Margin="8,0,8,8"
                             Visibility="{Binding IsAdvancedOpen, Converter={StaticResource BoolToVis}}">
+                        <Border.Background>
+                            <SolidColorBrush Color="{DynamicResource SurfaceColor}" Opacity="0.92" />
+                        </Border.Background>
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
                                 <StackPanel Margin="0,0,12,0">

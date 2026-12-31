@@ -12,11 +12,6 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
             <Setter Property="Effect" Value="{StaticResource PopoverShadow}" />
-            <Setter Property="Background">
-                <Setter.Value>
-                    <SolidColorBrush Color="{DynamicResource SurfaceColor}" Opacity="0.92" />
-                </Setter.Value>
-            </Setter>
         </Style>
 
         <Style x:Key="StatusPill" TargetType="Border">
@@ -284,6 +279,9 @@
 
                 <!-- فوتر ثابت تحت الجدول -->
                 <Border Grid.Row="2" Style="{StaticResource GlassPanel}" Padding="20,12" Margin="8,0,8,8">
+                    <Border.Background>
+                        <SolidColorBrush Color="{DynamicResource SurfaceColor}" Opacity="0.92" />
+                    </Border.Background>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="سطور العرض المختار" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding SelectedQuoteLines}" Style="{StaticResource Body}" FontWeight="SemiBold"
