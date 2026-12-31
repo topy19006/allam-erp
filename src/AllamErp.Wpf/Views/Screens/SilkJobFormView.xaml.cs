@@ -130,7 +130,7 @@ public partial class SilkJobFormView : UserControl
             return;
         }
 
-        var ease = Application.Current?.TryFindResource("EaseOut") as IEasingFunction
+        var ease = System.Windows.Application.Current?.TryFindResource("EaseOut") as IEasingFunction
                    ?? new CubicEase { EasingMode = EasingMode.EaseOut };
         scale.BeginAnimation(ScaleTransform.ScaleXProperty,
             new DoubleAnimation(fraction, MotionDuration()) { EasingFunction = ease });
@@ -138,7 +138,7 @@ public partial class SilkJobFormView : UserControl
 
     /// <summary>مدة الحركة من ورقة الحركة (مش رقم مكتوب في الشاشة).</summary>
     private static Duration MotionDuration() =>
-        Application.Current?.TryFindResource("DurCard") is Duration duration
+        System.Windows.Application.Current?.TryFindResource("DurCard") is Duration duration
             ? duration
             : new Duration(TimeSpan.FromMilliseconds(260));
 
