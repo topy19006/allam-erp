@@ -55,7 +55,8 @@ public sealed class InvoicePaperRemainingTests : IDisposable
 
     private SalesService Sales => _scope.ServiceProvider.GetRequiredService<SalesService>();
 
-    private PaperDataService Paper() => new(Db, new PaperSettings(new SettingsService(Db)));
+    private PaperDataService Paper() => new(Db, new PaperSettings(new SettingsService(Db)),
+        _scope.ServiceProvider.GetRequiredService<IClock>());
 
     public void Dispose()
     {
