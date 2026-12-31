@@ -45,6 +45,10 @@ jobs:
               if [ ! -f "$blob" ]; then echo "SKIP $br (no $name.b64)"; continue; fi
               echo "### $br from $name.b64 mode=$mode"
             fi
+            rm -rf "/tmp/pw" && mkdir -p "/tmp/pw"
+            if [ -n "$inbox" ]; then
+              for f in $inbox; do cp "$f" "/tmp/pw/$(basename "$f")"; done
+            fi
             if [ "$mode" = "main" ]; then
               git checkout -f -B "$br" origin/main
             else
@@ -53,17 +57,14 @@ jobs:
                 if git merge -X ours --no-edit -m "merge main into $br" origin/main; then
                   echo "merged origin/main"
                 else
-                  echo "MERGE CONFLICT with origin/main"
+                  echo "::error::MERGE CONFLICT with origin/main"
                   git merge --abort || true
                   failed=1
                   continue
                 fi
               fi
             fi
-            rm -rf "/tmp/pw" && mkdir -p "/tmp/pw"
-            if [ -n "$inbox" ]; then
-              for f in $inbox; do cp "$f" "/tmp/pw/$(basename "$f")"; done
-            else
+            if [ -z "$inbox" ]; then
               base64 -d "$blob" > "/tmp/$name.txz"
               echo "xz sha: $(sha256sum /tmp/$name.txz)"
               tar xJf "/tmp/$name.txz" -C "/tmp/pw"
@@ -87,6 +88,7 @@ jobs:
                 fi
               else
                 echo "APPLY FAILED: $(basename "$f")"
+                echo "::error::APPLY FAILED $(basename "$f"): $(head -3 /tmp/ga.err | tr '\n' ' ')"
                 head -5 /tmp/ga.err
                 echo "FAILED $(basename "$f")"
                 failed=1
@@ -99,7 +101,7 @@ jobs:
               applied=$(git diff --cached --name-only | wc -l)
               echo "applied files: $applied"
               if [ "$applied" -lt "$expected" ]; then
-                echo "MISMATCH: patch touched $applied files but declares $expected - not pushing"
+                echo "::error::MISMATCH $(basename "$f"): applied $applied of $expected files"
                 failed=1
                 break
               fi
