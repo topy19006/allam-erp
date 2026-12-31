@@ -1,0 +1,1545 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0/win-x64",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {},
+    ".NETCoreApp,Version=v10.0/win-x64": {
+      "AllamErp.UiSnapshot/2.0.1": {
+        "dependencies": {
+          "AllamErp": "2.0.1",
+          "Microsoft.Extensions.Configuration.Json": "10.0.16",
+          "Microsoft.Extensions.Hosting": "10.0.16",
+          "Serilog": "4.4.2",
+          "Serilog.Sinks.File": "8.0.0",
+          "AllamErp.Reference": "2.0.1.0"
+        },
+        "runtime": {
+          "AllamErp.UiSnapshot.dll": {}
+        }
+      },
+      "ClosedXML/0.105.1": {
+        "dependencies": {
+          "ClosedXML.Parser": "2.0.0",
+          "DocumentFormat.OpenXml": "3.1.1",
+          "ExcelNumberFormat": "1.1.0",
+          "RBush.Signed": "4.0.0",
+          "SixLabors.Fonts": "1.0.0"
+        },
+        "runtime": {
+          "lib/netstandard2.1/ClosedXML.dll": {
+            "assemblyVersion": "0.105.1.0",
+            "fileVersion": "0.105.1.0"
+          }
+        }
+      },
+      "ClosedXML.Parser/2.0.0": {
+        "runtime": {
+          "lib/netstandard2.1/ClosedXML.Parser.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "CommunityToolkit.Mvvm/8.4.2": {
+        "runtime": {
+          "lib/net8.0/CommunityToolkit.Mvvm.dll": {
+            "assemblyVersion": "8.4.0.0",
+            "fileVersion": "8.4.2.1"
+          }
+        }
+      },
+      "Dapper/2.1.100": {
+        "runtime": {
+          "lib/net10.0/Dapper.dll": {
+            "assemblyVersion": "2.0.0.0",
+            "fileVersion": "2.1.100.6272"
+          }
+        }
+      },
+      "DocumentFormat.OpenXml/3.1.1": {
+        "dependencies": {
+          "DocumentFormat.OpenXml.Framework": "3.1.1"
+        },
+        "runtime": {
+          "lib/net8.0/DocumentFormat.OpenXml.dll": {
+            "assemblyVersion": "3.1.1.0",
+            "fileVersion": "3.1.1.0"
+          }
+        }
+      },
+      "DocumentFormat.OpenXml.Framework/3.1.1": {
+        "runtime": {
+          "lib/net8.0/DocumentFormat.OpenXml.Framework.dll": {
+            "assemblyVersion": "3.1.1.0",
+            "fileVersion": "3.1.1.0"
+          }
+        }
+      },
+      "ExcelNumberFormat/1.1.0": {
+        "runtime": {
+          "lib/netstandard2.0/ExcelNumberFormat.dll": {
+            "assemblyVersion": "1.1.0.0",
+            "fileVersion": "1.1.0.0"
+          }
+        }
+      },
+      "HarfBuzzSharp/15.0.0.100": {
+        "dependencies": {
+          "HarfBuzzSharp.NativeAssets.Win32": "15.0.0.100"
+        },
+        "runtime": {
+          "lib/net10.0/HarfBuzzSharp.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "15.0.0.100"
+          }
+        }
+      },
+      "HarfBuzzSharp.NativeAssets.Win32/15.0.0.100": {
+        "native": {
+          "runtimes/win-x64/native/libHarfBuzzSharp.dll": {
+            "fileVersion": "0.0.0.0"
+          },
+          "runtimes/win-x64/native/libHarfBuzzSharp.pdb": {
+            "fileVersion": "0.0.0.0"
+          }
+        }
+      },
+      "Microsoft.Bcl.Cryptography/10.0.16": {
+        "runtime": {
+          "lib/net10.0/Microsoft.Bcl.Cryptography.dll": {
+            "assemblyVersion": "10.0.0.16",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Data.SqlClient/8.0.0": {
+        "dependencies": {
+          "Microsoft.Bcl.Cryptography": "10.0.16",
+          "Microsoft.Data.SqlClient.Extensions.Abstractions": "8.0.0",
+          "Microsoft.Data.SqlClient.Internal.Logging": "8.0.0",
+          "Microsoft.Data.SqlClient.SNI.runtime": "8.0.0",
+          "Microsoft.Extensions.Caching.Memory": "10.0.16",
+          "Microsoft.SqlServer.Server": "1.0.0",
+          "System.Threading.RateLimiting": "10.0.15"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Data.SqlClient.dll": {
+            "assemblyVersion": "8.0.0.0",
+            "fileVersion": "8.0.0.26330"
+          }
+        },
+        "resources": {
+          "lib/net10.0/cs/Microsoft.Data.SqlClient.resources.dll": {
+            "locale": "cs"
+          },
+          "lib/net10.0/de/Microsoft.Data.SqlClient.resources.dll": {
+            "locale": "de"
+          },
+          "lib/net10.0/es/Microsoft.Data.SqlClient.resources.dll": {
+            "locale": "es"
+          },
+          "lib/net10.0/fr/Microsoft.Data.SqlClient.resources.dll": {
+            "locale": "fr"
+          },
+          "lib/net10.0/it/Microsoft.Data.SqlClient.resources.dll": {
+            "locale": "it"
+          },
+          "lib/net10.0/ja/Microsoft.Data.SqlClient.resources.dll": {
+            "locale": "ja"
+          },
+          "lib/net10.0/ko/Microsoft.Data.SqlClient.resources.dll": {
+            "locale": "ko"
+          },
+          "lib/net10.0/pl/Microsoft.Data.SqlClient.resources.dll": {
+            "locale": "pl"
+          },
+          "lib/net10.0/pt-BR/Microsoft.Data.SqlClient.resources.dll": {
+            "locale": "pt-BR"
+          },
+          "lib/net10.0/ru/Microsoft.Data.SqlClient.resources.dll": {
+            "locale": "ru"
+          },
+          "lib/net10.0/tr/Microsoft.Data.SqlClient.resources.dll": {
+            "locale": "tr"
+          },
+          "lib/net10.0/zh-Hans/Microsoft.Data.SqlClient.resources.dll": {
+            "locale": "zh-Hans"
+          },
+          "lib/net10.0/zh-Hant/Microsoft.Data.SqlClient.resources.dll": {
+            "locale": "zh-Hant"
+          }
+        }
+      },
+      "Microsoft.Data.SqlClient.Extensions.Abstractions/8.0.0": {
+        "dependencies": {
+          "Microsoft.Data.SqlClient.Internal.Logging": "8.0.0"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Data.SqlClient.Extensions.Abstractions.dll": {
+            "assemblyVersion": "8.0.0.0",
+            "fileVersion": "8.0.0.26330"
+          }
+        },
+        "resources": {
+          "lib/net10.0/cs/Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll": {
+            "locale": "cs"
+          },
+          "lib/net10.0/de/Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll": {
+            "locale": "de"
+          },
+          "lib/net10.0/es/Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll": {
+            "locale": "es"
+          },
+          "lib/net10.0/fr/Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll": {
+            "locale": "fr"
+          },
+          "lib/net10.0/it/Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll": {
+            "locale": "it"
+          },
+          "lib/net10.0/ja/Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll": {
+            "locale": "ja"
+          },
+          "lib/net10.0/ko/Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll": {
+            "locale": "ko"
+          },
+          "lib/net10.0/pl/Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll": {
+            "locale": "pl"
+          },
+          "lib/net10.0/pt-BR/Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll": {
+            "locale": "pt-BR"
+          },
+          "lib/net10.0/ru/Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll": {
+            "locale": "ru"
+          },
+          "lib/net10.0/tr/Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll": {
+            "locale": "tr"
+          },
+          "lib/net10.0/zh-Hans/Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll": {
+            "locale": "zh-Hans"
+          },
+          "lib/net10.0/zh-Hant/Microsoft.Data.SqlClient.Extensions.Abstractions.resources.dll": {
+            "locale": "zh-Hant"
+          }
+        }
+      },
+      "Microsoft.Data.SqlClient.Internal.Logging/8.0.0": {
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.Data.SqlClient.Internal.Logging.dll": {
+            "assemblyVersion": "8.0.0.0",
+            "fileVersion": "8.0.0.26330"
+          }
+        }
+      },
+      "Microsoft.Data.SqlClient.SNI.runtime/8.0.0": {
+        "native": {
+          "runtimes/win-x64/native/Microsoft.Data.SqlClient.SNI.dll": {
+            "fileVersion": "8.0.0.0"
+          }
+        }
+      },
+      "Microsoft.Data.Sqlite.Core/10.0.16": {
+        "dependencies": {
+          "SQLitePCLRaw.core": "2.1.14"
+        },
+        "runtime": {
+          "lib/net8.0/Microsoft.Data.Sqlite.dll": {
+            "assemblyVersion": "10.0.16.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.EntityFrameworkCore/10.0.16": {
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Caching.Memory": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.EntityFrameworkCore.dll": {
+            "assemblyVersion": "10.0.16.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.EntityFrameworkCore.Abstractions/10.0.16": {
+        "runtime": {
+          "lib/net10.0/Microsoft.EntityFrameworkCore.Abstractions.dll": {
+            "assemblyVersion": "10.0.16.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.EntityFrameworkCore.Relational/10.0.16": {
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore": "10.0.16",
+          "Microsoft.Extensions.Caching.Memory": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.EntityFrameworkCore.Relational.dll": {
+            "assemblyVersion": "10.0.16.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.EntityFrameworkCore.Sqlite/10.0.16": {
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Sqlite.Core": "10.0.16",
+          "Microsoft.Extensions.Caching.Memory": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.DependencyModel": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16",
+          "SQLitePCLRaw.bundle_e_sqlite3": "2.1.14",
+          "SQLitePCLRaw.core": "2.1.14"
+        }
+      },
+      "Microsoft.EntityFrameworkCore.Sqlite.Core/10.0.16": {
+        "dependencies": {
+          "Microsoft.Data.Sqlite.Core": "10.0.16",
+          "Microsoft.EntityFrameworkCore.Relational": "10.0.16",
+          "Microsoft.Extensions.Caching.Memory": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.DependencyModel": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16",
+          "SQLitePCLRaw.core": "2.1.14"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.EntityFrameworkCore.Sqlite.dll": {
+            "assemblyVersion": "10.0.16.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.EntityFrameworkCore.SqlServer/10.0.16": {
+        "dependencies": {
+          "Microsoft.Data.SqlClient": "8.0.0",
+          "Microsoft.EntityFrameworkCore.Relational": "10.0.16",
+          "Microsoft.Extensions.Caching.Memory": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.EntityFrameworkCore.SqlServer.dll": {
+            "assemblyVersion": "10.0.16.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Caching.Abstractions/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Primitives": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Caching.Abstractions.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Caching.Memory/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Caching.Abstractions": "10.0.16",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16",
+          "Microsoft.Extensions.Primitives": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Caching.Memory.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Configuration/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Primitives": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Configuration.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Configuration.Abstractions/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Primitives": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Configuration.Abstractions.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Configuration.Binder/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Configuration.Binder.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Configuration.CommandLine/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Configuration.CommandLine.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Configuration.EnvironmentVariables/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Configuration.EnvironmentVariables.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Configuration.FileExtensions/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.FileProviders.Abstractions": "10.0.16",
+          "Microsoft.Extensions.FileProviders.Physical": "10.0.16",
+          "Microsoft.Extensions.Primitives": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Configuration.FileExtensions.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Configuration.Json/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Configuration.FileExtensions": "10.0.16",
+          "Microsoft.Extensions.FileProviders.Abstractions": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Configuration.Json.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Configuration.UserSecrets/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Configuration.Json": "10.0.16",
+          "Microsoft.Extensions.FileProviders.Abstractions": "10.0.16",
+          "Microsoft.Extensions.FileProviders.Physical": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Configuration.UserSecrets.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.DependencyInjection/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.DependencyInjection.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.DependencyInjection.Abstractions/10.0.16": {
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.DependencyModel/10.0.16": {
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.DependencyModel.dll": {
+            "assemblyVersion": "10.0.0.16",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Diagnostics/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "10.0.16",
+          "Microsoft.Extensions.Diagnostics.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Diagnostics.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Diagnostics.Abstractions/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Diagnostics.Abstractions.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.FileProviders.Abstractions/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Primitives": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.FileProviders.Abstractions.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.FileProviders.Physical/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.FileProviders.Abstractions": "10.0.16",
+          "Microsoft.Extensions.FileSystemGlobbing": "10.0.16",
+          "Microsoft.Extensions.Primitives": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.FileProviders.Physical.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.FileSystemGlobbing/10.0.16": {
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.FileSystemGlobbing.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Hosting/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Configuration.Binder": "10.0.16",
+          "Microsoft.Extensions.Configuration.CommandLine": "10.0.16",
+          "Microsoft.Extensions.Configuration.EnvironmentVariables": "10.0.16",
+          "Microsoft.Extensions.Configuration.FileExtensions": "10.0.16",
+          "Microsoft.Extensions.Configuration.Json": "10.0.16",
+          "Microsoft.Extensions.Configuration.UserSecrets": "10.0.16",
+          "Microsoft.Extensions.DependencyInjection": "10.0.16",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Diagnostics": "10.0.16",
+          "Microsoft.Extensions.FileProviders.Abstractions": "10.0.16",
+          "Microsoft.Extensions.FileProviders.Physical": "10.0.16",
+          "Microsoft.Extensions.Hosting.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging.Configuration": "10.0.16",
+          "Microsoft.Extensions.Logging.Console": "10.0.16",
+          "Microsoft.Extensions.Logging.Debug": "10.0.16",
+          "Microsoft.Extensions.Logging.EventLog": "10.0.16",
+          "Microsoft.Extensions.Logging.EventSource": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Hosting.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Hosting.Abstractions/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Diagnostics.Abstractions": "10.0.16",
+          "Microsoft.Extensions.FileProviders.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Hosting.Abstractions.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Logging/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection": "10.0.16",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Logging.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Logging.Abstractions/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Logging.Abstractions.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Logging.Configuration/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Configuration.Binder": "10.0.16",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Logging.Configuration.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Logging.Console/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging.Configuration": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Logging.Console.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Logging.Debug/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Logging.Debug.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Logging.EventLog/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Logging.EventLog.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Logging.EventSource/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16",
+          "Microsoft.Extensions.Primitives": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Logging.EventSource.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Options/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Primitives": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Options.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Options.ConfigurationExtensions/10.0.16": {
+        "dependencies": {
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Configuration.Binder": "10.0.16",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Options": "10.0.16",
+          "Microsoft.Extensions.Primitives": "10.0.16"
+        },
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Options.ConfigurationExtensions.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.Extensions.Primitives/10.0.16": {
+        "runtime": {
+          "lib/net10.0/Microsoft.Extensions.Primitives.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1626.57010"
+          }
+        }
+      },
+      "Microsoft.SqlServer.Server/1.0.0": {
+        "runtime": {
+          "lib/netstandard2.0/Microsoft.SqlServer.Server.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "QuestPDF/2026.9.2": {
+        "runtime": {
+          "lib/net10.0/QuestPDF.dll": {
+            "assemblyVersion": "2026.9.2.0",
+            "fileVersion": "2026.9.2.0"
+          }
+        },
+        "native": {
+          "runtimes/win-x64/native/questpdf_qpdf.dll": {
+            "fileVersion": "0.0.0.0"
+          },
+          "runtimes/win-x64/native/questpdf_skia.dll": {
+            "fileVersion": "0.0.0.0"
+          }
+        }
+      },
+      "RBush.Signed/4.0.0": {
+        "runtime": {
+          "lib/net8.0/RBush.dll": {
+            "assemblyVersion": "4.0.0.0",
+            "fileVersion": "4.0.0.0"
+          }
+        }
+      },
+      "Serilog/4.4.2": {
+        "runtime": {
+          "lib/net10.0/Serilog.dll": {
+            "assemblyVersion": "4.4.0.0",
+            "fileVersion": "4.4.0.0"
+          }
+        }
+      },
+      "Serilog.Extensions.Hosting/10.0.0": {
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Hosting.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
+          "Serilog": "4.4.2",
+          "Serilog.Extensions.Logging": "10.0.0"
+        },
+        "runtime": {
+          "lib/net10.0/Serilog.Extensions.Hosting.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.0.0"
+          }
+        }
+      },
+      "Serilog.Extensions.Logging/10.0.0": {
+        "dependencies": {
+          "Microsoft.Extensions.Logging": "10.0.16",
+          "Serilog": "4.4.2"
+        },
+        "runtime": {
+          "lib/net10.0/Serilog.Extensions.Logging.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.0.0"
+          }
+        }
+      },
+      "Serilog.Sinks.File/8.0.0": {
+        "dependencies": {
+          "Serilog": "4.4.2"
+        },
+        "runtime": {
+          "lib/net10.0/Serilog.Sinks.File.dll": {
+            "assemblyVersion": "8.0.0.0",
+            "fileVersion": "8.0.0.0"
+          }
+        }
+      },
+      "SixLabors.Fonts/1.0.0": {
+        "runtime": {
+          "lib/netcoreapp3.1/SixLabors.Fonts.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
+      "SkiaSharp/4.159.0": {
+        "dependencies": {
+          "SkiaSharp.NativeAssets.Win32": "4.159.0"
+        },
+        "runtime": {
+          "lib/net10.0/SkiaSharp.dll": {
+            "assemblyVersion": "4.159.0.0",
+            "fileVersion": "4.159.0.0"
+          }
+        }
+      },
+      "SkiaSharp.HarfBuzz/4.159.0": {
+        "dependencies": {
+          "HarfBuzzSharp": "15.0.0.100",
+          "SkiaSharp": "4.159.0"
+        },
+        "runtime": {
+          "lib/net10.0/SkiaSharp.HarfBuzz.dll": {
+            "assemblyVersion": "4.159.0.0",
+            "fileVersion": "4.159.0.0"
+          }
+        }
+      },
+      "SkiaSharp.NativeAssets.Win32/4.159.0": {
+        "native": {
+          "runtimes/win-x64/native/libSkiaSharp.dll": {
+            "fileVersion": "0.0.0.0"
+          },
+          "runtimes/win-x64/native/libSkiaSharp.pdb": {
+            "fileVersion": "0.0.0.0"
+          }
+        }
+      },
+      "SQLitePCLRaw.bundle_e_sqlcipher/2.1.11": {
+        "dependencies": {
+          "SQLitePCLRaw.lib.e_sqlcipher": "2.1.11",
+          "SQLitePCLRaw.provider.e_sqlcipher": "2.1.11"
+        }
+      },
+      "SQLitePCLRaw.bundle_e_sqlite3/2.1.14": {
+        "dependencies": {
+          "SQLitePCLRaw.lib.e_sqlite3": "2.1.14",
+          "SQLitePCLRaw.provider.e_sqlite3": "2.1.14"
+        },
+        "runtime": {
+          "lib/netstandard2.0/SQLitePCLRaw.batteries_v2.dll": {
+            "assemblyVersion": "2.1.14.3207",
+            "fileVersion": "2.1.14.3207"
+          }
+        }
+      },
+      "SQLitePCLRaw.core/2.1.14": {
+        "runtime": {
+          "lib/netstandard2.0/SQLitePCLRaw.core.dll": {
+            "assemblyVersion": "2.1.14.3207",
+            "fileVersion": "2.1.14.3207"
+          }
+        }
+      },
+      "SQLitePCLRaw.lib.e_sqlcipher/2.1.11": {
+        "native": {
+          "runtimes/win-x64/native/e_sqlcipher.dll": {
+            "fileVersion": "0.0.0.0"
+          }
+        }
+      },
+      "SQLitePCLRaw.lib.e_sqlite3/2.1.14": {
+        "native": {
+          "runtimes/win-x64/native/e_sqlite3.dll": {
+            "fileVersion": "3.54.0.0"
+          }
+        }
+      },
+      "SQLitePCLRaw.provider.e_sqlcipher/2.1.11": {
+        "dependencies": {
+          "SQLitePCLRaw.core": "2.1.14"
+        },
+        "runtime": {
+          "lib/net6.0-windows7.0/SQLitePCLRaw.provider.e_sqlcipher.dll": {
+            "assemblyVersion": "2.1.11.2622",
+            "fileVersion": "2.1.11.2622"
+          }
+        }
+      },
+      "SQLitePCLRaw.provider.e_sqlite3/2.1.14": {
+        "dependencies": {
+          "SQLitePCLRaw.core": "2.1.14"
+        },
+        "runtime": {
+          "lib/net6.0-windows7.0/SQLitePCLRaw.provider.e_sqlite3.dll": {
+            "assemblyVersion": "2.1.14.3207",
+            "fileVersion": "2.1.14.3207"
+          }
+        }
+      },
+      "System.Threading.RateLimiting/10.0.15": {
+        "runtime": {
+          "lib/net10.0/System.Threading.RateLimiting.dll": {
+            "assemblyVersion": "10.0.0.0",
+            "fileVersion": "10.0.1526.53008"
+          }
+        }
+      },
+      "Allam.Separation/2.0.1": {
+        "dependencies": {
+          "SkiaSharp": "4.159.0",
+          "SkiaSharp.HarfBuzz": "4.159.0"
+        },
+        "runtime": {
+          "Allam.Separation.dll": {
+            "assemblyVersion": "2.0.1.0",
+            "fileVersion": "2.0.1.0"
+          }
+        }
+      },
+      "AllamErp/2.0.1": {
+        "dependencies": {
+          "Allam.Separation": "2.0.1",
+          "AllamErp.Application": "2.0.1",
+          "AllamErp.Domain": "2.0.1",
+          "AllamErp.Infrastructure": "2.0.1",
+          "AllamErp.Shared": "2.0.1",
+          "CommunityToolkit.Mvvm": "8.4.2",
+          "Microsoft.Extensions.Configuration.Json": "10.0.16",
+          "Microsoft.Extensions.Hosting": "10.0.16",
+          "SQLitePCLRaw.bundle_e_sqlcipher": "2.1.11",
+          "Serilog": "4.4.2",
+          "Serilog.Extensions.Hosting": "10.0.0",
+          "Serilog.Sinks.File": "8.0.0"
+        },
+        "runtime": {
+          "AllamErp.dll": {
+            "fileVersion": "0.0.0.0"
+          }
+        }
+      },
+      "AllamErp.Application/2.0.1": {
+        "dependencies": {
+          "AllamErp.Domain": "2.0.1",
+          "AllamErp.Shared": "2.0.1",
+          "Microsoft.EntityFrameworkCore": "10.0.16"
+        },
+        "runtime": {
+          "AllamErp.Application.dll": {
+            "assemblyVersion": "2.0.1.0",
+            "fileVersion": "2.0.1.0"
+          }
+        }
+      },
+      "AllamErp.Domain/2.0.1": {
+        "dependencies": {
+          "AllamErp.Shared": "2.0.1"
+        },
+        "runtime": {
+          "AllamErp.Domain.dll": {
+            "assemblyVersion": "2.0.1.0",
+            "fileVersion": "2.0.1.0"
+          }
+        }
+      },
+      "AllamErp.Infrastructure/2.0.1": {
+        "dependencies": {
+          "AllamErp.Application": "2.0.1",
+          "AllamErp.Domain": "2.0.1",
+          "AllamErp.Shared": "2.0.1",
+          "ClosedXML": "0.105.1",
+          "Dapper": "2.1.100",
+          "DocumentFormat.OpenXml": "3.1.1",
+          "Microsoft.Data.Sqlite.Core": "10.0.16",
+          "Microsoft.EntityFrameworkCore.SqlServer": "10.0.16",
+          "Microsoft.EntityFrameworkCore.Sqlite": "10.0.16",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.16",
+          "QuestPDF": "2026.9.2",
+          "SQLitePCLRaw.bundle_e_sqlcipher": "2.1.11",
+          "SkiaSharp": "4.159.0"
+        },
+        "runtime": {
+          "AllamErp.Infrastructure.dll": {
+            "assemblyVersion": "2.0.1.0",
+            "fileVersion": "2.0.1.0"
+          }
+        }
+      },
+      "AllamErp.Shared/2.0.1": {
+        "runtime": {
+          "AllamErp.Shared.dll": {
+            "assemblyVersion": "2.0.1.0",
+            "fileVersion": "2.0.1.0"
+          }
+        }
+      },
+      "AllamErp.Reference/2.0.1.0": {
+        "runtime": {
+          "AllamErp.dll": {
+            "assemblyVersion": "2.0.1.0",
+            "fileVersion": "2.0.1.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "AllamErp.UiSnapshot/2.0.1": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "ClosedXML/0.105.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-X1ruIP9h2FBEK7jmO0peq3s6/Zqt5ve5a9f9kn6WUjdsUWvGbQlqxuGLz822xuFLlmnSeAfWFTGeX/tZlmAt+g==",
+      "path": "closedxml/0.105.1",
+      "hashPath": "closedxml.0.105.1.nupkg.sha512"
+    },
+    "ClosedXML.Parser/2.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-ngTqjYreDYNytG1W5d3ewHsw0ukmmrgV7EKnS4/40rXoYZGt07jrBvo+N+GxT49rcageUMUiprV0jYT4nwVBHQ==",
+      "path": "closedxml.parser/2.0.0",
+      "hashPath": "closedxml.parser.2.0.0.nupkg.sha512"
+    },
+    "CommunityToolkit.Mvvm/8.4.2": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-WadCzGEc2U+3e20avRLng4qNtt4zoOGWrdUISqJWrHe3/FSnrYjuM5Sb4yQb09LhkBXrrI4Zt3dLKgRMbItsrg==",
+      "path": "communitytoolkit.mvvm/8.4.2",
+      "hashPath": "communitytoolkit.mvvm.8.4.2.nupkg.sha512"
+    },
+    "Dapper/2.1.100": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-zKwgGfxkDIVLGU2WIsl57DwTgj17+fa5v0u2eiVMxU92GXN2fRIn2M8QMGtyGFrPSbVOYKgGFxAxEFL6CB9tTw==",
+      "path": "dapper/2.1.100",
+      "hashPath": "dapper.2.1.100.nupkg.sha512"
+    },
+    "DocumentFormat.OpenXml/3.1.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-2z9QBzeTLNNKWM9SaOSDMegfQk/7hDuElOsmF77pKZMkFRP/GHA/W/4yOAQD9kn15N/FsFxHn3QVYkatuZghiA==",
+      "path": "documentformat.openxml/3.1.1",
+      "hashPath": "documentformat.openxml.3.1.1.nupkg.sha512"
+    },
+    "DocumentFormat.OpenXml.Framework/3.1.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-6APEp/ElZV58S/4v8mf4Ke3ONEDORs64MqdD64Z7wWpcHANB9oovQsGIwtqjnKihulOj7T0a6IxHIHOfMqKOng==",
+      "path": "documentformat.openxml.framework/3.1.1",
+      "hashPath": "documentformat.openxml.framework.3.1.1.nupkg.sha512"
+    },
+    "ExcelNumberFormat/1.1.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-R3BVHPs9O+RkExbZYTGT0+9HLbi8ZrNij1Yziyw6znd3J7P3uoIR07uwTLGOogtz1p6+0sna66eBoXu7tBiVQA==",
+      "path": "excelnumberformat/1.1.0",
+      "hashPath": "excelnumberformat.1.1.0.nupkg.sha512"
+    },
+    "HarfBuzzSharp/15.0.0.100": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-blOFQLDrOcoT5hdaimm2Nxm2CD0FZg52w+nsnQnsxGuuydT8/sz0Xora9GrcBPul6jytMjybXCzKrLPgv56fSA==",
+      "path": "harfbuzzsharp/15.0.0.100",
+      "hashPath": "harfbuzzsharp.15.0.0.100.nupkg.sha512"
+    },
+    "HarfBuzzSharp.NativeAssets.Win32/15.0.0.100": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-0+bRoRf/lOApdxtABhwjSX+8PP+NxVVh814Jm9WrGDVGpnz8BRHjfNr2NVWb3NiiNSwg2/zAcU97uSsWZZQU4A==",
+      "path": "harfbuzzsharp.nativeassets.win32/15.0.0.100",
+      "hashPath": "harfbuzzsharp.nativeassets.win32.15.0.0.100.nupkg.sha512"
+    },
+    "Microsoft.Bcl.Cryptography/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-RwBTKBhOWE9vu8iX9RQPoEooRSaBwGdQMK+fRRjzan21cmjstnitC5d31xmxzdtXnpxXSFVhw1GZFOIo7NTHkA==",
+      "path": "microsoft.bcl.cryptography/10.0.16",
+      "hashPath": "microsoft.bcl.cryptography.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Data.SqlClient/8.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-vsUutdiXip2B7d5f6x+WeqNYjMqxDO8nLoJPMAwH8Wr1Yxqi84EtuM+zQP54Lj7ohqk2TKbKmHMjZ1zk9OPmPg==",
+      "path": "microsoft.data.sqlclient/8.0.0",
+      "hashPath": "microsoft.data.sqlclient.8.0.0.nupkg.sha512"
+    },
+    "Microsoft.Data.SqlClient.Extensions.Abstractions/8.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-c6E9UrGlGM//yaKIGxAozf+5vSvSCttxLKFk5ZagkAF0UyJTyInyBUwCpEgz4e2VGGLzsOBDY4bCUuHrVyUMoQ==",
+      "path": "microsoft.data.sqlclient.extensions.abstractions/8.0.0",
+      "hashPath": "microsoft.data.sqlclient.extensions.abstractions.8.0.0.nupkg.sha512"
+    },
+    "Microsoft.Data.SqlClient.Internal.Logging/8.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-zaInxU/AozYWza/uw9aIlWyCug38eqFIjA5nvSuYKgyslFFoqSmM1YbJ898YMypa8pWioPyr559LVuwYBIqLPg==",
+      "path": "microsoft.data.sqlclient.internal.logging/8.0.0",
+      "hashPath": "microsoft.data.sqlclient.internal.logging.8.0.0.nupkg.sha512"
+    },
+    "Microsoft.Data.SqlClient.SNI.runtime/8.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-GIQahNAtlJB47El7zclYbCK0dIluwhvpK6qS+MDzF5m3Ed/i6WO/XEuKOa3C0beZgSB9XQdZd+99lM/N9m9Z/Q==",
+      "path": "microsoft.data.sqlclient.sni.runtime/8.0.0",
+      "hashPath": "microsoft.data.sqlclient.sni.runtime.8.0.0.nupkg.sha512"
+    },
+    "Microsoft.Data.Sqlite.Core/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-urQtOA8DwfmcgTXWWyXznvk1UkVkYDz8it3AT/6G6EZ5CREjBnPUFnX0OTB43qVeLRYau5ns1CZy5xsi9VA5zw==",
+      "path": "microsoft.data.sqlite.core/10.0.16",
+      "hashPath": "microsoft.data.sqlite.core.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.EntityFrameworkCore/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-qwoVrgJ22rLp++53XnK5LFG8xlPjIGggfjOITfwnOlzKdq5toumDSDMQED89e7m7q5N3esanEqkUaanW5EaYTw==",
+      "path": "microsoft.entityframeworkcore/10.0.16",
+      "hashPath": "microsoft.entityframeworkcore.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.EntityFrameworkCore.Abstractions/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-T2kfP0qUwgENbmSFgWUhzFeUw8UPXd+RVFju3lQCcGtYhTWZ3XSUy/jypA/FSVagvb1zqZzVPtLMmSJRGQIFlA==",
+      "path": "microsoft.entityframeworkcore.abstractions/10.0.16",
+      "hashPath": "microsoft.entityframeworkcore.abstractions.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.EntityFrameworkCore.Relational/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-tIg2/qG9bgBhksejMon7Qm79H6p+pQZms28Z9u7qKaSFLExEzgLiPyYtjb0rn2ENkUHshtuNDYnCfBvSa/EwJA==",
+      "path": "microsoft.entityframeworkcore.relational/10.0.16",
+      "hashPath": "microsoft.entityframeworkcore.relational.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.EntityFrameworkCore.Sqlite/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-aAKzVE4WzVBPi2Vaf1+LXsOG8vC6qe4Z1QZK/+psCF9OqHowOoN8yDxAbtO49C3c/qqKqtNLOMUHmSr4Q5ycOw==",
+      "path": "microsoft.entityframeworkcore.sqlite/10.0.16",
+      "hashPath": "microsoft.entityframeworkcore.sqlite.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.EntityFrameworkCore.Sqlite.Core/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-3/uuI00ekuPAqqWhnKRHQNzaPgNkoar+L01WI/Wi482giAzQ6DZGUeo4H7s9TVbpxoy3cwKm7Yf5FeJ6hshR8g==",
+      "path": "microsoft.entityframeworkcore.sqlite.core/10.0.16",
+      "hashPath": "microsoft.entityframeworkcore.sqlite.core.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.EntityFrameworkCore.SqlServer/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-r3jGBpPwzGkQPVWwE0pAoVm88mFl+RYPtoULl1WbbCq7YIZkUI/FgbILXByrs2ccAwBTm2LXvh42WvFZiCpZvg==",
+      "path": "microsoft.entityframeworkcore.sqlserver/10.0.16",
+      "hashPath": "microsoft.entityframeworkcore.sqlserver.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Caching.Abstractions/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-uMFj2c8o/gsQKsz0XIaxfyYlg5NE4NzAlEjmhk3WtYTew9XiyiEO1Z4W1GXAqMkA8OjU67dPgKao8fAT2TRsGQ==",
+      "path": "microsoft.extensions.caching.abstractions/10.0.16",
+      "hashPath": "microsoft.extensions.caching.abstractions.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Caching.Memory/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-viKzE6iN6joioHKDTPClxsjoAqI6zSJ8vI9zBr1DrFueS1L01h+S7cx8sTazsBGe5FCBLXUk92J4diAiNEQ1Vg==",
+      "path": "microsoft.extensions.caching.memory/10.0.16",
+      "hashPath": "microsoft.extensions.caching.memory.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Configuration/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-JzWFv0nL69Mh1qlW5CxUjxpRvCmLzAorXPfcbcBvtx5QThicCZFWjNAqrGYad5h6C906lfL/7zc/WWtT7Na3LQ==",
+      "path": "microsoft.extensions.configuration/10.0.16",
+      "hashPath": "microsoft.extensions.configuration.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Configuration.Abstractions/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-v/yNkEOxCtEZZ4BwirjeqhdAW5pM9XuwApYMtrxkfe02ebgAdA6puBA2LBPik9iWC8fE5HPfmnlBgmgJZSMO0A==",
+      "path": "microsoft.extensions.configuration.abstractions/10.0.16",
+      "hashPath": "microsoft.extensions.configuration.abstractions.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Configuration.Binder/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-SjduvMkbc8tOVOLxsHwpouUhz4DFQQwyEgdW3u0oVz5bL2vBocUxY4flOzemFV/KTx+Hk+daPjmlbwa5OnQHjg==",
+      "path": "microsoft.extensions.configuration.binder/10.0.16",
+      "hashPath": "microsoft.extensions.configuration.binder.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Configuration.CommandLine/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-IlVA0qXOjwSMnoNNPCJtxdjLIKWmRMD2OLILfCl5q37p3nDi/H3Ec5NvvwkUCQDilHgXtCseiUtwwEA9/GsnlQ==",
+      "path": "microsoft.extensions.configuration.commandline/10.0.16",
+      "hashPath": "microsoft.extensions.configuration.commandline.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Configuration.EnvironmentVariables/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-toBTvTRthvjNt9MwmI4tpRRB7P7hCa0I9xVgjkub3/fMDYQPib4xENMsNudnfYGrdyHhZ+5BhHQt2ypiYo7PEQ==",
+      "path": "microsoft.extensions.configuration.environmentvariables/10.0.16",
+      "hashPath": "microsoft.extensions.configuration.environmentvariables.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Configuration.FileExtensions/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-Xed9GbXaMasqAdnQ8Qg1UZ1llIMEM73qhdU55LT9NQL7VoSqWn9GNombw8slj+aTQMpiZ6XVhvV2b3BEQk0ckA==",
+      "path": "microsoft.extensions.configuration.fileextensions/10.0.16",
+      "hashPath": "microsoft.extensions.configuration.fileextensions.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Configuration.Json/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-vRa6axKC3lB1RP1C92zNPYC+Ehr2OVbLq2lmGhY+jfN9KZqh0N1RNgVZ0reqFkzdUjtRuuXTLLwo5DfGB3PFOA==",
+      "path": "microsoft.extensions.configuration.json/10.0.16",
+      "hashPath": "microsoft.extensions.configuration.json.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Configuration.UserSecrets/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-0VzrL0M1Tq+7Ashhv3Pw2p1oPzezZ2g9ZZx16nzufnrQQGe1+HFtWaeWeKNb/hyptwqz/LhjJvG4wrB/3kf64w==",
+      "path": "microsoft.extensions.configuration.usersecrets/10.0.16",
+      "hashPath": "microsoft.extensions.configuration.usersecrets.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.DependencyInjection/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-lsWeN69Zagl5ohY+2dPJ+QgdAuDGwqPpYQmGgVKZ+o+FHrIB7YaUc9TpmnH+2HFJwtt0sZBTxPRRVr+z4HTbhQ==",
+      "path": "microsoft.extensions.dependencyinjection/10.0.16",
+      "hashPath": "microsoft.extensions.dependencyinjection.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.DependencyInjection.Abstractions/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-kKh8j78Ec09QGH5Vp82pHxlPIa6U1svZPpGDdKSLK9/3sj02Ot93CDLGZQe8rX8T0ga8dGmD4cOJM302qwMzxw==",
+      "path": "microsoft.extensions.dependencyinjection.abstractions/10.0.16",
+      "hashPath": "microsoft.extensions.dependencyinjection.abstractions.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.DependencyModel/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-MTCvZDWqNy4bLfR2fHpndBnbBEz518Ptme0rpIZC1RFY1j5juGv8TLjk8JDlpF1s424bqza/50aGfPTOQqR/1g==",
+      "path": "microsoft.extensions.dependencymodel/10.0.16",
+      "hashPath": "microsoft.extensions.dependencymodel.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Diagnostics/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-UQ/Okk8xCWC2vYfS5ODcY60A0RVgK79SoJuU58XCcqU77BrjfZdLOr6nwvs3VoSfaFG+TU6sWwfFNlv2TrS9pg==",
+      "path": "microsoft.extensions.diagnostics/10.0.16",
+      "hashPath": "microsoft.extensions.diagnostics.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Diagnostics.Abstractions/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-z2Xs4vOvYF2ptS0joJFza6VyOZDe8AuN+9q+e45UBvseXQmtOfr4Zjjofde2EkhqRpI2nRIGqDkr1F6cm+IEhQ==",
+      "path": "microsoft.extensions.diagnostics.abstractions/10.0.16",
+      "hashPath": "microsoft.extensions.diagnostics.abstractions.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.FileProviders.Abstractions/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-WWHxijbd/fCZ6axCg3W7OdNwyxUF/iaY9zATcGFrORNhLsVHNcrJfmV6ka4zF5Pv+zS8uOsxzVP39WrkQYG1lg==",
+      "path": "microsoft.extensions.fileproviders.abstractions/10.0.16",
+      "hashPath": "microsoft.extensions.fileproviders.abstractions.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.FileProviders.Physical/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-gqYcL+q05EcZJGWLsK2KBojj56820FV/M5Jm8K7baCiaw/EB5otpd6QZMX0AyuveXi8CH8dcXrlwcAaYIXjudg==",
+      "path": "microsoft.extensions.fileproviders.physical/10.0.16",
+      "hashPath": "microsoft.extensions.fileproviders.physical.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.FileSystemGlobbing/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-FdLPPzIE4HHhlXYQqST5CGBNfWir5w6B7KrW1YAYBKCtbZYZ5UMwSRq7qjmIPeruO8GMUGEzXgHm1yxVNMIFPg==",
+      "path": "microsoft.extensions.filesystemglobbing/10.0.16",
+      "hashPath": "microsoft.extensions.filesystemglobbing.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Hosting/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-BCXU8cW/TjBV420huhjdpaLdtVKwCY6fBuszjpCmdPf3sgMBEW1I0AWHinTCY/mHCdWji3pNBNOKrO5UjE8tdg==",
+      "path": "microsoft.extensions.hosting/10.0.16",
+      "hashPath": "microsoft.extensions.hosting.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Hosting.Abstractions/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-5MTxjdycA9YNO6xnPaRh/MJjZhZwsp8EOfHyiwU357mxCophXseDYflEpdiUtcvuHtS3SS7iQIkXYRiTKkQwiQ==",
+      "path": "microsoft.extensions.hosting.abstractions/10.0.16",
+      "hashPath": "microsoft.extensions.hosting.abstractions.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Logging/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-uMFk9H4DVkDNlZi8lbiNNOw6mir3fj26opNHe0xYU86pbw4LAtwuCYGqlQehgUtk6xDhNloOudhy0H2lxW4Vmg==",
+      "path": "microsoft.extensions.logging/10.0.16",
+      "hashPath": "microsoft.extensions.logging.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Logging.Abstractions/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-DBqfxE5p/mFWbrJECJHtSUL5PYVjcdFabCdhiolUiMAUNGAI56m2yxKKcpXvWczgNk0YECquO9lC5kh1T9nzig==",
+      "path": "microsoft.extensions.logging.abstractions/10.0.16",
+      "hashPath": "microsoft.extensions.logging.abstractions.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Logging.Configuration/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-VpqyZc/srbgP0jd4EyU1jTOa/UdalzfZFbBnCOUKthO3aJ13RJpMioHvKxl4wbyIFz3wpahWMc6XdFQ4l+Ilcg==",
+      "path": "microsoft.extensions.logging.configuration/10.0.16",
+      "hashPath": "microsoft.extensions.logging.configuration.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Logging.Console/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-6w5ypcvZ+TFQ1HVVYvX88i+MVUpHnL+BzHmmyAnqv0HgN3WaWxgC9sPIwOhz2OLqGOq97QcOMQK5ha6/vYn02A==",
+      "path": "microsoft.extensions.logging.console/10.0.16",
+      "hashPath": "microsoft.extensions.logging.console.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Logging.Debug/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-dbxqfZ8XmcbVJ4EnlmJwBiLwOs1J2uj+RUpBR3c2yZqaLBrTO1/k/fZ1gWqUWMjViDZFiB1qKFhK43/NQsT7iQ==",
+      "path": "microsoft.extensions.logging.debug/10.0.16",
+      "hashPath": "microsoft.extensions.logging.debug.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Logging.EventLog/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-6NagcpnLV0UFo/dQrrKND3fGJ7eIxjmES/0Xg1VQ7R4944cUnCifkrwT1aSVgU/xbZF9nwlMDS6RyOQwaFN6sA==",
+      "path": "microsoft.extensions.logging.eventlog/10.0.16",
+      "hashPath": "microsoft.extensions.logging.eventlog.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Logging.EventSource/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-bRu8Fm8YaDPIUk3SfwcbNPa/lOpiEGk3Xcl3Afyp8u8jFpTvTfSOzLrDw6Tn/5lhlooM9LdISdQZQQkQr0PiMA==",
+      "path": "microsoft.extensions.logging.eventsource/10.0.16",
+      "hashPath": "microsoft.extensions.logging.eventsource.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Options/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-PIYQLRwj8UAXFl+Lzzt5XxqEsUvVoNcreVg4n42k9bcSdsxISgg/9uER+2d0vRvDc/fHVes4BOjP3NUT4KDWdg==",
+      "path": "microsoft.extensions.options/10.0.16",
+      "hashPath": "microsoft.extensions.options.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Options.ConfigurationExtensions/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-tbR8JWNJqonbjlyiFoUTbB49B8x+yBZ35kSiQuCrBw0yKbNP5MMSvPR+3lN370itNGJloIpNAEczjzFn7KoNUA==",
+      "path": "microsoft.extensions.options.configurationextensions/10.0.16",
+      "hashPath": "microsoft.extensions.options.configurationextensions.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.Extensions.Primitives/10.0.16": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-AsbSnJ2d+0jNwsFl5ifd1L69l0NHk7vyT7cE1nANIblfny2+RRftIoCGEQ7ZmPchgVWKgNbzPa1nPGXO5/AYGA==",
+      "path": "microsoft.extensions.primitives/10.0.16",
+      "hashPath": "microsoft.extensions.primitives.10.0.16.nupkg.sha512"
+    },
+    "Microsoft.SqlServer.Server/1.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-N4KeF3cpcm1PUHym1RmakkzfkEv3GRMyofVv40uXsQhCQeglr2OHNcUk2WOG51AKpGO8ynGpo9M/kFXSzghwug==",
+      "path": "microsoft.sqlserver.server/1.0.0",
+      "hashPath": "microsoft.sqlserver.server.1.0.0.nupkg.sha512"
+    },
+    "QuestPDF/2026.9.2": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-Nc7nvV/CmL/lonuw1mTQbiETfU7EZoM2kZ9YRgdbC5VivVjxsMHPJ18g4t5FMx/jUGh6XpJXFfW1rFWvAYOeTg==",
+      "path": "questpdf/2026.9.2",
+      "hashPath": "questpdf.2026.9.2.nupkg.sha512"
+    },
+    "RBush.Signed/4.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-aP5KQxL5RnFNGW1f0euYVBfCatkLw5iEzMRJcXKq8LWWP4Cp3+qoSq1tDDL2vvJ2rM0ychmVMa2VaEKLS6uX4w==",
+      "path": "rbush.signed/4.0.0",
+      "hashPath": "rbush.signed.4.0.0.nupkg.sha512"
+    },
+    "Serilog/4.4.2": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-EHiwlKBDv4JwehMjA9PAFyWVLAuWaxQIwj22mDsBuNC4CQlSWNld7G4b/zI945Im/sgcW+IcBzljCGg8D9kkng==",
+      "path": "serilog/4.4.2",
+      "hashPath": "serilog.4.4.2.nupkg.sha512"
+    },
+    "Serilog.Extensions.Hosting/10.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-E7juuIc+gzoGxgzFooFgAV8g9BfiSXNKsUok9NmEpyAXg2odkcPsMa/Yo4axkJRlh0se7mkYQ1GXDaBemR+b6w==",
+      "path": "serilog.extensions.hosting/10.0.0",
+      "hashPath": "serilog.extensions.hosting.10.0.0.nupkg.sha512"
+    },
+    "Serilog.Extensions.Logging/10.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-vx0kABKl2dWbBhhqAfTOk53/i8aV/5VaT3a6il9gn72Wqs2pM7EK2OB6No6xdqK2IaY6Zf9gdjLuK9BVa2rT+Q==",
+      "path": "serilog.extensions.logging/10.0.0",
+      "hashPath": "serilog.extensions.logging.10.0.0.nupkg.sha512"
+    },
+    "Serilog.Sinks.File/8.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-qqLAP6BHLoOLsrwC/zsAFu/D60EyCUNyeYKtXkfF1nP6wVcJIlWRrE8hSZhpjeRrHgpL53lB+BSd1iKgITJ6AA==",
+      "path": "serilog.sinks.file/8.0.0",
+      "hashPath": "serilog.sinks.file.8.0.0.nupkg.sha512"
+    },
+    "SixLabors.Fonts/1.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-LFQsCZlV0xlUyXAOMUo5kkSl+8zAQXXbbdwWchtk0B4o7zotZhQsQOcJUELGHdfPfm/xDAsz6hONAuV25bJaAg==",
+      "path": "sixlabors.fonts/1.0.0",
+      "hashPath": "sixlabors.fonts.1.0.0.nupkg.sha512"
+    },
+    "SkiaSharp/4.159.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-8vtRQYuOVdK9PzZ4R9bdyc9JCDclakO1JmMMSR90ODDaLnPRd1+7R3nAjCNWMIBJfsmPZ9hJNK356o3TETE6RQ==",
+      "path": "skiasharp/4.159.0",
+      "hashPath": "skiasharp.4.159.0.nupkg.sha512"
+    },
+    "SkiaSharp.HarfBuzz/4.159.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-HfWqBYMtik+FjrjGV83OyRO/srNJF3Q+V2tiS9DzuwNuYTRGolu1vAcHjR75RqH3z6ca5K+N2CRZRvrOZ7DgTQ==",
+      "path": "skiasharp.harfbuzz/4.159.0",
+      "hashPath": "skiasharp.harfbuzz.4.159.0.nupkg.sha512"
+    },
+    "SkiaSharp.NativeAssets.Win32/4.159.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA==",
+      "path": "skiasharp.nativeassets.win32/4.159.0",
+      "hashPath": "skiasharp.nativeassets.win32.4.159.0.nupkg.sha512"
+    },
+    "SQLitePCLRaw.bundle_e_sqlcipher/2.1.11": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-NFuxa/rD3Ah88jbFOgsoUjuWcLiBkj3iqgO2gJXola9NtjtCTRI3HMQtVjQDnrhCvdBOAJ4RqbwnqoEMLht8GQ==",
+      "path": "sqlitepclraw.bundle_e_sqlcipher/2.1.11",
+      "hashPath": "sqlitepclraw.bundle_e_sqlcipher.2.1.11.nupkg.sha512"
+    },
+    "SQLitePCLRaw.bundle_e_sqlite3/2.1.14": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-Y6K7m+7ODFmGwAC/ApJY3c68Rq4WPgoIj4GOceagaTow5tLzaJwD9invSWzU8bSMTcKOR101a1ZaU0LQ5SoX/Q==",
+      "path": "sqlitepclraw.bundle_e_sqlite3/2.1.14",
+      "hashPath": "sqlitepclraw.bundle_e_sqlite3.2.1.14.nupkg.sha512"
+    },
+    "SQLitePCLRaw.core/2.1.14": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-LqyPmc38sTnZGivatrJ918DhnohR4SUg+I+9ps+nYrh3VC1sRakjpbJfiRLHRstRT7O9l+BOP/zser8vw+qPPw==",
+      "path": "sqlitepclraw.core/2.1.14",
+      "hashPath": "sqlitepclraw.core.2.1.14.nupkg.sha512"
+    },
+    "SQLitePCLRaw.lib.e_sqlcipher/2.1.11": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-Cg6UPeDbH8jyaOs1vqXYIgeewH0wYrBnmbC5Ml3GYBo+GKzNmyxrWSO52JV68bfB7Addt/PZLMekJV1RH2ftWQ==",
+      "path": "sqlitepclraw.lib.e_sqlcipher/2.1.11",
+      "hashPath": "sqlitepclraw.lib.e_sqlcipher.2.1.11.nupkg.sha512"
+    },
+    "SQLitePCLRaw.lib.e_sqlite3/2.1.14": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-h32f78UhMGzr3l2kO8t1+qp7ItqfbmyAFTLjBHqL13/kNeKOR6K6FhOQe/gOzlHnUSFAYNUt3JoVPAEjFRIB9g==",
+      "path": "sqlitepclraw.lib.e_sqlite3/2.1.14",
+      "hashPath": "sqlitepclraw.lib.e_sqlite3.2.1.14.nupkg.sha512"
+    },
+    "SQLitePCLRaw.provider.e_sqlcipher/2.1.11": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-5L7YXWtPzKYHeXBHmj63QsHbLQmy0SYvhQp3xWA2yzSq1SvlnGFViveLfUDr/GEmePrqzXQ9tOJG9iQnFspfBA==",
+      "path": "sqlitepclraw.provider.e_sqlcipher/2.1.11",
+      "hashPath": "sqlitepclraw.provider.e_sqlcipher.2.1.11.nupkg.sha512"
+    },
+    "SQLitePCLRaw.provider.e_sqlite3/2.1.14": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-53lrHTKoz5jCmwUjiiYD/mZUr34XCAk+Cd2T5fBrCGs7zI956cBSouWoX5owO67QA45YlzsWKSUJE/Ajc5h1bQ==",
+      "path": "sqlitepclraw.provider.e_sqlite3/2.1.14",
+      "hashPath": "sqlitepclraw.provider.e_sqlite3.2.1.14.nupkg.sha512"
+    },
+    "System.Threading.RateLimiting/10.0.15": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-3hkp+OP+GMUhMx77aPz1t40ClF3Prmh/NklskUy1KkZHfqriOdXBFRu8j9mDhp42GhB3yKnSfXaYunoUy/kADw==",
+      "path": "system.threading.ratelimiting/10.0.15",
+      "hashPath": "system.threading.ratelimiting.10.0.15.nupkg.sha512"
+    },
+    "Allam.Separation/2.0.1": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "AllamErp/2.0.1": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "AllamErp.Application/2.0.1": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "AllamErp.Domain/2.0.1": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "AllamErp.Infrastructure/2.0.1": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "AllamErp.Shared/2.0.1": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "AllamErp.Reference/2.0.1.0": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}
