@@ -75,31 +75,34 @@ public sealed class UiDigitsGateTests
     }
 
     [Fact]
-    public void No_view_model_string_uses_arabic_indic_digits()
+    public void No_code_string_uses_arabic_indic_digits()
     {
+        // كل كود الواجهة، مش الـViewModels بس: نص في code-behind لنافذة (زي «علامة ١» في
+        // تفصيلات التصميمات) كان بيفلت من البوابة ويفضل عربي-هندي على الشاشة.
         var root = SourceRoot();
         var problems = new List<string>();
-        var folder = Path.Combine(root, "src", "AllamErp.Wpf", "ViewModels");
+        var folder = Path.Combine(root, "src", "AllamErp.Wpf");
 
         foreach (var file in Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories))
         {
             var relative = Relative(root, file);
-            if (Pending.Contains(relative)) continue;
-
             var lines = File.ReadAllLines(file);
             for (var i = 0; i < lines.Length; i++)
             {
                 if (lines[i].TrimStart().StartsWith("//", StringComparison.Ordinal)) continue;
                 foreach (Match match in CsLiteral.Matches(lines[i]))
                 {
-                    if (!HasArabicIndic(match.Groups[1].Value)) continue;
-                    problems.Add($"{relative}:{i + 1} {match.Groups[1].Value}");
+                    var text = match.Groups[1].Value;
+                    if (!HasArabicIndic(text)) continue;
+                    // أنماط التحقق اللي بتقبل الأرقام العربية في الإدخال (0-9٠-٩) مش نص واجهة.
+                    if (text.Contains("0-9", StringComparison.Ordinal)) continue;
+                    problems.Add($"{relative}:{i + 1} {text}");
                     break;
                 }
             }
         }
 
-        problems.Should().BeEmpty("نصوص الـViewModels بأرقام لاتينية بس:\n" + string.Join("\n", problems));
+        problems.Should().BeEmpty("نصوص الكود بأرقام لاتينية بس:\n" + string.Join("\n", problems));
     }
 
     /// <summary>

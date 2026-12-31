@@ -130,7 +130,7 @@ public partial class DatabasePasswordWindow : Window
             var remaining = Math.Max(0, DatabaseEncryption.MaxAttempts - attempts.Value);
             ShowMessage(remaining > 0
                 ? $"{verify.Error.Message}. باقي {remaining} محاولة قبل القفل"
-                : "قفلنا الشاشة ١٥ دقيقة بسبب المحاولات الغلط. لو الكلمة ضاعت استخدم كود الاسترجاع");
+                : "قفلنا الشاشة 15 دقيقة بسبب المحاولات الغلط. لو الكلمة ضاعت استخدم كود الاسترجاع");
             PasswordInput.Clear();
             PasswordInput.Focus();
             return;
@@ -153,7 +153,7 @@ public partial class DatabasePasswordWindow : Window
 
         if (password.Length < 8)
         {
-            ShowMessage("كلمة السر لازم تكون ٨ حروف على الأقل");
+            ShowMessage("كلمة السر لازم تكون 8 حروف على الأقل");
             return;
         }
 
@@ -311,9 +311,9 @@ public partial class DatabasePasswordWindow : Window
         text.AppendLine("مسار قاعدة البيانات: " + _databasePath);
         text.AppendLine();
         text.AppendLine("إزاي تستخدمه:");
-        text.AppendLine("١) افتح البرنامج، وفي شاشة كلمة السر اضغط «نسيت كلمة السر — استخدم كود الاسترجاع».");
-        text.AppendLine("٢) الصق الكود ده في الخانة واضغط «استرجاع».");
-        text.AppendLine("٣) البرنامج هيطلب منك كلمة سر جديدة، والقاعدة هتفتح بكل بياناتها.");
+        text.AppendLine("1) افتح البرنامج، وفي شاشة كلمة السر اضغط «نسيت كلمة السر — استخدم كود الاسترجاع».");
+        text.AppendLine("2) الصق الكود ده في الخانة واضغط «استرجاع».");
+        text.AppendLine("3) البرنامج هيطلب منك كلمة سر جديدة، والقاعدة هتفتح بكل بياناتها.");
         text.AppendLine();
         text.AppendLine("حافظ على الملف ده في مكان آمن. أي حد معاه الكود ده يقدر يفتح قاعدة البيانات.");
         return text.ToString();

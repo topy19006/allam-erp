@@ -206,9 +206,9 @@ public sealed class PaperPreview : Border
 
     private static string PaperLabel(PaperSizeKind paper) => paper switch
     {
-        PaperSizeKind.A4Landscape => "A4 عرضي ٢٩٧×٢١٠ مم",
-        PaperSizeKind.Thermal80 => "إيصال حراري ٨٠ مم",
-        _ => "A4 طولي ٢١٠×٢٩٧ مم"
+        PaperSizeKind.A4Landscape => "A4 عرضي 297×210 مم",
+        PaperSizeKind.Thermal80 => "إيصال حراري 80 مم",
+        _ => "A4 طولي 210×297 مم"
     };
 
     private void ApplyZoom()
