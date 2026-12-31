@@ -1825,7 +1825,16 @@ public static class Program
                 // البند ممكن يكون معطّل (IsEnabled مربوط بـHasRecentFiles) فالقائمة الفرعية
                 // مش بتفتح أصلاً. بنفتحه وبنستنى الرسم، وبنلوغ لو لسه مقفول.
                 if (!menuItem.IsEnabled) { menuItem.IsEnabled = true; Log("submenu parent was disabled - forced enabled"); }
+                // لو البند مالوش بنود (RecentFiles فاضية) القائمة الفرعية بتفتح بعرض صفر
+                // فمش بتتصوّر. بنحط بنود مؤقتة عشان نختبر شكل القائمة نفسها.
+                if (subItem.Items.Count == 0)
+                {
+                    foreach (var fake in new[] { @"D:\work\front-tooth.jpg", @"D:\work\workshop-logo.png", @"D:\work\shirt-back.svg" })
+                        subItem.Items.Add(new System.Windows.Controls.MenuItem { Header = fake });
+                    Log($"submenu '{subMenu}' was empty - seeded {subItem.Items.Count} items");
+                }
                 menuItem.UpdateLayout();
+                subItem.ApplyTemplate();
                 subItem.IsSubmenuOpen = true;
                 Pump(1600);
                 var opened = false;
