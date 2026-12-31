@@ -943,6 +943,12 @@ public static class Program
             }
         }
 
+        // ===== إثبات الحركة والأداء (--motion-proof) =====
+        // قياس على تشغيل حقيقي: زمن الانتقال وتجاوزه، العناصر المتحركة في اللحظة، الـFPS،
+        // أول رسم، الذاكرة، وfallback «تقليل الحركة». الكود في MotionProof.cs.
+        if (args.Contains("--motion-proof"))
+            return MotionProof.Run(window, shell, args);
+
         // ===== فرامات الانتقال (--motion-frames) =====
         // سلّم 0/90/220ms من تشغيل حقيقي. كل لقطة من انتقال جديد (Dashboard → Stock) عشان
         // كل هدف يتقاس من أول الحركة، ومكتوب معاه الزمن الفعلي اللي اتلقطت عنده.
