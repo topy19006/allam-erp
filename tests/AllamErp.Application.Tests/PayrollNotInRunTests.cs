@@ -89,7 +89,7 @@ public sealed class PayrollNotInRunTests : IDisposable
     [Fact]
     public async Task Employee_hired_after_the_run_is_reported_by_name_and_date()
     {
-        var before = await AddEmployeeAsync("E-01", "محمد علام", "active", new DateOnly(2025, 1, 1));
+        await AddEmployeeAsync("E-01", "محمد علام", "active", new DateOnly(2025, 1, 1));
         var run = await Payroll().DraftAsync("2026-12", PayrollPolicy.Fixed26Days);
         run.IsSuccess.Should().BeTrue(run.IsFailure ? run.Error.Message : string.Empty);
         var runId = run.Value!.Run.Id;
@@ -97,19 +97,20 @@ public sealed class PayrollNotInRunTests : IDisposable
         (await Payroll().EmployeesNotInRunAsync(runId)).Should().BeEmpty("كل الموظفين كانوا على المسودة");
 
         // موظف جديد اتعيّن بعد ما المسودة اتحسبت.
-        var hired = await AddEmployeeAsync("E-02", "حسام الدين", "active", new DateOnly(2026, 12, 28));
+        await AddEmployeeAsync("E-02", "حسام الدين", "active", new DateOnly(2026, 12, 28));
 
         var missing = await Payroll().EmployeesNotInRunAsync(runId);
 
         missing.Should().HaveCount(1);
         missing[0].Name.Should().Be("حسام الدين");
         missing[0].HireDate.Should().Be(new DateOnly(2026, 12, 28));
-        before.Should().NotBeNull();
     }
 
     [Fact]
-    public async Task Employees_on_leave_and_terminated_are_treated_the_same_way()
+    public async Task Employees_on_leave_are_reported_and_terminated_ones_are_not()
     {
+        // المسودة محتاجة موظف واحد على الأقل عشان تتحسب أصلًا.
+        await AddEmployeeAsync("E-00", "عامل موجود", "active", new DateOnly(2025, 6, 1));
         var run = await Payroll().DraftAsync("2026-12", PayrollPolicy.Fixed26Days);
         run.IsSuccess.Should().BeTrue(run.IsFailure ? run.Error.Message : string.Empty);
         var runId = run.Value!.Run.Id;

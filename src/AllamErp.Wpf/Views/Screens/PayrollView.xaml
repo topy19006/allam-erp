@@ -279,11 +279,13 @@
                                          Grid بالعرض المتاح بيخلي الاسم ياخد الباقي ويقص بنقاط. -->
                                     <Grid VerticalAlignment="Center">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
+                                            <!-- عرض ثابت للأفاتار: Auto كان بيخليه يطلع فوق أول حروف الاسم -->
+                                            <ColumnDefinition Width="34" />
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <ph:AvatarTile Grid.Column="0" PersonName="{Binding Employee}" TileSize="26" Margin="8,0,0,0" />
+                                        <ph:AvatarTile Grid.Column="0" PersonName="{Binding Employee}" TileSize="26"
+                                                       Margin="4,0,4,0" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="{Binding Employee}" Style="{StaticResource Body}"
                                                    FontWeight="SemiBold" VerticalAlignment="Center"
                                                    Foreground="{DynamicResource InkBrush}"
