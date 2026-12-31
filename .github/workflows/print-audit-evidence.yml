@@ -1,0 +1,67 @@
+name: print-audit-evidence
+
+# جرد طباعة المستندات: بيطبع كل نوع من نفس مسار الطباعة اللي زر الشاشة بيندبه (مش عيّنة)،
+# ويحفظ الـPDF + audit.csv بأرقام المصدر اللي الورق لازم يطابقها.
+# الملفات بتتنشر على فرع audit/print-docs-<run_id> عشان تتراجع من غير تسجيل دخول.
+
+on:
+  push:
+    branches: [ evidence/print-docs ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: print-audit-evidence-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish the snapshot tool (also builds the WPF app)
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          if ($LASTEXITCODE -ne 0) { throw 'أداة اللقطات ما اتبنتش' }
+          if (-not (Test-Path publish-snapshot\AllamErp.UiSnapshot.exe)) { throw 'مفيش exe بعد النشر' }
+
+      - name: Print every document type through its real path
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force -Path print-audit | Out-Null
+          & publish-snapshot\AllamErp.UiSnapshot.exe --print-audit print-audit 2>&1 |
+            Tee-Object -FilePath print-audit/run.log | Out-Host
+          if (-not (Test-Path print-audit/audit.csv)) { throw 'مفيش audit.csv — الطباعة ما اشتغلتش' }
+          Write-Host '===== audit.csv ====='
+          Get-Content print-audit/audit.csv | Write-Host
+          Get-ChildItem print-audit | Select-Object Name, Length | Format-Table | Out-Host
+
+      - name: Upload as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: print-audit
+          path: print-audit
+
+      - name: Publish the PDFs on a branch so they can be reviewed
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path print-audit/audit.csv)) { Write-Host 'مفيش ملفات للنشر'; exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          git checkout -B "audit/print-docs-${{ github.run_id }}"
+          git add -f print-audit
+          git commit -m "audit: جرد طباعة المستندات (run ${{ github.run_id }})" 2>$null
+          if ($LASTEXITCODE -ne 0) { Write-Host 'مفيش تغيير في الملفات' }
+          git push --force origin "HEAD:refs/heads/audit/print-docs-${{ github.run_id }}"
