@@ -39,7 +39,8 @@ public sealed partial class ReportsInsightsService
         var sales = await SumInvoicesAsync(from, to, cancellationToken);
         var collections = await SumCollectionsAsync(from, to, cancellationToken);
         var stock = await StockValueAsync(cancellationToken);
-        var profit = await GrossProfitAsync(from, to, cancellationToken);
+        // الربح على نفس أساس المبيعات (الفواتير) — مش من القيود، عشان الصفين ما يبقوش من مصدرين.
+        var (profit, _) = await InvoiceProfitAsync(from, to, cancellationToken);
         return new ManagementKpis(sales, collections, stock, profit);
     }
 
@@ -68,8 +69,8 @@ public sealed partial class ReportsInsightsService
             .OrderBy(o => o.DueDate)
             .ToListAsync(cancellationToken);
 
-        var grossProfit = await GrossProfitAsync(monthStart, today, cancellationToken);
-        var prevGrossProfit = await GrossProfitAsync(prevMonthStart, prevSameDay, cancellationToken);
+        var (grossProfit, _) = await InvoiceProfitAsync(monthStart, today, cancellationToken);
+        var (prevGrossProfit, _) = await InvoiceProfitAsync(prevMonthStart, prevSameDay, cancellationToken);
 
         var numbers = new List<OwnerNumber>
         {
@@ -113,6 +114,22 @@ public sealed partial class ReportsInsightsService
     private async Task<decimal> SumInvoicesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken) =>
         await _db.Invoices.Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to)
             .SumAsync(i => (decimal?)i.Total, cancellationToken) ?? 0m;
+
+    /// <summary>
+    /// ربح الفواتير على نفس أساس صف «المبيعات»: صافي الفاتورة (بدون ضريبة) ناقص تكلفة البضاعة المرحّلة،
+    /// وعدد الفواتير اللي تكلفتها مش مسجّلة عشان الشاشة تنبّه بدل ما تطلع ربح مضلل.
+    /// </summary>
+    private async Task<(decimal Profit, int MissingCost)> InvoiceProfitAsync(DateOnly from, DateOnly to,
+        CancellationToken cancellationToken)
+    {
+        var rows = await _db.Invoices
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to)
+            .Select(i => new { i.Subtotal, i.AdditionAmount, i.CogsAmount })
+            .ToListAsync(cancellationToken);
+        var profit = rows.Sum(r => (r.Subtotal + r.AdditionAmount) - r.CogsAmount);
+        var missing = rows.Count(r => r.CogsAmount == 0m && r.Subtotal + r.AdditionAmount > 0m);
+        return (RoundingPolicy.Money(profit), missing);
+    }
 
     private async Task<decimal> SumCollectionsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
@@ -189,7 +206,7 @@ public sealed partial class ReportsInsightsService
     }
 
     /// <summary>الربح الإجمالي من الدفاتر: إيراد − تكلفة البضاعة المباعة، من القيود المرحّلة.</summary>
-    private async Task<decimal> GrossProfitAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    public async Task<decimal> JournalGrossProfitAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
         var keys = new[] { AccountKeys.SalesRevenue, AccountKeys.PrintingRevenue, AccountKeys.OtherRevenue,
             AccountKeys.CostOfGoodsSold };

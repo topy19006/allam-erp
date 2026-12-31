@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using AllamErp.Wpf.ViewModels;
+using AllamErp.Wpf.Theme;
 
 namespace AllamErp.Wpf.Views;
 
@@ -92,7 +93,7 @@ public partial class CommandPaletteWindow : Window
         if (!AllamErp.Wpf.Theme.MotionEngine.Enabled) return;
 
         var duration = new Duration(TimeSpan.FromMilliseconds(240));
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var ease = new SpringEasingFunction { Stiffness = MotionTokens.SurfaceStiffness, Damping = MotionTokens.SurfaceDamping };
         if (Panel.RenderTransform is TransformGroup group)
         {
             var scale = group.Children[0] as ScaleTransform;

@@ -4,7 +4,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
-    <Grid>
+    <Grid ui:TangibleMotion.Entrance="True">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="{StaticResource StackGap}">
 
@@ -25,7 +25,7 @@
                 <controls:ReportPrintHeader Margin="0,0,0,16" CompanyName="علام تكستايل"
                                             ReportTitle="تقارير المحاسبة" />
 
-                <Border Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,16">
+                <Border ui:TangibleMotion.Glass="True" Style="{StaticResource Card}" Padding="16,12" Margin="0,0,0,16">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="التقرير" Style="{StaticResource Label}" VerticalAlignment="Center" />
                         <ComboBox Style="{StaticResource AppComboBox}" Width="280" Margin="8,0,0,0"

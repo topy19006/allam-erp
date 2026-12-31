@@ -1,0 +1,78 @@
+name: shots-tangible-1600
+
+# لقطات تحقق على مقاس ١٦٠٠×١٠٠٠ (المقاس اللي بيبان فيه قص/تجاوز في شاشات العملاء والموردين).
+# بيشتغل على دفعة العملاء والموردين بس، وبينشر الصور على فرع shots/... مفتوح للمراجعة.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ ui/tangible-parties, fix/purchases-date-filter ]
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    env:
+      ALLAM_ERP_CONNECTION: 'Data Source=${{ github.workspace }}\tangible1600.db'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish the snapshot tool
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snap
+          if ($LASTEXITCODE -ne 0) { throw 'أداة اللقطات ما اتبنتش' }
+
+      - name: Capture the parties screens at 1600x1000
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path shots/1600 | Out-Null
+          $snap = "publish-snap\AllamErp.UiSnapshot.exe"
+          $screens = @('Parties','PartyProfile','PartyMerge','PartyDuplicates','Purchases')
+          foreach ($screen in $screens) {
+            $out = "shots/1600/$($screen.ToLowerInvariant()).png"
+            & $snap --screen $screen --width 1600 --height 1000 --out $out --exact-render --datacontext-check 2>&1 |
+              Tee-Object -FilePath shots/1600.log -Append | Out-Host
+            Write-Host "1600 $screen exit=$LASTEXITCODE exists=$(Test-Path $out)"
+          }
+
+      - name: Capture Purchases in dark at 1600x1000
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path shots/1600-dark | Out-Null
+          $snap = "publish-snap\AllamErp.UiSnapshot.exe"
+          & $snap --screen Purchases --width 1600 --height 1000 --theme dark --out shots/1600-dark/purchases.png --exact-render --datacontext-check 2>&1 |
+            Tee-Object -FilePath shots/1600.log -Append | Out-Host
+          Write-Host "1600-dark Purchases exit=$LASTEXITCODE exists=$(Test-Path shots/1600-dark/purchases.png)"
+
+      - name: Publish the shots on a per-run branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path shots)) { Write-Host 'مفيش لقطات'; exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          $branch = "shots/tangible-1600-$env:GITHUB_RUN_ID"
+          $stash = Join-Path $env:RUNNER_TEMP 'shots1600'
+          New-Item -ItemType Directory -Force -Path $stash | Out-Null
+          Copy-Item 'shots\*' $stash -Force -Recurse
+          git checkout --orphan $branch
+          git rm -rf . --quiet
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          Copy-Item (Join-Path $stash '*') shots -Force -Recurse
+          git add -f shots
+          git commit -m "shots: ١٦٠٠×١٠٠٠ — العملاء والموردين (run $env:GITHUB_RUN_ID)"
+          git push origin $branch
+          Write-Host "SHOTS_BRANCH=$branch"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tangible-1600
+          path: shots
+          if-no-files-found: warn

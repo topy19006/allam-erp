@@ -1,9 +1,10 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.StatementsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:ctl="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
-    <Grid>
+    <Grid ui:TangibleMotion.Entrance="True">
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر -->
@@ -28,7 +29,7 @@
         </Grid>
 
         <!-- شريط البحث والفترة: البحث بيضيّق الصفوف والإجماليات بتتعاد على المعروض -->
-        <Border Style="{StaticResource Card}" Padding="{StaticResource CardBodyPadding}" Margin="0,0,0,12">
+        <Border ui:TangibleMotion.Glass="True" Style="{StaticResource Card}" Padding="{StaticResource CardBodyPadding}" Margin="0,0,0,12">
             <StackPanel>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="بحث" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0" />

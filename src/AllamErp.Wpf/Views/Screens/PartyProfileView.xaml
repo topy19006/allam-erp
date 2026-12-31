@@ -4,7 +4,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
-    <Grid>
+    <Grid ui:TangibleMotion.Entrance="True">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -60,7 +60,7 @@
             <Border Style="{StaticResource MotionCard}" Padding="20,16" Margin="0,0,16,0">
                 <StackPanel>
                     <TextBlock Text="{Binding KpiTotalHint}" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding KpiTotalLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
+                    <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding KpiTotalLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Margin="0,8,0,0" />
                     <TextBlock Text="ج.م" Style="{StaticResource KpiLabel}" />
                 </StackPanel>
@@ -68,7 +68,7 @@
             <Border Style="{StaticResource MotionCard}" Padding="20,16" Margin="0,0,16,0">
                 <StackPanel>
                     <TextBlock Text="آخر دفعة" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding KpiLastPaymentLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
+                    <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding KpiLastPaymentLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Margin="0,8,0,0" />
                     <TextBlock Text="{Binding KpiLastPaymentHint}" Style="{StaticResource KpiLabel}" />
                 </StackPanel>
@@ -76,7 +76,7 @@
             <Border Style="{StaticResource MotionCard}" Padding="20,16">
                 <StackPanel>
                     <TextBlock Text="متوسط أيام التأخير" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding KpiDelayLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
+                    <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding KpiDelayLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
                                Margin="0,8,0,0" />
                     <TextBlock Text="{Binding KpiDelayHint}" Style="{StaticResource KpiLabel}" />
                 </StackPanel>
@@ -133,7 +133,7 @@
                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
                         <TextBlock Text="التصنيف" Style="{StaticResource Caption}" />
                         <ComboBox Style="{StaticResource AppComboBox}" ItemsSource="{Binding Categories}"
-                                  SelectedItem="{Binding Category}" />
+                                  SelectedItem="{Binding SelectedCategory}" DisplayMemberPath="Label" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock Text="حد الائتمان" Style="{StaticResource Caption}" />

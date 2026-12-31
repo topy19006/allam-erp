@@ -365,7 +365,7 @@
                           Background="Transparent" BorderThickness="0" Margin="8,0,8,0"
                           AutomationProperties.Name="أوامر القسم">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="رقم الأمر" Binding="{Binding Number}" Width="1.1*" MinWidth="100" />
+                        <DataGridTextColumn Header="رقم الأمر" Binding="{Binding Number}" Width="Auto" MinWidth="100" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="120" />
                         <DataGridTextColumn Header="نوع التشغيل" Binding="{Binding ModeTitle}" Width="1.1*" MinWidth="100" />
                         <DataGridTextColumn Header="{Binding Data.QtyHeader, Source={StaticResource Vm}}" Binding="{Binding Qty}" ElementStyle="{StaticResource NumericCell}" Width="0.7*" MinWidth="65" EditingElementStyle="{StaticResource NumericCellEditor}" />

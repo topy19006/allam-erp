@@ -19,4 +19,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\AllamErp.Wpf\AllamErp.Wpf.csproj" />
   </ItemGroup>
+  <!-- واجهة التحويم (SidebarHoverShot) داخلية عن قصد: مفيش أي API عام في الأداة،
+       والفحص بيشوفها بـInternalsVisibleTo بدل ما نفتحها public. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>AllamErp.Wpf.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
 </Project>

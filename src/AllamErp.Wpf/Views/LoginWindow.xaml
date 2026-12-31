@@ -148,7 +148,7 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="98.6%" Foreground="{DynamicResource HeroTextBrush}" FontFamily="{StaticResource NumFont}"
+                        <TextBlock FlowDirection="LeftToRight" TextAlignment="Right" Text="98.6%" Foreground="{DynamicResource HeroTextBrush}" FontFamily="{StaticResource NumFont}"
                                    FontSize="{StaticResource FontH2}" FontWeight="Bold" />
                         <TextBlock Text="دقة القيد" Foreground="{DynamicResource HeroMutedBrush}" FontSize="{StaticResource FontMicro}" />
                     </StackPanel>

@@ -125,6 +125,9 @@ public static class ServiceCollectionExtensions
         // سلف العاملين بقت بترحّل قيود (صرف وتحصيل) — الخدمة مسجّلة مع خدمات الموارد البشرية.
         services.AddScoped<LoanService>();
         services.AddScoped<DashboardService>();
+        // ذاكرة كارت «اللي اتغير من آخر مرة»: آخر قيمة لكل رقم/مستخدم في جدول الإعدادات.
+        services.AddScoped<AllamErp.Application.Services.IChangeSummaryService,
+            AllamErp.Application.Services.ChangeSummaryService>();
         services.AddScoped<InventoryQueryService>();
         // أمانة قماش العملاء: سندات الاستلام والصرف والتسليم، كشف الحساب، والجرد المستقل.
         services.AddScoped<CustomerCustodyService>();

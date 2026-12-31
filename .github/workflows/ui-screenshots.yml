@@ -458,11 +458,11 @@ jobs:
           if (-not (Test-Path app-shots)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
           git config user.name 'Instinct'
           git config user.email 'agent@allam.local'
-          # فرع اللقطات هو الأساس: بنبني على اللي فيه مش على main، وإلا بنمسح جولات
-          # تانية اتنشرت على نفس الفرع (زي shots/4k). لو الفرع لسه مش موجود نبدأ من main.
-          git fetch origin shots/ui --depth=1
-          if ($LASTEXITCODE -ne 0) { git fetch origin main --depth=1 }
-          git checkout -B shots/ui FETCH_HEAD
+          # فرع لكل تشغيل: shots/ui-<run_id> مبني على main. قبل كده كان كل الوكلاء
+          # بينشروا على shots/ui المشترك، فآخر تشغيل يخلص كان بيكتب فوق لقطات اللي قبله
+          # ومستحيل تعرف اللقطة دي من أنهي بناء. دلوقتي كل جولة معزولة واسمها رقم تشغيلها.
+          git fetch origin main --depth=1
+          git checkout -B shots/ui-${{ github.run_id }} FETCH_HEAD
           New-Item -ItemType Directory -Force -Path shots | Out-Null
           Copy-Item 'app-shots\*.png' shots
           # لوج الأداة بيتنشر مع اللقطات: التشخيص (SEP-CHANNEL وغيره) بيتقرأ من الفرع
@@ -471,4 +471,4 @@ jobs:
           if (Test-Path snapshot.log) { Copy-Item snapshot.log 'shots\snapshot.log' }
           git add shots
           git commit -m 'shots: لقطات شاشات البرنامج' | Out-Null
-          git push origin shots/ui
+          git push origin shots/ui-${{ github.run_id }}

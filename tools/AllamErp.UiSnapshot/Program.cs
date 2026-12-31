@@ -59,6 +59,24 @@ public static class Program
         }
     }
 
+    /// <summary>بيكتب ترتيب كروت الرئيسية المحفوظ جنب اللقطة — دليل إن الحفظ اشتغل فعلًا.</summary>
+    private static void DumpWidgetLayout(string outFile, string stage)
+    {
+        try
+        {
+            var json = AllamErp.Wpf.Shell.WidgetLayouts.Store
+                .LoadAsync("dashboard.kpis").GetAwaiter().GetResult().ToJson();
+            var folder = Path.GetDirectoryName(Path.GetFullPath(outFile)) ?? ".";
+            Directory.CreateDirectory(folder);
+            File.AppendAllText(Path.Combine(folder, "layout-diag.txt"),
+                $"{Path.GetFileName(outFile)} [{stage}] {json}{Environment.NewLine}");
+        }
+        catch (Exception error)
+        {
+            Console.WriteLine($"widget layout diag failed: {error.Message}");
+        }
+    }
+
     private static void Log(string message)
     {
         var line = $"{DateTime.Now:HH:mm:ss.fff} {message}{Environment.NewLine}";
@@ -289,6 +307,7 @@ public static class Program
         var screen = ValueOf(args, "--screen") ?? "Dashboard";
         var outFile = ValueOf(args, "--out") ?? $"{screen.ToLowerInvariant()}.png";
         var framesDir = ValueOf(args, "--frames");
+        var stripDir = ValueOf(args, "--strip");
         var width = int.TryParse(ValueOf(args, "--width"), out var w) ? w : 1024;
         var height = int.TryParse(ValueOf(args, "--height"), out var h) ? h : 768;
 
@@ -357,6 +376,12 @@ public static class Program
         Console.WriteLine("di-check=ok");
 
         using var host = builder.Build();
+
+        // ترتيب كروت الرئيسية: المخزن الافتراضي بيقرا من App.Services (البرنامج الحقيقي)،
+        // والأداة بتبني مضيفها بنفسها — فبنوصّلها بمضيف الأداة عشان الحفظ والقراءة يشتغلوا في اللقطات.
+        AllamErp.Wpf.Shell.WidgetLayouts.Store =
+            new AllamErp.Wpf.Shell.SettingsWidgetLayoutStore(host.Services);
+        DumpWidgetLayout(outFile, "start");
 
         // قاعدة جديدة على SQLite: لازم الجداول تتوجد قبل ما أي hosted service يقرأ منها
         // (من غير كده الأداة بتفشل بـno such table: AppSettings على أول تشغيل).
@@ -898,6 +923,34 @@ public static class Program
                 Log($"NAV_SECTION {navKey} children={section.Children.Count} shown={section.VisibleChildren.Count} "
                     + $"container={(navElement is null ? "null" : "ok")}");
                 Console.WriteLine($"NAV_SECTION {navKey} children={section.Children.Count} shown={section.VisibleChildren.Count}");
+            }
+        }
+
+        // --hover-nav <مفتاح أو "first">: يفتح القسم ويحط صفه في حالة التحويم قبل اللقطة.
+        // التحويم أكتر حركة بيشوفها المستخدم في القائمة، فلازم تبقى قابلة للإثبات بلقطة مش بالكلام.
+        if (ValueOf(args, "--hover-nav") is { Length: > 0 } hoverKey)
+        {
+            var hoverTarget = shell.SidebarItems.FirstOrDefault(item =>
+                                  string.Equals(item.Key, hoverKey, StringComparison.Ordinal))
+                              ?? shell.SidebarItems.FirstOrDefault(item => item.Children.Count > 0)
+                              ?? shell.SidebarItems.FirstOrDefault();
+
+            if (hoverTarget is null)
+            {
+                Log("HOVER_NAV_MISSING no-items");
+                Console.WriteLine("HOVER_NAV_MISSING no-items");
+            }
+            else
+            {
+                foreach (var other in shell.SidebarItems) other.IsExpanded = ReferenceEquals(other, hoverTarget);
+                Pump(900);
+                var hoverRow = FindNavItem(window, hoverTarget);
+                hoverRow?.BringIntoView();
+                Pump(400);
+                var hoverMode = SidebarHoverShot.Apply(hoverRow, Pump);
+                Log($"HOVER_NAV {hoverTarget.Key} row={(hoverRow is null ? "null" : "ok")} mode={hoverMode} isMouseOver={hoverRow?.IsMouseOver}");
+                Console.WriteLine($"HOVER_NAV {hoverTarget.Key} mode={hoverMode} isMouseOver={hoverRow?.IsMouseOver}");
+                Pump(700);
             }
         }
 
@@ -1517,6 +1570,40 @@ public static class Program
             Log($"clicked {clickName}");
             if (modalDone) return 0;
         }
+        // سحب كروت الرئيسية برمجيًا (WidgetBoard) للقطات: --drag-cards 0,2 --drag-progress 0.45 --drag-commit
+        if (ValueOf(args, "--drag-cards") is { Length: > 0 } dragSpec)
+        {
+            var dragParts = dragSpec.Split(',');
+            if (dragParts.Length != 2) throw new InvalidOperationException("--drag-cards محتاج from,to");
+
+            var dragFrom = int.Parse(dragParts[0], System.Globalization.CultureInfo.InvariantCulture);
+            var dragTo = int.Parse(dragParts[1], System.Globalization.CultureInfo.InvariantCulture);
+            var dragProgress = double.TryParse(ValueOf(args, "--drag-progress"),
+                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,
+                out var parsedProgress)
+                ? parsedProgress
+                : 0.45;
+
+            var boardHost = (shell.CurrentView as FrameworkElement)?.FindName("KpiGrid") as ItemsControl
+                ?? throw new InvalidOperationException("مش لاقي KpiGrid على الشاشة الحالية");
+
+            if (!AllamErp.Wpf.Shell.WidgetBoard.PreviewDrag(boardHost, dragFrom, dragTo, dragProgress))
+                throw new InvalidOperationException($"السحب البرمجي مش اشتغل ({dragFrom}->{dragTo})");
+
+            Log($"drag preview {dragFrom}->{dragTo} @ {dragProgress:0.00}");
+
+            if (args.Contains("--drag-commit"))
+            {
+                Pump(600);
+                if (!AllamErp.Wpf.Shell.WidgetBoard.CommitPreviewDrag(boardHost))
+                    throw new InvalidOperationException("تثبيت السحب البرمجي فشل");
+                // الحفظ في الإعدادات غير متزامن — بنسيب وقت كافي قبل ما اللقطة تتاخد.
+                Pump(3000);
+                DumpWidgetLayout(outFile, "after-commit");
+                Log("drag committed");
+            }
+        }
+
         if (args.Contains("--focus-search")) FocusSearch(window);
         Pump(300);
 
@@ -1813,6 +1900,12 @@ public static class Program
             return ScreenCapture.Capture(window, chrome, out contentPercent);
         }
 
+        // حلقة التركيز (٣px بلون الأكسنت) حوالين أي زر واخد تركيز بتقرأ في اللقطة كعيب
+        // في التصميم، وهي مش جزء من الشاشة. بنشيل تركيز الكيبورد قبل التصوير — اللقطة
+        // بتبقى نفس اللي المستخدم شايفه وهو مش واقف على الزرار.
+        System.Windows.Input.Keyboard.ClearFocus();
+        Pump(80);
+
         var shot = Grab(out var contentPercent);
         Log($"captured {shot.PixelWidth}x{shot.PixelHeight} content {contentPercent}%");
         if (shot.PixelWidth != width || shot.PixelHeight != height)
@@ -1871,6 +1964,23 @@ public static class Program
                 Pump(90);
                 ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
+        }
+
+        // شريط فريمات للشاشة نفسها: بنخرج ونرجع للشاشة عشان حركة الدخول تتعاد،
+        // وبعدين بنلتقط فريم كل ٤٠ms — الحركة ٢٦٠ms يعني ٦-٧ فريمات بتحكي القصة كلها.
+        if (!string.IsNullOrWhiteSpace(stripDir))
+        {
+            Directory.CreateDirectory(stripDir);
+            shell.ShowScreen("Accounting");
+            Pump(500);
+            shell.ShowScreen(screen);
+            for (var i = 0; i < 12; i++)
+            {
+                Pump(40);
+                ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(stripDir, $"strip-{i:00}.png"));
+            }
+
+            Log($"strip: {screen} -> {stripDir}");
         }
 
         window.Close();

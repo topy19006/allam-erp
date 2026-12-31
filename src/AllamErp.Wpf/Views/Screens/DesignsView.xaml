@@ -1,9 +1,10 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.DesignsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
-    <Grid>
+    <Grid controls:TangibleReveal.Stagger="True">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -41,7 +42,7 @@
                 <Grid>
                     <ListBox ItemsSource="{Binding Designs}" SelectedItem="{Binding SelectedDesign}"
                              Background="Transparent" BorderThickness="0"
-                             Visibility="{Binding Designs, Converter={StaticResource FilledCollection}}"
+                             Visibility="{Binding Designs.Count, Converter={StaticResource FilledCollection}}"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>

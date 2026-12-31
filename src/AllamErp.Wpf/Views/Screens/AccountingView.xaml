@@ -22,7 +22,7 @@
             <Setter Property="Padding" Value="{StaticResource CardPadding}" />
         </Style>
     </UserControl.Resources>
-    <Grid>
+    <Grid ui:TangibleMotion.Entrance="True">
         <StackPanel x:Name="ContentRoot">
 
             <!-- ١) الهيدر: العنوان يمين والأفعال شمال على نفس السطر -->
@@ -57,26 +57,26 @@
                 <Border Style="{StaticResource Card}" Margin="{StaticResource CardGap}">
                     <StackPanel>
                         <TextBlock Text="عدد الحسابات" Style="{StaticResource KpiLabel}" />
-                        <TextBlock Text="{Binding AccountCountLabel}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                        <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding AccountCountLabel}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="{StaticResource CardGap}">
                     <StackPanel>
                         <TextBlock Text="إجمالي مدين" Style="{StaticResource KpiLabel}" />
-                        <TextBlock Text="{Binding TotalDebitLabel}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                        <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding TotalDebitLabel}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}" Margin="{StaticResource CardGap}">
                     <StackPanel>
                         <TextBlock Text="إجمالي دائن" Style="{StaticResource KpiLabel}" />
-                        <TextBlock Text="{Binding TotalCreditLabel}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                        <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding TotalCreditLabel}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Text="الفرق" Style="{StaticResource KpiLabel}" />
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <TextBlock Text="{Binding DifferenceLabel}" Style="{StaticResource KpiNumber}" />
+                            <TextBlock ui:TangibleMotion.CountUp="True" Text="{Binding DifferenceLabel}" Style="{StaticResource KpiNumber}" />
                             <Border Style="{StaticResource PillNeutral}" Background="{DynamicResource InfoSoftBrush}"
                                     VerticalAlignment="Bottom" Margin="8,0,0,6"
                                     Visibility="{Binding HasDifference, Converter={StaticResource InverseBoolToVisibility}}">
@@ -98,7 +98,7 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <TabControl Background="Transparent" BorderThickness="0" Padding="0">
                 <TabItem Header="ميزان المراجعة">
-                    <Border Style="{StaticResource Card}" Padding="0" Margin="0,16,0,0" x:Name="TrialCard">
+                    <Border ui:TangibleMotion.Glass="True" Style="{StaticResource Card}" Padding="0" Margin="0,16,0,0" x:Name="TrialCard">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />

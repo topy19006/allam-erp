@@ -14,9 +14,6 @@ namespace AllamErp.Wpf.Views;
 public partial class ShellWindow : Window
 {
     private readonly ShellViewModel _viewModel;
-    private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(4) };
-    private readonly Queue<string> _toastQueue = new();
-    private bool _toastShowing;
     private bool _isFullScreen;
     private WindowState _stateBeforeFullScreen = WindowState.Normal;
 
@@ -27,13 +24,9 @@ public partial class ShellWindow : Window
         DataContext = viewModel;
         _viewModel.LogoutRequested += OnLogout;
         _viewModel.ToastRequested += OnToast;
+        Notifications.StackHeightChanged += OnNotificationStackHeight;
         _viewModel.Navigating += OnNavigating;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
-        _toastTimer.Tick += (_, _) =>
-        {
-            _toastTimer.Stop();
-            HideToast();
-        };
         _viewModel.SelectedNav = _viewModel.SidebarItems[0];
 
         // آخر حجم وموضع قفل بيهم المستخدم — البرنامج يفتح زي ما سابه.
@@ -156,37 +149,35 @@ public partial class ShellWindow : Window
         AllamErp.Wpf.Navigation.ShellTransition.Run(ScreenHost, ScreenGhost);
     }
 
+    /// <summary>
+    /// الشل بيسيب مساحة تحت المحتوى القابل للسكرول بقدر ارتفاع ستاك الإشعارات،
+    /// عشان أي زرار في آخر الشاشة مايفضلش مستخبي تحت الإشعارات.
+    /// </summary>
+    private void OnNotificationStackHeight(object? sender, double height)
+    {
+        var padding = (Thickness)FindResource("PagePadding");
+        var bottom = padding.Bottom + (height > 0d ? height + 12d : 0d);
+        var margin = new Thickness(padding.Left, padding.Top, padding.Right, bottom);
+        ScreenHost.Margin = margin;
+        ScreenGhost.Margin = margin;
+    }
+
+    /// <summary>
+    /// نفس مسار ShellNavigation.Toast، بس النتيجة بتروح لمركز التنبيهات: الإشعارات
+    /// بتتراكم في الركن بدل ما تاخد مكان بعضها، و«تراجع» بقى زر جوه التنبيه.
+    /// </summary>
     private void OnToast(object? sender, string message)
     {
         Dispatcher.Invoke(() =>
         {
-            // طابور: الرسائل بتظهر واحدة ورا التانية بدل ما تاخد مكان بعضها.
-            if (_toastShowing)
-            {
-                _toastQueue.Enqueue(message);
-                return;
-            }
+            Action? undo = _viewModel.HasToastAction
+                ? () => _viewModel.RunToastActionCommand.Execute(null)
+                : null;
+            var label = string.IsNullOrWhiteSpace(_viewModel.ToastActionText) ? "تراجع" : _viewModel.ToastActionText;
 
-            _toastShowing = true;
-            ToastText.Text = message;
-            ToastHost.Visibility = Visibility.Visible;
-            var slide = new TranslateTransform(0, 60);
-            ToastHost.RenderTransform = slide;
-            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-            ToastHost.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(AllamErp.Wpf.Theme.MotionEngine.ToastIn)) { EasingFunction = ease });
-            slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(60, 0, TimeSpan.FromMilliseconds(AllamErp.Wpf.Theme.MotionEngine.ToastIn)) { EasingFunction = ease });
-            _toastTimer.Stop();
-            _toastTimer.Start();
+            Notifications.Push(message, AllamErp.Wpf.Controls.NotificationKind.Info,
+                actionLabel: undo is null ? null : label, action: undo);
         });
-    }
-
-    private void HideToast()
-    {
-        ToastHost.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(AllamErp.Wpf.Theme.MotionEngine.ToastOut)));
-        ToastHost.Visibility = Visibility.Collapsed;
-        _toastShowing = false;
-
-        if (_toastQueue.Count > 0) OnToast(this, _toastQueue.Dequeue());
     }
 
     private void OnLogout(object? sender, EventArgs e)

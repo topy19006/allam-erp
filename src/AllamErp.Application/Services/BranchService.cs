@@ -124,14 +124,16 @@ public sealed class BranchService
         var warehouseIds = await warehouses.Select(w => w.Id).ToListAsync(cancellationToken);
         var cashBoxes = _db.CashBoxes.AsNoTracking().Where(c => c.BranchId == branchId);
 
+        // معامل التخزين من الـprovider (SQLite ÷١٠^٤، SQL Server ×١) — لازم يتقرا برّه الاستعلام.
+        var moneyScale = MoneySumScale.For(_db);
         var stockValue = warehouseIds.Count == 0
             ? 0m
             : RoundingPolicy.Money((decimal)await _db.StockBalances.AsNoTracking()
                 .Where(b => warehouseIds.Contains(b.WarehouseId))
                 .Join(_db.Items.AsNoTracking(), b => b.ItemId, i => i.Id,
                     (b, i) => new { b.Qty, ItemAvgCost = i.AvgCost, WarehouseAvgCost = b.AvgCost })
-                .SumAsync(x => ((double)x.Qty / RoundingPolicy.SqlStorageScale) *
-                               ((double)(x.WarehouseAvgCost ?? x.ItemAvgCost) / RoundingPolicy.SqlStorageScale),
+                .SumAsync(x => ((double)x.Qty / moneyScale) *
+                               ((double)(x.WarehouseAvgCost ?? x.ItemAvgCost) / moneyScale),
                     cancellationToken));
 
         var cash = await cashBoxes.SumAsync(c => (decimal?)c.Balance, cancellationToken) ?? 0m;
