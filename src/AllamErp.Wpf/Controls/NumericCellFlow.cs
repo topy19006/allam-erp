@@ -1,19 +1,22 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using AllamErp.Wpf.Converters;
 
 namespace AllamErp.Wpf.Controls;
 
 /// <summary>
-/// خلية الجدول: لو النص رقمي (أرقام/فواصل آلاف/علامة نسبة/أقواس سالب) بيتعرض في فقرة LTR،
+/// خلية الجدول: لو نصها رقمي (أرقام/فواصل آلاف/علامة نسبة/أقواس سالب) بيتعرض في فقرة LTR،
 /// والنص العربي بيفضل RTL زي ما هو.
 ///
 /// ليه؟ WPF بيتجاهل حروف التحكم في الاتجاه — العزل U+2066/U+2069 والتضمين U+202A/U+202C
 /// الاتنين — وبيعتمد على اتجاه الفقرة في ترتيب العلامات المحايدة. فالنسبة السالبة كانت
 /// تظهر «%67.9-» بدل «-67.9%» في أي خلية RTL، مهما كان نص الـformatter مظبوط.
-/// الميكانيزم الوحيد اللي بيشتغل هو FlowDirection على العنصر نفسه، وده مكانه الواحد:
-/// الستايل الضمني لنص خلية الـDataGrid في Theme/Controls.xaml.
+///
+/// ليه على الخلية مش على النص؟ لأن الستايل الصريح (ElementStyle) بيلغي الستايل الضمني
+/// للنص، وأعمدة كتير في التطبيق بتحدد ElementStyle. الخلية هي المكان الوحيد اللي كل
+/// الجداول بتشترك فيه، والسلوك بيدوّر على الـTextBlock جواها بنفسه.
 /// </summary>
 public static class NumericCellFlow
 {
@@ -29,42 +32,106 @@ public static class NumericCellFlow
 
     private static void OnEnabledChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is not TextBlock block) return;
+        if (d is not FrameworkElement owner) return;
 
         if (e.NewValue is true)
         {
-            TextDescriptor.AddValueChanged(block, OnTextChanged);
-            block.Unloaded += OnUnloaded;
-            Apply(block);
+            owner.Loaded += OnLoaded;
+            owner.DataContextChanged += OnDataContextChanged;
+            owner.Unloaded += OnUnloaded;
+            if (owner.IsLoaded) Bind(owner);
         }
         else
         {
-            TextDescriptor.RemoveValueChanged(block, OnTextChanged);
-            block.Unloaded -= OnUnloaded;
+            owner.Loaded -= OnLoaded;
+            owner.DataContextChanged -= OnDataContextChanged;
+            owner.Unloaded -= OnUnloaded;
+            Unbind(owner);
         }
+    }
+
+    private static void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement owner) Bind(owner);
+    }
+
+    private static void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (sender is FrameworkElement owner) Bind(owner);
     }
 
     private static void OnUnloaded(object sender, RoutedEventArgs e)
     {
-        if (sender is TextBlock block) TextDescriptor.RemoveValueChanged(block, OnTextChanged);
+        if (sender is FrameworkElement owner) Unbind(owner);
     }
+
+    /// <summary>بيربط نص الخلية (أو الخلية نفسها لو مفيش نص جوه) ويضبط اتجاهه.</summary>
+    private static void Bind(FrameworkElement owner)
+    {
+        var target = FindText(owner) ?? owner;
+
+        if (owner.GetValue(BoundTextProperty) is TextBlock previous && !ReferenceEquals(previous, target))
+        {
+            TextDescriptor.RemoveValueChanged(previous, OnTextChanged);
+        }
+
+        owner.SetValue(BoundTextProperty, target);
+        TextDescriptor.RemoveValueChanged(target, OnTextChanged);
+        TextDescriptor.AddValueChanged(target, OnTextChanged);
+        Apply(target);
+    }
+
+    private static void Unbind(FrameworkElement owner)
+    {
+        if (owner.GetValue(BoundTextProperty) is not DependencyObject bound) return;
+        TextDescriptor.RemoveValueChanged(bound, OnTextChanged);
+        owner.ClearValue(BoundTextProperty);
+    }
+
+    private static readonly DependencyProperty BoundTextProperty = DependencyProperty.RegisterAttached(
+        "BoundText", typeof(object), typeof(NumericCellFlow), new PropertyMetadata(null));
 
     private static void OnTextChanged(object? sender, EventArgs e)
     {
         if (sender is TextBlock block) Apply(block);
     }
 
-    private static void Apply(TextBlock block)
+    private static void Apply(FrameworkElement element)
     {
-        if (NumericTextConverter.IsNumeric(block.Text))
+        var text = element switch
         {
-            if (block.FlowDirection != FlowDirection.LeftToRight) block.FlowDirection = FlowDirection.LeftToRight;
+            TextBlock block => block.Text,
+            ContentControl content => content.Content as string,
+            _ => null
+        };
+
+        if (NumericTextConverter.IsNumeric(text))
+        {
+            if (element.FlowDirection != FlowDirection.LeftToRight) element.FlowDirection = FlowDirection.LeftToRight;
             // الرقم بيفضل ملزوق بحافة عموده اليمين زي ما كان في التخطيط العربي.
-            if (block.TextAlignment != TextAlignment.Right) block.TextAlignment = TextAlignment.Right;
+            if (element is TextBlock numeric && numeric.TextAlignment != TextAlignment.Right)
+            {
+                numeric.TextAlignment = TextAlignment.Right;
+            }
         }
-        else if (block.FlowDirection != FlowDirection.RightToLeft)
+        else if (element.FlowDirection != FlowDirection.RightToLeft)
         {
-            block.FlowDirection = FlowDirection.RightToLeft;
+            element.FlowDirection = FlowDirection.RightToLeft;
         }
+    }
+
+    private static TextBlock? FindText(DependencyObject root)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is TextBlock text) return text;
+
+            var nested = FindText(child);
+            if (nested is not null) return nested;
+        }
+
+        return null;
     }
 }
