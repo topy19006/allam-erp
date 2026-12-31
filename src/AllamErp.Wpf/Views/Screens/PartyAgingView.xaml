@@ -143,28 +143,28 @@
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
-                    <TextBlock Text="١-٣٠ يوم" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="1-30 يوم" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding Days30Label}" Style="{StaticResource Meta}"
                                Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
-                    <TextBlock Text="٣١-٦٠ يوم" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="31-60 يوم" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding Days60Label}" Style="{StaticResource Meta}"
                                Foreground="{DynamicResource WarningBrush}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
-                    <TextBlock Text="٦١-٩٠ يوم" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="61-90 يوم" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding Days90Label}" Style="{StaticResource Meta}"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource MotionCard}" Padding="16,12">
                 <StackPanel>
-                    <TextBlock Text="أكتر من ٩٠" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="أكتر من 90" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding Over90Label}" Style="{StaticResource Meta}"
                                Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
                 </StackPanel>
@@ -222,28 +222,28 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="١-٣٠" Width="0.9*" MinWidth="90">
+                            <DataGridTemplateColumn Header="1-30" Width="0.9*" MinWidth="90">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Days30Label}" Style="{StaticResource Days30Cell}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="٣١-٦٠" Width="0.9*" MinWidth="90">
+                            <DataGridTemplateColumn Header="31-60" Width="0.9*" MinWidth="90">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Days60Label}" Style="{StaticResource Days60Cell}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="٦١-٩٠" Width="0.9*" MinWidth="90">
+                            <DataGridTemplateColumn Header="61-90" Width="0.9*" MinWidth="90">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Days90Label}" Style="{StaticResource Days90Cell}" />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="+٩٠" Width="0.9*" MinWidth="90">
+                            <DataGridTemplateColumn Header="+90" Width="0.9*" MinWidth="90">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Over90Label}" Style="{StaticResource Over90Cell}" />
@@ -287,7 +287,7 @@
                                        VerticalAlignment="Center" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal">
-                            <TextBlock Text="أكتر من ٩٠ يوم" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            <TextBlock Text="أكتر من 90 يوم" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding Over90Label}" Margin="8,0,0,0" FontWeight="Bold"
                                        Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight"
                                        VerticalAlignment="Center" />
