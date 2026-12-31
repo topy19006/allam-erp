@@ -147,12 +147,12 @@ public sealed partial class ProductionDailyEntryViewModel : ObservableObject
 
     partial void OnSelectedStageChanged(DailyEntryOption? value)
     {
-        if (!_loading && value is not null) UiTask.Fire(LoadWorkersAsync, nameof(ProductionDailyEntryViewModel));
+        if (!_loading && value is not null) UiTask.Fire(() => LoadWorkersAsync(), nameof(ProductionDailyEntryViewModel));
     }
 
     partial void OnSelectedOrderChanged(DailyEntryOption? value)
     {
-        if (!_loading && value is not null) UiTask.Fire(LoadWorkersAsync, nameof(ProductionDailyEntryViewModel));
+        if (!_loading && value is not null) UiTask.Fire(() => LoadWorkersAsync(), nameof(ProductionDailyEntryViewModel));
     }
 
     /// <summary>لو المستخدم غيّر تاريخ الشغل، أسعار القطع بتتحل من جديد على التاريخ الجديد.</summary>
