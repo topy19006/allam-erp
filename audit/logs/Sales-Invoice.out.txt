@@ -1,4 +1,4 @@
-23:22:52.951 start
+03:17:29.976 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (9ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (8ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -58,7 +58,7 @@ info: Microsoft.Hosting.Lifetime[0]
 info: Microsoft.Hosting.Lifetime[0]
       Content root path: D:\a\allam-erp\allam-erp
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT COUNT(*) FROM "sqlite_master" WHERE "type" = 'table' AND "rootpage" IS NOT NULL;
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-23:22:55.714 resolving shell window
+03:17:32.627 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-23:22:56.352 shell resolved
+03:17:33.233 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -398,7 +398,15 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."Total" - "i"."PaidAmount" > 0 AND "i"."Status" <> 'cancelled'
+      LEFT JOIN (
+          SELECT "c"."Id", "c"."PaymentTermsDays"
+          FROM "Customers" AS "c"
+          WHERE NOT ("c"."IsDeleted")
+      ) AS "c0" ON "i"."CustomerId" = "c0"."Id"
+      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Total" - "i"."PaidAmount" > 0 AND "i"."Status" <> 'cancelled' AND COALESCE("i"."DueDate", date("i"."InvoiceDate", COALESCE(CAST(CASE
+          WHEN "c0"."Id" IS NULL THEN 0
+          ELSE "c0"."PaymentTermsDays"
+      END AS TEXT), '') || ' days')) < @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."ItemId", "s"."Qty", "s"."AvgCost"
@@ -461,9 +469,20 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "s"."CreatedAt" >= @start AND "s"."CreatedAt" <= @end
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
-      SELECT "i"."CustomerId", COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) AS "Due", MIN("i"."DueDate") AS "OldestDue"
+      SELECT "i"."CustomerId", COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) AS "Due", MIN(COALESCE("i"."DueDate", date("i"."InvoiceDate", COALESCE(CAST(CASE
+          WHEN "c0"."Id" IS NULL THEN 0
+          ELSE "c0"."PaymentTermsDays"
+      END AS TEXT), '') || ' days'))) AS "OldestDue"
       FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."Total" - "i"."PaidAmount" > 0
+      LEFT JOIN (
+          SELECT "c"."Id", "c"."PaymentTermsDays"
+          FROM "Customers" AS "c"
+          WHERE NOT ("c"."IsDeleted")
+      ) AS "c0" ON "i"."CustomerId" = "c0"."Id"
+      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."Total" - "i"."PaidAmount" > 0 AND COALESCE("i"."DueDate", date("i"."InvoiceDate", COALESCE(CAST(CASE
+          WHEN "c0"."Id" IS NULL THEN 0
+          ELSE "c0"."PaymentTermsDays"
+      END AS TEXT), '') || ' days')) < @today
       GROUP BY "i"."CustomerId"
       HAVING COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) > 0.0
       ORDER BY COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) DESC
@@ -505,7 +524,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (6ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(ef_sum(CAST("p"."QtyGood" AS TEXT)), '0.0')
       FROM "ProductionLogs" AS "p"
       WHERE "p"."WorkDate" >= @monthStart AND "p"."WorkDate" <= @today
@@ -634,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-23:22:59.436 window forced to 1600x931 (client 1600x900), actual 1600x931
-23:22:59.438 shell initialized after 0 ms (completed=True)
+03:17:36.254 window forced to 1600x931 (client 1600x900), actual 1600x931
+03:17:36.255 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -745,10 +764,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ORDER BY "i"."Id" DESC
       LIMIT @p
 DATACONTEXT Invoice view=InvoiceView dc=InvoiceViewModel binding-errors=0
-23:23:03.031 DATACONTEXT Invoice view=InvoiceView dc=InvoiceViewModel binding-errors=0
-23:23:03.032 window 1600x931 view InvoiceView
-23:23:03.697 title bar 39px — window 1600x939, content 900px requested
-23:23:03.752 captured 1600x900 content 96%
-23:23:03.800 rendered Invoice
-23:23:03.838 done 0
-23:23:03.840 process exit
+03:17:39.885 DATACONTEXT Invoice view=InvoiceView dc=InvoiceViewModel binding-errors=0
+03:17:39.886 window 1600x931 view InvoiceView
+03:17:40.536 title bar 39px — window 1600x939, content 900px requested
+03:17:40.583 captured 1600x900 content 96%
+03:17:40.630 rendered Invoice
+03:17:40.667 done 0
+03:17:40.669 process exit

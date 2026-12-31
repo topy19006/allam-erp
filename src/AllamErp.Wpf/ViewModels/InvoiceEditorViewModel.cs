@@ -27,6 +27,16 @@ public sealed partial class InvoiceLineDraft : ObservableObject
     /// <summary>رسالة الخطأ تحت السطر — بتظهر أول ما الحقل يبقى غلط.</summary>
     [ObservableProperty] private string error = string.Empty;
     [ObservableProperty] private bool hasError;
+
+    /// <summary>
+    /// سطر ماتلمسش: مفيش وصف ولا أمر طباعة، وكل أرقامه على القيم الافتراضية.
+    /// السطر ده بيتشال وقت الإصدار من غير رسالة — سطر فاضي واحد مايوقفش الفاتورة.
+    /// </summary>
+    public bool IsBlank =>
+        string.IsNullOrWhiteSpace(Description) && Job is null &&
+        (Qty.Trim().Length == 0 || Qty.Trim() == "1") &&
+        (UnitPrice.Trim().Length == 0 || UnitPrice.Trim() is "0" or "0.0" or "0.00") &&
+        (VatPct.Trim().Length == 0 || VatPct.Trim() == "14");
 }
 
 /// <summary>
@@ -380,7 +390,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         }
 
         var limit = await _sales.DiscountLimitAsync();
-        DiscountLimitLabel = $"حد الخصم لدور «{limit.RoleName}»: {(limit.MaxPct).ToString("N2", CultureInfo.InvariantCulture)}%";
+        DiscountLimitLabel = $"حد الخصم لدور «{limit.RoleName}»: {ArFormat.Percent(limit.MaxPct, "N2")}";
         await LoadCustomerAsync();
     }
 
@@ -535,6 +545,13 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         for (var i = 0; i < Lines.Count; i++)
         {
             var line = Lines[i];
+            if (line.IsBlank)
+            {
+                line.Error = string.Empty;
+                line.HasError = false;
+                continue;
+            }
+
             // الأرقام العربية («٥٠») كانت بتتحول صفر بصمت — دلوقتي بتتقري صح، والنص الغلط بيقول إنه مش رقم.
             var qtyOk = ArabicInput.TryNumber(line.Qty, out var qty);
             var priceOk = ArabicInput.TryNumber(line.UnitPrice, out var price);
@@ -586,6 +603,30 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         return customerOk && firstBadLine < 0;
     }
 
+    /// <summary>
+    /// السطور الفاضية بتتشال تلقائيًا وقت الإصدار (بدون رسالة وبدون ما توقف العملية).
+    /// لو الفاتورة كلها فاضية، بنسيب سطر واحد فاضي والتحقق بيطلع رسالة واحدة واضحة.
+    /// </summary>
+    private void DropBlankLines()
+    {
+        for (var i = Lines.Count - 1; i >= 0; i--)
+        {
+            if (!Lines[i].IsBlank)
+            {
+                continue;
+            }
+
+            Lines.RemoveAt(i);
+        }
+
+        if (Lines.Count == 0)
+        {
+            Lines.Add(new InvoiceLineDraft());
+            Message = "الفاتورة مفيهاش بنود — ضيف بند واحد على الأقل.";
+            MessageTone = "danger";
+        }
+    }
+
     private static decimal ParseDecimal(string value) =>
         ArabicInput.TryNumber(value, out var parsed) ? parsed : 0m;
 
@@ -610,6 +651,8 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
 
     private async Task CreateCoreAsync()
     {
+        DropBlankLines();
+
         if (!Validate())
         {
             Message = "فيه سطور ناقصة — شوف الرسالة تحت كل سطر";
@@ -822,9 +865,8 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
 
         var model = new ThermalReceiptPrintModel(company, data.InvoiceNumber, data.Date, data.CustomerName,
             data.Lines.Select(l => new InvoicePrintLine(l.LineNo, l.Description, l.Qty, l.UnitPrice, 0m,
-                l.UnitPrice * l.Qty - l.Discount, 0m)).ToList(),
-            data.Subtotal, data.Discount, data.Total, data.Paid, data.Remaining, data.Terms,
-            VatAmount: data.VatAmount, VatRatePct: data.VatRatePct);
+                l.UnitPrice * l.Qty, 0m)).ToList(),
+            data.Total, data.Discount, data.Total, data.Paid, data.Remaining, data.Terms);
 
         try
         {

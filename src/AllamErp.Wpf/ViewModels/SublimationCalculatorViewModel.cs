@@ -167,7 +167,7 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
             foreach (var step in ladder.Rows)
             {
                 Ladder.Add(new SubMarginRow(
-                    step.IsTheoreticalLimit ? "١٠٠٪ (حد نظري)" : $"{step.MarginPct}%",
+                    step.IsTheoreticalLimit ? "100% (حد نظري)" : ArFormat.Percent(step.MarginPct, "0.##"),
                     step.IsTheoreticalLimit ? "—" : MoneyFormat.Amount(step.PricePerUnit),
                     step.IsTheoreticalLimit ? "—" : MoneyFormat.Amount(step.TotalRevenue),
                     step.IsTheoreticalLimit ? "—" : MoneyFormat.Amount(step.TotalProfit),
@@ -185,7 +185,7 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
             var pricePerMetre = MarginLadderCalculator.PriceFor(costPerMetreValue, margin);
             RequiredPricePerMetre = MoneyFormat.Amount(pricePerMetre);
             RequiredPricePerPiece = MoneyFormat.Amount(RoundingPolicy.Money(pricePerMetre * metresPerPieceValue));
-            MarginLabel = $"{(margin).ToString("N0", CultureInfo.InvariantCulture)}%";
+            MarginLabel = ArFormat.Percent(margin, "N0");
 
             var revenue = RoundingPolicy.Money(pricePerMetre * cost.BillableMetres);
             OrderRevenue = MoneyFormat.Amount(revenue);

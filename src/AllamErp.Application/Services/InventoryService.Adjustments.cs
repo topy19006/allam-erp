@@ -56,7 +56,10 @@ public sealed partial class InventoryService
         var value = RoundingPolicy.Money(Math.Abs(qty) * unitCost);
         var number = await _numbers.NextAsync(DocumentNumber.StockAdjustment, _clock.Today.Year, cancellationToken);
 
+        // رصيد المخزن قبل التسوية وبعدها — السجل لازم يوضّح الحركة نفسها مش الكمية بس.
+        var qtyBefore = balance.Qty;
         balance.Qty = RoundingPolicy.Quantity(balance.Qty + qty);
+        var qtyAfter = balance.Qty;
         balance.UpdatedAt = _clock.UtcNow;
 
         var label = StockAdjustmentReason.Label(reasonCode);
@@ -125,7 +128,9 @@ public sealed partial class InventoryService
         await transaction.CommitAsync(cancellationToken);
 
         await _audit.WriteAsync("stock.adjust", nameof(StockAdjustment), adjustment.Id.ToString(),
-            newValueJson: $"item={itemId};warehouse={warehouseId};qty={adjustment.Qty};value={value};reason={reasonCode}",
+            oldValueJson: $"item={itemId};warehouse={warehouseId};qtyBefore={qtyBefore}",
+            newValueJson: $"item={itemId};warehouse={warehouseId};qty={adjustment.Qty};qtyAfter={qtyAfter};" +
+                          $"value={value};reason={reasonCode}",
             reason: notes, cancellationToken: cancellationToken);
 
         return Result.Success(adjustment);

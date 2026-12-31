@@ -33,13 +33,23 @@ public sealed class BackupService
     public async Task<Result<string>> BackupToDefaultFolderAsync(string triggerType,
         CancellationToken cancellationToken = default)
     {
+        var folder = await EffectiveFolderAsync(cancellationToken);
+        Directory.CreateDirectory(folder);
+        return await BackupAsync(folder, triggerType, cancellationToken);
+    }
+
+    /// <summary>
+    /// المجلد اللي النسخة بتروح فيه فعلًا دلوقتي: المضبوط في الإعدادات، أو الافتراضي جنب ملف القاعدة.
+    /// شاشة الإعدادات بتاخد سطر «المسار الفعلي» من هنا — نفس مصدر البانر، عشان ما يختلفوش.
+    /// </summary>
+    public async Task<string> EffectiveFolderAsync(CancellationToken cancellationToken = default)
+    {
         var folder = _settings is null
             ? string.Empty
             : (await _settings.GetAsync(SettingKeys.BackupFolder, cancellationToken)) ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(folder))
-            folder = Persistence.DatabaseUpgradeService.DefaultBackupFolder(_db.Database.GetDbConnection().DataSource);
-        Directory.CreateDirectory(folder);
-        return await BackupAsync(folder, triggerType, cancellationToken);
+        return string.IsNullOrWhiteSpace(folder)
+            ? Persistence.DatabaseUpgradeService.DefaultBackupFolder(_db.Database.GetDbConnection().DataSource)
+            : folder;
     }
 
     /// <summary>نسخة شغالة الآن (بند ٧٧): الشاشة بتعرض «نسخة احتياطية شغالة» بدل ما تحس إن البرنامج علّق.</summary>
@@ -267,9 +277,9 @@ public sealed class BackupService
     private async Task<Result<string>> BackupCoreAsync(string folder, string triggerType, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(folder))
-            return Result.Failure<string>(new Error("backup.folder", "مجلد النسخ الاحتياطي غير محدد"));
+            return Result.Failure<string>(new Error("backup.folder", "مجلد النسخ الاحتياطي غير محدد — اختار مجلد من الإعدادات"));
         if (!Directory.Exists(folder))
-            return Result.Failure<string>(new Error("backup.folder", "مجلد النسخ الاحتياطي غير موجود"));
+            return Result.Failure<string>(new Error("backup.folder", $"مجلد النسخ الاحتياطي غير موجود: {folder}"));
 
         if (_db.Database.IsSqlite())
             return await BackupSqliteAsync(folder, triggerType, cancellationToken);

@@ -4,16 +4,22 @@ namespace AllamErp.Wpf.Formatting;
 
 /// <summary>
 /// تنسيق الأرقام داخل نص عربي. في RTL علامة النسبة المئوية بتتقفّل قبل الرقم،
-/// والإشارة السالبة والأقواس بتتقلب، فبنلف الرقم كله في LTR isolate (U+2066 … U+2069)
-/// عشان «-55.8%» تظهر «-55.8%» مش «%55.8-»، و«(8,352.50)» تفضل زي ما هي.
+/// والإشارة السالبة والأقواس بتتقلب، فبنلف الرقم كله في تضمين LTR
+/// (U+202A … U+202C) عشان «-55.8%» تظهر «-55.8%» مش «%55.8-»،
+/// و«(8,352.50)» تفضل زي ما هي.
+///
+/// ليه LRE/PDF مش حروف العزل U+2066/U+2069؟ محرك نصوص WPF مش بينفّذ حروف العزل
+/// اللي اتضافت في Unicode 6.3، فبيتجاهلها ويسيب الرقم محكوم باتجاه الفقرة العربي —
+/// وده اللي كان بيطلّع «%67.9-» في شاشة أرباح الأقسام. أكواد التضمين الصريحة
+/// مدعومة عنده وبتعمل نفس الشغل.
 /// </summary>
 public static class ArFormat
 {
-    private const string Lri = "\u2066";
-    private const string Pdi = "\u2069";
+    private const string Lre = "\u202A";
+    private const string Pdf = "\u202C";
 
-    /// <summary>لف نص في عزل اتجاه من اليسار لليمين.</summary>
-    public static string Isolate(string text) => Lri + text + Pdi;
+    /// <summary>لف نص في تضمين اتجاه من اليسار لليمين.</summary>
+    public static string Isolate(string text) => Lre + text + Pdf;
 
     public static string Number(decimal value, string format = "N0") =>
         Isolate(value.ToString(format, CultureInfo.InvariantCulture));
@@ -22,13 +28,14 @@ public static class ArFormat
         Isolate(value.ToString(format, CultureInfo.InvariantCulture) + "%");
 
     /// <summary>
-    /// شيل عوازل الاتجاه من نص قبل ما يدخل ملف (Excel/PDF/Word). العزل للشاشة بس،
+    /// شيل حروف الاتجاه من نص قبل ما يدخل ملف (Excel/PDF/Word). التضمين للشاشة بس،
     /// والمستند بيتعامل مع الاتجاه بنفسه.
     /// </summary>
     public static string Strip(string? text)
     {
         if (string.IsNullOrEmpty(text)) return text ?? string.Empty;
-        return text.Replace("\u2066", string.Empty).Replace("\u2069", string.Empty)
+        return text.Replace("\u202A", string.Empty).Replace("\u202C", string.Empty)
+                   .Replace("\u2066", string.Empty).Replace("\u2069", string.Empty)
                    .Replace("\u200E", string.Empty).Replace("\u200F", string.Empty);
     }
 

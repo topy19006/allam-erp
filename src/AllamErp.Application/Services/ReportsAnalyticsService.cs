@@ -728,6 +728,16 @@ public sealed class ReportsAnalyticsService
             .Select(v => new { v.VoucherNumber, v.VoucherDate, v.Amount })
             .ToListAsync(cancellationToken);
 
+        // تحصيلات شاشة الفاتورة (InvoicePayment) مش بتتعمل عليها سندات قبض، فكانت مش ظاهرة في
+        // الكشف خالص: العميل يدفع ويبقى رصيده في الكشف زي ما هو. بندخلها كتحصيل بتاريخها.
+        var invoicePayments = await _db.InvoicePayments.AsNoTracking()
+            .Join(_db.Invoices.AsNoTracking(), payment => payment.InvoiceId, invoice => invoice.Id,
+                (payment, invoice) => new { payment, invoice })
+            .Where(row => row.invoice.CustomerId == customerId && !row.invoice.IsDeleted
+                          && row.payment.PaymentDate >= from && row.payment.PaymentDate <= to)
+            .Select(row => new { row.payment.PaymentDate, row.payment.Amount, row.invoice.InvoiceNumber })
+            .ToListAsync(cancellationToken);
+
         var credits = await _db.CreditNotes
             .Where(n => n.CustomerId == customerId && n.IssueDate >= from && n.IssueDate <= to
                         && n.Status != "cancelled")
@@ -741,6 +751,8 @@ public sealed class ReportsAnalyticsService
             events.Add((payment.VoucherDate, payment.VoucherNumber, "تحصيل", 0m, payment.Amount));
         foreach (var credit in credits)
             events.Add((credit.IssueDate, credit.NoteNumber, "مرتجع", 0m, credit.Total));
+        foreach (var payment in invoicePayments)
+            events.Add((payment.PaymentDate, payment.InvoiceNumber, "تحصيل", 0m, payment.Amount));
 
         var ordered = events.OrderBy(e => e.Date).ThenBy(e => e.Document).ToList();
         var rows = new List<CustomerStatementRow>();
@@ -764,6 +776,69 @@ public sealed class ReportsAnalyticsService
         return new CustomerStatement(customer.Id, customer.Name, customer.Phone ?? "—", customer.Address ?? "—",
             RoundingPolicy.Money(running), RoundingPolicy.Money(customer.CreditBalance), from, to, rows,
             RoundingPolicy.Money(ordered.Sum(e => e.Debit)), RoundingPolicy.Money(ordered.Sum(e => e.Credit)));
+    }
+
+    /// <summary>
+    /// أعمار ديون عميل واحد **بتاريخ محدد**: كل فاتورة بتتحسب بالمتبقي وقتها، مش بالمتبقي النهاردة.
+    /// <para>
+    /// عيب حقيقي اتصلح: كان بيتحسب من <c>Invoice.PaidAmount</c> وهو رقم جاري بيتحدث لحظة التحصيل
+    /// بغض النظر عن تاريخ الدفعة. فدفعة بتاريخ بعد آخر الفترة كانت بتقلّل «المتأخر» في كشف شهر قديم،
+    /// والمجموع ماكانش بيساوي رصيد الكشف (فرق ٣٢٬٢٤٠ ج.م في كشف حقيقي).
+    /// </para>
+    /// <para>
+    /// الإشعارات الدائنة بتقلّل المتبقي كمان (بنفس تاريخ إصدارها)، فالنتيجة بتساوي رصيد الكشف
+    /// بنفس تعريفه: فواتير − تحصيلات − مرتجعات، لحد التاريخ.
+    /// </para>
+    /// </summary>
+    public async Task<CustomerAgingResult> CustomerAgingAsync(int customerId, DateOnly asOf,
+        CancellationToken cancellationToken = default)
+    {
+        var customer = await _db.Customers.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == customerId, cancellationToken);
+        if (customer is null) return CustomerAgingResult.Empty;
+
+        var invoices = await _db.Invoices.AsNoTracking()
+            .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.CustomerId == customerId
+                        && i.InvoiceDate <= asOf)
+            .Select(i => new { i.Id, i.InvoiceNumber, i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount })
+            .ToListAsync(cancellationToken);
+
+        var ids = invoices.Select(i => i.Id).ToList();
+        var (paidByInvoice, hasPayments) = await InvoicePaymentLedger.ForInvoicesAsync(_db, ids, asOf, cancellationToken);
+
+        var creditedByInvoice = await _db.CreditNotes.AsNoTracking()
+            .Where(c => c.CustomerId == customerId && c.Status != "cancelled" && c.IssueDate <= asOf)
+            .GroupBy(c => c.InvoiceId)
+            .Select(g => new { InvoiceId = g.Key, Total = g.Sum(x => x.Total) })
+            .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
+
+        var lines = new List<CustomerAgingLine>();
+        decimal current = 0m, d30 = 0m, d60 = 0m, d90 = 0m, over = 0m;
+
+        foreach (var invoice in invoices.OrderBy(i => i.InvoiceDate).ThenBy(i => i.Id))
+        {
+            var paid = InvoicePaymentLedger.PaidFor(invoice.Id, invoice.PaidAmount, paidByInvoice, hasPayments);
+            var credited = creditedByInvoice.TryGetValue(invoice.Id, out var c) ? c : 0m;
+            var remaining = RoundingPolicy.Money(invoice.Total - paid - credited);
+            var due = invoice.DueDate ?? invoice.InvoiceDate.AddDays(customer.PaymentTermsDays);
+            var days = asOf.DayNumber - due.DayNumber;
+
+            var bucket = days <= 0 ? "current" : days <= 30 ? "d1_30" : days <= 60 ? "d31_60" : days <= 90 ? "d61_90" : "over90";
+            switch (bucket)
+            {
+                case "current": current += remaining; break;
+                case "d1_30": d30 += remaining; break;
+                case "d31_60": d60 += remaining; break;
+                case "d61_90": d90 += remaining; break;
+                default: over += remaining; break;
+            }
+
+            lines.Add(new CustomerAgingLine(invoice.InvoiceNumber, invoice.InvoiceDate, due, invoice.Total,
+                RoundingPolicy.Money(paid), RoundingPolicy.Money(credited), remaining, bucket));
+        }
+
+        return new CustomerAgingResult(RoundingPolicy.Money(current), RoundingPolicy.Money(d30),
+            RoundingPolicy.Money(d60), RoundingPolicy.Money(d90), RoundingPolicy.Money(over), lines);
     }
 
     /// <summary>
@@ -849,4 +924,22 @@ public sealed class ReportsAnalyticsService
             .ToListAsync(cancellationToken);
         return rows.Select(r => (r.Id, r.Name)).ToList();
     }
+}
+
+/// <summary>سطر فاتورة في أعمار الديون: المتبقي وقت التاريخ ومنها في أي خانة.</summary>
+public sealed record CustomerAgingLine(string Document, DateOnly InvoiceDate, DateOnly DueDate, decimal Total,
+    decimal Paid, decimal Credited, decimal Remaining, string Bucket);
+
+/// <summary>أعمار ديون عميل في تاريخ، ومعاها سطور الفواتير عشان كل رقم يبقى قابل للإثبات.</summary>
+public sealed record CustomerAgingResult(decimal Current, decimal Days1To30, decimal Days31To60, decimal Days61To90,
+    decimal Over90, IReadOnlyList<CustomerAgingLine> Lines)
+{
+    public static CustomerAgingResult Empty { get; } =
+        new(0m, 0m, 0m, 0m, 0m, Array.Empty<CustomerAgingLine>());
+
+    /// <summary>مجموع الخانات — لازم يساوي رصيد الكشف لحد نفس التاريخ.</summary>
+    public decimal Total => RoundingPolicy.Money(Current + Days1To30 + Days31To60 + Days61To90 + Over90);
+
+    /// <summary>مجموع سطور الفواتير — لازم يساوي <see cref="Total"/> (كل فاتورة في خانة واحدة بس).</summary>
+    public decimal LinesTotal => RoundingPolicy.Money(Lines.Sum(l => l.Remaining));
 }

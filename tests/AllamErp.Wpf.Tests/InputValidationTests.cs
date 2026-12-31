@@ -238,4 +238,42 @@ public sealed class InputValidationTests
         line.CountedMetres = string.Empty;
         line.TryReadCounted(out _).Should().BeFalse();
     }
+
+    // ===== سطر فاضي في آخر الفاتورة مايوقفش الإصدار =====
+    [Fact]
+    public void An_untouched_invoice_line_is_blank_and_gets_dropped_before_issue()
+    {
+        var blank = new InvoiceLineDraft();
+
+        // سطر اتضاف واتساب فاضي: مفيش وصف، مفيش أمر، وكل أرقامه على الافتراضي.
+        blank.IsBlank.Should().BeTrue();
+
+        // أول ما المستخدم يكتب حاجة، السطر بيبقى سطر حقيقي ومش بيتشال.
+        blank.Description = "قماش قطن";
+        blank.IsBlank.Should().BeFalse();
+
+        var withNumbersOnly = new InvoiceLineDraft { Qty = "5" };
+        withNumbersOnly.IsBlank.Should().BeFalse();
+    }
+
+    [Fact]
+    public void An_untouched_edit_line_is_blank_but_a_written_one_is_not()
+    {
+        var blank = new InvoiceLineEdit(1, string.Empty, 1m, 0m, 14m);
+        blank.IsBlank.Should().BeTrue();
+
+        blank.Description = "بند";
+        blank.IsBlank.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Invoice_with_one_real_line_and_a_trailing_blank_line_keeps_only_the_real_one()
+    {
+        var real = new InvoiceLineDraft { Description = "قماش", Qty = "2", UnitPrice = "100" };
+        var trailing = new InvoiceLineDraft();
+
+        var kept = new[] { real, trailing }.Where(l => !l.IsBlank).ToList();
+
+        kept.Should().ContainSingle().Which.Description.Should().Be("قماش");
+    }
 }

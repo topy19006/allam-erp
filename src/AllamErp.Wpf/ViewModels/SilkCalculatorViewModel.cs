@@ -7,6 +7,7 @@ using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -144,7 +145,7 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
         Revenue = result.HasSellingPrice ? N(result.TotalRevenue) : "—";
         Profit = result.HasSellingPrice ? N(result.NetProfit) : "—";
         ProfitPerPiece = result.HasSellingPrice ? N(result.ProfitPerPiece) : "—";
-        Margin = result.HasSellingPrice ? N(result.ProfitMarginPercent) : "—";
+        Margin = result.HasSellingPrice ? ArFormat.Percent(result.ProfitMarginPercent, "N2") : "—";
         BreakEven = N(result.BreakEvenPrice);
         Price20 = N(result.RecommendedPrice20);
         Price30 = N(result.RecommendedPrice30);
@@ -166,7 +167,7 @@ public sealed partial class SilkCalculatorViewModel : ObservableObject
         Summary = $"الكمية {ParseInt(Quantity).ToString("N0", CultureInfo.InvariantCulture)} قطعة · " +
                   $"{ParseInt(ColorsCount).ToString("N0", CultureInfo.InvariantCulture)} لون · " +
                   $"{ParseInt(ScreensCount).ToString("N0", CultureInfo.InvariantCulture)} شبلونة · " +
-                  (result.HasSellingPrice ? $"الهامش {Margin}%" : $"التكلفة للقطعة {UnitCost}");
+                  (result.HasSellingPrice ? $"الهامش {Margin}" : $"التكلفة للقطعة {UnitCost}");
     }
 
     partial void OnQuantityChanged(string value) => Recalculate();

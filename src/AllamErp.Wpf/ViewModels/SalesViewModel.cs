@@ -3,6 +3,7 @@ using System.Globalization;
 using AllamErp.Application.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -131,7 +132,7 @@ public sealed partial class SalesViewModel : ObservableObject
 
             var rate = s.Total <= 0 ? 0 : (int)Math.Round(s.Collected / s.Total * 100);
             TotalHint = $"{s.InvoiceCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة";
-            CollectedHint = $"{rate}% من الإجمالي";
+            CollectedHint = $"{ArFormat.Percent(rate, "N0")} من الإجمالي";
             OutstandingHint = $"{s.OpenCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة مفتوحة";
             OverdueHint = $"{s.OverdueCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة تجاوزت المهلة";
             Subtitle = $"فواتير البيع · {today.ToString("MMMM yyyy", new CultureInfo("ar-EG"))} · " +

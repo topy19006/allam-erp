@@ -483,20 +483,21 @@ public sealed class SalesHrPlusTests : IDisposable
         db.Employees.Add(employee);
         await db.SaveChangesAsync();
 
-        var request = await leaves.RequestAsync(employee.Id, "annual", today.AddDays(1), today.AddDays(3));
+        var leaveStart = today.DayOfYear <= 5 ? today : today.AddDays(-2);
+        var request = await leaves.RequestAsync(employee.Id, "annual", leaveStart, leaveStart.AddDays(2));
         request.IsSuccess.Should().BeTrue(request.IsFailure ? request.Error.Message : string.Empty);
         (await leaves.ApproveAsync(request.Value.Id)).IsSuccess.Should().BeTrue();
 
         var balance = await db.LeaveBalances.AsNoTracking()
-            .FirstAsync(b => b.EmployeeId == employee.Id && b.Year == today.Year);
+            .FirstAsync(b => b.EmployeeId == employee.Id && b.Year == request.Value.FromDate.Year);
         balance.UsedDays.Should().Be(3m);
 
         var tooMuch = await leaves.RequestAsync(employee.Id, "annual", today.AddDays(10), today.AddDays(40));
         (await leaves.ApproveAsync(tooMuch.Value.Id)).Error.Code.Should().Be("leave.balance");
 
-        (await leaves.CarryForwardAsync(today.Year)).IsSuccess.Should().BeTrue();
+        (await leaves.CarryForwardAsync(request.Value.FromDate.Year)).IsSuccess.Should().BeTrue();
         var next = await db.LeaveBalances.AsNoTracking()
-            .FirstAsync(b => b.EmployeeId == employee.Id && b.Year == today.Year + 1);
+            .FirstAsync(b => b.EmployeeId == employee.Id && b.Year == request.Value.FromDate.Year + 1);
         next.CarriedDays.Should().Be(5m, "المرحّل بحد أقصى ٥ أيام من الإعدادات");
     }
 
