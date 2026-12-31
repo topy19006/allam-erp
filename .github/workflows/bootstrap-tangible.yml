@@ -26,19 +26,32 @@ jobs:
           set -uo pipefail
           failed=0
           git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-          for spec in "fix/numbers-batch-3:idle"; do
-            rest="${spec%:append}"
+          for spec in "fix/numbers-batch-3:attfix:sync"; do
+            rest="$spec"
             mode="main"
-            if [ "$rest" != "$spec" ]; then mode="append"; fi
+            case "$spec" in
+              *:append) rest="${spec%:append}"; mode="append" ;;
+              *:sync)   rest="${spec%:sync}";   mode="sync" ;;
+            esac
             br="${rest%%:*}"
             name="${rest##*:}"
             blob="/tmp/patches/$name.b64"
             if [ ! -f "$blob" ]; then echo "SKIP $br (no $name.b64)"; continue; fi
             echo "### $br from $name.b64 mode=$mode"
-            if [ "$mode" = "append" ]; then
-              git checkout -f -B "$br" "origin/$br"
-            else
+            if [ "$mode" = "main" ]; then
               git checkout -f -B "$br" origin/main
+            else
+              git checkout -f -B "$br" "origin/$br"
+              if [ "$mode" = "sync" ]; then
+                if git merge --no-edit -m "merge main into $br" origin/main; then
+                  echo "merged origin/main"
+                else
+                  echo "MERGE CONFLICT with origin/main"
+                  git merge --abort || true
+                  failed=1
+                  continue
+                fi
+              fi
             fi
             base64 -d "$blob" > "/tmp/$name.txz"
             echo "xz sha: $(sha256sum /tmp/$name.txz)"
