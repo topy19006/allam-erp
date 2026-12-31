@@ -60,7 +60,8 @@ public sealed class ReviewPaperCenterTests : IDisposable
     private IAppDbContext Db => DbContext;
     private T Service<T>() where T : notnull => _scope.ServiceProvider.GetRequiredService<T>();
 
-    private PaperDataService Paper() => new(Db, new PaperSettings(new SettingsService(Db)));
+    private PaperDataService Paper() => new(Db, new PaperSettings(new SettingsService(Db)),
+        _scope.ServiceProvider.GetRequiredService<IClock>());
 
     [Fact]
     public async Task Every_paper_kind_returns_null_for_a_record_that_does_not_exist()
