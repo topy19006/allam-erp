@@ -33,7 +33,7 @@
         <UniformGrid Columns="2" Margin="0,0,0,12">
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,0" Padding="16,12">
                 <StackPanel>
-                    <TextBlock Text="أقساط مستحقة خلال ٣٠ يوم" Style="{StaticResource KpiLabel}" />
+                    <TextBlock Text="أقساط مستحقة خلال 30 يوم" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding UpcomingTotalLabel}" Style="{StaticResource KpiNumber}"
                                Margin="0,4,0,0" />
                 </StackPanel>
@@ -176,7 +176,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,24,0">
-                                <TextBlock Text="قريبة (٣٠ يوم)" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                <TextBlock Text="قريبة (30 يوم)" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding UpcomingTotalLabel}" Margin="8,0,0,0" FontWeight="Bold"
                                            Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight"
                                            VerticalAlignment="Center" />
