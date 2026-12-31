@@ -318,9 +318,11 @@ public static class MotionProof
                 sample.GhostVisible = ghost.Visibility == Visibility.Visible && ghost.Source != null;
             }
 
-            // عدّ العناصر المتحركة تقيل نسبيًا، فبيتعمل كل تاني إطار عشان ما يشوّشش قياس الـFPS.
+            // العدّ بيتعمل كل إطار: لو اتخطّى إطار، الحركة اللي بتخلص في أول ٦٠ms (الستاجر)
+            // بتضيع والرقم يطلع صفر. تكلفة المشي على الشجرة مقبولة، وده نفس اللي كان بيتعمل
+            // كل تاني إطار قبل كده.
             tick++;
-            if (tick % 2 == 0) sample.Moving = CountMoving(host, bounds, layoutMovers, states);
+            sample.Moving = CountMoving(host, bounds, layoutMovers, states);
             frames.Add(sample);
         };
 
