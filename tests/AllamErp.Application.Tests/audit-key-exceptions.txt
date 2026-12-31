@@ -1,0 +1,214 @@
+# مفاتيح سجل التدقيق اللي لسه من غير اختبار يقرا الصف.
+# الصيغة: المفتاح | السبب
+# الحارس في AuditKeyGateTests بيفشل لو ظهر مفتاح جديد في الكود مش هنا ومش متغطي باختبار.
+# ولما تكتب اختبار لمفتاح، اشيل سطره من هنا — الحارس بيفشل لو سبت مفتاح متغطي.
+
+accounts.activate | شجرة الحسابات: مش متغطي بعد
+accounts.deactivate | شجرة الحسابات: مش متغطي بعد
+accounts.save | شجرة الحسابات: مش متغطي بعد
+approval.approve | طلبات الموافقة: مش متغطي بعد
+approval.reject | طلبات الموافقة: مش متغطي بعد
+approval.request | طلبات الموافقة: مش متغطي بعد
+asset.depreciate | الأصول الثابتة: متغطي الإنشاء — الإهلاك لأ
+attachments.archive | المرفقات (حجر/أرشفة): مش متغطي بعد
+attachments.quarantine | المرفقات (حجر/أرشفة): مش متغطي بعد
+attendance.device | الحضور: مش متغطي بعد
+attendance.import | الحضور: مش متغطي بعد
+attendance.in | الحضور: مش متغطي بعد
+attendance.out | الحضور: مش متغطي بعد
+attendance.status | الحضور: مش متغطي بعد
+audit.trim | تقليم/أرشفة السجل: مش متغطي بعد
+audit.trimmed | تقليم/أرشفة السجل: مش متغطي بعد
+backup.failed | النسخة الاحتياطية: محتاجة قاعدة شغل حقيقية — مفيش اختبار وحدة آمن
+backup.restore | النسخة الاحتياطية: محتاجة قاعدة شغل حقيقية — مفيش اختبار وحدة آمن
+backup.restoreCheck | النسخة الاحتياطية: محتاجة قاعدة شغل حقيقية — مفيش اختبار وحدة آمن
+backup.scheduled | النسخة الاحتياطية: محتاجة قاعدة شغل حقيقية — مفيش اختبار وحدة آمن
+branch.create | الفروع: مش متغطي بعد
+branch.update | الفروع: مش متغطي بعد
+cashbox.create | الخزائن: متغطي التحويل — التعريف والتعديل لأ
+cashbox.update | الخزائن: متغطي التحويل — التعريف والتعديل لأ
+cashcount.post | جرد الخزينة: مش متغطي بعد (فلوس)
+cheque.status | الشيكات: مش متغطي بعد (فلوس)
+creditnote.quality | الإشعارات الدائنة: متغطي الإصدار — الباقي لأ
+creditnote.stock | الإشعارات الدائنة: متغطي الإصدار — الباقي لأ
+creditnote.warehouse.fallback | الإشعارات الدائنة: متغطي الإصدار — الباقي لأ
+currency.rate.create | أسعار الصرف: مش متغطي بعد
+currency.rate.update | أسعار الصرف: مش متغطي بعد
+custody.count.approve | العهد: مش متغطي بعد
+custody.deliver | العهد: مش متغطي بعد
+custody.issue | العهد: مش متغطي بعد
+custody.receive | العهد: مش متغطي بعد
+customer.hold | مش متغطي بعد
+customer.release | مش متغطي بعد
+customer.update | مش متغطي بعد
+departmentProfit.basis | أرباح الأقسام: مش متغطي بعد
+departmentProfit.transfer.add | أرباح الأقسام: مش متغطي بعد
+departmentProfit.transfer.delete | أرباح الأقسام: مش متغطي بعد
+dtf.order.approve | أوامر الطباعة المباشرة: مش متغطي بعد
+dtf.order.cancel | أوامر الطباعة المباشرة: مش متغطي بعد
+dtf.order.create | أوامر الطباعة المباشرة: مش متغطي بعد
+dtf.order.create.unified | أوامر الطباعة المباشرة: مش متغطي بعد
+dtf.order.stage | أوامر الطباعة المباشرة: مش متغطي بعد
+dtf.order.update | أوامر الطباعة المباشرة: مش متغطي بعد
+dtf.sheet.create | أوامر الطباعة المباشرة: مش متغطي بعد
+dtf.sheet.log | أوامر الطباعة المباشرة: مش متغطي بعد
+employee.create | الموظفين: مش متغطي بعد
+employee.status | الموظفين: مش متغطي بعد
+employee.update | الموظفين: مش متغطي بعد
+eos.settle | مخالصة نهاية الخدمة: مش متغطي بعد (فلوس)
+expense.delete | المصروفات: متغطي التسجيل والسداد — الحذف لأ
+expense.recurring | المصروفات: متغطي التسجيل والسداد — الحذف لأ
+export.bundle | التصدير: متغطي التصدير الكامل — الحزمة لأ
+guard.backup | حارس النسخ قبل العمليات الخطرة: مش متغطي بعد
+guard.done | حارس النسخ قبل العمليات الخطرة: مش متغطي بعد
+guard.failed | حارس النسخ قبل العمليات الخطرة: مش متغطي بعد
+hr.adjustment.decide | الموارد البشرية: متغطي تعديل الراتب — الباقي لأ
+hr.contract.renew | الموارد البشرية: متغطي تعديل الراتب — الباقي لأ
+hr.contract.save | الموارد البشرية: متغطي تعديل الراتب — الباقي لأ
+hr.evaluation.month | الموارد البشرية: متغطي تعديل الراتب — الباقي لأ
+hr.rule.apply | الموارد البشرية: متغطي تعديل الراتب — الباقي لأ
+hr.rule.save | الموارد البشرية: متغطي تعديل الراتب — الباقي لأ
+hr.settlement | الموارد البشرية: متغطي تعديل الراتب — الباقي لأ
+import.commit | الاستيراد: محتاج ملف Excel بالتنسيق الداخلي — مش متغطي
+integrity.fix | سلامة البيانات: مش متغطي بعد
+invoice.cogs | الفواتير: متغطي الإصدار والإلغاء — التعديل/الملاحظات/التكلفة لأ
+invoice.edit | الفواتير: متغطي الإصدار والإلغاء — التعديل/الملاحظات/التكلفة لأ
+invoice.notes | الفواتير: متغطي الإصدار والإلغاء — التعديل/الملاحظات/التكلفة لأ
+item.update | مش متغطي بعد
+leave.adjust | الإجازات: متغطي الطلب والاعتماد — الباقي لأ
+leave.cancel | الإجازات: متغطي الطلب والاعتماد — الباقي لأ
+leave.entitlement | الإجازات: متغطي الطلب والاعتماد — الباقي لأ
+leave.reject | الإجازات: متغطي الطلب والاعتماد — الباقي لأ
+loan.issue | السلف: مش متغطي بعد (فلوس)
+loan.repay | السلف: مش متغطي بعد (فلوس)
+mapping.save | مش متغطي بعد
+opening.post | مش متغطي بعد
+parties.rebalance | مش متغطي بعد
+party.contact.delete | الأطراف: متغطي الدمج — الباقي لأ
+party.contact.save | الأطراف: متغطي الدمج — الباقي لأ
+party.customer.settings | الأطراف: متغطي الدمج — الباقي لأ
+party.followup | الأطراف: متغطي الدمج — الباقي لأ
+party.supplierItem | الأطراف: متغطي الدمج — الباقي لأ
+payroll.compute | الرواتب: متغطي الاعتماد — الباقي لأ
+payroll.discard | الرواتب: متغطي الاعتماد — الباقي لأ
+payroll.draft | الرواتب: متغطي الاعتماد — الباقي لأ
+payroll.loan.close | الرواتب: متغطي الاعتماد — الباقي لأ
+payroll.loan.schedule | الرواتب: متغطي الاعتماد — الباقي لأ
+payroll.lock | الرواتب: متغطي الاعتماد — الباقي لأ
+payroll.statutory.defaults | الرواتب: متغطي الاعتماد — الباقي لأ
+payroll.tax.bracket | الرواتب: متغطي الاعتماد — الباقي لأ
+payroll.unlock | الرواتب: متغطي الاعتماد — الباقي لأ
+printing.minimumOverride | أوامر الطباعة: مش متغطي بعد
+printing.operationMode | أوامر الطباعة: مش متغطي بعد
+production.batchSkipped | أوامر التشغيل: مش متغطي بعد
+production.capacity.save | أوامر التشغيل: مش متغطي بعد
+production.close | أوامر التشغيل: مش متغطي بعد
+production.deliver | أوامر التشغيل: مش متغطي بعد
+production.machine.status | أوامر التشغيل: مش متغطي بعد
+production.operationMode | أوامر التشغيل: مش متغطي بعد
+production.order.approve | أوامر التشغيل: مش متغطي بعد
+production.reopen | أوامر التشغيل: مش متغطي بعد
+production.reschedule | أوامر التشغيل: مش متغطي بعد
+purchase.order.approve | مش متغطي بعد
+purchase.order.create | مش متغطي بعد
+purchase.order.repair | مش متغطي بعد
+purchase.receipt | مش متغطي بعد
+purchase.reorder | مش متغطي بعد
+purchase.request.approve | مش متغطي بعد
+purchase.request.consolidated | مش متغطي بعد
+purchase.request.convert | مش متغطي بعد
+purchase.request.create | مش متغطي بعد
+purchase.supplierBill | مش متغطي بعد
+purchase.supplierBill.approveVariance | مش متغطي بعد
+purchase.supplierBill.match | مش متغطي بعد
+purchase.supplierPrice.save | مش متغطي بعد
+recon.adjust | مش متغطي بعد
+recon.close | مش متغطي بعد
+recon.create | مش متغطي بعد
+recon.import | مش متغطي بعد
+recon.match | مش متغطي بعد
+retention.run | سياسة الاحتفاظ: مش متغطي بعد
+role.copy | مش متغطي بعد
+role.create | مش متغطي بعد
+role.describe | مش متغطي بعد
+rounding.post | مش متغطي بعد
+sales.collect | مش متغطي بعد
+sales.collect.allocated | مش متغطي بعد
+sales.collection.contact | مش متغطي بعد
+sales.commission.pay | مش متغطي بعد
+sales.commission.post | مش متغطي بعد
+sales.deliver | مش متغطي بعد
+sales.field.collect | مش متغطي بعد
+sales.field.deposit | مش متغطي بعد
+sales.installments.create | مش متغطي بعد
+sales.link | مش متغطي بعد
+sales.quote.followup | مش متغطي بعد
+sales.quote.toOrder | مش متغطي بعد
+sales.rep.save | مش متغطي بعد
+sales.stages.create | مش متغطي بعد
+sales.statement.sent | مش متغطي بعد
+security.firstRun | مش متغطي بعد
+sensitive.confirm | مش متغطي بعد
+sensitive.denied | مش متغطي بعد
+settings.auditRetention | الإعدادات: مش متغطي بعد
+settings.backup | الإعدادات: مش متغطي بعد
+settings.change | الإعدادات: مش متغطي بعد
+settings.idle | الإعدادات: مش متغطي بعد
+settings.insuranceLimits | الإعدادات: مش متغطي بعد
+settings.numbering | الإعدادات: مش متغطي بعد
+settings.operations | الإعدادات: مش متغطي بعد
+settings.partyTax | الإعدادات: مش متغطي بعد
+settings.passwordPolicy | الإعدادات: مش متغطي بعد
+settings.paymentMethod | الإعدادات: مش متغطي بعد
+settings.printers | الإعدادات: مش متغطي بعد
+settings.taxRate | الإعدادات: مش متغطي بعد
+settings.template | الإعدادات: مش متغطي بعد
+silk.close.actualCost | طباعة السلك: مش متغطي بعد
+silk.create | طباعة السلك: مش متغطي بعد
+silk.delete | طباعة السلك: مش متغطي بعد
+silk.material.issue | طباعة السلك: مش متغطي بعد
+silk.material.return | طباعة السلك: مش متغطي بعد
+silk.production | طباعة السلك: مش متغطي بعد
+silk.quality | طباعة السلك: مش متغطي بعد
+silk.settle | طباعة السلك: مش متغطي بعد
+silk.settle.close | طباعة السلك: مش متغطي بعد
+silk.status | طباعة السلك: مش متغطي بعد
+silk.techsheet | طباعة السلك: مش متغطي بعد
+silk.update | طباعة السلك: مش متغطي بعد
+silk.update.approved | طباعة السلك: مش متغطي بعد
+stage.create | مراحل التشغيل: مش متغطي بعد
+stage.deactivate | مراحل التشغيل: مش متغطي بعد
+stage.update | مراحل التشغيل: مش متغطي بعد
+stock.count.create | المخزون: متغطي التسوية والجرد — الحركات التانية لأ
+stock.custody.create | المخزون: متغطي التسوية والجرد — الحركات التانية لأ
+stock.departmentTransfer | المخزون: متغطي التسوية والجرد — الحركات التانية لأ
+stock.issue.cancel | المخزون: متغطي التسوية والجرد — الحركات التانية لأ
+stock.issue.expiredOverride | المخزون: متغطي التسوية والجرد — الحركات التانية لأ
+stock.openingStock.post | المخزون: متغطي التسوية والجرد — الحركات التانية لأ
+stock.receive | المخزون: متغطي التسوية والجرد — الحركات التانية لأ
+stock.reserve.release | المخزون: متغطي التسوية والجرد — الحركات التانية لأ
+stock.supplierReturn | المخزون: متغطي التسوية والجرد — الحركات التانية لأ
+stock.transfer.approve | المخزون: متغطي التسوية والجرد — الحركات التانية لأ
+stock.transfer.cancelDraft | المخزون: متغطي التسوية والجرد — الحركات التانية لأ
+stock.transfer.create | المخزون: متغطي التسوية والجرد — الحركات التانية لأ
+stock.transfer.receive | المخزون: متغطي التسوية والجرد — الحركات التانية لأ
+stock.transfer.send | المخزون: متغطي التسوية والجرد — الحركات التانية لأ
+stock.unit.save | المخزون: متغطي التسوية والجرد — الحركات التانية لأ
+stock.warehouseTree.parent | المخزون: متغطي التسوية والجرد — الحركات التانية لأ
+sublimation.cost | السبليمشن: مش متغطي بعد
+sublimation.create | السبليمشن: مش متغطي بعد
+sublimation.rollIssue | السبليمشن: مش متغطي بعد
+supplier.bill.repair | مش متغطي بعد
+supplier.create | مش متغطي بعد
+supplier.update | مش متغطي بعد
+support.bundle | الدعم: مش متغطي بعد
+support.expire | الدعم: مش متغطي بعد
+support.open | الدعم: مش متغطي بعد
+update.download | مش متغطي بعد
+user.changePassword | المستخدمين: متغطي التعطيل/التصفير/PIN/فك القفل — الباقي لأ
+user.enable | المستخدمين: متغطي التعطيل/التصفير/PIN/فك القفل — الباقي لأ
+user.linkEmployee | المستخدمين: متغطي التعطيل/التصفير/PIN/فك القفل — الباقي لأ
+user.printers | المستخدمين: متغطي التعطيل/التصفير/PIN/فك القفل — الباقي لأ
+warehouse.create | مش متغطي بعد
+warehouse.update | مش متغطي بعد
+wht.rate | ضريبة الخصم: مش متغطي بعد
