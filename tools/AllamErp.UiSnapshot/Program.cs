@@ -60,16 +60,26 @@ public static class Program
     }
 
     /// <summary>بيكتب ترتيب كروت الرئيسية المحفوظ جنب اللقطة — دليل إن الحفظ اشتغل فعلًا.</summary>
-    private static void DumpWidgetLayout(string outFile, string stage)
+    private static void DumpWidgetLayout(IServiceProvider services, string outFile, string stage)
     {
         try
         {
             var json = AllamErp.Wpf.Shell.WidgetLayouts.Store
                 .LoadAsync("dashboard.kpis").GetAwaiter().GetResult().ToJson();
+            var dbInfo = "db=?";
+            using (var scope = services.CreateScope())
+            {
+                var db = scope.ServiceProvider
+                    .GetRequiredService<AllamErp.Infrastructure.Persistence.AppDbContext>();
+                var source = db.Database.GetDbConnection().DataSource;
+                var keys = db.AppSettings.Select(row => row.Key).ToList();
+                dbInfo = $"db={source} settingsRows={keys.Count} hasWidgetKey={keys.Any(k => k.Contains("widgets.dashboard"))}";
+            }
+
             var folder = Path.GetDirectoryName(Path.GetFullPath(outFile)) ?? ".";
             Directory.CreateDirectory(folder);
             File.AppendAllText(Path.Combine(folder, "layout-diag.txt"),
-                $"{Path.GetFileName(outFile)} [{stage}] {json}{Environment.NewLine}");
+                $"{Path.GetFileName(outFile)} [{stage}] {json} | {dbInfo}{Environment.NewLine}");
         }
         catch (Exception error)
         {
@@ -307,6 +317,7 @@ public static class Program
         var screen = ValueOf(args, "--screen") ?? "Dashboard";
         var outFile = ValueOf(args, "--out") ?? $"{screen.ToLowerInvariant()}.png";
         var framesDir = ValueOf(args, "--frames");
+        var stripDir = ValueOf(args, "--strip");
         var width = int.TryParse(ValueOf(args, "--width"), out var w) ? w : 1024;
         var height = int.TryParse(ValueOf(args, "--height"), out var h) ? h : 768;
 
@@ -380,7 +391,7 @@ public static class Program
         // والأداة بتبني مضيفها بنفسها — فبنوصّلها بمضيف الأداة عشان الحفظ والقراءة يشتغلوا في اللقطات.
         AllamErp.Wpf.Shell.WidgetLayouts.Store =
             new AllamErp.Wpf.Shell.SettingsWidgetLayoutStore(host.Services);
-        DumpWidgetLayout(outFile, "start");
+        DumpWidgetLayout(host.Services, outFile, "start");
 
         // قاعدة جديدة على SQLite: لازم الجداول تتوجد قبل ما أي hosted service يقرأ منها
         // (من غير كده الأداة بتفشل بـno such table: AppSettings على أول تشغيل).
@@ -922,6 +933,34 @@ public static class Program
                 Log($"NAV_SECTION {navKey} children={section.Children.Count} shown={section.VisibleChildren.Count} "
                     + $"container={(navElement is null ? "null" : "ok")}");
                 Console.WriteLine($"NAV_SECTION {navKey} children={section.Children.Count} shown={section.VisibleChildren.Count}");
+            }
+        }
+
+        // --hover-nav <مفتاح أو "first">: يفتح القسم ويحط صفه في حالة التحويم قبل اللقطة.
+        // التحويم أكتر حركة بيشوفها المستخدم في القائمة، فلازم تبقى قابلة للإثبات بلقطة مش بالكلام.
+        if (ValueOf(args, "--hover-nav") is { Length: > 0 } hoverKey)
+        {
+            var hoverTarget = shell.SidebarItems.FirstOrDefault(item =>
+                                  string.Equals(item.Key, hoverKey, StringComparison.Ordinal))
+                              ?? shell.SidebarItems.FirstOrDefault(item => item.Children.Count > 0)
+                              ?? shell.SidebarItems.FirstOrDefault();
+
+            if (hoverTarget is null)
+            {
+                Log("HOVER_NAV_MISSING no-items");
+                Console.WriteLine("HOVER_NAV_MISSING no-items");
+            }
+            else
+            {
+                foreach (var other in shell.SidebarItems) other.IsExpanded = ReferenceEquals(other, hoverTarget);
+                Pump(900);
+                var hoverRow = FindNavItem(window, hoverTarget);
+                hoverRow?.BringIntoView();
+                Pump(400);
+                var hoverMode = SidebarHoverShot.Apply(hoverRow, Pump);
+                Log($"HOVER_NAV {hoverTarget.Key} row={(hoverRow is null ? "null" : "ok")} mode={hoverMode} isMouseOver={hoverRow?.IsMouseOver}");
+                Console.WriteLine($"HOVER_NAV {hoverTarget.Key} mode={hoverMode} isMouseOver={hoverRow?.IsMouseOver}");
+                Pump(700);
             }
         }
 
@@ -1529,7 +1568,7 @@ public static class Program
                     throw new InvalidOperationException("تثبيت السحب البرمجي فشل");
                 // الحفظ في الإعدادات غير متزامن — بنسيب وقت كافي قبل ما اللقطة تتاخد.
                 Pump(3000);
-                DumpWidgetLayout(outFile, "after-commit");
+                DumpWidgetLayout(host.Services, outFile, "after-commit");
                 Log("drag committed");
             }
         }
@@ -1888,6 +1927,23 @@ public static class Program
                 Pump(90);
                 ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
+        }
+
+        // شريط فريمات للشاشة نفسها: بنخرج ونرجع للشاشة عشان حركة الدخول تتعاد،
+        // وبعدين بنلتقط فريم كل ٤٠ms — الحركة ٢٦٠ms يعني ٦-٧ فريمات بتحكي القصة كلها.
+        if (!string.IsNullOrWhiteSpace(stripDir))
+        {
+            Directory.CreateDirectory(stripDir);
+            shell.ShowScreen("Accounting");
+            Pump(500);
+            shell.ShowScreen(screen);
+            for (var i = 0; i < 12; i++)
+            {
+                Pump(40);
+                ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(stripDir, $"strip-{i:00}.png"));
+            }
+
+            Log($"strip: {screen} -> {stripDir}");
         }
 
         window.Close();
