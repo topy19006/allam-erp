@@ -1013,8 +1013,9 @@ public static class Program
         // بتتخفي فيه، وباقي الأنواع كروتها ظاهرة. من غير المفتاح الشاشة بتفتح على النوع الأول زي الأول.
         if (ValueOf(args, "--report") is { Length: > 0 } reportKey)
         {
-            var reportHost = FindByName<ContentControl>(window, "ScreenHost");
-            if (reportHost?.Content is not FrameworkElement reportView
+            // الشاشة اللي الشل بيعرضها دلوقتي — نفس اللي فحص الـDataContext بيقرا منه.
+            // (FindByName على "ScreenHost" مش مضمون مع --exact-render، فبنقرا من الشل مباشرة.)
+            if (shell.CurrentView is not FrameworkElement reportView
                 || reportView.DataContext is not AllamErp.Wpf.ViewModels.PurchaseReportsViewModel purchaseVm)
             {
                 Log($"REPORT_UNSUPPORTED screen={screen} — --report بيشتغل على شاشة PurchaseReports بس");
