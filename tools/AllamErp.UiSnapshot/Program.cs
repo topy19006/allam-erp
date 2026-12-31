@@ -949,6 +949,44 @@ public static class Program
         if (args.Contains("--motion-proof"))
             return MotionProof.Run(window, shell, args);
 
+        // ===== فرامات الانتقال (--motion-frames) =====
+        // سلّم 0/90/220ms من تشغيل حقيقي. كل لقطة من انتقال جديد (Dashboard → Stock) عشان
+        // كل هدف يتقاس من أول الحركة، ومكتوب معاه الزمن الفعلي اللي اتلقطت عنده.
+        if (ValueOf(args, "--motion-frames") is { Length: > 0 } framesFolder)
+        {
+            Directory.CreateDirectory(framesFolder);
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = true;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            // تسخين: أول انتقال بيدفع تكلفة الـJIT فبيتأخر عن الهدف — بنعمله مرة بره السلّم.
+            shell.ShowScreen("Stock");
+            Pump(1200);
+            shell.ShowScreen("Dashboard");
+            Pump(1500);
+
+            foreach (var target in new[] { 0, 90, 220 })
+            {
+                shell.ShowScreen("Dashboard");
+                Pump(900);
+
+                var clock = Stopwatch.StartNew();
+                shell.ShowScreen("Stock");
+                var wait = target - (int)clock.ElapsedMilliseconds;
+                if (wait > 0) Pump(wait);
+
+                var grab = (int)clock.ElapsedMilliseconds;
+                var frame = ScreenCapture.Capture(window, 0, out _);
+                var path = Path.Combine(framesFolder, $"transition-{target:000}ms.png");
+                ScreenCapture.Save(frame, path);
+                Console.WriteLine($"FRAME|target={target}|grab={grab}|afterSave={(int)clock.ElapsedMilliseconds}|file={path}");
+                Pump(700);
+            }
+
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            Console.WriteLine("FRAMES: DONE");
+            return 0;
+        }
+
         // ===== فحص الحركة (--motion-check) =====
         // بيقيس الانتقال على تشغيل حقيقي، وبيضغط مرتين ورا بعض، وبيتأكد إن مفيش لقطة فاضية
         // ولا طبقات متراكمة، وإن الحركة المخفّضة بتدي تلاشي بس.
@@ -985,7 +1023,7 @@ public static class Program
             if (screenHost is not null && screenGhost is not null)
             {
                 // الـrunner بيبقى فيه حركة ويندوز مقفولة، فبنفرضها مفتوحة عشان الفحص يجرّب الانتقال
-                // الكامل (٣٢٠ms + لقطة) بدل ما يعدّي على مسار الحركة المخفّضة.
+                // الكامل (سبرينج ٢٦٠ms + لقطة ٩٠ms) بدل ما يعدّي على مسار الـfallback.
                 Console.WriteLine($"MOTION|systemAnimations={AllamErp.Wpf.Theme.ThemeService.AnimationsEnabled}");
                 AllamErp.Wpf.Theme.ThemeService.AnimationOverride = true;
                 AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
@@ -997,13 +1035,13 @@ public static class Program
                 shell.ShowScreen("Dashboard");
                 Pump(900);
 
-                AllamErp.Wpf.Theme.MotionEngine.TransitionCompleted += Collect;
+                AllamErp.Wpf.Navigation.ShellTransition.Completed += Collect;
 
                 // (١) انتقال واحد: لقطة في نص الحركة + قياس المدة
                 frames = 0;
                 sampling = true;
                 shell.ShowScreen("Stock");
-                Pump(120);
+                Pump(60);
                 var ghostMidVisible = screenGhost.Visibility == Visibility.Visible && screenGhost.Source is not null;
                 var midPixels = screenGhost.Source is BitmapSource midBitmap ? $"{midBitmap.PixelWidth}x{midBitmap.PixelHeight}" : "none";
                 var hostMidOpacity = screenHost.Opacity;
@@ -1036,7 +1074,7 @@ public static class Program
                 if (screenHost.RenderTransform is TransformGroup rapidGroup && rapidGroup.Children.Count > 2)
                     problems.Add("فيه ترانسفورم زيادة على الشاشة (طبقات)");
 
-                // (٣) الحركة المخفّضة: تلاشي ١٢٠ بس، بدون لقطة
+                // (٣) الـfallback (تقليل الحركة أو جهاز بطيء): نفس الشكل بمدد v6 — ١٤٠ خروج و٢٢٠ دخول
                 AllamErp.Wpf.Theme.ThemeService.AnimationOverride = false;
                 AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
                 shell.ShowScreen("Stock");
@@ -1047,21 +1085,24 @@ public static class Program
                 AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
                 AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
 
-                if (reducedGhost == Visibility.Visible) problems.Add("الحركة المخفّضة لسه بتاخد لقطة");
+                if (reducedGhost != Visibility.Visible) problems.Add("الـfallback مش بيعرض لقطة الشاشة القديمة");
                 if (Math.Abs(reducedOpacity - 1) > 0.01) problems.Add("الحركة المخفّضة سابت الشاشة مش ظاهرة");
 
-                AllamErp.Wpf.Theme.MotionEngine.TransitionCompleted -= Collect;
+                AllamErp.Wpf.Navigation.ShellTransition.Completed -= Collect;
 
                 CompositionTarget.Rendering -= onFrame;
 
                 // زمن الحركة = فرق أول وآخر فريم. الـCompleted بيتأخر بتأخير الـdispatcher فمش مقياس للحركة.
                 // الساعة بتاعة الحركة: لازم تخلص عند ٣٢٠ms (٨٠ تداخل + ٢٤٠ دخول)
+                // الانتقالات دي اتقاست على مسار السبرينج (AnimationOverride=true فوق)،
+                // فالمتوقع ٢٦٠ms + تأخير الـdispatcher على رانر بطيء.
+                var expectedEnter = AllamErp.Wpf.Navigation.ShellMotionSpec.EnterMsFor(spring: true);
                 foreach (var ms in durations)
                 {
-                    if (ms > AllamErp.Wpf.Theme.MotionEngine.ScreenTotal + 40)
-                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أكتر من {AllamErp.Wpf.Theme.MotionEngine.ScreenTotal}ms");
-                    if (ms < AllamErp.Wpf.Theme.MotionEngine.ScreenTotal - 40)
-                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقل من {AllamErp.Wpf.Theme.MotionEngine.ScreenTotal}ms (الحركة بتتقص)");
+                    if (ms > expectedEnter + 400)
+                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أكتر من {expectedEnter}ms");
+                    if (ms < expectedEnter - 20)
+                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقل من {expectedEnter}ms (الحركة بتتقص)");
                 }
                 // عدد الفريمات معلوماتي: الـrunner مالوش شاشة حقيقية فمش بيرسم ٦٠ هرتز،
                 // فمش معيار فشل — زمن الحركة (ساعة الستوري بورد) هو المعيار.
