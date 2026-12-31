@@ -710,6 +710,8 @@
                                                 </Button>
 
                                                 <!-- فروع القسم: حاوية بحد وشريط رأسي، وبعدها «كل شاشات القسم (N)» -->
+                                                <!-- في الوضع المطوي مفيش عرض للفروع (٦٤px = أيقونة + سهم)، فبتختفي كلها -->
+                                                <StackPanel Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource InverseBoolToVisibility}}">
                                                 <Border x:Name="Kids" controls:NavReveal.IsOpen="{Binding IsExpanded}"
                                                         Margin="{StaticResource SbKidsMargin}"
                                                         CornerRadius="{StaticResource SbKidsRadius}" Padding="4"
@@ -791,6 +793,7 @@
                                                         </StackPanel>
                                                     </Grid>
                                                 </Border>
+                                                </StackPanel>
                                             </StackPanel>
 
                                             <DataTemplate.Triggers>
