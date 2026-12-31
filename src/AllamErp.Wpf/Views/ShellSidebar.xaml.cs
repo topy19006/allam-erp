@@ -215,11 +215,19 @@ public partial class ShellSidebar : UserControl
             }
 
             var railHeight = ActiveRail.Height > 0 ? ActiveRail.Height : 18;
+            var railWidth = ActiveRail.Width > 0 ? ActiveRail.Width : 3;
             var targetTop = origin.Y + (row.ActualHeight - railHeight) / 2;
             var targetScale = RailScaleFor(row);
 
-            if (double.IsNaN(_railTop) || !animate) ApplyRail(targetTop, targetScale, animate: false);
-            else if (Math.Abs(targetTop - _railTop) > 0.5) ApplyRail(targetTop, targetScale, animate: true);
+            // مكان الشريط أفقيًا: عند حرف الصف الداخلي. الإحداثيات في مساحة الطبقة
+            // — في RTL المحور X مقلوب، فحرف الصف اليمين هو bounds.Left.
+            var bounds = row.TransformToVisual(NavRailLayer)
+                .TransformBounds(new Rect(0, 0, row.ActualWidth, row.ActualHeight));
+            var mirrored = NavRailLayer.FlowDirection == FlowDirection.RightToLeft;
+            var targetLeft = mirrored ? bounds.Left + 5 : bounds.Right - railWidth - 5;
+
+            if (double.IsNaN(_railTop) || !animate) ApplyRail(targetTop, targetScale, targetLeft, animate: false);
+            else if (Math.Abs(targetTop - _railTop) > 0.5) ApplyRail(targetTop, targetScale, targetLeft, animate: true);
 
             if (!_railVisible)
             {
@@ -228,7 +236,8 @@ public partial class ShellSidebar : UserControl
                 ActiveRail.BeginAnimation(UIElement.OpacityProperty, null);
                 ActiveRail.Opacity = 1;
                 Trace($"show id={AutomationProperties.GetAutomationId(row)} rowH={row.ActualHeight:0.#} " +
-                      $"top={targetTop:0.#} scale={targetScale:0.##} rail={ActiveRail.ActualWidth:0.#}x{ActiveRail.ActualHeight:0.#} " +
+                      $"top={targetTop:0.#} left={targetLeft:0.#} scale={targetScale:0.##} mirrored={mirrored} " +
+                      $"rail={ActiveRail.ActualWidth:0.#}x{ActiveRail.ActualHeight:0.#} " +
                       $"op={ActiveRail.Opacity:0.##} layer={NavRailLayer.ActualWidth:0.#}x{NavRailLayer.ActualHeight:0.#}");
             }
         }
@@ -238,7 +247,7 @@ public partial class ShellSidebar : UserControl
         }
     }
 
-    private void ApplyRail(double top, double scale, bool animate)
+    private void ApplyRail(double top, double scale, double left, bool animate)
     {
         _railTop = top;
 
@@ -246,10 +255,13 @@ public partial class ShellSidebar : UserControl
         {
             RailTranslate.BeginAnimation(TranslateTransform.YProperty, null);
             RailScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            RailTranslate.X = left;
             RailTranslate.Y = top;
             RailScale.ScaleY = scale;
             return;
         }
+
+        RailTranslate.X = left;
 
         if (ShellMotionSpec.SpringEnabled)
         {
