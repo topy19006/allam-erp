@@ -452,8 +452,11 @@ public static class Program
         }
         catch (Exception ex)
         {
-            // Demo data is a convenience: never block the render because of it.
-            Log($"demo seed skipped: {ex.Message}");
+            // بيانات العرض لازم تكون سليمة: تخطّي البذر بصمت كان بيخلّي الشاشات تتصور من بيانات
+            // ناقصة (فواتير بـPaidAmount من غير سند قبض) وإحنا مش واخدين بالنا.
+            Log($"demo seed FAILED: {ex}");
+            Environment.ExitCode = 1;
+            throw;
         }
 
         var licenseCode = ValueOf(args, "--license-code");
@@ -2388,7 +2391,14 @@ public static class Program
             var paid = invoice.PaidAmount;
             if (paid > 0m)
             {
-                var cashBox = await db.CashBoxes.OrderBy(b => b.Id).FirstAsync();
+                // الخزينة جزء من بيانات العرض: لو مش موجودة بنعملها بدل ما البذر يفشل.
+                var cashBox = await db.CashBoxes.OrderBy(b => b.Id).FirstOrDefaultAsync();
+                if (cashBox is null)
+                {
+                    cashBox = new CashBox { NameAr = "الخزينة الرئيسية", Balance = 0m };
+                    db.CashBoxes.Add(cashBox);
+                    await db.SaveChangesAsync();
+                }
                 var receipt = new Voucher
                 {
                     VoucherNumber = $"RV-DEMO-{invoice.InvoiceNumber}",
