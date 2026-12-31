@@ -1,0 +1,48 @@
+name: one-test
+
+# تشغيل اختبار واحد (أو فلتر) على ويندوز وقياس زمنه الحقيقي — للتشخيص السريع
+# لما اختبار يفشل على الرانر ومش بنقدر نعرف السبب من اللوج العادي.
+on:
+  workflow_dispatch:
+    inputs:
+      filter:
+        description: "فلتر FullyQualifiedName (مثال: MonthlySummaryIncrementalTests)"
+        required: true
+        default: "MonthlySummaryIncrementalTests"
+      project:
+        description: "مسار مشروع الاختبارات"
+        required: false
+        default: "tests/AllamErp.Integration.Tests"
+
+jobs:
+  run:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Run the filtered test with per-test timing
+        shell: pwsh
+        run: |
+          dotnet test ${{ inputs.project }} -c Release --filter "FullyQualifiedName~${{ inputs.filter }}" `
+            --logger "console;verbosity=normal" --logger "trx;LogFileName=one-test.trx" 2>&1 |
+            Tee-Object -FilePath one-test.log
+          $code = $LASTEXITCODE
+          # الزمن الحقيقي لكل اختبار من ملف TRX (مش زمن الجلسة كلها)
+          if (Test-Path "TestResults/one-test.trx") {
+            [xml]$trx = Get-Content "TestResults/one-test.trx"
+            $ns = @{ t = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010" }
+            $rows = $trx.TestRun.Results.UnitTestResult | ForEach-Object {
+              "| $($_.testName) | $($_.duration) | $($_.outcome) |"
+            }
+            "## الأزمنة الحقيقية من TRX" | Out-File -Append -Encoding utf8 one-test.log
+            "| الاختبار | المدة | النتيجة |" | Out-File -Append -Encoding utf8 one-test.log
+            "|---|---|---|" | Out-File -Append -Encoding utf8 one-test.log
+            $rows | Out-File -Append -Encoding utf8 one-test.log
+            Get-Content one-test.log | Select-Object -Last 12 | Write-Host
+          }
+          Get-Content one-test.log | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          exit $code
