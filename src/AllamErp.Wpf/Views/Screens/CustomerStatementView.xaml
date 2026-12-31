@@ -75,7 +75,7 @@
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="16,12">
                     <StackPanel>
-                        <TextBlock Text="أقدم من ٩٠ يوم" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="أقدم من 90 يوم" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding AgingOver90}" Style="{StaticResource KpiNumber}"
                                    Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
                     </StackPanel>
@@ -101,17 +101,17 @@
                                    Foreground="{DynamicResource PrimaryBrush}" Margin="0,4,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="١-٣٠" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="1-30" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding Aging30}" Style="{StaticResource Meta}"
                                    Foreground="{DynamicResource WarningBrush}" Margin="0,4,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="3">
-                        <TextBlock Text="٣١-٦٠" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="31-60" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding Aging60}" Style="{StaticResource Meta}"
                                    Foreground="{DynamicResource WarningBrush}" Margin="0,4,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="4">
-                        <TextBlock Text="٦١-٩٠" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="61-90" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding Aging90}" Style="{StaticResource Meta}"
                                    Foreground="{DynamicResource DangerBrush}" Margin="0,4,0,0" />
                     </StackPanel>
