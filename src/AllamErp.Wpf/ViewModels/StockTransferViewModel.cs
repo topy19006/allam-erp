@@ -169,6 +169,8 @@ public sealed partial class StockTransferViewModel : ObservableObject
     private async Task RefreshAsync()
     {
         _allTransfers.Clear();
+        // معامل التخزين من الـprovider — لازم يتقرا برّه الاستعلام (شوف MoneySumScale).
+        var moneyScale = MoneySumScale.For(_db);
         var rows = await (
             from transfer in _db.StockTransfers.AsNoTracking()
             join source in _db.Warehouses.AsNoTracking() on transfer.FromWarehouseId equals source.Id
@@ -183,11 +185,12 @@ public sealed partial class StockTransferViewModel : ObservableObject
                 transfer.TransferDate,
                 transfer.Status,
                 Lines = transfer.Lines.Count,
-                // ضرب عمودين عشريين جوه SQL: كل عامل ÷١٠^٤ الأول، والناتج double بيرجع decimal
-                // بـRoundingPolicy.Money (نفس نمط BranchService) عشان الإسقاط يفضل decimal.
+                // ضرب عمودين عشريين جوه SQL: كل عامل ÷معامل التخزين الأول (MoneySumScale)،
+                // والناتج double بيرجع decimal بـRoundingPolicy.Money (نفس نمط BranchService)
+                // عشان الإسقاط يفضل decimal.
                 Value = RoundingPolicy.Money((decimal)transfer.Lines.Sum(l =>
-                    ((double)l.Qty / RoundingPolicy.SqlStorageScale) *
-                    ((double)l.UnitCost / RoundingPolicy.SqlStorageScale)))
+                    ((double)l.Qty / moneyScale) *
+                    ((double)l.UnitCost / moneyScale)))
             }).Take(200).ToListAsync();
 
         foreach (var row in rows)

@@ -85,16 +85,18 @@ public sealed partial class InventoryQueryService
             x.Reason)).ToList();
 
         // الإجماليات من كل حركات الفترة، مش من الصفحة المعروضة بس.
+        // معامل التخزين من الـprovider — لازم يتقرا برّه الاستعلام (شوف MoneySumScale).
+        var moneyScale = MoneySumScale.For(_db);
         var totals = await query.GroupBy(_ => 1).Select(g => new
         {
             InQty = g.Sum(x => x.Qty > 0m ? x.Qty : 0m),
             OutQty = g.Sum(x => x.Qty < 0m && x.MovementType != "custody_consume" ? -x.Qty : 0m),
-            // ضرب عمودين عشريين في SQL: كل عامل ÷١٠^٤ الأول (شوف RoundingPolicy.SqlStorageScale).
+            // ضرب عمودين عشريين في SQL: كل عامل ÷معامل التخزين الأول (شوف MoneySumScale).
             InValue = g.Sum(x => x.Qty > 0m
-                ? ((double)x.Qty / RoundingPolicy.SqlStorageScale) * ((double)x.UnitCost / RoundingPolicy.SqlStorageScale)
+                ? ((double)x.Qty / moneyScale) * ((double)x.UnitCost / moneyScale)
                 : 0.0),
             OutValue = g.Sum(x => x.Qty < 0m && x.MovementType != "custody_consume"
-                ? -((double)x.Qty / RoundingPolicy.SqlStorageScale) * ((double)x.UnitCost / RoundingPolicy.SqlStorageScale)
+                ? -((double)x.Qty / moneyScale) * ((double)x.UnitCost / moneyScale)
                 : 0.0),
             Count = g.Count()
         }).FirstOrDefaultAsync(cancellationToken);
