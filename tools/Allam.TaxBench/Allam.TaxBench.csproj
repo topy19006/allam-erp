@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    مقياس محرك الضريبة: حساب الفاتورة (١٤٪، خصم، إضافة، بند معفى)، استخراج الأساس من
+    إجمالي شامل الضريبة، المرتجعات (الإشعار الدائن)، وبناء مستند الفاتورة الإلكترونية (ETA).
+    بيطبع المدخلات مع كل نتيجة عشان المرجع المستقل (reference/check_tax.py) يحسبها من الصفر.
+    مش داخل الـsln عن قصد: أداة قياس، مش جزء من التطبيق.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Allam.TaxBench</AssemblyName>
+    <RootNamespace>Allam.TaxBench</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AllamErp.Domain\AllamErp.Domain.csproj" />
+    <ProjectReference Include="..\..\src\AllamErp.Shared\AllamErp.Shared.csproj" />
+    <ProjectReference Include="..\..\src\AllamErp.Infrastructure\AllamErp.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
