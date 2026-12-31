@@ -107,7 +107,13 @@ public sealed partial class InvoiceViewModel : ObservableObject
     public ObservableCollection<InvoicePaymentRow> Payments { get; } = new();
     public ObservableCollection<InvoiceAttachmentRow> Attachments { get; } = new();
     public ObservableCollection<CashBoxPick> CashBoxes { get; } = new();
-    public ObservableCollection<string> PaymentMethods { get; } = new() { "نقدي", "تحويل بنكي", "شيك", "محفظة إلكترونية" };
+    public ObservableCollection<string> PaymentMethods { get; } = new()
+    {
+        PaymentMethodLabels.ToArabic("cash"),
+        PaymentMethodLabels.ToArabic("bank"),
+        PaymentMethodLabels.ToArabic("cheque"),
+        PaymentMethodLabels.ToArabic("wallet")
+    };
 
     [ObservableProperty] private InvoicePick? selectedInvoice;
     [ObservableProperty] private bool isLoading = true;
@@ -164,7 +170,7 @@ public sealed partial class InvoiceViewModel : ObservableObject
     [ObservableProperty] private bool isPaymentOpen;
     [ObservableProperty] private string paymentAmount = "0";
     [ObservableProperty] private string paymentDate = string.Empty;
-    [ObservableProperty] private string paymentMethod = "نقدي";
+    [ObservableProperty] private string paymentMethod = PaymentMethodLabels.ToArabic("cash");
     [ObservableProperty] private CashBoxPick? selectedCashBox;
 
     // ---- رسائل الشاشة
@@ -335,22 +341,9 @@ public sealed partial class InvoiceViewModel : ObservableObject
         HasAttachments = Attachments.Count > 0;
     }
 
-    private static string MethodLabel(string method) => method switch
-    {
-        "cash" => "نقدي",
-        "bank" => "تحويل بنكي",
-        "cheque" => "شيك",
-        "wallet" => "محفظة إلكترونية",
-        _ => method
-    };
+    private static string MethodLabel(string method) => PaymentMethodLabels.ToArabic(method);
 
-    private static string MethodKey(string label) => label switch
-    {
-        "تحويل بنكي" => "bank",
-        "شيك" => "cheque",
-        "محفظة إلكترونية" => "wallet",
-        _ => "cash"
-    };
+    private static string MethodKey(string label) => PaymentMethodLabels.ToKey(label);
 
     partial void OnSelectedInvoiceChanged(InvoicePick? value)
     {

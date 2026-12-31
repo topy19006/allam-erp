@@ -93,7 +93,7 @@ public sealed class PaymentMethodItem
     {
         Id = method.Id;
         Name = method.NameAr;
-        Kind = method.Kind;
+        Kind = AllamErp.Shared.PaymentMethodLabels.ToArabic(method.Kind);
         BoxName = boxName;
         IsActive = method.IsActive;
     }

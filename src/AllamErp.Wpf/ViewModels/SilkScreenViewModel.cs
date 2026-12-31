@@ -148,7 +148,10 @@ public sealed partial class SilkScreenViewModel : ObservableObject
 
     public ObservableCollection<string> PaymentMethods { get; } = new()
     {
-        "نقدي", "تحويل بنكي", "شيك", "محفظة إلكترونية"
+        AllamErp.Shared.PaymentMethodLabels.ToArabic("cash"),
+        AllamErp.Shared.PaymentMethodLabels.ToArabic("bank"),
+        AllamErp.Shared.PaymentMethodLabels.ToArabic("cheque"),
+        AllamErp.Shared.PaymentMethodLabels.ToArabic("wallet")
     };
 
     public ObservableCollection<string> StatusOptions { get; } = new()
@@ -275,7 +278,7 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         DialogApprover = string.Empty;
         DialogReason = string.Empty;
         IsCloseSettlement = false;
-        DialogMethod = "نقدي";
+        DialogMethod = AllamErp.Shared.PaymentMethodLabels.ToArabic("cash");
         DialogDate = DateTime.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         HasDialogError = false;
         IsDialogOpen = true;
@@ -349,7 +352,7 @@ public sealed partial class SilkScreenViewModel : ObservableObject
             {
                 // تسوية وإغلاق: تحصيل كامل + خصم بموافقة + فرق، والأمر بيتقفل بسجل.
                 var closed = await _service.SettleAndCloseAsync(_activeJobId, DialogAmount, DialogDiscount,
-                    DialogDifference, date, DialogMethod, DialogReason, DialogApprover, DialogReason);
+                    DialogDifference, date, AllamErp.Shared.PaymentMethodLabels.ToKey(DialogMethod), DialogReason, DialogApprover, DialogReason);
                 if (closed.IsFailure)
                 {
                     DialogError = closed.Error.Message;
@@ -359,7 +362,8 @@ public sealed partial class SilkScreenViewModel : ObservableObject
             }
             else
             {
-                var settled = await _service.SettleAsync(_activeJobId, DialogAmount, date, DialogMethod, null);
+                var settled = await _service.SettleAsync(_activeJobId, DialogAmount, date,
+                    AllamErp.Shared.PaymentMethodLabels.ToKey(DialogMethod), null);
                 if (settled.IsFailure)
                 {
                     DialogError = settled.Error.Message;

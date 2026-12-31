@@ -351,8 +351,37 @@ public sealed class PaperDataTests : IDisposable
         model.PartyName.Should().Be("ورشة النور للملابس");
         model.CashBox.Should().Be("خزنة المصنع");
         model.AmountInWords.Should().Contain("ألف").And.Contain("قرش");
-        model.PaymentMethod.Should().Be("نقدي");
+        model.PaymentMethod.Should().Be("كاش");
 
+        AssertPdf(PaperCards.Voucher(model));
+    }
+
+    [Theory]
+    [InlineData("cash", "كاش")]
+    [InlineData("instapay", "إنستاباي")]
+    [InlineData("visa", "فيزا")]
+    [InlineData("bank", "تحويل بنكي")]
+    public async Task Voucher_paper_displays_payment_method_labels_without_rewriting_the_stored_key(
+        string method, string expectedLabel)
+    {
+        var customer = await SeedCustomerAsync();
+        var box = new CashBox { Code = "CX-2", Name = "خزنة المصنع", AccountCode = "1101" };
+        Db.CashBoxes.Add(box);
+        var voucher = new Voucher
+        {
+            VoucherNumber = "VCH-2026-0010", VoucherType = "receipt", CashBoxId = box.Id,
+            PartyType = "customer", PartyId = customer.Id, Amount = 100m,
+            VoucherDate = new DateOnly(2026, 12, 24), PaymentMethod = method, Status = "posted"
+        };
+        Db.Vouchers.Add(voucher);
+        await Db.SaveChangesAsync();
+
+        var model = await Paper().VoucherAsync(voucher.Id);
+
+        model.Should().NotBeNull();
+        model!.PaymentMethod.Should().Be(expectedLabel);
+        (await Db.Vouchers.Where(v => v.Id == voucher.Id).Select(v => v.PaymentMethod).SingleAsync())
+            .Should().Be(method);
         AssertPdf(PaperCards.Voucher(model));
     }
 

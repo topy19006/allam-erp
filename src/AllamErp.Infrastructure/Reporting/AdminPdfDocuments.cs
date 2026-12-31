@@ -92,7 +92,7 @@ public static class AdminPdfDocuments
                     .FontFamily(ArabicFont).FontSize(11).DirectionFromRightToLeft();
                 column.Item().PaddingTop(6).Text($"المبلغ: {(model.Amount).ToString("N2", CultureInfo.InvariantCulture)}")
                     .FontFamily(ArabicFont).FontSize(14).Bold().DirectionFromRightToLeft();
-                column.Item().PaddingTop(4).Text($"طريقة الدفع: {model.PaymentMethod} · الخزينة: {model.CashBoxName}")
+                column.Item().PaddingTop(4).Text($"طريقة الدفع: {AllamErp.Shared.PaymentMethodLabels.ToArabic(model.PaymentMethod)} · الخزينة: {model.CashBoxName}")
                     .FontFamily(ArabicFont).FontSize(9).DirectionFromRightToLeft();
 
                 if (!string.IsNullOrWhiteSpace(model.Notes))

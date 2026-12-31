@@ -18,6 +18,7 @@
             <conv:FilledCollectionToVisibleConverter x:Key="FilledCollection" />
             <conv:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
             <conv:StatusToArabicConverter x:Key="StatusToArabic" />
+            <conv:PaymentMethodToArabicConverter x:Key="PaymentMethodToArabic" />
             <conv:CollapsedWhenFilledConverter x:Key="Placeholder" />
             <conv:RatioStarConverter x:Key="RatioStar" />
             <conv:PercentConverter x:Key="Percent" />

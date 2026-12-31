@@ -91,13 +91,7 @@ public sealed class PaperDataService
         foreach (var payment in invoice.Payments.OrderBy(p => p.PaymentDate).ThenBy(p => p.Id))
         {
             running -= payment.Amount;
-            var statement = payment.Method switch
-            {
-                "cash" => "دفعة — نقدي",
-                "bank" => "دفعة — تحويل بنكي",
-                "cheque" => "دفعة — شيك",
-                _ => $"دفعة — {payment.Method}"
-            };
+            var statement = $"دفعة {PaymentMethodLabels.ToArabic(payment.Method)}";
             paymentRows.Add(new InvoicePaymentRow(payment.PaymentDate, statement, payment.Reference,
                 0m, payment.Amount, running));
         }
@@ -661,13 +655,7 @@ public sealed class PaperDataService
         }
 
         var isReceipt = voucher.VoucherType != "payment";
-        var method = voucher.PaymentMethod switch
-        {
-            "cash" => "نقدي",
-            "bank" => "تحويل بنكي",
-            "cheque" => "شيك",
-            _ => voucher.PaymentMethod
-        };
+        var method = PaymentMethodLabels.ToArabic(voucher.PaymentMethod);
 
         return new VoucherPaperModel(
             await _settings.CompanyAsync(cancellationToken),

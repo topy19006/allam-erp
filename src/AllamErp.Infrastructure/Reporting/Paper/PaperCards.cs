@@ -263,10 +263,11 @@ public static class PaperCards
                     ("رقم القسيمة", model.Number),
                     ("التاريخ", Day(model.Date))));
 
-                column.Item().Element(c => AllamPaperV2.Section(c, "01", "بيانات القسيمة", model.PaymentMethod));
+                column.Item().Element(c => AllamPaperV2.Section(c, "01", "بيانات القسيمة",
+                    AllamErp.Shared.PaymentMethodLabels.ToArabic(model.PaymentMethod)));
                 column.Item().Element(c => AllamPaperV2.CellRow(c,
                     ("الطرف", model.PartyName),
-                    ("طريقة الدفع", model.PaymentMethod),
+                    ("طريقة الدفع", AllamErp.Shared.PaymentMethodLabels.ToArabic(model.PaymentMethod)),
                     ("الخزينة", model.CashBox)));
 
                 column.Item().PaddingTop(5f, Unit.Millimetre).Row(row =>

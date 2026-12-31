@@ -233,7 +233,7 @@ public static class SalesHrDocuments
                 column.Item().PaddingTop(6).RtlText($"رقم: {model.ReceiptNumber} · {model.Date:dd/MM/yyyy}");
                 column.Item().RtlText($"العميل: {model.CustomerName}");
                 column.Item().RtlText($"المندوب: {model.RepName}");
-                column.Item().RtlText($"المبلغ: {(model.Amount).ToString("N2", CultureInfo.InvariantCulture)} ({model.Method})", bold: true);
+                column.Item().RtlText($"المبلغ: {(model.Amount).ToString("N2", CultureInfo.InvariantCulture)} ({AllamErp.Shared.PaymentMethodLabels.ToArabic(model.Method)})", bold: true);
                 if (!string.IsNullOrWhiteSpace(model.Reference))
                     column.Item().RtlText($"المرجع: {model.Reference}");
                 column.Item().PaddingTop(16).RtlText("توقيع المستلم: ....................", 9);
