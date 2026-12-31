@@ -57,7 +57,7 @@ public sealed partial class InvoiceLineEdit : ObservableObject
 
         var message = !okQty || qtyValue <= 0m ? "الكمية لازم تكون رقم أكبر من صفر"
             : !okPrice || priceValue < 0m ? "السعر لازم يكون رقم مش سالب"
-            : !okVat || vatValue < 0m || vatValue > 100m ? "الضريبة لازم تكون بين ٠ و١٠٠"
+            : !okVat || vatValue < 0m || vatValue > 100m ? "الضريبة لازم تكون بين 0 و100"
             : string.Empty;
 
         Error = message;

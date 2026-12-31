@@ -593,7 +593,7 @@ public sealed partial class CustomerFabricCustodyViewModel : ObservableObject
 
         var result = AllamErp.Wpf.Services.ScreenExporter.ExportAll("كشف حساب أمانة القماش", section.Columns, section.Rows,
             section.Summary);
-        ExportMessage = (result.All(r => r.Ok) ? "اتحفظت ٣ ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
+        ExportMessage = (result.All(r => r.Ok) ? "اتحفظت 3 ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
         HasExportMessage = true;
         if (result.All(r => r.Ok) && result[0].Path is not null) DocumentShareService.Open(result[0].Path);
     }

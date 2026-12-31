@@ -427,7 +427,7 @@ public sealed partial class SilkOrderFormViewModel : ObservableObject, IReloadab
 
         LadderNote = sheet.UnitCost <= 0m
             ? "أدخل بنود التكلفة الأول عشان السلّم يتحسب."
-            : "السعر = التكلفة ÷ (١ − الهامش) — هامش على سعر البيع. ١٠٠٪ حد نظري.";
+            : "السعر = التكلفة ÷ (1 − الهامش) — هامش على سعر البيع. 100٪ حد نظري.";
 
         var actual = SellingPrice > 0m && sheet.UnitCost > 0m
             ? (decimal?)((SellingPrice - sheet.UnitCost) / SellingPrice * 100m)

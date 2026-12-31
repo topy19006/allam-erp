@@ -56,7 +56,7 @@ public sealed class ReportYearOverYearViewModel : InsightTableViewModel
     {
         var report = _data ?? await _service.YearOverYearAsync();
         var max = report.Trend.Count == 0 ? 0m : report.Trend.Max(p => Math.Max(p.ThisYear, p.LastYear));
-        TrendTitle = "اتجاه ١٢ شهر — السنة دي مقابل اللي فاتت";
+        TrendTitle = "اتجاه 12 شهر — السنة دي مقابل اللي فاتت";
         return report.Trend.Select(p => new TrendBar(p.MonthLabel,
             max <= 0m ? 4 : (double)(Math.Max(p.ThisYear, p.LastYear) / max * 110m),
             Money(p.ThisYear) + " / " + Money(p.LastYear))).ToList();

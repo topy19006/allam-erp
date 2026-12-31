@@ -540,7 +540,7 @@ public sealed partial class ShellViewModel : ObservableObject
             Group("Insights", "تحليلات المالك", "\uE9D2",
                 Screen("OwnerDashboard", "لوحة المالك"),
                 Screen("ReportDailyOps", "الورشة النهاردة"),
-                Screen("ReportCashForecast", "توقع الكاش ٣٠ يوم"),
+                Screen("ReportCashForecast", "توقع الكاش 30 يوم"),
                 Screen("ReportSupplierAging", "ديون الموردين"),
                 Screen("ReportOrderActualCost", "تكلفة القطعة الفعلية"),
                 Screen("ReportOnTimeDelivery", "الالتزام بالتسليم"),

@@ -150,7 +150,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         }
         catch (Exception)
         {
-            DraftState = "تعذر حفظ المسودة — هنجرب تاني بعد ١٥ ثانية";
+            DraftState = "تعذر حفظ المسودة — هنجرب تاني بعد 15 ثانية";
         }
     }
 
@@ -283,7 +283,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         var name = NewCustomerName?.Trim() ?? string.Empty;
         if (name.Length < 3)
         {
-            NewCustomerMessage = "اكتب اسم العميل (٣ حروف على الأقل)";
+            NewCustomerMessage = "اكتب اسم العميل (3 حروف على الأقل)";
             return;
         }
 
@@ -563,7 +563,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
             else if (!priceOk) error = "السعر مش رقم";
             else if (price < 0m) error = "السعر ميقدرش يكون سالب";
             else if (!ArabicInput.TryNumber(line.VatPct, out var lineVat)) error = "نسبة الضريبة مش رقم";
-            else if (lineVat is < 0m or > 100m) error = "نسبة الضريبة بين ٠ و١٠٠";
+            else if (lineVat is < 0m or > 100m) error = "نسبة الضريبة بين 0 و100";
 
             line.Error = error;
             line.HasError = error.Length > 0;
@@ -594,7 +594,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
 
         if (string.Equals(DiscountKind, "percent", StringComparison.OrdinalIgnoreCase) && discount > 100m)
         {
-            Message = "نسبة الخصم لازم تكون بين ٠ و١٠٠";
+            Message = "نسبة الخصم لازم تكون بين 0 و100";
             MessageTone = "danger";
             return false;
         }
@@ -675,7 +675,7 @@ public sealed partial class InvoiceEditorViewModel : ObservableObject
         }
         else if (!ArabicInput.TryDate(DueDate, out due))
         {
-            Message = "تاريخ الاستحقاق مش تاريخ صحيح — اكتبه 2026-12-31 أو ٣١/١٢/٢٠٢٦.";
+            Message = "تاريخ الاستحقاق مش تاريخ صحيح — اكتبه 2026-12-31 أو 31/12/2026.";
             MessageTone = "danger";
             return;
         }

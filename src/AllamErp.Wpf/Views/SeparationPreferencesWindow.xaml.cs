@@ -17,8 +17,8 @@ public partial class SeparationPreferencesWindow : Window
 
     private static readonly (string Label, string Value)[] MarkerOptions =
     {
-        ("علامة ١", "marker-1"), ("علامة ٢", "marker-2"), ("علامة ٣", "marker-3"),
-        ("علامة ٤", "marker-4"), ("علامة ٥", "marker-5"), ("علامة ٦", "marker-6"),
+        ("علامة 1", "marker-1"), ("علامة 2", "marker-2"), ("علامة 3", "marker-3"),
+        ("علامة 4", "marker-4"), ("علامة 5", "marker-5"), ("علامة 6", "marker-6"),
         ("بدون", "none")
     };
 

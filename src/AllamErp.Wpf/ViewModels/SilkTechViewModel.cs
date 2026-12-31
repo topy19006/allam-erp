@@ -280,7 +280,7 @@ public sealed partial class SilkTechViewModel : ObservableObject
             if (!AllamErp.Shared.ArabicInput.TryInt(ink.PrintOrder, out var order) || order < 1 ||
                 !AllamErp.Shared.ArabicInput.TryInt(ink.ColorNo, out var colorNo) || colorNo < 1)
             {
-                Message = $"خلطة «{ink.ColorName}»: رقم اللون وترتيب الطباعة لازم يكونوا أرقام من ١ وأكثر.";
+                Message = $"خلطة «{ink.ColorName}»: رقم اللون وترتيب الطباعة لازم يكونوا أرقام من 1 وأكثر.";
                 MessageTone = "danger";
                 return;
             }

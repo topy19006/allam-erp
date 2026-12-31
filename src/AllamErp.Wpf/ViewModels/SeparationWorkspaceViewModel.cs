@@ -269,7 +269,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             return true;
         }
 
-        error = "الكود مش مفهوم — ٦ خانات hex زي D05653، أو ٣ زي F00";
+        error = "الكود مش مفهوم — 6 خانات hex زي D05653، أو 3 زي F00";
         return false;
     }
     public ObservableCollection<string> Notes { get; }
@@ -957,10 +957,10 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     }
 
     // ---- الهافتون: زاوية كل حبر + شكل النقطة (بند ٤) ----
-    public IReadOnlyList<string> AnglePresetOptions { get; } = new[] { "٢٢٫٥/٦٧٫٥", "٤٥/٧٥" };
+    public IReadOnlyList<string> AnglePresetOptions { get; } = new[] { "22.5/67.5", "45/75" };
 
     [ObservableProperty]
-    private string _anglePresetLabel = "٢٢٫٥/٦٧٫٥";
+    private string _anglePresetLabel = "22.5/67.5";
 
     public IReadOnlyList<string> DotShapeOptions { get; } = new[] { "دايرة", "بيضاوية" };
 
@@ -1267,7 +1267,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         }
         var first = notes.FirstOrDefault();
         return first is null
-            ? "مفيش فيلم اتولّد — الفصل رجع صفر قنوات. جرّب تصميمًا فيه لونين على الأقل أو قلّل حد المساحة (٠٫٥٪)."
+            ? "مفيش فيلم اتولّد — الفصل رجع صفر قنوات. جرّب تصميمًا فيه لونين على الأقل أو قلّل حد المساحة (0.5٪)."
             : "مفيش فيلم اتولّد — " + first;
     }
 
@@ -1301,7 +1301,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         {
             Status = "بيقرا التصميم...";
             IsBusy = true;
-            ProgressText = "١/٣ قراءة التصميم";
+            ProgressText = "1/3 قراءة التصميم";
             Channels.Clear();
             Notes.Clear();
             OnPropertyChanged(nameof(HasFilms));
@@ -1365,7 +1365,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         _options.KeepBeforePreview = true;
         // تقييم القناة الواحدة بعد الفصل (مساحة مقابل التصميم + تشتّت + غبار).
         _options.ComputeChannelQuality = true;
-        _options.Halftone.AnglePreset = AnglePresetLabel.StartsWith("٤٥") ? "pair45" : "pair22";
+        _options.Halftone.AnglePreset = AnglePresetLabel.StartsWith("45") ? "pair45" : "pair22";
         _options.Halftone.DotShape = DotShapeLabel == "بيضاوية" ? "oval" : "round";
         _options.Underbase.AutoFromTransparency = AutoUnderbase;
         _options.Underbase.MinAreaPercent = UnderbaseFloorPercent;
@@ -1385,7 +1385,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         var outDir = Path.Combine(Path.GetTempPath(), "allam-films", DateTime.Now.ToString("HHmmss"));
         Directory.CreateDirectory(outDir);
 
-        OnUi(() => ProgressText = $"٢/٣ فصل الألوان — {SelectedProcess} / {PaperLabel} / {Lpi} LPI");
+        OnUi(() => ProgressText = $"2/3 فصل الألوان — {SelectedProcess} / {PaperLabel} / {Lpi} LPI");
         var pipeline = new SeparationPipeline();
         IReadOnlyList<SeparationPipeline.FilmFile> files;
         IReadOnlyList<string> notes;
@@ -1429,7 +1429,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         }
 
         var result = (Files: files, Notes: notes, Blocked: blocked, Previews: previews);
-        OnUi(() => ProgressText = "٣/٣ تجهيز البلاطات واللوحة");
+        OnUi(() => ProgressText = "3/3 تجهيز البلاطات واللوحة");
 
         OnUi(() =>
         {
@@ -1571,7 +1571,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
     /// <summary>تقييم مسبق مختصر لكل عملية — تحت كروت العمليات مباشرة.</summary>
     public string ProcessHint => SelectedProcess switch
     {
-        "CMYK هافتون" => "٤ قنوات — GCR بدون ICC (ملف التعريف بيتظبط في الريك)",
+        "CMYK هافتون" => "4 قنوات — GCR بدون ICC (ملف التعريف بيتظبط في الريك)",
         "مونوتون" => "حبر واحد بتدرّج — مناسب للأسود والدرجات",
         "فيكتور" => "SVG — تقييم مسبق وتنظيف ألوان قبل الفصل",
         _ => "حبر لكل لون في التصميم — الحبر السادة بيتطبع سادة",
@@ -1640,7 +1640,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
 
     public string ImageSizeNote => ImageSizeMode switch
     {
-        "افتراضي" => "١:١ على مقاس الطباعة",
+        "افتراضي" => "1:1 على مقاس الطباعة",
         "الحجم الأصلي" => "بكسل الفيلم كما هو (بدون تصغير)",
         "توسيط" => "في نص الكانفس",
         _ => "ملاءمة للكانفس",

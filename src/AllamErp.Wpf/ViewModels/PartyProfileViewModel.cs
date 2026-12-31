@@ -336,10 +336,10 @@ public sealed partial class PartyProfileViewModel : ObservableObject
         // الأوعية الخمسة بتتعرض كلها زي كشف حساب العميل، بالتسميات بالكلام عشان مفيش قلب في RTL
         AgingLabel = string.Join(" · ",
             $"حالي {(profile.Aging.Current).ToString("N2", CultureInfo.InvariantCulture)}",
-            $"حتى ٣٠ يوم {(profile.Aging.Days1To30).ToString("N2", CultureInfo.InvariantCulture)}",
-            $"حتى ٦٠ يوم {(profile.Aging.Days31To60).ToString("N2", CultureInfo.InvariantCulture)}",
-            $"حتى ٩٠ يوم {(profile.Aging.Days61To90).ToString("N2", CultureInfo.InvariantCulture)}",
-            $"فوق ٩٠ يوم {(profile.Aging.Over90).ToString("N2", CultureInfo.InvariantCulture)}");
+            $"حتى 30 يوم {(profile.Aging.Days1To30).ToString("N2", CultureInfo.InvariantCulture)}",
+            $"حتى 60 يوم {(profile.Aging.Days31To60).ToString("N2", CultureInfo.InvariantCulture)}",
+            $"حتى 90 يوم {(profile.Aging.Days61To90).ToString("N2", CultureInfo.InvariantCulture)}",
+            $"فوق 90 يوم {(profile.Aging.Over90).ToString("N2", CultureInfo.InvariantCulture)}");
         FollowUpSummary = profile.NextContact is null
             ? "مفيش ميعاد متابعة"
             : $"آخر تواصل {profile.LastContact:dd/MM/yyyy} · الميعاد الجاي {profile.NextContact:dd/MM/yyyy}";

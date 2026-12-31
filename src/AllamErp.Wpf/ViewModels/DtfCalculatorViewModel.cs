@@ -155,7 +155,7 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
         Ladder.Clear();
         foreach (var row in value.Ladder)
         {
-            Ladder.Add(new DtfLadderRowVm(row.MarginPct, row.MarginPct >= 100 ? "١٠٠٪ (نظري)" : $"{row.MarginPct}٪",
+            Ladder.Add(new DtfLadderRowVm(row.MarginPct, row.MarginPct >= 100 ? "100٪ (نظري)" : $"{row.MarginPct}٪",
                 row.IsTheoreticalLimit ? "—" : MoneyFormat.Amount(row.PricePerUnit),
                 row.IsTheoreticalLimit ? "—" : MoneyFormat.Amount(row.TotalRevenue),
                 row.IsTheoreticalLimit ? "—" : MoneyFormat.Amount(row.TotalProfit),
@@ -185,7 +185,7 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
     {
         var margin = (int)Math.Round(MarginSlider, 0);
         var row = value.Ladder.FirstOrDefault(r => r.MarginPct == margin) ?? value.Ladder.First();
-        ChosenMarginLabel = row.MarginPct >= 100 ? "١٠٠٪ (نظري — السعر بلا نهاية)" : $"{row.MarginPct}٪";
+        ChosenMarginLabel = row.MarginPct >= 100 ? "100٪ (نظري — السعر بلا نهاية)" : $"{row.MarginPct}٪";
         ChosenPricePerMetre = row.IsTheoreticalLimit ? "—" : MoneyFormat.Amount(row.PricePerUnit);
         ChosenTotalRevenue = row.IsTheoreticalLimit ? "—" : MoneyFormat.Amount(row.TotalRevenue);
         ChosenProfit = row.IsTheoreticalLimit ? "—" : MoneyFormat.Amount(row.TotalProfit);
@@ -227,7 +227,7 @@ public sealed partial class DtfCalculatorViewModel : ObservableObject, IReloadab
     {
         if (!HasResult || ChosenPriceValue <= 0m)
         {
-            Message = "اختار نسبة ربح أقل من ١٠٠٪ الأول عشان يبقى فيه سعر تبيع بيه.";
+            Message = "اختار نسبة ربح أقل من 100٪ الأول عشان يبقى فيه سعر تبيع بيه.";
             MessageTone = "warning";
             return;
         }

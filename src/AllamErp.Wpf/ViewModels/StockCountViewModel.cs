@@ -487,7 +487,7 @@ public sealed partial class StockCountViewModel : ObservableObject
             $"قيمة الفرق: {DifferenceValue} ج.م"
         });
 
-        ExportMessage = (result.All(r => r.Ok) ? "اتحفظت ٣ ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
+        ExportMessage = (result.All(r => r.Ok) ? "اتحفظت 3 ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
         HasExportMessage = true;
     }
 

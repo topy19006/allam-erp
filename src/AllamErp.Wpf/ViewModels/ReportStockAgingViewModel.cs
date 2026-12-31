@@ -134,7 +134,7 @@ public sealed partial class ReportStockAgingViewModel : ReportPageViewModel
         {
             new ExportSection("أعمار المخزون", agingColumns, agingRows, new[]
             {
-                $"إجمالي القيمة {TotalValue} ج.م", $"قيمة الراكد ٩٠ يوم {DeadValueLabel} ج.م"
+                $"إجمالي القيمة {TotalValue} ج.م", $"قيمة الراكد 90 يوم {DeadValueLabel} ج.م"
             }),
             new ExportSection("أصناف تحت الحد الأدنى والتغطية", coverColumns, coverRows, new[]
             {

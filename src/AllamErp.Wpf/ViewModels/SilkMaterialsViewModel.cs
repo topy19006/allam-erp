@@ -299,7 +299,7 @@ public sealed partial class SilkMaterialsViewModel : ObservableObject
             !DateOnly.TryParseExact(Date, AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out _))
         {
-            Message = "التاريخ مش تاريخ صحيح — اكتبه 2026-12-31 أو ٣١/١٢/٢٠٢٦.";
+            Message = "التاريخ مش تاريخ صحيح — اكتبه 2026-12-31 أو 31/12/2026.";
             MessageTone = "danger";
             return;
         }

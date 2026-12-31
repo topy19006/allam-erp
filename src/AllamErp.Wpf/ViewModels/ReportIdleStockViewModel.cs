@@ -169,7 +169,7 @@ public sealed partial class ReportIdleStockViewModel : ReportPageViewModel
 
         var fastColumns = new List<ExportColumn>
         {
-            new("الكود", 1f), new("الصنف", 2.4f), new("المنصرف ٣٠ يوم", 1.2f, true), new("القيمة", 1.2f, true),
+            new("الكود", 1f), new("الصنف", 2.4f), new("المنصرف 30 يوم", 1.2f, true), new("القيمة", 1.2f, true),
             new("عدد الحركات", 1.1f, true)
         };
         var fastRows = _report.Fast.Select(f => (IReadOnlyList<string>)new[]
@@ -180,15 +180,15 @@ public sealed partial class ReportIdleStockViewModel : ReportPageViewModel
 
         return new[]
         {
-            new ExportSection("بلا حركة ٩٠ يوم أو أكثر", columns, Rows(_report.Idle90), new[]
+            new ExportSection("بلا حركة 90 يوم أو أكثر", columns, Rows(_report.Idle90), new[]
             {
                 $"القيمة {(_report.Idle90.Sum(r => r.Value)).ToString("N2", CultureInfo.InvariantCulture)} ج.م", $"{(_report.Idle90.Count).ToString("N0", CultureInfo.InvariantCulture)} صنف"
             }),
-            new ExportSection("بلا حركة ٦٠ يوم", columns, Rows(_report.Idle60), new[]
+            new ExportSection("بلا حركة 60 يوم", columns, Rows(_report.Idle60), new[]
             {
                 $"القيمة {(_report.Idle60.Sum(r => r.Value)).ToString("N2", CultureInfo.InvariantCulture)} ج.م", $"{(_report.Idle60.Count).ToString("N0", CultureInfo.InvariantCulture)} صنف"
             }),
-            new ExportSection("أسرع الأصناف حركة (٣٠ يوم)", fastColumns, fastRows, Array.Empty<string>())
+            new ExportSection("أسرع الأصناف حركة (30 يوم)", fastColumns, fastRows, Array.Empty<string>())
         };
     }
 }

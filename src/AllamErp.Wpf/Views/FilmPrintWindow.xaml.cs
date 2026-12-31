@@ -33,7 +33,7 @@ public partial class FilmPrintWindow : Window
         InitializeComponent();
         _rows = new ObservableCollection<FilmPrintRow>(films.Select(f => new FilmPrintRow { Name = f.Name, Path = f.Path }));
         FilmList.ItemsSource = _rows;
-        MarksLine.Text = marks ? "العلامات: ٦ مواضع" : "العلامات: مقفولة";
+        MarksLine.Text = marks ? "العلامات: 6 مواضع" : "العلامات: مقفولة";
         Paper = paper;
         FilmList.SelectionChanged += (_, _) => ShowPreview();
         ShowPreview();

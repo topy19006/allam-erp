@@ -802,7 +802,7 @@ public sealed partial class DashboardViewModel : ObservableObject
                 new[] { "تنبيهات معلّقة", overview.OpenAlerts.ToString("N0", CultureInfo.InvariantCulture) }
             }, new[] { $"هدف الشهر: مبيعات {overview.Goal.SalesPct:0.#}٪ · إنتاج {overview.Goal.ProductionPct:0.#}٪" });
 
-        var overdue = new ExportSection("أكبر ٥ متأخرات",
+        var overdue = new ExportSection("أكبر 5 متأخرات",
             new[] { new ExportColumn("العميل", 2.4f), new ExportColumn("المستحق", 1.4f, true), new ExportColumn("أيام التأخير", 1.2f, true) },
             overview.Overdue.Select(o => (IReadOnlyList<string>)new[]
             {

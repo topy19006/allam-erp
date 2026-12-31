@@ -191,7 +191,7 @@ public sealed partial class SublimationCalculatorViewModel : ObservableObject
             OrderRevenue = MoneyFormat.Amount(revenue);
             OrderProfit = MoneyFormat.Amount(RoundingPolicy.Money(revenue - cost.TotalCost - setup));
             MarginNote = margin >= 90m
-                ? "قربت من الحد النظري — ١٠٠٪ مش سعر حقيقي."
+                ? "قربت من الحد النظري — 100٪ مش سعر حقيقي."
                 : string.Empty;
 
             Lines.Clear();

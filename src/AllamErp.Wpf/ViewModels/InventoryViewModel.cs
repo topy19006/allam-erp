@@ -306,7 +306,7 @@ public sealed partial class InventoryViewModel : ObservableObject
         }
 
         var result = AllamErp.Wpf.Services.ScreenExporter.ExportAll("أصناف المخزون", columns, rows, summary);
-        ExportMessage = (result.All(r => r.Ok) ? "اتحفظت ٣ ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
+        ExportMessage = (result.All(r => r.Ok) ? "اتحفظت 3 ملفات: Excel و PDF و Word" : result.First(r => !r.Ok).Message);
         HasExportMessage = true;
     }
 

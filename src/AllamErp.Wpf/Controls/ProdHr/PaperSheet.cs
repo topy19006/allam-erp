@@ -32,7 +32,7 @@ public static class PaperSheet
         public List<double> Weights { get; } = new();
         public List<string[]> Rows { get; } = new();
         public string FooterNote { get; set; } = string.Empty;
-        public string PageLabel { get; set; } = "صفحة ١ من ١";
+        public string PageLabel { get; set; } = "صفحة 1 من 1";
     }
 
     public static FrameworkElement Build(Model model, double marginMm = 12)

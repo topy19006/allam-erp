@@ -77,7 +77,7 @@ public sealed class InputValidationTests
         new QuoteLineDraft { Description = "ب", Qty = "1", UnitPrice = "-5" }.Validate()
             .Should().Be("السعر مايكونش بالسالب");
         new QuoteLineDraft { Description = "ب", Qty = "1", UnitPrice = "5", VatPct = "150" }.Validate()
-            .Should().Be("نسبة الضريبة بين ٠ و١٠٠");
+            .Should().Be("نسبة الضريبة بين 0 و100");
     }
 
     [Fact]
