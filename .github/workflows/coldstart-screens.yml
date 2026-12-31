@@ -1,0 +1,97 @@
+name: coldstart-screens
+
+# تشغيل بارد على قاعدة فاضية: كل شاشات المبيعات/الإنتاج/الموظفين بتتفتح مرة واحدة على قاعدة جديدة،
+# ولكل شاشة: فتحت ولا لأ + لقطة ١٦٠٠×١٠٠٠ + حجم الصورة (لقطة فاضية = أقل من ٢٠KB).
+# الأداة بتعمل القاعدة والبذر بنفسها، فالملف بيتعمل من الصفر في كل تشغيل.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - coldstart/screens
+
+permissions:
+  contents: write
+
+jobs:
+  coldstart:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      ALLAM_ERP_CONNECTION: 'Data Source=${{ github.workspace }}\cold.db'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish the snapshot tool
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          if ($LASTEXITCODE -ne 0) { throw 'أداة اللقطات ما اتبنتش' }
+
+      - name: Open every screen on a fresh database
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          $screens = @(
+            'Sales','Quotes','Collections','SalesAnalysis','TopCustomers','SalesReps',
+            'Production','SewingOrders','ProductionOrderSheet','ProductionDailyEntry','ProductionLog',
+            'ProductionSchedule','ProductionStages','ProductionCapacity','ProductionDistribution',
+            'ProductionDelivery','ProductionWaste','ProductionVariance','ProductionReopen','StagePayments',
+            'Employees','EmployeeFile','WorkerDues','Attendance','Payroll','PayrollRun','HrPayslips',
+            'HrLeaves','HrLoans','HrContracts','HrEvaluations','HrTurnover','HrSettlementCalc',
+            'HrDailyAlerts','HrBadgeAttendance','HrAdjustmentRules','HrTimeline','PieceRates','LabourCost',
+            'Loans','Leaves','Adjustments','ReportProductivity'
+          )
+          $rows = @()
+          $failed = @()
+          foreach ($key in $screens) {
+            $png = "shots/$key.png"
+            & $snap --screen $key --width 1600 --height 1000 --out $png --datacontext-check --fail-on-error 2>&1 |
+              Tee-Object -FilePath "shots/$key.log" | Out-Host
+            $code = $LASTEXITCODE
+            $bytes = 0
+            if (Test-Path $png) { $bytes = (Get-Item $png).Length }
+            $flag = 'OK'
+            if ($code -ne 0) { $flag = "EXIT=$code"; $failed += $key }
+            elseif ($bytes -lt 20000) { $flag = 'EMPTY'; $failed += $key }
+            $rows += "$key|$flag|$bytes"
+          }
+          $rows | Set-Content -Path shots/summary.txt -Encoding UTF8
+          Write-Host '===== SUMMARY ====='
+          $rows | Write-Host
+          if ($failed.Count -gt 0) {
+            Write-Host "FAILED: $($failed -join ', ')"
+            exit 1
+          }
+
+      - name: Publish the shots on a per-run branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path shots)) { exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          $branch = "shots/coldstart-$env:GITHUB_RUN_ID"
+          $stash = Join-Path $env:RUNNER_TEMP 'shots'
+          New-Item -ItemType Directory -Force -Path $stash | Out-Null
+          Copy-Item 'shots\*' $stash -Force -Recurse
+          git checkout --orphan $branch
+          git rm -rf . --quiet
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          Copy-Item (Join-Path $stash '*') shots -Force -Recurse
+          git add -f shots
+          git commit -m "shots: coldstart 1600x1000 (run $env:GITHUB_RUN_ID)"
+          git push origin $branch
+          Write-Host "SHOTS_BRANCH=$branch"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-coldstart
+          path: shots
+          if-no-files-found: warn
