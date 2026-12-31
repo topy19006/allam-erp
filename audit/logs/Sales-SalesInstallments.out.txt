@@ -1,4 +1,4 @@
-12:46:45.248 start
+13:24:06.220 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-12:46:47.157 resolving shell window
+13:24:08.250 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -319,7 +319,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'Data.SizeLimitMegabytes'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
       FROM "Users" AS "u"
       WHERE "u"."Id" = @userId
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-12:46:47.611 shell resolved
+13:24:08.718 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -350,7 +350,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-12:46:50.218 window forced to 1600x931 (client 1600x900), actual 1600x931
-12:46:50.219 shell initialized after 0 ms (completed=True)
+13:24:11.265 window forced to 1600x931 (client 1600x900), actual 1600x931
+13:24:11.266 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -695,7 +695,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "i"."Status" <> 'paid' AND "i"."DueDate" <= @until AND NOT ("i1"."IsDeleted")
       ORDER BY "i"."DueDate"
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT "i"."Id", "i"."Amount", "i"."CreatedAt", "i"."DueDate", "i"."InvoiceId", "i"."PaidAmount", "i"."Seq", "i"."Status", "i1"."Id", "i1"."AdditionAmount", "i1"."AdditionNote", "i1"."ApprovalRequestId", "i1"."BaseTotal", "i1"."CogsAmount", "i1"."CogsJournalEntryId", "i1"."CogsPosted", "i1"."CommissionAmount", "i1"."CommissionPaidAt", "i1"."CommissionPct", "i1"."CommissionPosted", "i1"."CreatedAt", "i1"."CreatedByUserId", "i1"."CreditHoldApprovalId", "i1"."CreditLimitApprovalId", "i1"."CurrencyCode", "i1"."CustomerId", "i1"."DiscountAmount", "i1"."DiscountApprovalId", "i1"."DiscountKind", "i1"."DiscountValue", "i1"."DueDate", "i1"."FxRate", "i1"."InstallmentCount", "i1"."InvoiceDate", "i1"."InvoiceNumber", "i1"."IsDeleted", "i1"."JournalEntryId", "i1"."Kind", "i1"."MinValueExceptionReason", "i1"."PaidAmount", "i1"."PrintingJobId", "i1"."ProductionOrderId", "i1"."RowVersion", "i1"."SalesRepId", "i1"."SourceQuoteId", "i1"."Status", "i1"."SublimationOrderId", "i1"."Subtotal", "i1"."Total", "i1"."VatAmount", "i1"."VatRatePct", "c0"."Id", "c0"."Address", "c0"."Balance", "c0"."Category", "c0"."Code", "c0"."CommRegNo", "c0"."CreatedAt", "c0"."CreditBalance", "c0"."CreditLimit", "c0"."CreditWarningPct", "c0"."DefaultVatTreatment", "c0"."DeletedAt", "c0"."DeliveryAddress", "c0"."DeliveryContactName", "c0"."DeliveryContactPhone", "c0"."GraceDays", "c0"."HoldReason", "c0"."HoldSince", "c0"."IsDeleted", "c0"."IsOnHold", "c0"."Name", "c0"."Notes", "c0"."OpeningBalance", "c0"."PaymentTermsDays", "c0"."PaymentTermsText", "c0"."Phone", "c0"."RowVersion", "c0"."TaxRegNo"
       FROM "InvoiceInstallments" AS "i"
       INNER JOIN (
@@ -711,10 +711,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "i"."Status" <> 'paid' AND "i"."DueDate" < @today AND NOT ("i1"."IsDeleted")
       ORDER BY "i"."DueDate"
 DATACONTEXT SalesInstallments view=SalesInstallmentsView dc=SalesInstallmentsViewModel binding-errors=0
-12:46:53.812 DATACONTEXT SalesInstallments view=SalesInstallmentsView dc=SalesInstallmentsViewModel binding-errors=0
-12:46:53.813 window 1600x931 view SalesInstallmentsView
-12:46:54.459 title bar 39px — window 1600x939, content 900px requested
-12:46:54.511 captured 1600x900 content 96%
-12:46:54.540 rendered SalesInstallments
-12:46:54.567 done 0
-12:46:54.569 process exit
+13:24:14.859 DATACONTEXT SalesInstallments view=SalesInstallmentsView dc=SalesInstallmentsViewModel binding-errors=0
+13:24:14.860 window 1600x931 view SalesInstallmentsView
+13:24:15.505 title bar 39px — window 1600x939, content 900px requested
+13:24:15.555 captured 1600x900 content 96%
+13:24:15.587 rendered SalesInstallments
+13:24:15.613 done 0
+13:24:15.615 process exit

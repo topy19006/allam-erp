@@ -1,4 +1,4 @@
-12:43:15.316 start
+13:20:39.500 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-12:43:17.314 resolving shell window
+13:20:41.520 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -319,7 +319,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'Data.SizeLimitMegabytes'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
       FROM "Users" AS "u"
       WHERE "u"."Id" = @userId
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-12:43:17.794 shell resolved
+13:20:41.989 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-12:43:20.379 window forced to 1600x931 (client 1600x900), actual 1600x931
-12:43:20.380 shell initialized after 0 ms (completed=True)
+13:20:44.520 window forced to 1600x931 (client 1600x900), actual 1600x931
+13:20:44.521 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -727,7 +727,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "Id" = @p1
       RETURNING 1;
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p1='?' (DbType = Int32), @p0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (4ms) [Parameters=[@p1='?' (DbType = Int32), @p0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       UPDATE "DtfConsumables" SET "ItemId" = @p0
       WHERE "Id" = @p1
       RETURNING 1;
@@ -738,7 +738,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = @key
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[@key='?' (Size = 21)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 21)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -896,10 +896,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       LEFT JOIN "DtfOrderDesigns" AS "d0" ON "d1"."Id" = "d0"."OrderId"
       ORDER BY "d1"."Id" DESC
 DATACONTEXT Dtf view=DtfView dc=DtfViewModel binding-errors=0
-12:43:23.954 DATACONTEXT Dtf view=DtfView dc=DtfViewModel binding-errors=0
-12:43:23.955 window 1600x931 view DtfView
-12:43:24.605 title bar 39px — window 1600x939, content 900px requested
-12:43:24.667 captured 1600x900 content 96%
-12:43:24.700 rendered Dtf
-12:43:24.731 done 0
-12:43:24.733 process exit
+13:20:48.095 DATACONTEXT Dtf view=DtfView dc=DtfViewModel binding-errors=0
+13:20:48.096 window 1600x931 view DtfView
+13:20:48.743 title bar 39px — window 1600x939, content 900px requested
+13:20:48.793 captured 1600x900 content 96%
+13:20:48.828 rendered Dtf
+13:20:48.853 done 0
+13:20:48.855 process exit

@@ -1,4 +1,4 @@
-12:36:21.026 start
+13:13:44.254 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -3369,6 +3369,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       CREATE INDEX "IX_StockMovements_CreatedAt_ItemId" ON "StockMovements" ("CreatedAt", "ItemId");
+schema created at D:\a\allam-erp\allam-erp\audit.db
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       CREATE INDEX "IX_StockMovements_ItemId_CreatedAt" ON "StockMovements" ("ItemId", "CreatedAt");
@@ -3453,7 +3454,6 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       CREATE INDEX "IX_WorkshopCustodyLines_CustodyId" ON "WorkshopCustodyLines" ("CustodyId");
-schema created at D:\a\allam-erp\allam-erp\audit.db
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (5ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -7156,7 +7156,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5)
       RETURNING "Id";
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[@p0='?' (DbType = DateTime), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?' (DbType = Int32), @p5='?' (Size = 12), @p6='?' (DbType = Date), @p7='?' (Size = 7), @p8='?' (DbType = Int32), @p9='?' (DbType = Boolean), @p10='?' (Size = 6), @p11='?' (DbType = Int32), @p12='?', @p13='?' (DbType = Int32), @p14='?', @p15='?', @p16='?' (DbType = Int32), @p17='?' (Size = 16) (DbType = Binary)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = DateTime), @p1='?' (DbType = Int32), @p2='?', @p3='?' (DbType = DateTime), @p4='?' (DbType = Int32), @p5='?' (Size = 12), @p6='?' (DbType = Date), @p7='?' (Size = 7), @p8='?' (DbType = Int32), @p9='?' (DbType = Boolean), @p10='?' (Size = 6), @p11='?' (DbType = Int32), @p12='?', @p13='?' (DbType = Int32), @p14='?', @p15='?', @p16='?' (DbType = Int32), @p17='?' (Size = 16) (DbType = Binary)], CommandType='Text', CommandTimeout='5']
       INSERT INTO "JournalEntries" ("ApprovedAt", "ApprovedByUserId", "AttachmentPath", "CreatedAt", "CreatedByUserId", "Description", "EntryDate", "EntryNumber", "FiscalYear", "IsPosted", "JournalType", "PeriodId", "Reason", "ReferenceId", "ReferenceType", "ReversalReason", "ReversedEntryId", "RowVersion")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16, @p17)
       RETURNING "Id";
@@ -8263,9 +8263,9 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       UPDATE "ProductionLogs" SET "PayrollLineId" = @p0
       WHERE "Id" = @p1
       RETURNING 1;
-12:36:27.814 payroll seeded
-12:36:27.815 demo data seeded
-12:36:28.336 resolving shell window
+13:13:51.267 payroll seeded
+13:13:51.269 demo data seeded
+13:13:51.797 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -8373,7 +8373,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-12:36:29.458 shell resolved
+13:13:52.974 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -8507,7 +8507,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "StockMovements" AS "s"
       WHERE "s"."CreatedAt" >= @start AND "s"."CreatedAt" <= @end
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@today='?' (DbType = Date), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "i"."CustomerId", COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) AS "Due", MIN(COALESCE("i"."DueDate", date("i"."InvoiceDate", COALESCE(CAST(CASE
           WHEN "c0"."Id" IS NULL THEN 0
           ELSE "c0"."PaymentTermsDays"
@@ -8563,7 +8563,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (11ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(ef_sum(CAST("p"."QtyGood" AS TEXT)), '0.0')
       FROM "ProductionLogs" AS "p"
       WHERE "p"."WorkDate" >= @monthStart AND "p"."WorkDate" <= @today
@@ -8704,8 +8704,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-12:36:32.233 window forced to 1600x931 (client 1600x900), actual 1600x931
-12:36:32.234 shell initialized after 0 ms (completed=True)
+13:13:55.631 window forced to 1600x931 (client 1600x900), actual 1600x931
+13:13:55.632 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -8749,7 +8749,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ORDER BY "i0"."Name"
       LIMIT @p
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@today='?' (DbType = Date), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "i"."CustomerId", COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) AS "Due", MIN(COALESCE("i"."DueDate", date("i"."InvoiceDate", COALESCE(CAST(CASE
           WHEN "c0"."Id" IS NULL THEN 0
           ELSE "c0"."PaymentTermsDays"
@@ -8800,10 +8800,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT "a"."Id", "a"."AcknowledgedAt", "a"."AlertKey", "a"."UserId"
       FROM "AlertAcknowledgements" AS "a"
 DATACONTEXT HomeAlerts view=HomeAlertsView dc=HomeAlertsViewModel binding-errors=0
-12:36:35.777 DATACONTEXT HomeAlerts view=HomeAlertsView dc=HomeAlertsViewModel binding-errors=0
-12:36:35.783 window 1600x931 view HomeAlertsView
-12:36:36.521 title bar 39px — window 1600x939, content 900px requested
-12:36:36.635 captured 1600x900 content 96%
-12:36:36.678 rendered HomeAlerts
-12:36:36.712 done 0
-12:36:36.713 process exit
+13:13:59.191 DATACONTEXT HomeAlerts view=HomeAlertsView dc=HomeAlertsViewModel binding-errors=0
+13:13:59.192 window 1600x931 view HomeAlertsView
+13:13:59.892 title bar 39px — window 1600x939, content 900px requested
+13:13:59.944 captured 1600x900 content 96%
+13:13:59.989 rendered HomeAlerts
+13:14:00.060 done 0
+13:14:00.062 process exit

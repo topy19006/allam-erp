@@ -1,4 +1,4 @@
-13:02:17.156 start
+13:39:49.677 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,6 +226,6 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-13:02:20.905 rendered SeparationPreferences 720x640
-13:02:20.925 done 0
-13:02:20.927 process exit
+13:39:53.578 rendered SeparationPreferences 720x640
+13:39:53.598 done 0
+13:39:53.600 process exit

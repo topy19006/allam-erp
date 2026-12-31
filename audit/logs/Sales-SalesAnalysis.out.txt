@@ -1,4 +1,4 @@
-12:47:24.031 start
+13:24:45.469 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-12:47:25.998 resolving shell window
+13:24:47.483 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-12:47:26.452 shell resolved
+13:24:47.956 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -350,7 +350,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (7ms) [Parameters=[@openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-12:47:28.996 window forced to 1600x931 (client 1600x900), actual 1600x931
-12:47:28.997 shell initialized after 0 ms (completed=True)
+13:24:50.511 window forced to 1600x931 (client 1600x900), actual 1600x931
+13:24:50.512 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -723,10 +723,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Items" AS "i"
       WHERE 0
 DATACONTEXT SalesAnalysis view=SalesAnalysisView dc=SalesAnalysisViewModel binding-errors=0
-12:47:32.563 DATACONTEXT SalesAnalysis view=SalesAnalysisView dc=SalesAnalysisViewModel binding-errors=0
-12:47:32.564 window 1600x931 view SalesAnalysisView
-12:47:33.210 title bar 39px — window 1600x939, content 900px requested
-12:47:33.261 captured 1600x900 content 96%
-12:47:33.291 rendered SalesAnalysis
-12:47:33.317 done 0
-12:47:33.319 process exit
+13:24:54.075 DATACONTEXT SalesAnalysis view=SalesAnalysisView dc=SalesAnalysisViewModel binding-errors=0
+13:24:54.076 window 1600x931 view SalesAnalysisView
+13:24:54.724 title bar 39px — window 1600x939, content 900px requested
+13:24:54.790 captured 1600x900 content 96%
+13:24:54.822 rendered SalesAnalysis
+13:24:54.849 done 0
+13:24:54.851 process exit

@@ -1,4 +1,4 @@
-12:38:35.540 start
+13:15:59.968 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-12:38:37.649 resolving shell window
+13:16:01.993 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-12:38:38.148 shell resolved
+13:16:02.465 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-12:38:41.042 window forced to 1600x931 (client 1600x900), actual 1600x931
-12:38:41.043 shell initialized after 0 ms (completed=True)
+13:16:04.985 window forced to 1600x931 (client 1600x900), actual 1600x931
+13:16:04.986 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -719,10 +719,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "OrderCostLines" AS "o"
       WHERE "o"."ProductionOrderId" = @order_Id
 DATACONTEXT ProductionOrderSheet view=ProductionOrderSheetView dc=ProductionOrderSheetViewModel binding-errors=0
-12:38:44.660 DATACONTEXT ProductionOrderSheet view=ProductionOrderSheetView dc=ProductionOrderSheetViewModel binding-errors=0
-12:38:44.661 window 1600x931 view ProductionOrderSheetView
-12:38:45.317 title bar 39px — window 1600x939, content 900px requested
-12:38:45.378 captured 1600x900 content 96%
-12:38:45.410 rendered ProductionOrderSheet
-12:38:45.440 done 0
-12:38:45.443 process exit
+13:16:08.582 DATACONTEXT ProductionOrderSheet view=ProductionOrderSheetView dc=ProductionOrderSheetViewModel binding-errors=0
+13:16:08.583 window 1600x931 view ProductionOrderSheetView
+13:16:09.219 title bar 39px — window 1600x939, content 900px requested
+13:16:09.270 captured 1600x900 content 96%
+13:16:09.307 rendered ProductionOrderSheet
+13:16:09.333 done 0
+13:16:09.335 process exit
