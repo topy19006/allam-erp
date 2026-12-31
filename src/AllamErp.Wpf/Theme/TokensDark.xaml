@@ -260,7 +260,7 @@
 
     <sys:Double x:Key="LineHeightDisplay">44</sys:Double>
     <sys:Double x:Key="LineHeightHeading">40</sys:Double>
-    <sys:Double x:Key="LineHeightKpi">34</sys:Double>
+    <sys:Double x:Key="LineHeightKpi">44</sys:Double>
     <sys:Double x:Key="LineHeightCardTitle">20</sys:Double>
     <sys:Double x:Key="LineHeightBody">21</sys:Double>
     <sys:Double x:Key="LineHeightLabel">16</sys:Double>
