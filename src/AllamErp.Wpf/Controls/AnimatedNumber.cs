@@ -140,7 +140,13 @@ public sealed class AnimatedNumber : Panel
     /// <summary>مكان كل خانة رقم بوحدة «خانة» (0..9) — بيقرا الترانسفورم نفسه.</summary>
     public IReadOnlyList<double> DigitPositions =>
         _cells.Where(cell => cell.IsDigit)
-              .Select(cell => cell.Shift is null || _cellHeight <= 0 ? cell.Target : -cell.Shift.Y / _cellHeight)
+              .Select(cell =>
+              {
+                  if (_cellHeight <= 0) return cell.Target;
+                  var baseOffset = cell.Strip is null ? -cell.Target * _cellHeight : cell.Strip.Margin.Top;
+                  var delta = cell.Shift?.Y ?? 0;
+                  return -(baseOffset + delta) / _cellHeight;
+              })
               .ToList();
 
     /// <summary>مواضع الخانات بعد التخطيط (اختبار الترتيب من الشمال لليمين).</summary>
@@ -506,7 +512,10 @@ public sealed class AnimatedNumber : Panel
         };
 
         var cell = new Cell { Element = host, Strip = strip, Shift = shift, IsDigit = true, Target = fromZero ? 0 : digit };
-        shift.Y = -cell.Target * _cellHeight;
+        // الإزاحة الثابتة في الـlayout (Margin) — مش في RenderTransform: الترانسفورم
+        // بيتصفّر لما محرك الحركة يتعامل مع العنصر، والرقم كان بيقف على السطر صفر.
+        strip.Margin = new Thickness(0, -cell.Target * _cellHeight, 0, 0);
+        shift.Y = 0;
         _cells.Add(cell);
         InternalChildren.Add(host);
 
@@ -554,12 +563,17 @@ public sealed class AnimatedNumber : Panel
             return;
         }
 
+        var from = cell.Target;
         cell.Target = digit;
         if (cell.Strip is null) return;
 
+        // الأساس في الـlayout (من الرقم القديم)، والترانسفورم بيلف الفرق بس.
+        cell.Strip.Margin = new Thickness(0, -from * _cellHeight, 0, 0);
+        if (cell.Shift is not null) cell.Shift.Y = 0;
+
         // المحرك المشترك بيتولّى السقف وتقليل الحركة والجهاز البطيء لوحده
         // (بيرجع لمدد v6 بنفس الشكل في الحالات دي).
-        Track(SpringMotion.Attach(cell.Strip, SpringProperty.TranslateY, -digit * _cellHeight,
+        Track(SpringMotion.Attach(cell.Strip, SpringProperty.TranslateY, -(digit - from) * _cellHeight,
             SpringProfile.Surface, 0, OnSpringCompleted));
     }
 
@@ -567,7 +581,19 @@ public sealed class AnimatedNumber : Panel
     {
         if (cell.Strip is not null) SpringMotion.Detach(cell.Strip);
         cell.Target = digit;
-        if (cell.Shift is not null) cell.Shift.Y = -digit * _cellHeight;
+        if (cell.Strip is not null) cell.Strip.Margin = new Thickness(0, -digit * _cellHeight, 0, 0);
+        if (cell.Shift is not null) cell.Shift.Y = 0;
+    }
+
+    /// <summary>بعد ما الحركة تستقر: الإزاحة ترجع للـlayout والترانسفورم يتصفّر.</summary>
+    private void SettleCells()
+    {
+        foreach (var cell in _cells)
+        {
+            if (cell.Strip is null) continue;
+            cell.Strip.Margin = new Thickness(0, -cell.Target * _cellHeight, 0, 0);
+            if (cell.Shift is not null) cell.Shift.Y = 0;
+        }
     }
 
     private void FadeIn()
@@ -586,6 +612,7 @@ public sealed class AnimatedNumber : Panel
     {
         _springs.RemoveAll(spring => !spring.IsActive);
         if (_springs.Count > 0) return;
+        SettleCells();
         Settled?.Invoke(this, EventArgs.Empty);
     }
 
