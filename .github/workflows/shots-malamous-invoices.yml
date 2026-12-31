@@ -1,0 +1,98 @@
+name: shots-malamous-invoices
+
+# لقطات قبل/بعد لشاشة الفواتير وقائمة المبيعات (اتجاه «ملموس») من بناء حقيقي على windows-latest.
+# بيشتغل على فرعين: فرع «قبل» (الوركفلوحده على main) وفرع الشغل نفسه، وبينشر الصور على فرع
+# shots/... مفتوح عشان تتراجع من غير تسجيل دخول. الصور بتتحفظ كـartifact كمان.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ui/malamous-invoices
+      - ui/malamous-invoices-before
+      - ui/malamous-invoices-check
+
+permissions:
+  contents: write
+
+# الرفع بيتم ملف ملف من محرر GitHub، فكل كوميت بيفتح run. بنلغي اللي قبله عشان
+# مايبقاش فيه ٤ تشغيلات على نفس الفرع وكل واحد بينشر فرع لقطات.
+concurrency:
+  group: shots-malamous-invoices-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish the snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Capture invoice and sales screens
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          New-Item -ItemType File -Force -Path shots/capture.log | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $jobs = @(
+            @("Invoice", "shots/invoice-light.png", @()),
+            @("Invoice", "shots/invoice-dark.png",  @("--theme","dark")),
+            @("Sales",   "shots/sales-light.png",   @()),
+            @("Sales",   "shots/sales-dark.png",    @("--theme","dark"))
+          )
+          Add-Type -AssemblyName System.Drawing
+          $missing = @()
+          foreach ($j in $jobs) {
+            $a = @("--screen", $j[0], "--width", "1600", "--height", "900", "--out", $j[1],
+                   "--exact-render", "--datacontext-check", "--fail-on-error") + $j[2]
+            & $snap @a 2>&1 | Tee-Object -FilePath shots/capture.log -Append | Out-Host
+            Write-Host "exit=$LASTEXITCODE for $($j[1])"
+            if (-not (Test-Path $j[1])) { Write-Host "MISSING $($j[1])"; $missing += $j[1] }
+            else {
+              $img = [System.Drawing.Image]::FromFile((Resolve-Path $j[1]))
+              Write-Host "captured $($j[1]) $($img.Width)x$($img.Height) $((Get-Item $j[1]).Length) bytes"
+              $img.Dispose()
+            }
+          }
+          "missing=$($missing.Count) of $($jobs.Count)" | Tee-Object -FilePath shots/summary.txt
+
+      - name: Motion check on the invoice screen
+        shell: pwsh
+        run: |
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          & $snap --screen Invoice --width 1920 --height 1080 --out shots/motion-invoice.png --exact-render --motion-check 2>&1 |
+            Tee-Object -FilePath shots/motion.log -Append | Out-Host
+          Write-Host "motion exit=$LASTEXITCODE"
+
+      - name: Publish the shots on a per-run branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path shots)) { Write-Host 'مفيش لقطات'; exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          $branch = "shots/malamous-invoice-$env:GITHUB_RUN_ID"
+          $stash = Join-Path $env:RUNNER_TEMP 'malamous-invoice-shots'
+          New-Item -ItemType Directory -Force -Path $stash | Out-Null
+          Copy-Item 'shots\*' $stash -Force -Recurse
+          git checkout --orphan $branch
+          git rm -rf . --quiet
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          Copy-Item (Join-Path $stash '*') shots -Force -Recurse
+          git add -f shots
+          git commit -m "shots: الفواتير وقائمة المبيعات «ملموس» (run $env:GITHUB_RUN_ID)"
+          git push origin $branch
+          Write-Host "SHOTS_BRANCH=$branch"
+
+      - name: Upload the shots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: malamous-invoice-shots
+          path: shots
+          if-no-files-found: warn
