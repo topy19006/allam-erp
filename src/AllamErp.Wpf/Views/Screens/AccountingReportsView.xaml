@@ -169,7 +169,7 @@
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="القيد" Binding="{Binding Number}" Width="160"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*"  ElementStyle="{StaticResource TableCell}" MinWidth="250" />
+                                <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="Auto"  ElementStyle="{StaticResource TableCell}" MinWidth="250" />
                                 <DataGridTextColumn Header="مدين" Binding="{Binding Debit}" Width="130"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -214,7 +214,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*"  ElementStyle="{StaticResource TableCell}" MinWidth="196" />
+                                <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="Auto"  ElementStyle="{StaticResource TableCell}" MinWidth="196" />
                                 <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="100" />
                                 <DataGridTextColumn Header="قبل" Binding="{Binding OldValue}" Width="Auto"
                                                     ElementStyle="{StaticResource NumericCell}"
@@ -264,7 +264,7 @@
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="الرقم الناقص" Binding="{Binding MissingNumber}" Width="140"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*"  ElementStyle="{StaticResource TableCell}" MinWidth="184" />
+                                <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="Auto"  ElementStyle="{StaticResource TableCell}" MinWidth="184" />
                             </DataGrid.Columns>
                         </DataGrid>
                         <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"

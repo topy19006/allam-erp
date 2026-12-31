@@ -125,10 +125,10 @@
                                   MaxHeight="420" VerticalScrollBarVisibility="Auto"
                                   AutomationProperties.Name="جدول التسليمات المجدولة">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="التقرير" Binding="{Binding Title}" Width="1.6*" MinWidth="144" />
+                                <DataGridTextColumn Header="التقرير" Binding="{Binding Title}" Width="Auto" MinWidth="144" />
                                 <DataGridTextColumn Header="التكرار" Binding="{Binding Frequency}" Width="90" />
                                 <DataGridTextColumn Header="القناة" Binding="{Binding Channel}" Width="90" />
-                                <DataGridTextColumn Header="المستقبِل" Binding="{Binding Recipient}" Width="2*" MinWidth="232" />
+                                <DataGridTextColumn Header="المستقبِل" Binding="{Binding Recipient}" Width="Auto" MinWidth="232" />
                                 <DataGridTextColumn Header="الصيغة" Binding="{Binding Format}" Width="80" />
                                 <DataGridTextColumn Header="التشغيل الجاي" Binding="{Binding NextRun}" Width="120"
                                                     ElementStyle="{StaticResource NumericCell}" />

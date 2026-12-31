@@ -210,7 +210,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="الحساب" Binding="{Binding Name}" Width="*" MinWidth="184" />
+                                <DataGridTextColumn Header="الحساب" Binding="{Binding Name}" Width="Auto" MinWidth="184" />
                                 <DataGridTextColumn Header="مدين" Binding="{Binding Debit}" Width="130"
                                                     ElementStyle="{StaticResource AmountCell}" />
                                 <DataGridTextColumn Header="دائن" Binding="{Binding Credit}" Width="130"
