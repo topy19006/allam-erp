@@ -38,16 +38,15 @@ jobs:
             tar xJf "/tmp/$name.txz" -C "/tmp/$name"
             for f in $(ls /tmp/$name/*.patch | sort); do
               echo "=== $f"
-              if ! git am < "$f"; then
-                git am --abort || true
-                if git apply "$f"; then
-                  git add -A && git commit -m "apply $(basename "$f")"
-                elif patch -p1 --fuzz=3 < "$f"; then
-                  git add -A && git commit -m "fuzzy apply $(basename "$f")"
-                else
-                  echo "FAILED $(basename "$f")"
-                fi
+              if head -1 "$f" | grep -q '^From '; then
+                echo "mail patch: git am"
+                git am < "$f" || { git am --abort || true; patch -p1 -N --fuzz=3 < "$f" || echo "FAILED $(basename "$f")"; }
+              else
+                echo "bare diff: patch -p1"
+                patch -p1 -N --fuzz=3 < "$f" || echo "FAILED $(basename "$f")"
               fi
+              git add -A
+              git commit -q -m "apply $(basename "$f")" || echo "no changes for $(basename "$f")"
             done
             newtree="$(git rev-parse HEAD^{tree})"
             oldtree="$(git rev-parse "origin/$br^{tree}" 2>/dev/null || echo none)"
