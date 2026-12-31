@@ -79,7 +79,7 @@
                     <Border Height="{StaticResource ControlHeight}" CornerRadius="9" Background="{DynamicResource CardBrush}"
                             BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1" Padding="12,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="ديسمبر ٢٠٢٦" FontSize="{StaticResource FontBase}" Foreground="{DynamicResource InkBrush}" />
+                            <TextBlock Text="ديسمبر 2026" FontSize="{StaticResource FontBase}" Foreground="{DynamicResource InkBrush}" />
                             <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontMicro}"
                                        Foreground="{DynamicResource SecondaryInkBrush}" Margin="8,0,0,0" />
                         </StackPanel>
