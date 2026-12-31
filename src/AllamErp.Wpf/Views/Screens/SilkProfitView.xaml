@@ -210,7 +210,7 @@
                             <DataGridTextColumn Header="تكلفة تقديرية" Binding="{Binding EstimatedCost}" Width="*" MinWidth="100"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="*" MinWidth="90"
+                            <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="90"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTemplateColumn Header="الهامش %" Width="0.9*" MinWidth="80">
