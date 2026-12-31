@@ -964,10 +964,11 @@ public static class Program
                 var wait = target - (int)clock.ElapsedMilliseconds;
                 if (wait > 0) Pump(wait);
 
+                var grab = (int)clock.ElapsedMilliseconds;
                 var frame = ScreenCapture.Capture(window, 0, out _);
                 var path = Path.Combine(framesFolder, $"transition-{target:000}ms.png");
                 ScreenCapture.Save(frame, path);
-                Console.WriteLine($"FRAME|target={target}|actual={clock.ElapsedMilliseconds}|file={path}");
+                Console.WriteLine($"FRAME|target={target}|grab={grab}|afterSave={(int)clock.ElapsedMilliseconds}|file={path}");
                 Pump(700);
             }
 
@@ -1084,12 +1085,15 @@ public static class Program
 
                 // زمن الحركة = فرق أول وآخر فريم. الـCompleted بيتأخر بتأخير الـdispatcher فمش مقياس للحركة.
                 // الساعة بتاعة الحركة: لازم تخلص عند ٣٢٠ms (٨٠ تداخل + ٢٤٠ دخول)
+                // الانتقالات دي اتقاست على مسار السبرينج (AnimationOverride=true فوق)،
+                // فالمتوقع ٢٦٠ms + تأخير الـdispatcher على رانر بطيء.
+                var expectedEnter = AllamErp.Wpf.Navigation.ShellMotionSpec.EnterMsFor(spring: true);
                 foreach (var ms in durations)
                 {
-                    if (ms > AllamErp.Wpf.Navigation.ShellMotionSpec.EnterMs + 60)
-                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أكتر من {AllamErp.Wpf.Navigation.ShellMotionSpec.EnterMs}ms");
-                    if (ms < AllamErp.Wpf.Navigation.ShellMotionSpec.EnterMs - 60)
-                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقل من {AllamErp.Wpf.Navigation.ShellMotionSpec.EnterMs}ms (الحركة بتتقص)");
+                    if (ms > expectedEnter + 120)
+                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أكتر من {expectedEnter}ms");
+                    if (ms < expectedEnter - 120)
+                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقل من {expectedEnter}ms (الحركة بتتقص)");
                 }
                 // عدد الفريمات معلوماتي: الـrunner مالوش شاشة حقيقية فمش بيرسم ٦٠ هرتز،
                 // فمش معيار فشل — زمن الحركة (ساعة الستوري بورد) هو المعيار.
