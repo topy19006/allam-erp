@@ -111,6 +111,10 @@ public class PayrollLine
     public decimal LoanDeduction { get; set; }
     public decimal AbsenceDeduction { get; set; }
     public decimal OtherDeductions { get; set; }
+    /// <summary>أيام إجازة «بدون أجر» في الشهر — بتتخصم كسطر ظاهر في المسير، مش في صمت.</summary>
+    public int UnpaidLeaveDays { get; set; }
+    /// <summary>خصم أيام الإجازة بدون أجر (أجر اليوم × الأيام) — منفصل عن خصم الغياب عشان يبان لوحده.</summary>
+    public decimal UnpaidLeaveDeduction { get; set; }
     /// <summary>الإجمالي قبل الضريبة والتأمينات = أساسي + قطع + إضافي + بدلات + مكافآت.</summary>
     public decimal GrossAmount { get; set; }
     /// <summary>ضريبة كسب العمل الشهرية (شرائح من الإعدادات).</summary>

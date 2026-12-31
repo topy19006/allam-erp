@@ -8,7 +8,8 @@ namespace AllamErp.Application.Services;
 public sealed record EmployeeRow(int Id, string Code, string Name, string JobTitle, string Department,
     DateOnly HireDate, decimal Salary, string Status);
 
-public sealed record EmployeesSummary(int Total, int Departments, decimal PayrollNetThisMonth);
+public sealed record EmployeesSummary(int Total, int Departments, decimal PayrollNetThisMonth,
+    decimal MonthlySalaries = 0m);
 
 public sealed record EmployeesPage(IReadOnlyList<EmployeeRow> Rows, EmployeesSummary Summary, int TotalCount);
 
@@ -69,8 +70,10 @@ public sealed partial class EmployeesQueryService
                 e.Department, e.HireDate, e.BaseSalaryOrRate + e.FixedAllowance, e.Status))
             .ToListAsync(cancellationToken);
 
+        // الراتب المعروض في العمود هو (الأساسي + البدلات) لكل موظف — والهيدر لازم يساوي مجموع
+        // العمود بالحرف، فبيتجمع على نفس الأرقام ونفس الفلتر، لكل الحالات (الإجازة داخلة).
         var all = await _db.Employees.Where(e => !e.IsDeleted)
-            .Select(e => new { e.Department })
+            .Select(e => new { e.Department, Salary = e.BaseSalaryOrRate + e.FixedAllowance })
             .ToListAsync(cancellationToken);
 
         // «رواتب الشهر» بتيجي من المسير نفسه (صافي البنود) — مش من جمع الأساسي والبدلات:
@@ -81,7 +84,8 @@ public sealed partial class EmployeesQueryService
                                 where run.Month == month
                                 select (decimal?)line.NetPay).SumAsync(cancellationToken) ?? 0m;
 
-        var summary = new EmployeesSummary(all.Count, all.Select(x => x.Department).Distinct().Count(), payrollNet);
+        var summary = new EmployeesSummary(all.Count, all.Select(x => x.Department).Distinct().Count(), payrollNet,
+            all.Sum(x => x.Salary));
 
         return new EmployeesPage(rows, summary, total);
     }
