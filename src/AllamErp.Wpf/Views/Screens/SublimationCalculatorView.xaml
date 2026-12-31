@@ -153,7 +153,7 @@
                                          ui:Input.NumericOnly="True" AutomationProperties.Name="سعر متر القماش" />
                                 <CheckBox Content="القماش بتاع العميل" IsChecked="{Binding FabricIsCustomerOwned}"
                                           Margin="0,0,0,12" AutomationProperties.Name="القماش بتاع العميل" />
-                                <TextBlock Text="نسبة الهالك ٪" Style="{StaticResource FieldCap}" />
+                                <TextBlock Text="نسبة الهالك %" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,12"
                                          Text="{Binding WastePercent, UpdateSourceTrigger=PropertyChanged}"
                                          ui:Input.NumericOnly="True" AutomationProperties.Name="نسبة الهالك" />
@@ -339,7 +339,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="السعر المطلوب لكل نسبة ربح" Style="{StaticResource SectionTitle}" />
-                                    <TextBlock Text="على سعر البيع — من 10٪ لـ100٪"
+                                    <TextBlock Text="على سعر البيع — من 10% لـ100%"
                                                Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                                 </StackPanel>
                                 <Border Grid.Column="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Center">
