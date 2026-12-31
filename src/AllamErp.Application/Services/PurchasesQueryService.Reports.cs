@@ -153,7 +153,8 @@ public sealed partial class PurchasesQueryService
             .Select(p => new { p.PoNumber, p.OrderDate, p.Total }).ToListAsync(cancellationToken);
         var bills = await _db.SupplierBills.AsNoTracking()
             .Where(b => b.SupplierId == supplierId)
-            .Select(b => new { b.BillNumber, b.BillDate, b.Total, b.PaidAmount, b.DueDate }).ToListAsync(cancellationToken);
+            .Select(b => new { b.BillNumber, b.BillDate, b.Total, b.PaidAmount, b.DueDate, b.JournalEntryId })
+            .ToListAsync(cancellationToken);
         var payments = await _db.Vouchers.AsNoTracking()
             .Where(v => v.PartyType == "supplier" && v.PartyId == supplierId && v.VoucherType == "payment")
             .Select(v => new { v.VoucherNumber, v.VoucherDate, v.Amount }).ToListAsync(cancellationToken);
@@ -163,11 +164,49 @@ public sealed partial class PurchasesQueryService
             .Where(r => r.SupplierId == supplierId)
             .Select(r => new { r.ReturnNumber, r.ReturnDate, r.Qty, r.UnitCost }).ToListAsync(cancellationToken);
 
+        // الالتزام على المورد بيتولد عند الاستلام (InventoryService: supplier.Balance += استلام كامل)،
+        // والفاتورة بتسجّل فرق السعر بس. الكشف لازم يمشي على نفس الأساس: سطر لكل استلام،
+        // وسطر الفاتورة بفرقها — وإلا الرصيد والكشف ما يتفقوش.
+        var receipts = await _db.GoodsReceipts.AsNoTracking()
+            .Where(r => r.SupplierId == supplierId && r.Status != "draft")
+            .Select(r => new
+            {
+                r.ReceiptNumber,
+                r.ReceiptDate,
+                Value = r.Lines.Sum(l => l.AcceptedQty * l.UnitPrice + l.AllocatedLandedCost)
+            }).ToListAsync(cancellationToken);
+
+        // فرق سعر الفاتورة = قيمة قيدها (القيد بيسجّل الفرق بس). فاتورة من غير قيد
+        // (اتدخلت مباشرة من غير استلام) قيمتها كلها بتتحسب — هي اللي بتعمل الالتزام.
+        var billEntryIds = bills.Where(b => b.JournalEntryId is not null).Select(b => b.JournalEntryId!.Value).ToList();
+        var varianceByEntry = billEntryIds.Count == 0
+            ? new Dictionary<int, decimal>()
+            : await _db.JournalLines.AsNoTracking()
+                .Where(l => billEntryIds.Contains(l.JournalEntryId))
+                .GroupBy(l => l.JournalEntryId)
+                // الفرق ممكن يكون موجب (مدين) أو سالب (دائن) — القيد بيسجّل الفرق الصافي.
+                .Select(g => new { EntryId = g.Key, Amount = g.Sum(l => l.Debit - l.Credit) })
+                .ToDictionaryAsync(x => x.EntryId, x => x.Amount, cancellationToken);
+
         var rows = new List<SupplierStatementRow>();
         foreach (var order in orders)
             rows.Add(new SupplierStatementRow(order.OrderDate, order.PoNumber, "أمر شراء", 0m, 0m, 0m));
-        foreach (var bill in bills)
-            rows.Add(new SupplierStatementRow(bill.BillDate, bill.BillNumber, "فاتورة مورد", 0m, bill.Total, 0m));
+        foreach (var receipt in receipts)
+            rows.Add(new SupplierStatementRow(receipt.ReceiptDate, receipt.ReceiptNumber, "استلام خامات", 0m,
+                RoundingPolicy.Money(receipt.Value), 0m));
+        // الفاتورة بتسوّي استلامات بالترتيب: اللي بيغطيه الاستلام مش بيتحسب تاني،
+        // والباقي (فرق السعر) هو اللي بيتحسب. فاتورة من غير قيد مطابقة = الاستلام غطّاها بالكامل.
+        var unallocatedReceipts = RoundingPolicy.Money(receipts.Sum(r => r.Value));
+        foreach (var bill in bills.OrderBy(b => b.BillDate))
+        {
+            var variance = bill.JournalEntryId is int entryId && varianceByEntry.TryGetValue(entryId, out var posted)
+                ? RoundingPolicy.Money(posted)
+                : RoundingPolicy.Money(bill.Total - Math.Min(bill.Total, unallocatedReceipts));
+            var matched = RoundingPolicy.Money(bill.Total - variance);
+            unallocatedReceipts = RoundingPolicy.Money(Math.Max(0m, unallocatedReceipts - matched));
+            rows.Add(new SupplierStatementRow(bill.BillDate, bill.BillNumber, "فاتورة مورد — فرق سعر", 0m,
+                RoundingPolicy.Money(variance), 0m));
+        }
         foreach (var payment in payments)
             rows.Add(new SupplierStatementRow(payment.VoucherDate, payment.VoucherNumber, "سداد", payment.Amount, 0m, 0m));
         foreach (var supplierReturn in returns)
@@ -183,20 +222,34 @@ public sealed partial class PurchasesQueryService
             withBalance.Add(row with { Balance = running });
         }
 
-        var openBills = bills.Where(b => b.Total - b.PaidAmount > 0.0001m).ToList();
+        // الأعمار بتتحسب على نفس سطور الكشف: كل استلام وكل فرق سعر، والسداد والمرتجعات
+        // بتقفل الأقدم الأول (FIFO). قبل كده كانت بتتحسب على الفواتير المفتوحة بس،
+        // فاستلام من غير فاتورة كان بيدخل الرصيد ويطلع من الأعمار.
+        var credits = ordered.Where(r => r.Credit > 0m).OrderBy(r => r.Date).ToList();
+        // فرق سعر سالب (فاتورة أقل من الاستلام) بيقلّل المستحق زي السداد بالظبط.
+        var remainingDebits = RoundingPolicy.Money(
+            ordered.Where(r => r.Debit > 0m).Sum(r => r.Debit)
+            - ordered.Where(r => r.Credit < 0m).Sum(r => r.Credit));
         var current = 0m;
         var days30 = 0m;
         var days60 = 0m;
         var days90 = 0m;
-        foreach (var bill in openBills)
+        foreach (var credit in credits)
         {
-            var open = RoundingPolicy.Money(bill.Total - bill.PaidAmount);
-            var age = today.DayNumber - (bill.DueDate ?? bill.BillDate).DayNumber;
+            var consumed = Math.Min(credit.Credit, remainingDebits);
+            remainingDebits = RoundingPolicy.Money(remainingDebits - consumed);
+            var open = RoundingPolicy.Money(credit.Credit - consumed);
+            if (open <= 0m) continue;
+            var age = today.DayNumber - credit.Date.DayNumber;
             if (age <= 0) current += open;
             else if (age <= 30) days30 += open;
             else if (age <= 60) days60 += open;
             else days90 += open;
         }
+        // شبكة أمان: رصيد مخزّن على الطرف أكبر من مجموع سطوره (رصيد افتتاحي أو حركة يدوية).
+        var unbilled = RoundingPolicy.Money((supplier?.Balance ?? 0m) -
+                                            RoundingPolicy.Money(current + days30 + days60 + days90));
+        if (unbilled > 0m) current = RoundingPolicy.Money(current + unbilled);
 
         var aging = new SupplierAging(RoundingPolicy.Money(current), RoundingPolicy.Money(days30),
             RoundingPolicy.Money(days60), RoundingPolicy.Money(days90),
