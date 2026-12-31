@@ -201,16 +201,16 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="0.9*" MinWidth="85" />
                                 <DataGridTextColumn Header="المشكلة" Binding="{Binding IssueType}" Width="1.1*" MinWidth="100" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="0.6*" MinWidth="60"
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="Auto" MinWidth="60"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="أعيد طباعتها" Binding="{Binding ReprintLabel}" Width="0.8*" MinWidth="80"
+                                <DataGridTextColumn Header="أعيد طباعتها" Binding="{Binding ReprintLabel}" Width="Auto" MinWidth="80"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="تكلفة الهالك" Binding="{Binding CostLabel}" Width="0.9*" MinWidth="85"
+                                <DataGridTextColumn Header="تكلفة الهالك" Binding="{Binding CostLabel}" Width="Auto" MinWidth="85"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="تكلفة الإعادة" Binding="{Binding ReprintCostLabel}" Width="0.9*" MinWidth="85"
+                                <DataGridTextColumn Header="تكلفة الإعادة" Binding="{Binding ReprintCostLabel}" Width="Auto" MinWidth="85"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="1.6*" MinWidth="140" />
