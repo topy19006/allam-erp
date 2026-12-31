@@ -1,67 +1,45 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.Globalization;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using AllamErp.Wpf.Theme;
-using System.Collections.Specialized;
-using System.Globalization;
-using System.Windows.Input;
 
 namespace AllamErp.Wpf.Views.Screens;
 
 /// <summary>
 /// حركة شاشة الرئيسية: الكروت بتدخل واحدة ورا التانية بإزاحة ١٢px وتلاشي.
 ///
-/// أرقام المواصفة: سبرينج A = ٢٦٠ms من غير تجاوز. بيتحرك Transform وOpacity بس
-/// (مفيش Width/Height/Margin بيتحركوا، فمفيش re-layout لكل إطار)، والكروت المتحركة
-/// في اللحظة ٧ كروت — أقل من حد الـ٤٠.
+/// الأرقام والمنحنى من محرك السبرينج في الكور (MotionTokens / SpringMotion):
+/// سبرينج A = 520/38 ≈ 260ms من غير تجاوز. بيتحرك Transform وOpacity بس
+/// (مفيش Width/Height/Margin بيتحركوا، فمفيش re-layout)، والكروت المتحركة
+/// في اللحظة 8 — أقل من حد الـ40.
 ///
-/// الاستثناءات: «تقليل الحركة» في ويندوز = مفيش حركة خالص؛ جهاز بيرسم بالـsoftware
-/// (RenderCapability.Tier = 0) = مدد v6 الحالية ١٤٠ms بدل ٢٦٠ من غير أي تغيير في الشكل.
+/// البدائل جوه المحرك نفسه: «تقليل الحركة» = مفيش حركة، وجهاز بطيء = مدد v6 (140ms)
+/// بنفس الشكل — مش محتاجين نكررها هنا.
 /// </summary>
 public static class DashboardMotion
 {
-    /// <summary>سبرينج A: ٢٦٠ms من غير تجاوز.</summary>
-    public const int EnterMs = 260;
-
-    /// <summary>بديل v6 للجهاز البطيء — نفس مدة الحركة الأساسية القديمة.</summary>
-    public const int SlowEnterMs = 140;
-
     /// <summary>بين كل كارت والتاني.</summary>
     public const int StepMs = 40;
 
-    /// <summary>إزاحة الدخول لتحت — نفس رقم انتقال الشاشة.</summary>
-    public const int OffsetY = 12;
+    /// <summary>إزاحة الدخول لتحت — نفس رقم انتقال الشاشة من ورقة الحركة.</summary>
+    public static readonly double OffsetY = MotionTokens.ScreenOffsetPx;
 
-    /// <summary>الجهاز بيرسم بالـsoftware: مفيش تسريع كرت شاشة.</summary>
-    public static bool SlowDevice => RenderCapability.Tier >> 16 == 0;
-
-    /// <summary>الكروت بتدخل بالتتابع. لو الحركة مقفولة، كل حاجة بتظهر زي ما هي.</summary>
+    /// <summary>الكروت بتدخل بالتتابع على سبرينج A. لو الحركة مقفولة، كل حاجة بتظهر زي ما هي.</summary>
     public static void StaggerIn(IReadOnlyList<FrameworkElement?> elements)
     {
         if (elements.Count == 0) return;
 
-        if (!ThemeService.AnimationsEnabled)
-        {
-            foreach (var element in elements)
-            {
-                if (element is null) continue;
-                element.BeginAnimation(UIElement.OpacityProperty, null);
-                element.Opacity = 1;
-            }
-
-            return;
-        }
-
-        var duration = new Duration(TimeSpan.FromMilliseconds(SlowDevice ? SlowEnterMs : EnterMs));
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         var index = 0;
-
         foreach (var element in elements)
         {
             if (element is null) continue;
 
+            // المحرك بيكتب على TranslateTransform موجود؛ بنضمن إنه موجود قبل ما نبدأ.
             var slide = element.RenderTransform as TranslateTransform;
             if (slide is null || slide.IsFrozen)
             {
@@ -69,16 +47,14 @@ public static class DashboardMotion
                 element.RenderTransform = slide;
             }
 
-            var begin = TimeSpan.FromMilliseconds(index * StepMs);
+            var delay = index * StepMs;
             index++;
 
             element.Opacity = 0;
             slide.Y = OffsetY;
 
-            slide.BeginAnimation(TranslateTransform.YProperty,
-                new DoubleAnimation(0, duration) { BeginTime = begin, EasingFunction = ease, FillBehavior = FillBehavior.HoldEnd });
-            element.BeginAnimation(UIElement.OpacityProperty,
-                new DoubleAnimation(1, duration) { BeginTime = begin, EasingFunction = ease, FillBehavior = FillBehavior.HoldEnd });
+            SpringMotion.Attach(element, SpringProperty.Opacity, 1, SpringProfile.Surface, delay, null);
+            SpringMotion.Attach(element, SpringProperty.TranslateY, 0, SpringProfile.Surface, delay, null);
         }
     }
 }
@@ -89,7 +65,8 @@ public static class DashboardMotion
 ///
 /// الحركة هنا مش layout: عنصر واحد بيرسم نفسه تاني كل إطار (Reveal)، مفيش Width/Height
 /// بيتحركوا ومفيش re-measure لكل عمود، فالعدد المتحرك في اللحظة عنصر واحد بس.
-/// لو «تقليل الحركة» مفعّل في ويندوز، الأعمدة بتظهر كاملة من غير أي حركة.
+/// المنحنى هو منحنى المحرك (SpringEasingFunction)، ولو الحركة مقفولة أو الجهاز بطيء
+/// بيرجع لمدد v6 من ورقة الحركة — نفس الشكل.
 ///
 /// الاتجاه LeftToRight زي AreaChart: الشل RTL بيعمل مرايا للرسم، فأسماء الأيام كانت بتطلع معكوسة.
 /// </summary>
@@ -183,10 +160,10 @@ public sealed class DashboardBarChart : FrameworkElement
 
     private void OnPointsChanged(object? sender, NotifyCollectionChangedEventArgs e) => InvalidateVisual();
 
-    /// <summary>الأعمدة بتطلع لفوق في ٢٦٠ms من غير تجاوز (سبرينج A).</summary>
+    /// <summary>الأعمدة بتطلع لفوق في ٢٦٠ms بمنحنى المحرك من غير تجاوز.</summary>
     private void Play()
     {
-        if (!MotionEngine.Enabled)
+        if (!ThemeService.AnimationsEnabled)
         {
             BeginAnimation(RevealProperty, null);
             SetCurrentValue(RevealProperty, 1d);
@@ -194,9 +171,14 @@ public sealed class DashboardBarChart : FrameworkElement
             return;
         }
 
-        var grow = new DoubleAnimation(0d, 1d, new Duration(TimeSpan.FromMilliseconds(DashboardMotion.EnterMs)))
+        // نفس بدائل المحرك: جهاز بطيء أو «تقليل حركة» = مدة v6 بنفس الشكل.
+        var legacy = ReducedMotion.IsEnabled || PerformanceGuard.SlowDevice;
+        var duration = new Duration(TimeSpan.FromMilliseconds(legacy ? MotionTokens.LegacyBaseMs : MotionTokens.SurfaceMs));
+        IEasingFunction easing = legacy ? MotionTokens.LegacyEase() : new SpringEasingFunction();
+
+        var grow = new DoubleAnimation(0d, 1d, duration)
         {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            EasingFunction = easing,
             FillBehavior = FillBehavior.HoldEnd
         };
         BeginAnimation(RevealProperty, grow);
