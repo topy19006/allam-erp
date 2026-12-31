@@ -243,6 +243,15 @@ public class GlassSurface : ContentControl
 
     private void OnThemeChanged(bool dark)
     {
+        // السطح ممكن يكون اتعمل على ثريد تاني (الاختبارات بتفتح نوافذ على STA خاص بيها).
+        // تعديل خصائص عنصر من ثريد مش بتاعه بيرمي، فبنرجّع الشغل لـdispatcher بتاعه.
+        if (!Dispatcher.CheckAccess())
+        {
+            if (!Dispatcher.HasShutdownStarted)
+                Dispatcher.BeginInvoke(new Action(() => { ApplyPalette(); Sync(); }));
+            return;
+        }
+
         ApplyPalette();
         Sync();
     }
