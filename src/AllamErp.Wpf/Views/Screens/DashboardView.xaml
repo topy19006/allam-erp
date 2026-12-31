@@ -650,11 +650,11 @@
                                  وتقص أول خانة (OP-1042 → 1042 و01/01/2027 → /01/2027). -->
                             <Grid Grid.Row="1" Margin="16,12,16,0">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="80" />
+                                    <ColumnDefinition Width="88" />
                                     <ColumnDefinition Width="*" MinWidth="90" />
                                     <ColumnDefinition Width="54" />
                                     <ColumnDefinition Width="60" />
-                                    <ColumnDefinition Width="92" />
+                                    <ColumnDefinition Width="100" />
                                     <ColumnDefinition Width="94" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="الفاتورة" Style="{StaticResource ColumnHeader}" />
@@ -685,11 +685,11 @@
                                                 </Border.Style>
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="80" />
+                                                        <ColumnDefinition Width="88" />
                                                         <ColumnDefinition Width="*" MinWidth="90" />
                                                         <ColumnDefinition Width="54" />
                                                         <ColumnDefinition Width="60" />
-                                                        <ColumnDefinition Width="92" />
+                                                        <ColumnDefinition Width="100" />
                                                         <ColumnDefinition Width="94" />
                                                     </Grid.ColumnDefinitions>
                                                     <Border Grid.Column="0" Background="{DynamicResource NeutralSoftBrush}"
