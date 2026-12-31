@@ -66,6 +66,7 @@
 
     <!-- الأرقام LTR جوه خلية RTL، وبأرقام ثابتة العرض عشان ما ترقصش وهي بتتحدث -->
     <Style x:Key="NumericCell" TargetType="TextBlock">
+        <Setter Property="controls:NumericCellFlow.Enabled" Value="True" />
         <Setter Property="FlowDirection" Value="LeftToRight" />
         <!-- نفس قاعدة MoneyText: LTR + محاذاة يمين عشان الخلية تقعد تحت رأس عمودها -->
         <Setter Property="TextAlignment" Value="Right" />
@@ -957,6 +958,7 @@
 
     <!-- ===== خلية جدول بيتبني وقت التشغيل (AutoGenerateColumns): رقم LTR ونص RTL ===== -->
     <Style x:Key="AutoCell" TargetType="TextBlock">
+        <Setter Property="controls:NumericCellFlow.Enabled" Value="True" />
         <Setter Property="FontFamily" Value="{StaticResource NumFont}" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
         <Setter Property="VerticalAlignment" Value="Center" />
