@@ -36,15 +36,18 @@ public static class InvoicePaymentLedger
                                   join voucher in db.Vouchers.AsNoTracking() on allocation.VoucherId equals voucher.Id
                                   where allocation.TargetType == "invoice" && slice.Contains(allocation.TargetId)
                                         && voucher.Status != "cancelled"
-                                  select new { allocation.TargetId, voucher.VoucherDate, allocation.Amount })
+                                  select new { allocation.TargetId, voucher.VoucherDate, allocation.Amount, voucher.FxRate })
                 .ToListAsync(cancellationToken);
-            foreach (var row in vouchers) voucherRows.Add((row.TargetId, row.VoucherDate, row.Amount));
+            foreach (var row in vouchers)
+                voucherRows.Add((row.TargetId, row.VoucherDate, ToBase(row.Amount, row.FxRate)));
 
             var payments = await db.InvoicePayments.AsNoTracking()
                 .Where(p => slice.Contains(p.InvoiceId))
-                .Select(p => new { p.InvoiceId, p.PaymentDate, p.Amount })
+                .Select(p => new { p.InvoiceId, p.PaymentDate, p.Amount, p.FxRate, p.BaseAmount })
                 .ToListAsync(cancellationToken);
-            foreach (var row in payments) paymentRows.Add((row.InvoiceId, row.PaymentDate, row.Amount));
+            foreach (var row in payments)
+                paymentRows.Add((row.InvoiceId, row.PaymentDate,
+                    row.BaseAmount > 0m ? row.BaseAmount : ToBase(row.Amount, row.FxRate)));
         }
 
         var paid = new Dictionary<int, decimal>();
@@ -68,7 +71,18 @@ public static class InvoicePaymentLedger
     }
 
     /// <summary>سطر دفعة مؤرخة على فاتورة (من سند قبض أو من دفعة فاتورة).</summary>
-    public sealed record DatedPayment(int InvoiceId, DateOnly Date, decimal Amount);
+    /// <summary>
+    /// سطر دفعة مؤرخة: <paramref name="Amount"/> بعملة المستند، و<paramref name="BaseAmount"/>
+    /// بالعملة الأساسية (بسعر صرف يوم التحصيل).
+    /// </summary>
+    public sealed record DatedPayment(int InvoiceId, DateOnly Date, decimal Amount, decimal BaseAmount = 0m);
+
+    /// <summary>
+    /// المبلغ بالعملة الأساسية. سعر صرف مش مسجّل (صفر أو أقل) معناه إن المبلغ أصلاً بالعملة الأساسية.
+    /// القاعدة: المستحق بيتثبت بسعر **يوم الفاتورة**، والدفعة بسعر **يوم التحصيل**، والفرق بينهم
+    /// فرق عملة على السند (بيتسجل في `FxDifference`) مش تعديل في الرصيد.
+    /// </summary>
+    public static decimal ToBase(decimal amount, decimal fxRate) => fxRate <= 0m ? amount : amount * fxRate;
 
     /// <summary>
     /// كل الدفعات المؤرخة على فواتير تاريخها ≤ <paramref name="invoiceDateUpTo"/>، مرة واحدة.
@@ -85,12 +99,16 @@ public static class InvoicePaymentLedger
                               join voucher in db.Vouchers.AsNoTracking() on allocation.VoucherId equals voucher.Id
                               join invoice in invoiceScope on allocation.TargetId equals invoice.Id
                               where allocation.TargetType == "invoice" && voucher.Status != "cancelled"
-                              select new DatedPayment(allocation.TargetId, voucher.VoucherDate, allocation.Amount))
+                              select new DatedPayment(allocation.TargetId, voucher.VoucherDate, allocation.Amount,
+                                  ToBase(allocation.Amount, voucher.FxRate)))
             .ToListAsync(cancellationToken);
 
         var payments = await (from payment in db.InvoicePayments.AsNoTracking()
                               join invoice in invoiceScope on payment.InvoiceId equals invoice.Id
-                              select new DatedPayment(payment.InvoiceId, payment.PaymentDate, payment.Amount))
+                              select new DatedPayment(payment.InvoiceId, payment.PaymentDate, payment.Amount,
+                                  payment.BaseAmount > 0m
+                                      ? payment.BaseAmount
+                                      : ToBase(payment.Amount, payment.FxRate)))
             .ToListAsync(cancellationToken);
 
         vouchers.AddRange(payments);
@@ -112,12 +130,13 @@ public static class InvoicePaymentLedger
                                  join voucher in db.Vouchers.AsNoTracking() on allocation.VoucherId equals voucher.Id
                                  join invoice in invoiceScope on allocation.TargetId equals invoice.Id
                                  where allocation.TargetType == "invoice" && voucher.Status != "cancelled"
-                                 select new { allocation.TargetId, voucher.VoucherDate, allocation.Amount })
+                                 select new { allocation.TargetId, voucher.VoucherDate, allocation.Amount, voucher.FxRate })
             .ToListAsync(cancellationToken);
 
         var paymentRows = await (from payment in db.InvoicePayments.AsNoTracking()
                                  join invoice in invoiceScope on payment.InvoiceId equals invoice.Id
-                                 select new { payment.InvoiceId, payment.PaymentDate, payment.Amount })
+                                 select new { payment.InvoiceId, payment.PaymentDate, payment.Amount,
+                                     payment.FxRate, payment.BaseAmount })
             .ToListAsync(cancellationToken);
 
         var paid = new Dictionary<int, decimal>();
@@ -127,14 +146,15 @@ public static class InvoicePaymentLedger
         {
             hasPayments.Add(row.TargetId);
             if (row.VoucherDate > asOf) continue;
-            paid[row.TargetId] = paid.GetValueOrDefault(row.TargetId) + row.Amount;
+            paid[row.TargetId] = paid.GetValueOrDefault(row.TargetId) + ToBase(row.Amount, row.FxRate);
         }
 
         foreach (var row in paymentRows)
         {
             hasPayments.Add(row.InvoiceId);
             if (row.PaymentDate > asOf) continue;
-            paid[row.InvoiceId] = paid.GetValueOrDefault(row.InvoiceId) + row.Amount;
+            paid[row.InvoiceId] = paid.GetValueOrDefault(row.InvoiceId)
+                                  + (row.BaseAmount > 0m ? row.BaseAmount : ToBase(row.Amount, row.FxRate));
         }
 
         return (paid, hasPayments);
@@ -174,7 +194,7 @@ public static class InvoicePaymentLedger
             query = query.Where(i => i.DueDate != null ? i.DueDate < limit : i.InvoiceDate < limit);
 
         var invoices = await query
-            .Select(i => new { i.Id, i.InvoiceNumber, i.CustomerId, i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount })
+            .Select(i => new { i.Id, i.InvoiceNumber, i.CustomerId, i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount, i.FxRate })
             .ToListAsync(cancellationToken);
         if (invoices.Count == 0) return Array.Empty<OpenInvoice>();
 
@@ -202,11 +222,18 @@ public static class InvoicePaymentLedger
         var rows = new List<OpenInvoice>(invoices.Count);
         foreach (var invoice in invoices)
         {
+            // العملة الأساسية: الفاتورة بسعر صرف يوم الفاتورة، والدفعة بسعر يوم التحصيل،
+            // والإشعار الدائن بسعر فاتورته. قبل كده كان `Total` بعملة المستند، فمستحق فاتورة
+            // دولار كان بيتجمع مع الجنيه كأنهم نفس العملة.
+            var fx = invoice.FxRate;
+            var invoiceBase = ToBase(invoice.Total, fx);
+
             // نفس قاعدة التقارير القديمة: لو مفيش دفعة مسجّلة بتاريخ، بناخد الرقم الجاري على الفاتورة.
             var paidAmount = hasPayments.Contains(invoice.Id)
                 ? paid.GetValueOrDefault(invoice.Id)
-                : invoice.PaidAmount;
-            var remaining = invoice.Total - paidAmount - credits.GetValueOrDefault(invoice.Id);
+                : ToBase(invoice.PaidAmount, fx);
+            var credited = ToBase(credits.GetValueOrDefault(invoice.Id), fx);
+            var remaining = RoundingPolicy.Money(invoiceBase - paidAmount - credited);
             if (remaining <= 0m) continue;
 
             var dueDate = invoice.DueDate

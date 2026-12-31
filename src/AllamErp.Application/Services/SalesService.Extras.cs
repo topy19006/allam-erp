@@ -509,7 +509,7 @@ public sealed partial class SalesService
         // الملغي مستثنى من الطرفين: الفاتورة الملغية مش مستحق، والإشعار الملغي مش خصم.
         var invoices = await _db.Invoices.AsNoTracking()
             .Where(i => i.CustomerId == partyId && !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate <= to)
-            .Select(i => new { i.Id, i.InvoiceNumber, i.InvoiceDate, i.Total, i.PaidAmount })
+            .Select(i => new { i.Id, i.InvoiceNumber, i.InvoiceDate, i.Total, i.PaidAmount, i.FxRate })
             .ToListAsync(cancellationToken);
         var invoiceIds = invoices.Select(i => i.Id).ToList();
 
@@ -522,19 +522,23 @@ public sealed partial class SalesService
 
         var credits = await _db.CreditNotes.AsNoTracking()
             .Where(c => c.CustomerId == partyId && c.Status != "cancelled" && c.IssueDate <= to)
-            .Select(c => new { c.NoteNumber, c.IssueDate, c.Total }).ToListAsync(cancellationToken);
+            .Select(c => new { c.NoteNumber, c.IssueDate, c.Total, c.InvoiceId }).ToListAsync(cancellationToken);
 
         var invoiceNumbers = invoices.ToDictionary(i => i.Id, i => i.InvoiceNumber);
+        // الكشف بالعملة الأساسية: الفاتورة والإشعار بسعر صرف فاتورتهما، والدفعة بسعر يوم التحصيل.
+        var invoiceFx = invoices.ToDictionary(i => i.Id, i => i.FxRate);
 
         var customerRows = new List<PartyStatementRow>();
         foreach (var invoice in invoices)
             customerRows.Add(new PartyStatementRow(invoice.InvoiceDate, "invoice", invoice.InvoiceNumber, "فاتورة مبيعات",
-                invoice.Total, 0m, 0m));
+                InvoicePaymentLedger.ToBase(invoice.Total, invoice.FxRate), 0m, 0m));
         foreach (var note in credits)
-            customerRows.Add(new PartyStatementRow(note.IssueDate, "credit", note.NoteNumber, "إشعار دائن", 0m, note.Total, 0m));
+            customerRows.Add(new PartyStatementRow(note.IssueDate, "credit", note.NoteNumber, "إشعار دائن", 0m,
+                InvoicePaymentLedger.ToBase(note.Total, invoiceFx.GetValueOrDefault(note.InvoiceId)), 0m));
         foreach (var payment in invoicePayments)
             customerRows.Add(new PartyStatementRow(payment.Date, "payment", "—",
-                $"تحصيل فاتورة {invoiceNumbers.GetValueOrDefault(payment.InvoiceId, "—")}", 0m, payment.Amount, 0m));
+                $"تحصيل فاتورة {invoiceNumbers.GetValueOrDefault(payment.InvoiceId, "—")}", 0m,
+                payment.BaseAmount > 0m ? payment.BaseAmount : payment.Amount, 0m));
 
         // فاتورة عليها دفعة في رصيدها من غير مستند مؤرخ (بيانات مستوردة أو مدخلة يدوي):
         // بتتعرض كدفعة بتاريخ الفاتورة — نفس القاعدة اللي المستحق بيستخدمها، وإلا الكشف
@@ -542,7 +546,7 @@ public sealed partial class SalesService
         foreach (var invoice in invoices.Where(i => !paidInvoiceIds.Contains(i.Id) && i.PaidAmount > 0m))
             customerRows.Add(new PartyStatementRow(invoice.InvoiceDate, "payment", "—",
                 $"دفعة مسجلة على فاتورة {invoice.InvoiceNumber}", 0m,
-                RoundingPolicy.Money(invoice.PaidAmount), 0m));
+                RoundingPolicy.Money(InvoicePaymentLedger.ToBase(invoice.PaidAmount, invoice.FxRate)), 0m));
 
         var result = BuildStatement(customer.Name, customer.Code, "customer", from, to, customerRows);
         return customer.OpeningBalance == 0m
