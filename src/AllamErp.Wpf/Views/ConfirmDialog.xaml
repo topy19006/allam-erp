@@ -25,11 +25,14 @@
                                FontSize="{StaticResource IconSize}" Foreground="{DynamicResource DangerBrush}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
-                <TextBlock Grid.Column="1" x:Name="TitleText" Text="متأكد؟" FontSize="{StaticResource FontH2}" FontWeight="Bold" Foreground="{DynamicResource InkBrush}" VerticalAlignment="Center" />
+                <!-- العنوان بيلف على سطرين بدل ما يتقص: أطول عنوان في البرنامج («متأكد من حذف صورة الصنف»)
+                 كان بيتقص من الشمال في نافذة ٤٢٠px, والنافذة بتطول لوحدها (SizeToContent=Height). -->
+                <TextBlock Grid.Column="1" x:Name="TitleText" Text="متأكد؟" FontSize="{StaticResource FontH2}" FontWeight="Bold"
+                           Foreground="{DynamicResource InkBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
             </Grid>
             <TextBlock x:Name="BodyText" Style="{StaticResource CardDescription}" TextWrapping="Wrap" Margin="0,12,0,0" />
             <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
-                <Button x:Name="ConfirmButton" Content="احذف" Style="{StaticResource DangerButton}"
+                <Button x:Name="ConfirmButton" Content="احذف " Style="{StaticResource DangerButton}"
                         MinWidth="110" Click="OnConfirm" />
                 <Button x:Name="AlternativeButton" Content="البديل" Style="{StaticResource PrimaryButton}"
                         MinWidth="110" Margin="8,0,0,0" Visibility="Collapsed" Click="OnAlternative" />
