@@ -78,7 +78,7 @@
             <StackPanel>
                 <!-- العنوان والأزرار -->
                 <!-- TabIndex ٩٩: حفظ الأمر/تحديث الورقة/رجوع آخر الشاشة في ترتيب الـTab -->
-                <Grid Margin="{StaticResource StackGap}" TabIndex="99">
+                <Grid Margin="{StaticResource StackGap}" KeyboardNavigation.TabIndex="99">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
