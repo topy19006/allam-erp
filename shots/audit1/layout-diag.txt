@@ -1,0 +1,14 @@
+ReportProfitability-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportProfitability-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportDailyOps-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportDailyOps-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportWaste-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportWaste-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+SupplierInvoice-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+SupplierInvoice-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+CashBoxes-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+CashBoxes-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Stock-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Stock-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Accounting-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Accounting-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}

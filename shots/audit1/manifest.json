@@ -1,0 +1,100 @@
+[
+  {
+    "Screen": "ReportProfitability",
+    "Theme": "light",
+    "File": "shots\\audit1\\ReportProfitability-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportProfitability",
+    "Theme": "dark",
+    "File": "shots\\audit1\\ReportProfitability-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportDailyOps",
+    "Theme": "light",
+    "File": "shots\\audit1\\ReportDailyOps-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportDailyOps",
+    "Theme": "dark",
+    "File": "shots\\audit1\\ReportDailyOps-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportWaste",
+    "Theme": "light",
+    "File": "shots\\audit1\\ReportWaste-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportWaste",
+    "Theme": "dark",
+    "File": "shots\\audit1\\ReportWaste-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "SupplierInvoice",
+    "Theme": "light",
+    "File": "shots\\audit1\\SupplierInvoice-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "SupplierInvoice",
+    "Theme": "dark",
+    "File": "shots\\audit1\\SupplierInvoice-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "CashBoxes",
+    "Theme": "light",
+    "File": "shots\\audit1\\CashBoxes-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "CashBoxes",
+    "Theme": "dark",
+    "File": "shots\\audit1\\CashBoxes-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Stock",
+    "Theme": "light",
+    "File": "shots\\audit1\\Stock-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Stock",
+    "Theme": "dark",
+    "File": "shots\\audit1\\Stock-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Accounting",
+    "Theme": "light",
+    "File": "shots\\audit1\\Accounting-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Accounting",
+    "Theme": "dark",
+    "File": "shots\\audit1\\Accounting-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  }
+]
