@@ -133,6 +133,14 @@ public sealed partial class ProductionService
                         + (await PrintingMaterialCost.ByJobAsync(_db, jobIds, cancellationToken)).Values.Sum();
         }
 
+        // شغل السبليميشن المرتبط بالأمر: تكلفته من ورقة تكلفة أمر السبليميشن (خامات + عمالة +
+        // مصاريف + هالك للقسم). كانت مش داخلة في التكلفة الفعلية خالص، فأي أمر بيعدي على
+        // السبليميشن كان بيتقفل بتكلفة ناقصة وربح أعلى من الحقيقة.
+        var sublimation = await _db.SublimationOrders
+            .Where(o => o.ProductionOrderId == order.Id && !o.IsDeleted
+                        && o.Status != SublimationStatus.Cancelled)
+            .SumAsync(o => (decimal?)o.TotalCost, cancellationToken) ?? 0m;
+
         // مكن الأمر: نفس اللي تقرير الأقسام و`DepartmentOrderSources` بيضيفوه (إهلاك داخلي
         // أو مصنعية خارجية للقطعة). قبل كده الإغلاق كان بيحسب خامات وأجور وهالك وطباعة بس،
         // فالتكلفة الفعلية المخزّنة على الأمر كانت أقل من تكلفة نفس الأمر في تقرير الأقسام
@@ -140,7 +148,8 @@ public sealed partial class ProductionService
         var machineRate = order.MachineOwned ? order.MachineDepreciationPerUnit : order.MachineOutsourcePerUnit;
         var machine = RoundingPolicy.Money(machineRate * order.Qty);
 
-        var cost = RoundingPolicy.Money(materials + wages + waste + printing + machine);
+        var cost = RoundingPolicy.Money(materials + wages + waste + printing + machine
+                                        + RoundingPolicy.Money(sublimation));
         var revenue = RoundingPolicy.Money(order.DeliveredQty * order.SalePrice);
         return (cost, revenue);
     }
