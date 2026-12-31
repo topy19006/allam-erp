@@ -123,24 +123,21 @@ public partial class SilkJobFormView : UserControl
         if (bar?.RenderTransform is not ScaleTransform scale) return;
 
         var fraction = max <= 0d ? 0d : Math.Clamp(share / max, 0d, 1d);
-        if (!MotionEngine.Enabled)
+        if (scale.IsFrozen)
         {
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-            scale.ScaleX = fraction;
+            // ترانسفورم الستايل متجمّد — بنستبدله بواحد بتاعنا الأول.
+            scale = new ScaleTransform(fraction, 1);
+            bar.RenderTransformOrigin = new Point(1, 0.5);
+            bar.RenderTransform = scale;
             return;
         }
 
-        var ease = System.Windows.Application.Current?.TryFindResource("EaseOut") as IEasingFunction
-                   ?? new CubicEase { EasingMode = EasingMode.EaseOut };
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty,
-            new DoubleAnimation(fraction, MotionDuration()) { EasingFunction = ease });
+        // محرك السبرينج واحد في الكور؛ «تقليل الحركة» والجهاز البطيء بيرجعوا لمدد v6 جواه.
+        SpringMotion.Attach(bar, SpringProperty.ScaleX, fraction);
     }
 
     /// <summary>مدة الحركة من ورقة الحركة (مش رقم مكتوب في الشاشة).</summary>
-    private static Duration MotionDuration() =>
-        System.Windows.Application.Current?.TryFindResource("DurCard") is Duration duration
-            ? duration
-            : new Duration(TimeSpan.FromMilliseconds(260));
+    private static int MotionMs() => MotionTokens.SettleMs(SpringProfile.Surface);
 
     /// <summary>«5,136.00» / «(1,240.00)» / «65.80%» / أرقام عربية → رقم واحد.</summary>
     private static decimal Parse(string? text)
@@ -192,14 +189,14 @@ public partial class SilkJobFormView : UserControl
         {
             Stop();
 
-            if (!MotionEngine.Enabled || _current == value || !_target.IsLoaded)
+            if (ReducedMotion.IsEnabled || _current == value || !_target.IsLoaded)
             {
                 Set(value);
                 return;
             }
 
             var from = _current;
-            var total = Math.Max(1, (int)MotionDuration().TimeSpan.TotalMilliseconds);
+            var total = Math.Max(1, MotionMs());
             const int interval = 16;
             var steps = Math.Max(1, total / interval);
             var tick = 0;

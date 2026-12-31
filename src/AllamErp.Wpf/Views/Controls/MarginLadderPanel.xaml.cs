@@ -106,28 +106,8 @@ public partial class MarginLadderPanel : UserControl
             return;
         }
 
-        if (!MotionEngine.Enabled)
-        {
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-            scale.ScaleX = fraction;
-            return;
-        }
-
-        var duration = Resource<Duration>("DurCard", new Duration(TimeSpan.FromMilliseconds(260)));
-        var ease = Resource<IEasingFunction>("EaseOut", new CubicEase { EasingMode = EasingMode.EaseOut });
-        var animation = new DoubleAnimation(fraction, duration)
-        {
-            BeginTime = TimeSpan.FromMilliseconds(36 * Math.Min(index, 6)),
-            EasingFunction = ease,
-            FillBehavior = FillBehavior.HoldEnd
-        };
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty, animation);
-    }
-
-    private static T Resource<T>(string key, T fallback)
-    {
-        var value = System.Windows.Application.Current?.TryFindResource(key);
-        return value is T typed ? typed : fallback;
+        SpringMotion.Attach(bar, SpringProperty.ScaleX, fraction, SpringProfile.Surface,
+            delayMs: 36 * Math.Min(index, 6), onCompleted: null);
     }
 
     /// <summary>«4.76» أو «1,234.50» أو أرقام عربية — كله لرقم واحد. النص مش رقم = صفر.</summary>
