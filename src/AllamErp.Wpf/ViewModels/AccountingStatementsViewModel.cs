@@ -527,9 +527,9 @@ public sealed partial class AccountingStatementsViewModel : ReportPageViewModel
                         {
                             new ExportColumn("الكود", 0.9f), new ExportColumn("الاسم", 2f),
                             new ExportColumn("الهاتف", 1.2f), new ExportColumn("الرصيد", 1.2f, true),
-                            new ExportColumn("حالي", 1.1f, true), new ExportColumn("١-٣٠", 1.1f, true),
-                            new ExportColumn("٣١-٦٠", 1.1f, true), new ExportColumn("٦١-٩٠", 1.1f, true),
-                            new ExportColumn("+٩٠", 1.1f, true), new ExportColumn("أقدم يوم", 0.9f, true)
+                            new ExportColumn("حالي", 1.1f, true), new ExportColumn("1-30", 1.1f, true),
+                            new ExportColumn("31-60", 1.1f, true), new ExportColumn("61-90", 1.1f, true),
+                            new ExportColumn("+90", 1.1f, true), new ExportColumn("أقدم يوم", 0.9f, true)
                         },
                         AgingRows.Select(r => (IReadOnlyList<string>)new[]
                         {
@@ -538,7 +538,7 @@ public sealed partial class AccountingStatementsViewModel : ReportPageViewModel
                         }).ToList(),
                         new[]
                         {
-                            $"الإجمالي {AgingTotal} · حالي {AgingCurrent} · ١-٣٠ {AgingDays30} · ٣١-٦٠ {AgingDays60} · ٦١-٩٠ {AgingDays90} · +٩٠ {AgingOver90}",
+                            $"الإجمالي {AgingTotal} · حالي {AgingCurrent} · 1-30 {AgingDays30} · 31-60 {AgingDays60} · 61-90 {AgingDays90} · +90 {AgingOver90}",
                             $"في تاريخ {To:dd/MM/yyyy}"
                         })
                 };
