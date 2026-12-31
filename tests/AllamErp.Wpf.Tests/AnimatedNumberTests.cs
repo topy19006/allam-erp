@@ -73,7 +73,7 @@ public sealed class AnimatedNumberTests : IDisposable
     {
         UiTestThread.Run(() =>
         {
-            var number = Layout(new AnimatedNumber { Text = "3 موظفين" });
+            var number = Layout(new AnimatedNumber { Text = "3 موظفين", AnimateOnLoad = false });
 
             number.DigitCellCount.Should().Be(0);
             number.CurrentText.Should().Be("3 موظفين");
@@ -285,11 +285,17 @@ public sealed class AnimatedNumberTests : IDisposable
         });
     }
 
+    /// <summary>
+    /// مضيف واحد لكل الاختبارات: كل Border جديد بيملك العنصر ويرفض حد تاني يضمّه،
+    /// فإعادة التخطيط لنفس العنصر لازم تبقى على نفس المضيف.
+    /// </summary>
+    private static readonly Border Host = new() { Width = 400, Height = 60 };
+
     private static AnimatedNumber Layout(AnimatedNumber number)
     {
-        var host = new Border { Child = number, Width = 400, Height = 60 };
-        host.Measure(new Size(400, 60));
-        host.Arrange(new Rect(0, 0, 400, 60));
+        if (!ReferenceEquals(Host.Child, number)) Host.Child = number;
+        Host.Measure(new Size(400, 60));
+        Host.Arrange(new Rect(0, 0, 400, 60));
         return number;
     }
 
