@@ -247,7 +247,7 @@
                                 AutomationProperties.Name="نسبة الربح المطلوبة" />
                         <TextBlock Grid.Column="2" Style="{StaticResource TableCell}" FontWeight="Bold"
                                    VerticalAlignment="Center" Margin="8,0,0,0"
-                                   Text="{Binding MarginSlider, StringFormat={}{0:0}%}" />
+                                   Text="{Binding MarginSlider, Converter={StaticResource Percent}, ConverterParameter=0}" />
                     </Grid>
 
                     <Grid Margin="0,0,0,8">
