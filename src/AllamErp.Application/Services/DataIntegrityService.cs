@@ -102,23 +102,30 @@ public sealed partial class DataIntegrityService
                 invoice.InvoiceNumber, FixKeys.InvoiceTotal));
         }
 
-        // ٥ب) إجمالي أمر شراء غير مطابق لبنوده — نفس عيب الفاتورة: الرقم المخزّن
-        // بيفضل قديم والورق بيطبع المحسوب، فتطلع ورقتين برقمين لنفس الأمر.
-        var badOrders = await _db.PurchaseOrders.AsNoTracking()
+        // ٥ب) إجمالي أمر شراء غير مطابق لبنوده — الحساب في الذاكرة مش في SQL:
+        // الأرقام العشرية مخزّنة ×١٠^٤ في القاعدة، وضرب عمودين جوه SQL بيرجّع ×١٠^٨،
+        // فالفحص كان هيكذّب على كل أمر شراء سليم. نفس قاعدة المبالغ: تُحسب في C#.
+        var orderTotals = await _db.PurchaseOrders.AsNoTracking()
             .Where(o => !o.IsDeleted)
-            .Where(o => o.Total != o.Lines.Sum(l => l.Qty * l.UnitPrice * (1m + l.VatRatePct / 100m)))
-            .Take(50)
+            .OrderByDescending(o => o.Id)
+            .Take(200)
             .Select(o => new
             {
                 o.PoNumber,
                 o.Total,
-                Lines = o.Lines.Sum(l => l.Qty * l.UnitPrice * (1m + l.VatRatePct / 100m))
+                Lines = o.Lines.Select(l => new { l.Qty, l.UnitPrice, l.VatRatePct }).ToList()
             })
             .ToListAsync(cancellationToken);
-        foreach (var order in badOrders)
+
+        foreach (var order in orderTotals)
         {
+            var linesTotal = RoundingPolicy.Money(order.Lines.Sum(l =>
+                l.Qty * l.UnitPrice * (1m + l.VatRatePct / 100m)));
+
+            if (RoundingPolicy.Money(order.Total) == linesTotal) continue;
+
             issues.Add(new IntegrityIssue("purchase.total", "danger", "إجمالي أمر شراء غير مطابق لبنوده",
-                $"{(order.Total).ToString("N2", CultureInfo.InvariantCulture)} ≠ {(order.Lines).ToString("N2", CultureInfo.InvariantCulture)} — الفرق {(order.Total - order.Lines).ToString("N2", CultureInfo.InvariantCulture)}",
+                $"{(RoundingPolicy.Money(order.Total)).ToString("N2", CultureInfo.InvariantCulture)} ≠ {linesTotal.ToString("N2", CultureInfo.InvariantCulture)} — الفرق {(RoundingPolicy.Money(order.Total) - linesTotal).ToString("N2", CultureInfo.InvariantCulture)}",
                 order.PoNumber, null));
         }
 
