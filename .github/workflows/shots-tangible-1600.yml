@@ -41,6 +41,15 @@ jobs:
             Write-Host "1600 $screen exit=$LASTEXITCODE exists=$(Test-Path $out)"
           }
 
+      - name: Capture Purchases in dark at 1600x1000
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path shots/1600-dark | Out-Null
+          $snap = "publish-snap\AllamErp.UiSnapshot.exe"
+          & $snap --screen Purchases --width 1600 --height 1000 --theme dark --out shots/1600-dark/purchases.png --exact-render --datacontext-check 2>&1 |
+            Tee-Object -FilePath shots/1600.log -Append | Out-Host
+          Write-Host "1600-dark Purchases exit=$LASTEXITCODE exists=$(Test-Path shots/1600-dark/purchases.png)"
+
       - name: Publish the shots on a per-run branch
         if: always()
         shell: pwsh
