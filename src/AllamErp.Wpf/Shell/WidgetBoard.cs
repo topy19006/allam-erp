@@ -217,11 +217,13 @@ public static class WidgetBoard
         var natural = NaturalKeys(host);
         if (natural.Count == 0) return;
 
+        // مهم: الافتراضي بيتسجّل أول مرة بس. لو المحفوظ موجود، ما يتمسحش —
+        // ده اللي كان بيضيّع ترتيب المستخدم بعد إعادة فتح البرنامج.
         if (state.Layout.DefaultOrder.Count == 0)
-        {
             state.Layout.DefaultOrder = new List<string>(natural);
-            if (!state.Layout.Locked) state.Layout.Order = new List<string>(natural);
-        }
+
+        if (!state.Layout.Locked && state.Layout.Order.Count == 0)
+            state.Layout.Order = new List<string>(natural);
 
         var desired = state.Layout.Resolve(natural);
         state.Order = desired;
