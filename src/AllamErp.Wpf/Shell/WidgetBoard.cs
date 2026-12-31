@@ -57,6 +57,8 @@ public static class WidgetBoard
         public string Key = string.Empty;
         public WidgetLayout Layout = new();
         public bool Hooked;
+        public EventHandler? ContainersHandler;
+        public bool PendingApply;
         public bool Loading;
         public bool Ready;
         public bool Suppress;
@@ -117,6 +119,25 @@ public static class WidgetBoard
         host.PreviewKeyDown += OnKeyDown;
         host.IsVisibleChanged += OnVisibleChanged;
 
+        // الكروت بتتولّد بعد التحميل (بيانات الرئيسية بتيجي async)، و`host.Items` وقت الربط
+        // لسه ItemCollection فاضي — فأي اشتراك عليه بيروح هدر. المولّد هو اللي بيقولنا
+        // اللحظة اللي الكروت بقت موجودة فعلًا.
+        state.ContainersHandler ??= new EventHandler((sender, _) =>
+        {
+            if (sender is not ItemContainerGenerator generator) return;
+            if (generator.Status != System.Windows.Controls.Primitives.GeneratorStatus.ContainersGenerated) return;
+            if (state.PendingApply) return;
+
+            // بعد ما التوليد يخلص، مش وهو شغال — الترتيب بينقل عناصر في المصدر نفسه.
+            state.PendingApply = true;
+            state.Host.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                state.PendingApply = false;
+                EnsureOrder(state);
+            }), DispatcherPriority.Loaded);
+        });
+        host.ItemContainerGenerator.StatusChanged += state.ContainersHandler;
+
         if (host.Items is INotifyCollectionChanged notify) notify.CollectionChanged += OnItemsChanged;
         AutomationProperties.SetHelpText(host, "اسحب الكارت لتغيير مكانه، أو Ctrl مع الأسهم من الكيبورد.");
 
@@ -134,6 +155,8 @@ public static class WidgetBoard
         host.LostMouseCapture -= OnLostCapture;
         host.PreviewKeyDown -= OnKeyDown;
         host.IsVisibleChanged -= OnVisibleChanged;
+        if (state.ContainersHandler is not null)
+            host.ItemContainerGenerator.StatusChanged -= state.ContainersHandler;
 
         if (host.Items is INotifyCollectionChanged notify) notify.CollectionChanged -= OnItemsChanged;
         state.Hooked = false;
@@ -183,6 +206,11 @@ public static class WidgetBoard
         state.Loading = false;
         state.Ready = true;
         ApplyOrder(state);
+        if (state.Host.Items.Count == 0)
+        {
+            // التحميل خلص قبل ما الكروت تتولد — بنعيد المحاولة بعد ما الشاشة تخلص بناءها.
+            state.Host.Dispatcher.BeginInvoke(new Action(() => EnsureOrder(state)), DispatcherPriority.Loaded);
+        }
         RaiseLockChanged(state);
     }
 
@@ -217,11 +245,13 @@ public static class WidgetBoard
         var natural = NaturalKeys(host);
         if (natural.Count == 0) return;
 
+        // مهم: الافتراضي بيتسجّل أول مرة بس. لو المحفوظ موجود، ما يتمسحش —
+        // ده اللي كان بيضيّع ترتيب المستخدم بعد إعادة فتح البرنامج.
         if (state.Layout.DefaultOrder.Count == 0)
-        {
             state.Layout.DefaultOrder = new List<string>(natural);
-            if (!state.Layout.Locked) state.Layout.Order = new List<string>(natural);
-        }
+
+        if (!state.Layout.Locked && state.Layout.Order.Count == 0)
+            state.Layout.Order = new List<string>(natural);
 
         var desired = state.Layout.Resolve(natural);
         state.Order = desired;
