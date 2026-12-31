@@ -235,9 +235,11 @@ public partial class ShellSidebar : UserControl
 
             _railRow = row;
 
-            ActiveRail.HorizontalAlignment = HorizontalAlignment.Right;
+            // الشريط جوه الصف على حرفه الأيسر (ناحية المحتوى) بـ4px: الحرف اليمين ملزوق في حد
+            // السايدبار والشرطة بتاعت الأيقونة، فأي إزاحة سالبة كانت بتطلّعه بره النافذة ويتقص.
+            ActiveRail.HorizontalAlignment = HorizontalAlignment.Left;
             ActiveRail.VerticalAlignment = VerticalAlignment.Center;
-            ActiveRail.Margin = new Thickness(0, 0, -7, 0);
+            ActiveRail.Margin = new Thickness(4, 0, 0, 0);
 
             var scale = RailScaleFor(row);
 
@@ -396,3 +398,4 @@ public partial class ShellSidebar : UserControl
         return null;
     }
 }
+
