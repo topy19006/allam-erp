@@ -1,0 +1,23 @@
+[
+  {
+    "Screen": "Stock",
+    "Theme": "light",
+    "File": "shots\\columnfloor-proof\\Stock-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "Items",
+    "Theme": "light",
+    "File": "shots\\columnfloor-proof\\Items-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  },
+  {
+    "Screen": "PaperCenter",
+    "Theme": "light",
+    "File": "shots\\columnfloor-proof\\PaperCenter-light-1280x1000.png",
+    "Ok": true,
+    "Note": "1280x1000"
+  }
+]

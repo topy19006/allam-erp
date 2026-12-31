@@ -1,0 +1,3 @@
+Stock-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Items-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+PaperCenter-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
