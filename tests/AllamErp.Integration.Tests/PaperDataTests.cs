@@ -56,7 +56,18 @@ public sealed class PaperDataTests : IDisposable
 
     private IAppDbContext Db => _scope.ServiceProvider.GetRequiredService<IAppDbContext>();
 
-    private PaperDataService Paper() => new(Db, new PaperSettings(new SettingsService(Db)));
+    private PaperDataService Paper() => new(Db, new PaperSettings(new SettingsService(Db)),
+        _scope.ServiceProvider.GetRequiredService<IClock>());
+
+    private PaperDataService PaperAt(DateOnly today) => new(Db, new PaperSettings(new SettingsService(Db)),
+        new FixedClock(today));
+
+    private sealed class FixedClock : IClock
+    {
+        public FixedClock(DateOnly today) => Today = today;
+        public DateTime UtcNow => Today.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc);
+        public DateOnly Today { get; }
+    }
 
     private static void AssertPdf(IDocument document)
     {
@@ -385,6 +396,31 @@ public sealed class PaperDataTests : IDisposable
         model.CustomerName.Should().Be("ورشة النور للملابس");
 
         AssertPdf(PaperSheets.Delivery(model));
+    }
+
+    /// <summary>
+    /// الخانات («جاري» مقابل «متأخر») بتتحسب على الساعة المحقونة، مش على ساعة الجهاز.
+    /// قبل كده كانت بتقرا DateTime.Today، ففاتورة بتاريخ ثابت بتتنقل من خانة لخانة لوحدها
+    /// لما الوقت يعدّي — وأي تيست بيعدّي النهاردة يفشل بكرة من غير ما حد يلمس حاجة.
+    /// </summary>
+    [Fact]
+    public async Task Aging_buckets_follow_the_injected_clock_not_the_machine_clock()
+    {
+        var customer = await SeedCustomerAsync();
+        // فاتورة ١٠/١٢/٢٠٢٦، استحقاق ٣٠ يوم = ٠٩/٠١/٢٠٢٧.
+        await SeedInvoiceAsync(customer.Id, 5000m, new DateOnly(2026, 12, 10), "INV-CLOCK");
+
+        var before = await PaperAt(new DateOnly(2026, 12, 31))
+            .ReportAsync(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31));
+        before.DueCurrent.Should().Be(4700m, "قبل الاستحقاق: الفاتورة في «جاري» (٥٧٠٠ − دفعة ١٠٠٠)");
+        before.DueOverdue.Should().Be(0m);
+
+        var after = await PaperAt(new DateOnly(2027, 2, 1))
+            .ReportAsync(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31));
+        after.DueCurrent.Should().Be(0m);
+        after.DueOverdue.Should().Be(4700m, "بعد الاستحقاق: نفس الفاتورة بقت «متأخر» بنفس الرقم");
+
+        after.DueTotal.Should().Be(before.DueTotal, "الانتقال بين الخانات مايغيّرش الإجمالي");
     }
 
     [Fact]
