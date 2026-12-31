@@ -1,0 +1,94 @@
+name: shell-motion-shots
+
+# دليل بصري لانتقال الشاشة وشريط التنقل (v7 «ملموس»): سلّم 0/90/220ms من تشغيل حقيقي،
+# فحص الحركة، ولقطتين للقائمة الجانبية. اللقطات بتتنشر على فرع shots/motion.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'feat/shell-motion*'
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish the snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Frames of the screen transition (0 / 90 / 220 ms)
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          New-Item -ItemType Directory -Force -Path motion | Out-Null
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          & $snap --screen Dashboard --width 1920 --height 1080 --out motion/frames.png --motion-frames motion 2>&1 |
+            Tee-Object -FilePath motion/frames.log | Out-Host
+          $code = $LASTEXITCODE
+          Get-Content motion/frames.log | Select-String -Pattern 'FRAME\|' | ForEach-Object { Write-Host $_.Line }
+          if ($code -ne 0) { throw "فشل التقاط فرامات الانتقال — شوف motion/frames.log" }
+
+      - name: Motion check (measured duration, rapid navigation, fallback)
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          & $snap --screen Dashboard --width 1920 --height 1080 --out motion/check.png --motion-check 2>&1 |
+            Tee-Object -FilePath motion/motion.log | Out-Host
+          $code = $LASTEXITCODE
+          Get-Content motion/motion.log | Select-String -Pattern 'MOTION' | ForEach-Object { Write-Host $_.Line }
+          if ($code -ne 0) { throw 'فحص الحركة فشل — شوف motion/motion.log' }
+
+      - name: Sidebar stills (section current / child current)
+        if: always()
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          $jobs = @(
+            @('Dashboard', 'motion/rail-section-light.png', @()),
+            @('Stock',     'motion/rail-child-light.png',   @()),
+            @('Stock',     'motion/rail-child-dark.png',    @('--theme', 'dark'))
+          )
+          foreach ($j in $jobs) {
+            $a = @('--screen', $j[0], '--width', '1920', '--height', '1080', '--out', $j[1],
+                   '--exact-render', '--demo-license') + $j[2]
+            & $snap @a 2>&1 | Tee-Object -FilePath motion/stills.log -Append | Out-Null
+            if (-not (Test-Path $j[1])) { throw "لقطة $($j[1]) ماتعملتش" }
+            Write-Host "captured $($j[1]) $((Get-Item $j[1]).Length) bytes"
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shell-motion-shots
+          path: motion
+          if-no-files-found: error
+
+      - name: Publish on shots/motion
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path motion)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          git fetch origin shots/motion --depth=1
+          if ($LASTEXITCODE -eq 0) { git checkout -B shots/motion FETCH_HEAD } else { git checkout -B shots/motion }
+          New-Item -ItemType Directory -Force -Path shots/motion | Out-Null
+          Copy-Item 'motion\*.png' 'shots/motion' -Force
+          Copy-Item 'motion\*.log' 'shots/motion' -Force
+          git add shots/motion
+          git commit -m 'shots: انتقال الشاشة وشريط التنقل v7' | Out-Null
+          git push origin shots/motion --force
