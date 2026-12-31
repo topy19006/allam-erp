@@ -256,7 +256,7 @@ function Click-El([System.Windows.Automation.AutomationElement]$El, [string]$Lab
     if ($r.Width -lt 2 -or $r.Height -lt 2) { throw "العنصر من غير مساحة على الشاشة: $Label" }
     $x = [int]($r.X + ($r.Width / 2))
     $y = [int]($r.Y + ($r.Height / 2))
-    if ($x -gt 1700 -and $y -gt 980) {
+    if ($y -gt 1044) {
         Write-Log "click skipped (tray area): $Label at $x,$y"
         return
     }
@@ -572,7 +572,8 @@ function Test-OnScreen([System.Windows.Automation.AutomationElement]$El) {
         if ($r.Width -lt 2 -or $r.Height -lt 2) { return $false }
         if ([double]::IsNaN($r.X) -or [double]::IsNaN($r.Y)) { return $false }
         if ($r.X -lt 0 -or $r.Y -lt 0) { return $false }
-        if (($r.X + $r.Width) -gt 1920 -or ($r.Y + $r.Height) -gt 1075) { return $false }
+        # أي عنصر تحت ١٠٠٠ بكسل بيعتبر «مش ظاهر» عشان نزحلقه لفوق قبل النقر (شريط المهام تحت)
+        if (($r.X + $r.Width) -gt 1920 -or ($r.Y + $r.Height) -gt 1000) { return $false }
         return $true
     } catch { return $false }
 }
