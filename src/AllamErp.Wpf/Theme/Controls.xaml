@@ -1140,4 +1140,92 @@
         <Setter Property="HorizontalContentAlignment" Value="Right" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
+
+    <!-- ===== الأسطح العائمة: التلميح وقائمة السياق ===== -->
+    <!-- WPF بيرسم التلميح وقائمة السياق بألوان النظام مهما كان الثيم، فكانوا بيطلعوا
+         مربع أبيض/رمادي على شاشة غامقة. الستايلات دي بتلبسهم لغة «ملموس»: سطح كارت،
+         حافة رقيقة، ظل Popover، ونص من نفس التوكنز. -->
+
+    <Style x:Key="OverlayMenuItem" TargetType="MenuItem">
+        <Setter Property="FontFamily" Value="{DynamicResource AppFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource BodySize}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Border x:Name="Root" Background="Transparent"
+                            CornerRadius="{StaticResource SmallRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ContentPresenter Grid.Column="0" ContentSource="Header" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center"
+                                       Text="{TemplateBinding InputGestureText}"
+                                       Foreground="{DynamicResource SecondaryInkBrush}"
+                                       FontFamily="{DynamicResource AppFont}"
+                                       FontSize="{DynamicResource CaptionSize}" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Surface2Brush}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="ContextMenu">
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="HasDropShadow" Value="False" />
+        <Setter Property="FontFamily" Value="{DynamicResource AppFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource BodySize}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="ItemContainerStyle" Value="{StaticResource OverlayMenuItem}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Background="{DynamicResource CardBrush}"
+                            BorderBrush="{DynamicResource BorderBrushSofter}"
+                            BorderThickness="1"
+                            CornerRadius="{StaticResource ControlRadius}"
+                            Padding="4"
+                            Effect="{DynamicResource PopoverShadow}">
+                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="ToolTip">
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="HasDropShadow" Value="False" />
+        <Setter Property="FontFamily" Value="{DynamicResource AppFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource CaptionSize}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="MaxWidth" Value="360" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToolTip">
+                    <Border Background="{DynamicResource CardBrush}"
+                            BorderBrush="{DynamicResource BorderBrushSofter}"
+                            BorderThickness="1"
+                            CornerRadius="{StaticResource SmallRadius}"
+                            Padding="9,6"
+                            Effect="{DynamicResource PopoverShadow}">
+                        <ContentPresenter />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>
