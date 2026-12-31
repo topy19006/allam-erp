@@ -112,14 +112,7 @@
             <Setter Property="Padding" Value="12,10,14,12" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
-            <Setter Property="Background">
-                <Setter.Value>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="{DynamicResource PrintPaperColor}" Offset="0" />
-                        <GradientStop Color="{DynamicResource Surface2Color}" Offset="1" />
-                    </LinearGradientBrush>
-                </Setter.Value>
-            </Setter>
+            <Setter Property="Background" Value="{DynamicResource CardBrush}" />
             <Setter Property="Effect">
                 <Setter.Value>
                     <DropShadowEffect Color="{DynamicResource DarkBackgroundColor}" BlurRadius="18" ShadowDepth="3" Opacity="0.10" />
@@ -223,7 +216,7 @@
 
         <!-- شريط الملخص -->
         <Border Grid.Row="2" CornerRadius="{StaticResource InnerRadius}" Padding="10,6" Margin="0,0,0,10" BorderThickness="1"
-                BorderBrush="{DynamicResource BorderBrushSofter}" Background="{DynamicResource PrintPaperBrush}">
+                BorderBrush="{DynamicResource BorderBrushSofter}" Background="{DynamicResource Surface2Brush}">
             <StackPanel Orientation="Horizontal">
                 <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
                     <TextBlock Text="العميل" Style="{StaticResource RailLabel}" Foreground="{DynamicResource MutedBrush}"
@@ -756,7 +749,7 @@
                                                TextTrimming="CharacterEllipsis" MaxWidth="160" />
                                 </StackPanel>
                                 <Border Grid.Row="1" CornerRadius="{StaticResource SmallRadius}" BorderThickness="1" BorderBrush="{DynamicResource BorderBrushSoft}"
-                                        Background="{DynamicResource PrintPaperBrush}" MinHeight="120" VerticalAlignment="Stretch">
+                                        Background="{DynamicResource Surface2Brush}" MinHeight="120" VerticalAlignment="Stretch">
                                     <TextBox TextWrapping="Wrap" AcceptsReturn="True"
                                              VerticalAlignment="Stretch" VerticalContentAlignment="Top"
                                              Padding="8,8" BorderThickness="0" Background="Transparent"
@@ -823,7 +816,7 @@
 
                     <!-- الأرقام: إجمالي التكلفة / القطعة / الإيراد -->
                     <StackPanel Grid.Row="2" Margin="0,0,0,10">
-                        <TextBlock Text="إجمالي تكلفة الأمر" Style="{StaticResource RailLabel}" HorizontalAlignment="Right" />
+                        <TextBlock Text="إجمالي تكلفة الأمر (ج.م)" Style="{StaticResource RailLabel}" HorizontalAlignment="Right" />
                         <TextBlock x:Name="TotalCostText" Style="{StaticResource RailHero}"
                                    HorizontalAlignment="Right" Margin="0,2,0,0" />
 
@@ -835,12 +828,12 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="تكلفة القطعة" Style="{StaticResource RailLabel}" />
+                                <TextBlock Text="تكلفة القطعة (ج.م)" Style="{StaticResource RailLabel}" />
                                 <TextBlock x:Name="UnitCostText" Style="{StaticResource RailBig}"
                                            Margin="0,2,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="1">
-                                <TextBlock Text="إجمالي الإيراد" Style="{StaticResource RailLabel}" />
+                                <TextBlock Text="إجمالي الإيراد (ج.م)" Style="{StaticResource RailLabel}" />
                                 <TextBlock x:Name="RevenueText" Style="{StaticResource RailBig}"
                                            Margin="0,2,0,0" />
                             </StackPanel>
@@ -861,7 +854,7 @@
                                            Foreground="{Binding MarginTone}" Margin="0,2,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                <TextBlock Text="صافي الربح" Style="{StaticResource RailLabel}" HorizontalAlignment="Right" />
+                                <TextBlock Text="صافي الربح (ج.م)" Style="{StaticResource RailLabel}" HorizontalAlignment="Right" />
                                 <TextBlock x:Name="ProfitText" Style="{StaticResource RailBig}"
                                            Foreground="{Binding ProfitTone}" Margin="0,2,0,0" />
                             </StackPanel>
