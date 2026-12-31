@@ -495,17 +495,73 @@ public static class Program
         }
 
         PrepareAsync(host.Services).GetAwaiter().GetResult();
-        try
+
+        // قاعدة فاضية زي أول تشغيل حقيقي: من غير أي داتا تجريبية.
+        // البذر بيخبّي بالظبط المشاكل اللي المستخدم بيشوفها أول مرة (شاشة على صفر، جدول فاضي،
+        // رسالة فاضية غلط)، فالتشغيل البارد لازم يقدر يشوف الشاشات على قاعدة فاضية.
+        if (args.Contains("--no-seed"))
         {
-            SeedDemoAsync(host.Services).GetAwaiter().GetResult();
+            Log("demo seed skipped (--no-seed)");
         }
-        catch (Exception ex)
+        else
         {
-            // بيانات العرض لازم تكون سليمة: تخطّي البذر بصمت كان بيخلّي الشاشات تتصور من بيانات
-            // ناقصة (فواتير بـPaidAmount من غير سند قبض) وإحنا مش واخدين بالنا.
-            Log($"demo seed FAILED: {ex}");
-            Environment.ExitCode = 1;
-            throw;
+            try
+            {
+                SeedDemoAsync(host.Services).GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                // بيانات العرض لازم تكون سليمة: تخطّي البذر بصمت كان بيخلّي الشاشات تتصور من بيانات
+                // ناقصة (فواتير بـPaidAmount من غير سند قبض) وإحنا مش واخدين بالنا.
+                Log($"demo seed FAILED: {ex}");
+                Environment.ExitCode = 1;
+                throw;
+            }
+        }
+
+        // ورق الفاتورة المطبوعة من نفس بيانات العرض: بنطلّع PDF حقيقي عشان المراجعة تشوف
+        // الكلمة المطبوعة نفسها (إجمالي الفاتورة، مفيش «مسودة»، والمتبقي) مش الشاشة بس.
+        if (args.Contains("--invoice-pdf"))
+        {
+            var pdfPath = ValueOf(args, "--invoice-pdf") ?? "invoice.pdf";
+            var wantedNumber = ValueOf(args, "--invoice-number");
+            using var paperScope = host.Services.CreateScope();
+            var paperDb = paperScope.ServiceProvider
+                .GetRequiredService<AllamErp.Application.Abstractions.IAppDbContext>();
+            var paperSettings = new AllamErp.Infrastructure.Reporting.Paper.PaperSettings(
+                paperScope.ServiceProvider.GetRequiredService<SettingsService>());
+            var paper = new AllamErp.Infrastructure.Reporting.Paper.PaperDataService(paperDb, paperSettings);
+
+            // الافتراضي: الفاتورة المسددة بالكامل الأكبر — هي اللي بتعمل موقف محرج لو الكلمة غلط.
+            // المقارنة في الذاكرة مش في SQL: SQLite بيخزّن decimal كنص، فمقارنة العمودين هناك غلط.
+            var demoInvoices = paperDb.Invoices.AsNoTracking().Where(i => !i.IsDeleted).ToList();
+            var invoice = wantedNumber is null
+                ? demoInvoices.Where(i => i.PaidAmount >= i.Total)
+                    .OrderByDescending(i => i.Total).ThenByDescending(i => i.Id).FirstOrDefault()
+                  ?? demoInvoices.OrderByDescending(i => i.Id).FirstOrDefault()
+                : demoInvoices.FirstOrDefault(i => i.InvoiceNumber == wantedNumber);
+            if (invoice is null)
+            {
+                Log($"invoice-pdf: مفيش فاتورة ({wantedNumber ?? "مسددة"} )");
+                return 3;
+            }
+
+            var paperModel = paper.InvoiceAsync(invoice.Id).GetAwaiter().GetResult();
+            if (paperModel is null)
+            {
+                Log("invoice-pdf: موديل الورق رجع فاضي");
+                return 3;
+            }
+
+            var pdfFolder = Path.GetDirectoryName(Path.GetFullPath(pdfPath));
+            if (!string.IsNullOrEmpty(pdfFolder)) Directory.CreateDirectory(pdfFolder);
+            AllamErp.Infrastructure.Reporting.Paper.PaperDocuments.Invoice(paperModel).GeneratePdf(pdfPath);
+            Console.WriteLine(
+                $"INVOICE-PDF: {pdfPath} number={paperModel.Number} total={paperModel.Total:0.00} " +
+                $"paid={paperModel.Paid:0.00} credited={paperModel.Credited:0.00} " +
+                $"remaining={paperModel.Total - paperModel.Paid - paperModel.Credited:0.00} " +
+                $"note={paperModel.Note}");
+            return 0;
         }
 
         // ترتيب أقسام الرئيسية: بنكتب التفضيلات في القاعدة **قبل** ما الشاشة تفتح،
@@ -2300,8 +2356,6 @@ public static class Program
         encoder.Save(stream);
     }
 
-    /// <summary>Demo rows so a rendered screen shows realistic numbers. Snapshot database only.</summary>
-
     /// <summary>
     /// بيكتب ترتيب أقسام الرئيسية (وإخفاء قسم) في قاعدة الجلسة زي ما شاشة «تخصيص الكروت» بتكتبهم،
     /// فاللقطة اللي بعدها بتبقى من جلسة جديدة والترتيب جاي من القاعدة.
@@ -2338,6 +2392,7 @@ public static class Program
         Console.WriteLine($"card preferences: order=[{string.Join(",", keys)}] hidden=[{string.Join(",", hiddenKeys)}]");
     }
 
+    /// <summary>Demo rows so a rendered screen shows realistic numbers. Snapshot database only.</summary>
     private static async Task SeedDemoAsync(IServiceProvider services)
     {
         using var scope = services.CreateScope();
