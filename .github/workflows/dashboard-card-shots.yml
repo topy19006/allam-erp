@@ -11,6 +11,11 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  # كل دفعة بتلغي تشغيل اللقطات اللي قبلها — مفيش خمس تشغيلات على نفس الفرع.
+  group: dash-card-shots-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   shots:
     runs-on: windows-latest
@@ -43,7 +48,9 @@ jobs:
             @("card-shots/03-reopened.png",         @(), "1920", "2600"),
             @("card-shots/04-hidden.png",           @("--hide-card", "materials"), "1920", "2600"),
             @("card-shots/05-reopened-hidden.png",  @(), "1920", "2600"),
-            @("card-shots/06-narrow.png",           @(), "1100", "2200")
+            @("card-shots/06-narrow.png",           @(), "1100", "2200"),
+            # قاعدة فاضية زي أول تشغيل: بتثبت إن الكروت الفاضية بتقول رسالة، مش عناوين أعمدة بس.
+            @("card-shots/07-first-run.png",        @("--no-seed"), "1920", "2600")
           )
           foreach ($j in $jobs) {
             $a = @("--screen","Dashboard","--width",$j[2],"--height",$j[3],"--out",$j[0],"--fail-on-error") + $j[1]
