@@ -507,7 +507,8 @@ public static class Program
         {
             try
             {
-                SeedDemoAsync(host.Services).GetAwaiter().GetResult();
+                var extraInvoices = int.TryParse(ValueOf(args, "--seed-invoices"), out var seedCount) ? seedCount : 0;
+                SeedDemoAsync(host.Services, extraInvoices).GetAwaiter().GetResult();
             }
             catch (Exception ex)
             {
@@ -964,6 +965,9 @@ public static class Program
 
         // حالة القائمة الجانبية تتبع المقاس المطلوب، مش مقاس سطح المكتب المصغّر.
         shell.IsCompact = width < 1180;
+
+        // --timing-all: زمن فتح كل شاشة من لحظة الضغط لحد ما الأرقام تظهر (مش لحد ما الشاشة تفتح).
+        if (args.Contains("--timing-all")) return TimingAll(shell, args);
         // --sidebar collapsed: لقطة القائمة المطوية (٧٦px) زي ما المستخدم بيطويها بنفسه
         if (string.Equals(ValueOf(args, "--sidebar"), "collapsed", StringComparison.OrdinalIgnoreCase))
             shell.SidebarCollapsed = true;
@@ -2271,7 +2275,125 @@ public static class Program
         return null;
     }
 
+    /// <summary>
+    /// زمن فتح كل شاشة على نفس النسخة الشغّالة: من <c>ShowScreen</c> لحد ما الأرقام تظهر
+    /// (عناصر في أي ItemsControl + <c>IsLoading</c> قفل). المخرجات سطر لكل شاشة:
+    /// <c>LOAD|screen|ms</c> على stdout، وملف TSV لو اتبعت <c>--timing-file</c>.
+    /// </summary>
+    private static int TimingAll(ShellViewModel shell, string[] args)
+    {
+        var listPath = ValueOf(args, "--screens-file")
+                       ?? Path.Combine("tools", "AllamErp.UiSnapshot", "screens.list");
+        if (!File.Exists(listPath)) listPath = "screens.list";
+        if (!File.Exists(listPath))
+        {
+            Log($"TIMING_LIST_MISSING {listPath}");
+            Console.WriteLine($"TIMING_LIST_MISSING {listPath}");
+            return 4;
+        }
+
+        var rows = new List<string> { "screen\tms\titems\tloading\tnote" };
+        var skipped = 0;
+
+        // تسخين: أول شاشة بتدفع JIT ومكتبات WPF أول مرة، وده مش زمن الشاشة نفسها.
+        MeasureScreen(shell, "Dashboard", out _, out _);
+
+        foreach (var line in File.ReadAllLines(listPath))
+        {
+            var raw = line.Trim();
+            if (raw.Length == 0 || raw.StartsWith("#", StringComparison.Ordinal)) continue;
+            var parts = raw.Split('|');
+            if (parts.Length < 2) continue;
+            var key = parts[1].Trim();
+            if (key.Length == 0) continue;
+            var arg = parts.Length > 3 ? parts[3].Trim() : string.Empty;
+            if (arg.Length > 0)
+            {
+                // الشاشة اللي بتحتاج وسيط (زي supplier) مش بتتقاس من غير وسيط — بتتسجل مش skipped.
+                rows.Add($"{key}\t0\t0\tfalse\tskipped-arg:{arg}");
+                skipped++;
+                continue;
+            }
+
+            var ms = MeasureScreen(shell, key, out var items, out var loading);
+            Console.WriteLine($"LOAD|{key}|{ms}");
+            Log($"LOAD {key} {ms}ms items={items} loading={loading}");
+            rows.Add($"{key}\t{ms}\t{items}\t{loading}\t");
+        }
+
+        var file = ValueOf(args, "--timing-file");
+        if (!string.IsNullOrWhiteSpace(file))
+        {
+            var full = Path.GetFullPath(file);
+            var folder = Path.GetDirectoryName(full);
+            if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+            File.WriteAllLines(full, rows);
+            Log($"TIMING_FILE {file} rows={rows.Count - 1} skipped={skipped}");
+        }
+
+        return 0;
+    }
+
+    private static long MeasureScreen(ShellViewModel shell, string key, out int items, out bool loading)
+    {
+        // ShowScreen بيرجّع نفس الشاشة لو هي المعروضة بالفعل (حماية من تحميلين على نفس الـDbContext)،
+        // فمن غير القفلة على شاشة محايدة، شاشتين ورا بعض بنفس المفتاح بتتقاس ٠ms.
+        var neutral = string.Equals(key, "SystemStatus", StringComparison.Ordinal) ? "Dashboard" : "SystemStatus";
+        if (shell.CurrentView is not null)
+        {
+            shell.ShowScreen(neutral);
+            Pump(120);
+        }
+
+        var watch = Stopwatch.StartNew();
+        items = 0;
+        loading = false;
+        shell.ShowScreen(key);
+        var waited = 0;
+        // سقف ٢٠ ثانية: الشاشة اللي بتعدّيه بتتسجل ٢٠٠٠٠ms ومش بتوقف القياس كله.
+        while (waited < 20000)
+        {
+            Pump(20);
+            waited += 20;
+            if (shell.CurrentView is not DependencyObject view) break;
+            var currentItems = CountItems(view);
+            var currentLoading = ReadIsLoading((shell.CurrentView as FrameworkElement)?.DataContext);
+            if (currentItems > 0) items = currentItems;
+            loading = currentLoading;
+            if (items > 0 && !currentLoading && waited >= 200) break;
+            // شاشة مالهاش جداول (أو جدولها فاضي): مفيش «أرقام» نستناها — بنقف عند ٤ ثواني بدل ٢٠.
+            if (items == 0 && waited >= 4000) break;
+        }
+
+        watch.Stop();
+        return watch.ElapsedMilliseconds;
+    }
+
+    private static int CountItems(DependencyObject root)
+    {
+        var biggest = 0;
+        var queue = new Queue<DependencyObject>();
+        queue.Enqueue(root);
+        while (queue.Count > 0)
+        {
+            var node = queue.Dequeue();
+            if (node is ItemsControl control && control.Items.Count > biggest) biggest = control.Items.Count;
+            var children = VisualTreeHelper.GetChildrenCount(node);
+            for (var i = 0; i < children; i++) queue.Enqueue(VisualTreeHelper.GetChild(node, i));
+        }
+
+        return biggest;
+    }
+
+    private static bool ReadIsLoading(object? context)
+    {
+        if (context is null) return false;
+        var property = context.GetType().GetProperty("IsLoading");
+        return property?.PropertyType == typeof(bool) && property.GetValue(context) is true;
+    }
+
     private static void Pump(int milliseconds)
+
     {
         var frame = new System.Windows.Threading.DispatcherFrame();
         var timer = new System.Windows.Threading.DispatcherTimer(
@@ -2409,7 +2531,7 @@ public static class Program
     }
 
     /// <summary>Demo rows so a rendered screen shows realistic numbers. Snapshot database only.</summary>
-    private static async Task SeedDemoAsync(IServiceProvider services)
+    private static async Task SeedDemoAsync(IServiceProvider services, int extraInvoices = 0)
     {
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -2740,6 +2862,45 @@ public static class Program
                 Net = lineTotal,
                 Total = lineTotal
             });
+        }
+
+        // --seed-invoices N: داتا بحجم محمد مش ١٢ فاتورة. نفس شكل فواتير العرض بالحرف
+        // (سطر واحد لكل فاتورة، نفس الحقول) عشان الفرق في الزمن يبقى حجم داتا مش شكل داتا.
+        if (extraInvoices > 0)
+        {
+            var bulk = new List<Invoice>(extraInvoices);
+            for (var i = 0; i < extraInvoices; i++)
+            {
+                var total = 500m + (i % 40) * 250m;
+                var kind = i % 3;
+                bulk.Add(new Invoice
+                {
+                    InvoiceNumber = $"SO-PERF-{i + 1:00000}",
+                    CustomerId = customers[i % customers.Count].Id,
+                    InvoiceDate = today.AddDays(-(i % 365)),
+                    DueDate = today.AddDays(-(i % 365) + 15),
+                    Status = kind == 0 ? "paid" : kind == 1 ? "partially_paid" : "issued",
+                    Subtotal = total,
+                    Total = total,
+                    PaidAmount = kind == 0 ? total : kind == 1 ? total / 2 : 0m
+                });
+            }
+
+            db.Invoices.AddRange(bulk);
+            await db.SaveChangesAsync();
+
+            db.InvoiceLines.AddRange(bulk.Select(invoice => new InvoiceLine
+            {
+                InvoiceId = invoice.Id,
+                LineNo = 1,
+                Description = "تيشيرت قطن — أبيض",
+                Qty = Math.Max(1, (int)(invoice.Total / 120m)),
+                UnitPrice = 120m,
+                Net = invoice.Total,
+                Total = invoice.Total
+            }));
+            await db.SaveChangesAsync();
+            Log($"demo seed: {extraInvoices} extra invoices added");
         }
 
         var suppliers = await db.Suppliers.OrderBy(x => x.Id).Take(4).ToListAsync();
