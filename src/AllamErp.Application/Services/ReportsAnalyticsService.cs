@@ -9,7 +9,11 @@ namespace AllamErp.Application.Services;
 /// <summary>سطر ربحية أمر: إيراد ناقص خامات وعمالة وهالك، والربح ونسبته، وربح القطعة.</summary>
 public sealed record ProfitRow(int OrderId, string OrderNumber, string Customer, string Product, int Qty, decimal Revenue,
     decimal Materials, decimal Labor, decimal Waste, decimal Cost, decimal Profit, decimal MarginPct,
-    decimal ProfitPerPiece, decimal CostPerPiece, string Status, string CostBasis = "actual");
+    decimal ProfitPerPiece, decimal CostPerPiece, string Status, string CostBasis = "actual")
+{
+    /// <summary>التكلفة مش مسجّلة — الشاشة والتصدير بيعرضوا «غير مسجّلة» بدل صفر.</summary>
+    public bool CostUnrecorded => CostBasis == "unrecorded";
+}
 
 public sealed record ProfitabilityReport(DateOnly From, DateOnly To, IReadOnlyList<ProfitRow> Rows,
     decimal Revenue, decimal Cost, decimal Profit, decimal MarginPct);
