@@ -578,8 +578,9 @@
             </Border>
 
             <!-- ===== الـnav: مجموعات بعنوان وعدّاد، قسم واحد مفتوح بفروعه ===== -->
-            <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+            <ScrollViewer x:Name="NavScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                           Padding="0,10,0,16" AutomationProperties.AutomationId="SidebarNav">
+                <Grid x:Name="NavRailLayer">
                 <ItemsControl ItemsSource="{Binding SidebarGroups}">
                     <!-- اسم كل حاوية في شجرة الوصول: من غير كده UIA بيقرا اسم النوع NavGroup -->
                     <ItemsControl.ItemContainerStyle>
@@ -651,12 +652,6 @@
                                                             <ColumnDefinition Width="Auto" />
                                                         </Grid.ColumnDefinitions>
 
-                                                        <!-- علامة القسم الحالي: شريط ٣×١٨ على حرف الصف نفسه (الشمال في RTL = ناحية المحتوى) -->
-                                                        <Border x:Name="RowRail" Grid.Column="0" Grid.ColumnSpan="3" Width="{StaticResource SbRailWidth}"
-                                                                Height="{StaticResource SbRailHeight}" CornerRadius="{StaticResource SbRailRadius}"
-                                                                Background="{StaticResource SbAccentBrush}" Opacity="0"
-                                                                HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                                Margin="0,0,-7,0" />
 
                                                         <Border x:Name="IconSq" Grid.Column="0" Width="{StaticResource SbIconSquare}"
                                                                 Height="{StaticResource SbIconSquare}"
@@ -742,12 +737,6 @@
                                                                                 </Grid.ColumnDefinitions>
                                                                                 <Border x:Name="ChildPill" Grid.ColumnSpan="2" CornerRadius="{StaticResource SbChildRadius}"
                                                                                         Background="{DynamicResource SidebarActiveBrush}" Opacity="0" />
-                                                                                <Border x:Name="ChildRail" Grid.ColumnSpan="2" Width="{StaticResource SbRailWidth}"
-                                                                                        Height="{StaticResource SbChildRailHeight}"
-                                                                                        CornerRadius="{StaticResource SbChildRailRadius}"
-                                                                                        Background="{StaticResource SbAccentBrush}" Opacity="0"
-                                                                                        HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                                                        Margin="0,0,-13,0" />
                                                                                 <TextBlock x:Name="ChildLabel" Grid.Column="1" Text="{Binding Title}"
                                                                                            FontSize="{StaticResource FontNavChild}" FontWeight="Normal"
                                                                                            Foreground="{DynamicResource SidebarTextBrush}"
@@ -759,7 +748,6 @@
                                                                         <DataTemplate.Triggers>
                                                                             <DataTrigger Binding="{Binding IsCurrent}" Value="True">
                                                                                 <Setter TargetName="ChildPill" Property="Opacity" Value="1" />
-                                                                                <Setter TargetName="ChildRail" Property="Opacity" Value="1" />
                                                                                 <Setter TargetName="ChildLabel" Property="Foreground" Value="{DynamicResource HeroTextBrush}" />
                                                                                 <Setter TargetName="ChildLabel" Property="FontWeight" Value="Medium" />
                                                                             </DataTrigger>
@@ -799,14 +787,12 @@
                                             <DataTemplate.Triggers>
                                                 <!-- القسم اللي جواه الشاشة الحالية: اسم أبيض + مربع أخضر + العلامة -->
                                                 <DataTrigger Binding="{Binding IsCurrentSection}" Value="True">
-                                                    <Setter TargetName="RowRail" Property="Opacity" Value="1" />
                                                     <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource HeroTextBrush}" />
                                                     <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
                                                     <Setter TargetName="IconGlyph" Property="Foreground" Value="{StaticResource SbAccentBrush}" />
                                                     <Setter TargetName="IconSq" Property="Background" Value="{StaticResource SbAccentSoftBrush}" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                    <Setter TargetName="RowRail" Property="Opacity" Value="1" />
                                                     <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource HeroTextBrush}" />
                                                     <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
                                                 </DataTrigger>
@@ -865,6 +851,21 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <!-- شريط التنقل الواحد: عنصر واحد بيسافر بين البنود (layout animation) بدل ما يختفي ويظهر.
+                     Transform وOpacity بس: Translate للحركة، وScale لفرق الطول بين بند القسم ١٨ والفرع ١٣. -->
+                <Border x:Name="ActiveRail" Width="{StaticResource SbRailWidth}" Height="{StaticResource SbRailHeight}"
+                        CornerRadius="{StaticResource SbRailRadius}" Background="{StaticResource SbAccentBrush}"
+                        HorizontalAlignment="Left" VerticalAlignment="Top"
+                        IsHitTestVisible="False" Opacity="0" RenderTransformOrigin="0.5,0.5"
+                        AutomationProperties.AutomationId="ActiveRail">
+                    <Border.RenderTransform>
+                        <TransformGroup>
+                            <ScaleTransform x:Name="RailScale" ScaleX="1" ScaleY="1" />
+                            <TranslateTransform x:Name="RailTranslate" X="0" Y="0" />
+                        </TransformGroup>
+                    </Border.RenderTransform>
+                </Border>
+                </Grid>
             </ScrollViewer>
 
             <!-- ===== الفوتر ٦٤: اتصال + نسخة احتياطية، ثم المستخدم + الإصدار ===== -->

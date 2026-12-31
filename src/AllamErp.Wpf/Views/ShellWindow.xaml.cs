@@ -113,8 +113,10 @@ public partial class ShellWindow : Window
     /// </summary>
     private void OnNavigating()
     {
-        var motion = AllamErp.Wpf.Theme.MotionEngine.Enabled;
-        if (!motion || ScreenHost.ActualWidth < 1 || ScreenHost.ActualHeight < 1)
+        // أي انتقال شغّال بيتقفل الأول، عشان اللقطة تاخد الشاشة كاملة مش نص شفافة.
+        AllamErp.Wpf.Navigation.ShellTransition.Finish();
+
+        if (ScreenHost.ActualWidth < 1 || ScreenHost.ActualHeight < 1)
         {
             ScreenGhost.Source = null;
             ScreenGhost.Visibility = Visibility.Collapsed;
@@ -138,12 +140,13 @@ public partial class ShellWindow : Window
     }
 
     /// <summary>
-    /// انتقال الشاشة: اللقطة بتخرج (١٤٠ms) والجديدة بتدخل (٢٤٠ms بتبدأ عند ٨٠) — ستوري بورد واحد.
-    /// لو الحركة مقفولة: المحتوى بيتغيّر وتلاشي ١٢٠ms بس من غير لقطة.
+    /// انتقال الشاشة v7 «ملموس»: القديمة صورة بتختفي ٩٠ms، والجديدة بتدخل سبرينج A
+    /// ٢٦٠ms بإزاحة ١٢px. الأرقام والـfallback في Navigation/ShellMotionSpec،
+    /// والتنفيذ في Navigation/ShellTransition — MotionEngine مالوش علاقة بالانتقال هنا.
     /// </summary>
     private void AnimateScreenIn()
     {
-        AllamErp.Wpf.Theme.MotionEngine.Transition(ScreenHost, ScreenGhost, null);
+        AllamErp.Wpf.Navigation.ShellTransition.Run(ScreenHost, ScreenGhost);
     }
 
     /// <summary>

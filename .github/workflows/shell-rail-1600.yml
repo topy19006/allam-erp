@@ -1,0 +1,92 @@
+name: shell-rail-1600
+
+# لقطة الشريط بمقاس 1600 من نافذة حقيقية.
+# قاعدة shots-4k: نغيّر دقة سطح المكتب (1920x1080) الأول، وإلا ويندوز بيقفل النافذة على 1044
+# وبيرجع للرندر offscreen اللي مش بيرسم الشريط (فريم فاضي).
+on:
+  push:
+    branches:
+      - 'feat/shell-motion*'
+
+permissions:
+  contents: write
+
+jobs:
+  rail1600:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish the snapshot tool
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+
+      - name: Rail at 1600 (real window, pixel guard)
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop }
+          catch { Write-Host "resolution not changed: $($_.Exception.Message)" }
+          New-Item -ItemType Directory -Force -Path rail1600 | Out-Null
+          Add-Type -AssemblyName System.Drawing
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          foreach ($s in @('Dashboard', 'Stock')) {
+            $dir = "strip-$s"
+            if (Test-Path $dir) { Remove-Item $dir -Recurse -Force }
+            $log = "rail1600/$s.log"
+            & $snap --screen $s --width 1600 --height 1000 --strip $dir --demo-license 2>&1 |
+              Tee-Object -FilePath $log | Out-Null
+            if (-not (Test-Path $dir)) { throw "rail1600 $s : no frames dir" }
+            $frames = @(Get-ChildItem "$dir\*.png")
+            if ($frames.Count -lt 2) { throw "rail1600 $s : frames=$($frames.Count)" }
+            $hashes = @($frames | ForEach-Object { (Get-FileHash $_.FullName -Algorithm MD5).Hash } | Sort-Object -Unique)
+            if ($hashes.Count -lt 2) { throw "rail1600 $s : identical frames" }
+            if ((Get-Content $log -Raw) -match 'window stuck') { throw "rail1600 $s : window stuck at a different size" }
+            $hit = $false
+            foreach ($fr in $frames) {
+              $bmp = [System.Drawing.Bitmap]::FromFile($fr.FullName)
+              $w = $bmp.Width; $h = $bmp.Height
+              for ($x = [Math]::Max(0, $w - 272); $x -lt $w; $x += 1) {
+                for ($y = 0; $y -lt $h; $y += 2) {
+                  $c = $bmp.GetPixel($x, $y)
+                  if ([Math]::Abs($c.R - 47) -le 45 -and [Math]::Abs($c.G - 138) -le 45 -and [Math]::Abs($c.B - 106) -le 45) { $hit = $true; break }
+                }
+                if ($hit) { break }
+              }
+              $bmp.Dispose()
+              if ($hit) { break }
+            }
+            if (-not $hit) { throw "rail1600 $s : no accent block in the sidebar region" }
+            Write-Host "rail1600 $s frames=$($frames.Count) size=${w}x${h} ok"
+            $frames | ForEach-Object { Copy-Item $_.FullName ("rail1600\" + $s + "-" + $_.Name) -Force }
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rail1600
+          path: rail1600
+
+      - name: Publish on shots/motion
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path rail1600)) { Write-Host 'nothing to publish'; exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          git fetch origin shots/motion --depth=1
+          if ($LASTEXITCODE -eq 0) { git checkout -B shots/motion FETCH_HEAD } else { git checkout -B shots/motion }
+          New-Item -ItemType Directory -Force -Path shots/motion | Out-Null
+          Copy-Item 'rail1600\*.png' 'shots/motion' -Force
+          Copy-Item 'rail1600\*.log' 'shots/motion' -Force
+          git add shots/motion
+          git commit -m 'shots: rail1600 real window' | Out-Host
+          git push origin shots/motion --force
+          if ($LASTEXITCODE -ne 0) { Write-Host 'PUBLISH push rejected' } else { Write-Host 'PUBLISH ok' }
