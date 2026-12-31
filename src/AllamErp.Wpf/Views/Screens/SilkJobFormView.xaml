@@ -699,7 +699,7 @@
                             </Grid.ColumnDefinitions>
 
                             <Border Grid.Column="0" CornerRadius="{StaticResource ControlRadius}" Margin="0,0,8,0"
-                                    VerticalAlignment="Top" Height="132"
+                                    VerticalAlignment="Stretch" MinHeight="132"
                                     BorderThickness="1" BorderBrush="{DynamicResource BorderBrushSoft}" Background="{DynamicResource Surface3Brush}">
                                 <Grid>
                                     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
