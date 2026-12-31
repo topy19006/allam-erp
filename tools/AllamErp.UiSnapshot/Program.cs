@@ -2395,7 +2395,7 @@ public static class Program
                 var cashBox = await db.CashBoxes.OrderBy(b => b.Id).FirstOrDefaultAsync();
                 if (cashBox is null)
                 {
-                    cashBox = new CashBox { NameAr = "الخزينة الرئيسية", Balance = 0m };
+                    cashBox = new CashBox { Code = "MAIN", Name = "الخزينة الرئيسية", BoxType = "cash", AccountCode = "1110", Balance = 0m };
                     db.CashBoxes.Add(cashBox);
                     await db.SaveChangesAsync();
                 }
