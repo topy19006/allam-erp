@@ -293,7 +293,7 @@ public sealed partial class InventoryViewModel : ObservableObject
         var summary = new[]
         {
             $"أصناف: {page.Summary.ItemCount.ToString("N0", CultureInfo.InvariantCulture)}",
-            $"قيمة المخزون: {page.Summary.TotalValue.ToString("N2", CultureInfo.InvariantCulture)} ج.م",
+            $"قيمة المخزون: {ArFormat.Number(page.Summary.TotalValue, "N2")} ج.م",
             $"تحت الحد الأدنى: {page.Summary.BelowMinimum.ToString("N0", CultureInfo.InvariantCulture)}"
         };
 
@@ -344,7 +344,7 @@ public sealed partial class InventoryViewModel : ObservableObject
         var summary = new[]
         {
             $"أصناف: {page.Summary.ItemCount.ToString("N0", CultureInfo.InvariantCulture)}",
-            $"قيمة المخزون: {page.Summary.TotalValue.ToString("N2", CultureInfo.InvariantCulture)} ج.م",
+            $"قيمة المخزون: {ArFormat.Number(page.Summary.TotalValue, "N2")} ج.م",
             $"تحت الحد الأدنى: {page.Summary.BelowMinimum.ToString("N0", CultureInfo.InvariantCulture)}"
         };
 
