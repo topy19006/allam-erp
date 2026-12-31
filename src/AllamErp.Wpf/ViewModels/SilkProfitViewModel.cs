@@ -18,16 +18,20 @@ public sealed class SilkProfitRowItem
         Qty = row.EffectiveQty.ToString("N0", CultureInfo.InvariantCulture);
         Revenue = MoneyFormat.Amount(row.Revenue);
         Materials = row.Materials.ToString("N2", CultureInfo.InvariantCulture);
-        Labor = row.Labor.ToString("N2", CultureInfo.InvariantCulture);
+        // العمالة مش مسجّلة = الأمر مش بيتحمّل عليه أجر، فالهامش على الخامات والهالك بس.
+        Labor = row.LaborRecorded ? row.Labor.ToString("N2", CultureInfo.InvariantCulture) : "مش مسجّلة";
         Waste = row.Waste.ToString("N2", CultureInfo.InvariantCulture);
         // تكلفة مش مسجّلة: مفيش ربح ولا هامش يتعرضوا — الرقم كان بيطلع = الإيراد وهامش ١٠٠٪.
         Profit = row.CostMissing ? "—" : MoneyFormat.Amount(row.Profit);
-        ProfitPct = row.CostMissing ? "—" : ArFormat.Percent(row.ProfitPct, "N1");
+        ProfitPct = row.CostMissing ? "—"
+            : row.LaborRecorded ? ArFormat.Percent(row.ProfitPct, "N1")
+            : ArFormat.Percent(row.ProfitPct, "N1") + " *";
         // نفس معايير تنبيه الهامش في الفواتير: أخضر فوق ٢٠٪، برتقالي ١٠-٢٠٪، أحمر تحت ١٠٪
         MarginTone = row.CostMissing ? "warning"
             : row.ProfitPct < 0m ? "danger" : row.ProfitPct < 10m ? "danger"
             : row.ProfitPct < 20m ? "warning" : "success";
         Status = row.CostMissing ? "التكلفة غير مسجّلة"
+            : !row.LaborRecorded ? "هامش على الخامات بس"
             : row.ProfitPct < 0m ? "خسران" : row.ProfitPct < 20m ? "هامش ضعيف" : "مربح";
         StatusTone = MarginTone;
     }
