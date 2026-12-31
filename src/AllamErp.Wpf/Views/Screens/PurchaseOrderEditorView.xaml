@@ -106,7 +106,14 @@
                           VerticalScrollBarVisibility="Auto" Margin="8,0,8,0"
                           AutomationProperties.Name="سطور أمر الشراء">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الكود" Binding="{Binding Sku}" Width="1.1*" />
+                        <DataGridTemplateColumn Header="الكود" Width="1.1*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2.4*" />
                         <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="0.9*"
                                             ElementStyle="{StaticResource NumericCell}"
