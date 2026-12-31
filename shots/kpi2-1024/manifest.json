@@ -1,0 +1,16 @@
+[
+  {
+    "Screen": "Dashboard",
+    "Theme": "light",
+    "File": "shots\\kpi2-1024\\Dashboard-light-1024x788.png",
+    "Ok": true,
+    "Note": "1024x788"
+  },
+  {
+    "Screen": "Dashboard",
+    "Theme": "dark",
+    "File": "shots\\kpi2-1024\\Dashboard-dark-1024x788.png",
+    "Ok": true,
+    "Note": "1024x788"
+  }
+]
