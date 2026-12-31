@@ -156,6 +156,12 @@ public sealed class SensitiveOperationsAuditTests
     {
         await using var db = Context(nameof(Saving_the_permission_matrix_is_audited));
         db.Roles.Add(new Role { Id = 7, Name = "sales", NameAr = "مبيعات" });
+        // صلاحية موجودة قبل الحفظ، عشان «قبل» في السجل يبان فيه اللي كان فعلاً.
+        db.RolePermissions.Add(new RolePermission
+        {
+            RoleId = 7, ModuleKey = Modules.Sales,
+            CanView = true, CanCreate = false, CanEdit = false, CanDelete = false, CanExport = false
+        });
         await db.SaveChangesAsync();
 
         var service = new PermissionAdminService(db, Writer(db), new Manager());
@@ -169,7 +175,9 @@ public sealed class SensitiveOperationsAuditTests
         var row = await db.AuditLogs.AsNoTracking().SingleAsync(a => a.Action == "permission.save");
         row.EntityName.Should().Be(nameof(RolePermission));
         row.UserId.Should().Be(3, "تغيير صلاحيات دور لازم يتسجل باسم اللي عمله");
-        row.OldValueJson.Should().NotBeNullOrWhiteSpace("لازم نعرف الصلاحيات كانت إيه قبل التغيير");
+        row.OldValueJson.Should().Contain($"{Modules.Sales}:True/False/False/False/False",
+            "لازم نعرف الصلاحيات كانت إيه قبل التغيير");
+        row.NewValueJson.Should().Contain(Modules.Sales, "ولازم نعرف بقت إيه");
     }
 
     [Fact]

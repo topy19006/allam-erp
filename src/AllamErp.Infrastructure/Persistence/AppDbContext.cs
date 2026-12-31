@@ -195,7 +195,6 @@ public partial class AppDbContext : DbContext, IAppDbContext
         throw new LicenseWriteBlockedException(reason);
     }
 
-    /// <summary>كل كتابة معلّقة بتتحول لطلب صلاحية واحد قبل أي حفظ.</summary>
     /// <summary>
     /// سجل التدقيق إضافة بس: أي محاولة تعديل صف موجود بترمي، وأي حذف بترمي إلا لو العلم
     /// AllowAuditTrim مفتوح من سياسة الاحتفاظ (اللي بتأرشف الأول).
@@ -214,6 +213,7 @@ public partial class AppDbContext : DbContext, IAppDbContext
         }
     }
 
+    /// <summary>كل كتابة معلّقة بتتحول لطلب صلاحية واحد قبل أي حفظ.</summary>
     private void EnforcePermissions()    {
         if (_permissionEnforcer is null) return;
 
