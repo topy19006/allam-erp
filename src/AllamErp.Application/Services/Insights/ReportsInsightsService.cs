@@ -127,11 +127,16 @@ public sealed partial class ReportsInsightsService
     /// <summary>المستحق على العملاء: رصيد كل فاتورة غير مسددة، مش رصيد الطرف المكتوب.</summary>
     public async Task<decimal> ReceivablesAsync(DateOnly asOf, CancellationToken cancellationToken = default)
     {
+        // نفس قاعدة الكشف: المتبقي وقت التاريخ = الإجمالي − تحصيلات تاريخها ≤ asOf
+        // (PaidAmount الجاري بيتحدث لحظة التحصيل، فدفعة بتاريخ لاحق بتقلّل مستحق تاريخ قديم).
         var rows = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate <= asOf)
-            .Select(i => new { i.Total, i.PaidAmount })
+            .Select(i => new { i.Id, i.Total, i.PaidAmount })
             .ToListAsync(cancellationToken);
-        return RoundingPolicy.Money(rows.Sum(r => Math.Max(0m, r.Total - r.PaidAmount)));
+        var ids = rows.Select(r => r.Id).ToList();
+        var (paidAsOf, hasPayments) = await InvoicePaymentLedger.ForInvoicesAsync(_db, ids, asOf, cancellationToken);
+        return RoundingPolicy.Money(rows.Sum(r => Math.Max(0m,
+            r.Total - (hasPayments.Contains(r.Id) ? paidAsOf.GetValueOrDefault(r.Id) : r.PaidAmount))));
     }
 
     public async Task<decimal> PayablesAsync(CancellationToken cancellationToken = default)
@@ -188,7 +193,9 @@ public sealed partial class ReportsInsightsService
     public async Task<CashForecast> CashForecastAsync(DateOnly? today = null, int weeks = 4,
         CancellationToken cancellationToken = default)
     {
-        var start = today ?? _clock.Today;
+        // التوقع دايمًا من النهاردة: التاريخ اللي فات بيتجاهل بدل ما يطلع أرقام غلط بصمت
+        // (المدفوعات الجارية مش مربوطة بتاريخ، فحساب توقع بتاريخ قديم بيبقى تقدير كاذب).
+        var start = today is { } requested && requested > _clock.Today ? requested : _clock.Today;
 
         var openInvoices = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.Total - i.PaidAmount > 0m)
