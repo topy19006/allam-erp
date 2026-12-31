@@ -37,7 +37,7 @@ jobs:
           $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Force -Path indicator | Out-Null
           $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
-          & $snap --screen Dashboard --width 1044 --height 788 --out indicator\base.png --indicator-frames indicator --demo-license 2>&1 |
+          & $snap --screen Dashboard --width 900 --height 700 --out indicator\base.png --indicator-frames indicator --demo-license 2>&1 |
             Tee-Object -FilePath indicator\frames.log | Out-Null
           Get-Content indicator\frames.log | Select-String -Pattern 'INDICATOR\|' | ForEach-Object { Write-Host $_.Line.Trim() }
           $frames = @(Get-ChildItem 'indicator\indicator-*.png' -ErrorAction SilentlyContinue)
