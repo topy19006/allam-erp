@@ -191,6 +191,18 @@ public partial class DashboardView : UserControl
         DashboardCardSlotHost.Arrange(_cardSlots, order);
     }
 
+    /// <summary>تشخيص: مين قاعد فين دلوقتي (٩ أماكن) — بيتطبع في أداة اللقطات للمراجعة.</summary>
+    internal string DescribeCardSlots()
+    {
+        if (_cardSlots.Count == 0) return "slots=none";
+
+        var parts = new List<string>(_cardSlots.Count);
+        for (var index = 0; index < _cardSlots.Count; index++)
+            parts.Add($"{index}:{DashboardCardSlotHost.KeyInSlot(_cardSlots, index)}");
+
+        return string.Join(",", parts);
+    }
+
     /// <summary>المكان اللي القسم قاعد فيه دلوقتي — أو القسم نفسه لو لسه ما اتلفّش.</summary>
     private FrameworkElement SlotFor(FrameworkElement card)
     {
