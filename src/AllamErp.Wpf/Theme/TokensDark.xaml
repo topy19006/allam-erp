@@ -91,11 +91,22 @@
     <Color x:Key="HeroGridColor">#262218</Color>
 
     <!-- ===== ٩. حالات التفاعل ===== -->
-    <Color x:Key="FocusRingColor">#263FC79A</Color>
+    <!--
+        حلقة التركيز: كانت #26… (شفافية ١٥٪) — على الكارت (#17150F) كانت ١٫٣٠:١، أي غير مرئية.
+        بقت معتمة بالكامل: ٨٫٥٦:١ على الكارت و٧٫٤٤:١ على أغمق سطح.
+        نفس الحساب والحراسة في FocusRingGateTests.cs.
+    -->
+    <Color x:Key="FocusRingColor">#3FC79A</Color>
     <Color x:Key="FocusBorderColor">#3FC79A</Color>
     <Color x:Key="DangerRingColor">#24FF7A70</Color>
+    <Thickness x:Key="FocusRingThickness">2</Thickness>
+    <Thickness x:Key="FocusRingMargin">-2</Thickness>
+    <CornerRadius x:Key="FocusRingRadius">13</CornerRadius>
+    <CornerRadius x:Key="FocusRingSmallRadius">11</CornerRadius>
     <Color x:Key="TableSelectedColor">#1B2A22</Color>
     <Color x:Key="OverlayColor">#99000000</Color>
+    <!-- ستارة خفيفة أثناء التحديث: علامة إن الأرقام المعروضة من التحميل اللي فات -->
+    <Color x:Key="StaleVeilColor">#14FFFFFF</Color>
 
     <!-- ===== ١٠. لون مميز لكل قسم من الأقسام ===== -->
     <Color x:Key="SectionAccent0">#3FC79A</Color>
@@ -205,6 +216,7 @@
     <SolidColorBrush x:Key="DangerRingBrush" Color="{StaticResource DangerRingColor}" />
     <SolidColorBrush x:Key="TableSelectedBrush" Color="{StaticResource TableSelectedColor}" />
     <SolidColorBrush x:Key="OverlayBrush" Color="{StaticResource OverlayColor}" />
+    <SolidColorBrush x:Key="StaleVeilBrush" Color="{StaticResource StaleVeilColor}" />
     <!-- نص فوق الأكسنت: أبيض على الأخضر الغامق في الفاتح، وحبر غامق على المِنْت في الغامق. -->
     <Color x:Key="OnPrimaryColor">#0E0D0A</Color>
     <SolidColorBrush x:Key="OnPrimaryBrush" Color="{StaticResource OnPrimaryColor}" />

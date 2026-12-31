@@ -652,6 +652,17 @@ public static class Program
 
         var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
         var darkTheme = string.Equals(ValueOf(args, "--theme"), "dark", StringComparison.OrdinalIgnoreCase);
+
+        // --reduce-motion: بيقفل الحركة من المحرك نفسه (نفس مسار «تقليل الحركة» في ويندوز)
+        // قبل ما أي نافذة تتعمل، عشان اللقطة تبقى للحالة النهائية الساكنة بالظبط.
+        // أداة قياس بس — مش بتلمس ThemeService ولا أي كود تطبيق.
+        if (args.Contains("--reduce-motion"))
+        {
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = false;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            // البوابة لازم تثبت إنها شغالة: السطر ده بيتقرأ في اللوج وبيتأكد إن المحرك فعلاً قافل.
+            Console.WriteLine($"REDUCE-MOTION|override=false|animationsEnabled={AllamErp.Wpf.Theme.ThemeService.AnimationsEnabled}");
+        }
         app.Resources.MergedDictionaries.Add(new ResourceDictionary
         {
             Source = new Uri($"pack://application:,,,/AllamErp;component/Theme/{(darkTheme ? "TokensDark" : "Tokens")}.xaml")

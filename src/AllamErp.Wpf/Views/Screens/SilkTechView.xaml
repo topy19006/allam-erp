@@ -4,7 +4,7 @@
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:app="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
-    <Grid>
+    <Grid ui:TangibleMotion.Entrance="True">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />

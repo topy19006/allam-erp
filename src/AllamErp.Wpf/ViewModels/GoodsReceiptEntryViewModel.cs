@@ -165,7 +165,7 @@ public sealed partial class GoodsReceiptEntryViewModel : ObservableObject
             foreach (var order in await _purchases.OpenOrdersAsync())
             {
                 Orders.Add(new ReceiptOption(order.Id,
-                    $"{order.Number} — {order.Supplier} — متبقي {order.RemainingValue.ToString("N2", CultureInfo.InvariantCulture)}"));
+                    $"{order.Number} — {order.Supplier} — متبقي {ArFormat.Number(order.RemainingValue, "N2")}"));
             }
 
             Warehouses.Clear();

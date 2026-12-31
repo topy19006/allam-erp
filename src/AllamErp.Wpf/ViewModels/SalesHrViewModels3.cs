@@ -391,7 +391,7 @@ public sealed partial class SalesFieldCollectionsViewModel : ObservableObject
         }
 
         var result = await _sales.DepositFieldCollectionsAsync(SelectedRep.Key, date, SelectedCashBox.Key);
-        Show(result.IsFailure ? result.Error.Message : $"اتورّد {(result.Value).ToString("N2", CultureInfo.InvariantCulture)} للخزنة");
+        Show(result.IsFailure ? result.Error.Message : $"اتورّد {ArFormat.Number((result.Value), "N2")} للخزنة");
         if (result.IsSuccess) await RefreshAsync();
     }
 

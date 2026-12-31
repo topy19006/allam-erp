@@ -58,6 +58,8 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
 
     partial void OnImagePreviewPathChanged(string? value) => OnPropertyChanged(nameof(ImagePreview));
     [ObservableProperty] private bool hasImage;
+    /// تاريخ الأمر (شغل العميل) — مش تاريخ التسجيل. الافتراضي النهارده.
+    [ObservableProperty] private DateTime? orderDate = DateTime.Today;
     [ObservableProperty] private int qtyRequired;
     [ObservableProperty] private int colorsCount = 1;
     [ObservableProperty] private int screensCount = 1;
@@ -531,7 +533,8 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
             Notes: string.IsNullOrWhiteSpace(Notes) ? null : Notes,
             SellingPricePerPiece: SellingPrice,
             Costing: Params(),
-            InitialStatus: StatusValue);
+            InitialStatus: StatusValue,
+            OrderDate: OrderDate is { } date ? DateOnly.FromDateTime(date) : null);
 
         var result = await _silk.CreateAsync(request);
         if (result.IsSuccess && SelectedLibraryDesign is { } picked)

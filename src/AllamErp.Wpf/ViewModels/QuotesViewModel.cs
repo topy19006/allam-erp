@@ -207,7 +207,7 @@ public sealed partial class QuotesViewModel : ObservableObject
         var result = await _sales.CreateQuoteAsync(new QuoteRequest(SelectedCustomer.Id, today,
             ParseDate(ValidUntil, today.AddDays(14)), lines, DiscountKind.None, 0m, 0m, null));
 
-        Message = result.IsSuccess ? $"عرض السعر {result.Value.QuoteNumber} اتعمل بإجمالي {(result.Value.Total).ToString("N2", CultureInfo.InvariantCulture)}"
+        Message = result.IsSuccess ? $"عرض السعر {result.Value.QuoteNumber} اتعمل بإجمالي {ArFormat.Number((result.Value.Total), "N2")}"
             : result.Error?.Message ?? "خطأ";
         MessageTone = result.IsSuccess ? "success" : "danger";
         await RefreshAsync();
@@ -310,7 +310,7 @@ public sealed partial class QuotesViewModel : ObservableObject
                 new AllamErp.Infrastructure.Reporting.ExportColumn("القيمة", 1f, true)
             }, new[]
             {
-                new[] { "الإجمالي", detail.Total.ToString("N2", CultureInfo.InvariantCulture) }
+                new[] { "الإجمالي", ArFormat.Number(detail.Total, "N2") }
             }, Array.Empty<string>())
         };
 

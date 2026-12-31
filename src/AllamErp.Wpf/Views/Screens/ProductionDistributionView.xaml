@@ -5,7 +5,7 @@
              xmlns:ph="clr-namespace:AllamErp.Wpf.Controls.ProdHr"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
-    <StackPanel Margin="{StaticResource StackGap}">
+    <StackPanel Margin="{StaticResource StackGap}" ui:TangibleMotion.Entrance="True">
 
         <!-- الهيدر -->
         <Grid Margin="0,0,0,12">
@@ -35,20 +35,20 @@
             <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="كمية الأمر" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding OrderQtyLabel}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding OrderQtyLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}" Margin="0,0,8,0">
                 <StackPanel>
                     <TextBlock Text="المتبقي للتوزيع" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding RemainingLabel}" Style="{StaticResource KpiNumber}"
+                    <TextBlock Text="{Binding RemainingLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                Foreground="{DynamicResource WarningBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="عمال" Style="{StaticResource KpiLabel}" />
-                    <TextBlock Text="{Binding WorkersLabel}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                    <TextBlock Text="{Binding WorkersLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
         </UniformGrid>

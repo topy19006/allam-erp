@@ -24,7 +24,7 @@
         </Style>
     </UserControl.Resources>
 
-    <StackPanel Margin="{StaticResource StackGap}">
+    <StackPanel Margin="{StaticResource StackGap}" ui:TangibleMotion.Entrance="True">
 
         <!-- ١) الهيدر: العنوان يمين، الفترة والرجوع شمال -->
         <Grid Margin="0,0,0,12">

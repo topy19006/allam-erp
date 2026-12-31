@@ -30,7 +30,9 @@ public sealed record DtfOrderRequest(
     bool ApproveImmediately = false,
     bool BlanksAreOurs = false,
     decimal BlankUnitCost = 0m,
-    int? FilmConsumableId = null);
+    int? FilmConsumableId = null,
+    // تاريخ الأمر (شغل العميل). null = النهارده.
+    DateOnly? OrderDate = null);
 
 /// <summary>صف أمر في اللوحة والجدول.</summary>
 public sealed record DtfOrderRow(
@@ -192,6 +194,7 @@ public sealed partial class DtfService
         var order = new DtfOrder
         {
             OrderNumber = number,
+            OrderDate = request.OrderDate ?? _clock.Today,
             CustomerId = request.CustomerId,
             ProductionOrderId = request.ProductionOrderId,
             JobName = string.IsNullOrWhiteSpace(request.JobName) ? "أمر DTF" : request.JobName.Trim(),
@@ -334,6 +337,27 @@ public sealed partial class DtfService
             $"{{\"stage\":\"{next}\"}}", notes, cancellationToken);
 
         return next;
+    }
+
+    /// <summary>
+    /// تسليم الأمر للعميل: من completed لـdelivered. مش بنسلّم أمر لسه في مرحلة ولا أمر ملغي،
+    /// والتسليم مش بيمسح التكلفة — هو بس بيقفل الأمر بعد ما خلص مراحله.
+    /// </summary>
+    public async Task<Result> MarkDeliveredAsync(int orderId, CancellationToken cancellationToken = default)
+    {
+        var order = await _db.DtfOrders.FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted, cancellationToken);
+        if (order is null) return Result.Failure(new Error("dtf.deliver.missing", "الأمر غير موجود."));
+        if (order.Status == DtfStatus.Cancelled)
+            return Result.Failure(new Error("dtf.deliver.cancelled", "الأمر ملغي."));
+        if (order.Status == DtfStatus.Delivered) return Result.Success();
+        if (order.Status != DtfStatus.Completed)
+            return Result.Failure(new Error("dtf.deliver.stage", "الأمر لسه ما خلصش مراحله — سلّمه بعد الكبس."));
+
+        order.Status = DtfStatus.Delivered;
+        await _db.SaveChangesAsync(cancellationToken);
+        await _audit.WriteAsync("dtf.order.delivered", nameof(DtfOrder), order.Id.ToString(),
+            "completed", "delivered", null, cancellationToken);
+        return Result.Success();
     }
 
     /// <summary>

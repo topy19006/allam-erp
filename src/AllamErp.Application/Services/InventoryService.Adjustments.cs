@@ -52,7 +52,10 @@ public sealed partial class InventoryService
             _db.StockBalances.Add(balance);
         }
 
-        var unitCost = item.AvgCost;
+        // نفس قاعدة قيمة المخزون في كل الشاشات: تكلفة المخزن أولًا وإلا متوسط الصنف.
+        // قبل كده كانت التسوية بتقيّم بمتوسط الصنف، فقيدها كان بيحرّك حساب المخزون بمبلغ
+        // غير اللي الشاشات بتعرضه لنفس الحركة — وده اللي بيكسّر تسوية المخزون مع الدفاتر.
+        var unitCost = balance.AvgCost ?? item.AvgCost;
         var value = RoundingPolicy.Money(Math.Abs(qty) * unitCost);
         var number = await _numbers.NextAsync(DocumentNumber.StockAdjustment, _clock.Today.Year, cancellationToken);
 
@@ -177,11 +180,20 @@ public sealed partial class InventoryService
         var countLines = await (from line in _db.StockCountLines.AsNoTracking()
                                 join count in _db.StockCounts.AsNoTracking() on line.SessionId equals count.Id
                                 where count.Status == "approved" && count.CountDate >= fromDate && count.CountDate <= toDate
-                                select new { line.VarianceQty, line.VarianceReason, line.ItemId })
+                                select new { line.VarianceQty, line.VarianceReason, line.ItemId, count.WarehouseId })
             .ToListAsync(cancellationToken);
 
         var itemCosts = await _db.Items.AsNoTracking().Select(i => new { i.Id, i.AvgCost })
             .ToDictionaryAsync(i => i.Id, i => i.AvgCost, cancellationToken);
+
+        // فروق الجرد بتتقيّم بنفس قاعدة التسوية: تكلفة المخزن اللي اتجرد، وإلا متوسط الصنف.
+        var warehouseCosts = await _db.StockBalances.AsNoTracking()
+            .Where(b => b.AvgCost != null)
+            .Select(b => new { b.ItemId, b.WarehouseId, Cost = b.AvgCost!.Value })
+            .ToListAsync(cancellationToken);
+        var warehouseCostOf = warehouseCosts
+            .GroupBy(b => (b.ItemId, b.WarehouseId))
+            .ToDictionary(g => g.Key, g => g.First().Cost);
 
         var buckets = new Dictionary<string, (decimal Shortage, decimal Surplus, int Lines)>();
 
@@ -200,7 +212,9 @@ public sealed partial class InventoryService
         foreach (var line in countLines)
         {
             if (line.VarianceQty == 0m) continue;
-            var cost = itemCosts.TryGetValue(line.ItemId, out var value) ? value : 0m;
+            var cost = warehouseCostOf.TryGetValue((line.ItemId, line.WarehouseId), out var warehouseCost)
+                ? warehouseCost
+                : itemCosts.TryGetValue(line.ItemId, out var value) ? value : 0m;
             Add(line.VarianceReason, RoundingPolicy.Money(Math.Abs(line.VarianceQty) * cost), line.VarianceQty < 0m);
         }
 

@@ -103,6 +103,8 @@ public sealed partial class SilkScreenViewModel : ObservableObject
     [ObservableProperty] private string inkFilter = "كل الأحبار";
     [ObservableProperty] private string activeTab = "all";
     [ObservableProperty] private string subtitle = string.Empty;
+    /// سطر السقف: «عرض ٥٠ من ٤٨٢» — القايمة صفحة واحدة والمؤشرات على الكل.
+    [ObservableProperty] private string listNote = string.Empty;
     [ObservableProperty] private bool hasRows;
     /// <summary>رسالة قصيرة تحت العنوان: نتيجة آخر إجراء (حذف/تسجيل).</summary>
     [ObservableProperty] private string message = string.Empty;
@@ -119,6 +121,10 @@ public sealed partial class SilkScreenViewModel : ObservableObject
 
     /// أجر/مصنعية القطعة للمرحلة. صفر = مش مسجّل، والربحية بتعلّم الأمر إن العمالة ناقصة.
     [ObservableProperty] private decimal dialogPieceRate;
+    [ObservableProperty] private string dialogStage = "طباعة";
+
+    /// مراحل أمر السلك — التسجيل بقى على المرحلة مش على الأمر كله.
+    public IReadOnlyList<string> ProductionStageNames => SilkProductionOrderLinker.StageNames;
     [ObservableProperty] private string productionLaborHint = string.Empty;
     [ObservableProperty] private decimal dialogAmount;
     [ObservableProperty] private decimal dialogDiscount;
@@ -183,9 +189,14 @@ public sealed partial class SilkScreenViewModel : ObservableObject
             foreach (var row in result.Rows) Rows.Add(new SilkJobItem(row));
             HasRows = Rows.Count > 0;
 
-            var all = await _service.ListAsync(new SilkFilter(null, null, null, null, "all"));
-            BuildTabs(all);
-            Subtitle = all.Total.ToString("N0", CultureInfo.InvariantCulture) + " أمر طباعة";
+            // التبويبات بتعدّ من الاستعلام كله، والقايمة بتعرض صفحة واحدة — الفرق بيتكتب على الشاشة.
+            BuildTabs(result);
+            ListNote = result.Total > result.Rows.Count
+                ? $"عرض {result.Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {result.Total.ToString("N0", CultureInfo.InvariantCulture)}"
+                : string.Empty;
+            Subtitle = result.TabCounts is { } counts && counts.TryGetValue("all", out var allCount)
+                ? allCount.ToString("N0", CultureInfo.InvariantCulture) + " أمر طباعة"
+                : result.Total.ToString("N0", CultureInfo.InvariantCulture) + " أمر طباعة";
 
             var k = result.Kpis;
             KpiActive = k.ActiveJobs.ToString("N0", CultureInfo.InvariantCulture);
@@ -202,13 +213,13 @@ public sealed partial class SilkScreenViewModel : ObservableObject
 
     private void BuildTabs(SilkListResult all)
     {
+        int Count(string key) => all.TabCounts is { } c && c.TryGetValue(key, out var value) ? value : all.Total;
         // العدادات بتيجي من نفس تعريفات التبويبات في القديم
         Tabs.Clear();
-        Tabs.Add(new SilkTabItem("all", "الكل", all.Total));
-        Tabs.Add(new SilkTabItem("screens", "تجهيز الشبلونات",
-            all.Rows.Count(r => r.Status == SilkStatus.ScreensPrep)));
-        Tabs.Add(new SilkTabItem("printing", "قيد الطباعة", all.Rows.Count(r => r.Status == SilkStatus.Printing)));
-        Tabs.Add(new SilkTabItem("dryer", "الفرن", all.Rows.Count(r => r.Status == SilkStatus.Dryer)));
+        Tabs.Add(new SilkTabItem("all", "الكل", Count("all")));
+        Tabs.Add(new SilkTabItem("screens", "تجهيز الشبلونات", Count("screens")));
+        Tabs.Add(new SilkTabItem("printing", "قيد الطباعة", Count("printing")));
+        Tabs.Add(new SilkTabItem("dryer", "الفرن", Count("dryer")));
         Tabs.Add(new SilkTabItem("qc", "فحص الجودة",
             all.Rows.Count(r => r.Status == SilkStatus.Quality || r.Status == SilkStatus.Completed)));
         Tabs.Add(new SilkTabItem("unpaid", "غير مدفوع",
@@ -253,6 +264,7 @@ public sealed partial class SilkScreenViewModel : ObservableObject
         DialogProduced = 0;
         DialogDefects = 0;
         DialogPieceRate = 0m;
+        DialogStage = "طباعة";
         ProductionLaborHint = string.Empty;
         HasDialogError = false;
         IsDialogOpen = true;
@@ -326,8 +338,9 @@ public sealed partial class SilkScreenViewModel : ObservableObject
 
         if (DialogKind == "production")
         {
-            var produced = await _service.LogProductionAsync(_activeJobId, DialogProduced, DialogDefects,
-                DialogPieceRate);
+            // التسجيل على المرحلة: الخارج من المرحلة هو اللي بيعدّ، والهالك بيتجمع على الأمر.
+            var produced = await _service.LogStageProductionAsync(_activeJobId, DialogStage,
+                DialogProduced + DialogDefects, DialogProduced, DialogDefects, DialogPieceRate);
             if (produced.IsFailure)
             {
                 DialogError = produced.Error.Message;

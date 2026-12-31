@@ -1,3 +1,4 @@
+using AllamErp.Wpf.Controls;
 using System.Windows;
 using System.Windows.Controls;
 using AllamErp.Wpf.ViewModels;
@@ -24,5 +25,6 @@ public partial class SalesQuoteFollowUpView : UserControl
     {
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
+        EntranceMotion.Play(this);
     }
 }

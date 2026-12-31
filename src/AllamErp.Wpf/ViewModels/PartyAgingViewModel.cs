@@ -66,6 +66,9 @@ public sealed partial class PartyAgingViewModel : ObservableObject
 
     [ObservableProperty] private bool showAsOfDate = true;
     [ObservableProperty] private string totalLabel = "0.00";
+
+    /// <summary>أرصدة افتتاحية مش مرتبطة بفواتير — سطر منفصل، مش مدموج في الأعمار.</summary>
+    [ObservableProperty] private string openingOnlyLabel = "0.00";
     [ObservableProperty] private string currentLabel = "0.00";
     [ObservableProperty] private string days30Label = "0.00";
     [ObservableProperty] private string days60Label = "0.00";
@@ -102,6 +105,7 @@ public sealed partial class PartyAgingViewModel : ObservableObject
         ApplyRowFilter();
 
         TotalLabel = MoneyFormat.Amount(result.Total.Total);
+        OpeningOnlyLabel = MoneyFormat.Amount(result.OpeningOnlyTotal);
         CurrentLabel = result.Total.Current.ToString("N2", CultureInfo.InvariantCulture);
         Days30Label = result.Total.Days1To30.ToString("N2", CultureInfo.InvariantCulture);
         Days60Label = result.Total.Days31To60.ToString("N2", CultureInfo.InvariantCulture);
