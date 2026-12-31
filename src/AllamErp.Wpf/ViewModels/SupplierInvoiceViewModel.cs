@@ -43,8 +43,12 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
     [ObservableProperty] private string billValue = "0";
     [ObservableProperty] private string billDate = DateTime.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     [ObservableProperty] private string dueDate = DateTime.Today.AddDays(30).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
-    [ObservableProperty] private string receivedValue = "—";
-    [ObservableProperty] private string varianceLabel = "—";
+    // الكروت دي بتقراها عين محمد عشان يعرف الفرق بكام، فبتبدأ برقم (٠٫٠٠) مش بشرطة:
+    // الشرطة الملوّنة كانت بتقول «فيه فرق» من غير ما تقول كام.
+    [ObservableProperty] private string receivedValue = MoneyFormat.Amount(0m);
+    [ObservableProperty] private string varianceLabel = MoneyFormat.Amount(0m);
+    /// <summary>الفرق مش صفر — بيتحكم في لون كارت «فرق المطابقة» لوحده.</summary>
+    [ObservableProperty] private bool hasVariance;
     [ObservableProperty] private string openBillsLabel = "—";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
@@ -197,6 +201,7 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
         ReceivedValue = MoneyFormat.Amount(receivedValue);
         // الفرق ممكن يبقى سالب (فاتورة أقل من الاستلام)، فبيمشي على MoneyFormat زي ReceivedValue.
         VarianceLabel = MoneyFormat.Amount(value - receivedValue);
+        HasVariance = Math.Round(value - receivedValue, 2, MidpointRounding.AwayFromZero) != 0m;
         HasMessage = true;
         Message = received.Count == 0
             ? "الأمر ده مفيش عليه استلام — سجّل الاستلام الأول."
