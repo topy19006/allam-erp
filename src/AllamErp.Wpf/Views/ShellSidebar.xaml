@@ -746,7 +746,7 @@
                                                                                         CornerRadius="{StaticResource SbChildRailRadius}"
                                                                                         Background="{StaticResource SbAccentBrush}" Opacity="0"
                                                                                         HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                                                        Margin="0,0,14,0" />
+                                                                                        Margin="0,0,-13,0" />
                                                                                 <TextBlock x:Name="ChildLabel" Grid.Column="1" Text="{Binding Title}"
                                                                                            FontSize="{StaticResource FontNavChild}" FontWeight="Normal"
                                                                                            Foreground="{DynamicResource SidebarTextBrush}"
