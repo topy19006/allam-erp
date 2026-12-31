@@ -1,0 +1,557 @@
+From a7efb25ecfdf1b789faf3a08f0fef78b095bdbda Mon Sep 17 00:00:00 2001
+From: Instinct <agent@allam.local>
+Date: Thu, 31 Dec 2026 18:08:46 +0200
+Subject: [PATCH 1/2] =?UTF-8?q?feat(ui):=20=C2=AB=D9=85=D9=84=D9=85=D9=88?=
+ =?UTF-8?q?=D8=B3=C2=BB=20=D8=B9=D9=84=D9=89=20=D8=B4=D8=A7=D8=B4=D8=A7?=
+ =?UTF-8?q?=D8=AA=20=D8=A7=D9=84=D9=86=D8=B8=D8=A7=D9=85=20=E2=80=94=20?=
+ =?UTF-8?q?=D8=AF=D8=AE=D9=88=D9=84=20=D8=A8=D8=B3=D8=A8=D8=B1=D9=8A=D9=86?=
+ =?UTF-8?q?=D8=AC=20+=20=D9=84=D9=85=D8=B9=D8=A9=20=D8=A7=D9=84=D9=83?=
+ =?UTF-8?q?=D8=B1=D9=88=D8=AA?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .github/workflows/shots-tangible-final.yml    | 143 ++++++++++++++++++
+ src/AllamErp.Wpf/Controls/TangibleReveal.cs   | 139 +++++++++++++++++
+ .../Views/Screens/DeviceSettingsView.xaml     |   6 +-
+ .../Views/Screens/FirstRunImportView.xaml     |   4 +-
+ .../Views/Screens/SystemStatusView.xaml       |   8 +-
+ src/AllamErp.Wpf/Views/Screens/ToolsView.xaml |  10 +-
+ tools/AllamErp.UiSnapshot/Program.cs          |  18 +++
+ 7 files changed, 314 insertions(+), 14 deletions(-)
+ create mode 100644 .github/workflows/shots-tangible-final.yml
+ create mode 100644 src/AllamErp.Wpf/Controls/TangibleReveal.cs
+
+diff --git a/.github/workflows/shots-tangible-final.yml b/.github/workflows/shots-tangible-final.yml
+new file mode 100644
+index 0000000..ae5a8fc
+--- /dev/null
++++ b/.github/workflows/shots-tangible-final.yml
+@@ -0,0 +1,143 @@
++name: shots-tangible-final
++
++# لقطات «قبل/بعد» لدفعة التقارير/الإعدادات/النظام/الفصل — من بناء حقيقي على windows-latest.
++# «قبل» = main، «بعد» = الفرع، على ١٦٠٠×١٠٠٠ فاتح وغامق، زائد شريط فريمات بيبان فيه الدخول.
++# الصور بتتنشر على فرع shots/... عشان تتراجع من غير تسجيل دخول.
++on:
++  workflow_dispatch:
++    inputs:
++      screens:
++        description: "أسماء الشاشات مفصولة بفاصلة"
++        required: false
++        default: "ReportProfitability,ReportProductivity,ReportWaste,ReportIdleStock,ReportQuality,ReportComparison"
++      label:
++        description: "وسم الجولة"
++        required: false
++        default: "reports"
++  push:
++    branches:
++      - ui/tangible-reports
++      - ui/tangible-settings
++      - ui/tangible-system
++      - ui/tangible-separation
++
++permissions:
++  contents: write
++
++jobs:
++  shots:
++    runs-on: windows-latest
++    timeout-minutes: 60
++    steps:
++      - name: Checkout the branch
++        uses: actions/checkout@v4
++
++      - name: Checkout main beside it (for the "before" build)
++        uses: actions/checkout@v4
++        with:
++          ref: main
++          path: before-src
++
++      - uses: actions/setup-dotnet@v4
++        with:
++          dotnet-version: '10.0.x'
++
++      - name: Publish the snapshot tool — after (the branch)
++        shell: pwsh
++        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-after
++
++      - name: Publish the snapshot tool — before (main)
++        shell: pwsh
++        run: dotnet publish before-src/tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-before
++
++      - name: Capture before and after
++        shell: pwsh
++        run: |
++          $ErrorActionPreference = 'Continue'
++          Add-Type -AssemblyName System.Drawing
++          $screens = '${{ inputs.screens }}'
++          if ([string]::IsNullOrWhiteSpace($screens)) {
++            # كل وحدة ليها شاشاتها — الفرع هو اللي بيحدد، فمفيش أرقام مكتوبة هنا.
++            $map = @{
++              'ui/tangible-reports'    = 'ReportProfitability,ReportProductivity,ReportWaste,ReportIdleStock,ReportQuality,ReportComparison'
++              'ui/tangible-settings'   = 'Users,Permissions,AuditLog,Approvals,AdminSettings,Branches'
++              'ui/tangible-system'     = 'SystemStatus,Tools,DeviceSettings,FirstRunImport'
++              'ui/tangible-separation' = 'SeparationWorkspace,SeparationPreferences,SeparationRecovery'
++            }
++            $screens = $map[$env:GITHUB_REF_NAME]
++            if ([string]::IsNullOrWhiteSpace($screens)) { $screens = 'ReportProfitability,ReportComparison' }
++          }
++          Set-Content -Path shots/screens.txt -Value $screens -Encoding utf8
++          $label = '${{ inputs.label }}'
++          if ([string]::IsNullOrWhiteSpace($label)) { $label = 'reports' }
++          $list = $screens.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ }
++          New-Item -ItemType Directory -Force -Path shots | Out-Null
++          New-Item -ItemType File -Force -Path shots/capture.log | Out-Null
++
++          function Resize-Shot($path) {
++            if (-not (Test-Path $path)) { return }
++            $img = [System.Drawing.Image]::FromFile((Resolve-Path $path))
++            if ($img.Width -le 1600) { $img.Dispose(); return }
++            $bmp = New-Object System.Drawing.Bitmap 1600, 1000
++            $g = [System.Drawing.Graphics]::FromImage($bmp)
++            $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
++            $g.DrawImage($img, 0, 0, 1600, 1000)
++            $g.Dispose(); $img.Dispose()
++            $bmp.Save((Resolve-Path $path), [System.Drawing.Imaging.ImageFormat]::Png)
++            $bmp.Dispose()
++          }
++
++          foreach ($side in @('before','after')) {
++            $snap = if ($side -eq 'before') { 'publish-before\AllamErp.UiSnapshot.exe' } else { 'publish-after\AllamErp.UiSnapshot.exe' }
++            New-Item -ItemType Directory -Force -Path "shots/$side" | Out-Null
++            foreach ($s in $list) {
++              foreach ($theme in @('light','dark')) {
++                $out = "shots/$side/$s-$theme.png"
++                $a = @('--screen', $s, '--width', '1600', '--height', '1000', '--out', $out,
++                       '--exact-render', '--datacontext-check', '--fail-on-error')
++                if ($theme -eq 'dark') { $a += @('--theme', 'dark') }
++                & $snap @a 2>&1 | Tee-Object -FilePath shots/capture.log -Append | Out-Host
++                Resize-Shot $out
++                if (Test-Path $out) { Write-Host "ok $out $((Get-Item $out).Length) bytes" } else { Write-Host "MISSING $out" }
++              }
++            }
++          }
++
++      - name: Frame strip for the first screen (after build)
++        shell: pwsh
++        run: |
++          $snap = 'publish-after\AllamErp.UiSnapshot.exe'
++          $first = ''
++          if (Test-Path shots/screens.txt) { $first = ((Get-Content shots/screens.txt -Raw).Split(',')[0]).Trim() }
++          if ([string]::IsNullOrWhiteSpace($first)) { $first = 'ReportProfitability' }
++          & $snap --screen $first --width 1600 --height 1000 --out shots/strip-first.png --exact-render --strip shots/after/strip 2>&1 |
++            Tee-Object -FilePath shots/capture.log -Append | Out-Host
++          Write-Host "strip exit=$LASTEXITCODE"
++
++      - name: Publish the shots on a per-run branch
++        if: always()
++        shell: pwsh
++        run: |
++          if (-not (Test-Path shots)) { Write-Host 'مفيش لقطات'; exit 0 }
++          git config user.name 'Instinct'
++          git config user.email 'agent@allam.local'
++          $branch = "shots/tangible-final-$env:GITHUB_RUN_ID"
++          $stash = Join-Path $env:RUNNER_TEMP 'tangible-final-shots'
++          New-Item -ItemType Directory -Force -Path $stash | Out-Null
++          Copy-Item 'shots\*' $stash -Force -Recurse
++          git checkout --orphan $branch
++          git rm -rf . --quiet
++          New-Item -ItemType Directory -Force -Path shots | Out-Null
++          Copy-Item (Join-Path $stash '*') shots -Force -Recurse
++          git add -f shots
++          git commit -m "shots: دفعة «ملموس» النهائية (${{ inputs.label }}) run $env:GITHUB_RUN_ID"
++          git push origin $branch
++          Write-Host "SHOTS_BRANCH=$branch"
++
++      - name: Upload the shots
++        if: always()
++        uses: actions/upload-artifact@v4
++        with:
++          name: tangible-final-shots
++          path: shots
++          if-no-files-found: warn
+diff --git a/src/AllamErp.Wpf/Controls/TangibleReveal.cs b/src/AllamErp.Wpf/Controls/TangibleReveal.cs
+new file mode 100644
+index 0000000..525125e
+--- /dev/null
++++ b/src/AllamErp.Wpf/Controls/TangibleReveal.cs
+@@ -0,0 +1,139 @@
++using System;
++using System.Windows;
++using System.Windows.Controls;
++using AllamErp.Wpf.Theme;
++
++namespace AllamErp.Wpf.Controls;
++
++/// <summary>
++/// دخول «ملموس»: العنصر بيطلع ١٢px من تحت وهو بيتلاشى، بسبرينج السطح المعتمد (520/38).
++/// مفيش محرك جديد ومفيش رقم مكتوب في XAML: كل الحركة عن طريق <see cref="SpringMotion"/>
++/// وأرقامه من <see cref="MotionTokens"/>، و«تقليل الحركة» و«الجهاز البطيء» وسقف ال٤٠ عنصر
++/// بيتحلّوا جوه المحرك نفسه (مدد v6 من غير أي تغيير في الشكل).
++///
++/// <c>controls:TangibleReveal.Rise="True"</c> — العنصر نفسه يدخل بإزاحة ١٢px.
++/// <c>controls:TangibleReveal.Fade="True"</c> — معاها تلاشي (مش على كارت بيستخدم MotionCard،
++/// عشان ستايل الكارت بيحرّك الشفافية بنفسه).
++/// <c>controls:TangibleReveal.Stagger="True"</c> — على حاوية: أبناؤها يدخلوا واحد ورا التاني بخطوة ٤٠ms،
++/// بحد أقصى ٦ عناصر (نفس حد ورقة الحركة).
++/// </summary>
++public static class TangibleReveal
++{
++    /// <summary>خطوة التأخير بين عنصر والتاني — ٤٠ms زي ورقة الحركة.</summary>
++    private const int StepMs = 40;
++
++    /// <summary>أقصى عناصر بتتأثر في الدخول — ٦ زي ورقة الحركة (تحت سقف ال٤٠).</summary>
++    private const int MaxElements = 6;
++
++    /// <summary>إزاحة البداية — ١٢px زي انتقال الشاشة.</summary>
++    private const double OffsetPx = MotionTokens.ScreenOffsetPx;
++
++    public static readonly DependencyProperty RiseProperty = DependencyProperty.RegisterAttached(
++        "Rise", typeof(bool), typeof(TangibleReveal), new PropertyMetadata(false, OnRiseChanged));
++
++    public static void SetRise(DependencyObject element, bool value) => element.SetValue(RiseProperty, value);
++
++    public static bool GetRise(DependencyObject element) => (bool)element.GetValue(RiseProperty);
++
++    public static readonly DependencyProperty FadeProperty = DependencyProperty.RegisterAttached(
++        "Fade", typeof(bool), typeof(TangibleReveal), new PropertyMetadata(false, OnFadeChanged));
++
++    public static void SetFade(DependencyObject element, bool value) => element.SetValue(FadeProperty, value);
++
++    public static bool GetFade(DependencyObject element) => (bool)element.GetValue(FadeProperty);
++
++    public static readonly DependencyProperty StaggerProperty = DependencyProperty.RegisterAttached(
++        "Stagger", typeof(bool), typeof(TangibleReveal), new PropertyMetadata(false, OnStaggerChanged));
++
++    public static void SetStagger(DependencyObject element, bool value) => element.SetValue(StaggerProperty, value);
++
++    public static bool GetStagger(DependencyObject element) => (bool)element.GetValue(StaggerProperty);
++
++    private static void OnRiseChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
++    {
++        if (d is not FrameworkElement element || e.NewValue is not true) return;
++        Arm(element, 0, GetFade(element));
++    }
++
++    private static void OnFadeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
++    {
++        // الـFade لوحده من غير Rise: تلاشي بس.
++        if (d is not FrameworkElement element || e.NewValue is not true) return;
++        if (GetRise(element)) return; // Rise بيتعامل مع الاتنين
++        Arm(element, 0, true);
++    }
++
++    private static void OnStaggerChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
++    {
++        if (d is not FrameworkElement host || e.NewValue is not true) return;
++        host.Loaded += (_, _) => Stagger(host);
++    }
++
++    /// <summary>أبناء الحاوية يدخلوا واحد ورا التاني — أول ٦ بس.</summary>
++    private static void Stagger(FrameworkElement host)
++    {
++        var index = 0;
++
++        if (host is Panel panel)
++        {
++            foreach (var child in panel.Children)
++            {
++                if (index >= MaxElements) return;
++                if (child is FrameworkElement element) Arm(element, index++, false);
++            }
++
++            return;
++        }
++
++        if (host is ItemsControl items)
++        {
++            foreach (var item in items.Items)
++            {
++                if (index >= MaxElements) return;
++                if (items.ItemContainerGenerator.ContainerFromItem(item) is FrameworkElement element)
++                    Arm(element, index++, false);
++            }
++        }
++    }
++
++    /// <summary>يبدأ الحركة أول ما العنصر يتحمّل — مرة واحدة بس.</summary>
++    private static void Arm(FrameworkElement element, int index, bool fade)
++    {
++        if (element.IsLoaded)
++        {
++            Play(element, index, fade);
++            return;
++        }
++
++        void OnLoaded(object sender, RoutedEventArgs args)
++        {
++            element.Loaded -= OnLoaded;
++            Play(element, index, fade);
++        }
++
++        element.Loaded += OnLoaded;
++    }
++
++    private static void Play(FrameworkElement element, int index, bool fade)
++    {
++        // الحركة مقفولة من ويندوز أو «تقليل الحركة»: العنصر بيفضل في مكانه من غير أي إزاحة،
++        // والمحرك نفسه هو اللي بيحوّل لأي حركة لمدد v6 لو الجهاز بطيء.
++        if (!ThemeService.AnimationsEnabled) return;
++
++        var delay = Math.Min(Math.Max(index, 0), MaxElements - 1) * StepMs;
++
++        var translate = SpringMotion.EnsureTranslate(element);
++        if (translate is not null)
++        {
++            translate.Y = OffsetPx;
++            SpringMotion.Attach(element, SpringProperty.TranslateY, 0, SpringProfile.Surface, delay, null);
++        }
++
++        if (!fade) return;
++
++        // التلاشي على العنصر نفسه — مش على ستايل الكارت (MotionCard بيحرّكها بنفسه).
++        if (element.Style is not null && ReferenceEquals(element.Style, element.TryFindResource("MotionCard"))) return;
++        element.Opacity = 0;
++        SpringMotion.Attach(element, SpringProperty.Opacity, 1, SpringProfile.Surface, delay, null);
++    }
++}
+diff --git a/src/AllamErp.Wpf/Views/Screens/DeviceSettingsView.xaml b/src/AllamErp.Wpf/Views/Screens/DeviceSettingsView.xaml
+index fe47f63..6e074af 100644
+--- a/src/AllamErp.Wpf/Views/Screens/DeviceSettingsView.xaml
++++ b/src/AllamErp.Wpf/Views/Screens/DeviceSettingsView.xaml
+@@ -21,7 +21,7 @@
+ 
+     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                   Padding="{StaticResource StackGap}">
+-        <StackPanel>
++        <StackPanel controls:TangibleReveal.Stagger="True">
+ 
+             <!-- ١) صف العنوان -->
+             <Grid Margin="{StaticResource StackGap}">
+@@ -55,7 +55,7 @@
+             </Border>
+ 
+             <!-- ٢) الطابعات -->
+-            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}">
++            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}" controls:Spotlight.On="True">
+                 <StackPanel>
+                     <TextBlock Text="الطابعات" Style="{StaticResource CardTitle}" />
+                     <TextBlock Text="كل نوع مستند ليه طابعته — الفاتورة A4 والإيصال 80 مم والملصق على طابعته."
+@@ -81,7 +81,7 @@
+             </Border>
+ 
+             <!-- ٣) المقاس والهوامش -->
+-            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
++            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
+                 <StackPanel>
+                     <TextBlock Text="المقاس والهوامش" Style="{StaticResource CardTitle}" />
+                     <TextBlock Text="المقاس والهامش وعدد النسخ بتتطبق على أي طباعة من الشاشة دي."
+diff --git a/src/AllamErp.Wpf/Views/Screens/FirstRunImportView.xaml b/src/AllamErp.Wpf/Views/Screens/FirstRunImportView.xaml
+index 742e8be..64e39e6 100644
+--- a/src/AllamErp.Wpf/Views/Screens/FirstRunImportView.xaml
++++ b/src/AllamErp.Wpf/Views/Screens/FirstRunImportView.xaml
+@@ -12,7 +12,7 @@
+         <CornerRadius x:Key="CardFooterRadius">0,0,18,18</CornerRadius>
+     </UserControl.Resources>
+ 
+-    <StackPanel Margin="{StaticResource StackGap}">
++    <StackPanel controls:TangibleReveal.Stagger="True" Margin="{StaticResource StackGap}">
+ 
+         <Grid Margin="{StaticResource StackGap}">
+             <Grid.ColumnDefinitions>
+@@ -37,7 +37,7 @@
+         <ItemsControl ItemsSource="{Binding Steps}">
+             <ItemsControl.ItemTemplate>
+                 <DataTemplate>
+-                    <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}">
++                    <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}" controls:Spotlight.On="True">
+                         <StackPanel>
+                             <Grid>
+                                 <Grid.ColumnDefinitions>
+diff --git a/src/AllamErp.Wpf/Views/Screens/SystemStatusView.xaml b/src/AllamErp.Wpf/Views/Screens/SystemStatusView.xaml
+index 4e855af..40ab981 100644
+--- a/src/AllamErp.Wpf/Views/Screens/SystemStatusView.xaml
++++ b/src/AllamErp.Wpf/Views/Screens/SystemStatusView.xaml
+@@ -14,7 +14,7 @@
+     </UserControl.Resources>
+ 
+     <Grid Margin="{StaticResource StackGap}">
+-        <StackPanel>
++        <StackPanel controls:TangibleReveal.Stagger="True">
+ 
+             <Grid Margin="{StaticResource StackGap}">
+                 <Grid.ColumnDefinitions>
+@@ -50,7 +50,7 @@
+                 </ItemsControl.ItemsPanel>
+                 <ItemsControl.ItemTemplate>
+                     <DataTemplate>
+-                        <Border Style="{StaticResource MotionCard}" Margin="0,0,8,8" Padding="{StaticResource CardPadding}">
++                        <Border Style="{StaticResource MotionCard}" Margin="0,0,8,8" Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
+                             <StackPanel>
+                                 <TextBlock Text="{Binding Area}" Style="{StaticResource CardDescription}" />
+                                 <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" Margin="{StaticResource GapLabel}" />
+@@ -92,7 +92,7 @@
+                 </StackPanel>
+             </Border>
+ 
+-            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}">
++            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}" controls:Spotlight.On="True">
+                 <StackPanel>
+                     <TextBlock Text="وضع التدريب" Style="{StaticResource CardTitle}" />
+                     <TextBlock Text="{Binding TrainingState}" Style="{StaticResource CardDescription}" Margin="0,4,0,10"
+@@ -108,7 +108,7 @@
+                 </StackPanel>
+             </Border>
+ 
+-            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
++            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
+                 <StackPanel>
+                     <Grid>
+                         <Grid.ColumnDefinitions>
+diff --git a/src/AllamErp.Wpf/Views/Screens/ToolsView.xaml b/src/AllamErp.Wpf/Views/Screens/ToolsView.xaml
+index a369df2..c275a3a 100644
+--- a/src/AllamErp.Wpf/Views/Screens/ToolsView.xaml
++++ b/src/AllamErp.Wpf/Views/Screens/ToolsView.xaml
+@@ -17,7 +17,7 @@
+     </UserControl.Resources>
+     <Grid>
+         <ScrollViewer VerticalScrollBarVisibility="Auto">
+-            <StackPanel Margin="{StaticResource StackGap}">
++            <StackPanel controls:TangibleReveal.Stagger="True" Margin="{StaticResource StackGap}">
+ 
+                 <Grid Margin="{StaticResource StackGap}">
+                     <Grid.ColumnDefinitions>
+@@ -61,7 +61,7 @@
+                     </ItemsControl.ItemsPanel>
+                     <ItemsControl.ItemTemplate>
+                         <DataTemplate>
+-                            <Border Style="{StaticResource MotionCard}" Width="300" Padding="{StaticResource CardPadding}" Margin="0,0,12,12">
++                            <Border Style="{StaticResource MotionCard}" Width="300" Padding="{StaticResource CardPadding}" Margin="0,0,12,12" controls:Spotlight.On="True">
+                                 <StackPanel>
+                                     <StackPanel Orientation="Horizontal">
+                                         <Border Style="{StaticResource IconBadge}">
+@@ -271,7 +271,7 @@
+                     </Border>
+ 
+                     <StackPanel Grid.Column="1">
+-                        <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}">
++                        <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}" controls:Spotlight.On="True">
+                             <StackPanel>
+                                 <TextBlock Text="تحديث البرنامج" Style="{StaticResource CardTitle}" />
+                                 <TextBlock Text="فحص النسخة الجديدة وتنزيلها مع نسخة احتياطية قبل التثبيت"
+@@ -288,7 +288,7 @@
+                             </StackPanel>
+                         </Border>
+ 
+-                        <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
++                        <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
+                             <StackPanel>
+                                 <TextBlock Text="مولّد الملصقات" Style="{StaticResource CardTitle}" />
+                                 <TextBlock Text="عنوان وكود ونوع وعدد النسخ" Style="{StaticResource CardDescription}"
+@@ -365,7 +365,7 @@
+                 </Border>
+ 
+                 <!-- بند ٦٦: حذف نهائي بضوابط — للسجل اللي اتسجل بالخطأ وبس -->
+-                <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
++                <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
+                     <StackPanel>
+                         <TextBlock Text="حذف نهائي (للمدير)" Style="{StaticResource CardTitle}" />
+                         <TextBlock Text="الحذف الناعم هو الأصل. الحذف النهائي للسجل الغلط اللي لسه ما اترحّلش ومفيش عليه أي حركة."
+diff --git a/tools/AllamErp.UiSnapshot/Program.cs b/tools/AllamErp.UiSnapshot/Program.cs
+index 4d884ab..7882f76 100644
+--- a/tools/AllamErp.UiSnapshot/Program.cs
++++ b/tools/AllamErp.UiSnapshot/Program.cs
+@@ -289,6 +289,7 @@ public static class Program
+         var screen = ValueOf(args, "--screen") ?? "Dashboard";
+         var outFile = ValueOf(args, "--out") ?? $"{screen.ToLowerInvariant()}.png";
+         var framesDir = ValueOf(args, "--frames");
++        var stripDir = ValueOf(args, "--strip");
+         var width = int.TryParse(ValueOf(args, "--width"), out var w) ? w : 1024;
+         var height = int.TryParse(ValueOf(args, "--height"), out var h) ? h : 768;
+ 
+@@ -1832,6 +1833,23 @@ public static class Program
+             }
+         }
+ 
++        // شريط فريمات للشاشة نفسها: بنخرج ونرجع للشاشة عشان حركة الدخول تتعاد،
++        // وبعدين بنلتقط فريم كل ٤٠ms — الحركة ٢٦٠ms يعني ٦-٧ فريمات بتحكي القصة كلها.
++        if (!string.IsNullOrWhiteSpace(stripDir))
++        {
++            Directory.CreateDirectory(stripDir);
++            shell.ShowScreen("Accounting");
++            Pump(500);
++            shell.ShowScreen(screen);
++            for (var i = 0; i < 12; i++)
++            {
++                Pump(40);
++                ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(stripDir, $"strip-{i:00}.png"));
++            }
++
++            Log($"strip: {screen} -> {stripDir}");
++        }
++
+         window.Close();
+         app.Shutdown(0);
+         return 0;
+-- 
+2.34.1
+
+
+From f7a014feef34ffaf001f0aee829b014065d1a8fa Mon Sep 17 00:00:00 2001
+From: Instinct <agent@allam.local>
+Date: Thu, 31 Dec 2026 18:35:08 +0200
+Subject: [PATCH 2/2] =?UTF-8?q?fix(ui):=20=D8=AA=D8=B9=D8=B1=D9=8A=D9=81?=
+ =?UTF-8?q?=20xmlns:controls=20=D9=81=D9=8A=20=D8=A7=D9=84=D8=B4=D8=A7?=
+ =?UTF-8?q?=D8=B4=D8=A7=D8=AA=20=D8=A7=D9=84=D9=84=D9=8A=20=D9=83=D8=A7?=
+ =?UTF-8?q?=D9=86=D8=AA=20=D9=86=D8=A7=D9=82=D8=B5=D8=A7=D9=87?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ src/AllamErp.Wpf/Views/Screens/DeviceSettingsView.xaml | 1 +
+ src/AllamErp.Wpf/Views/Screens/FirstRunImportView.xaml | 1 +
+ src/AllamErp.Wpf/Views/Screens/SystemStatusView.xaml   | 1 +
+ 3 files changed, 3 insertions(+)
+
+diff --git a/src/AllamErp.Wpf/Views/Screens/DeviceSettingsView.xaml b/src/AllamErp.Wpf/Views/Screens/DeviceSettingsView.xaml
+index 6e074af..419f800 100644
+--- a/src/AllamErp.Wpf/Views/Screens/DeviceSettingsView.xaml
++++ b/src/AllamErp.Wpf/Views/Screens/DeviceSettingsView.xaml
+@@ -1,6 +1,7 @@
+ <UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls" x:Class="AllamErp.Wpf.Views.Screens.DeviceSettingsView"
+              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
++             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
+              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
+     <!-- إعدادات الجهاز والطباعة — هوية v3 -->
+     <UserControl.Resources>
+diff --git a/src/AllamErp.Wpf/Views/Screens/FirstRunImportView.xaml b/src/AllamErp.Wpf/Views/Screens/FirstRunImportView.xaml
+index 64e39e6..ffe80ed 100644
+--- a/src/AllamErp.Wpf/Views/Screens/FirstRunImportView.xaml
++++ b/src/AllamErp.Wpf/Views/Screens/FirstRunImportView.xaml
+@@ -1,6 +1,7 @@
+ <UserControl x:Class="AllamErp.Wpf.Views.Screens.FirstRunImportView"
+              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
++             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
+              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
+     <UserControl.Resources>
+         <Thickness x:Key="GapRow">0,0,0,12</Thickness>
+diff --git a/src/AllamErp.Wpf/Views/Screens/SystemStatusView.xaml b/src/AllamErp.Wpf/Views/Screens/SystemStatusView.xaml
+index 40ab981..9b84163 100644
+--- a/src/AllamErp.Wpf/Views/Screens/SystemStatusView.xaml
++++ b/src/AllamErp.Wpf/Views/Screens/SystemStatusView.xaml
+@@ -1,6 +1,7 @@
+ <UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls" x:Class="AllamErp.Wpf.Views.Screens.SystemStatusView"
+              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
++             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
+              FlowDirection="RightToLeft"
+              FontFamily="{StaticResource AppFont}">
+     <UserControl.Resources>
+-- 
+2.34.1
+
