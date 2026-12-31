@@ -95,8 +95,8 @@ public static class MotionEngine
     public static void ScreenIn(ContentControl host)
     {
         var group = EnsureHostTransform(host);
-        var slide = (TranslateTransform)group.Children[0];
-        var scale = (ScaleTransform)group.Children[1];
+        var slide = SlideOf(group) ?? new TranslateTransform();
+        var scale = ScaleOf(group) ?? new ScaleTransform(1, 1);
 
         if (!Enabled)
         {
@@ -258,8 +258,8 @@ public static class MotionEngine
     static void TransitionSpring(ContentControl host, Image ghost)
     {
         var group = EnsureHostTransform(host);
-        var slide = (TranslateTransform)group.Children[0];
-        var scale = (ScaleTransform)group.Children[1];
+        var slide = SlideOf(group) ?? new TranslateTransform();
+        var scale = ScaleOf(group) ?? new ScaleTransform(1, 1);
         EnsureGhostTransform(ghost);
 
         // نقطة البداية قبل أول إطار — مفيش وميض لأن الشاشة الجديدة بتبدأ شفافة.
@@ -313,8 +313,8 @@ public static class MotionEngine
     static void TransitionLegacy(ContentControl host, Image ghost)
     {
         var group = EnsureHostTransform(host);
-        var slide = (TranslateTransform)group.Children[0];
-        var scale = (ScaleTransform)group.Children[1];
+        var slide = SlideOf(group) ?? new TranslateTransform();
+        var scale = ScaleOf(group) ?? new ScaleTransform(1, 1);
         EnsureGhostTransform(ghost);
 
         host.Opacity = 0;
@@ -333,9 +333,11 @@ public static class MotionEngine
         Add(storyboard, ghost, GhostSlidePath, 0, ScreenExitOffset, exit, TimeSpan.Zero, ease);
 
         Add(storyboard, host, "(UIElement.Opacity)", 0, 1, enter, begin, ease);
-        Add(storyboard, host, HostSlidePath, -ScreenOffset, 0, enter, begin, ease);
-        Add(storyboard, host, HostScaleXPath, ScreenScaleFrom, 1, enter, begin, ease);
-        Add(storyboard, host, HostScaleYPath, ScreenScaleFrom, 1, enter, begin, ease);
+        // استهداف الترانسفورم نفسه بدل مسار نصي بالـindex — أي ترانسفورم جديد في الأول
+        // كان بيكسر حركة الشاشة في طريق v6 من غير أي خطأ.
+        AddDirect(storyboard, slide, TranslateTransform.YProperty, -ScreenOffset, 0, enter, begin, ease);
+        AddDirect(storyboard, scale, ScaleTransform.ScaleXProperty, ScreenScaleFrom, 1, enter, begin, ease);
+        AddDirect(storyboard, scale, ScaleTransform.ScaleYProperty, ScreenScaleFrom, 1, enter, begin, ease);
 
         storyboard.Completed += (_, _) => CompleteLegacy(host, ghost, storyboard);
 
@@ -364,6 +366,24 @@ public static class MotionEngine
         };
         Storyboard.SetTarget(animation, target);
         Storyboard.SetTargetProperty(animation, new PropertyPath(path));
+        storyboard.Children.Add(animation);
+    }
+
+    /// <summary>
+    /// نفس `Add` بس بيستهدف خاصية على الكائن نفسه (مش مسار نصي بالـindex).
+    /// المسار النصي `Children[0]` بيكسر لو أي ترانسفورم تاني اتضاف في الأول.
+    /// </summary>
+    static void AddDirect(Storyboard storyboard, DependencyObject target, DependencyProperty property,
+        double from, double to, Duration duration, TimeSpan begin, IEasingFunction ease)
+    {
+        var animation = new DoubleAnimation(from, to, duration)
+        {
+            BeginTime = begin,
+            EasingFunction = ease,
+            FillBehavior = FillBehavior.HoldEnd
+        };
+        Storyboard.SetTarget(animation, target);
+        Storyboard.SetTargetProperty(animation, new PropertyPath(property));
         storyboard.Children.Add(animation);
     }
 
@@ -433,13 +453,13 @@ public static class MotionEngine
         host.BeginAnimation(UIElement.OpacityProperty, null);
         host.Opacity = 1;
 
-        if (host.RenderTransform is not TransformGroup group || group.Children.Count < 2) return;
-        if (group.Children[0] is TranslateTransform slide)
+        if (host.RenderTransform is not TransformGroup group) return;
+        if (SlideOf(group) is { } slide)
         {
             slide.BeginAnimation(TranslateTransform.YProperty, null);
             slide.Y = 0;
         }
-        if (group.Children[1] is ScaleTransform scale)
+        if (ScaleOf(group) is { } scale)
         {
             scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
             scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
@@ -465,10 +485,23 @@ public static class MotionEngine
     }
 
     /// <summary>الشاشة بتتحرك رأسيًا وتكبر بس — TransformGroup (Translate + Scale) حول المنتصف.</summary>
+    /// <summary>
+    /// بيلاقي الإزاحة والتكبير **بالنوع** مش بالترتيب جوه الـTransformGroup.
+    /// الترتيب بالـindex هشّ: أي كود بيحط ترانسفورم في الأول (Tilt3D مثلاً) بيكسر حركة
+    /// الشاشة بصمت — الشفافية تفضل شغالة والحركة تختفي.
+    /// </summary>
+    static TranslateTransform? SlideOf(TransformGroup group) => group.Children.OfType<TranslateTransform>().FirstOrDefault();
+
+    static ScaleTransform? ScaleOf(TransformGroup group) => group.Children.OfType<ScaleTransform>().FirstOrDefault();
+
     static TransformGroup EnsureHostTransform(ContentControl host)
     {
-        if (host.RenderTransform is TransformGroup existing && existing.Children.Count >= 2)
+        if (host.RenderTransform is TransformGroup existing)
+        {
+            if (SlideOf(existing) is null) existing.Children.Add(new TranslateTransform());
+            if (ScaleOf(existing) is null) existing.Children.Add(new ScaleTransform(1, 1));
             return existing;
+        }
 
         var group = new TransformGroup();
         group.Children.Add(new TranslateTransform());
