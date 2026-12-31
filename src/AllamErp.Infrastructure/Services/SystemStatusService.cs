@@ -64,11 +64,11 @@ public sealed class SystemStatusService
             if (command.Connection?.State != System.Data.ConnectionState.Open)
                 await command.Connection!.OpenAsync(cancellationToken);
             var version = Convert.ToString(await command.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture);
-            items.Add(new SystemStatusItem("القاعدة", "إصدار القاعدة", version ?? "غير معروف", "ok", null));
+            items.Add(new SystemStatusItem("القاعدة", "إصدار محرك قاعدة البيانات", version ?? "غير معروف", "ok", null));
         }
         catch (Exception ex)
         {
-            items.Add(new SystemStatusItem("القاعدة", "إصدار القاعدة", "تعذر القراءة", "warn", ex.Message));
+            items.Add(new SystemStatusItem("القاعدة", "إصدار محرك قاعدة البيانات", "تعذر القراءة", "warn", ex.Message));
         }
 
         var sizeBytes = await DatabaseSizeAsync(cancellationToken);
@@ -103,13 +103,31 @@ public sealed class SystemStatusService
         var errors = await _db.AppErrorLogs.AsNoTracking().OrderByDescending(e => e.At).Take(10)
             .Select(e => $"{e.At:dd/MM/yyyy HH:mm} · {e.Screen ?? "—"} · {e.Message}")
             .ToListAsync(cancellationToken);
-        items.Add(new SystemStatusItem("الأخطاء", "آخر ١٠ أخطاء", errors.Count == 0 ? "مفيش" : errors.Count.ToString(CultureInfo.InvariantCulture),
-            errors.Count > 0 ? "warn" : "ok", errors.Count > 0 ? "راجع القائمة تحت — كل خطأ له رقم مرجعي" : null));
+        // صياغة واحدة مفهومة: «مفيش أخطاء» لما العدد صفر، والعدد لما فيه أخطاء.
+        items.Add(new SystemStatusItem("الأخطاء",
+            errors.Count == 0 ? "مفيش أخطاء" : $"آخر {errors.Count} أخطاء",
+            errors.Count == 0 ? "مفيش" : errors.Count.ToString(CultureInfo.InvariantCulture),
+            errors.Count > 0 ? "warn" : "ok",
+            errors.Count > 0 ? "راجع القائمة تحت — كل خطأ له رقم مرجعي" : null));
 
         var license = await _license.GetStoredLicenseAsync(cancellationToken);
         if (license is null)
         {
-            items.Add(new SystemStatusItem("الترخيص", "حالة الترخيص", "غير مفعل", "fail", "فعّل البرنامج بكود الترخيص"));
+            // «غير مفعل» وحدها مش كفاية: العميل لازم يشوف باقي كام يوم في التجربة قبل ما
+            // البرنامج يتحول لوضع القراءة. نفس الرقم اللي في تنبيه الشل (TrialDaysLeft).
+            var trialLeft = _license.TrialDaysLeft;
+            if (trialLeft is > 0)
+            {
+                items.Add(new SystemStatusItem("الترخيص", "حالة الترخيص",
+                    $"تجربة — باقي {trialLeft} يوم",
+                    trialLeft <= 3 ? "warn" : "ok",
+                    "فعّل البرنامج بكود الترخيص قبل ما التجربة تخلص — بعدها البرنامج يبقى قراءة فقط"));
+            }
+            else
+            {
+                items.Add(new SystemStatusItem("الترخيص", "حالة الترخيص", "غير مفعل", "fail",
+                    "فعّل البرنامج بكود الترخيص — البرنامج في وضع القراءة فقط"));
+            }
         }
         else
         {

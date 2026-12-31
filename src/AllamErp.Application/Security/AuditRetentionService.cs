@@ -102,8 +102,17 @@ public sealed class AuditRetentionService
         if (!written.Exists || written.Length == 0)
             return Result.Failure<string>(new Error("retention.archive", "فشل تصدير السجل قبل الحذف، مفيش حاجة اتمسحت"));
 
-        _db.AuditLogs.RemoveRange(rows);
-        await _db.SaveChangesAsync(cancellationToken);
+        // الحذف مسموح من هنا بس، وبعد ما الملف اتأرشف واتأكدنا إنه مش فاضي.
+        _db.AllowAuditTrim = true;
+        try
+        {
+            _db.AuditLogs.RemoveRange(rows);
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            _db.AllowAuditTrim = false;
+        }
 
         await _audit.WriteAsync("audit.trim", nameof(AuditLog), null,
             newValueJson: $"{rows.Count};{path}", reason: $"أقدم من {cutoff:yyyy-MM-dd}", cancellationToken: cancellationToken);
@@ -116,7 +125,26 @@ public sealed class AuditRetentionService
     {
         var policy = await PolicyAsync(cancellationToken);
         if (!policy.Enabled) return Result<string>.Success(string.Empty);
+
+        // التقليم بيتنفّذ بس بعد نسخة احتياطية ناجحة ومتحقق منها. لو النسخة فشلت أو مااتعملتش
+        // خالص، مفيش مسح لسجل التدقيق — الأرشيف في ملف مش بديل عن نسخة قاعدة.
+        if (!await BackupIsFreshAsync(cancellationToken)) return Result<string>.Success(string.Empty);
+
         return await ArchiveAndTrimAsync(cancellationToken);
+    }
+
+    /// <summary>آخر نسخة احتياطية ناجحة خلال آخر ٢٤ ساعة؟ (بيتكتب من RegisterBackupSuccessAsync).</summary>
+    private async Task<bool> BackupIsFreshAsync(CancellationToken cancellationToken)
+    {
+        var stored = await _settings.GetAsync(AdminSettingKeys.BackupLastSuccessAt, cancellationToken);
+        if (string.IsNullOrWhiteSpace(stored)) return false;
+
+        if (!DateTime.TryParse(stored, System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal,
+                out var lastSuccess))
+            return false;
+
+        return _clock.UtcNow - lastSuccess <= TimeSpan.FromHours(24);
     }
 
     private async Task<string> ArchiveFolderAsync(CancellationToken cancellationToken)

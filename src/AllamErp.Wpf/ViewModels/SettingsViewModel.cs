@@ -158,12 +158,20 @@ public sealed partial class SettingsViewModel : ObservableObject
             var history = await _backups.HistoryAsync();
             Backups.Clear();
             foreach (var log in history.OrderByDescending(x => x.At).Take(6)) Backups.Add(new BackupRowItem(log));
-            if (history.Count > 0)
+            // آخر «نسخة ناجحة» مش آخر «محاولة»: المحاولة الفاشلة بتتسجل بحجم صفر،
+            // فكان الكارت بيعرض «الحجم ٠.٠ م.ب» وهو في الحقيقة فشل مش نسخة.
+            var last = AllamErp.Infrastructure.Backup.BackupHealthService.LastSuccessful(history);
+            if (last is not null)
             {
-                var last = history.OrderByDescending(x => x.At).First();
                 LastBackupLabel = last.At.ToString("dd/MM HH:mm", CultureInfo.InvariantCulture);
                 LastBackupSize = $"{last.SizeBytes / 1024d / 1024d:0.0} م.ب";
                 LastBackupPlace = last.FilePath;
+            }
+            else
+            {
+                LastBackupLabel = "لا توجد نسخة ناجحة بعد";
+                LastBackupSize = "—";
+                LastBackupPlace = "—";
             }
 
             var info = await _license.GetStoredLicenseAsync();

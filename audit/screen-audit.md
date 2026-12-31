@@ -1,17 +1,15 @@
 # جرد الشاشات — نتيجة التشغيل الفعلي
 
 - شاشات اتفتحت: 178
-- خرجت بكود 0: 177
-- فشلت: 1
-- من غير ViewModel: 4
-- فيها Binding errors: 174
+- خرجت بكود 0: 178
+- فشلت: 0
+- من غير ViewModel: 3
+- فيها Binding errors: 175
 - لقطة أصغر من 20KB (شاشة فاضية/مقصوصة): 0
 
 ## اللي فشل
-- Sales/CustomerStatement exit=1 banner= exc=23:59:29.182 FAILED: System.Windows.Markup.XamlParseException: Provide value on 'System.Windows.StaticResourceExtension' threw an exception.
 
 ## من غير ViewModel
-- Sales/CustomerStatement
 - License/Activation
 - License/RegistrationMarkers
 - Separation/SeparationPreferences
@@ -73,6 +71,7 @@
 - Sales/Quotes = 2
 - Sales/CreditNotes = 2
 - Sales/Collections = 2
+- Sales/CustomerStatement = 2
 - Sales/PartyStatement = 2
 - Sales/PartyAging = 2
 - Sales/SalesCredit = 2

@@ -40,7 +40,9 @@ public sealed class UpdateService
     {
         get
         {
-            var assembly = Assembly.GetEntryAssembly() ?? typeof(UpdateService).Assembly;
+            // أسمبلية البرنامج نفسه — مش الأداة اللي شغّلته (أداة اللقطات/الاختبارات)،
+            // وإلا الشاشة كانت بتقرأ إصدار الأداة (1.0.0) بدل إصدار البرنامج.
+            var assembly = typeof(UpdateService).Assembly;
             var informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
             if (!string.IsNullOrWhiteSpace(informational))
             {

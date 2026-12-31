@@ -258,18 +258,44 @@ public sealed partial class AccountingSectionService
             .ToListAsync(cancellationToken);
 
         // تجميع المستندات في القاعدة لكل (عميل، تاريخ استحقاق) بدل تحميل كل فاتورة وتصفيتها لكل عميل.
-        var openInvoices = await _db.Invoices.AsNoTracking()
-            .Where(i => !i.IsDeleted && i.InvoiceDate <= asOf
-                        && i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Paid)
+        // المتبقي بيتحسب من التحصيلات اللي تاريخها ≤ asOf — مش من PaidAmount الجاري،
+        // وإلا دفعة بتاريخ لاحق بتقلّل متأخرات فترة قديمة (كشف حقيقي طلع أقل بـ٣٢٬٢٤٠).
+        // دفعات بتاريخ ≤ asOf. الفاتورة اللي مالهاش أي صفوف دفعات (بيانات قديمة/مدخلة يدوي)
+        // بنرجع لـPaidAmount بتاعها بدل ما نعدّها غير مدفوعة.
+        var paidRows = await _db.InvoicePayments.AsNoTracking()
+            .Select(p => new { p.InvoiceId, p.PaymentDate, p.Amount })
+            .ToListAsync(cancellationToken);
+        var paidAsOf = paidRows.Where(p => p.PaymentDate <= asOf)
+            .GroupBy(p => p.InvoiceId)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
+        var hasPayments = paidRows.Select(p => p.InvoiceId).ToHashSet();
+
+        var creditedAsOf = await _db.CreditNotes.AsNoTracking()
+            .Where(c => c.Status != "cancelled" && c.IssueDate <= asOf)
+            .GroupBy(c => c.InvoiceId)
+            .Select(g => new { InvoiceId = g.Key, Total = g.Sum(x => x.Total) })
+            .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
+
+        var openInvoiceRows = await _db.Invoices.AsNoTracking()
+            // مفيش فلترة على Status = Paid: الحالة جارية بتتقلب «مدفوعة» لحظة التحصيل،
+            // فالفاتورة المدفوعة بتاريخ لاحق لازم تفضل ظاهرة في أعمار تاريخ قديم.
+            .Where(i => !i.IsDeleted && i.InvoiceDate <= asOf && i.Status != InvoiceStatus.Cancelled)
+            .Select(i => new { i.Id, i.CustomerId, i.DueDate, i.InvoiceDate, i.Total, i.PaidAmount })
+            .ToListAsync(cancellationToken);
+
+        var openInvoices = openInvoiceRows
             .GroupBy(i => new { i.CustomerId, i.DueDate, i.InvoiceDate })
             .Select(g => new
             {
                 g.Key.CustomerId,
                 g.Key.DueDate,
                 g.Key.InvoiceDate,
-                Remaining = g.Sum(x => x.Total - x.PaidAmount)
+                Remaining = g.Sum(x => x.Total
+                    - (hasPayments.Contains(x.Id) ? paidAsOf.GetValueOrDefault(x.Id) : x.PaidAmount)
+                    - (creditedAsOf.TryGetValue(x.Id, out var credited) ? credited : 0m))
             })
-            .ToListAsync(cancellationToken);
+            .Where(g => g.Remaining > 0m)
+            .ToList();
         var invoicesByCustomer = openInvoices.ToLookup(i => i.CustomerId);
 
         var rows = new List<DebtAgingRowItem>();
