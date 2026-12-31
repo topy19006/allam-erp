@@ -210,7 +210,7 @@
 
                 <Grid Grid.Row="1" Margin="8,0,8,0">
                     <DataGrid ItemsSource="{Binding Rows}" MaxHeight="430" VerticalScrollBarVisibility="Auto"
-                              Visibility="{Binding Rows, Converter={StaticResource FilledCollection}}"
+                              Visibility="{Binding Rows.Count, Converter={StaticResource FilledCollection}}"
                               AutomationProperties.Name="سجل صرف وإرجاع الخامات">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="رقم السند" Binding="{Binding IssueNumber}" Width="150" />
