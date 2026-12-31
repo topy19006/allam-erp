@@ -1,0 +1,189 @@
+From debaeb8e93d52c90ca9743fcdaa936cddb97de21 Mon Sep 17 00:00:00 2001
+From: Instinct <agent@allam.local>
+Date: Thu, 31 Dec 2026 19:11:25 +0200
+Subject: [PATCH] =?UTF-8?q?feat(ui):=20=C2=AB=D9=85=D9=84=D9=85=D9=88?=
+ =?UTF-8?q?=D8=B3=C2=BB=20=D8=B9=D9=84=D9=89=20=D8=B4=D8=A7=D8=B4=D8=A7?=
+ =?UTF-8?q?=D8=AA=20=D8=A7=D9=84=D9=86=D8=B8=D8=A7=D9=85=20=E2=80=94=20?=
+ =?UTF-8?q?=D8=AF=D8=AE=D9=88=D9=84=20=D8=A8=D8=B3=D8=A8=D8=B1=D9=8A=D9=86?=
+ =?UTF-8?q?=D8=AC=20+=20=D9=84=D9=85=D8=B9=D8=A9=20=D8=A7=D9=84=D9=83?=
+ =?UTF-8?q?=D8=B1=D9=88=D8=AA?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ src/AllamErp.Wpf/Views/Screens/DeviceSettingsView.xaml |  7 ++++---
+ src/AllamErp.Wpf/Views/Screens/FirstRunImportView.xaml |  5 +++--
+ src/AllamErp.Wpf/Views/Screens/SystemStatusView.xaml   |  9 +++++----
+ src/AllamErp.Wpf/Views/Screens/ToolsView.xaml          | 10 +++++-----
+ 4 files changed, 17 insertions(+), 14 deletions(-)
+
+diff --git a/src/AllamErp.Wpf/Views/Screens/DeviceSettingsView.xaml b/src/AllamErp.Wpf/Views/Screens/DeviceSettingsView.xaml
+index fe47f63..419f800 100644
+--- a/src/AllamErp.Wpf/Views/Screens/DeviceSettingsView.xaml
++++ b/src/AllamErp.Wpf/Views/Screens/DeviceSettingsView.xaml
+@@ -1,6 +1,7 @@
+ <UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls" x:Class="AllamErp.Wpf.Views.Screens.DeviceSettingsView"
+              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
++             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
+              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
+     <!-- إعدادات الجهاز والطباعة — هوية v3 -->
+     <UserControl.Resources>
+@@ -21,7 +22,7 @@
+ 
+     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                   Padding="{StaticResource StackGap}">
+-        <StackPanel>
++        <StackPanel controls:TangibleReveal.Stagger="True">
+ 
+             <!-- ١) صف العنوان -->
+             <Grid Margin="{StaticResource StackGap}">
+@@ -55,7 +56,7 @@
+             </Border>
+ 
+             <!-- ٢) الطابعات -->
+-            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}">
++            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}" controls:Spotlight.On="True">
+                 <StackPanel>
+                     <TextBlock Text="الطابعات" Style="{StaticResource CardTitle}" />
+                     <TextBlock Text="كل نوع مستند ليه طابعته — الفاتورة A4 والإيصال 80 مم والملصق على طابعته."
+@@ -81,7 +82,7 @@
+             </Border>
+ 
+             <!-- ٣) المقاس والهوامش -->
+-            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
++            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
+                 <StackPanel>
+                     <TextBlock Text="المقاس والهوامش" Style="{StaticResource CardTitle}" />
+                     <TextBlock Text="المقاس والهامش وعدد النسخ بتتطبق على أي طباعة من الشاشة دي."
+diff --git a/src/AllamErp.Wpf/Views/Screens/FirstRunImportView.xaml b/src/AllamErp.Wpf/Views/Screens/FirstRunImportView.xaml
+index 742e8be..ffe80ed 100644
+--- a/src/AllamErp.Wpf/Views/Screens/FirstRunImportView.xaml
++++ b/src/AllamErp.Wpf/Views/Screens/FirstRunImportView.xaml
+@@ -1,6 +1,7 @@
+ <UserControl x:Class="AllamErp.Wpf.Views.Screens.FirstRunImportView"
+              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
++             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
+              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
+     <UserControl.Resources>
+         <Thickness x:Key="GapRow">0,0,0,12</Thickness>
+@@ -12,7 +13,7 @@
+         <CornerRadius x:Key="CardFooterRadius">0,0,18,18</CornerRadius>
+     </UserControl.Resources>
+ 
+-    <StackPanel Margin="{StaticResource StackGap}">
++    <StackPanel controls:TangibleReveal.Stagger="True" Margin="{StaticResource StackGap}">
+ 
+         <Grid Margin="{StaticResource StackGap}">
+             <Grid.ColumnDefinitions>
+@@ -37,7 +38,7 @@
+         <ItemsControl ItemsSource="{Binding Steps}">
+             <ItemsControl.ItemTemplate>
+                 <DataTemplate>
+-                    <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}">
++                    <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}" controls:Spotlight.On="True">
+                         <StackPanel>
+                             <Grid>
+                                 <Grid.ColumnDefinitions>
+diff --git a/src/AllamErp.Wpf/Views/Screens/SystemStatusView.xaml b/src/AllamErp.Wpf/Views/Screens/SystemStatusView.xaml
+index 4e855af..9b84163 100644
+--- a/src/AllamErp.Wpf/Views/Screens/SystemStatusView.xaml
++++ b/src/AllamErp.Wpf/Views/Screens/SystemStatusView.xaml
+@@ -1,6 +1,7 @@
+ <UserControl xmlns:ui="clr-namespace:AllamErp.Wpf.Controls" x:Class="AllamErp.Wpf.Views.Screens.SystemStatusView"
+              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
++             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
+              FlowDirection="RightToLeft"
+              FontFamily="{StaticResource AppFont}">
+     <UserControl.Resources>
+@@ -14,7 +15,7 @@
+     </UserControl.Resources>
+ 
+     <Grid Margin="{StaticResource StackGap}">
+-        <StackPanel>
++        <StackPanel controls:TangibleReveal.Stagger="True">
+ 
+             <Grid Margin="{StaticResource StackGap}">
+                 <Grid.ColumnDefinitions>
+@@ -50,7 +51,7 @@
+                 </ItemsControl.ItemsPanel>
+                 <ItemsControl.ItemTemplate>
+                     <DataTemplate>
+-                        <Border Style="{StaticResource MotionCard}" Margin="0,0,8,8" Padding="{StaticResource CardPadding}">
++                        <Border Style="{StaticResource MotionCard}" Margin="0,0,8,8" Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
+                             <StackPanel>
+                                 <TextBlock Text="{Binding Area}" Style="{StaticResource CardDescription}" />
+                                 <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" Margin="{StaticResource GapLabel}" />
+@@ -92,7 +93,7 @@
+                 </StackPanel>
+             </Border>
+ 
+-            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}">
++            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}" controls:Spotlight.On="True">
+                 <StackPanel>
+                     <TextBlock Text="وضع التدريب" Style="{StaticResource CardTitle}" />
+                     <TextBlock Text="{Binding TrainingState}" Style="{StaticResource CardDescription}" Margin="0,4,0,10"
+@@ -108,7 +109,7 @@
+                 </StackPanel>
+             </Border>
+ 
+-            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
++            <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
+                 <StackPanel>
+                     <Grid>
+                         <Grid.ColumnDefinitions>
+diff --git a/src/AllamErp.Wpf/Views/Screens/ToolsView.xaml b/src/AllamErp.Wpf/Views/Screens/ToolsView.xaml
+index a369df2..c275a3a 100644
+--- a/src/AllamErp.Wpf/Views/Screens/ToolsView.xaml
++++ b/src/AllamErp.Wpf/Views/Screens/ToolsView.xaml
+@@ -17,7 +17,7 @@
+     </UserControl.Resources>
+     <Grid>
+         <ScrollViewer VerticalScrollBarVisibility="Auto">
+-            <StackPanel Margin="{StaticResource StackGap}">
++            <StackPanel controls:TangibleReveal.Stagger="True" Margin="{StaticResource StackGap}">
+ 
+                 <Grid Margin="{StaticResource StackGap}">
+                     <Grid.ColumnDefinitions>
+@@ -61,7 +61,7 @@
+                     </ItemsControl.ItemsPanel>
+                     <ItemsControl.ItemTemplate>
+                         <DataTemplate>
+-                            <Border Style="{StaticResource MotionCard}" Width="300" Padding="{StaticResource CardPadding}" Margin="0,0,12,12">
++                            <Border Style="{StaticResource MotionCard}" Width="300" Padding="{StaticResource CardPadding}" Margin="0,0,12,12" controls:Spotlight.On="True">
+                                 <StackPanel>
+                                     <StackPanel Orientation="Horizontal">
+                                         <Border Style="{StaticResource IconBadge}">
+@@ -271,7 +271,7 @@
+                     </Border>
+ 
+                     <StackPanel Grid.Column="1">
+-                        <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}">
++                        <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}" controls:Spotlight.On="True">
+                             <StackPanel>
+                                 <TextBlock Text="تحديث البرنامج" Style="{StaticResource CardTitle}" />
+                                 <TextBlock Text="فحص النسخة الجديدة وتنزيلها مع نسخة احتياطية قبل التثبيت"
+@@ -288,7 +288,7 @@
+                             </StackPanel>
+                         </Border>
+ 
+-                        <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
++                        <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
+                             <StackPanel>
+                                 <TextBlock Text="مولّد الملصقات" Style="{StaticResource CardTitle}" />
+                                 <TextBlock Text="عنوان وكود ونوع وعدد النسخ" Style="{StaticResource CardDescription}"
+@@ -365,7 +365,7 @@
+                 </Border>
+ 
+                 <!-- بند ٦٦: حذف نهائي بضوابط — للسجل اللي اتسجل بالخطأ وبس -->
+-                <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}">
++                <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" controls:Spotlight.On="True">
+                     <StackPanel>
+                         <TextBlock Text="حذف نهائي (للمدير)" Style="{StaticResource CardTitle}" />
+                         <TextBlock Text="الحذف الناعم هو الأصل. الحذف النهائي للسجل الغلط اللي لسه ما اترحّلش ومفيش عليه أي حركة."
+-- 
+2.34.1
+
