@@ -135,7 +135,14 @@
                           Margin="8,0,8,0" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="جدول الموظفين">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="0.8*" />
+                        <DataGridTemplateColumn Header="الكود" Width="0.8*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                         <DataGridTextColumn Header="الاسم" Binding="{Binding FullName}" Width="*" />
                         <DataGridTextColumn Header="القسم" Binding="{Binding Department}" Width="0.9*" />
                         <DataGridTextColumn Header="الأجر" Binding="{Binding PayTypeTitle}" Width="0.8*" />
