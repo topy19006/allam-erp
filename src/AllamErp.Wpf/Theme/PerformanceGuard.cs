@@ -21,8 +21,16 @@ public static class PerformanceGuard
     public const double SlowFrameMs = 24;
     public const int SampleWindowMs = 2000;
 
-    /// <summary>عدد الأنوية المتاحة للعملية فعليًا (بيتأثر بـaffinity).</summary>
-    public static int CoreCount => Environment.ProcessorCount;
+    /// <summary>
+    /// تجاوز عدد الأنوية لأغراض الفحص (null = العدد الحقيقي من النظام).
+    /// ليه؟ تقييد الـaffinity مش بيغيّر Environment.ProcessorCount على رانر GitHub
+    /// (فضل ٤)، فشرط «أنوية ≤ ٢» ماكانش قابل للاختبار. الفحص بيحط ٢ هنا ويتأكد
+    /// إن الحارس بيرجع للحركة المخفّضة — والقاعدة نفسها ما اتغيّرتش.
+    /// </summary>
+    public static int? CoreCountOverride { get; set; }
+
+    /// <summary>عدد الأنوية المتاحة للعملية فعليًا (بيتأثر بـaffinity، أو بالتجاوز في الفحص).</summary>
+    public static int CoreCount => CoreCountOverride ?? Environment.ProcessorCount;
 
     /// <summary>وسيط زمن الإطار المقاس في أول ثانيتين — ‎-1 لو لسه مفيش عيّنة.</summary>
     public static double MedianFrameMs { get; private set; } = -1;
