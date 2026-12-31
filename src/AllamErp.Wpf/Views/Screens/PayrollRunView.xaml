@@ -140,12 +140,12 @@
 
                 <!-- نسب التأمينات: إعداد بيتعدل من الشاشة — الافتراضي ١١٪ / ١٨٫٧٥٪ (قانون ١٤٨/٢٠١٩) -->
                 <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,10,0,0">
-                    <TextBlock Text="تأمينات العامل ٪" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"
+                    <TextBlock Text="تأمينات العامل %" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"
                                Margin="0,0,8,0" />
                     <TextBox Width="92" Style="{StaticResource AppTextBox}"
                              Text="{Binding EmployeeInsurancePctText, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="نسبة تأمينات العامل" />
-                    <TextBlock Text="تأمينات المنشأة ٪" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"
+                    <TextBlock Text="تأمينات المنشأة %" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"
                                Margin="14,0,8,0" />
                     <!-- العرض ١١٠: «18.75» كانت بتتقص لـ«3.75» في خانة ٨٠ -->
                     <TextBox Width="110" Style="{StaticResource AppTextBox}"
@@ -156,7 +156,7 @@
                             AutomationProperties.Name="حفظ نسب التأمينات" />
                     <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,0,0"
                                TextWrapping="Wrap" MaxWidth="620"
-                               Text="الافتراضي 11٪ عامل و18.75٪ منشأة (ق. 148/2019: م. 19 · 36 · 46 · 70 · 86). المنشأة عالية المخاطر توصل 19.25٪." />
+                               Text="الافتراضي 11% عامل و18.75% منشأة (ق. 148/2019: م. 19 · 36 · 46 · 70 · 86). المنشأة عالية المخاطر توصل 19.25%." />
                 </StackPanel>
             </Grid>
         </Border>
