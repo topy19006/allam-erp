@@ -60,6 +60,11 @@ public sealed partial class PartyAgingViewModel : ObservableObject
 
     [ObservableProperty] private string kind = "customer";
     [ObservableProperty] private string asOf = string.Empty;
+
+    /// <summary>أعمار الموردين بالرصيد الجاري (مفيش دفعات بتاريخ) — فالتاريخ مش بيدخل في الحساب.</summary>
+    [ObservableProperty] private string asOfLabel = "في تاريخ";
+
+    [ObservableProperty] private bool showAsOfDate = true;
     [ObservableProperty] private string totalLabel = "0.00";
     [ObservableProperty] private string currentLabel = "0.00";
     [ObservableProperty] private string days30Label = "0.00";
@@ -71,6 +76,7 @@ public sealed partial class PartyAgingViewModel : ObservableObject
     {
         _sales = sales;
         AsOf = DateOnly.FromDateTime(DateTime.Today).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        UpdateKindLabels();
     }
 
     public ObservableCollection<AgingRowItem> Rows { get; } = new();
@@ -107,7 +113,16 @@ public sealed partial class PartyAgingViewModel : ObservableObject
     private async Task SwitchKindAsync(string value)
     {
         Kind = value;
+        UpdateKindLabels();
         await LoadAsync();
+    }
+
+    /// <summary>الموردين: «حتى الآن» ومن غير خانة تاريخ، لأن الأعمار بتتحسب بالرصيد الجاري.</summary>
+    private void UpdateKindLabels()
+    {
+        var supplier = Kind == "supplier";
+        AsOfLabel = supplier ? "حتى الآن" : "في تاريخ";
+        ShowAsOfDate = !supplier;
     }
 
     [RelayCommand]

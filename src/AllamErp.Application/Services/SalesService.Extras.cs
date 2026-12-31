@@ -603,11 +603,19 @@ public sealed partial class SalesService
                 .Select(c => new { c.Id, c.Code, c.Name, c.Phone, c.Balance, c.PaymentTermsDays })
                 .ToListAsync(cancellationToken);
 
+            // المتبقي بيتحسب من التحصيلات اللي تاريخها لحد اليوم المطلوب — مش من PaidAmount
+            // (رقم جاري بيتحدث لحظة التحصيل، فدفعة بتاريخ لاحق كانت بتقلّل متأخرات فترة قديمة).
             var invoices = await _db.Invoices.AsNoTracking()
                 .Where(i => !i.IsDeleted && i.InvoiceDate <= asOf
                             && i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Paid)
                 .Select(i => new { i.Id, i.CustomerId, i.InvoiceDate, i.DueDate, i.Total, i.PaidAmount })
                 .ToListAsync(cancellationToken);
+
+            var paidByInvoice = await _db.InvoicePayments.AsNoTracking()
+                .Where(p => p.PaymentDate <= asOf)
+                .GroupBy(p => p.InvoiceId)
+                .Select(g => new { InvoiceId = g.Key, Total = g.Sum(x => x.Amount) })
+                .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
 
             // الإشعارات الدائنة بتقلّل المستحق على الفاتورة، ورصيد العميل بيتقلّل بيها كمان —
             // من غير الخصم هنا الأعمار كانت بتطلع أكبر من رصيد العميل بإجمالي الإشعارات المفتوحة.
@@ -636,8 +644,11 @@ public sealed partial class SalesService
                         var credit = creditedByInvoice.TryGetValue(invoice.Id, out var creditedAmount)
                             ? creditedAmount
                             : 0m;
+                        var paid = paidByInvoice.TryGetValue(invoice.Id, out var paidAmount)
+                            ? paidAmount
+                            : invoice.PaidAmount;
                         documents.Add(((DateOnly?)(invoice.DueDate ?? invoice.InvoiceDate.AddDays(customer.PaymentTermsDays)),
-                            RoundingPolicy.Money(invoice.Total - invoice.PaidAmount - credit)));
+                            RoundingPolicy.Money(invoice.Total - paid - credit)));
                     }
                 }
 
