@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Media;
 using AllamErp.Wpf.Controls;
 using AllamErp.Wpf.Theme;
 using FluentAssertions;
@@ -95,7 +96,7 @@ public sealed class AnimatedNumberTests : IDisposable
             number.Value = 486940m;
 
             number.IsAnimating.Should().BeTrue("الرقم اتغيّر فكل خانة اتحركت");
-            number.DigitPositions.Should().Equal(4d, 8d, 6d, 3d, 2d, 0d, "الحركة بتبدأ من القيمة القديمة مش بتقفز");
+            number.DigitPositions.Should().Equal(new[] { 4d, 8d, 6d, 3d, 2d, 0d }, "الحركة بتبدأ من القيمة القديمة مش بتقفز");
 
             AnimatedNumber.StepForTests(40);
             number.DigitPositions.Should().NotEqual(new[] { 4d, 8d, 6d, 9d, 4d, 0d }, "لسه في نص الحركة");
