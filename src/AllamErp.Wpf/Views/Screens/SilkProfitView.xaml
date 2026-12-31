@@ -76,7 +76,7 @@
         </Grid>
 
         <!-- ٢) كروت الأرقام -->
-        <UniformGrid Columns="4" Margin="0,0,0,4">
+        <UniformGrid Columns="5" Margin="0,0,0,4">
             <Border Style="{StaticResource MotionCard}" Margin="0,0,8,8" Padding="16,12">
                 <StackPanel>
                     <TextBlock Text="الإيراد" Style="{StaticResource Caption}" />
@@ -123,12 +123,12 @@
 
                 <StackPanel Grid.Column="0" Margin="0,0,8,0">
                     <TextBlock Text="من (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                    <TextBox Style="{StaticResource AppTextBox}" Width="130" Height="34" FlowDirection="LeftToRight"
+                    <TextBox Style="{StaticResource AppTextBox}" Width="195" Height="34" FlowDirection="LeftToRight"
                              Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="من تاريخ" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,8,0">
                     <TextBlock Text="إلى (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                    <TextBox Style="{StaticResource AppTextBox}" Width="130" Height="34" FlowDirection="LeftToRight"
+                    <TextBox Style="{StaticResource AppTextBox}" Width="195" Height="34" FlowDirection="LeftToRight"
                              Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="إلى تاريخ" />
                 </StackPanel>
                 <Button Grid.Column="2" Content="تحديث" Style="{StaticResource PrimaryButton}" Height="34"
