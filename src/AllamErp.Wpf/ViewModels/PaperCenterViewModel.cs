@@ -36,7 +36,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
 
     public bool IsRecordType => SelectedType?.NeedsRecord == true;
 
-    partial void OnSearchChanged(string value) => _ = LoadRecordsAsync();
+    partial void OnSearchChanged(string value) => UiTask.Fire(LoadRecordsAsync, nameof(PaperCenterViewModel));
 
     public ObservableCollection<PaperTypeRow> Types { get; } = new();
     public ObservableCollection<PaperRecordRow> Records { get; } = new();
@@ -91,7 +91,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedTitle));
         OnPropertyChanged(nameof(SelectedHint));
         SelectedRecord = null;
-        _ = LoadRecordsAsync();
+        UiTask.Fire(LoadRecordsAsync, nameof(PaperCenterViewModel));
     }
 
     private async Task LoadRecordsAsync()
