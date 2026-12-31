@@ -39,7 +39,7 @@ public sealed class CustomerCustodyTests : IDisposable
         _db.Database.EnsureCreated();
 
         _service = new CustomerCustodyService(_db, new DocumentSequenceService(_db), _audit, _user, _clock);
-        _inventory = new InventoryQueryService(_db);
+        _inventory = new InventoryQueryService(_db, _clock);
 
         var first = new Customer { Code = "C0001", Name = "مصنع النور", Balance = 0m };
         var second = new Customer { Code = "C0002", Name = "براند الهدى", Balance = 0m };
