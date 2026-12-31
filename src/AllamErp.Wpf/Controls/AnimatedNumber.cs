@@ -261,7 +261,9 @@ public sealed class AnimatedNumber : Panel
         // عشان الخط يكون اتحل من الأب (كارت الـKPI بيحدد 34px مثلاً).
         if (_builtText is null || previous is null)
         {
-            _buildMode = _builtText is null && AnimateOnLoad ? BuildMode.FromZero : BuildMode.Fade;
+            // أول ظهور: لف من صفر لو مسموح، وإلا يظهر على طول (مفيش تلاشي على أول رسم —
+            // عنصر لسه بيتولد مش محتاج حركة دخول، والكارت بيتحرك بحركة الشاشة).
+            _buildMode = AnimateOnLoad ? BuildMode.FromZero : BuildMode.Instant;
             InvalidateMeasure();
             return;
         }
