@@ -32,7 +32,16 @@ public sealed class NavigationService
     /// وإلا كل شاشة اتفتحت مرة بتفضل عايشة ببياناتها وDbContext بتاعها طول الجلسة
     /// والبرنامج بيتقل مع الوقت. الشاشة اللي ليها تحميل شغّال مش بتتخلى.
     /// </summary>
-    private const int MaxCachedScreens = 8;
+    /// <summary>
+    /// سقف الكاش. الافتراضي ٨، وبيتقاس من متغيّر بيئة <c>ALLAM_SCREEN_CACHE</c> عشان القياس
+    /// يعرف يقيس الذاكرة عند ٨ و١٦ و٢٤ من غير rebuild. أي قيمة غير صالحة بترجع للافتراضي.
+    /// </summary>
+    public static int MaxCachedScreens { get; set; } = ReadCacheLimit();
+
+    private static int ReadCacheLimit() =>
+        int.TryParse(Environment.GetEnvironmentVariable("ALLAM_SCREEN_CACHE"), out var limit) && limit > 0
+            ? limit
+            : 8;
     private readonly LinkedList<string> _cacheOrder = new();
 
     /// <summary>آخر شاشة اتعملت لكل مفتاح — عشان نعرف التحميل الشغّال قبل dispose الـscope المستبدل.</summary>
