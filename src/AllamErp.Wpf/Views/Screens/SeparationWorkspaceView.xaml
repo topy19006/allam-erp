@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.SeparationWorkspaceView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <!-- اختصارات: Ctrl+Z تراجع، Ctrl+G توليد، Ctrl+P طباعة، Ctrl+E تصدير PDF -->
@@ -13,7 +14,7 @@
     </UserControl.InputBindings>
 
     <!-- ترتيب الشاشة زي البرنامج المرجعي: عنوان ← (كانفس + رافعة) ← شريط أفلام أفقي ← فوتر -->
-    <Grid Margin="{StaticResource StackGap}" TextElement.FontSize="{Binding UiFontSize}">
+    <Grid controls:TangibleReveal.Stagger="True" Margin="{StaticResource StackGap}" TextElement.FontSize="{Binding UiFontSize}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
