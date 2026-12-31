@@ -83,7 +83,14 @@
                 <DataGrid ItemsSource="{Binding Rows}" RowStyle="{StaticResource MotionRow}"
                           AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="540">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="الكود" Binding="{Binding Code}" Width="110" />
+                        <DataGridTemplateColumn Header="الكود" Width="110">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
+                                                   HorizontalAlignment="Right" Margin="0,0,10,0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                         <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" />
                         <DataGridTextColumn Header="الهاتف" Binding="{Binding Phone}" Width="130" />
                         <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="120" />
