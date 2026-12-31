@@ -7,6 +7,7 @@ using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -255,7 +256,7 @@ public sealed partial class HrTurnoverViewModel : ObservableObject
             ExitReasons.Clear();
             foreach (var reason in report.ExitReasons) ExitReasons.Add(reason);
 
-            TurnoverLabel = $"{report.TurnoverPct:0.##}%";
+            TurnoverLabel = ArFormat.Percent(report.TurnoverPct, "0.##");
             TenureLabel = report.AverageTenureYears.ToString("0.##", CultureInfo.InvariantCulture);
             HeadcountLabel = report.EndHeadcount.ToString(CultureInfo.InvariantCulture);
             ShowMessage(string.Empty);
