@@ -53,6 +53,9 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
     [ObservableProperty] private string h7 = "ملاحظة";
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private bool showValueKpis = true;
+
+    /// <summary>عدد أعمدة صف الكروت: ٤ لما كل الكروت ظاهرة، و١ لما نخفي كروت القيمة في تقرير الأسعار.</summary>
+    public int KpiColumns => ShowValueKpis ? 4 : 1;
     [ObservableProperty] private string currentLabel = "0";
     [ObservableProperty] private string lateLabel = "0";
     [ObservableProperty] private string totalLabel = "0";
@@ -119,6 +122,7 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
         // تقرير «أسعار اتغيرت» مفيهوش إجمالي قيمة ولا متأخر/مستحق — الكروت دي كانت بتتعرض
         // بـ«0.00» ثابت، يعني رقم كداب. بنخفيها بدل ما نعرض صفر مش حقيقي.
         ShowValueKpis = key != "prices";
+        OnPropertyChanged(nameof(KpiColumns));
 
         if (key == "prices")
         {
