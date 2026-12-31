@@ -424,7 +424,7 @@
                                     </DataGrid.Columns>
                                 </DataGrid>
                                 <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
-                                               Title="مفيش محاولات دخول في آخر ٧ أيام"
+                                               Title="مفيش محاولات دخول في آخر 7 أيام"
                                                Hint="كل محاولة دخول ناجحة أو فاشلة بتتسجل هنا بوقتها — لو الجدول فاضي يبقى مفيش محاولات."
                                                Visibility="{Binding Attempts.Count, Converter={StaticResource EmptyCollection}}" />
                             </Grid>

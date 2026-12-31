@@ -71,10 +71,10 @@
                             Command="{Binding RefreshCommand}" AutomationProperties.Name="عرض الكشف" />
                     <Button Content="30 يوم" Style="{StaticResource GhostButton}" Margin="0,0,4,0"
                             Command="{Binding SetPeriodCommand}" CommandParameter="30"
-                            AutomationProperties.Name="٣٠ يوم" />
+                            AutomationProperties.Name="30 يوم" />
                     <Button Content="90 يوم" Style="{StaticResource GhostButton}" Margin="0,0,4,0"
                             Command="{Binding SetPeriodCommand}" CommandParameter="90"
-                            AutomationProperties.Name="٩٠ يوم" />
+                            AutomationProperties.Name="90 يوم" />
                     <Button Content="سنة" Style="{StaticResource GhostButton}"
                             Command="{Binding SetPeriodCommand}" CommandParameter="365"
                             AutomationProperties.Name="سنة" />
@@ -185,7 +185,7 @@
                     <ui:EmptyState VerticalAlignment="Center"
                                    ui:FilterEmpty.Source="{Binding}"
                                    Title="مفيش حركات في الفترة دي"
-                                   Hint="وسّع الفترة (٣٠ / ٩٠ / سنة) أو اختار طرف تاني."
+                                   Hint="وسّع الفترة (30 / 90 / سنة) أو اختار طرف تاني."
                                    Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
 

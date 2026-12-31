@@ -57,7 +57,7 @@
                              Hint="الإيصال بيطلع من أمر طباعة اتحصّل. افتح «أوامر السلك سكرين» وسجّل التحصيل الأول."
                              Visibility="{Binding HasReceipt, Converter={StaticResource InverseBoolToVisibility}}" />
 
-        <app:PaperPreview Grid.Row="1" Paper="Thermal80" Caption="معاينة الإيصال الحراري بعرض ٨٠ مم"
+        <app:PaperPreview Grid.Row="1" Paper="Thermal80" Caption="معاينة الإيصال الحراري بعرض 80 مم"
                           Visibility="{Binding HasReceipt, Converter={StaticResource BoolToVis}}"
                           AutomationProperties.Name="معاينة الإيصال الحراري">
             <app:PaperPreview.PaperContent>

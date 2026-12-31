@@ -204,7 +204,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
                     <ui:EmptyState VerticalAlignment="Center"
-                                   Title="مفيش تغييرات أسعار في آخر ٩٠ يوم"
+                                   Title="مفيش تغييرات أسعار في آخر 90 يوم"
                                    Hint="أول تغيير تعمله هيتسجل هنا بالقديم والجديد والسبب."
                                    Visibility="{Binding Log.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
