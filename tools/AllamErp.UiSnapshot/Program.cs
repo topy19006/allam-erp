@@ -495,17 +495,28 @@ public static class Program
         }
 
         PrepareAsync(host.Services).GetAwaiter().GetResult();
-        try
+
+        // قاعدة فاضية زي أول تشغيل حقيقي: من غير أي داتا تجريبية.
+        // البذر بيخبّي بالظبط المشاكل اللي المستخدم بيشوفها أول مرة (شاشة على صفر، جدول فاضي،
+        // رسالة فاضية غلط)، فالتشغيل البارد لازم يقدر يشوف الشاشات على قاعدة فاضية.
+        if (args.Contains("--no-seed"))
         {
-            SeedDemoAsync(host.Services).GetAwaiter().GetResult();
+            Log("demo seed skipped (--no-seed)");
         }
-        catch (Exception ex)
+        else
         {
-            // بيانات العرض لازم تكون سليمة: تخطّي البذر بصمت كان بيخلّي الشاشات تتصور من بيانات
-            // ناقصة (فواتير بـPaidAmount من غير سند قبض) وإحنا مش واخدين بالنا.
-            Log($"demo seed FAILED: {ex}");
-            Environment.ExitCode = 1;
-            throw;
+            try
+            {
+                SeedDemoAsync(host.Services).GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                // بيانات العرض لازم تكون سليمة: تخطّي البذر بصمت كان بيخلّي الشاشات تتصور من بيانات
+                // ناقصة (فواتير بـPaidAmount من غير سند قبض) وإحنا مش واخدين بالنا.
+                Log($"demo seed FAILED: {ex}");
+                Environment.ExitCode = 1;
+                throw;
+            }
         }
 
         var licenseCode = ValueOf(args, "--license-code");
