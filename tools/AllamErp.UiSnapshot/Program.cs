@@ -2846,6 +2846,21 @@ public static class Program
             Log("payroll seeded");
         }
 
+        // رصيد الخزنة لازم يطابق مستنداته: البذر بيعمل سندات قبض للفواتير المدفوعة من غير ما يزوّد
+        // رصيد الخزنة، فكان بيطلع ٠ في هيرو الرئيسية مع إن فيه تحصيل النهاردة — وده بيوهم إن مفيش فلوس.
+        var demoBox = await db.CashBoxes.OrderBy(b => b.Id).FirstOrDefaultAsync();
+        if (demoBox is not null)
+        {
+            var demoIn = await db.Vouchers.Where(v => v.VoucherType == "receipt")
+                .SumAsync(v => (decimal?)v.Amount) ?? 0m;
+            var demoOut = await db.Vouchers.Where(v => v.VoucherType == "payment")
+                .SumAsync(v => (decimal?)v.Amount) ?? 0m;
+            const decimal demoOpeningBalance = 50000m; // رصيد افتتاحي لبيانات العرض بس
+            demoBox.Balance = demoOpeningBalance + demoIn - demoOut;
+            await db.SaveChangesAsync();
+            Log($"treasury: opening {demoOpeningBalance:N0} + in {demoIn:N0} - out {demoOut:N0} = {demoBox.Balance:N0}");
+        }
+
         Log("demo data seeded");
     }
 
