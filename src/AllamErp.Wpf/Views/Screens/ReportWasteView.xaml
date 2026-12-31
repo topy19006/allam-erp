@@ -149,7 +149,7 @@
                         <DataGrid Grid.Row="1" ItemsSource="{Binding Stages}" Margin="{StaticResource CardBodyMargin}" MaxHeight="360"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول الهالك لكل مرحلة">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="Auto" MinWidth="108" />
+                                <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" MinWidth="104"/>
                                 <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
@@ -190,8 +190,8 @@
                         <DataGrid Grid.Row="1" ItemsSource="{Binding Reasons}" Margin="{StaticResource CardBodyMargin}" MaxHeight="360"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول أسباب الهالك">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="Auto" MinWidth="184" />
-                                <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="Auto" MinWidth="108" />
+                                <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="Auto" MinWidth="184"/>
+                                <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" MinWidth="104"/>
                                 <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
