@@ -21,11 +21,15 @@ CAPTIONS = {
     "b5-invoice": "فاتورة بيع كاملة وتحصيل ٢٥٠٠ جنيه من العميل",
     "b6-silk": "السلك سكرين: أمر طباعة بتكلفة القطعة والهامش",
     "b7-departments": "أوامر الأقسام: دي تي إف والسبليميشن بمعاينة التكلفة",
-    "b8-stock": "صرف ٤ كجم حبر والرصيد بيتأثر فورًا",
+    "b8-stock": "جرد فعلي للصنف: الكمية المعدودة والرصيد بيتحرك",
     "b9-reports": "التقارير: ربحية وتحليلات وحسابات بأرقام حقيقية",
     "b10-data": "نسخة احتياطية واستعادة وتصدير ملف إكسل",
-    "b11-reopen": "قفل وفتح البرنامج والبيانات زي ما هي",
+    "b11-reopen": "قفل وفتح البرنامج: العميل والصنف زي ما هما",
 }
+
+# التسجيل بيبدأ قبل t0 بحوالي ١.٧ ثانية (ffmpeg بيهيّئ قبل أول فريم)،
+# فالكابشن بيتأخر بنفس المقدار عشان يطلع مع البلوك نفسه.
+OFFSET = 1.7
 
 FONT_CANDIDATES = [
     "/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf",
@@ -72,8 +76,8 @@ def build_filter(blocks, png_paths, heights):
     parts = []
     last = "0:v"
     for i, (block, png, h) in enumerate(zip(blocks, png_paths, heights)):
-        start = max(0.0, block["startMs"] / 1000.0)
-        end = block["endMs"] / 1000.0
+        start = max(0.0, block["startMs"] / 1000.0 + OFFSET)
+        end = block["endMs"] / 1000.0 + OFFSET
         y = 1080 - BOTTOM_MARGIN - h
         label = f"v{i+1}"
         parts.append(

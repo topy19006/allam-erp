@@ -41,6 +41,8 @@ $script:DbPass = $DbPass
 $script:ShellWin = $null
 $script:AppExe = ''
 $script:AppProc = $null
+$script:CoverProc = $null
+$script:CoverFlag = ''
 
 # ---------------------------------------------------------------- سجل + توقيت
 
@@ -90,6 +92,7 @@ public class Win32Walk {
     [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
     [DllImport("user32.dll")] public static extern IntPtr SetActiveWindow(IntPtr h);
     [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
     public static void MoveTo(int x, int y) { SetCursorPos(x, y); }
     public static void Click(int x, int y) {
         SetCursorPos(x, y);
@@ -467,6 +470,31 @@ function Start-Recording {
     if ($wait -gt 0) { Start-Sleep -Milliseconds ([int]$wait) }
     Silence-Desktop
     Write-Log "recording started, t0 = $($script:T0.ToString('HH:mm:ss.fff'))"
+}
+
+# ---------------------------------------------------------------- الستارة
+# سطح المكتب (أيقونات، شريط مهام، علامة Test Mode) مش لازم يبان خالص.
+# قبل أي لحظة البرنامج فيها مقفول بنغطي الشاشة بستارة غامقة باسم البرنامج.
+
+function Start-Cover {
+    if ($null -ne $script:CoverProc -and -not $script:CoverProc.HasExited) { return }
+    $cover = Join-Path $PSScriptRoot 'cover.ps1'
+    if (-not (Test-Path $cover)) { Write-Log 'WARN: cover.ps1 مش موجود'; return }
+    $script:CoverProc = Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden `
+        -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $cover) -PassThru
+    Pause 2.5
+    Write-Log 'backdrop up'
+}
+
+# الخلفية بتفضل تحت كل النوافذ طول الوقت، فمفيش حاجة نعملها في الانتقالات.
+function Show-Cover { Pause 0.3 }
+function Hide-Cover { Pause 0.3 }
+
+function Stop-Cover {
+    if ($null -ne $script:CoverProc) {
+        try { Stop-Process -Id $script:CoverProc.Id -Force -ErrorAction SilentlyContinue } catch { }
+        $script:CoverProc = $null
+    }
 }
 
 function Stop-Recording {
@@ -982,6 +1010,7 @@ function Block-Install {
     $p = Start-Process -FilePath $setup -ArgumentList @('--force-animations', '--no-elevate') -PassThru
     $win = Wait-Window 'مثبّت' 90
     if ($null -eq $win) { Dump-Tree 'installer'; throw 'نافذة المثبّت مافتحتش' }
+    Hide-Cover
     Focus-Win $win
     Pause 3.5
 
@@ -1016,6 +1045,8 @@ function Block-Install {
     }
     Pause 1.5
     Click-El $finish 'إنهاء'
+    # المثبّت بيقفل ولسه البرنامج مافتحش — الستارة بتغطي سطح المكتب
+    Show-Cover
     Pause 5
     try { $p.Refresh() } catch { }
 
@@ -1047,6 +1078,7 @@ function Block-FirstRun {
     Start-App
     $code = Wait-Window 'كود الاسترجاع' 150
     if ($null -eq $code) { Dump-Tree 'firstrun'; throw 'شاشة كود الاسترجاع ماجتش' }
+    Hide-Cover
     Focus-Win $code
     Pause 3.0
 
@@ -1098,6 +1130,8 @@ function Block-FirstRun {
     } while ((Get-Date) -lt $readyBy)
     Pause 2.0
     Test-ErrorBanner $script:ShellWin
+    # البانر «مفيش نسخة احتياطية ناجحة لسه» يتقفل فورًا — مش بعد النسخة
+    if (Dismiss-Banner) { Write-Log 'backup banner dismissed (early)' }
 
     # نسخة احتياطية بدري: البانر «مفيش نسخة احتياطية ناجحة لسه» بيظهر في كل الشاشات لحد أول نسخة
     try {
@@ -1363,28 +1397,66 @@ function Block-Departments {
 }
 
 function Block-Stock {
-    # من شاشة الأصناف نفسها: زرار «فتح حركات المخزون والجرد» (أوثق من التوسيع في السايدبار)
-    Goto 'الأصناف' 3.5
+    # جرد فعلي حقيقي: بنعدّ كمية الصنف اللي اتعمل في البلوك الرابع ونعتمد الجرد،
+    # فالرصيد بيتحرك فعلًا، وبعدها بنعرض جدول الحركات بالرصيد الجديد.
+    Goto 'الجرد الفعلي' 4.0
     Pause 2.0
-    Click-Named 'فتح حركات المخزون والجرد'
-    Pause 3.5
     Test-ErrorBanner $script:ShellWin
-    Pick-Combo-By-Name 'الصنف المصروف' 'حبر بلاستيسول أبيض'
-    Pause 1.0
-    Set-Edit-By-Name 'الكمية المصروفة' '4' 70
-    Pause 1.8
-    Click-Named 'صرف الخامات'
-    Pause 4.0
-    Confirm-If-Asked 3 'نعم' | Out-Null
+
+    try {
+        try { Pick-Combo-Index 'المخزن' 0 } catch { Write-Log ("count: warehouse combo: " + $_.Exception.Message) }
+        Pause 1.0
+        $grid = Find-N $script:ShellWin 'جدول الجرد الفعلي' 'DataGrid'
+        if ($null -eq $grid) { $grid = Find-NLike $script:ShellWin 'جدول الجرد' 'DataGrid' }
+        if ($null -eq $grid) { throw 'جدول الجرد مش موجود في الشاشة' }
+        $rowCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::DataItem)
+        $rows = @(Get-All $grid $rowCond)
+        Write-Log ("count: rows = " + $rows.Count)
+        if ($rows.Count -eq 0) { throw 'جدول الجرد فاضي' }
+        $row = $rows[0]
+        $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+        $cell = $walker.GetFirstChild($row)
+        $i = 0
+        while ($null -ne $cell -and $i -lt 4) { $cell = $walker.GetNextSibling($cell); $i++ }
+        if ($null -eq $cell) { throw 'خانة الكمية المعدودة مش موجودة' }
+        Write-Log ("count: counted cell = '" + $cell.Current.Name + "'")
+        $done = $false
+        try {
+            $cell.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('12')
+            $done = $true
+        } catch { }
+        if (-not $done) {
+            $r = $cell.Current.BoundingRectangle
+            [Win32Walk]::DoubleClick([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
+            Pause 0.8
+            Send-Keys '12'
+            Pause 0.6
+            Send-Keys '{TAB}'
+            $done = $true
+        }
+        Pause 1.5
+        Write-Log 'count: اعتماد الجرد'
+        Click-Named 'اعتماد الجرد'
+        Pause 3.0
+        Confirm-If-Asked 4 'نعم' | Out-Null
+        Pause 3.0
+        Test-ErrorBanner $script:ShellWin
+    } catch {
+        Write-Log ("count skipped: " + $_.Exception.Message)
+    }
+
+    # نعرض الحركة والرصيد اللي اتغيّر
+    Goto 'حركات المخزون والجرد' 4.0
+    Pause 2.0
     Test-ErrorBanner $script:ShellWin
-    Pause 2.5
-    # نعرض حركة المخزون نفسها: فلتر «النهارده» + نزول لجدول الحركات
     $today = Find-N $script:ShellWin 'فترة النهارده' 'Button'
     if ($null -ne $today) { Click-El $today 'فترة النهارده'; Pause 2.5 }
+    $refresh = Find-N $script:ShellWin 'تحديث' 'Button'
+    if ($null -ne $refresh) { Click-El $refresh 'تحديث'; Pause 2.0 }
     [Win32Walk]::Wheel(900, 700, 6)
-    Pause 2.0
+    Pause 1.5
     [Win32Walk]::Wheel(900, 700, 6)
-    Pause 3.5
+    Pause 3.0
 }
 
 function Block-Reports {
@@ -1450,7 +1522,15 @@ function Block-Data {
 function Block-Reopen {
     Focus-Win $script:ShellWin
     Pause 1.0
-    Send-Keys '%{F4}'
+    # الستارة بتغطي سطح المكتب من لحظة القفل لحد ما البرنامج يفتح تاني
+    Show-Cover
+    Pause 0.8
+    $h = [IntPtr]$script:ShellWin.Current.NativeWindowHandle
+    if ($h -ne [IntPtr]::Zero) {
+        [Win32Walk]::PostMessage($h, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+    } else {
+        Send-Keys '%{F4}'
+    }
     Pause 3.5
     Confirm-If-Asked 5 'نعم' | Out-Null
     Pause 3.0
@@ -1466,6 +1546,7 @@ function Block-Reopen {
     Close-SystemDialogs
     $dbWin = Wait-Dialog 'قاعدة البيانات مقفولة' 150
     if ($null -eq $dbWin) { Dump-Tree 'reopen-db'; throw 'شاشة قفل قاعدة البيانات ماجتش عند إعادة الفتح' }
+    Hide-Cover
     Focus-Win $dbWin
     Pause 2.5
     $pw = Find-Id $dbWin 'PasswordInput'
@@ -1496,10 +1577,15 @@ function Block-Reopen {
     Ensure-Maximized 15
     Pause 3.0
 
-    Goto 'فاتورة' 4.0
+    Goto 'العملاء والموردون' 4.0
     Pause 3.0
     $found = Find-NLike $script:ShellWin 'ورشة النور'
-    if ($null -eq $found) { Write-Log 'WARN: العميل مش ظاهر في قايمة الفواتير' } else { Write-Log 'data persisted: customer visible after restart' }
+    if ($null -eq $found) { Write-Log 'WARN: العميل مش ظاهر في قايمة العملاء' } else { Write-Log 'data persisted: customer visible after restart' }
+    Pause 2.0
+    Goto 'الأصناف' 4.0
+    Pause 3.0
+    $item = Find-NLike $script:ShellWin 'حبر بلاستيسول'
+    if ($null -eq $item) { Write-Log 'WARN: الصنف مش ظاهر في قايمة الأصناف' } else { Write-Log 'data persisted: item visible after restart' }
     Pause 3.0
 }
 
@@ -1775,6 +1861,8 @@ try {
     Write-Log "=== walkthrough start | blocks=$Blocks | install=$Install | record=$Record ==="
 
     Close-SystemDialogs
+    Silence-Desktop
+    Start-Cover
     if ($Record) { Start-Recording }
 
     if ($Install -eq 'ui') {
@@ -1860,6 +1948,7 @@ try {
     Dismiss-AppErrorDialog
 } finally {
     if ($Record) { Stop-Recording }
+    Stop-Cover
     Save-Timeline
 }
 
