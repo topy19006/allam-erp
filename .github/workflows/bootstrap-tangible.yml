@@ -24,8 +24,9 @@ jobs:
       - name: Push branches
         run: |
           set -uo pipefail
+          failed=0
           git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-          for spec in "fix/numbers-batch-3:nbfix:append"; do
+          for spec in "fix/numbers-batch-3:idle"; do
             rest="${spec%:append}"
             mode="main"
             if [ "$rest" != "$spec" ]; then mode="append"; fi
@@ -45,6 +46,8 @@ jobs:
             tar xJf "/tmp/$name.txz" -C "/tmp/$name"
             for f in $(ls /tmp/$name/*.patch | sort); do
               echo "=== $f"
+              expected=$(grep -E '^\+\+\+ b/' "$f" | grep -vc '^\+\+\+ b/\.github/workflows/')
+              echo "expected files: $expected"
               if git apply --exclude='.github/workflows/*' "$f" 2>/tmp/ga.err; then
                 echo "git apply ok"
               elif git apply -3 --exclude='.github/workflows/*' "$f" 2>>/tmp/ga.err; then
@@ -55,18 +58,33 @@ jobs:
                   git reset -q 2>/dev/null || true
                   git clean -qfd 2>/dev/null || true
                   echo "FAILED $(basename "$f")"
+                  failed=1
+                  break
                 fi
               else
                 echo "APPLY FAILED: $(basename "$f")"
-                head -3 /tmp/ga.err
+                head -5 /tmp/ga.err
                 echo "FAILED $(basename "$f")"
+                failed=1
+                break
               fi
               find . -name '*.rej' -delete 2>/dev/null || true
               find . -name '*.orig' -delete 2>/dev/null || true
               git add -A
               git reset -q -- .github/workflows 2>/dev/null || true
+              applied=$(git diff --cached --name-only | wc -l)
+              echo "applied files: $applied"
+              if [ "$applied" -lt "$expected" ]; then
+                echo "MISMATCH: patch touched $applied files but declares $expected - not pushing"
+                failed=1
+                break
+              fi
               git commit -q -m "apply $(basename "$f")" || echo "no changes for $(basename "$f")"
             done
+            if [ "$failed" = "1" ]; then
+              echo "STOPPED on failure - $br not pushed"
+              continue
+            fi
             newtree="$(git rev-parse HEAD^{tree})"
             oldtree="$(git rev-parse "origin/$br^{tree}" 2>/dev/null || echo none)"
             if [ "$newtree" = "$oldtree" ]; then
@@ -76,3 +94,7 @@ jobs:
             git push -f origin "$br"
             echo "pushed $br at $(git rev-parse HEAD)"
           done
+          if [ "$failed" = "1" ]; then
+            echo "BUILD FAILED - see FAILED lines above"
+            exit 1
+          fi
