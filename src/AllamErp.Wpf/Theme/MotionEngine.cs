@@ -216,6 +216,37 @@ public static class MotionEngine
 
     // ===================== مسار السبرينج =====================
 
+    static bool _ghostFadeActive;
+
+    /// <summary>
+    /// تلاشي اللقطة القديمة في ٩٠ms (ورقة الحركة) واختفاؤها عند نهايتها.
+    ///
+    /// الشيل بيناديها لحظة أخذ اللقطة — قبل ما الشاشة الجديدة تتبني — عشان التلاشي يبدأ
+    /// فورًا مهما طال بناء الشاشة. قبل كده كان بيبدأ جوه الانتقال، والانتقال بيتنادى بعد
+    /// البناء، فالمقاس كان ١٤٧–٢٧٥ms بدل ٩٠. الانتقال بيناديها كخطة تانية لو مابدأتش.
+    /// </summary>
+    public static void FadeOutGhost(Image? ghost)
+    {
+        if (ghost is null || _ghostFadeActive) return;
+        if (ghost.Visibility != Visibility.Visible) return;
+
+        _ghostFadeActive = true;
+        var fade = new DoubleAnimation(ghost.Opacity, 0, Ms(MotionTokens.ScreenExitMs))
+        {
+            EasingFunction = MotionTokens.LegacyEase(),
+            FillBehavior = FillBehavior.Stop
+        };
+        fade.Completed += (_, _) =>
+        {
+            ghost.BeginAnimation(UIElement.OpacityProperty, null);
+            ghost.Opacity = 0;
+            ghost.Source = null;
+            ghost.Visibility = Visibility.Collapsed;
+            _ghostFadeActive = false;
+        };
+        ghost.BeginAnimation(UIElement.OpacityProperty, fade);
+    }
+
     static void TransitionSpring(ContentControl host, Image ghost)
     {
         var group = EnsureHostTransform(host);
@@ -225,35 +256,24 @@ public static class MotionEngine
 
         // نقطة البداية قبل أول إطار — مفيش وميض لأن الشاشة الجديدة بتبدأ شفافة.
         host.BeginAnimation(UIElement.OpacityProperty, null);
-        ghost.BeginAnimation(UIElement.OpacityProperty, null);
         host.Opacity = 0;
         slide.Y = -ScreenOffset;
         scale.ScaleX = ScreenScaleFrom;
         scale.ScaleY = ScreenScaleFrom;
-        ghost.Opacity = 1;
+
+        // لو الشيل بدأ التلاشي لحظة أخذ اللقطة، مابنلمسوش: إعادة ضبط الشفافية لـ١ كانت
+        // هتلغي التلاشي اللي شغال. لو محدش بدأه (نداء مباشر من فحص)، بنبدأه هنا.
+        if (!_ghostFadeActive)
+        {
+            ghost.BeginAnimation(UIElement.OpacityProperty, null);
+            ghost.Opacity = 1;
+            FadeOutGhost(ghost);
+        }
 
         _springHost = host;
         _springGhost = ghost;
         _springPending = 3;
         _springStart = SpringMotion.Now;
-
-        // اللقطة القديمة ليها مؤقتها المستقل: ٩٠ms زي ورقة الحركة.
-        // قبل كده كانت على سبرينج Fade ومربوطة بنهاية باقي الحركة، فكانت بتتقاس ١٦٨–٥٥٦ms
-        // (الشاشة القديمة تفضل باينة نص ثانية على Invoice). دلوقتي بتختفي عند ٩٠ms بالظبط
-        // ومابتستناش استقرار الشاشة الجديدة.
-        var ghostFade = new DoubleAnimation(1, 0, Ms(MotionTokens.ScreenExitMs))
-        {
-            EasingFunction = MotionTokens.LegacyEase(),
-            FillBehavior = FillBehavior.Stop
-        };
-        ghostFade.Completed += (_, _) =>
-        {
-            ghost.BeginAnimation(UIElement.OpacityProperty, null);
-            ghost.Opacity = 0;
-            ghost.Source = null;
-            ghost.Visibility = Visibility.Collapsed;
-        };
-        ghost.BeginAnimation(UIElement.OpacityProperty, ghostFade);
 
         SpringMotion.Attach(host, SpringProperty.Opacity, 1, SpringProfile.Surface, 0, OnSpringFinished, true);
         SpringMotion.Attach(host, SpringProperty.TranslateY, 0, SpringProfile.Surface, 0, OnSpringFinished, true);
@@ -422,6 +442,7 @@ public static class MotionEngine
 
     static void CleanupGhost(Image? ghost)
     {
+        _ghostFadeActive = false;
         if (ghost is null) return;
 
         ghost.BeginAnimation(UIElement.OpacityProperty, null);
