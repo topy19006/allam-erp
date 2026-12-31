@@ -1,6 +1,7 @@
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Infrastructure.Security;
