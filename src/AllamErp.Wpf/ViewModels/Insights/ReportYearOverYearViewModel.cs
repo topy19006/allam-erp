@@ -49,7 +49,10 @@ public sealed class ReportYearOverYearViewModel : InsightTableViewModel
                 (_data.Rows.FirstOrDefault()?.DiffPct ?? 0m) >= 0m ? "good" : "danger"),
             new KpiCard("الربح الإجمالي",
                 Money(_data.Rows.Count > 2 ? _data.Rows[2].ThisYear : 0m),
-                (_data.Rows.Count > 2 ? _data.Rows[2].ThisYear : 0m) >= 0m ? "good" : "danger")
+                (_data.Rows.Count > 2 ? _data.Rows[2].ThisYear : 0m) >= 0m ? "good" : "danger",
+                _data.MissingCostInvoices > 0
+                    ? $"تكلفة البضاعة غير مسجّلة في {_data.MissingCostInvoices} فاتورة — الربح مش دقيق"
+                    : null)
         };
     }
 

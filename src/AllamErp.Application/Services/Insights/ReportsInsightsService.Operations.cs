@@ -591,12 +591,14 @@ public sealed partial class ReportsInsightsService
         async Task<decimal> RevenueAsync(DateOnly a, DateOnly b) => await SumInvoicesAsync(a, b, cancellationToken);
         async Task<decimal> CollectedAsync(DateOnly a, DateOnly b) => await SumCollectionsAsync(a, b, cancellationToken);
 
+        // الربح بنفس أساس المبيعات (الفواتير) — القيود ليها إيرادها في مكانها تحت اسم واضح.
+        var profitNow = await InvoiceProfitAsync(from, to, cancellationToken);
+        var profitPrev = await InvoiceProfitAsync(prevFrom, prevTo, cancellationToken);
         var rows = new List<YearCompareRow>
         {
             BuildRow("المبيعات", await RevenueAsync(from, to), await RevenueAsync(prevFrom, prevTo)),
             BuildRow("التحصيل", await CollectedAsync(from, to), await CollectedAsync(prevFrom, prevTo)),
-            BuildRow("الربح الإجمالي", await GrossProfitAsync(from, to, cancellationToken),
-                await GrossProfitAsync(prevFrom, prevTo, cancellationToken))
+            BuildRow("الربح الإجمالي", profitNow.Profit, profitPrev.Profit)
         };
 
         var trend = new List<MonthlyTrendPoint>();
@@ -611,7 +613,8 @@ public sealed partial class ReportsInsightsService
                 await RevenueAsync(pointFrom.AddYears(-1), pointTo.AddYears(-1))));
         }
 
-        return new YearOverYearReport(y, y - 1, ArabicMonths[from.Month - 1], from, to, rows, trend);
+        return new YearOverYearReport(y, y - 1, ArabicMonths[from.Month - 1], from, to, rows, trend,
+            profitNow.MissingCost);
     }
 
     private static YearCompareRow BuildRow(string label, decimal current, decimal previous)
