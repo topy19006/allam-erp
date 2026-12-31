@@ -753,10 +753,11 @@ public static class WidgetBoard
     // =====================================================================================
 
     /// <summary>
+    /// داخلي (مش جزء من واجهة البرنامج): أداة اللقطات بس هي اللي بتستدعيه عن طريق InternalsVisibleTo.
     /// بيحط الكارت في وضع «مرفوع» جوّه خانة تانية بنسبة تقدّم معيّنة (0 = لسه مكانه، 1 = الخانة الجديدة)،
     /// وبيزحف باقي الكروت لمكانها — نفس مسار السحب بالماوس بالظبط. بيرجّع false لو اللوحة مش جاهزة.
     /// </summary>
-    public static bool PreviewDrag(ItemsControl host, int from, int to, double progress)
+    internal static bool PreviewDrag(ItemsControl host, int from, int to, double progress)
     {
         if (!States.TryGetValue(host, out var state)) return false;
         if (!state.Ready || state.Layout.Locked) return false;
@@ -808,7 +809,7 @@ public static class WidgetBoard
     }
 
     /// <summary>بيسيب الكارت في مكانه الجديد ويحفظ الترتيب (نفس اللي بيحصل لما المستخدم يرفع إيده).</summary>
-    public static bool CommitPreviewDrag(ItemsControl host)
+    internal static bool CommitPreviewDrag(ItemsControl host)
     {
         if (!States.TryGetValue(host, out var state)) return false;
         if (!state.Preview) return false;
