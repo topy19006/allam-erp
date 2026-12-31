@@ -269,7 +269,7 @@ public sealed class BackupService
         if (string.IsNullOrWhiteSpace(folder))
             return Result.Failure<string>(new Error("backup.folder", "مجلد النسخ الاحتياطي غير محدد"));
         if (!Directory.Exists(folder))
-            return Result.Failure<string>(new Error("backup.folder", "مجلد النسخ الاحتياطي غير موجود"));
+            return Result.Failure<string>(new Error("backup.folder", $"مجلد النسخ الاحتياطي غير موجود: {folder}"));
 
         if (_db.Database.IsSqlite())
             return await BackupSqliteAsync(folder, triggerType, cancellationToken);
