@@ -1,0 +1,205 @@
+[
+  {
+    "Screen": "Dashboard",
+    "Theme": "light",
+    "File": "shots\\qa0101\\Dashboard-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "HomeAlerts",
+    "Theme": "light",
+    "File": "shots\\qa0101\\HomeAlerts-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "OwnerDashboard",
+    "Theme": "light",
+    "File": "shots\\qa0101\\OwnerDashboard-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Sales",
+    "Theme": "light",
+    "File": "shots\\qa0101\\Sales-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Invoice",
+    "Theme": "light",
+    "File": "shots\\qa0101\\Invoice-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "InvoiceEditor",
+    "Theme": "light",
+    "File": "shots\\qa0101\\InvoiceEditor-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Quotes",
+    "Theme": "light",
+    "File": "shots\\qa0101\\Quotes-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Collections",
+    "Theme": "light",
+    "File": "shots\\qa0101\\Collections-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "CustomerStatement",
+    "Theme": "light",
+    "File": "shots\\qa0101\\CustomerStatement-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SalesAnalysis",
+    "Theme": "light",
+    "File": "shots\\qa0101\\SalesAnalysis-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Purchases",
+    "Theme": "light",
+    "File": "shots\\qa0101\\Purchases-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PurchaseOrderEditor",
+    "Theme": "light",
+    "File": "shots\\qa0101\\PurchaseOrderEditor-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "GoodsReceiptEntry",
+    "Theme": "light",
+    "File": "shots\\qa0101\\GoodsReceiptEntry-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SupplierInvoice",
+    "Theme": "light",
+    "File": "shots\\qa0101\\SupplierInvoice-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PurchaseReports",
+    "Theme": "light",
+    "File": "shots\\qa0101\\PurchaseReports-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PurchaseMatch",
+    "Theme": "light",
+    "File": "shots\\qa0101\\PurchaseMatch-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Stock",
+    "Theme": "light",
+    "File": "shots\\qa0101\\Stock-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "StockCount",
+    "Theme": "light",
+    "File": "shots\\qa0101\\StockCount-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "StockTransfer",
+    "Theme": "light",
+    "File": "shots\\qa0101\\StockTransfer-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "StockReports",
+    "Theme": "light",
+    "File": "shots\\qa0101\\StockReports-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Warehouses",
+    "Theme": "light",
+    "File": "shots\\qa0101\\Warehouses-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Payroll",
+    "Theme": "light",
+    "File": "shots\\qa0101\\Payroll-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PayrollRun",
+    "Theme": "light",
+    "File": "shots\\qa0101\\PayrollRun-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "HrPayslips",
+    "Theme": "light",
+    "File": "shots\\qa0101\\HrPayslips-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Attendance",
+    "Theme": "light",
+    "File": "shots\\qa0101\\Attendance-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PaperCenter",
+    "Theme": "light",
+    "File": "shots\\qa0101\\PaperCenter-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Printing",
+    "Theme": "light",
+    "File": "shots\\qa0101\\Printing-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkJob",
+    "Theme": "light",
+    "File": "shots\\qa0101\\SilkJob-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkTicket",
+    "Theme": "light",
+    "File": "shots\\qa0101\\SilkTicket-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  }
+]
