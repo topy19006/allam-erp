@@ -25,11 +25,18 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-          for spec in "reports.patch:ui/tangible-reports" "settings.patch:ui/tangible-settings" "system.patch:ui/tangible-system" "separation.patch:ui/tangible-separation"; do
-            f="${spec%%:*}"; br="${spec##*:}"
-            echo "=== $br from $f"
+          push_one() {
+            f="$1"; br="$2"
+            msg="$(grep -m1 '^Subject:' "/tmp/patches/$f" | sed 's/^Subject: \[PATCH[^]]*\] //')"
+            echo "=== $br from $f : $msg"
             git checkout -f -B "$br" origin/main
-            git am /tmp/patches/"$f"
+            git apply --exclude='.github/workflows/*' "/tmp/patches/$f"
+            git add -A
+            git commit -m "$msg"
             git push -f origin "$br"
             echo "pushed $br at $(git rev-parse HEAD)"
-          done
+          }
+          push_one reports.patch ui/tangible-reports
+          push_one settings.patch ui/tangible-settings
+          push_one system.patch ui/tangible-system
+          push_one separation.patch ui/tangible-separation
