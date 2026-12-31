@@ -110,6 +110,12 @@ public static class MotionProof
         markdown.AppendLine();
         markdown.AppendLine($"- التاريخ: {DateTime.Now:yyyy-MM-dd HH:mm}");
         markdown.AppendLine($"- الشاشات: {string.Join(", ", screens)} · التكرار: {repeats}");
+        markdown.AppendLine("- **البيئة: `windows-latest`، software rendering، من غير GPU** — وأداة القياس نفسها "
+            + "بترسم بـ`RenderTargetBitmap` على الـCPU.");
+        markdown.AppendLine("- **أرقام الـFPS والزمن حد أعلى لأداء البرنامج، مش قياس لتجربة المستخدم** على جهاز فيه كارت شاشة. "
+            + "ممنوع تبني عليها قرار أداء.");
+        markdown.AppendLine("- **الأرقام الهندسية موثوقة** (إزاحة البداية، التجاوز، عدد العناصر اللي بتتحرك فعلًا). "
+            + "الأرقام الزمنية لأ: اتجاه الفرق بين تشغيلين حقيقي، لكن القيمة المطلقة متضخّمة على الرَنر.");
         markdown.AppendLine($"- جهاز ضعيف محاكى: {(weak ? "أيوه (٢ أنوية + حد ذاكرة من الـworkflow)" : "لأ")}");
         markdown.AppendLine();
 
