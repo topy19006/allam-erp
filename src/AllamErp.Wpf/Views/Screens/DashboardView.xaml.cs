@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -47,9 +48,12 @@ public partial class DashboardView : UserControl
         for (var i = 0; i < cards.Length; i++)
         {
             if (cards[i] is null) continue;
-            Grid.SetRow(cards[i], rows[i]);
-            Grid.SetColumn(cards[i], columns[i]);
-            Grid.SetColumnSpan(cards[i], span);
+
+            // القسم بقى جوه مكان ثابت (ContentControl) — الموضع بيتظبط على المكان مش على القسم.
+            var target = SlotFor(cards[i]);
+            Grid.SetRow(target, rows[i]);
+            Grid.SetColumn(target, columns[i]);
+            Grid.SetColumnSpan(target, span);
         }
 
         ApplyHeroCompact(stacked);
@@ -84,9 +88,69 @@ public partial class DashboardView : UserControl
     {
         Loaded -= OnLoaded;
         await _viewModel.LoadAsync();
+
+        // بعد ما تفضيلات الأقسام تتقري: بنلفّ كل قسم في مكانه ونطبّق الترتيب المحفوظ.
+        BuildCardSlots();
+
         await _viewModel.LoadTodayPlanAsync();
         StaggerIn();
-    
+    }
+
+    // ---------- ترتيب أقسام النظرة العامة (البند ٣) ----------
+
+    private IReadOnlyList<ContentControl> _cardSlots = Array.Empty<ContentControl>();
+
+    /// <summary>
+    /// بيلفّ التسعة أقسام في أماكنها (ContentControl لكل واحد) مرة واحدة، وبعد كده أي تغيير
+    /// في ترتيب «تخصيص الكروت» بيعيد توزيعهم — الأماكن نفسها ما بتتحركش.
+    /// </summary>
+    private void BuildCardSlots()
+    {
+        if (_cardSlots.Count > 0) return;
+
+        _cardSlots = DashboardCardSlotHost.Wrap(new (string Key, FrameworkElement? Card)[]
+        {
+            ("kpis", KpiGrid),
+            ("decisions", AttentionCard),
+            ("production", ChartCard),
+            ("orders", OrdersCard),
+            ("overdue", OverdueCard),
+            ("treasury", TreasuryCard),
+            ("goal", GoalCard),
+            ("operations", OperationsCard),
+            ("materials", MaterialsCard)
+        });
+
+        if (_cardSlots.Count == 0) return;
+
+        // الـViewModel بيفضّي القايمة ويعيد تعبئتها بعد كل ترتيب أو إخفاء — فبنعيد التوزيع بعدها.
+        _viewModel.CardPreferences.CollectionChanged += OnCardPreferencesChanged;
+        ArrangeCardSlots();
+    }
+
+    private void OnCardPreferencesChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
+        Dispatcher.BeginInvoke(new Action(ArrangeCardSlots), System.Windows.Threading.DispatcherPriority.Loaded);
+
+    /// <summary>بيوزّع الأقسام على الأماكن حسب ترتيب المستخدم المحفوظ.</summary>
+    private void ArrangeCardSlots()
+    {
+        if (_cardSlots.Count == 0) return;
+
+        var order = _viewModel.CardPreferences
+            .OrderBy(card => card.SortOrder)
+            .Select(card => card.Key)
+            .ToList();
+
+        DashboardCardSlotHost.Arrange(_cardSlots, order);
+    }
+
+    /// <summary>المكان اللي القسم قاعد فيه دلوقتي — أو القسم نفسه لو لسه ما اتلفّش.</summary>
+    private FrameworkElement SlotFor(FrameworkElement card)
+    {
+        foreach (var slot in _cardSlots)
+            if (ReferenceEquals(slot.Content, card)) return slot;
+
+        return card;
     }
 
     // ---------- بند ٤٦: سحب وإفلات كروت الرئيسية ----------
