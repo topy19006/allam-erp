@@ -25,7 +25,7 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-          br="ui/tangible-system"
+          br="ui/tangible-system-clean"
           git checkout -f -B "$br" origin/main
           if ! git am < /tmp/patches/system3.patch; then
             git am --abort || true
