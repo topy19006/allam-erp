@@ -146,9 +146,11 @@ public sealed class HomeInsightsService
             .CountAsync(o => !o.IsDeleted && o.DueDate >= prevStart && o.DueDate <= prevEnd
                              && !ClosedStatuses.Contains(o.Status), cancellationToken);
 
-        var salesPrevMonth = await _db.Invoices
+        var salesPrevMonthRows = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= prevStart && i.InvoiceDate <= prevEnd)
-            .SumAsync(i => i.Total - i.VatAmount, cancellationToken);
+            .Select(i => new { i.Subtotal, i.AdditionAmount, i.FxRate })
+            .ToListAsync(cancellationToken);
+        var salesPrevMonth = salesPrevMonthRows.Sum(i => RoundingPolicy.Money((i.Subtotal + i.AdditionAmount) * (i.FxRate <= 0m ? 1m : i.FxRate)));
 
         var stockThisMonth = await NetStockMovementValueAsync(monthStart, today, cancellationToken);
         var stockPrevMonth = await NetStockMovementValueAsync(prevStart, prevEnd, cancellationToken);
@@ -277,9 +279,11 @@ public sealed class HomeInsightsService
 
         stockValue = RoundingPolicy.Money(stockValue);
 
-        var monthSales = await _db.Invoices
+        var monthSalesRows = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= monthStart && i.InvoiceDate <= today)
-            .SumAsync(i => i.Total - i.VatAmount, cancellationToken);
+            .Select(i => new { i.Subtotal, i.AdditionAmount, i.FxRate })
+            .ToListAsync(cancellationToken);
+        var monthSales = monthSalesRows.Sum(i => RoundingPolicy.Money((i.Subtotal + i.AdditionAmount) * (i.FxRate <= 0m ? 1m : i.FxRate)));
 
         var openOrders = await _db.ProductionOrders
             .CountAsync(o => !o.IsDeleted && !ClosedStatuses.Contains(o.Status), cancellationToken);
@@ -393,9 +397,11 @@ public sealed class HomeInsightsService
         var goal = await _db.MonthlyGoals
             .FirstOrDefaultAsync(g => g.Year == today.Year && g.Month == today.Month, cancellationToken);
 
-        var salesActual = await _db.Invoices
+        var salesActualRows = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= monthStart && i.InvoiceDate <= today)
-            .SumAsync(i => i.Total - i.VatAmount, cancellationToken);
+            .Select(i => new { i.Subtotal, i.AdditionAmount, i.FxRate })
+            .ToListAsync(cancellationToken);
+        var salesActual = salesActualRows.Sum(i => RoundingPolicy.Money((i.Subtotal + i.AdditionAmount) * (i.FxRate <= 0m ? 1m : i.FxRate)));
 
         var productionActual = await _db.ProductionLogs
             .Where(l => l.WorkDate >= monthStart && l.WorkDate <= today)
