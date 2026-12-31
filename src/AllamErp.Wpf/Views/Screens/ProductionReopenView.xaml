@@ -19,7 +19,7 @@
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
-<StackPanel Margin="{StaticResource StackGap}">
+<StackPanel Margin="{StaticResource StackGap}" ui:TangibleMotion.Entrance="True">
 
         <!-- الهيدر -->
         <Grid Margin="0,0,0,12">
