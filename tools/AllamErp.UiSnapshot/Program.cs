@@ -3027,6 +3027,13 @@ public static class Program
         var firstItemId = await db.Items.OrderBy(x => x.Id).Select(x => x.Id).FirstOrDefaultAsync();
         foreach (var spec in poSpecs)
         {
+            // الإجمالي بيتحسب من البنود مش العكس: الكمية الأول، وبعدها السعر والضريبة والإجمالي.
+            // زمان كان بيقرّب الكمية ويحط Total = spec.Total، فأمر الشراء كان بيطلع على ٩٦٬٤٠٠
+            // وسطوره ٩٦٬٣٧٩٫٥٠ — رقمين لنفس الأمر في الديمو.
+            var poQty = Math.Max(1m, Math.Round(spec.Total / 68.5m, 0));
+            var poUnitPrice = 68.5m;
+            var poSubtotal = Math.Round(poQty * poUnitPrice, 2);
+            var poVat = 0m;
             var po = new PurchaseOrder
             {
                 PoNumber = spec.Number,
@@ -3034,8 +3041,9 @@ public static class Program
                 OrderDate = today.AddDays(-spec.DayOffset),
                 ExpectedDate = today.AddDays(spec.ExpectedOffset),
                 Status = spec.Status,
-                Subtotal = spec.Total,
-                Total = spec.Total
+                Subtotal = poSubtotal,
+                VatAmount = poVat,
+                Total = Math.Round(poSubtotal + poVat, 2)
             };
             db.PurchaseOrders.Add(po);
             await db.SaveChangesAsync();
@@ -3045,9 +3053,9 @@ public static class Program
                 {
                     PoId = po.Id,
                     ItemId = firstItemId,
-                    Qty = Math.Max(1m, Math.Round(spec.Total / 68.5m, 0)),
-                    UnitPrice = 68.5m,
-                    ReceivedQty = spec.Status == "received" ? Math.Max(1m, Math.Round(spec.Total / 68.5m, 0)) : 0m
+                    Qty = poQty,
+                    UnitPrice = poUnitPrice,
+                    ReceivedQty = spec.Status == "received" ? poQty : 0m
                 });
             }
         }
