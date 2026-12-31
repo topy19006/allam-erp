@@ -409,7 +409,12 @@ public sealed partial class ReportsInsightsService
             var total = line.Total;
             if (total <= 0m) continue;
 
-            var buckets = PartyAging.Bucket(open, asOf);
+            // مورد برصيد مخزّن من غير فواتير: الرصيد ده مستحق دلوقتي — بيتحط في خانة «الحالي».
+            // قبل كده كان بيطلع صفر في كل الخانات لأن مفيش فواتير تتوزّع، فالرصيد كان بيختفي
+            // من كشف المورد (٤١٨٠٠ بقوا ٠) والرقم في العمود الأخير كان بيفضل صح — تناقض.
+            var buckets = line.FromStoredBalance
+                ? PartyAging.Bucket(open, asOf) with { Current = Math.Max(0m, line.StoredBalance) }
+                : PartyAging.Bucket(open, asOf);
             var late = buckets.Days31To60 + buckets.Days61To90 + buckets.Over90;
             var oldest = open.Count == 0
                 ? 0
