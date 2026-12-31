@@ -17,16 +17,29 @@
 
     <!-- v7: نفس المدد بالحرف، والمنحنى بقى منحنى محرك السبرينج الواحد (SpringEasingFunction).
          MotionEaseOut/Move = سبرينج A (520/38) زي كل الأسطح، وMotionEasePop = سبرينج B
-         (نفس الصلابة بتخميد 32.638 = تجاوز ٤٪) لأن البوب ده على عناصر بتتنقر. -->
-    <motion:SpringEasingFunction x:Key="MotionEaseOut" Stiffness="520" Damping="38" />
-    <motion:SpringEasingFunction x:Key="MotionEaseIn" Stiffness="520" Damping="38" />
-    <motion:SpringEasingFunction x:Key="MotionEaseMove" Stiffness="520" Damping="38" />
-    <motion:SpringEasingFunction x:Key="MotionEasePop" Stiffness="520" Damping="32.638" />
+         (نفس الصلابة بتخميد ButtonDamping ≈32.65 = تجاوز ٤٪) لأن البوب ده على عناصر بتتنقر.
+         الأرقام كلها من MotionTokens — مفيش رقم سبرينج مكتوب بإيده هنا. -->
+    <motion:SpringEasingFunction x:Key="MotionEaseOut"
+                                 Stiffness="{x:Static motion:MotionTokens.SurfaceStiffness}"
+                                 Damping="{x:Static motion:MotionTokens.SurfaceDamping}" />
+    <motion:SpringEasingFunction x:Key="MotionEaseIn"
+                                 Stiffness="{x:Static motion:MotionTokens.SurfaceStiffness}"
+                                 Damping="{x:Static motion:MotionTokens.SurfaceDamping}" />
+    <motion:SpringEasingFunction x:Key="MotionEaseMove"
+                                 Stiffness="{x:Static motion:MotionTokens.SurfaceStiffness}"
+                                 Damping="{x:Static motion:MotionTokens.SurfaceDamping}" />
+    <!-- Pop = سبرينج B. التخميد بقى MotionTokens.ButtonDamping بدل 32.638 المكتوبة بإيدها:
+         فرق ٠٫٠١٢ تقريب غير محسوس (نفس تجاوز ٤٪). -->
+    <motion:SpringEasingFunction x:Key="MotionEasePop"
+                                 Stiffness="{x:Static motion:MotionTokens.ButtonStiffness}"
+                                 Damping="{x:Static motion:MotionTokens.ButtonDamping}" />
 
-    <Duration x:Key="MotionQuick">0:0:0.150</Duration>
-    <Duration x:Key="MotionBase">0:0:0.180</Duration>
-    <Duration x:Key="MotionMove">0:0:0.200</Duration>
-    <Duration x:Key="MotionPanel">0:0:0.250</Duration>
+    <!-- المدد دي مش مدد انتقال: دي لمسة hover / حركة تنقّل. معناها مختلف، فلها توكنز خاصة
+         (HoverMs / NavBaseMs / NavMoveMs / NavPanelMs) — نفس المصدر، ومفيش رقم مكتوب بإيده هنا. -->
+    <motion:MsDuration x:Key="MotionQuick" Value="{x:Static motion:MotionTokens.HoverMs}" />
+    <motion:MsDuration x:Key="MotionBase" Value="{x:Static motion:MotionTokens.NavBaseMs}" />
+    <motion:MsDuration x:Key="MotionMove" Value="{x:Static motion:MotionTokens.NavMoveMs}" />
+    <motion:MsDuration x:Key="MotionPanel" Value="{x:Static motion:MotionTokens.NavPanelMs}" />
 
     <sys:Double x:Key="MotionPerspective">900</sys:Double>
     <sys:Double x:Key="MotionMaxRotateX">2</sys:Double>
