@@ -309,7 +309,7 @@
                     <Border Style="{StaticResource Card}" Padding="20" x:Name="NotesCard">
                         <StackPanel>
                             <TextBlock Text="ملاحظات وشروط" Style="{StaticResource CardTitle}" Margin="0,0,0,8" />
-                            <TextBlock Text="تسليم العميل بمخزن المصنع · بلبيس، الشرقية. الشحن على حساب العميل. الأصناف المرتجعة تُقبل خلال ٥ أيام بشرط عدم فتح البوليستر."
+                            <TextBlock Text="تسليم العميل بمخزن المصنع · بلبيس، الشرقية. الشحن على حساب العميل. الأصناف المرتجعة تُقبل خلال 5 أيام بشرط عدم فتح البوليستر."
                                        Style="{StaticResource Caption}" TextWrapping="Wrap" />
                             <TextBox Margin="0,12,0,0" MinHeight="48" TextWrapping="Wrap" AcceptsReturn="True"
                                      Style="{StaticResource AppTextBox}" Height="Auto" Padding="16,12"
