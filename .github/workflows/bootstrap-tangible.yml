@@ -21,25 +21,34 @@ jobs:
           git config user.email "topy19006@users.noreply.github.com"
       - name: Stage patches
         run: cp -r patches /tmp/patches
-      - name: Push branch
+      - name: Push branches
         run: |
           set -uo pipefail
           git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-          br="fix/numbers-batch-1"
-          git checkout -f -B "$br" origin/main
-          base64 -d /tmp/patches/b1.b64 > /tmp/b1.txz
-          echo "sha: $(sha256sum /tmp/b1.txz)"
-          mkdir -p /tmp/b1 && tar xJf /tmp/b1.txz -C /tmp
-          for f in $(ls /tmp/b1/*.patch | sort); do
-            echo "=== $f"
-            if ! git am < "$f"; then
-              git am --abort || true
-              if git apply "$f"; then
-                git add -A && git commit -m "apply $(basename $f)"
-              else
-                echo "SKIP $(basename $f)"
+          for spec in "fix/silk-labor:sl"; do
+            br="${spec%%:*}"
+            name="${spec##*:}"
+            blob="/tmp/patches/$name.b64"
+            if [ ! -f "$blob" ]; then echo "SKIP $br (no $name.b64)"; continue; fi
+            echo "### $br from $name.b64"
+            git checkout -f -B "$br" origin/main
+            base64 -d "$blob" > "/tmp/$name.txz"
+            echo "xz sha: $(sha256sum /tmp/$name.txz)"
+            rm -rf "/tmp/$name" && mkdir -p "/tmp/$name"
+            tar xJf "/tmp/$name.txz" -C "/tmp/$name"
+            for f in $(ls /tmp/$name/*.patch | sort); do
+              echo "=== $f"
+              if ! git am < "$f"; then
+                git am --abort || true
+                if git apply "$f"; then
+                  git add -A && git commit -m "apply $(basename "$f")"
+                elif patch -p1 --fuzz=3 < "$f"; then
+                  git add -A && git commit -m "fuzzy apply $(basename "$f")"
+                else
+                  echo "FAILED $(basename "$f")"
+                fi
               fi
-            fi
+            done
+            git push -f origin "$br"
+            echo "pushed $br at $(git rev-parse HEAD)"
           done
-          git push -f origin "$br"
-          echo "pushed $br at $(git rev-parse HEAD)"
