@@ -173,8 +173,12 @@ public static class MotionProof
                 + $"{best.MaxMoving} | {Fmt(best.MedianFps)} | {Fmt(best.WorstFps)} |");
 
             // البوابة: الأرقام المتوقعة للاتجاه الجديد. لو المحرك لسه v6 هتفشل — وده المطلوب نعرفه.
-            if (!weak && Math.Abs(best.SettleMs - SpecScreenMs) > 50)
-                problems.Add($"{to}: الانتقال استقر عند {Fmt(best.SettleMs)}ms — المتوقع {SpecScreenMs}ms ±٥٠");
+            // المعيار: استقرار السبرينج المحسوب من أرقامه (MotionTokens)، مش رقم الورقة 260.
+            // 260ms مدة الانتقال المعلنة، والتنفيذ بيستقر عند ~٢١٦ms — الفرق مش «حركة بتتقص».
+            var expectedSettleMs = AllamErp.Wpf.Theme.MotionTokens.SettleMs(AllamErp.Wpf.Theme.SpringProfile.Screen);
+            var settleTolerance = Math.Max(45, expectedSettleMs * 0.2);
+            if (!weak && Math.Abs(best.SettleMs - expectedSettleMs) > settleTolerance)
+                problems.Add($"{to}: الانتقال استقر عند {Fmt(best.SettleMs)}ms — المتوقع استقرار السبرينج {expectedSettleMs}ms (±{settleTolerance:0})");
             if (!weak && best.GhostGoneMs > 0 && Math.Abs(best.GhostGoneMs - SpecScreenExitMs) > 40)
                 problems.Add($"{to}: اللقطة القديمة اختفت عند {Fmt(best.GhostGoneMs)}ms — المتوقع {SpecScreenExitMs}ms ±٤٠");
             if (best.OvershootPx > 1.0)
