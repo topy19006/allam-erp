@@ -912,6 +912,12 @@ function Invoke-Backup([double]$Settle = 4.0) {
     foreach ($f in ($files | Sort-Object LastWriteTime -Descending | Select-Object -First 6)) {
         Write-Log ("  backup size: " + $f.Name + " = " + $f.Length + " bytes")
     }
+    foreach ($d in @((Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'AllamERP\backups'), "$env:LOCALAPPDATA\AllamERP\backups")) {
+        if (-not (Test-Path $d)) { continue }
+        foreach ($m in @(Get-ChildItem -Path $d -Filter '*.manifest.json' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 2)) {
+            Write-Log ("  backup manifest: " + $m.Name + " = " + $m.Length + " bytes")
+        }
+    }
     if ($files.Count -eq 0) {
         foreach ($d in @((Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'AllamERP'), "$env:LOCALAPPDATA\AllamERP", "$env:APPDATA\AllamERP")) {
             if (Test-Path $d) {
