@@ -64,6 +64,11 @@
                     <TextBlock Grid.Column="3" Text="دائن" Style="{StaticResource ColumnHeader}" Margin="0,0,8,0" />
                 </Grid>
 
+                <ui:EmptyState Grid.Row="2" MinHeight="180" Margin="16,0,16,8"
+                               Title="مفيش أصناف في الأرصدة الافتتاحية"
+                               Hint="الأرصدة بتتملى من أصناف المخزن — راجع شجرة المخازن أو ضيف صنف الأول."
+                               Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
+
                 <ScrollViewer Grid.Row="2" MaxHeight="430" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
                     <ItemsControl ItemsSource="{Binding Rows}" Margin="16,0,16,8">
