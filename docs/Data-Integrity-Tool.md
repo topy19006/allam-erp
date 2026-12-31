@@ -40,6 +40,11 @@ dotnet run --project tools/Allam.DataIntegrity -- file "Data Source=C:\Allam\all
 | ١٢ | `amount.fraction` — مبالغ بأكتر من منزلتين عشريتين | warn | فرق التقريب |
 | ١٣ | `line.orphan` — سطر فاتورة أو بند قيد بلا ترويسة | danger | — |
 | ١٤ | `document.withoutParty` — فاتورة على عميل مش موجود | danger | — |
+| ١٥ | `purchase.subtotalVsLines` — صافي أمر الشراء ≠ مجموع سطوره | danger | فرق الصافي |
+| ١٦ | `purchase.totalVsComponents` — إجمالي أمر الشراء ≠ الصافي + الضريبة | danger | فرق الإجمالي |
+| ١٧ | `return.subtotalVsLines` — صافي إشعار دائن ≠ مجموع سطوره | danger | فرق الصافي |
+| ١٨ | `return.totalVsComponents` — إجمالي إشعار دائن ≠ الصافي + الضريبة | danger | فرق الإجمالي |
+| ١٩ | `payroll.headerVsLines` — إجمالي/صافي المسير ≠ مجموع سطور الموظفين | danger | فرق الإجمالي + الصافي |
 
 ## الإصلاح
 
@@ -68,6 +73,5 @@ dotnet run --project tools/Allam.DataIntegrity -- file "Data Source=C:\Allam\all
 
 ## ما لا يغطيه (بصراحة)
 
-- ما بيفحصش مستندات المشتريات والمرتجعات والمسيرات (إجمالي الترويسة مقابل السطور) — لسه على الفواتير.
 - ما بيفحصش تطابق الأرصدة مع القيود المحاسبية (مخزون مقابل حساب المخزون) — ده فحص تاني.
 - الأثر المالي تقديري: بيربط كل حالة بالكمية/المبلغ اللي فيها، مش بأثرها على الميزانية.

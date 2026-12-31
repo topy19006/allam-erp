@@ -242,7 +242,7 @@ public sealed partial class PayrollService
             lines.Add(new JournalLineRequest(salariesExpense.Value, netSalaryCost, 0m, null, $"مسير {run.Month}"));
         // الزيادة السنوية لأجر الاشتراك التأميني جزء من حصة الشركة، ومينفعش تتكتب كسطر قيد منفصل
         // على نفس الحساب (قاعدة الترحيل: نفس الحساب ومركز التكلفة ما يتكرروش في نفس القيد)،
-        // فبتتكتب باسمها في وصف سطر التأمينات.
+        // فبتتكتب في وصف سطر التأمينات نفسه باسمها.
         var increasePart = Math.Min(Math.Max(0m, insuranceIncrease), employerInsurance);
         if (employerInsurance > 0m)
             lines.Add(new JournalLineRequest(insuranceExpense.Value, employerInsurance, 0m, null,

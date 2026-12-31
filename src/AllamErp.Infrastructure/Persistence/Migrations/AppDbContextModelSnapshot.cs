@@ -9401,6 +9401,43 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.ToTable("SupplierItems");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.SupplierItemLastPrice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ItemId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("LastDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("LastPoLineId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("LastPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("SupplierId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("SupplierId", "ItemId")
+                        .IsUnique();
+
+                    b.ToTable("SupplierItemLastPrices");
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.SupplierItemPrice", b =>
                 {
                     b.Property<int>("Id")

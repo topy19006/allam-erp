@@ -9,5 +9,12 @@
     <Deterministic>true</Deterministic>
     <AnalysisLevel>latest</AnalysisLevel>
     <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+
+    <!--
+      رقم إصدار البرنامج من مكان واحد لكل الأسمبليات (البرنامج، الأدوات، الاختبارات).
+      قبل كده كان مكتوب في AllamErp.Wpf.csproj بس، فأي أداة بتشغّل الشاشات (زي أداة اللقطات)
+      كانت بتقرأ إصدارها هي (1.0.0) — فشاشة «حالة النظام» كانت تقول 1.0.0 والشريط يقول v2.0.1.
+    -->
+    <Version>2.0.1</Version>
   </PropertyGroup>
 </Project>

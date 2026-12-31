@@ -391,6 +391,32 @@ public sealed class InventoryPurchasingTests : IDisposable
         allowed.IsSuccess.Should().BeTrue(allowed.IsFailure ? allowed.Error.Message : string.Empty);
     }
 
+    /// <summary>
+    /// «آخر سعر» لازم يرجع لآخر أمر **ساري** لما الأمر الأحدث يتلغى — مش يفضل على سعر أمر ملغي.
+    /// </summary>
+    [Fact]
+    public async Task Cancelling_the_newest_order_puts_the_last_price_back_to_the_previous_one()
+    {
+        var (_, itemId, _, _, supplierId) = await SeedAsync();
+
+        var older = await Inventory.CreatePurchaseOrderAsync(supplierId, Clock.Today.AddDays(-10), null, null, null,
+            "issued", new[] { (itemId, 5m, 100m, 0m) });
+        older.IsSuccess.Should().BeTrue(older.IsFailure ? older.Error.Message : string.Empty);
+
+        var newer = await Inventory.CreatePurchaseOrderAsync(supplierId, Clock.Today, null, null, null, "issued",
+            new[] { (itemId, 5m, 150m, 0m) });
+        newer.IsSuccess.Should().BeTrue(newer.IsFailure ? newer.Error.Message : string.Empty);
+
+        var before = await PurchaseQueries.SupplierPriceComparisonAsync(null);
+        before.Items.Should().Contain(r => r.Sku == "INV-1" && r.LastPrice == 150m, "الأحدث هو آخر سعر");
+
+        var cancelled = await PurchaseQueries.CancelOrdersAsync(new[] { newer.Value.Id });
+        cancelled.Should().Be(1);
+
+        var after = await PurchaseQueries.SupplierPriceComparisonAsync(null);
+        after.Items.Should().Contain(r => r.Sku == "INV-1" && r.LastPrice == 100m, "الأمر الملغي مش آخر سعر");
+    }
+
     [Fact]
     public async Task Read_models_report_valuation_dead_stock_prices_and_statement()
     {

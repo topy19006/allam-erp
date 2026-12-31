@@ -1,4 +1,4 @@
-20:51:10.479 start
+01:04:39.521 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (8ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -58,7 +58,7 @@ info: Microsoft.Hosting.Lifetime[0]
 info: Microsoft.Hosting.Lifetime[0]
       Content root path: D:\a\allam-erp\allam-erp
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT COUNT(*) FROM "sqlite_master" WHERE "type" = 'table' AND "rootpage" IS NOT NULL;
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-20:51:12.536 resolving shell window
+01:04:42.205 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -319,11 +319,22 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = 'Data.SizeLimitMegabytes'
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "u"."RoleId"
+      FROM "Users" AS "u"
+      WHERE "u"."Id" = @userId
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@roleId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "r"."Id", "r"."CanCreate", "r"."CanDelete", "r"."CanEdit", "r"."CanExport", "r"."CanView", "r"."ModuleKey", "r"."RoleId"
+      FROM "RolePermissions" AS "r"
+      WHERE "r"."RoleId" = @roleId
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 11), @p1='?' (DbType = DateTime), @p2='?' (Size = 9), @p3='?' (Size = 6), @p4='?' (Size = 13), @p5='?', @p6='?', @p7='?' (Size = 25), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-20:51:13.015 shell resolved
+01:04:42.824 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -387,7 +398,15 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."PaidAmount" < "i"."Total" AND "i"."Status" <> 'cancelled'
+      LEFT JOIN (
+          SELECT "c"."Id", "c"."PaymentTermsDays"
+          FROM "Customers" AS "c"
+          WHERE NOT ("c"."IsDeleted")
+      ) AS "c0" ON "i"."CustomerId" = "c0"."Id"
+      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Total" - "i"."PaidAmount" > 0 AND "i"."Status" <> 'cancelled' AND COALESCE("i"."DueDate", date("i"."InvoiceDate", COALESCE(CAST(CASE
+          WHEN "c0"."Id" IS NULL THEN 0
+          ELSE "c0"."PaymentTermsDays"
+      END AS TEXT), '') || ' days')) < @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."ItemId", "s"."Qty", "s"."AvgCost"
@@ -450,9 +469,20 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "s"."CreatedAt" >= @start AND "s"."CreatedAt" <= @end
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
-      SELECT "i"."CustomerId", COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) AS "Due", MIN("i"."DueDate") AS "OldestDue"
+      SELECT "i"."CustomerId", COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) AS "Due", MIN(COALESCE("i"."DueDate", date("i"."InvoiceDate", COALESCE(CAST(CASE
+          WHEN "c0"."Id" IS NULL THEN 0
+          ELSE "c0"."PaymentTermsDays"
+      END AS TEXT), '') || ' days'))) AS "OldestDue"
       FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."PaidAmount" < "i"."Total"
+      LEFT JOIN (
+          SELECT "c"."Id", "c"."PaymentTermsDays"
+          FROM "Customers" AS "c"
+          WHERE NOT ("c"."IsDeleted")
+      ) AS "c0" ON "i"."CustomerId" = "c0"."Id"
+      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."Total" - "i"."PaidAmount" > 0 AND COALESCE("i"."DueDate", date("i"."InvoiceDate", COALESCE(CAST(CASE
+          WHEN "c0"."Id" IS NULL THEN 0
+          ELSE "c0"."PaymentTermsDays"
+      END AS TEXT), '') || ' days')) < @today
       GROUP BY "i"."CustomerId"
       HAVING COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) > 0.0
       ORDER BY COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) DESC
@@ -494,7 +524,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(ef_sum(CAST("p"."QtyGood" AS TEXT)), '0.0')
       FROM "ProductionLogs" AS "p"
       WHERE "p"."WorkDate" >= @monthStart AND "p"."WorkDate" <= @today
@@ -549,7 +579,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           FROM "Items" AS "i"
           WHERE NOT ("i"."IsDeleted")
       ) AS "i0" ON "s"."ItemId" = "i0"."Id"
-      WHERE NOT ("i0"."IsDeleted") AND "i0"."MinQty" > 0
+      WHERE NOT ("i0"."IsDeleted") AND "i0"."MinQty" - 0 > 0
       GROUP BY "i0"."Id", "i0"."Name", "i0"."MinQty"
       HAVING COALESCE(SUM(CAST("s"."Qty" AS REAL)), 0.0) <= 0.0
       ORDER BY "i0"."Name"
@@ -623,8 +653,19 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-20:51:15.472 window forced to 1600x931 (client 1600x900), actual 1600x931
-20:51:15.472 shell initialized after 0 ms (completed=True)
+01:04:45.889 window forced to 1600x931 (client 1600x900), actual 1600x931
+01:04:45.890 shell initialized after 0 ms (completed=True)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "u"."RoleId"
+      FROM "Users" AS "u"
+      WHERE "u"."Id" = @userId
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@roleId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      SELECT "r"."Id", "r"."CanCreate", "r"."CanDelete", "r"."CanEdit", "r"."CanExport", "r"."CanView", "r"."ModuleKey", "r"."RoleId"
+      FROM "RolePermissions" AS "r"
+      WHERE "r"."RoleId" = @roleId
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 11), @p1='?' (DbType = DateTime), @p2='?' (Size = 19), @p3='?' (Size = 6), @p4='?' (Size = 13), @p5='?', @p6='?', @p7='?' (Size = 33), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
@@ -684,10 +725,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Customers" AS "c"
       WHERE NOT ("c"."IsDeleted")
 DATACONTEXT ReportProfitability view=ReportProfitabilityView dc=ReportProfitabilityViewModel binding-errors=0
-20:51:19.492 DATACONTEXT ReportProfitability view=ReportProfitabilityView dc=ReportProfitabilityViewModel binding-errors=0
-20:51:19.493 window 1600x931 view ReportProfitabilityView
-20:51:21.396 title bar 39px — window 1600x939, content 900px requested
-20:51:21.452 captured 1600x900 content 96%
-20:51:21.488 rendered ReportProfitability
-20:51:21.516 done 0
-20:51:21.518 process exit
+01:04:49.511 DATACONTEXT ReportProfitability view=ReportProfitabilityView dc=ReportProfitabilityViewModel binding-errors=0
+01:04:49.512 window 1600x931 view ReportProfitabilityView
+01:04:50.155 title bar 39px — window 1600x939, content 900px requested
+01:04:50.201 captured 1600x900 content 96%
+01:04:50.251 rendered ReportProfitability
+01:04:50.289 done 0
+01:04:50.291 process exit

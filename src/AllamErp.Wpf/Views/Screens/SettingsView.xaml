@@ -119,6 +119,59 @@
                     </Border>
                 </UniformGrid>
 
+                <!-- ٢.٥) النسخ الاحتياطي والاستعادة — ظاهر فوق التبويبات على طول -->
+                <Border Style="{StaticResource Card}" Margin="{StaticResource StackGap}">
+                    <StackPanel>
+                        <TextBlock Text="النسخ الاحتياطي والاستعادة" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="النسخة بتتحفظ في المجلد اللي تحت، وبتتشفر بكلمة السر المحفوظة في الإعدادات المتقدمة. الاستعادة بتاخد نسخة أمان تلقائية الأول، والبرنامج بيقفل بعدها."
+                                   Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
+                        <Grid Margin="{StaticResource GapRow}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Grid.Column="0" Text="{Binding BackupFolder, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" Margin="0,0,0,0" />
+                            <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Margin="{StaticResource GapInline}"
+                                    Command="{Binding BackupNowCommand}"
+                                    AutomationProperties.Name="نسخة احتياطية الآن"
+                                    IsEnabled="{Binding IsBackingUp, Converter={StaticResource NotBool}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE895;" FontFamily="{StaticResource IconFont}"
+                                               FontSize="{StaticResource IconSizeField}" VerticalAlignment="Center"
+                                               Margin="0,0,8,0" />
+                                    <TextBlock Text="نسخة احتياطية الآن" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="2" Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding RestoreNowCommand}"
+                                    AutomationProperties.Name="استعادة من نسخة احتياطية"
+                                    IsEnabled="{Binding IsRestoring, Converter={StaticResource NotBool}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE777;" FontFamily="{StaticResource IconFont}"
+                                               FontSize="{StaticResource IconSizeField}" VerticalAlignment="Center"
+                                               Margin="0,0,8,0" />
+                                    <TextBlock Text="استعادة من نسخة" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Margin="{StaticResource GapTight}">
+                            <TextBlock Text="المسار الفعلي:" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding BackupFolderPath}" Style="{StaticResource Meta}"
+                                       FlowDirection="LeftToRight" VerticalAlignment="Center" Margin="{StaticResource GapInline}"
+                                       TextWrapping="Wrap" />
+                            <Button Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding OpenBackupFolderCommand}"
+                                    AutomationProperties.Name="افتح مجلد النسخ الاحتياطي">
+                                <TextBlock Text="افتح المجلد" VerticalAlignment="Center" />
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Text="{Binding RestoreStatus}" Style="{StaticResource Meta}"
+                                   TextWrapping="Wrap" Margin="{StaticResource GapTight}" />
+                    </StackPanel>
+                </Border>
+
                 <!-- ٣) التبويبات -->
                 <Border Style="{StaticResource TabSurface}">
                     <TabControl Margin="{StaticResource CardBodyPadding}">
@@ -430,6 +483,70 @@
                                             </StackPanel>
                                         </Border>
                                     </Grid>
+                                </Border>
+                            </StackPanel>
+                        </TabItem>
+
+                        <TabItem Header="أقسام الإعدادات">
+                            <StackPanel>
+                                <Border Style="{StaticResource Card}" Margin="{StaticResource StackGap}">
+                                    <StackPanel>
+                                        <TextBlock Text="أقسام الإعدادات" Style="{StaticResource CardTitle}" />
+                                        <TextBlock Text="كل قسم من العشرة بيفتح شاشته الكاملة من هنا — مش لازم تدوّر عليه في القائمة الجانبية."
+                                                   Style="{StaticResource CardDescription}" Margin="{StaticResource GapLabel}" TextWrapping="Wrap" />
+                                        <WrapPanel Margin="{StaticResource GapRow}">
+                                    <Button Style="{StaticResource SecondaryButton}" Margin="{StaticResource GapInline}"
+                                            Command="{Binding OpenSectionCommand}" CommandParameter="Users"
+                                            AutomationProperties.Name="المستخدمون">
+                                        <TextBlock Text="المستخدمون" VerticalAlignment="Center" />
+                                    </Button>
+                                    <Button Style="{StaticResource SecondaryButton}" Margin="{StaticResource GapInline}"
+                                            Command="{Binding OpenSectionCommand}" CommandParameter="Permissions"
+                                            AutomationProperties.Name="الصلاحيات">
+                                        <TextBlock Text="الصلاحيات" VerticalAlignment="Center" />
+                                    </Button>
+                                    <Button Style="{StaticResource SecondaryButton}" Margin="{StaticResource GapInline}"
+                                            Command="{Binding OpenSectionCommand}" CommandParameter="AuditLog"
+                                            AutomationProperties.Name="سجل التغييرات">
+                                        <TextBlock Text="سجل التغييرات" VerticalAlignment="Center" />
+                                    </Button>
+                                    <Button Style="{StaticResource SecondaryButton}" Margin="{StaticResource GapInline}"
+                                            Command="{Binding OpenSectionCommand}" CommandParameter="Approvals"
+                                            AutomationProperties.Name="الموافقات">
+                                        <TextBlock Text="الموافقات" VerticalAlignment="Center" />
+                                    </Button>
+                                    <Button Style="{StaticResource SecondaryButton}" Margin="{StaticResource GapInline}"
+                                            Command="{Binding OpenSectionCommand}" CommandParameter="AdminSettings"
+                                            AutomationProperties.Name="إعدادات متقدمة">
+                                        <TextBlock Text="إعدادات متقدمة" VerticalAlignment="Center" />
+                                    </Button>
+                                    <Button Style="{StaticResource SecondaryButton}" Margin="{StaticResource GapInline}"
+                                            Command="{Binding OpenSectionCommand}" CommandParameter="Branches"
+                                            AutomationProperties.Name="الفروع">
+                                        <TextBlock Text="الفروع" VerticalAlignment="Center" />
+                                    </Button>
+                                    <Button Style="{StaticResource SecondaryButton}" Margin="{StaticResource GapInline}"
+                                            Command="{Binding OpenSectionCommand}" CommandParameter="DeviceSettings"
+                                            AutomationProperties.Name="الطباعة والأجهزة">
+                                        <TextBlock Text="الطباعة والأجهزة" VerticalAlignment="Center" />
+                                    </Button>
+                                    <Button Style="{StaticResource SecondaryButton}" Margin="{StaticResource GapInline}"
+                                            Command="{Binding OpenSectionCommand}" CommandParameter="FirstRunImport"
+                                            AutomationProperties.Name="استيراد أول مرة">
+                                        <TextBlock Text="استيراد أول مرة" VerticalAlignment="Center" />
+                                    </Button>
+                                    <Button Style="{StaticResource SecondaryButton}" Margin="{StaticResource GapInline}"
+                                            Command="{Binding OpenSectionCommand}" CommandParameter="SystemStatus"
+                                            AutomationProperties.Name="حالة النظام">
+                                        <TextBlock Text="حالة النظام" VerticalAlignment="Center" />
+                                    </Button>
+                                    <Button Style="{StaticResource SecondaryButton}" Margin="{StaticResource GapInline}"
+                                            Command="{Binding OpenSectionCommand}" CommandParameter="Tools"
+                                            AutomationProperties.Name="أدوات">
+                                        <TextBlock Text="أدوات" VerticalAlignment="Center" />
+                                    </Button>
+                                        </WrapPanel>
+                                    </StackPanel>
                                 </Border>
                             </StackPanel>
                         </TabItem>

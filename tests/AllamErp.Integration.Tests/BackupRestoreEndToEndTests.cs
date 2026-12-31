@@ -357,6 +357,83 @@ public sealed class BackupRestoreEndToEndTests : IDisposable
         var after = await FingerprintAsync();
         after.Should().BeEquivalentTo(before);
     }
+    /// <summary>
+    /// المحاولة الفاشلة بتتسجل بحجم صفر — الكارت لازم يعرض آخر نسخة ناجحة مش آخر محاولة.
+    /// </summary>
+    [Fact]
+    public void Last_successful_backup_ignores_a_later_failed_attempt()
+    {
+        var ok = new AllamErp.Domain.Entities.BackupLog
+        {
+            FilePath = "/backups/ok.db", SizeBytes = 1_500_000, IntegrityOk = true,
+            TriggerType = "manual", At = new DateTime(2026, 12, 30, 23, 0, 0, DateTimeKind.Utc),
+        };
+        var failed = new AllamErp.Domain.Entities.BackupLog
+        {
+            FilePath = "/backups/failed.db", SizeBytes = 0, IntegrityOk = false,
+            TriggerType = "manual", At = new DateTime(2026, 12, 30, 23, 50, 0, DateTimeKind.Utc),
+        };
+        var restore = new AllamErp.Domain.Entities.BackupLog
+        {
+            FilePath = "/backups/pre-restore.db", SizeBytes = 900_000, IntegrityOk = true,
+            TriggerType = "restore", At = new DateTime(2026, 12, 30, 23, 55, 0, DateTimeKind.Utc),
+        };
+
+        var picked = BackupHealthService.LastSuccessful(new[] { ok, failed, restore });
+
+        picked.Should().NotBeNull();
+        picked!.At.Should().Be(ok.At, "المحاولة الفاشلة والنسخة اللي قبل الاستعادة مش «آخر نسخة»");
+        picked.SizeBytes.Should().Be(1_500_000);
+    }
+
+    /// <summary>
+    /// البانر «مفيش نسخة احتياطية ناجحة لسه» مصدره BackupHealth من سجل النسخ — لازم يختفي لوحده بعد أول نسخة ناجحة.
+    /// </summary>
+    [Fact]
+    public async Task Backup_health_headline_clears_after_a_successful_backup()
+    {
+        await SeedBusinessDataAsync();
+
+        var backup = await Service<BackupService>().BackupAsync(_backupFolder, "manual");
+        backup.IsSuccess.Should().BeTrue(backup.IsFailure ? backup.Error.Message : string.Empty);
+
+        var health = await Service<BackupHealthService>().HealthAsync();
+        health.LastSuccessAt.Should().NotBeNull("النسخة الناجحة لازم تتسجل في السجل");
+        health.HeadlineAr.Should().NotContain("مفيش نسخة احتياطية ناجحة لسه",
+            "البانر لازم يختفي لوحده بعد أول نسخة ناجحة، من غير ما حد يقفله");
+    }
+
+    /// <summary>
+    /// مجلد مش موجود/مش قابل للكتابة: الرسالة لازم تقول السبب والمسار — ممنوع فشل صامت.
+    /// </summary>
+    [Fact]
+    public async Task Backup_into_a_missing_folder_fails_with_the_path_in_the_message()
+    {
+        await SeedBusinessDataAsync();
+
+        var missing = Path.Combine(_backupFolder, "no-such-subdir", "deeper");
+        var backup = await Service<BackupService>().BackupAsync(missing, "manual");
+
+        backup.IsFailure.Should().BeTrue("النسخة مش ممكن تنجح في مجلد مش موجود");
+        backup.Error.Message.Should().Contain(missing, "رسالة الفشل لازم تذكر المسار اللي فشلت فيه");
+    }
+
+    /// <summary>
+    /// النسخة اليدوية لازم تتكتب على الديسك بملف حقيقي وحجم معقول — مش بس تسجّل «نجحت» في السجل.
+    /// </summary>
+    [Fact]
+    public async Task Manual_backup_writes_a_real_file_on_disk_with_a_reasonable_size()
+    {
+        await SeedBusinessDataAsync();
+
+        var backup = await Service<BackupService>().BackupAsync(_backupFolder, "manual");
+        backup.IsSuccess.Should().BeTrue(backup.IsFailure ? backup.Error.Message : string.Empty);
+
+        var info = new FileInfo(backup.Value);
+        Console.WriteLine($"BACKUP PATH = {info.FullName} | SIZE = {info.Length} bytes");
+        info.Exists.Should().BeTrue("النسخة لازم تكون موجودة على الديسك بعد ما السجل يقول نجحت");
+        info.Length.Should().BeGreaterThan(10_000, "نسخة قاعدة فيها بيانات مش ممكن تكون أصغر من ١٠ كيلوبايت");
+    }
 }
 
 
@@ -729,4 +806,5 @@ public sealed class NewDeviceRestoreTests : IDisposable
             providerB.Dispose();
         }
     }
+
 }

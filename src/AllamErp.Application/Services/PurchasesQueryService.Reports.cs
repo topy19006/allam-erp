@@ -36,43 +36,34 @@ public sealed record PurchaseRequestRow(int Id, string Number, string Requester,
 /// </summary>
 public sealed partial class PurchasesQueryService
 {
-    /// <summary>The last price each supplier gave for the same item, so the cheapest is visible before ordering.</summary>
+    /// <summary>
+    /// آخر سعر لكل مورد لنفس الصنف. بيقرا من جدول الملخص <c>SupplierItemPrices</c> اللي بيتحدّث مع كل أمر شراء،
+    /// بدل ما يجمّع كل سطور أوامر الشراء في كل فتحة (كانت ٢٣٧٧ مللي على ٤٨٠ ألف سطر).
+    /// </summary>
     public async Task<CappedList<SupplierPriceRow>> SupplierPriceComparisonAsync(string? search,
         int take = ListCap.DefaultLimit, CancellationToken cancellationToken = default)
     {
         var term = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
 
-        // آخر سطر شراء لكل (صنف، مورد) بيتحدد بـMAX(Id) في القاعدة، وأرخص سعر لكل صنف بـMIN،
-        // بدل ما الـ٤٨٠ ألف سطر يتحمّلوا في الذاكرة ويتجمّعوا في C# (كانت ٣.٣ ثانية).
-        var lastLines =
-            from line in _db.PurchaseOrderLines.AsNoTracking()
-            join po in _db.PurchaseOrders.AsNoTracking() on line.PoId equals po.Id
-            where !po.IsDeleted && po.Status != "cancelled"
-            group line by new { line.ItemId, po.SupplierId } into g
-            select new { g.Key.ItemId, g.Key.SupplierId, LineId = g.Max(l => l.Id) };
-
+        // أرخص سعر لكل صنف بين الموردين — تجميع على جدول الملخص الصغير (مورد × صنف).
         var bestPerItem =
-            from line in _db.PurchaseOrderLines.AsNoTracking()
-            join po in _db.PurchaseOrders.AsNoTracking() on line.PoId equals po.Id
-            where !po.IsDeleted && po.Status != "cancelled"
-            group line by line.ItemId into g
-            select new { ItemId = g.Key, Best = g.Min(l => l.UnitPrice) };
+            from price in _db.SupplierItemLastPrices.AsNoTracking()
+            group price by price.ItemId into g
+            select new { ItemId = g.Key, Best = g.Min(p => p.LastPrice) };
 
         var rowsQuery =
-            from last in lastLines
-            join line in _db.PurchaseOrderLines.AsNoTracking() on last.LineId equals line.Id
-            join po in _db.PurchaseOrders.AsNoTracking() on line.PoId equals po.Id
-            join supplier in _db.Suppliers.AsNoTracking() on last.SupplierId equals supplier.Id
-            join item in _db.Items.AsNoTracking() on last.ItemId equals item.Id
-            join best in bestPerItem on last.ItemId equals best.ItemId
+            from price in _db.SupplierItemLastPrices.AsNoTracking()
+            join supplier in _db.Suppliers.AsNoTracking() on price.SupplierId equals supplier.Id
+            join item in _db.Items.AsNoTracking() on price.ItemId equals item.Id
+            join best in bestPerItem on price.ItemId equals best.ItemId
             select new
             {
                 ItemId = item.Id,
                 item.Sku,
                 item.Name,
                 Supplier = supplier.Name,
-                line.UnitPrice,
-                po.OrderDate,
+                LastPrice = price.LastPrice,
+                LastDate = price.LastDate,
                 best.Best
             };
 
@@ -81,17 +72,15 @@ public sealed partial class PurchasesQueryService
             rowsQuery = rowsQuery.Where(x => x.Sku.Contains(term) || x.Name.Contains(term));
         }
 
+        var total = await rowsQuery.CountAsync(cancellationToken);
+
         // السقف: الشاشة بتاخد أول ٥٠٠ صف، والتصدير بياخد الكل (take كبير).
-        // العدّاد من مجموعات (صنف × مورد) بس — من غير وصلات الأصناف والموردين.
-        var total = await lastLines.CountAsync(cancellationToken);
-        // الترتيب في القاعدة بالصنف (مفتاح مفهرس) عشان السقف ياخد أول ٥٠٠ بسرعة،
-        // وبعدها بنرتّب الـ٥٠٠ المعروضة بالكود أبجديًا للعرض.
-        var data = await rowsQuery.OrderBy(x => x.ItemId).ThenBy(x => x.UnitPrice)
+        var data = await rowsQuery.OrderBy(x => x.ItemId).ThenBy(x => x.LastPrice)
             .Take(Math.Max(1, take)).ToListAsync(cancellationToken);
 
         var rows = data.Select(x => new SupplierPriceRow(x.Sku, x.Name, x.Supplier,
-                RoundingPolicy.Money(x.UnitPrice), x.OrderDate, RoundingPolicy.Money(x.Best),
-                RoundingPolicy.Money(x.UnitPrice - x.Best)))
+                RoundingPolicy.Money(x.LastPrice), x.LastDate, RoundingPolicy.Money(x.Best),
+                RoundingPolicy.Money(x.LastPrice - x.Best)))
             .OrderBy(r => r.Sku).ThenBy(r => r.LastPrice)
             .ToList();
 

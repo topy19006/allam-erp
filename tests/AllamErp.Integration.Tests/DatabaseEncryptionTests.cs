@@ -94,6 +94,62 @@ public sealed class DatabaseEncryptionTests : IDisposable
         Directory.GetFiles(_folder, "*.plain-*.bak").Should().BeEmpty();
     }
 
+    /// <summary>
+    /// رقم إصدار القاعدة لازم يفضل زي ما هو بعد التشفير. من غيره التطبيق بيقرا صفر،
+    /// فيعامله كإصدار ١ ويعيد مسار الترقية كله كل فتحة — نسخة أمان وإعادة تحويل أعمدة
+    /// على قاعدة كبيرة، يعني دقايق انتظار عند كل تشغيل.
+    /// </summary>
+    [Fact]
+    public void Encryption_keeps_the_database_version()
+    {
+        using (var connection = new SqliteConnection($"Data Source={_database};Pooling=False"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA user_version = 12";
+            command.ExecuteNonQuery();
+        }
+
+        SqliteConnection.ClearAllPools();
+
+        var convert = ReleaseFileHandle(() => DatabaseEncryption.ConvertToEncrypted(_database, "Allam@2026Db"));
+        convert.IsSuccess.Should().BeTrue(convert.IsFailure ? convert.Error.Message : string.Empty);
+
+        ReadVersion(_database, "Allam@2026Db").Should().Be(12,
+            "التشفير مينفعش يمسح إصدار القاعدة — وإلا الترقية تعيد نفسها كل فتحة");
+    }
+
+    [Fact]
+    public void Changing_the_passphrase_keeps_the_version_too()
+    {
+        using (var connection = new SqliteConnection($"Data Source={_database};Pooling=False"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA user_version = 12";
+            command.ExecuteNonQuery();
+        }
+
+        SqliteConnection.ClearAllPools();
+        DatabaseEncryption.ConvertToEncrypted(_database, "Old@2026Db").IsSuccess.Should().BeTrue();
+
+        ReleaseFileHandle(() => DatabaseEncryption.ChangePassphrase(_database, "Old@2026Db", "New@2026Db"))
+            .IsSuccess.Should().BeTrue();
+
+        ReadVersion(_database, "New@2026Db").Should().Be(12, "تغيير الكلمة بيعيد التصدير، فلازم ينقل الإصدار معاه");
+    }
+
+    private static int ReadVersion(string databasePath, string passphrase)
+    {
+        DatabaseEncryption.EnsureSqlCipher();
+        using var connection = new SqliteConnection(
+            DatabaseEncryption.WithPassword($"Data Source={databasePath}", passphrase) + ";Pooling=False");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA user_version";
+        return Convert.ToInt32(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     [Fact]
     public void Changing_the_passphrase_keeps_the_data()
     {

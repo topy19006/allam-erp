@@ -358,9 +358,10 @@
               '<div class="muted">ضيف LICENSE_PUBLIC_KEY_ECDSA في wrangler.toml عشان الفحص يشتغل.</div></div>'
             return
           }
-          if (data.fingerprint && data.fingerprint !== data.appFingerprint) {
+          const trusted = data.trustedFingerprints || [data.appFingerprint]
+          if (data.fingerprint && !trusted.includes(data.fingerprint)) {
             box.innerHTML = '<div class="attention-item warn"><strong>مفتاح السيرفر مختلف عن مفتاح البرنامج</strong>' +
-              '<div class="muted" dir="ltr">server: ' + escapeHtml(data.fingerprint.slice(0, 16)) + '… / app: ' + escapeHtml(data.appFingerprint.slice(0, 16)) + '…</div></div>'
+              '<div class="muted" dir="ltr">server: ' + escapeHtml(data.fingerprint.slice(0, 16)) + '… / app: ' + escapeHtml(trusted.map(function (f) { return f.slice(0, 16) + '…' }).join(' , ')) + '</div></div>'
             return
           }
           box.innerHTML = ''

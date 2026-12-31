@@ -302,7 +302,7 @@ public sealed partial class AccountingSectionService
         foreach (var customer in customers)
         {
             var documents = invoicesByCustomer[customer.Id]
-                .Select(i => ((DateOnly?)(i.DueDate ?? i.InvoiceDate.AddDays(customer.PaymentTermsDays)),
+                .Select(i => ((DateOnly?)InvoiceDueDate.Effective(i.DueDate, i.InvoiceDate, customer.PaymentTermsDays),
                     RoundingPolicy.Money(i.Remaining)))
                 .ToList();
             if (documents.Count == 0 && customer.Balance != 0m) documents.Add((null, customer.Balance));
@@ -311,7 +311,7 @@ public sealed partial class AccountingSectionService
             if (buckets.Total == 0m && customer.Balance == 0m) continue;
 
             var oldest = invoicesByCustomer[customer.Id].Where(i => i.Remaining > 0m)
-                .Select(i => asOf.DayNumber - (i.DueDate ?? i.InvoiceDate).DayNumber)
+                .Select(i => asOf.DayNumber - InvoiceDueDate.Effective(i.DueDate, i.InvoiceDate, customer.PaymentTermsDays).DayNumber)
                 .DefaultIfEmpty(0).Max();
 
             rows.Add(new DebtAgingRowItem(customer.Id, customer.Code, customer.Name, customer.Phone ?? "—",

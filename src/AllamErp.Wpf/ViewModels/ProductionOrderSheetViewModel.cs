@@ -334,7 +334,12 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject
     private async Task SaveWorkSheetPdfAsync()
     {
         HasMessage = false;
-        if (SelectedOrder is null) return;
+        if (SelectedOrder is null)
+        {
+            Message = "اختار أمر إنتاج الأول عشان تحفظ كارت التشغيل.";
+            HasMessage = true;
+            return;
+        }
 
         var order = await _db.ProductionOrders.AsNoTracking().FirstOrDefaultAsync(o => o.Id == SelectedOrder.Id);
         if (order is null) return;

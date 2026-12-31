@@ -6,7 +6,7 @@ using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
-using AllamErp.Wpf.Formatting;
+using AllamErp.Domain.Common;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -33,7 +33,7 @@ public sealed partial class TransferLineItem : CommunityToolkit.Mvvm.ComponentMo
     public decimal Qty { get; }
     public decimal UnitCost { get; }
 
-    public string QtyLabel => QtyFormat.Value(Qty);
+    public string QtyLabel => Qty.ToString("N2", CultureInfo.InvariantCulture);
     public string ValueLabel => (Qty * UnitCost).ToString("N2", CultureInfo.InvariantCulture);
 
     /// <summary>بند ٢٥: الصف بيطفي ويتلاشى قبل ما يتشال من الجدول.</summary>
@@ -141,7 +141,7 @@ public sealed partial class StockTransferViewModel : ObservableObject
             .Where(b => b.ItemId == SelectedItem.Id && b.WarehouseId == FromWarehouse.Id)
             .Select(b => (decimal?)b.Qty).FirstOrDefaultAsync() ?? 0m;
 
-        AvailableHint = $"المتاح في {FromWarehouse.Label}: {QtyFormat.Value(available)}";
+        AvailableHint = $"المتاح في {FromWarehouse.Label}: {available.ToString("N2", CultureInfo.InvariantCulture)}";
     }
 
     private readonly List<TransferRow> _allTransfers = new();
@@ -183,8 +183,11 @@ public sealed partial class StockTransferViewModel : ObservableObject
                 transfer.TransferDate,
                 transfer.Status,
                 Lines = transfer.Lines.Count,
-                // الأعمدة العشرية مخزّنة ×١٠^٤، وضرب عمودين في SQL بيطلع ×١٠^٨ — القسمة على 1m بترجّع القيمة.
-                Value = transfer.Lines.Sum(l => l.Qty * l.UnitCost) / 1m
+                // ضرب عمودين عشريين جوه SQL: كل عامل ÷١٠^٤ الأول، والناتج double بيرجع decimal
+                // بـRoundingPolicy.Money (نفس نمط BranchService) عشان الإسقاط يفضل decimal.
+                Value = RoundingPolicy.Money((decimal)transfer.Lines.Sum(l =>
+                    ((double)l.Qty / RoundingPolicy.SqlStorageScale) *
+                    ((double)l.UnitCost / RoundingPolicy.SqlStorageScale)))
             }).Take(200).ToListAsync();
 
         foreach (var row in rows)
@@ -311,7 +314,7 @@ public sealed partial class StockTransferViewModel : ObservableObject
         }
 
         Summary = $"{FromWarehouse.Label} ← {ToWarehouse.Label} · {Lines.Count.ToString("N0", CultureInfo.InvariantCulture)} صنف · " +
-                  $"إجمالي الكمية {QtyFormat.Value(Lines.Sum(l => l.Qty))}";
+                  $"إجمالي الكمية {Lines.Sum(l => l.Qty).ToString("N2", CultureInfo.InvariantCulture)}";
         Step = 2;
     }
 
@@ -322,7 +325,19 @@ public sealed partial class StockTransferViewModel : ObservableObject
     private async Task CreateAsync()
     {
         HasMessage = false;
-        if (FromWarehouse is null || ToWarehouse is null || Lines.Count == 0) return;
+        if (FromWarehouse is null || ToWarehouse is null)
+        {
+            Message = "اختار المخزن المرسل والمخزن المستلم.";
+            HasMessage = true;
+            return;
+        }
+
+        if (Lines.Count == 0)
+        {
+            Message = "ضيف صنف واحد على الأقل قبل التحويل.";
+            HasMessage = true;
+            return;
+        }
 
         var confirmed = await Views.ConfirmDialog.AskAsync(null, "تأكيد التحويل",
             $"هيتعمل تحويل {Lines.Count.ToString("N0", CultureInfo.InvariantCulture)} صنف من «{FromWarehouse.Label}» " +

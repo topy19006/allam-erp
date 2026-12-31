@@ -175,7 +175,11 @@ public sealed partial class PermissionsViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveAsync()
     {
-        if (SelectedRole is null) return;
+        if (SelectedRole is null)
+        {
+            StatusMessage = "اختار الدور الأول عشان تحفظ صلاحياته.";
+            return;
+        }
 
         var result = await _permissions.SaveMatrixAsync(SelectedRole.Id, Cells.Select(c => c.ToCell()).ToList());
         var cost = await _permissions.SetCanViewCostAsync(SelectedRole.Id, CanViewCost);
