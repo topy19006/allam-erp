@@ -585,6 +585,10 @@ public sealed partial class InvoiceViewModel : ObservableObject
             return;
         }
 
+        // بيانات الشركة الناقصة بتعمل ورقة العميل ممكن يرفضها — تنبيه مرة واحدة في الجلسة، مش منع.
+        if (!await CompanyDataNotice.AllowPrintAsync(System.Windows.Application.Current?.MainWindow, _db))
+            return;
+
         var data = await _sales.ReceiptDataAsync(invoiceId);
         if (data is null)
         {
