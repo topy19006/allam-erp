@@ -6,7 +6,7 @@ name: widgetboard-drag-shots
 on:
   workflow_dispatch:
   push:
-    branches: ["ui/widgetboard-shots"]
+    branches: ["ui/widgetboard-shots", "ui/widgetboard-persist"]
 
 permissions:
   contents: write
