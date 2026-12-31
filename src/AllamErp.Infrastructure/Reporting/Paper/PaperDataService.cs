@@ -341,13 +341,13 @@ public sealed class PaperDataService
 
         var table = Table(new[]
         {
-            new PaperColumn("الكود", 80),
-            new PaperColumn("الصنف", 210),
-            new PaperColumn("المستلم", 65, true),
-            new PaperColumn("المقبول", 65, true),
-            new PaperColumn("المرفوض", 65, true),
-            new PaperColumn("السعر", 70, true),
-            new PaperColumn("القيمة", 80, true)
+            new PaperColumn("الكود", 65),
+            new PaperColumn("الصنف", 170),
+            new PaperColumn("المستلم", 50, true),
+            new PaperColumn("المقبول", 50, true),
+            new PaperColumn("المرفوض", 50, true),
+            new PaperColumn("السعر", 55, true),
+            new PaperColumn("القيمة", 65, true)
         }, receipt.Lines.OrderBy(l => l.Id).Select(l =>
         {
             var item = items.TryGetValue(l.ItemId, out var found) ? found : null;
