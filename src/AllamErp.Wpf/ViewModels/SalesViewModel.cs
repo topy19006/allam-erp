@@ -77,6 +77,9 @@ public sealed partial class SalesViewModel : ObservableObject
     [ObservableProperty] private bool isAdvancedOpen;
     [ObservableProperty] private string minTotalText = string.Empty;
     [ObservableProperty] private string maxTotalText = string.Empty;
+    /// <summary>مدى الفترة (نصّي زي شاشة التحصيل) — الافتراضي أول الشهر → النهارده.</summary>
+    [ObservableProperty] private string fromDate = string.Empty;
+    [ObservableProperty] private string toDate = string.Empty;
     [ObservableProperty] private bool remainingOnly;
     [ObservableProperty] private string advancedSummary = string.Empty;
     [ObservableProperty] private bool hasAdvanced;
@@ -90,6 +93,10 @@ public sealed partial class SalesViewModel : ObservableObject
         _sales = sales;
         _clock = clock;
         _share = new AllamErp.Wpf.Services.DocumentShareService(settings);
+
+        var today = clock.Today;
+        fromDate = new DateOnly(today.Year, today.Month, 1).ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
+        toDate = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     }
 
     [ObservableProperty] private string printMessage = string.Empty;
@@ -115,8 +122,18 @@ public sealed partial class SalesViewModel : ObservableObject
         try
         {
             var today = _clock.Today;
-            var from = new DateOnly(today.Year, today.Month, 1);
-            var page = await _sales.SalesOverviewAsync(from, today, StatusKey, SearchText, _page, PageSize,
+
+            // الفترة من الحقلين، ولو النص مش مفهوم بترجع لنفس الافتراضي القديم (أول الشهر → النهارده).
+            var from = DateOnly.TryParseExact(FromDate, AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var parsedFrom)
+                ? parsedFrom
+                : new DateOnly(today.Year, today.Month, 1);
+            var to = DateOnly.TryParseExact(ToDate, AppDate.AcceptedFormats, CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var parsedTo)
+                ? parsedTo
+                : today;
+
+            var page = await _sales.SalesOverviewAsync(from, to, StatusKey, SearchText, _page, PageSize,
                 cancellationToken: default, minTotal: ParseAmount(MinTotalText), maxTotal: ParseAmount(MaxTotalText),
                 remainingOnly: RemainingOnly);
 
@@ -368,6 +385,8 @@ public sealed partial class SalesViewModel : ObservableObject
     }
 
     partial void OnStatusFilterChanged(string value) => _ = ReloadAsync();
+    partial void OnFromDateChanged(string value) => _ = ReloadAsync();
+    partial void OnToDateChanged(string value) => _ = ReloadAsync();
 
     private async Task ReloadAsync()
     {
