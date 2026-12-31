@@ -112,7 +112,7 @@
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
                                             <ph:AvatarTile Grid.Column="0" PersonName="{Binding Name}" TileSize="30"
-                                                           Margin="0,0,8,0" />
+                                                           Margin="8,0,0,0" />
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" FontWeight="SemiBold"
                                                            TextTrimming="CharacterEllipsis" />
