@@ -144,13 +144,13 @@ public sealed partial class StockViewModel : ObservableObject
     partial void OnMovementFromChanged(string value)
     {
         UiState.Set(FromKey, value);
-        _ = LoadMovementsAsync();
+        UiTask.Fire(LoadMovementsAsync, nameof(StockViewModel));
     }
 
     partial void OnMovementToChanged(string value)
     {
         UiState.Set(ToKey, value);
-        _ = LoadMovementsAsync();
+        UiTask.Fire(LoadMovementsAsync, nameof(StockViewModel));
     }
 
     private async Task LoadMovementsAsync()
