@@ -74,6 +74,7 @@
 
                         <DataGrid Grid.Row="1" ItemsSource="{Binding Expiring}" SelectedItem="{Binding SelectedContract}"
                                   Margin="8,0,8,0" MaxHeight="280" VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding Expiring.Count, Converter={StaticResource FilledCollection}}"
                                   AutomationProperties.Name="جدول العقود اللي قربت تنتهي">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الموظف" Binding="{Binding Name}" Width="1.8*" MinWidth="130" />
@@ -122,6 +123,7 @@
 
                         <DataGrid Grid.Row="1" ItemsSource="{Binding EmployeeContracts}" Margin="8,0,8,0" MaxHeight="280"
                                   VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding EmployeeContracts.Count, Converter={StaticResource FilledCollection}}"
                                   AutomationProperties.Name="جدول عقود الموظف المختار">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="النوع" Binding="{Binding Type}" Width="120" />

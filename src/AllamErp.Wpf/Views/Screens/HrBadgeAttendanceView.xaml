@@ -202,6 +202,9 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <TextBlock Text="مفيش أجهزة متسجلة — سجّل جهاز من الفورم فوق."
+                                   Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                   Visibility="{Binding Devices.Count, Converter={StaticResource EmptyToCollapsed}}" />
                     </StackPanel>
                 </Border>
 
