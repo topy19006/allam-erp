@@ -2,6 +2,6 @@
 
 | # | القسم | الشاشة | الوصف | المسار |
 |---|---|---|---|---|
-| 160 | أساسي | Dashboard | الرئيسية | shots/4k/160-Dashboard.png |
+| 1 | Dashboard | HomeAlerts | التنبيهات | shots/4k/001-HomeAlerts.png |
 
 **اتلقطت: 1 من 1** — المقاس 1920x1080
