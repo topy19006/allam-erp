@@ -115,7 +115,7 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
                                 <DataGridTextColumn Header="النوع" Binding="{Binding DocType}" Width="100" />
-                                <DataGridTextColumn Header="الرقم" Binding="{Binding DocNumber}" Width="140" />
+                                <DataGridTextColumn Header="الرقم" Binding="{Binding DocNumber}" Width="Auto" MinWidth="150" />
                                 <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*"  ElementStyle="{StaticResource TableCell}" />
                                 <DataGridTextColumn Header="وارد" Binding="{Binding In}" Width="120"
                                                     ElementStyle="{StaticResource NumericCell}"
