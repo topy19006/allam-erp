@@ -418,7 +418,7 @@
                                 <TextBlock Grid.Column="0" Text="الإجمالي المستحق" Style="{StaticResource CardTitle}"
                                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,12" />
                                 <StackPanel Grid.Column="1" HorizontalAlignment="Left">
-                                    <controls:AnimatedNumber x:Name="TotalCounter" Text="{Binding Total}"
+                                    <controls:AnimatedNumber AnimateOnLoad="False" x:Name="TotalCounter" Text="{Binding Total}"
                                                              TextElement.FontFamily="{StaticResource NumFont}"
                                                              TextElement.FontSize="{StaticResource FontDisplay}"
                                                              TextElement.FontWeight="Bold"
@@ -512,7 +512,7 @@
                                 <Border Grid.Column="0" Style="{StaticResource StatBox}">
                                     <StackPanel>
                                         <TextBlock Text="المدفوع" Style="{StaticResource Caption}" />
-                                        <controls:AnimatedNumber x:Name="PaidCounter" Text="{Binding Paid}"
+                                        <controls:AnimatedNumber AnimateOnLoad="False" x:Name="PaidCounter" Text="{Binding Paid}"
                                                                  TextElement.FontFamily="{StaticResource NumFont}"
                                                                  TextElement.FontSize="{StaticResource FontXl}"
                                                                  TextElement.FontWeight="Bold"
@@ -526,7 +526,7 @@
                                 <Border Grid.Column="2" Style="{StaticResource StatBox}">
                                     <StackPanel>
                                         <TextBlock Text="المتبقي" Style="{StaticResource Caption}" />
-                                        <controls:AnimatedNumber x:Name="RemainingCounter" Text="{Binding Remaining}"
+                                        <controls:AnimatedNumber AnimateOnLoad="False" x:Name="RemainingCounter" Text="{Binding Remaining}"
                                                                  TextElement.FontFamily="{StaticResource NumFont}"
                                                                  TextElement.FontSize="{StaticResource FontXl}"
                                                                  TextElement.FontWeight="Bold"
