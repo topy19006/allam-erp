@@ -80,7 +80,7 @@
             <!-- ============ ١) العنوان ============ -->
             <!-- TabIndex ٩٩: أزرار التنقّل (رجوع/طباعة) تبقى آخر الشاشة في ترتيب الـTab مهما
                  كان مكانها فوق — أول Tab يروح للحقول مش لزرار يطلّع المستخدم بره الشاشة. -->
-            <Grid TabIndex="99">
+            <Grid KeyboardNavigation.TabIndex="99">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
