@@ -149,12 +149,15 @@
                             <DataGridTextColumn Header="المتبقي" Binding="{Binding RemainingLabel}" Width="90" IsReadOnly="True"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTextColumn Header="المستلم" Width="100" IsReadOnly="False"
+                                                ElementStyle="{StaticResource NumericCell}"
                                                 Binding="{Binding Received, UpdateSourceTrigger=PropertyChanged}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="المرفوض" Width="100" IsReadOnly="False"
+                                                ElementStyle="{StaticResource NumericCell}"
                                                 Binding="{Binding Rejected, UpdateSourceTrigger=PropertyChanged}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="السعر الفعلي" Width="120" IsReadOnly="False"
+                                                ElementStyle="{StaticResource NumericCell}"
                                                 Binding="{Binding Price, UpdateSourceTrigger=PropertyChanged}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="رقم الشحنة" Width="130" IsReadOnly="False"
