@@ -32,8 +32,13 @@ public sealed record InvoiceDetail(int Id, string Number, string Customer, strin
     public decimal Remaining => Total - Paid - Credited;
 }
 
+/// <summary>
+/// ملخص قائمة المبيعات. <paramref name="Total"/> شامل الضريبة (اللي بيتحصّل من العميل)،
+/// و<paramref name="Net"/> صافي المبيعات قبل الضريبة، و<paramref name="Tax"/> الضريبة نفسها.
+/// التعريف هنا مرة واحدة عشان أي شاشة تعرضهم تستخدم نفس الأرقام ونفس الأسماء.
+/// </summary>
 public sealed record SalesSummary(decimal Total, decimal Collected, decimal Outstanding, decimal Overdue,
-    int InvoiceCount, int OpenCount, int OverdueCount);
+    int InvoiceCount, int OpenCount, int OverdueCount, decimal Net = 0m, decimal Tax = 0m);
 
 public sealed record SalesPage(IReadOnlyList<InvoiceListRow> Rows, int TotalCount, SalesSummary Summary);
 
@@ -744,6 +749,8 @@ public sealed partial class SalesService
             .Select(g => new
             {
                 Total = g.Sum(x => x.Invoice.Total),
+                Net = g.Sum(x => x.Invoice.Subtotal + x.Invoice.AdditionAmount),
+                Tax = g.Sum(x => x.Invoice.VatAmount),
                 Paid = g.Sum(x => x.Invoice.PaidAmount),
                 Count = g.Count(),
                 Open = g.Count(x => x.Invoice.Total - x.Invoice.PaidAmount > 0m),
@@ -755,13 +762,14 @@ public sealed partial class SalesService
             .FirstOrDefaultAsync(cancellationToken);
 
         var summary = summaryRow is null
-            ? new SalesSummary(0m, 0m, 0m, 0m, 0, 0, 0)
+            ? new SalesSummary(0m, 0m, 0m, 0m, 0, 0, 0, 0m, 0m)
             : new SalesSummary(
                 RoundingPolicy.Money(summaryRow.Total),
                 RoundingPolicy.Money(summaryRow.Paid),
                 RoundingPolicy.Money(summaryRow.Total - summaryRow.Paid),
                 RoundingPolicy.Money(summaryRow.OverdueAmount),
-                summaryRow.Count, summaryRow.Open, summaryRow.Overdue);
+                summaryRow.Count, summaryRow.Open, summaryRow.Overdue,
+                RoundingPolicy.Money(summaryRow.Net), RoundingPolicy.Money(summaryRow.Tax));
 
         var request = new PageRequest(page, pageSize <= 0 ? 10 : pageSize);
         var paged = await ListInvoicesPagedAsync(fromDate, toDate, status, search, request, cancellationToken,
