@@ -26,5 +26,8 @@ public static class ShellNavigation
     /// </summary>
     public static void RegisterNotify(Action<Services.SessionAlert> handler) => _notify = handler;
 
+    /// <summary>فيه شل بيعرض إشعارات دلوقتي؟ (الاختبارات والأدوات لأ)</summary>
+    public static bool HasNotifyHandler => _notify is not null;
+
     public static void Notify(Services.SessionAlert alert) => _notify?.Invoke(alert);
 }
