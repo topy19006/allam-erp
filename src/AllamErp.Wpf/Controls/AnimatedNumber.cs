@@ -481,12 +481,13 @@ public sealed class AnimatedNumber : Panel
                 FontSize = EffectiveFontSize(),
                 FontWeight = EffectiveFontWeight(),
                 FontStyle = EffectiveFontStyle(),
+                Foreground = TextElement.GetForeground(this),
                 Width = _cellWidth,
                 Height = _cellHeight,
-                LineHeight = _cellHeight,
-                LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
                 TextAlignment = TextAlignment.Center,
                 TextWrapping = TextWrapping.NoWrap,
+                Padding = new Thickness(0),
+                Margin = new Thickness(0),
                 IsHitTestVisible = false
             };
             Typography.SetNumeralAlignment(block, FontNumeralAlignment.Tabular);
@@ -636,8 +637,9 @@ public sealed class AnimatedNumber : Panel
             width = Math.Max(width, probe.DesiredSize.Width);
         }
 
-        // الخانة مربعة القدر مش مربعة الشكل: العرض بيسع أعرض رقم، والارتفاع سطر واحد.
-        return (Math.Ceiling(width) + 0.5, Math.Ceiling(height));
+        // الخانة مربعة القدر مش مربعة الشكل: العرض بيسع أعرض رقم، والارتفاع سطر واحد
+        // طبيعي للخط. من غير Math.Ceiling: تقريب لتحت كان بيقص السطر جوه الخانة.
+        return (Math.Ceiling(width) + 0.5, Math.Max(height, 1));
     }
 
     private enum BuildMode
