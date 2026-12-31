@@ -207,6 +207,11 @@ public partial class ShellSidebar : UserControl
         _indicatorSyncing = true;
         try
         {
+            // الشل بيتفك من النافذة في الرندر خارج النافذة (Unloaded → DetachViewModel)، وبيعاد
+            // استخدامه بعد كده من غير Loaded تاني، فالمؤشر بيبقى أعمى عن تغيير البند.
+            // بنعيد الربط هنا عشان أي مزامنة ترجّع الاشتراك.
+            if (_viewModel is null) BindViewModel();
+
             // الشل بيتفك من النافذة في الرندر خارج النافذة، والقائمة بتتعاد بناؤه، فالمؤشر بيفضل
             // معلّق في شجرة قديمة ومش بيترسم. بنكتشف ده كل layout pass ونعيد ضمه من جديد.
             if (!IsIndicatorUnderMe())

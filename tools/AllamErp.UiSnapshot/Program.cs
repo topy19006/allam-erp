@@ -2066,6 +2066,11 @@ public static class Program
             var frameRoot = (FrameworkElement?)exactHost ?? window.Content as FrameworkElement;
             if (frameRoot is null) throw new InvalidOperationException("مفيش شل للرسم");
 
+            // pass ليَّوت واحد: الشل بيتفك من النافذة في وضع الرسم الخارجي، والقائمة بترجع تربط
+            // نفسها على الـViewModel هنا — من غير كده تغيير البند بعد كده مش بيوصلها.
+            frameRoot.UpdateLayout();
+            Pump(250);
+
             void Shot(string name, int elapsed)
             {
                 var frameWidth = (int)Math.Max(1, frameRoot.ActualWidth);
