@@ -29,7 +29,7 @@ jobs:
       - name: Build snapshot tool (also compiles the WPF app)
         run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
 
-      - name: Frame strips of the pill travelling
+      - name: Frames of the pill travelling (offscreen, real tree)
         shell: pwsh
         env:
           ALLAM_LICENSE_DEV: '1'
@@ -37,24 +37,15 @@ jobs:
           $ErrorActionPreference = 'Continue'
           New-Item -ItemType Directory -Force -Path indicator | Out-Null
           $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
-          $pairs = @(
-            @('Stock',      'stock'),
-            @('Accounting', 'accounting'),
-            @('Dashboard',  'dashboard')
-          )
-          foreach ($p in $pairs) {
-            $dir = "indicator\strip-$($p[1])"
-            & $snap --screen $p[0] --width 1044 --height 788 --out "indicator\$($p[1]).png" --strip $dir --demo-license 2>&1 |
-              Tee-Object -FilePath "indicator\$($p[1]).log" | Out-Null
-            if (-not (Test-Path $dir)) { Write-Host "MISSING frames for $($p[0])"; continue }
-            Get-ChildItem "$dir\*.png" | ForEach-Object { Copy-Item $_.FullName ("indicator\$($p[1])-" + $_.Name) -Force }
-            Write-Host "strip $($p[0]) frames=$((Get-ChildItem "$dir\*.png").Count)"
-          }
-          $shows = @(Select-String -Path 'indicator\*.log' -Pattern 'RAIL\|show' -ErrorAction SilentlyContinue)
-          $moves = @(Select-String -Path 'indicator\*.log' -Pattern 'RAIL\|move' -ErrorAction SilentlyContinue)
-          Write-Host "pill shows=$($shows.Count) moves=$($moves.Count)"
-          $moves | Select-Object -First 12 | ForEach-Object { Write-Host $_.Line.Trim() }
-          if ($shows.Count -lt 1) { throw 'المؤشر ماظهرش في أي تشغيل (مفيش RAIL|show)' }
+          & $snap --screen Dashboard --width 1044 --height 788 --out indicator\base.png --indicator-frames indicator --demo-license 2>&1 |
+            Tee-Object -FilePath indicator\frames.log | Out-Null
+          Get-Content indicator\frames.log | Select-String -Pattern 'INDICATOR\|' | ForEach-Object { Write-Host $_.Line.Trim() }
+          $frames = @(Get-ChildItem 'indicator\indicator-*.png' -ErrorAction SilentlyContinue)
+          Write-Host "indicator frames=$($frames.Count)"
+          if ($frames.Count -lt 6) { throw "فرامات المؤشر ناقصة ($($frames.Count))" }
+          $moves = @(Select-String -Path 'indicator\frames.log' -Pattern 'RAIL\|move' -ErrorAction SilentlyContinue)
+          Write-Host "pill moves=$($moves.Count)"
+          $moves | Select-Object -First 8 | ForEach-Object { Write-Host $_.Line.Trim() }
           if ($moves.Count -lt 1) { throw 'مفيش ولا سفر اتسجل للمؤشر (مفيش RAIL|move)' }
 
       - name: Stills — active section and active child (light + dark)

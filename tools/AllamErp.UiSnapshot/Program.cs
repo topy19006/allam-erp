@@ -2050,6 +2050,57 @@ public static class Program
 
         // شريط فريمات للشاشة نفسها: بنخرج ونرجع للشاشة عشان حركة الدخول تتعاد،
         // وبعدين بنلتقط فريم كل ٤٠ms — الحركة ٢٦٠ms يعني ٦-٧ فريمات بتحكي القصة كلها.
+        // ===== فرامات المؤشر الواحد (--indicator-frames) =====
+        // لقطات من الشجرة الحقيقية في لحظات مختلفة بعد تغيير الشاشة، عشان سفر المؤشر يبان
+        // في صورة مش في كلام. لقطات النافذة على الـrunner بتطلع فاضية، فالرسم هنا مباشر
+        // من الشل (RenderTargetBitmap) بعد كل فترة Pump.
+        if (ValueOf(args, "--indicator-frames") is { Length: > 0 } indicatorFolder)
+        {
+            Directory.CreateDirectory(indicatorFolder);
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = true;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            Pump(300);
+
+            var frameRoot = window.Content as FrameworkElement;
+            if (frameRoot is null) throw new InvalidOperationException("مفيش شل للرسم");
+
+            void Shot(string name, int elapsed)
+            {
+                var frameWidth = (int)Math.Max(1, frameRoot.ActualWidth);
+                var frameHeight = (int)Math.Max(1, frameRoot.ActualHeight);
+                var bitmap = new RenderTargetBitmap(frameWidth, frameHeight, 96, 96, PixelFormats.Pbgra32);
+                bitmap.Render(frameRoot);
+                var file = Path.Combine(indicatorFolder, $"indicator-{name}-{elapsed:000}ms.png");
+                ScreenCapture.Save(bitmap, file);
+                Log($"INDICATOR|{name}|t={elapsed}|{frameWidth}x{frameHeight}|{file}");
+            }
+
+            // تسخين: أول انتقال بيدفع تكلفة الـJIT فبيتأخر عن اللحظة المطلوبة.
+            shell.ShowScreen("Accounting"); Pump(900);
+            shell.ShowScreen("Stock"); Pump(900);
+
+            var runs = new[] { ("to-dashboard", "Dashboard"), ("to-stock", "Stock") };
+            foreach (var (name, target) in runs)
+            {
+                shell.ShowScreen("Accounting");
+                Pump(900);
+                var clock = Stopwatch.StartNew();
+                shell.ShowScreen(target);
+                foreach (var at in new[] { 0, 45, 90, 140, 200, 260, 360 })
+                {
+                    var wait = at - (int)clock.ElapsedMilliseconds;
+                    if (wait > 0) Pump(wait);
+                    Shot(name, (int)clock.ElapsedMilliseconds);
+                }
+                Pump(500);
+            }
+
+            AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
+            AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+            Console.WriteLine("INDICATOR-FRAMES: DONE");
+            return 0;
+        }
+
         if (!string.IsNullOrWhiteSpace(stripDir))
         {
             Directory.CreateDirectory(stripDir);
