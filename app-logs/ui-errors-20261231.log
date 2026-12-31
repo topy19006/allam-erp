@@ -1,0 +1,27 @@
+2026-12-31 18:09:17.245 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 18:10:04.486 +00:00 [DBG] load-gate start DashboardViewModel 55718851
+2026-12-31 18:10:04.689 +00:00 [INF] startup mark shell 1ms
+2026-12-31 18:10:04.691 +00:00 [INF] startup summary process=61351ms total=3ms marks=shell=0ms
+2026-12-31 18:10:05.693 +00:00 [DBG] load-gate end DashboardViewModel 55718851
+2026-12-31 18:10:09.525 +00:00 [DBG] load-gate start ReportsViewModel 29375374
+2026-12-31 18:10:09.525 +00:00 [DBG] load-gate coalesce ReportsViewModel 29375374
+2026-12-31 18:10:10.810 +00:00 [DBG] load-gate end ReportsViewModel 29375374
+2026-12-31 18:10:20.807 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 18:10:24.569 +00:00 [DBG] load-gate start DashboardViewModel 11236298
+2026-12-31 18:10:24.782 +00:00 [INF] startup mark shell 1ms
+2026-12-31 18:10:24.784 +00:00 [INF] startup summary process=4297ms total=3ms marks=shell=0ms
+2026-12-31 18:10:25.904 +00:00 [DBG] load-gate end DashboardViewModel 11236298
+2026-12-31 18:10:29.518 +00:00 [DBG] load-gate start ReportsViewModel 49302783
+2026-12-31 18:10:29.518 +00:00 [DBG] load-gate coalesce ReportsViewModel 49302783
+2026-12-31 18:10:30.741 +00:00 [DBG] load-gate end ReportsViewModel 49302783
+2026-12-31 18:10:40.747 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 18:10:44.498 +00:00 [DBG] load-gate start DashboardViewModel 11236298
+2026-12-31 18:10:44.732 +00:00 [INF] startup mark shell 1ms
+2026-12-31 18:10:44.734 +00:00 [INF] startup summary process=4308ms total=3ms marks=shell=0ms
+2026-12-31 18:10:45.684 +00:00 [DBG] load-gate end DashboardViewModel 11236298
+2026-12-31 18:10:49.102 +00:00 [INF] PERF|guard-start|cores=4|initial-slow=False
+2026-12-31 18:10:49.102 +00:00 [INF] PERF|guard-start|cores=2|initial-slow=True
+2026-12-31 18:10:51.104 +00:00 [INF] PERF|guard-verdict|cores=2|medianFrameMs=20.0|frames=127|slow=True
+2026-12-31 18:10:51.823 +00:00 [DBG] load-gate start ReportsViewModel 20929949
+2026-12-31 18:10:51.823 +00:00 [DBG] load-gate coalesce ReportsViewModel 20929949
+2026-12-31 18:10:52.533 +00:00 [DBG] load-gate end ReportsViewModel 20929949
