@@ -74,6 +74,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly ILicenseService _license;
     private readonly IAppDbContext _db;
 
+    /// <summary>المجلد الافتراضي اللي خدمة النسخ بتستخدمه فعلًا — بيتقرأ منها عند التحميل.</summary>
+    private string defaultBackupFolder = string.Empty;
+
     [ObservableProperty] private bool isLoading = true;
     [ObservableProperty] private string companyName = string.Empty;
     [ObservableProperty] private string commercialRegNo = string.Empty;
@@ -137,6 +140,8 @@ public sealed partial class SettingsViewModel : ObservableObject
                     : "01/01";
             ValuationMethod = await _settings.GetAsync(SettingKeys.InventoryValuationMethod) ?? "متوسط التكلفة المرجح";
             VatRate = (await _settings.DefaultVatRateAsync()).ToString("N0", CultureInfo.InvariantCulture);
+            try { defaultBackupFolder = await _backups.EffectiveFolderAsync(); }
+            catch (Exception) { defaultBackupFolder = string.Empty; }   // مفيش مصدر قاعدة متاح: بنرجع للافتراضي
             BackupFolder = await _settings.GetAsync(SettingKeys.BackupFolder) ?? string.Empty;
             BackupFolderPath = EffectiveBackupFolder();
 
@@ -363,17 +368,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private string EffectiveBackupFolderPath()
     {
         if (!string.IsNullOrWhiteSpace(BackupFolder)) return BackupFolder.Trim();
-        try
-        {
-            var source = _db.Database.GetDbConnection().DataSource;
-            if (!string.IsNullOrWhiteSpace(source))
-                return AllamErp.Infrastructure.Persistence.DatabaseUpgradeService.DefaultBackupFolder(source);
-        }
-        catch (Exception)
-        {
-            // قاعدة سيرفر أو مصدر مش متاح: بنرجع للافتراضي الآمن
-        }
-        return DefaultBackupFolder();
+        return string.IsNullOrWhiteSpace(defaultBackupFolder) ? DefaultBackupFolder() : defaultBackupFolder;
     }
 
     /// <summary>أي تغيير في خانة المجلد بيحدّث سطر «المسار الفعلي» في نفس اللحظة.</summary>
