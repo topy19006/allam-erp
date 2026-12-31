@@ -18,7 +18,7 @@
         <!-- عنوان الشاشة: 34/800 + سطر توضيحي 10.5 -->
         <StackPanel Grid.Row="0" Margin="{StaticResource StackGap}">
             <TextBlock Text="طباعة الأفلام" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="اختار الأفلام، شوفها بالمقاس الحقيقي، واطبعها بمقياس ١٠٠٪" Style="{StaticResource CardDescription}"
+            <TextBlock Text="اختار الأفلام، شوفها بالمقاس الحقيقي، واطبعها بمقياس 100٪" Style="{StaticResource CardDescription}"
                        Margin="0,8,0,0" />
         </StackPanel>
 
@@ -35,7 +35,7 @@
                                FontSize="{StaticResource IconSize}" Foreground="{DynamicResource WarningBrush}" />
                 </Border>
                 <StackPanel Grid.Column="1">
-                    <TextBlock Text="اضبط درايفر الطابعة على مقياس ١٠٠٪ ووضع رمادي/أسود وأعلى جودة."
+                    <TextBlock Text="اضبط درايفر الطابعة على مقياس 100٪ ووضع رمادي/أسود وأعلى جودة."
                                Style="{StaticResource Body}" TextWrapping="Wrap" />
                     <TextBlock Text="اقفل fit-to-page وborderless وتصحيح الألوان وتحسين الصور والتنعيم وHigh Speed والطباعة الثنائية إن وجدت."
                                Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0" />
@@ -78,7 +78,7 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="0" Text="معاينة الفيلم" Style="{StaticResource CardTitle}" />
                         <Border Grid.Column="1" Style="{StaticResource PillNeutral}">
-                            <TextBlock Text="مقياس ١٠٠٪" Style="{StaticResource PillText}" />
+                            <TextBlock Text="مقياس 100٪" Style="{StaticResource PillText}" />
                         </Border>
                     </Grid>
                     <Border Background="{DynamicResource DarkBackgroundBrush}" CornerRadius="{StaticResource InnerRadius}"
