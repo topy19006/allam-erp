@@ -13,7 +13,7 @@ public sealed class AuditItem
     {
         When = row.At.ToLocalTime().ToString(AppDate.DisplayFormatWithTime, CultureInfo.InvariantCulture);
         User = row.UserName;
-        Action = row.Action;
+        Action = AllamErp.Wpf.Formatting.ActionLabels.Of(row.Action);
         Entity = BuildEntity(row);
         Old = row.OldValue ?? "—";
         New = row.NewValue ?? "—";
@@ -58,9 +58,12 @@ public sealed class AuditItem
     private static string Classify(string action)
     {
         var text = (action ?? string.Empty).ToLowerInvariant();
-        if (text.Contains("delete") || text.Contains("remove") || text.Contains("cancel")) return "delete";
+        if (text.Contains("delete") || text.Contains("remove") || text.Contains("cancel") || text.Contains("purge")) return "delete";
         if (text.Contains("create") || text.Contains("add") || text.Contains("post") || text.Contains("import")) return "add";
-        if (text.Contains("login") || text.Contains("backup") || text.Contains("close") || text.Contains("merge")) return "other";
+        // فتح شاشة/تصدير/طباعة/دخول مش تعديل — كانت بتتعدّ «تعديل» فبتضخّم عدّاد التعديلات
+        if (text.Contains("screen.open") || text.Contains("export") || text.Contains("print")
+            || text.Contains("login") || text.Contains("logout") || text.Contains("denied")
+            || text.Contains("backup") || text.Contains("close") || text.Contains("merge")) return "other";
         return "edit";
     }
 

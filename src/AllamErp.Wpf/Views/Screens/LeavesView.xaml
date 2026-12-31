@@ -82,9 +82,9 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="130" />
-                        <!-- ١١٨ كانت بتقص التاريخ — التاريخ الكامل محتاج ١٤٠ -->
-                        <ColumnDefinition Width="140" />
-                        <ColumnDefinition Width="140" />
+                        <!-- ١١٨ ثم ١٤٠ كانوا بيقصّوا آخر رقم في السنة (31/12/202) — الحقل محتاج ١٧٥ -->
+                        <ColumnDefinition Width="175" />
+                        <ColumnDefinition Width="175" />
                         <ColumnDefinition Width="96" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />

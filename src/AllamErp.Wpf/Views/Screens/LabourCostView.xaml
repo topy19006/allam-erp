@@ -61,6 +61,7 @@
                 <StackPanel>
                     <TextBlock Text="نسبة العمالة" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding ShareLabel}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch"
+                               FlowDirection="LeftToRight"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>
@@ -91,7 +92,9 @@
                                     <TextBlock Text="{Binding Stage}" Style="{StaticResource Caption}"
                                                TextAlignment="Center" TextTrimming="CharacterEllipsis"
                                                FontWeight="SemiBold" />
+                                    <!-- نسبة تحت العمود: لازم LTR وإلا علامة % بتتقفّل قبل الرقم («%5.7») -->
                                     <TextBlock Text="{Binding Share}" Style="{StaticResource Caption}"
+                                               FlowDirection="LeftToRight"
                                                TextAlignment="Center" Foreground="{DynamicResource PrimaryBrush}" />
                                 </StackPanel>
                             </DataTemplate>

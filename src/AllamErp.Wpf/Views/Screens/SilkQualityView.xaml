@@ -32,21 +32,25 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal">
                 <TextBlock Text="مشاكل الجودة وإعادة الطباعة" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding SelectedJob.Label}" Style="{StaticResource Caption}"
-                           VerticalAlignment="Center" Margin="12,0,0,0" />
-            <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                           VerticalAlignment="Center" Margin="12,0,0,0" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <TextBox Grid.Row="1" Grid.Column="0" Width="320" HorizontalAlignment="Right" Margin="0,10,0,0"
                      Style="{StaticResource AppTextBox}"
                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                      AutomationProperties.Name="بحث في مشاكل الجودة" />
-            </StackPanel>
-            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <TextBox Style="{StaticResource AppTextBox}" Width="120" Height="34" FlowDirection="LeftToRight"
+            <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBox Style="{StaticResource AppTextBox}" Width="175" Height="34" FlowDirection="LeftToRight"
                          VerticalAlignment="Center" AutomationProperties.Name="من تاريخ"
                          Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Text="إلى" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0" />
-                <TextBox Style="{StaticResource AppTextBox}" Width="120" Height="34" FlowDirection="LeftToRight"
+                <TextBox Style="{StaticResource AppTextBox}" Width="175" Height="34" FlowDirection="LeftToRight"
                          VerticalAlignment="Center" AutomationProperties.Name="إلى تاريخ"
                          Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                 <Button Content="تحديث التقرير" Style="{StaticResource SecondaryButton}" Height="34" Margin="8,0,8,0"
@@ -245,20 +249,17 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource InnerRadius}" Padding="8"
-                                        Margin="0,0,8,8" Width="132">
+                                        Margin="0,0,8,8" Width="158">
                                     <StackPanel>
                                         <ui:MeterDonut Percent="{Binding DefectPct, Mode=OneWay}" Caption="عيوب"
                                                        Width="62" Height="62" HorizontalAlignment="Center" />
                                         <TextBlock Text="{Binding JobNumber}" Style="{StaticResource Caption}"
                                                    HorizontalAlignment="Center" Margin="0,4,0,0"
                                                    TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Style="{StaticResource Caption}" HorizontalAlignment="Center"
-                                                   FlowDirection="LeftToRight">
-                                            <Run Text="{Binding QtyLabel, Mode=OneWay}" />
-                                            <Run Text=" قطعة · " />
-                                            <Run Text="{Binding WasteLabel, Mode=OneWay}" />
-                                            <Run Text=" عيب" />
-                                        </TextBlock>
+                                        <TextBlock Text="{Binding QtyLabel, StringFormat={}{0} قطعة}" Style="{StaticResource Caption}"
+                                                   HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                        <TextBlock Text="{Binding WasteLabel, StringFormat={}{0} عيب}" Style="{StaticResource Caption}"
+                                                   HorizontalAlignment="Center" />
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>

@@ -769,6 +769,24 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="10,0" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
+        <!-- قالب الخلية الافتراضي في WPF بيسيب الـContentPresenter ممدود، فالـTextBlock بياخد
+             ارتفاع الخلية ويرسم النص فوق — والخلية الرقمية (NumericCell بـVerticalAlignment=Center)
+             بتقعد في النص، فالصف الواحد كان بيطلع ببازلاينين (تاريخ تحت وباقي الصف فوق).
+             التوسيط هنا على مستوى الخلية بيوحّدهم لكل الجداول مرة واحدة. -->
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridCell">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter VerticalAlignment="Center"
+                                          SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
         <Style.Triggers>
             <!-- الصف المختار بيلوّن الصف نفسه؛ الخلية مالهاش لون فاضي يغطّيه
                  (كانت بتطلع أبيض في الوضع الليلي). -->
@@ -791,7 +809,10 @@
         <Setter Property="FontSize" Value="{StaticResource ColumnHeaderSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Padding" Value="10,8" />
-        <Setter Property="HorizontalContentAlignment" Value="Right" />
+        <!-- مفيش HorizontalContentAlignment هنا: "Right" في RTL بيتعكس لليسار الفيزيائي،
+             فعناوين الأعمدة النصية كانت بتقعد على شمال عمودها (واضح في عمود «القسم» العريض
+             في الصلاحيات و«البيان» في كشوف الحساب) بينما الخلايا على اليمين. الافتراضي
+             بيتصرف صح في الاتجاهين. -->
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSofter}" />
     </Style>
