@@ -102,6 +102,10 @@ public static class AllamPaperV2
     public static void Title(IContainer container, string titleAr, string titleEn,
         params (string Label, string? Value)[] facts)
     {
+        // الخانة الفاضية بتختفي — «—» في خانة «أمر الشراء» على إذن استلام مش مربوط
+        // بتخلي الورقة تبان ناقصة، والصح إن الخانة ما تتطبعش أصلًا.
+        facts = facts.Where(fact => !string.IsNullOrWhiteSpace(fact.Value)).ToArray();
+
         container.PaddingTop(3f, Unit.Millimetre).PaddingBottom(2f, Unit.Millimetre).Row(row =>
         {
             row.RelativeItem().Column(col =>
@@ -134,7 +138,7 @@ public static class AllamPaperV2
                             // القيمة بتتعزل LTR: البطاقة الضريبية والتليفون أرقام بشرطات، ومن غير العزل بتطلع معكوسة.
                 text.Span(AllamErp.Infrastructure.Reporting.PdfDocuments.Isolate(value) is { Length: > 0 } isolated
                     ? isolated
-                    : "—");
+                    : string.Empty);
                         });
                     });
                 }
