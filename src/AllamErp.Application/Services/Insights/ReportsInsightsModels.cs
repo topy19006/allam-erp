@@ -59,8 +59,13 @@ public sealed record SupplierAgingReport(DateOnly Today, IReadOnlyList<SupplierA
 
 public sealed record OrderActualCostRow(string OrderNumber, string Customer, string? Product, int Qty, int DeliveredQty,
     decimal MaterialCost, decimal LabourCost, decimal PrintingCost, decimal WasteCost, decimal ActualTotal,
-    decimal ActualPerPiece, decimal EstimatedPerPiece, decimal SalePerPiece, decimal MarginPct)
+    decimal ActualPerPiece, decimal EstimatedPerPiece, decimal SalePerPiece, decimal MarginPct,
+    // true = الرقم ده فيه جزء تقديري (خامات من غير سند صرف فعلي أو عمالة مش مسجّلة).
+    // التقرير لازم يعلّم الصف، وإلا «فعلي» بيبقى اسم مش حقيقة.
+    bool CostIncomplete = false)
 {
+    public string CostBasisNote => CostIncomplete ? "فيه تقديري" : "فعلي";
+
     public decimal VariancePct => EstimatedPerPiece == 0m
         ? 0m
         : Math.Round((ActualPerPiece - EstimatedPerPiece) / EstimatedPerPiece * 100m, 1, MidpointRounding.AwayFromZero);

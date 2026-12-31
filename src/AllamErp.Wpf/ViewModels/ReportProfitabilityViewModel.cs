@@ -6,6 +6,7 @@ using AllamErp.Infrastructure.Persistence;
 using AllamErp.Infrastructure.Reporting;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 
 using AllamErp.Wpf.Formatting;
@@ -156,6 +157,16 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
         cells.Any(cell => cell is not null && cell.Contains(term, StringComparison.OrdinalIgnoreCase));
 
 
+    /// سطر فوق الجدول: كام أمر تكلفته تقديرية، وقايمة الأوامر دي بأرقامها.
+    [ObservableProperty] private string costBasisWarning = string.Empty;
+    [ObservableProperty] private bool hasCostBasisWarning;
+    [ObservableProperty] private bool isCostBasisOpen;
+
+    public ObservableCollection<string> CostBasisRows { get; } = new();
+
+    [RelayCommand]
+    private void ToggleCostBasis() => IsCostBasisOpen = !IsCostBasisOpen;
+
     public override async Task LoadAsync()
     {
         IsLoading = true;
@@ -167,6 +178,17 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
 
             BuildGroups();
             ApplyFilter();
+
+            // الرقم اللي محمد بياخد عليه قرار الشهر: لو فيه تكلفة تقديرية لازم يعرف قبل ما يقرر.
+            var estimated = _report.EstimatedCostRows;
+            CostBasisRows.Clear();
+            foreach (var row in estimated)
+                CostBasisRows.Add($"{row.OrderNumber} · {row.Customer} · تكلفة {MoneyFormat.Amount(row.Cost)} · هامش {ArFormat.Percent(row.MarginPct, "0.0")}");
+            HasCostBasisWarning = estimated.Count > 0;
+            CostBasisWarning = estimated.Count == 0
+                ? string.Empty
+                : $"{estimated.Count.ToString("N0", CultureInfo.InvariantCulture)} أوامر اتقفلت بتكلفة تقديرية — الأرقام دي مش نهائية";
+            IsCostBasisOpen = false;
             // بند ٦: كروت الإجماليات بتتجمع من نفس الصفوف — بس من الكل مش من المفلتر،
             // عشان البحث على الشاشة ما يغيّرش أرقام التقرير.
             var totalRevenue = _allRows.Sum(r => r.RevenueValue);

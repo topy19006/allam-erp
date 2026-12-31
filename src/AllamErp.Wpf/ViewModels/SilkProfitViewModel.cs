@@ -17,7 +17,10 @@ public sealed class SilkProfitRowItem
         CustomerName = row.CustomerName;
         Qty = row.EffectiveQty.ToString("N0", CultureInfo.InvariantCulture);
         Revenue = MoneyFormat.Amount(row.Revenue);
-        Materials = row.Materials.ToString("N2", CultureInfo.InvariantCulture);
+        // مفيش سند صرف فعلي على الأمر = الخامات تقديرية، والشاشة لازم تقول كده.
+        Materials = row.MaterialsActual
+            ? row.Materials.ToString("N2", CultureInfo.InvariantCulture)
+            : row.Materials.ToString("N2", CultureInfo.InvariantCulture) + " (تقديري)";
         // العمالة مش مسجّلة = الأمر مش بيتحمّل عليه أجر، فالهامش على الخامات والهالك بس.
         Labor = row.LaborRecorded ? row.Labor.ToString("N2", CultureInfo.InvariantCulture) : "مش مسجّلة";
         Waste = row.Waste.ToString("N2", CultureInfo.InvariantCulture);

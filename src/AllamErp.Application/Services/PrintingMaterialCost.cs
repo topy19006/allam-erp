@@ -38,12 +38,13 @@ public static class PrintingMaterialCost
             totals[issue.JobId] = totals.GetValueOrDefault(issue.JobId) + signed;
         }
 
-        // ٢) صرف المخزن العام على أمر طباعة. من غير فلتر حالة — نفس قاعدة الكود القديم بالحرف
-        // عشان الأرقام المحسوبة قبل كده ماتتغيّرش لحاجة مش من نطاق الإصلاح ده.
+        // ٢) صرف المخزن العام على أمر طباعة. السند الملغي مستثنى: إلغاء السند بيرجّع الكمية
+        // للمخزن ويعكس القيد (Inventory مدين / COGS دائن)، فالخامة ما خرجتش يبقى مش تكلفة.
         var inventoryIssues = await (
             from line in db.MaterialIssueLines.AsNoTracking()
             join issue in db.MaterialIssues.AsNoTracking() on line.IssueId equals issue.Id
             where issue.PrintingJobId != null && jobIds.Contains(issue.PrintingJobId.Value)
+                  && issue.Status != "cancelled"
             select new { JobId = issue.PrintingJobId!.Value, line.TotalCost })
             .ToListAsync(cancellationToken);
 

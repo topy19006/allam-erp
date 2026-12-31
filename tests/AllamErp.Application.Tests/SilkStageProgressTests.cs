@@ -1,0 +1,239 @@
+using AllamErp.Application.Abstractions;
+using AllamErp.Application.Services;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Entities;
+using AllamErp.Infrastructure.Persistence;
+using AllamErp.Infrastructure.Services;
+using AllamErp.Shared;
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace AllamErp.Application.Tests;
+
+/// <summary>
+/// سجل مراحل السلك بيمشي على أمر الإنتاج المربوط (ProductionService.LogBatchAsync) — يعني
+/// تقدّم المرحلة في <see cref="OrderStageProgress"/> ولوحة الإنتاج والتكلفة كلهم بيقروا من
+/// مصدر واحد. الاختبارات دي بتمسك الحالة اللي كان فيها الرقم بيتكتب في مكانين.
+/// </summary>
+public sealed class SilkStageProgressTests : IDisposable
+{
+    private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"allam-silk-stage-{Guid.NewGuid():N}.db");
+    private readonly AppDbContext _db;
+    private readonly TestClock _clock = new();
+    private readonly RecordingAudit _audit = new();
+
+    public SilkStageProgressTests()
+    {
+        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlite($"Data Source={_databasePath}")
+            .Options);
+        _db.Database.EnsureCreated();
+    }
+
+    public void Dispose()
+    {
+        _db.Dispose();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try { File.Delete(_databasePath); }
+        catch (IOException) { /* ملف مقفول: التنظيف مش جزء من الاختبار */ }
+    }
+
+    private sealed class TestClock : IClock
+    {
+        public DateTime UtcNow { get; set; } = new(2026, 12, 25, 6, 0, 0, DateTimeKind.Utc);
+        public DateOnly Today => DateOnly.FromDateTime(UtcNow);
+    }
+
+    private sealed class RecordingAudit : IAuditWriter
+    {
+        public List<(string Action, string? Reason)> Entries { get; } = new();
+
+        public Task WriteAsync(string action, string entityName, string? entityId, string? oldValueJson = null,
+            string? newValueJson = null, string? reason = null, CancellationToken cancellationToken = default)
+        {
+            Entries.Add((action, reason));
+            return Task.CompletedTask;
+        }
+
+        public void Stage(string action, string entityName, string? entityId, string? oldValueJson = null,
+            string? newValueJson = null, string? reason = null) => Entries.Add((action, reason));
+    }
+
+    private sealed class FakeUser : ICurrentUser
+    {
+        public HashSet<(string Module, PermissionAction Action)> Allowed { get; } = new();
+        public int? UserId => 7;
+        public string? UserName => "tester";
+        public string? FullName => "مختبر";
+        public string? RoleName => "محاسب";
+        public bool CanViewCost => true;
+        public bool HasPermission(string moduleKey, PermissionAction action) => Allowed.Contains((moduleKey, action));
+        public void SignIn(SessionUser user) { }
+        public void SignOut() { }
+    }
+
+    private JournalPostingService Posting(FakeUser user) =>
+        new(_db, new DocumentSequenceService(_db), _clock, user, _audit);
+
+    private async Task<Customer> CustomerAsync(string code)
+    {
+        var customer = new Customer { Code = code, Name = "عميل سلك", CreatedAt = _clock.UtcNow };
+        _db.Customers.Add(customer);
+        await _db.SaveChangesAsync();
+        return customer;
+    }
+
+    private SilkScreenService Silk(FakeUser user) =>
+        new(_db, _clock, user, _audit, new DocumentSequenceService(_db), Posting(user), new SettingsService(_db));
+
+    private static SilkJobRequest Request(int customerId, int qty) => new(
+        null, customerId, "شعار", qty, 1, 1, "بلاستيزول", "صدر", "77", "160", null,
+        false, false, null, 5m,
+        new SilkScreenCostingParams(InkCostPerKg: 100m, InkGramsPerPrint: 5m, FilmCostPerColor: 50m,
+            EmulsionCostPerScreen: 40m, LaborCostPerPiece: 1m, ElectricityCostPerPiece: 0.5m,
+            CleaningSolventsCostTotal: 20m),
+        Setup: null, MinQtyOverrideReason: null);
+
+    [Fact]
+    public async Task Stage_log_records_on_the_production_order_updates_progress_and_is_audited()
+    {
+        var customer = await CustomerAsync("C-STAGE");
+        var user = new FakeUser();
+        user.Allowed.Add((Modules.Printing, PermissionAction.Create));
+        user.Allowed.Add((Modules.Printing, PermissionAction.Edit));
+        var silk = Silk(user);
+
+        var created = await silk.CreateAsync(Request(customer.Id, 600));
+        created.IsSuccess.Should().BeTrue(created.IsFailure ? created.Error.Message : string.Empty);
+        var job = created.Value;
+
+        var logged = await silk.LogStageProductionAsync(job.Id, "طباعة", 600, 600, 5, 0.5m, null, 0);
+        logged.IsSuccess.Should().BeTrue(logged.IsFailure ? logged.Error.Message : string.Empty);
+
+        _audit.Entries.Should().Contain(e => e.Action == "silk.stage.production");
+
+        var orderId = (await _db.PrintingJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id)).ProductionOrderId;
+        orderId.Should().NotBeNull("أمر السلك لازم يبقى له أمر إنتاج مربوط");
+
+        var order = await _db.ProductionOrders.AsNoTracking().Include(o => o.StageProgress)
+            .FirstAsync(o => o.Id == orderId!.Value);
+        var stageNames = await _db.ProductionStages.AsNoTracking()
+            .ToDictionaryAsync(s => s.Id, s => s.Name);
+        var printProgress = order.StageProgress.First(p => stageNames[p.StageId] == "طباعة");
+        printProgress.QtyCompleted.Should().Be(600, "تقدّم المرحلة لازم يتحدّث من سجل أمر الإنتاج");
+        printProgress.Status.Should().Be("completed");
+
+        var logs = await _db.ProductionLogs.AsNoTracking()
+            .Where(l => l.ProductionOrderId == order.Id).ToListAsync();
+        logs.Should().ContainSingle();
+        logs[0].QtyGood.Should().Be(600);
+        logs[0].QtyDefect.Should().Be(5);
+        logs[0].Wage.Should().Be(300m, "٦٠٠ × ٠٫٥");
+
+        var printed = (await _db.PrintingJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id)).QtyPrinted;
+        printed.Should().Be(600, "الكمية المطبوعة بتتحسب من مخرج المراحل مش من سطر لوحده");
+
+        var costs = await new PrintingJobCostService(_db).ComputeAsync(new[] { job.Id });
+        costs[job.Id].Labour.Should().Be(300m, "أجر المرحلة لازم يدخل التعريف الواحد للتكلفة");
+        costs[job.Id].LaborRecorded.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Monthly_report_counts_linked_order_labour_once_and_matches_the_department_summary()
+    {
+        var customer = await CustomerAsync("C-PROF");
+        var today = _clock.Today;
+        var order = new ProductionOrder
+        {
+            OrderNumber = "PO-PROF", CustomerId = customer.Id, OrderDate = today, DueDate = today,
+            Qty = 100, SalePrice = 20m, EstimatedCost = 999m
+        };
+        _db.ProductionOrders.Add(order);
+        await _db.SaveChangesAsync();
+
+        var job = new PrintingJob
+        {
+            JobNumber = "PJ-PROF", CustomerId = customer.Id, ProductionOrderId = order.Id,
+            QtyRequired = 100, QtyPrinted = 90, SalePricePerPiece = 5m, CreatedAt = _clock.UtcNow
+        };
+        _db.PrintingJobs.Add(job);
+        await _db.SaveChangesAsync();
+
+        _db.PrintingCostLines.Add(new PrintingCostLine { JobId = job.Id, Category = "حبر", Amount = 200m });
+        _db.PrintingStageLogs.Add(new PrintingStageLog
+            { JobId = job.Id, Stage = "طباعة", WorkDate = today, Wage = 80m });
+        _db.ProductionLogs.Add(new ProductionLog { ProductionOrderId = order.Id, WorkDate = today, Wage = 300m });
+        _db.WasteLogs.Add(new WasteLog { ProductionOrderId = order.Id, WorkDate = today, Qty = 2, CostValue = 25m });
+        _db.DeliveryNotes.Add(new DeliveryNote
+            { DeliveryNumber = "DN-PROF", ProductionOrderId = order.Id, DeliveryDate = today, Qty = 80 });
+        var sewingIssue = new MaterialIssue
+            { IssueNumber = "MI-PROF", ProductionOrderId = order.Id, IssueDate = today };
+        var jobIssue = new MaterialIssue
+            { IssueNumber = "MI-PROF-JOB", ProductionOrderId = 0, PrintingJobId = job.Id, IssueDate = today };
+        _db.MaterialIssues.AddRange(sewingIssue, jobIssue);
+        await _db.SaveChangesAsync();
+        _db.MaterialIssueLines.AddRange(
+            new MaterialIssueLine { IssueId = sewingIssue.Id, ItemId = 1, Qty = 1m, TotalCost = 400m },
+            new MaterialIssueLine { IssueId = jobIssue.Id, ItemId = 1, Qty = 1m, TotalCost = 60m });
+        await _db.SaveChangesAsync();
+
+        var summary = await new ProfitabilityService(_db).SummaryAsync(today, today);
+        var monthly = await new ReportsAnalyticsService(_db, _clock).ProfitabilityAsync(today, today);
+
+        var orderRow = summary.Orders.Single(o => o.OrderId == order.Id);
+        var jobRow = summary.Jobs.Single(j => j.JobId == job.Id);
+        var monthlyRow = monthly.Rows.Single(r => r.OrderNumber == order.OrderNumber);
+
+        // ٤٠٠ خياطة + ٣٠٠ أجور إنتاج + ٢٥ هالك + ٣٤٠ حصة الطباعة = ١٬٠٦٥ (الأجر مرة واحدة)
+        orderRow.TotalCost.Should().Be(1065m);
+        orderRow.LinkedPrintingCost.Should().Be(340m);
+        jobRow.Cost.Should().Be(640m, "الشغلانة في شاشتها بتحمل أجور مراحلها");
+
+        monthlyRow.Cost.Should().Be(orderRow.TotalCost,
+            "تقرير الشهر لازم يقول نفس رقم ملخص القسم — الأجر مايتحسبش مرتين");
+        monthlyRow.Profit.Should().Be(orderRow.Profit);
+    }
+
+    [Fact]
+    public async Task Material_issue_linked_to_a_printing_job_counts_in_its_cost()
+    {
+        var customer = await CustomerAsync("C-COST");
+        var job = new PrintingJob
+        {
+            JobNumber = "PJ-COST", CustomerId = customer.Id, QtyRequired = 100, QtyPrinted = 100,
+            SalePricePerPiece = 5m, CreatedAt = _clock.UtcNow
+        };
+        _db.PrintingJobs.Add(job);
+        await _db.SaveChangesAsync();
+
+        var issue = new MaterialIssue
+        {
+            IssueNumber = "MI-COST", IssueDate = _clock.Today, PrintingJobId = job.Id, ProductionOrderId = 0
+        };
+        var cancelled = new MaterialIssue
+        {
+            IssueNumber = "MI-CANCELLED", IssueDate = _clock.Today, PrintingJobId = job.Id, ProductionOrderId = 0,
+            Status = "cancelled", CancelReason = "صرف بالغلط"
+        };
+        _db.MaterialIssues.AddRange(issue, cancelled);
+        await _db.SaveChangesAsync();
+        _db.MaterialIssueLines.AddRange(
+            new MaterialIssueLine { IssueId = issue.Id, ItemId = 1, Qty = 1m, TotalCost = 60m },
+            new MaterialIssueLine { IssueId = cancelled.Id, ItemId = 1, Qty = 1m, TotalCost = 40m });
+        await _db.SaveChangesAsync();
+
+        var costs = await new PrintingJobCostService(_db).ComputeAsync(new[] { job.Id });
+
+        costs[job.Id].Total.Should().Be(60m, "الخامة اللي خرجت على الأمر تدخل تكلفته، والملغي مايدخلش");
+        costs[job.Id].MaterialsActual.Should().BeTrue();
+
+        // الفرق كله جاي من السند الملغي: نفس الأمر، نفس السندات، بس من غير إلغاء = +٤٠ بالظبط.
+        cancelled.Status = "posted";
+        cancelled.CancelReason = null;
+        await _db.SaveChangesAsync();
+        var afterUncancel = await new PrintingJobCostService(_db).ComputeAsync(new[] { job.Id });
+        (afterUncancel[job.Id].Total - costs[job.Id].Total).Should().Be(40m,
+            "الفرق بين الرقمين = مجموع السندات الملغية بالظبط (٤٠٫٠٠)، مش أي حاجة تانية");
+    }
+}

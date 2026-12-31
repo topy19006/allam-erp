@@ -128,7 +128,7 @@
                     </StackPanel>
                     <Border Grid.Column="1" CornerRadius="{StaticResource PillRadius}" Padding="12,4" VerticalAlignment="Center"
                             Background="{DynamicResource PrimarySoftBrush}">
-                        <TextBlock Text="{Binding Approvals.Count, StringFormat=موافقات: {0}}"
+                        <TextBlock Text="{Binding ApprovalsTotal, StringFormat=موافقات: {0}}"
                                    FontSize="{StaticResource FontXs}" FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                     </Border>

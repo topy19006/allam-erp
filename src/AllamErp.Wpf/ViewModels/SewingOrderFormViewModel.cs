@@ -132,6 +132,9 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
     [ObservableProperty] private string formCost = "0.00";
     [ObservableProperty] private string formProfit = "0.00";
     [ObservableProperty] private string formMargin = "0%";
+
+    /// سطر التحذير اللي بيظهر تحت الهامش لما العمالة تبقى مش محسوبة.
+    [ObservableProperty] private string formCostWarning = string.Empty;
     [ObservableProperty] private string formUnitCost = "0.00";
     [ObservableProperty] private string formSuggested = "0.00";
     [ObservableProperty] private string formFabricNote = "القماش مستبعد من التكلفة — بضاعة العميل.";
@@ -330,6 +333,10 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
         FormSuggested = ArFormat.Number(result.SuggestedPricePerPiece, "N2");
         FormProfitBrush = result.Profit < 0m ? "#B42318" : "#0B4A38";
         FormFabricNote = result.FabricInCost ? "القماش داخل في التكلفة." : "القماش مستبعد من التكلفة — بضاعة العميل.";
+        // صفر تكلفة عمالة مش هامش ١٠٠٪ — الرقم ناقص والشاشة لازم تقول كده.
+        FormCostWarning = result.Labour > 0m
+            ? string.Empty
+            : "التكلفة ناقصة: مفيش أجر قطعة مسجّل على أي مرحلة — الهامش محسوب على باقي البنود بس.";
         RecomputeMargin(result);
     }
 

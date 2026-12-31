@@ -2215,6 +2215,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<DateOnly>("OrderDate")
+                        .HasColumnType("date");
+
                     b.Property<string>("OrderNumber")
                         .IsRequired()
                         .HasMaxLength(250)
@@ -4084,6 +4087,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("DiscountValue")
                         .HasPrecision(18, 4)
                         .HasColumnType("decimal(18,4)");
+
+                    b.Property<int?>("DtfOrderId")
+                        .HasColumnType("int");
 
                     b.Property<DateOnly?>("DueDate")
                         .HasColumnType("date");
@@ -6397,6 +6403,9 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateOnly>("OrderDate")
+                        .HasColumnType("date");
 
                     b.Property<string>("PrintLocation")
                         .HasMaxLength(250)

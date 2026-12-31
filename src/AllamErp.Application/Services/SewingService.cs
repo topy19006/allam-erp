@@ -64,7 +64,10 @@ public sealed record SewingOrderDetail(
     IReadOnlyList<SewingCostLine> Lines,
     IReadOnlyList<SewingStageValue> Stages,
     // التكلفة فيها بنود محسوبة بالتقديري (مفيش صرف فعلي مسجّل عليها) — الشاشة بتطلع تحذير.
-    bool CostIsEstimated = false);
+    bool CostIsEstimated = false,
+    // false = مفيش أجر قطعة مسجّل على أي مرحلة، فالعمالة صفر والهامش محسوب على باقي البنود بس.
+    // الشاشة لازم تقول «التكلفة ناقصة» بدل ما تعرض هامش ٩٨٪ كأنه حقيقي.
+    bool LaborRecorded = true);
 
 /// <summary>
 /// قسم الخياطة كقسم مستقل: الأوامر بتتعمل من جوه القسم، وبتفضل مربوطة بيه من لحظة الإنشاء.
@@ -169,7 +172,7 @@ public sealed class SewingService
             machineRate, machineMinutes, CostAmount(lines, SewingCostCategories.Fabric),
             CostAmount(lines, SewingCostCategories.Other), order.OrderDate, order.DueDate, order.Status,
             order.PaymentTermsNote, OperationModes.TitleAr(order.Mode), costing, shown, stages,
-            costIsEstimated);
+            costIsEstimated, costing.Labour > 0m);
     }
 
     /// <summary>حفظ أمر خياطة: جديد أو تعديل — والحساب بيتخزّن في بنود التكلفة وفي رأس الأمر.</summary>
