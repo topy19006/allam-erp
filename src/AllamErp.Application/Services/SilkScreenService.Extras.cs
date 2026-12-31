@@ -35,7 +35,7 @@ public sealed record SilkQualityTypeStat(string IssueType, int Times, int Qty, i
 
 public sealed record SilkProfitRow(int JobId, string JobNumber, string JobTitle, string CustomerName,
     int EffectiveQty, decimal Revenue, decimal Materials, decimal Labor, decimal Waste, decimal Profit,
-    decimal ProfitPct, decimal EstimatedCost, bool IsLoss);
+    decimal ProfitPct, decimal EstimatedCost, bool IsLoss, bool CostMissing = false);
 
 public sealed record SilkProductivity(int Jobs, int Pieces, int Defects, int ReprintPieces, decimal Hours,
     decimal PiecesPerHour, decimal DefectPct, decimal ReprintRate, decimal Revenue);
@@ -788,13 +788,15 @@ public sealed partial class SilkScreenService
             var waste = issues.TryGetValue(job.Id, out var i) ? i : 0m;
             var materials = job.MaterialActualCost > 0m ? job.MaterialActualCost : figures.TotalCost;
             var revenue = figures.TotalDue;
-            var profit = RoundingPolicy.Money(revenue - materials - labor - waste);
-            var pct = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
+            // مفيش خامات ولا عمالة ولا هالك = التكلفة مش مسجّلة. مانطلعش ربح = إيراد وهامش ١٠٠٪.
+            var costMissing = revenue > 0m && materials + labor + waste == 0m;
+            var profit = costMissing ? 0m : RoundingPolicy.Money(revenue - materials - labor - waste);
+            var pct = !costMissing && revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
 
             rows.Add(new SilkProfitRow(job.Id, job.JobNumber, job.DesignName ?? "—",
                 customers.TryGetValue(job.CustomerId, out var name) ? name : "—", figures.EffectiveQty,
                 revenue, RoundingPolicy.Money(materials), RoundingPolicy.Money(labor), RoundingPolicy.Money(waste),
-                profit, pct, figures.TotalCost, profit < 0m));
+                profit, pct, figures.TotalCost, profit < 0m, costMissing));
         }
 
         return rows.OrderByDescending(r => r.Profit).ToList();

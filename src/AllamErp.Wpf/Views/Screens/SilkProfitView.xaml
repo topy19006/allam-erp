@@ -107,6 +107,9 @@
                     <TextBlock Text="صافي الربح" Style="{StaticResource Caption}" />
                     <TextBlock Text="{Binding TotalProfit}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
                                Foreground="{DynamicResource PrimaryBrush}" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding ProfitNote}" Style="{StaticResource Caption}"
+                               Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" Margin="0,2,0,0"
+                               Visibility="{Binding HasProfitNote, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
             </Border>
         </UniformGrid>
