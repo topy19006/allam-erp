@@ -114,6 +114,10 @@
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
+                    <ui:EmptyState Grid.Row="1" MinHeight="200" Margin="8,0,8,0"
+                                   Title="القيد لسه مفيهوش سطور"
+                                   Hint="اضغط «إضافة سطر» واختار الحساب والمبلغ — القيد مايتحفظش من غير سطرين على الأقل."
+                                   Visibility="{Binding Lines.Count, Converter={StaticResource EmptyCollection}}" />
 
                     <!-- شريط التوازن: سطح داخلي مستدير، لونه بيتغيّر مع الحالة، والأرقام Inter جدولي -->
                     <Border Grid.Row="2" Margin="12,0,12,12" Padding="16,12"
