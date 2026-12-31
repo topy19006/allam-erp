@@ -298,7 +298,7 @@ public static class Measures
         List<DocumentProbe> documents, Action<string> log)
     {
         await using var db = new AppDbContext(options);
-        var data = new PaperDataService(db, new PaperSettings(new SettingsService(db)));
+        var data = new PaperDataService(db, new PaperSettings(new SettingsService(db)), new SystemClock());
         var model = await data.InvoiceAsync(invoiceId);
         if (model is null)
         {
