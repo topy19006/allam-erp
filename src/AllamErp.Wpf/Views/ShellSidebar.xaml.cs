@@ -58,6 +58,14 @@ public partial class ShellSidebar : UserControl
         // بيتحرك من مكانه القديم بعد ما الليّوت اتغير، وبيلاقي نفسه في المكان الغلط في اللقطة.
         LayoutUpdated += (_, _) => SyncRail(animate: false);
         SizeChanged += (_, _) => SyncRail(animate: false);
+
+        // الطبقة نفسها بتتغيّر لما القائمة تتوسّع/تتطوى أو الشل يترسم بمقاس تاني
+        // (الرسم الخارجي للقطات بيرسم ١٩٢٠ بعد ما الليّوت اتحسب على ١٠٤٤).
+        NavRailLayer.SizeChanged += (_, _) =>
+        {
+            _railTop = double.NaN;
+            SyncRail(animate: false);
+        };
     }
 
     /// <summary>Ctrl+K من أي مكان في البرنامج بيركّز على الخانة دي (ShellWindow بينده عليها).</summary>
