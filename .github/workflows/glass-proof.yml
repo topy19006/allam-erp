@@ -9,6 +9,15 @@ on:
   push:
     branches: [ "ui/glass-surfaces", "glass/before" ]
   workflow_dispatch:
+    inputs:
+      reduce_motion:
+        description: 'شغّل اللقطات بـ«تقليل الحركة» (AnimationOverride=false)'
+        type: boolean
+        default: false
+      screens:
+        description: 'شاشات إضافية للقطة (أسماء مفصولة بفاصلة، مثل: VouchersView,AssetsView)'
+        type: string
+        default: ""
 
 concurrency:
   group: glass-proof-${{ github.ref }}
@@ -94,6 +103,7 @@ jobs:
           foreach ($j in $jobs) {
             $out = Join-Path $dir $j[1]
             $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $out, "--exact-render", "--demo-license") + $j[2]
+            if ('${{ inputs.reduce_motion }}' -eq 'true') { $a += "--reduce-motion" }
             & $snap @a 2>&1 | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "capture.log") -Append | Out-Host
             if (-not (Test-Path $out)) { Write-Host "MISSING $($j[1])" }
           }
@@ -106,6 +116,26 @@ jobs:
           $files = Get-ChildItem -Path $dir -Filter *.png -ErrorAction SilentlyContinue
           "batch=${{ steps.batch.outputs.name }} shots=$($files.Count)" |
             Set-Content -Encoding utf8 (Join-Path $dir "summary.txt")
+
+      - name: Capture the requested screens
+        if: ${{ inputs.screens != '' }}
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $dir = "docs/glass/${{ steps.batch.outputs.name }}"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          foreach ($name in ('${{ inputs.screens }}' -split ',')) {
+            $screen = $name.Trim()
+            if (-not $screen) { continue }
+            $out = Join-Path $dir "rm-$screen.png"
+            $a = @("--screen", $screen, "--width", "1280", "--height", "900", "--out", $out, "--exact-render", "--demo-license")
+            if ('${{ inputs.reduce_motion }}' -eq 'true') { $a += "--reduce-motion" }
+            & $snap @a 2>&1 | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "capture.log") -Append | Out-Host
+            if (-not (Test-Path $out)) { Write-Host "MISSING $screen" }
+          }
 
       - name: Upload artifact
         if: always()
@@ -129,3 +159,40 @@ jobs:
           # ويلغي الـchecks اللي كانت شغالة عليه.
           # --force: الفرع ده بتاع اللقطات بس، وكل تشغيل بيعيد كتابته من جديد.
           git push --force origin "HEAD:refs/heads/glass-shots-${{ steps.batch.outputs.name }}"
+
+  reduce-motion-selfcheck:
+    # بوابة القبول بتاعة «صفر فرق بكسل» لازم تثبت إنها شغالة: لو الفلاج مش بيأثر،
+    # كل مقارنة هتطلع «مطابق» وهي مش مطابقة. الوظيفة دي بتطبع حالة المحرك في الوضعين.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Publish the snapshot tool
+        shell: pwsh
+        run: dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+      - name: Engine state with and without --reduce-motion
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $dir = Join-Path $env:RUNNER_TEMP "reduce-motion-check"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $normal = Join-Path $dir "normal.png"
+          $reduced = Join-Path $dir "reduced.png"
+          & $snap --screen Stock --width 1280 --height 900 --out $normal --exact-render --demo-license 2>&1 | Tee-Object -FilePath (Join-Path $dir "normal.log") | Out-Host
+          & $snap --screen Stock --width 1280 --height 900 --out $reduced --exact-render --demo-license --reduce-motion 2>&1 | Tee-Object -FilePath (Join-Path $dir "reduced.log") | Out-Host
+          $flagLine = Select-String -Path (Join-Path $dir "reduced.log") -Pattern "REDUCE-MOTION" -SimpleMatch
+          if (-not $flagLine) { Write-Host "SELFCHECK FAIL: --reduce-motion did not reach the motion engine"; exit 1 }
+          if ($flagLine.Line -notmatch "animationsEnabled=False") { Write-Host "SELFCHECK FAIL: engine still reports animations on"; exit 1 }
+          Write-Host "SELFCHECK PASS: $($flagLine.Line)"
+          Write-Host "normal=$((Get-Item $normal).Length) reduced=$((Get-Item $reduced).Length)"
+      - name: Upload the two shots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reduce-motion-selfcheck
+          path: ${{ runner.temp }}/reduce-motion-check
+          if-no-files-found: warn
