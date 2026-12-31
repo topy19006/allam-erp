@@ -65,6 +65,13 @@ public sealed partial class SalesViewModel : ObservableObject
     [ObservableProperty] private string outstandingHint = string.Empty;
     [ObservableProperty] private string overdueHint = string.Empty;
     [ObservableProperty] private string totalHint = string.Empty;
+
+    /// <summary>
+    /// سطر تحت «إجمالي الفواتير»: منها ضريبة كذا · صافي المبيعات كذا.
+    /// الرقم الكبير شامل الضريبة (اللي بيتحصّل)، والصافي هو إيراد البيع —
+    /// والاتنين بيتحسبوا مرة واحدة في <c>SalesSummary</c> مش هنا ولا في الـXAML.
+    /// </summary>
+    [ObservableProperty] private string totalTaxNetHint = string.Empty;
     [ObservableProperty] private string subtitle = string.Empty;
     [ObservableProperty] private string pageLabel = "1";
     [ObservableProperty] private string pageInfo = string.Empty;
@@ -146,6 +153,10 @@ public sealed partial class SalesViewModel : ObservableObject
             CollectedLabel = s.Collected.ToString("N0", CultureInfo.InvariantCulture);
             OutstandingLabel = s.Outstanding.ToString("N0", CultureInfo.InvariantCulture);
             OverdueLabel = s.Overdue.ToString("N0", CultureInfo.InvariantCulture);
+
+            TotalTaxNetHint =
+                $"منها ضريبة: {s.Tax.ToString("N0", CultureInfo.InvariantCulture)} · " +
+                $"صافي المبيعات: {s.Net.ToString("N0", CultureInfo.InvariantCulture)}";
 
             var rate = s.Total <= 0 ? 0 : (int)Math.Round(s.Collected / s.Total * 100);
             TotalHint = $"{s.InvoiceCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة";
