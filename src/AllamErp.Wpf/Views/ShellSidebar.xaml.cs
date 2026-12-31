@@ -197,6 +197,15 @@ public partial class ShellSidebar : UserControl
         _railSyncing = true;
         try
         {
+            // الشل بيتفك من النافذة في الرندر خارج النافذة، والقائمة بتتعاد بناؤه، فالشريط بيفضل
+            // معلّق في شجرة قديمة ومش بيترسم. بنكتشف ده كل layout pass ونعيد ضمه من جديد.
+            if (!IsRailUnderMe())
+            {
+                _railHost = null;
+                _railRow = null;
+                _railVisible = false;
+            }
+
             var row = CurrentRow();
             if (row is null)
             {
@@ -268,10 +277,43 @@ public partial class ShellSidebar : UserControl
             RailTranslate.BeginAnimation(TranslateTransform.YProperty,
                 ShellMotionSpec.SpringA(travel, 0, ShellMotionSpec.EnterMs));
         }
+        catch (InvalidOperationException)
+        {
+            // الشجرة بتتعاد بناؤها (الرندر خارج النافذة بيفك الشل من النافذة) فالشريط بيتفك معاها
+            // وTransformToVisual بيرمي. بنصفّر الحالة عشان أول مزامنة بعد كده تضيفه من جديد.
+            _railHost = null;
+            _railRow = null;
+            _railVisible = false;
+        }
         finally
         {
             _railSyncing = false;
         }
+    }
+
+    /// <summary>
+    /// إعادة مزامنة الشريط يدويًا بعد ما الشجرة تتعاد بناؤها. الرندر خارج النافذة بيحوّل الشل
+    /// لحاوية تانية، وده بيعيد بناء صفوف القائمة، فالشريط بيتفك عن الشجرة وبيختفي من اللقطة.
+    /// </summary>
+    public void ResyncRail()
+    {
+        _railHost = null;
+        _railRow = null;
+        _railVisible = false;
+        SyncRail(animate: false);
+    }
+
+    /// <summary>هل الشريط لسه متصل بشجرة السايدبار دي؟ (بيفك لما الصفوف تتعاد بناؤه).</summary>
+    private bool IsRailUnderMe()
+    {
+        DependencyObject? node = ActiveRail;
+        for (var guard = 0; node is not null && guard < 64; guard++)
+        {
+            if (ReferenceEquals(node, this)) return true;
+            node = VisualTreeHelper.GetParent(node) ?? (node as FrameworkElement)?.Parent as DependencyObject;
+        }
+
+        return false;
     }
 
     private void HideRail()
