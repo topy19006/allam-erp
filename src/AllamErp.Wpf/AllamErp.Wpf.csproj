@@ -47,5 +47,10 @@
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
       <_Parameter1>AllamErp.Wpf.Tests</_Parameter1>
     </AssemblyAttribute>
+    <!-- أداة اللقطات بتحتاج سحب الكروت البرمجي (PreviewDrag/CommitPreviewDrag) للإثبات البصري —
+         داخلي، ومش جزء من واجهة البرنامج. -->
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>AllamErp.UiSnapshot</_Parameter1>
+    </AssemblyAttribute>
   </ItemGroup>
 </Project>
