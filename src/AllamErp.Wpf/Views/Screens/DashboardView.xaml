@@ -360,7 +360,7 @@
                                 <DataGridTextColumn Header="الأمر" Binding="{Binding Document}" Width="0.9*" MinWidth="90" />
                                 <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="120" />
                                 <DataGridTextColumn Header="المنتج" Binding="{Binding Product}" Width="1.4*" MinWidth="110" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="0.7*" MinWidth="70"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="70"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="0.9*" MinWidth="85" />
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="0.9*" MinWidth="85" />
                             </DataGrid.Columns>
@@ -386,7 +386,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="1.6*" MinWidth="100" />
                                     <DataGridTextColumn Header="أوامر" Binding="{Binding Orders}" Width="0.8*" MinWidth="65" />
-                                    <DataGridTextColumn Header="باقي قطع" Binding="{Binding QtyRemaining}" Width="1*" MinWidth="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                    <DataGridTextColumn Header="باقي قطع" Binding="{Binding QtyRemaining}" Width="Auto" MinWidth="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </StackPanel>
@@ -407,7 +407,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="1.4*" MinWidth="90" />
                                     <DataGridTextColumn Header="العامل" Binding="{Binding Worker}" Width="1.6*" MinWidth="110" />
-                                    <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="1*" MinWidth="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                    <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="Auto" MinWidth="80"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </StackPanel>
@@ -676,7 +676,8 @@
                             <!-- رؤوس الأعمدة: عرض كل عمود ثابت بالبكسل والعميل بياخد الباقي.
                                  الجدول القديم كان بيوزّع العرض بالنجوم فالأعمدة بتضيق عن محتواها
                                  وتقص أول خانة (OP-1042 → 1042 و01/01/2027 → /01/2027). -->
-                            <Grid Grid.Row="1" Margin="16,12,16,0">
+                            <Grid Grid.Row="1" Margin="16,12,16,0"
+                                  Visibility="{Binding HasRecentInvoices, Converter={StaticResource BoolToVis}}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="128" />
                                     <ColumnDefinition Width="*" MinWidth="110" />
@@ -689,8 +690,16 @@
                                 <TextBlock Grid.Column="3" Text="الحالة" Style="{StaticResource ColumnHeader}" />
                             </Grid>
 
+                            <!-- الحالة الفاضية: الكارت كان بيطلع ٤ عناوين أعمدة ومفيش صفوف، وده بيبان مكسور.
+                                 نفس نمط «مفيش متأخرات»: رسالة بدل جدول فاضي. -->
+                            <ui:EmptyState Grid.Row="1" Grid.RowSpan="2" VerticalAlignment="Center" Margin="16,16,16,20"
+                                           Title="مفيش فواتير لسه"
+                                           Hint="أول فاتورة تتعمل هتظهر هنا — آخر ٥ فواتير بعميلها ومبلغها وحالتها."
+                                           Visibility="{Binding HasRecentInvoices, Converter={StaticResource InverseBoolToVisibility}}" />
+
                             <ScrollViewer Grid.Row="2" MaxHeight="300" VerticalScrollBarVisibility="Auto"
-                                          HorizontalScrollBarVisibility="Auto" Margin="16,4,16,12">
+                                          HorizontalScrollBarVisibility="Auto" Margin="16,4,16,12"
+                                          Visibility="{Binding HasRecentInvoices, Converter={StaticResource BoolToVis}}">
                                 <ItemsControl ItemsSource="{Binding RecentInvoices}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
