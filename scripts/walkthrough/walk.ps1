@@ -1133,7 +1133,14 @@ function Block-FirstRun {
         Start-Sleep -Milliseconds 500
     } while ((Get-Date) -lt $readyBy)
     Pause 1.0
-    Dismiss-Banner | Out-Null
+    # البانر «مفيش نسخة احتياطية ناجحة لسه» بيترسم بعد المحتوى بشوية — بنحاول لحد ٢٠ ثانية
+    $bannerBy = (Get-Date).AddSeconds(20)
+    $bannerGone = $false
+    do {
+        if (Dismiss-Banner) { $bannerGone = $true; break }
+        Start-Sleep -Milliseconds 400
+    } while ((Get-Date) -lt $bannerBy)
+    Write-Log ("banner dismissed: " + $bannerGone)
     Test-ErrorBanner $script:ShellWin
     # البانر «مفيش نسخة احتياطية ناجحة لسه» يتقفل فورًا — مش بعد النسخة
     if (Dismiss-Banner) { Write-Log 'backup banner dismissed (early)' }
