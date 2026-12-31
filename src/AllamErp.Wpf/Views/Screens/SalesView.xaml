@@ -108,7 +108,7 @@
                                                  FontSize="{StaticResource CardNumberSize}"
                                                  FontWeight="Bold"
                                                  Foreground="{DynamicResource InkBrush}"
-                                                 HorizontalContentAlignment="Left"
+                                                
                                                  AutomationProperties.Name="إجمالي مبيعات الشهر"
                                                  FlowDirection="LeftToRight" />
                             <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,3" VerticalAlignment="Bottom" />
@@ -124,7 +124,7 @@
                                                  FontSize="{StaticResource CardNumberSize}"
                                                  FontWeight="Bold"
                                                  Foreground="{DynamicResource PrimaryBrush}"
-                                                 HorizontalContentAlignment="Left"
+                                                
                                                  AutomationProperties.Name="المحصّل"
                                                  FlowDirection="LeftToRight" />
                             <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,3" VerticalAlignment="Bottom" />
@@ -140,7 +140,7 @@
                                                  FontSize="{StaticResource CardNumberSize}"
                                                  FontWeight="Bold"
                                                  Foreground="{DynamicResource WarningBrush}"
-                                                 HorizontalContentAlignment="Left"
+                                                
                                                  AutomationProperties.Name="المستحق"
                                                  FlowDirection="LeftToRight" />
                             <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,3" VerticalAlignment="Bottom" />
@@ -156,7 +156,7 @@
                                                  FontSize="{StaticResource CardNumberSize}"
                                                  FontWeight="Bold"
                                                  Foreground="{DynamicResource DangerBrush}"
-                                                 HorizontalContentAlignment="Left"
+                                                
                                                  AutomationProperties.Name="متأخر السداد"
                                                  FlowDirection="LeftToRight" />
                             <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,3" VerticalAlignment="Bottom" />
