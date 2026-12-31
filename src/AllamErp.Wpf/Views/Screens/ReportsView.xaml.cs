@@ -25,4 +25,7 @@ public partial class ReportsView : UserControl
         await _viewModel.LoadAsync();
     
     }
+
+    /// <summary>زر «جدولة تقرير» بينزّل على كارت التقارير المجدولة.</summary>
+    private void OnScheduleClick(object sender, RoutedEventArgs e) => SchedulesCard.BringIntoView();
 }

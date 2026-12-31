@@ -4,6 +4,38 @@
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
+    <UserControl.Resources>
+
+        <!-- صف في «اللي اتغير من آخر مرة»: سطر واحد مظبوط بنفس لغة الجداول -->
+        <Style x:Key="MlmRunRow" TargetType="Border">
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="CornerRadius" Value="{StaticResource SmallRadius}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource RowHoverBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- شريحة إجراء خفيفة تحت الهيدر -->
+        <Style x:Key="MlmChipButton" TargetType="Button" BasedOn="{StaticResource GhostButton}">
+            <Setter Property="Height" Value="{StaticResource ButtonHeightSmall}" />
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
+        </Style>
+
+        <!-- كارت فوق الكارت الداكن: نص فاتح على أرضية غامقة -->
+        <Style x:Key="MlmHeroLabel" TargetType="TextBlock">
+            <Setter Property="FlowDirection" Value="RightToLeft" />
+            <Setter Property="FontFamily" Value="{DynamicResource AppFont}" />
+            <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource HeroMutedBrush}" />
+        </Style>
+    </UserControl.Resources>
+
     <Grid>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>
@@ -11,33 +43,33 @@
                 <!-- بند ١٤٨: ترويسة طباعة موحّدة فوق مركز التقارير -->
                 <controls:ReportPrintHeader Margin="{StaticResource StackGap}" CompanyName="علام تكستايل"
                                             ReportTitle="مركز التقارير" />
+
+                <!-- ١) الهيدر -->
                 <Grid Margin="{StaticResource StackGap}">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2">
+
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock Text="الحسابات · التقارير" Style="{StaticResource Hint}"
+                                   FontSize="{StaticResource FontSmall}" Margin="0,0,0,4" />
                         <TextBlock Text="التقارير" Style="{StaticResource PageTitle}" />
                         <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="0,4,0,0"
                                    VerticalAlignment="Center" />
                     </StackPanel>
-                    <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,12,0,0">
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,2">
                         <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Width="200"
                                  Style="{StaticResource SearchBox}" Margin="0,0,8,0"
                                  AutomationProperties.Name="بحث في التقارير" />
-                        <Button Style="{StaticResource PrimaryButton}"
-                                Command="{Binding MonthBundleCommand}" Margin="0,0,8,0">
+                        <Button Style="{StaticResource PrimaryButton}" Command="{Binding MonthBundleCommand}"
+                                Margin="0,0,8,0"
+                                AutomationProperties.Name="توليد حزمة الشهر">
                             <TextBlock Text="{Binding MonthLabel, StringFormat=حزمة الشهر ({0})}" />
                         </Button>
-                        <Button Content="PDF" Style="{StaticResource SecondaryButton}" Command="{Binding ExportPdfCommand}"
-                                Margin="0,0,6,0" />
-                        <Button Content="Excel" Style="{StaticResource SecondaryButton}" Command="{Binding ExportExcelCommand}"
-                                Margin="0,0,6,0" />
-                        <Button Content="Word" Style="{StaticResource SecondaryButton}" Command="{Binding ExportWordCommand}" />
+                        <Button Content="جدولة تقرير" Style="{StaticResource SecondaryButton}"
+                                Click="OnScheduleClick" AutomationProperties.Name="روح لجدول التقارير المجدولة" />
                     </StackPanel>
                 </Grid>
 
@@ -45,36 +77,132 @@
                            TextWrapping="Wrap"
                            Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" />
 
-                <!-- بند ١٧٠: تقريري المفضل — كل مستخدم بيثبّت التقارير اللي بيفتحها كل يوم -->
-                <Border Style="{StaticResource Card}" Padding="12" Margin="{StaticResource StackGap}">
-                    <StackPanel>
-                        <TextBlock Text="تقريري المفضل" Style="{StaticResource SectionTitle}" />
-                        <WrapPanel Margin="0,8,0,0">
-                            <ComboBox Width="220" ItemsSource="{Binding FavoriteKeys}" SelectedValue="{Binding FavoriteToAdd}"
-                                      DisplayMemberPath="Title" SelectedValuePath="Key"
-                                      Margin="0,0,8,8" AutomationProperties.Name="تقرير لإضافته للمفضلة" />
-                            <Button Content="ثبّت / شيل" Command="{Binding ToggleFavoriteCommand}" Margin="0,0,12,8" />
-                            <ItemsControl ItemsSource="{Binding Favorites}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <WrapPanel />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Button Content="{Binding Title}" Margin="0,0,8,8" Padding="10,4"
-                                                Command="{Binding DataContext.OpenFavoriteCommand,
-                                                    RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding}" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </WrapPanel>
-                        <TextBlock Text="مفيش تقارير مثبتة لسه — اختار تقرير وثبّته." Style="{StaticResource Caption}" />
-                    </StackPanel>
-                </Border>
+                <!-- ٢) نظرة سريعة: حزمة الشهر + اللي اتغير + المفضل -->
+                <Grid Margin="{StaticResource StackGap}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.15*" />
+                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="1*" />
+                    </Grid.ColumnDefinitions>
 
-                <!-- بند ١٧٦: كروت لكل تقرير — أيقونة، وصف سطر، وآخر مرة اتعمل -->
+                    <!-- حزمة الشهر: كارت داكن بطل -->
+                    <Border Grid.Column="0" Style="{StaticResource Card}" Padding="{StaticResource HeroCardPadding}"
+                            Margin="0,0,14,0" Background="{DynamicResource HeroCardBrush}"
+                            BorderBrush="{DynamicResource HeroCardBrush}" BorderThickness="0"
+                            Effect="{StaticResource HeroCardShadow}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0" Orientation="Horizontal">
+                                <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}"
+                                           FontSize="{StaticResource IconSize}"
+                                           Foreground="{DynamicResource HeroMutedBrush}" VerticalAlignment="Center"
+                                           Margin="0,0,8,0" />
+                                <TextBlock Text="حزمة الشهر" Style="{StaticResource MlmHeroLabel}" />
+                            </StackPanel>
+                            <TextBlock Grid.Row="1" Text="{Binding MonthLabel}" Style="{StaticResource HeroValue}"
+                                       Margin="0,6,0,0" />
+                            <TextBlock Grid.Row="2" Text="كل تقارير الشهر بتتولد مع بعض في ملف واحد، وبتتسجّل في أحدث التقارير."
+                                       Style="{StaticResource MlmHeroLabel}" FontWeight="Regular" TextWrapping="Wrap"
+                                       Margin="0,6,0,12" />
+                            <StackPanel Grid.Row="3" Orientation="Horizontal">
+                                <Button Style="{StaticResource PrimaryButton}" Command="{Binding MonthBundleCommand}"
+                                        AutomationProperties.Name="ولّد حزمة الشهر">
+                                    <TextBlock Text="ولّد الحزمة" />
+                                </Button>
+                                <Border Style="{StaticResource PillBase}" Background="{DynamicResource DarkCardMidBrush}"
+                                        Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="PDF" Style="{StaticResource ChipText}"
+                                               Foreground="{DynamicResource HeroTextBrush}" />
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- اللي اتغير من آخر مرة -->
+                    <Border Grid.Column="1" Style="{StaticResource Card}" Padding="14" Margin="0,0,14,0">
+                        <StackPanel>
+                            <TextBlock Text="اللي اتغير من آخر مرة" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="آخر التقارير اللي اتولدت — يدوي أو مجدول" Style="{StaticResource Caption}"
+                                       Margin="0,3,0,8" />
+                            <ScrollViewer MaxHeight="230" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding Recent}" AutomationProperties.Name="آخر التقارير اللي اتولدت">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource MlmRunRow}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="&#xE73E;"
+                                                               FontFamily="{StaticResource IconFont}"
+                                                               FontSize="{StaticResource FontMicro}"
+                                                               Foreground="{DynamicResource SuccessBrush}"
+                                                               VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                    <StackPanel Grid.Column="1">
+                                                        <TextBlock Text="{Binding Title}" Style="{StaticResource TableCellStrong}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Period}" Style="{StaticResource Caption}"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Generated}" Style="{StaticResource Meta}"
+                                                                   FontSize="{StaticResource FontXs}" />
+                                                        <TextBlock Text="{Binding Trigger}" Style="{StaticResource Caption}"
+                                                                   HorizontalAlignment="Right" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- تقاريري المفضل -->
+                    <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14">
+                        <StackPanel>
+                            <TextBlock Text="تقاريري المفضل" Style="{StaticResource SectionTitle}" />
+                            <TextBlock Text="التقارير اللي بتفتحها كل يوم — ثبّتها هنا" Style="{StaticResource Caption}"
+                                       Margin="0,3,0,8" />
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                <ComboBox Width="150" ItemsSource="{Binding FavoriteKeys}" SelectedValue="{Binding FavoriteToAdd}"
+                                          DisplayMemberPath="Title" SelectedValuePath="Key"
+                                          Margin="0,0,6,0" AutomationProperties.Name="تقرير لإضافته للمفضلة" />
+                                <Button Content="ثبّت / شيل" Style="{StaticResource MlmChipButton}" Margin="0"
+                                        Command="{Binding ToggleFavoriteCommand}" />
+                            </StackPanel>
+                            <ScrollViewer MaxHeight="190" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding Favorites}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Content="{Binding Title}" HorizontalContentAlignment="Right"
+                                                    Style="{StaticResource MlmChipButton}" Margin="0,0,0,6"
+                                                    Command="{Binding DataContext.OpenFavoriteCommand,
+                                                        RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <TextBlock Text="مفيش تقارير مثبتة لسه — اختار تقرير وثبّته." Style="{StaticResource Caption}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- ٣) كروت كل تقرير -->
                 <ItemsControl ItemsSource="{Binding Groups}" AutomationProperties.Name="كروت التقارير">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -82,7 +210,7 @@
                                 <Grid Margin="0,0,0,8">
                                     <TextBlock Text="{Binding Name}" Style="{StaticResource SectionTitle}" />
                                     <TextBlock Text="{Binding CountLabel}" Style="{StaticResource Caption}"
- VerticalAlignment="Center" />
+                                               VerticalAlignment="Center" />
                                 </Grid>
                                 <ItemsControl ItemsSource="{Binding Items}">
                                     <ItemsControl.ItemsPanel>
@@ -159,8 +287,8 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <!-- التقارير المجدولة -->
-                <Border Style="{StaticResource Card}" Padding="14" Margin="0,0,0,12">
+                <!-- ٤) التقارير المجدولة -->
+                <Border x:Name="SchedulesCard" Style="{StaticResource Card}" Padding="14" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="تقارير مجدولة" Style="{StaticResource SectionTitle}" />
                         <TextBlock Text="تقرير يتولد PDF لوحده كل أسبوع أو كل شهر ويتسجل في أحدث التقارير"
@@ -211,7 +339,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- أحدث التقارير -->
+                <!-- ٥) أحدث التقارير -->
                 <Border Style="{StaticResource Card}" Padding="14" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="أحدث التقارير" Style="{StaticResource SectionTitle}" />
@@ -227,6 +355,15 @@
                                 <DataGridTextColumn Header="الصيغة" Binding="{Binding Format}" Width="90" />
                                 <DataGridTextColumn Header="الفترة" Binding="{Binding Period}" Width="190" />
                                 <DataGridTextColumn Header="اتولد" Binding="{Binding Generated}" Width="150"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTemplateColumn Header="الحالة" Width="100">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource PillSuccess}" HorizontalAlignment="Center">
+                                                <TextBlock Text="اتولد" Style="{StaticResource PillSuccessText}" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="الطريقة" Binding="{Binding Trigger}" Width="100" />
                                 <DataGridTextColumn Header="الملف" Binding="{Binding FilePath}" Width="2.4*" MinWidth="180" />
                             </DataGrid.Columns>
