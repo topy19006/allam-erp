@@ -359,6 +359,10 @@ public static class Program
 
         using var host = builder.Build();
 
+        // الأداة بتبني الـhost بتاعها بدل App.OnStartup، فبنقول للتطبيق يقرا منه
+        // (عناصر الواجهة اللي بتقرا App.Services — زي كارت «اللي اتغير من آخر مرة»).
+        AllamErp.Wpf.App.UseExternalHost(host.Services);
+
         // قاعدة جديدة على SQLite: لازم الجداول تتوجد قبل ما أي hosted service يقرأ منها
         // (من غير كده الأداة بتفشل بـno such table: AppSettings على أول تشغيل).
         try
