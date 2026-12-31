@@ -30,7 +30,10 @@ public sealed class NumericTextConverter : IValueConverter
         ch is '\u200E' or '\u200F' or '\u2066' or '\u2067' or '\u2068' or '\u2069'
         || (ch >= '\u202A' && ch <= '\u202E');
 
-    /// <summary>أرقام ممكن تيجي بفواصل آلاف أو علامة ٪ أو مسافات، وملفوفة بحروف اتجاه.</summary>
+    /// <summary>
+    /// أرقام ممكن تيجي بفواصل آلاف أو علامة ٪ أو مسافات، وملفوفة بحروف اتجاه،
+    /// أو بين قوسين لما تبقى سالبة («(8,352.50)» زي MoneyFormat).
+    /// </summary>
     public static bool IsNumeric(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return false;
@@ -39,7 +42,19 @@ public sealed class NumericTextConverter : IValueConverter
         // لازم تتشال قبل الفحص وإلا الرقم بيتقرا نص وياخد اتجاه غلط.
         var cleaned = new string(text.Where(ch => !IsDirectionMark(ch)).ToArray());
 
-        var trimmed = cleaned.Trim().TrimEnd('%', '٪').Replace(" ", string.Empty);
+        var trimmed = cleaned.Trim().Replace(" ", string.Empty).Replace("\u00A0", string.Empty);
+        if (trimmed.Length == 0) return false;
+
+        // المبلغ السالب في التقارير بيتكتب بين قوسين زي MoneyFormat.Amount،
+        // وdecimal.TryParse مش بيعرفهم — فالخلية كانت بتتصنّف «نص» وترجع لفقرة RTL،
+        // والأقواس بتتقلب على الجنب التاني من الرقم. الأقواس جزء من صيغة الرقم مش حواليه.
+        if (trimmed.Length > 2 && trimmed[0] == '(' && trimmed[^1] == ')')
+        {
+            trimmed = trimmed[1..^1];
+        }
+
+        // علامة النسبة بتتشال بعد الأقواس كمان، عشان «(67.9%)» تتصنّف رقم زي «67.9%».
+        trimmed = trimmed.TrimEnd('%', '٪');
         if (trimmed.Length == 0) return false;
 
         return decimal.TryParse(trimmed, NumberStyles.Number | NumberStyles.AllowExponent,

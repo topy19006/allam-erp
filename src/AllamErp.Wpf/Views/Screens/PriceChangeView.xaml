@@ -128,9 +128,9 @@
                                                 ElementStyle="{StaticResource MoneyText}" />
                             <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" IsReadOnly="True" Width="2.6*"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
-                            <DataGridTextColumn Header="سعر البيع" Binding="{Binding SaleLabel}" IsReadOnly="True" Width="Auto" MinWidth="72"
+                            <DataGridTextColumn Header="سعر البيع" Binding="{Binding SaleLabel}" IsReadOnly="True" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="التكلفة" Binding="{Binding CostLabel}" IsReadOnly="True" Width="Auto" MinWidth="72"
+                            <DataGridTextColumn Header="التكلفة" Binding="{Binding CostLabel}" IsReadOnly="True" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
                         </DataGrid.Columns>
                     </DataGrid>
@@ -197,11 +197,11 @@
                                                 ElementStyle="{StaticResource TableCellStrong}" />
                             <DataGridTextColumn Header="الخانة" Binding="{Binding Kind}" Width="0.9*"
                                                 ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTextColumn Header="قديم" Binding="{Binding OldValue}" Width="Auto" MinWidth="72"
+                            <DataGridTextColumn Header="قديم" Binding="{Binding OldValue}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="جديد" Binding="{Binding NewValue}" Width="Auto" MinWidth="72"
+                            <DataGridTextColumn Header="جديد" Binding="{Binding NewValue}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="النسبة" Binding="{Binding ChangePct}" Width="Auto" MinWidth="72"
+                            <DataGridTextColumn Header="النسبة" Binding="{Binding ChangePct}" Width="Auto" MinWidth="96"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTextColumn Header="غيّره" Binding="{Binding By}" Width="1.2*"
                                                 ElementStyle="{StaticResource TableCell}" />

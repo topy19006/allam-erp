@@ -90,7 +90,7 @@
                                                 ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="الأب الحالي" Binding="{Binding ParentName}" Width="1.5*"
                                                 ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTextColumn Header="أبناء" Binding="{Binding Children}" Width="Auto" MinWidth="72"
+                            <DataGridTextColumn Header="أبناء" Binding="{Binding Children}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
