@@ -234,10 +234,27 @@ public static class MotionEngine
 
         _springHost = host;
         _springGhost = ghost;
-        _springPending = 4;
+        _springPending = 3;
         _springStart = SpringMotion.Now;
 
-        SpringMotion.Attach(ghost, SpringProperty.Opacity, 0, SpringProfile.Fade, 0, OnSpringFinished, true);
+        // اللقطة القديمة ليها مؤقتها المستقل: ٩٠ms زي ورقة الحركة.
+        // قبل كده كانت على سبرينج Fade ومربوطة بنهاية باقي الحركة، فكانت بتتقاس ١٦٨–٥٥٦ms
+        // (الشاشة القديمة تفضل باينة نص ثانية على Invoice). دلوقتي بتختفي عند ٩٠ms بالظبط
+        // ومابتستناش استقرار الشاشة الجديدة.
+        var ghostFade = new DoubleAnimation(1, 0, Ms(MotionTokens.ScreenExitMs))
+        {
+            EasingFunction = MotionTokens.LegacyEase(),
+            FillBehavior = FillBehavior.Stop
+        };
+        ghostFade.Completed += (_, _) =>
+        {
+            ghost.BeginAnimation(UIElement.OpacityProperty, null);
+            ghost.Opacity = 0;
+            ghost.Source = null;
+            ghost.Visibility = Visibility.Collapsed;
+        };
+        ghost.BeginAnimation(UIElement.OpacityProperty, ghostFade);
+
         SpringMotion.Attach(host, SpringProperty.Opacity, 1, SpringProfile.Surface, 0, OnSpringFinished, true);
         SpringMotion.Attach(host, SpringProperty.TranslateY, 0, SpringProfile.Surface, 0, OnSpringFinished, true);
         SpringMotion.Attach(host, SpringProperty.Scale, 1, SpringProfile.Surface, 0, OnSpringFinished, true);

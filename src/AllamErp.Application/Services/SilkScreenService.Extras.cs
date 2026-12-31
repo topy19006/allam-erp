@@ -35,7 +35,10 @@ public sealed record SilkQualityTypeStat(string IssueType, int Times, int Qty, i
 
 public sealed record SilkProfitRow(int JobId, string JobNumber, string JobTitle, string CustomerName,
     int EffectiveQty, decimal Revenue, decimal Materials, decimal Labor, decimal Waste, decimal Profit,
-    decimal ProfitPct, decimal EstimatedCost, bool IsLoss, bool CostMissing = false);
+    decimal ProfitPct, decimal EstimatedCost, bool IsLoss, bool CostMissing = false,
+    // false = مفيش أجر قطعة مسجّل على أي سطر مرحلة، يعني العمالة مش داخلة في التكلفة
+    // والهامش محسوب على الخامات والهالك بس. الشاشة لازم تقول كده.
+    bool LaborRecorded = true);
 
 public sealed record SilkProductivity(int Jobs, int Pieces, int Defects, int ReprintPieces, decimal Hours,
     decimal PiecesPerHour, decimal DefectPct, decimal ReprintRate, decimal Revenue);
@@ -774,6 +777,12 @@ public sealed partial class SilkScreenService
             .GroupBy(l => l.JobId).Select(g => new { JobId = g.Key, Wage = g.Sum(x => x.Wage) })
             .ToDictionaryAsync(x => x.JobId, x => x.Wage, cancellationToken);
 
+        // أمر عنده سطر مرحلة بأجر قطعة مسجّل = العمالة محسوبة. غير كده الهامش ناقص.
+        var laborRecorded = (await _db.PrintingStageLogs
+                .Where(l => jobIds.Contains(l.JobId) && l.PieceRate > 0m)
+                .Select(l => l.JobId).Distinct().ToListAsync(cancellationToken))
+            .ToHashSet();
+
         var issues = await _db.PrintingQualityIssues.Where(q => jobIds.Contains(q.JobId))
             .GroupBy(q => q.JobId).Select(g => new { JobId = g.Key, Waste = g.Sum(x => x.Cost + x.ReprintCost) })
             .ToDictionaryAsync(x => x.JobId, x => x.Waste, cancellationToken);
@@ -796,7 +805,7 @@ public sealed partial class SilkScreenService
             rows.Add(new SilkProfitRow(job.Id, job.JobNumber, job.DesignName ?? "—",
                 customers.TryGetValue(job.CustomerId, out var name) ? name : "—", figures.EffectiveQty,
                 revenue, RoundingPolicy.Money(materials), RoundingPolicy.Money(labor), RoundingPolicy.Money(waste),
-                profit, pct, figures.TotalCost, profit < 0m, costMissing));
+                profit, pct, figures.TotalCost, profit < 0m, costMissing, laborRecorded.Contains(job.Id)));
         }
 
         return rows.OrderByDescending(r => r.Profit).ToList();

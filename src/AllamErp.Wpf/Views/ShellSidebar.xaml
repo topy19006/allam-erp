@@ -564,10 +564,8 @@
                                  VerticalContentAlignment="Center" Padding="0"
                                  AutomationProperties.AutomationId="SidebarSearch"
                                  AutomationProperties.Name="بحث في البرنامج" />
-                        <TextBlock Text="ابحث في البرنامج" FontSize="{StaticResource FontMicro}"
-                                   Foreground="{DynamicResource SidebarIconBrush}" VerticalAlignment="Center"
-                                   IsHitTestVisible="False"
-                                   Visibility="{Binding Text, ElementName=SidebarSearch, Converter={StaticResource Placeholder}}" />
+                        <!-- النص الإرشادي بييجي من تمبلت AppTextBox (بياخد AutomationProperties.Name)،
+                             فالنصblock الزيادة كان بيطلع نسخة تانية خافتة تحت شارة Ctrl K. -->
                     </Grid>
                     <Border Grid.Column="2" CornerRadius="{StaticResource SbIconSquareRadius}" Padding="4,1"
                             Background="{DynamicResource SidebarHoverBrush}"
@@ -676,7 +674,8 @@
                                                                    FontSize="{StaticResource FontNavItem}" FontWeight="Medium"
                                                                    Foreground="{DynamicResource SidebarTextBrush}"
                                                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                                                   TextWrapping="NoWrap" />
+                                                                   TextWrapping="NoWrap"
+                                                                   Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource InverseBoolToVisibility}}" />
 
                                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                                             <Border Background="{DynamicResource SidebarBadgeBrush}"
@@ -711,6 +710,8 @@
                                                 </Button>
 
                                                 <!-- فروع القسم: حاوية بحد وشريط رأسي، وبعدها «كل شاشات القسم (N)» -->
+                                                <!-- في الوضع المطوي مفيش عرض للفروع (٦٤px = أيقونة + سهم)، فبتختفي كلها -->
+                                                <StackPanel Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource InverseBoolToVisibility}}">
                                                 <Border x:Name="Kids" controls:NavReveal.IsOpen="{Binding IsExpanded}"
                                                         Margin="{StaticResource SbKidsMargin}"
                                                         CornerRadius="{StaticResource SbKidsRadius}" Padding="4"
@@ -751,7 +752,8 @@
                                                                                            FontSize="{StaticResource FontNavChild}" FontWeight="Normal"
                                                                                            Foreground="{DynamicResource SidebarTextBrush}"
                                                                                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                                                                           TextWrapping="NoWrap" />
+                                                                                           TextWrapping="NoWrap"
+                                                                                           Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource InverseBoolToVisibility}}" />
                                                                             </Grid>
                                                                         </Button>
                                                                         <DataTemplate.Triggers>
@@ -785,11 +787,13 @@
                                                                 </Button.Style>
                                                                 <TextBlock Text="{Binding MoreChildrenLabel}" FontSize="{StaticResource FontMicro}"
                                                                            FontWeight="Medium" Foreground="{StaticResource SbAccentBrush}"
-                                                                           Margin="44,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                                                           Margin="44,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                                           Visibility="{Binding DataContext.IsCompact, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource InverseBoolToVisibility}}" />
                                                             </Button>
                                                         </StackPanel>
                                                     </Grid>
                                                 </Border>
+                                                </StackPanel>
                                             </StackPanel>
 
                                             <DataTemplate.Triggers>

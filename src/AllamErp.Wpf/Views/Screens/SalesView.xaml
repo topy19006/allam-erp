@@ -14,6 +14,17 @@
         <KeyBinding Key="F5" Command="{Binding RefreshListCommand}" />
     </UserControl.InputBindings>
     <UserControl.Resources>
+        <!-- سطح تفاصيل زجاجي: لون السطح من توكنز الثيم بشفافية خفيفة + ظل عائم.
+             الشفافية بتتحط على العنصر نفسه (Border.Background) مش جوه الـSetter،
+             عشان الـDynamicResource يفضل حيّ مع تبديل الثيم.
+             مؤقت لحد ما GlassSurface (#548) ينزل — وقتها يتبدّل بستايل واحد. -->
+        <Style x:Key="GlassPanel" TargetType="Border">
+            <Setter Property="CornerRadius" Value="{StaticResource ControlRadius}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSoft}" />
+            <Setter Property="Effect" Value="{StaticResource PopoverShadow}" />
+        </Style>
+
         <!-- حالة الفاتورة: لون موحّد من التوكنز في كل جداول المبيعات (بند ١١٥) -->
         <Style x:Key="StatusPill" TargetType="Border">
             <Setter Property="CornerRadius" Value="{StaticResource PillRadius}" />
@@ -103,8 +114,13 @@
                     <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="16,0">
                         <TextBlock Text="إجمالي مبيعات الشهر" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <TextBlock Text="{Binding TotalLabel}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
-                                       Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight" />
+                            <controls:AnimatedNumber Text="{Binding TotalLabel}"
+                                                 TextElement.FontFamily="{StaticResource NumFont}"
+                                                 TextElement.FontSize="{StaticResource CardNumberSize}"
+                                                 TextElement.FontWeight="Bold"
+                                                 TextElement.Foreground="{DynamicResource InkBrush}"
+                                                 HorizontalContentAlignment="Left"
+                                                 AutomationProperties.Name="إجمالي مبيعات الشهر" />
                             <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,3" VerticalAlignment="Bottom" />
                         </StackPanel>
                         <TextBlock Text="{Binding TotalHint}" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"
@@ -113,8 +129,13 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="16,0">
                         <TextBlock Text="المحصّل" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <TextBlock Text="{Binding CollectedLabel}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
-                                       Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
+                            <controls:AnimatedNumber Text="{Binding CollectedLabel}"
+                                                 TextElement.FontFamily="{StaticResource NumFont}"
+                                                 TextElement.FontSize="{StaticResource CardNumberSize}"
+                                                 TextElement.FontWeight="Bold"
+                                                 TextElement.Foreground="{DynamicResource PrimaryBrush}"
+                                                 HorizontalContentAlignment="Left"
+                                                 AutomationProperties.Name="المحصّل" />
                             <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,3" VerticalAlignment="Bottom" />
                         </StackPanel>
                         <TextBlock Text="{Binding CollectedHint}" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"
@@ -123,8 +144,13 @@
                     <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="16,0">
                         <TextBlock Text="المستحق" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <TextBlock Text="{Binding OutstandingLabel}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
-                                       Foreground="{DynamicResource WarningBrush}" FlowDirection="LeftToRight" />
+                            <controls:AnimatedNumber Text="{Binding OutstandingLabel}"
+                                                 TextElement.FontFamily="{StaticResource NumFont}"
+                                                 TextElement.FontSize="{StaticResource CardNumberSize}"
+                                                 TextElement.FontWeight="Bold"
+                                                 TextElement.Foreground="{DynamicResource WarningBrush}"
+                                                 HorizontalContentAlignment="Left"
+                                                 AutomationProperties.Name="المستحق" />
                             <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,3" VerticalAlignment="Bottom" />
                         </StackPanel>
                         <TextBlock Text="{Binding OutstandingHint}" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"
@@ -133,8 +159,13 @@
                     <StackPanel Grid.Column="3" VerticalAlignment="Center" Margin="16,0">
                         <TextBlock Text="متأخر السداد" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                            <TextBlock Text="{Binding OverdueLabel}" FontSize="{StaticResource CardNumberSize}" FontWeight="Bold"
-                                       Foreground="{DynamicResource DangerBrush}" FlowDirection="LeftToRight" />
+                            <controls:AnimatedNumber Text="{Binding OverdueLabel}"
+                                                 TextElement.FontFamily="{StaticResource NumFont}"
+                                                 TextElement.FontSize="{StaticResource CardNumberSize}"
+                                                 TextElement.FontWeight="Bold"
+                                                 TextElement.Foreground="{DynamicResource DangerBrush}"
+                                                 HorizontalContentAlignment="Left"
+                                                 AutomationProperties.Name="متأخر السداد" />
                             <TextBlock Text="ج.م" Style="{StaticResource Caption}" Margin="4,0,0,3" VerticalAlignment="Bottom" />
                         </StackPanel>
                         <TextBlock Text="{Binding OverdueHint}" Style="{StaticResource Caption}" FontSize="{StaticResource FontMicro}"
@@ -210,37 +241,55 @@
                                 AutomationProperties.Name="تصفية متقدمة" />
                     </Grid>
 
-                    <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" CornerRadius="10" Padding="12,10"
-                            Margin="8,0,8,8" BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="1"
+                    <Border Grid.Row="2" Style="{StaticResource GlassPanel}" Padding="12,10"
+                            Margin="8,0,8,8"
                             Visibility="{Binding IsAdvancedOpen, Converter={StaticResource BoolToVis}}">
-                        <StackPanel>
-                            <StackPanel Orientation="Horizontal">
-                                <StackPanel Margin="0,0,12,0">
+                        <Border.Background>
+                            <SolidColorBrush Color="{DynamicResource SurfaceColor}" Opacity="0.92" />
+                        </Border.Background>
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Margin="0,0,16,0">
                                     <TextBlock Text="الإجمالي من" Style="{StaticResource Caption}" />
-                                    <TextBox Width="120" Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
-                                             VerticalContentAlignment="Center" FlowDirection="LeftToRight"
+                                    <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
+                                             HorizontalAlignment="Stretch" VerticalContentAlignment="Center"
+                                             FlowDirection="LeftToRight"
                                              Text="{Binding MinTotalText, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="الإجمالي من"  ui:Input.NumericOnly="True"/>
                                 </StackPanel>
-                                <StackPanel Margin="0,0,12,0">
+                                <StackPanel Grid.Column="1" Margin="0,0,16,0">
                                     <TextBlock Text="الإجمالي إلى" Style="{StaticResource Caption}" />
-                                    <TextBox Width="120" Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
-                                             VerticalContentAlignment="Center" FlowDirection="LeftToRight"
+                                    <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
+                                             HorizontalAlignment="Stretch" VerticalContentAlignment="Center"
+                                             FlowDirection="LeftToRight"
                                              Text="{Binding MaxTotalText, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="الإجمالي إلى"  ui:Input.NumericOnly="True"/>
                                 </StackPanel>
-                                <CheckBox Content="عليه متبقي" VerticalAlignment="Bottom" Margin="0,0,12,8"
+                                <CheckBox Grid.Column="2" Content="عليه متبقي" VerticalAlignment="Bottom" Margin="0,0,16,10"
                                           IsChecked="{Binding RemainingOnly}" />
-                                <Button Content="طبّق" Style="{StaticResource PrimaryButton}" VerticalAlignment="Bottom"
-                                        Margin="0,0,8,0" Command="{Binding ApplyAdvancedCommand}"
-                                        AutomationProperties.Name="تطبيق التصفية المتقدمة" />
-                                <Button Content="امسح" Style="{StaticResource SecondaryButton}" VerticalAlignment="Bottom"
-                                        Command="{Binding ClearAdvancedCommand}"
-                                        AutomationProperties.Name="مسح التصفية المتقدمة" />
-                            </StackPanel>
-                            <TextBlock Text="{Binding AdvancedSummary}" Style="{StaticResource Caption}" Margin="0,8,0,0"
+                                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,0,2">
+                                    <Button Content="طبّق" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
+                                            Command="{Binding ApplyAdvancedCommand}"
+                                            AutomationProperties.Name="تطبيق التصفية المتقدمة" />
+                                    <Button Content="امسح" Style="{StaticResource SecondaryButton}"
+                                            Command="{Binding ClearAdvancedCommand}"
+                                            AutomationProperties.Name="مسح التصفية المتقدمة" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Grid.Row="1" Text="{Binding AdvancedSummary}" Style="{StaticResource Caption}"
+                                       Margin="0,10,0,0" TextTrimming="CharacterEllipsis"
                                        Visibility="{Binding HasAdvanced, Converter={StaticResource BoolToVis}}" />
-                        </StackPanel>
+                        </Grid>
                     </Border>
 
                     <DataGrid Grid.Row="3" ItemsSource="{Binding Rows}" RowStyle="{StaticResource MotionRow}"

@@ -310,12 +310,15 @@ public sealed partial class SilkScreenService
     /// تسجيل إنتاج: يضيف الكمية والهالك، ويحوّل الحالة إلى مكتمل لو المطبوع ≥ المطلوب وإلا قيد الطباعة.
     /// </summary>
     public async Task<Result<PrintingJob>> LogProductionAsync(int jobId, int produced, int defects,
+        decimal pieceRate = 0m, int? employeeId = null, int minutesWorked = 0,
         CancellationToken cancellationToken = default)
     {
         if (produced <= 0)
             return Result.Failure<PrintingJob>(new Error("silk.produced", "الكمية المنجزة يجب أن تكون أكبر من صفر"));
         if (defects < 0)
             return Result.Failure<PrintingJob>(new Error("silk.defects", "الهالك لا يكون سالبًا"));
+        if (pieceRate < 0m)
+            return Result.Failure<PrintingJob>(new Error("silk.pieceRate", "أجر القطعة لا يكون سالبًا"));
 
         var job = await _db.PrintingJobs.FirstOrDefaultAsync(j => j.Id == jobId && !j.IsDeleted, cancellationToken);
         if (job is null) return Result.Failure<PrintingJob>(new Error("silk.missing", "أمر الطباعة غير موجود"));
@@ -324,6 +327,9 @@ public sealed partial class SilkScreenService
         job.DefectQty += defects;
         job.Status = job.QtyPrinted >= job.QtyRequired ? SilkStatus.Completed : SilkStatus.Printing;
 
+        // الأجر بيتحسب على السليم بس (نفس قاعدة الطباعة): WageCalculator.PieceWage.
+        // من غير PieceRate الأجر صفر — والربحية بتعلّم الأمر إن العمالة مش مسجّلة بدل ما تطلع هامش مبالغ فيه.
+        var wage = WageCalculator.PieceWage(produced, defects, pieceRate, deductDefects: false);
         _db.PrintingStageLogs.Add(new PrintingStageLog
         {
             JobId = job.Id,
@@ -332,6 +338,10 @@ public sealed partial class SilkScreenService
             QtyIn = produced + defects,
             QtyOut = produced,
             QtyDefect = defects,
+            EmployeeId = employeeId,
+            MinutesWorked = minutesWorked,
+            PieceRate = pieceRate,
+            Wage = wage,
             CreatedAt = _clock.UtcNow
         });
 

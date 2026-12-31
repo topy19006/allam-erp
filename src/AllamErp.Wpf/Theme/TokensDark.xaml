@@ -40,7 +40,7 @@
     <Color x:Key="InkColor">#F6F2E8</Color>
     <Color x:Key="Ink2Color">#E4DECD</Color>
     <Color x:Key="MutedColor">#ABA392</Color>
-    <Color x:Key="Ink4Color">#8D8574</Color>
+    <Color x:Key="Ink4Color">#9C9484</Color>
 
     <!-- ===== ٤. الأكسنت (أخضر v6) ===== -->
     <Color x:Key="PrimaryColor">#3FC79A</Color>
@@ -364,8 +364,10 @@
                       BlurRadius="44" ShadowDepth="20" Direction="270" />
     <DropShadowEffect x:Key="PopoverShadow" Color="#000000" Opacity="0.85"
                       BlurRadius="44" ShadowDepth="18" Direction="270" />
-    <DropShadowEffect x:Key="PrimaryButtonShadow" Color="#7C9BFF" Opacity="0.55"
-                      BlurRadius="20" ShadowDepth="6" Direction="270" />
+    <!-- هالة الزر الأساسي بلون الأكسنت مش الأزرق القديم: #7C9BFF كان باقي من الهوية الزرقا
+         قبل ما الأكسنت يبقى أخضر، فكان زر أخضر بهالة زرقا. -->
+    <DropShadowEffect x:Key="PrimaryButtonShadow" Color="{StaticResource PrimaryHoverColor}" Opacity="0.35"
+                      BlurRadius="16" ShadowDepth="6" Direction="270" />
     <DropShadowEffect x:Key="HeroCardShadow" Color="#000000" Opacity="0.90"
                       BlurRadius="60" ShadowDepth="24" Direction="270" />
 </ResourceDictionary>

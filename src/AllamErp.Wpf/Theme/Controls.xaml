@@ -307,8 +307,14 @@
     </Style>
 
     <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}" />
+    <!-- زر الخطر: لون واحد في الثيمين. DangerBrush المتغيّر بالثيم بيفضل للأيقونات والنص،
+         لكن تعبئة الزر ثابتة (#A8231B) والنص أبيض ومن غير توهج — التوهج الأزرق في الغامق
+         كان بيخلي «حذف» يبان زي زر أساسي مرحّب بيه. -->
+    <SolidColorBrush x:Key="DangerButtonFillBrush" Color="#A8231B" />
     <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-        <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
+        <Setter Property="Background" Value="{StaticResource DangerButtonFillBrush}" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="Effect" Value="{x:Null}" />
     </Style>
     <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
         <Setter Property="Width" Value="{StaticResource ButtonHeight}" />
