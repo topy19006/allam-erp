@@ -228,34 +228,20 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
         };
     }
 
-    /// <summary>أعمار الديون: الفواتير المفتوحة مقسّمة على عمر تاريخ الاستحقاق.</summary>
+    /// <summary>
+    /// أعمار الديون لحد آخر الفترة المختارة (مش النهاردة): المتبقي لكل فاتورة = إجماليها −
+    /// التحصيلات لحد التاريخ − الإشعارات الدائنة لحد التاريخ. الحساب في الخدمة عشان الاختبار
+    /// يتحقق من نفس الأرقام اللي الشاشة بتعرضها.
+    /// </summary>
     private async Task LoadAgingAsync(int customerId)
     {
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        var open = await _agingDb.Invoices.AsNoTracking()
-            .Where(i => i.CustomerId == customerId && i.Total - i.PaidAmount > 0m
-                        && i.Status != "cancelled" && i.Status != "draft")
-            .Select(i => new { i.Total, i.PaidAmount, i.DueDate, i.InvoiceDate })
-            .ToListAsync();
+        var asOf = _statement?.To ?? DateOnly.FromDateTime(DateTime.Today);
+        var aging = await _service.CustomerAgingAsync(customerId, asOf);
 
-        decimal current = 0m, d30 = 0m, d60 = 0m, d90 = 0m, over90 = 0m;
-        foreach (var invoice in open)
-        {
-            var remaining = invoice.Total - invoice.PaidAmount;
-            var due = invoice.DueDate ?? invoice.InvoiceDate;
-            var days = today.DayNumber - due.DayNumber;
-
-            if (days <= 0) current += remaining;
-            else if (days <= 30) d30 += remaining;
-            else if (days <= 60) d60 += remaining;
-            else if (days <= 90) d90 += remaining;
-            else over90 += remaining;
-        }
-
-        AgingCurrent = current.ToString("N2", CultureInfo.InvariantCulture);
-        Aging30 = d30.ToString("N2", CultureInfo.InvariantCulture);
-        Aging60 = d60.ToString("N2", CultureInfo.InvariantCulture);
-        Aging90 = d90.ToString("N2", CultureInfo.InvariantCulture);
-        AgingOver90 = over90.ToString("N2", CultureInfo.InvariantCulture);
+        AgingCurrent = aging.Current.ToString("N2", CultureInfo.InvariantCulture);
+        Aging30 = aging.Days1To30.ToString("N2", CultureInfo.InvariantCulture);
+        Aging60 = aging.Days31To60.ToString("N2", CultureInfo.InvariantCulture);
+        Aging90 = aging.Days61To90.ToString("N2", CultureInfo.InvariantCulture);
+        AgingOver90 = aging.Over90.ToString("N2", CultureInfo.InvariantCulture);
     }
 }
