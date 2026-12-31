@@ -63,8 +63,8 @@ jobs:
           & $snap --screen Dashboard --width 1920 --height 1080 --out motion/check.png --motion-check 2>&1 |
             Tee-Object -FilePath motion/motion.log | Out-Host
           $code = $LASTEXITCODE
-          Get-Content motion/motion.log | Select-String -Pattern 'MOTION' | ForEach-Object { Write-Host $_.Line }
-          Get-Content motion/motion.log | Select-String -Pattern 'MOTION' | ForEach-Object { $_.Line } |
+          Get-Content motion/motion.log | Select-String -Pattern 'MOTION|GHOST' | ForEach-Object { Write-Host $_.Line }
+          Get-Content motion/motion.log | Select-String -Pattern 'MOTION|GHOST' | ForEach-Object { $_.Line } |
             Set-Content -Encoding utf8 motion/motion-summary.log
           if ($code -ne 0) { throw 'فحص الحركة فشل — شوف motion/motion.log' }
 
