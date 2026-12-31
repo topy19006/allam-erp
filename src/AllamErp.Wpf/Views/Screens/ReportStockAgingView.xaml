@@ -11,7 +11,7 @@
             <StackPanel>
                 <TextBlock Text="أعمار المخزون والتغطية" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
-                <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                <TextBox Width="320" HorizontalAlignment="Right" Margin="0,8,0,0"
                          Style="{StaticResource AppTextBox}"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          AutomationProperties.Name="بحث في أعمار المخزون والتغطية" />

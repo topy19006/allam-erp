@@ -47,7 +47,7 @@
                            VerticalAlignment="Center" />
                 <TextBlock Text="{Binding Totals}" Style="{StaticResource Caption}" Margin="16,0,0,0"
                            VerticalAlignment="Center" />
-                <TextBox Width="220" Height="{StaticResource ControlHeight}" Margin="16,0,0,0"
+                <TextBox Width="320" Height="{StaticResource ControlHeight}" Margin="16,0,0,0"
                          VerticalAlignment="Center" Style="{StaticResource AppTextBox}"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          AutomationProperties.Name="بحث في العملاء بالاسم أو التصنيف" />

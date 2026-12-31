@@ -235,7 +235,7 @@
                         <TextBlock Text="الأوامر المحفوظة" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="اختار أمر لإرساله للمورد" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                     </StackPanel>
-                    <TextBox Grid.Column="1" Width="220" Margin="8,0" VerticalAlignment="Center"
+                    <TextBox Grid.Column="1" Width="320" Margin="8,0" VerticalAlignment="Center"
                              Style="{StaticResource AppTextBox}"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="بحث في أوامر الشراء برقم الأمر أو المورد أو الحالة" />

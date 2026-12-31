@@ -81,7 +81,7 @@
                         <TextBlock Text="وصولات المندوب" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="كل وصل قبضه المندوب النهارده، وحالة توريـده للخزنة" Style="{StaticResource Caption}"
                                    Margin="0,4,0,0" />
-                        <TextBox Width="220" HorizontalAlignment="Right" Margin="0,8,0,0"
+                        <TextBox Width="320" HorizontalAlignment="Right" Margin="0,8,0,0"
                                  Style="{StaticResource AppTextBox}"
                                  Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="بحث في وصولات المندوب بالرقم أو العميل أو الحالة" />

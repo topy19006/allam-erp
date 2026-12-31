@@ -71,7 +71,7 @@
                         <TextBlock Text="الكمية والسعر في الأمر والاستلام والفاتورة" Style="{StaticResource Caption}"
                                    Margin="0,4,0,0" />
                     </StackPanel>
-                    <TextBox Grid.Column="1" Width="220" Margin="8,0" VerticalAlignment="Center"
+                    <TextBox Grid.Column="1" Width="320" Margin="8,0" VerticalAlignment="Center"
                              Style="{StaticResource AppTextBox}"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="بحث في بنود المطابقة بكود الصنف أو اسمه" />
