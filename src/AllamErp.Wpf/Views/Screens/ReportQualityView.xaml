@@ -56,7 +56,7 @@
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="16,12">
                     <StackPanel>
-                        <TextBlock Text="عيوب لكل ١٠٠٠ قطعة" Style="{StaticResource Caption}" />
+                        <TextBlock Text="عيوب لكل 1000 قطعة" Style="{StaticResource Caption}" />
                         <TextBlock Text="{Binding DefectsPer1000}" Style="{StaticResource NumberInCard}" FontSize="{StaticResource FontH2}"
                                    Foreground="{DynamicResource WarningBrush}" Margin="0,4,0,0" />
                         <TextBlock Text="{Binding ProducedQty, StringFormat=من {0} قطعة منتجة}"
@@ -194,7 +194,7 @@
                                            VerticalAlignment="Center" />
                             </StackPanel>
                             <StackPanel Grid.Column="4" Orientation="Horizontal">
-                                <TextBlock Text="عيوب لكل ١٠٠٠ قطعة" Style="{StaticResource Caption}"
+                                <TextBlock Text="عيوب لكل 1000 قطعة" Style="{StaticResource Caption}"
                                            VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding DefectsPer1000}" Margin="8,0,0,0" FontWeight="Bold"
                                            Foreground="{DynamicResource WarningBrush}" FlowDirection="LeftToRight"

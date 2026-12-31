@@ -555,6 +555,9 @@ public static class Program
         app.Resources["StatusToArabic"] = new AllamErp.Wpf.Converters.StatusToArabicConverter();
         app.Resources["RatioStar"] = new AllamErp.Wpf.Converters.RatioStarConverter();
         app.Resources["ImagePath"] = new AllamErp.Wpf.Converters.ImagePathConverter();
+        // Percent كان ناقص من القايمة دي، فشاشتين (SilkJobFormView و MarginLadderView) كانوا
+        // بيفشلوا بـXamlParseException «Cannot find resource named 'Percent'» في الجرد.
+        app.Resources["Percent"] = new AllamErp.Wpf.Converters.PercentConverter();
         // نفس اللي في App.xaml — من غيرهم أي شاشة فيها EmptyState بتقع بـXamlParseException.
         app.Resources["EmptyCollection"] = new AllamErp.Wpf.Converters.EmptyCollectionToVisibleConverter();
         app.Resources["FilledCollection"] = new AllamErp.Wpf.Converters.FilledCollectionToVisibleConverter();

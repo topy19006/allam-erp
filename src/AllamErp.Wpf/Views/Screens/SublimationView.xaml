@@ -139,7 +139,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Border Grid.Column="0" Style="{StaticResource PillNeutral}" VerticalAlignment="Bottom" Margin="0,12,0,0">
-                            <TextBlock Text="١ · التصميم" Style="{StaticResource PillText}" />
+                            <TextBlock Text="1 · التصميم" Style="{StaticResource PillText}" />
                             </Border>
                         </Grid>
                     </Grid>
@@ -166,7 +166,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Border Grid.Column="0" Style="{StaticResource PillSuccess}" VerticalAlignment="Bottom" Margin="0,12,0,0">
-                            <TextBlock Text="٢ · الطباعة" Style="{StaticResource PillText}" />
+                            <TextBlock Text="2 · الطباعة" Style="{StaticResource PillText}" />
                             </Border>
                         </Grid>
                     </Grid>
@@ -193,7 +193,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Border Grid.Column="0" Style="{StaticResource PillWarning}" VerticalAlignment="Bottom" Margin="0,12,0,0">
-                            <TextBlock Text="٣ · الكبس" Style="{StaticResource PillText}" />
+                            <TextBlock Text="3 · الكبس" Style="{StaticResource PillText}" />
                             </Border>
                         </Grid>
                     </Grid>
@@ -220,7 +220,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Border Grid.Column="0" Style="{StaticResource PillSuccess}" VerticalAlignment="Bottom" Margin="0,12,0,0">
-                            <TextBlock Text="٤ · التشطيب" Style="{StaticResource PillText}" />
+                            <TextBlock Text="4 · التشطيب" Style="{StaticResource PillText}" />
                             </Border>
                         </Grid>
                     </Grid>
@@ -300,7 +300,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="١ · تصميم معكوس" Style="{StaticResource CardTitle}"
+                            <TextBlock Grid.Column="0" Text="1 · تصميم معكوس" Style="{StaticResource CardTitle}"
                                        VerticalAlignment="Center" />
                             <Border Grid.Column="1" Style="{StaticResource PillNeutral}" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding DesignCount}" Style="{StaticResource PillText}" />
@@ -357,7 +357,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="٢ · طباعة على الورق" Style="{StaticResource CardTitle}"
+                            <TextBlock Grid.Column="0" Text="2 · طباعة على الورق" Style="{StaticResource CardTitle}"
                                        VerticalAlignment="Center" />
                             <Border Grid.Column="1" Style="{StaticResource PillSuccess}" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding PrintingCount}" Style="{StaticResource PillText}" />
@@ -412,7 +412,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="٣ · كبس حراري" Style="{StaticResource CardTitle}"
+                            <TextBlock Grid.Column="0" Text="3 · كبس حراري" Style="{StaticResource CardTitle}"
                                        VerticalAlignment="Center" />
                             <Border Grid.Column="1" Style="{StaticResource PillWarning}" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding PressingCount}" Style="{StaticResource PillText}" />
@@ -467,7 +467,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="٤ · تشطيب وفحص" Style="{StaticResource CardTitle}"
+                            <TextBlock Grid.Column="0" Text="4 · تشطيب وفحص" Style="{StaticResource CardTitle}"
                                        VerticalAlignment="Center" />
                             <Border Grid.Column="1" Style="{StaticResource PillSuccess}" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding FinishingCount}" Style="{StaticResource PillText}" />
@@ -614,7 +614,7 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="أوامر خلصت" Style="{StaticResource SectionTitle}" />
-                                <TextBlock Text="آخر ٢٠ أمر في الفترة المختارة — بالتكلفة والسعر والربح"
+                                <TextBlock Text="آخر 20 أمر في الفترة المختارة — بالتكلفة والسعر والربح"
                                            Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                             </StackPanel>
                         </Grid>

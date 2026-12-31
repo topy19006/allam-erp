@@ -1,0 +1,70 @@
+name: screen-smoke
+
+# بوابة سريعة على شاشات بعينها: الجرد الكامل بيفتح ١٧٨ شاشة وبياخد ~٣٠ دقيقة وبشتغل بالليل بس،
+# فأي شاشة بتقع في الفتح بيوصل main ويستنى الجرد الجاي عشان حد يشوفه. ده بيفتح الشاشات
+# اللي في القايمة تحت على الـPR في كام دقيقة، وبيمنع الدمج لو واحدة منهم ما فتحتش.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "tools/AllamErp.UiSnapshot/**"
+      - "src/AllamErp.Wpf/**"
+      - "tests/AllamErp.Wpf.Tests/**"
+      - ".github/workflows/screen-smoke.yml"
+
+concurrency:
+  group: screen-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    env:
+      ALLAM_ERP_CONNECTION: 'Data Source=${{ github.workspace }}\smoke.db'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish the snapshot tool
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          if ($LASTEXITCODE -ne 0) { throw 'أداة اللقطات ما اتبنتش' }
+
+      - name: Open the screens that must load
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          New-Item -ItemType Directory -Force -Path smoke | Out-Null
+          # كل مفتاح هنا اتكسر قبل كده أو بيستخدم مورد من App.xaml — القايمة بتكبر بالعيب مش بالرأي.
+          $screens = @('SilkJob', 'MarginLadder')
+          $failed = @()
+          foreach ($key in $screens) {
+            $png = "smoke/$key.png"
+            $cli = @('--screen', $key, '--width', '1600', '--height', '900', '--out', $png,
+                      '--datacontext-check', '--fail-on-error')
+            & $snap @cli 2>&1 | Tee-Object -FilePath "smoke/$key.log" | Write-Host
+            $code = $LASTEXITCODE
+            $bytes = 0
+            if (Test-Path $png) { $bytes = (Get-Item $png).Length }
+            Write-Host "$key -> exit=$code png=$bytes"
+            # 20KB هو نفس حد الجرد: أقل من كده يعني لقطة فاضية أو مقصوصة.
+            if ($code -ne 0 -or $bytes -lt 20000) { $failed += "$key (exit=$code png=$bytes)" }
+          }
+          if ($failed.Count -gt 0) { throw ("شاشات مش بتفتح: " + ($failed -join ' · ')) }
+          Write-Host 'screen smoke: passed'
+
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screen-smoke
+          path: smoke

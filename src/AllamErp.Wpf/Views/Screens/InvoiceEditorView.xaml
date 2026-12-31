@@ -108,7 +108,7 @@
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button Content="رجوع" Style="{StaticResource SecondaryButton}" Margin="0,0,12,0"
                             Command="{Binding BackCommand}" AutomationProperties.Name="رجوع" />
-                    <Button Content="إيصال حراري ٨٠مم" Style="{StaticResource SecondaryButton}"
+                    <Button Content="إيصال حراري 80مم" Style="{StaticResource SecondaryButton}"
                             Command="{Binding PrintReceiptCommand}" AutomationProperties.Name="طباعة إيصال حراري" />
                 </StackPanel>
             </Grid>

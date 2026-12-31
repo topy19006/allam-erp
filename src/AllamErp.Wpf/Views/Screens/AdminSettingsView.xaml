@@ -261,7 +261,7 @@
                             <TextBlock Text="أيام سداد الفاتورة" Style="{StaticResource FieldLabelTop}" />
                             <TextBox Style="{StaticResource FieldBox}" Text="{Binding InvoiceDueDays, UpdateSourceTrigger=PropertyChanged}"
                                      ui:Input.NumericOnly="True" />
-                            <TextBlock Text="قفل تلقائي بعد خمول (دقايق، ٠ = مقفول)" Style="{StaticResource FieldLabelTop}" />
+                            <TextBlock Text="قفل تلقائي بعد خمول (دقايق، 0 = مقفول)" Style="{StaticResource FieldLabelTop}" />
                             <TextBox Style="{StaticResource FieldBox}" Text="{Binding IdleMinutes, UpdateSourceTrigger=PropertyChanged}" />
                             <TextBlock Text="حدود أجر الاشتراك التأميني (سنة:حد أدنى:حد أقصى، مفصولة بفاصلة)"
                                        Style="{StaticResource FieldLabelTop}" TextWrapping="Wrap" />
@@ -308,7 +308,7 @@
                                          Text="{Binding PasswordMinLength, UpdateSourceTrigger=PropertyChanged}" />
                                 <CheckBox Content="لازم رمز" IsChecked="{Binding PasswordRequireSymbol}"
                                           Margin="{StaticResource GapTight}" />
-                                <TextBlock Text="صلاحية (أيام، ٠ = بدون)" Style="{StaticResource FieldLabelTop}" />
+                                <TextBlock Text="صلاحية (أيام، 0 = بدون)" Style="{StaticResource FieldLabelTop}" />
                                 <TextBox Style="{StaticResource FieldBox}"
                                          Text="{Binding PasswordExpiryDays, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                 <TextBlock Text="منع تكرار آخر كام كلمة سر" Style="{StaticResource FieldLabelTop}" />

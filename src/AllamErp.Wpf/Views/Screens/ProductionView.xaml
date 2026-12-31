@@ -150,7 +150,7 @@
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=0}"
                              ph:GridKeyboard.SelectAllOnFocus="True"
                              AutomationProperties.Name="بحث في أوامر التشغيل"
-                             ToolTip="رقم الأمر أو اسم العميل أو التصميم — البحث بيبدأ بعد ٢٠٠ms" />
+                             ToolTip="رقم الأمر أو اسم العميل أو التصميم — البحث بيبدأ بعد 200ms" />
                     <TextBlock Grid.Column="1" Text="بحث برقم الأمر أو العميل أو التصميم"
                                Style="{StaticResource Caption}" VerticalAlignment="Center" IsHitTestVisible="False"
                                Margin="4,0,0,0"

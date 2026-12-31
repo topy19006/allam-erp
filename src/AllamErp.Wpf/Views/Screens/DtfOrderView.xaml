@@ -163,13 +163,13 @@
                                 </StackPanel>
 
                                 <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,10,12">
-                                    <TextBlock Text="نسبة الهالك ٪" Style="{StaticResource FieldCap}" />
+                                    <TextBlock Text="نسبة الهالك %" Style="{StaticResource FieldCap}" />
                                     <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
                                              Text="{Binding WastePercent, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="نسبة الهالك" ui:Input.NumericOnly="True" />
                                 </StackPanel>
                                 <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,0,0,12">
-                                    <TextBlock Text="تغطية الحبر الأبيض ٪" Style="{StaticResource FieldCap}" />
+                                    <TextBlock Text="تغطية الحبر الأبيض %" Style="{StaticResource FieldCap}" />
                                     <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
                                              Text="{Binding WhiteCoverage, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="تغطية الحبر الأبيض" />
@@ -308,7 +308,7 @@
                                 <TextBlock Text="{Binding SheetsCount}" Style="{StaticResource MiniNum}" Margin="0,4,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="كفاءة التعشيش ٪" Style="{StaticResource Mini}" />
+                                <TextBlock Text="كفاءة التعشيش %" Style="{StaticResource Mini}" />
                                 <TextBlock Text="{Binding Efficiency}" Style="{StaticResource MiniNum}" Margin="0,4,0,0" />
                             </StackPanel>
                         </Grid>

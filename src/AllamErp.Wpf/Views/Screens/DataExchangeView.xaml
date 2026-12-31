@@ -197,7 +197,7 @@
                         <DataGridTextColumn Header="العمولة" Binding="{Binding Commission}" IsReadOnly="True" Width="120"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="نسبة ٪" Binding="{Binding CommissionPct}" Width="90"
+                        <DataGridTextColumn Header="نسبة %" Binding="{Binding CommissionPct}" Width="90"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="رسم ثابت" Binding="{Binding FixedFee}" Width="100"
