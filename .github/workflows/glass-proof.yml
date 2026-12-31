@@ -124,4 +124,5 @@ jobs:
           git commit -m "proof(glass): لقطات ${{ steps.batch.outputs.name }} لسطح الزجاج"
           # اللقطات بتروح على فرع لوحدها: الكوميت على فرع الـPR نفسه بيغيّر رأسه
           # ويلغي الـchecks اللي كانت شغالة عليه.
-          git push origin "HEAD:refs/heads/glass-shots-${{ steps.batch.outputs.name }}"
+          # --force: الفرع ده بتاع اللقطات بس، وكل تشغيل بيعيد كتابته من جديد.
+          git push --force origin "HEAD:refs/heads/glass-shots-${{ steps.batch.outputs.name }}"
