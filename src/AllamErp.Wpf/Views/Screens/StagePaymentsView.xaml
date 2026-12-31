@@ -20,7 +20,7 @@
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
-<StackPanel Margin="{StaticResource StackGap}">
+<StackPanel Margin="{StaticResource StackGap}" ui:TangibleMotion.Entrance="True">
 
         <!-- الهيدر -->
         <Grid Margin="0,0,0,12">
@@ -81,17 +81,17 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="المستحق" Style="{StaticResource KpiLabel}" />
-                        <TextBlock Text="{Binding DueLabel}" Style="{StaticResource KpiNumber}"
+                        <TextBlock Text="{Binding DueLabel}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                    Margin="0,8,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1">
                         <TextBlock Text="المدفوع" Style="{StaticResource KpiLabel}" />
-                        <TextBlock Text="{Binding TotalReceived}" Style="{StaticResource KpiNumber}"
+                        <TextBlock Text="{Binding TotalReceived}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                    Foreground="{DynamicResource SuccessBrush}" Margin="0,8,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="2">
                         <TextBlock Text="الباقي" Style="{StaticResource KpiLabel}" />
-                        <TextBlock Text="{Binding TotalRemaining}" Style="{StaticResource KpiNumber}"
+                        <TextBlock Text="{Binding TotalRemaining}" ui:TangibleMotion.CountUp="True" Style="{StaticResource KpiNumber}"
                                    Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
                     </StackPanel>
                     <Border Grid.Column="3" Style="{StaticResource PillInfo}" Padding="12,8" VerticalAlignment="Center"
