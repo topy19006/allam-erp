@@ -48,7 +48,7 @@ public static class Tafqeet
 
     private static string AmountBody(decimal value)
     {
-        var rounded = Math.Round(value, 2, MidpointRounding.AwayFromZero);
+        var rounded = RoundingPolicy.Cash(value);
         if (rounded > MaxSupportedAmount)
             throw new DomainException("المبلغ أكبر من الحد اللي التفقيط بيدعمه (٩٩٩ تريليون جنيه)");
 

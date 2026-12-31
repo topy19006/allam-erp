@@ -628,7 +628,7 @@ public sealed class HomeInsightsService
                 ? RoundingPolicy.Quantity(Math.Max(daily * Math.Max(lead, 1) * 2m - onHand, daily * 7m))
                 : Math.Max(onHand, 1m);
 
-            rows.Add(new MaterialAlertRow(row.Id, row.Name, row.BaseUnit ?? "—", onHand, Math.Round(daily, 2),
+            rows.Add(new MaterialAlertRow(row.Id, row.Name, row.BaseUnit ?? "—", onHand, RoundingPolicy.Cash(daily),
                 Math.Min(daysLeft, 999), Math.Max(lead, 1), suggested, supplier?.Id, supplier?.Name ?? "بدون مورد"));
         }
 
