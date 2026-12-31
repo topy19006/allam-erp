@@ -125,22 +125,30 @@ public sealed class ShellMotionSpecTests
     [Fact]
     public void MotionV3_DurationsAreTheShortMotionTokens_NotLiteralNumbers()
     {
-        var dictionary = new ResourceDictionary
+        // pack://application بيحتاج Application.ResourceAssembly مسجّل، والـResourceDictionary
+        // محتاج ثريد STA. من غير الاتنين التست بيعدّي أو يفشل حسب ترتيب تشغيل الاختبارات —
+        // يعني بيدّي إشارة كاذبة. بنجهّز الاتنين هنا بدل ما نستنى تست تاني يعملها.
+        UiTestThread.Run(() =>
         {
-            Source = new Uri("pack://application:,,,/AllamErp;component/Theme/MotionV3.xaml")
-        };
+            WpfThemeResources.Ensure();
 
-        int Ms(string key) => (int)((Duration)dictionary[key]).TimeSpan.TotalMilliseconds;
+            var dictionary = new ResourceDictionary
+            {
+                Source = new Uri("pack://application:,,,/AllamErp;component/Theme/MotionV3.xaml")
+            };
 
-        Ms("MotionQuick").Should().Be(MotionTokens.HoverMs);
-        Ms("MotionBase").Should().Be(MotionTokens.NavBaseMs);
-        Ms("MotionMove").Should().Be(MotionTokens.NavMoveMs);
-        Ms("MotionPanel").Should().Be(MotionTokens.NavPanelMs);
+            int Ms(string key) => (int)((Duration)dictionary[key]).TimeSpan.TotalMilliseconds;
 
-        MotionTokens.HoverMs.Should().Be(150);
-        MotionTokens.NavBaseMs.Should().Be(180);
-        MotionTokens.NavMoveMs.Should().Be(200);
-        MotionTokens.NavPanelMs.Should().Be(250);
+            Ms("MotionQuick").Should().Be(MotionTokens.HoverMs);
+            Ms("MotionBase").Should().Be(MotionTokens.NavBaseMs);
+            Ms("MotionMove").Should().Be(MotionTokens.NavMoveMs);
+            Ms("MotionPanel").Should().Be(MotionTokens.NavPanelMs);
+
+            MotionTokens.HoverMs.Should().Be(150);
+            MotionTokens.NavBaseMs.Should().Be(180);
+            MotionTokens.NavMoveMs.Should().Be(200);
+            MotionTokens.NavPanelMs.Should().Be(250);
+        });
     }
 
     private static string FindSource(params string[] parts)
