@@ -728,6 +728,16 @@ public sealed class ReportsAnalyticsService
             .Select(v => new { v.VoucherNumber, v.VoucherDate, v.Amount })
             .ToListAsync(cancellationToken);
 
+        // تحصيلات شاشة الفاتورة (InvoicePayment) مش بتتعمل عليها سندات قبض، فكانت مش ظاهرة في
+        // الكشف خالص: العميل يدفع ويبقى رصيده في الكشف زي ما هو. بندخلها كتحصيل بتاريخها.
+        var invoicePayments = await _db.InvoicePayments.AsNoTracking()
+            .Join(_db.Invoices.AsNoTracking(), payment => payment.InvoiceId, invoice => invoice.Id,
+                (payment, invoice) => new { payment, invoice })
+            .Where(row => row.invoice.CustomerId == customerId && !row.invoice.IsDeleted
+                          && row.payment.PaymentDate >= from && row.payment.PaymentDate <= to)
+            .Select(row => new { row.payment.PaymentDate, row.payment.Amount, row.invoice.InvoiceNumber })
+            .ToListAsync(cancellationToken);
+
         var credits = await _db.CreditNotes
             .Where(n => n.CustomerId == customerId && n.IssueDate >= from && n.IssueDate <= to
                         && n.Status != "cancelled")
@@ -741,6 +751,8 @@ public sealed class ReportsAnalyticsService
             events.Add((payment.VoucherDate, payment.VoucherNumber, "تحصيل", 0m, payment.Amount));
         foreach (var credit in credits)
             events.Add((credit.IssueDate, credit.NoteNumber, "مرتجع", 0m, credit.Total));
+        foreach (var payment in invoicePayments)
+            events.Add((payment.PaymentDate, payment.InvoiceNumber, "تحصيل", 0m, payment.Amount));
 
         var ordered = events.OrderBy(e => e.Date).ThenBy(e => e.Document).ToList();
         var rows = new List<CustomerStatementRow>();
@@ -792,15 +804,7 @@ public sealed class ReportsAnalyticsService
             .ToListAsync(cancellationToken);
 
         var ids = invoices.Select(i => i.Id).ToList();
-        // فاتورة مالهاش أي صفوف دفعات (بيانات قديمة أو مدخلة يدوي): بنرجع لـPaidAmount بتاعها.
-        var paidRows = await _db.InvoicePayments.AsNoTracking()
-            .Where(p => ids.Contains(p.InvoiceId))
-            .Select(p => new { p.InvoiceId, p.PaymentDate, p.Amount })
-            .ToListAsync(cancellationToken);
-        var paidByInvoice = paidRows.Where(p => p.PaymentDate <= asOf)
-            .GroupBy(p => p.InvoiceId)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
-        var hasPayments = paidRows.Select(p => p.InvoiceId).ToHashSet();
+        var (paidByInvoice, hasPayments) = await InvoicePaymentLedger.ForInvoicesAsync(_db, ids, asOf, cancellationToken);
 
         var creditedByInvoice = await _db.CreditNotes.AsNoTracking()
             .Where(c => c.CustomerId == customerId && c.Status != "cancelled" && c.IssueDate <= asOf)
@@ -813,7 +817,7 @@ public sealed class ReportsAnalyticsService
 
         foreach (var invoice in invoices.OrderBy(i => i.InvoiceDate).ThenBy(i => i.Id))
         {
-            var paid = hasPayments.Contains(invoice.Id) ? paidByInvoice.GetValueOrDefault(invoice.Id) : invoice.PaidAmount;
+            var paid = InvoicePaymentLedger.PaidFor(invoice.Id, invoice.PaidAmount, paidByInvoice, hasPayments);
             var credited = creditedByInvoice.TryGetValue(invoice.Id, out var c) ? c : 0m;
             var remaining = RoundingPolicy.Money(invoice.Total - paid - credited);
             var due = invoice.DueDate ?? invoice.InvoiceDate.AddDays(customer.PaymentTermsDays);

@@ -120,18 +120,9 @@ public sealed partial class ReportsInsightsService
             .Select(i => new { i.Id, i.Total, i.PaidAmount })
             .ToListAsync(cancellationToken);
         var ids = rows.Select(r => r.Id).ToList();
-        var paidRows = await _db.InvoicePayments
-            .Where(p => ids.Contains(p.InvoiceId))
-            .Select(p => new { p.InvoiceId, p.PaymentDate, p.Amount })
-            .ToListAsync(cancellationToken);
-        var paidAsOf = paidRows.Where(p => p.PaymentDate <= asOf)
-            .GroupBy(p => p.InvoiceId)
-            .ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
-        var hasPayments = paidRows.Select(p => p.InvoiceId).ToHashSet();
+        var (paidAsOf, hasPayments) = await InvoicePaymentLedger.ForInvoicesAsync(_db, ids, asOf, cancellationToken);
         return RoundingPolicy.Money(rows.Sum(r => Math.Max(0m,
-            r.Total - (hasPayments.Contains(r.Id)
-                ? paidAsOf.GetValueOrDefault(r.Id)
-                : r.PaidAmount))));
+            r.Total - InvoicePaymentLedger.PaidFor(r.Id, r.PaidAmount, paidAsOf, hasPayments))));
     }
 
     public async Task<decimal> PayablesAsync(CancellationToken cancellationToken = default)

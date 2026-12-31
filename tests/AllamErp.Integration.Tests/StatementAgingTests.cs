@@ -94,6 +94,80 @@ public class StatementAgingTests : IDisposable
         aging.Lines.Should().OnlyContain(line => line.Bucket == "current");
     }
 
+    /// <summary>
+    /// الشكل الحقيقي في قاعدة العميل: التحصيل بيتسجل **سند قبض** (Voucher + VoucherAllocation)،
+    /// مش InvoicePayment. السند بتاريخ بعد آخر الفترة كان بيقلّل «حالي» في كشف ديسمبر.
+    /// </summary>
+    [Fact]
+    public async Task Receipt_voucher_after_the_period_does_not_reduce_this_period_aging()
+    {
+        var from = new DateOnly(2026, 12, 1);
+        var to = new DateOnly(2026, 12, 31);
+        AddInvoice(1, "SO-2086", new DateOnly(2026, 12, 30), 32_400.00m, new DateOnly(2027, 1, 29));
+        await _db.SaveChangesAsync();
+
+        var voucher = new Voucher
+        {
+            VoucherNumber = "RV-1", VoucherType = "receipt", CashBoxId = 1, PartyType = "customer", PartyId = 1,
+            Amount = 32_240.00m, VoucherDate = new DateOnly(2027, 1, 5), Status = "posted",
+            CurrencyCode = CurrencyCodes.Base, FxRate = 1m, BaseAmount = 32_240.00m, PaymentMethod = "cash",
+            CreatedAt = DateTime.UtcNow
+        };
+        _db.Vouchers.Add(voucher);
+        await _db.SaveChangesAsync();
+        _db.VoucherAllocations.Add(new VoucherAllocation
+        {
+            VoucherId = voucher.Id, TargetType = "invoice", TargetId = 1, Amount = 32_240.00m
+        });
+        var invoice = await _db.Invoices.FindAsync(1);
+        invoice!.PaidAmount = 32_240.00m;
+        invoice.Status = InvoiceStatus.PartiallyPaid;
+        await _db.SaveChangesAsync();
+
+        var statement = await _service.StatementAsync(1, from, to);
+        statement!.Balance.Should().Be(32_400.00m, "السند بتاريخ ٥/١ فمش داخل في كشف ديسمبر");
+
+        var aging = await _service.CustomerAgingAsync(1, to);
+        aging.Current.Should().Be(32_400.00m, "كله لسه مستحق في ٣١/١٢ — السند بعده");
+        aging.Total.Should().Be(statement.Balance);
+        aging.LinesTotal.Should().Be(aging.Total);
+    }
+
+    /// <summary>وسند جوه الفترة بيتخصم من الاتنين بنفس المقدار.</summary>
+    [Fact]
+    public async Task Receipt_voucher_inside_the_period_reduces_statement_and_aging_equally()
+    {
+        var from = new DateOnly(2026, 12, 1);
+        var to = new DateOnly(2026, 12, 31);
+        AddInvoice(1, "SO-2086", new DateOnly(2026, 12, 30), 32_400.00m, new DateOnly(2027, 1, 29));
+        await _db.SaveChangesAsync();
+
+        var voucher = new Voucher
+        {
+            VoucherNumber = "RV-2", VoucherType = "receipt", CashBoxId = 1, PartyType = "customer", PartyId = 1,
+            Amount = 12_400.00m, VoucherDate = new DateOnly(2026, 12, 31), Status = "posted",
+            CurrencyCode = CurrencyCodes.Base, FxRate = 1m, BaseAmount = 12_400.00m, PaymentMethod = "cash",
+            CreatedAt = DateTime.UtcNow
+        };
+        _db.Vouchers.Add(voucher);
+        await _db.SaveChangesAsync();
+        _db.VoucherAllocations.Add(new VoucherAllocation
+        {
+            VoucherId = voucher.Id, TargetType = "invoice", TargetId = 1, Amount = 12_400.00m
+        });
+        var invoice = await _db.Invoices.FindAsync(1);
+        invoice!.PaidAmount = 12_400.00m;
+        invoice.Status = InvoiceStatus.PartiallyPaid;
+        await _db.SaveChangesAsync();
+
+        var statement = await _service.StatementAsync(1, from, to);
+        statement!.Balance.Should().Be(20_000.00m);
+
+        var aging = await _service.CustomerAgingAsync(1, to);
+        aging.Current.Should().Be(20_000.00m);
+        aging.Total.Should().Be(statement.Balance);
+    }
+
     /// <summary>نفس العيب كان في تقرير «أعمار الديون» وفي «المستحق على العملاء» — الاتنين بيتحسبوا بتاريخ.</summary>
     [Fact]
     public async Task Aging_report_and_receivables_ignore_payments_after_the_date()
