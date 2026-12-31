@@ -24,8 +24,10 @@ public sealed class DashboardCardSlotsTests
     {
         var catalog = HomeInsightsService.CardCatalog.Select(card => card.Key).ToList();
 
-        DashboardCardSlots.Slots.Should().BeEquivalentTo(catalog,
-            "أي كارت في «تخصيص الكروت» لازم يكون له مكان على الرئيسية، وإلا ترتيبه يضيع");
+        // الترتيب نفسه مهم مش المجموعة بس: أول ما البرنامج يفتح، الترتيب المحفوظ هو ترتيب الكتالوج،
+        // فلو الاتنين مش بنفس الترتيب الشاشة هتطلع مبعترة من أول مرة.
+        DashboardCardSlots.Slots.Should().Equal(catalog,
+            "ترتيب الكتالوج لازم يطابق ترتيب الأماكن على الشاشة، وإلا أول رسم بيطلع مبعتر");
     }
 
     [Fact]
