@@ -424,7 +424,7 @@
                                                              FontSize="{StaticResource FontDisplay}"
                                                              FontWeight="Bold"
                                                              Foreground="{DynamicResource InkBrush}"
-                                                             HorizontalContentAlignment="Left" HorizontalAlignment="Left"
+                                                             HorizontalAlignment="Left"
                                                              AutomationProperties.Name="الإجمالي المستحق"
                                                  FlowDirection="LeftToRight" />
                                     <TextBlock Text="ج.م · شامل ضريبة القيمة المضافة" Style="{StaticResource Caption}"
@@ -518,7 +518,7 @@
                                                                  FontSize="{StaticResource FontXl}"
                                                                  FontWeight="Bold"
                                                                  Foreground="{DynamicResource InkBrush}"
-                                                                 HorizontalContentAlignment="Left" HorizontalAlignment="Left"
+                                                                 HorizontalAlignment="Left"
                                                                  Margin="0,6,0,0"
                                                                  AutomationProperties.Name="المدفوع"
                                                  FlowDirection="LeftToRight" />
@@ -533,7 +533,7 @@
                                                                  FontSize="{StaticResource FontXl}"
                                                                  FontWeight="Bold"
                                                                  Foreground="{DynamicResource DangerBrush}"
-                                                                 HorizontalContentAlignment="Left" HorizontalAlignment="Left"
+                                                                 HorizontalAlignment="Left"
                                                                  Margin="0,6,0,0"
                                                                  AutomationProperties.Name="المتبقي"
                                                  FlowDirection="LeftToRight" />
