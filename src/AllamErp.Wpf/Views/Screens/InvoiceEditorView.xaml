@@ -8,12 +8,12 @@
         <Style x:Key="PreviewHead" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{StaticResource FontXs}" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrintInkMutedBrush}" />
         </Style>
         <Style x:Key="PreviewCell" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource NumFont}" />
             <Setter Property="FontSize" Value="{StaticResource FontXs}" />
-            <Setter Property="Foreground" Value="{DynamicResource Ink2Brush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrintInkBrush}" />
             <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
@@ -21,7 +21,7 @@
             <Setter Property="FontFamily" Value="{StaticResource NumFont}" />
             <Setter Property="FontSize" Value="{StaticResource FontH2}" />
             <Setter Property="FontWeight" Value="Bold" />
-            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrintInkBrush}" />
             <Setter Property="FlowDirection" Value="LeftToRight" />
             <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         </Style>
@@ -511,16 +511,17 @@
                             <TextBlock Text="نفس الشكل اللي هيطلع في الطباعة" Style="{StaticResource CardDescription}"
                                        Margin="0,0,0,12" />
 
-                            <Border Background="{DynamicResource PrintPaperBrush}" CornerRadius="{StaticResource SmallRadius}"
+                            <Border TextElement.Foreground="{DynamicResource PrintInkBrush}"
+                                    Background="{DynamicResource PrintPaperBrush}" CornerRadius="{StaticResource SmallRadius}"
                                     BorderBrush="{DynamicResource BorderBrushSofter}" BorderThickness="1" Padding="16"
                                     AutomationProperties.Name="معاينة الفاتورة">
                                 <StackPanel>
                                     <DockPanel>
                                         <TextBlock DockPanel.Dock="Left" Text="{Binding PreviewDate}"
                                                    Style="{StaticResource PreviewCell}" FlowDirection="LeftToRight"
-                                                   Foreground="{DynamicResource InkBrush}" />
+                                                   Foreground="{DynamicResource PrintInkBrush}" />
                                         <TextBlock Text="{Binding PreviewCustomer}" Style="{StaticResource TableCellStrong}"
-                                                   Foreground="{DynamicResource InkBrush}" />
+                                                   Foreground="{DynamicResource PrintInkBrush}" />
                                     </DockPanel>
                                     <Border Height="1" Background="{DynamicResource BorderBrushSofter}" Margin="0,8" />
 
