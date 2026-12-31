@@ -75,7 +75,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="{StaticResource StackGap}">
+        <StackPanel x:Name="EditorSheet" Margin="{StaticResource StackGap}">
 
             <!-- ============ ١) العنوان ============ -->
             <Grid>
