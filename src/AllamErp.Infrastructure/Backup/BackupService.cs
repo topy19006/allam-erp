@@ -267,7 +267,7 @@ public sealed class BackupService
     private async Task<Result<string>> BackupCoreAsync(string folder, string triggerType, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(folder))
-            return Result.Failure<string>(new Error("backup.folder", "مجلد النسخ الاحتياطي غير محدد"));
+            return Result.Failure<string>(new Error("backup.folder", "مجلد النسخ الاحتياطي غير محدد — اختار مجلد من الإعدادات"));
         if (!Directory.Exists(folder))
             return Result.Failure<string>(new Error("backup.folder", $"مجلد النسخ الاحتياطي غير موجود: {folder}"));
 

@@ -1,4 +1,4 @@
-23:20:09.092 start
+00:49:26.313 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-23:20:11.846 resolving shell window
+00:49:29.039 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-23:20:12.484 shell resolved
+00:49:29.660 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -398,7 +398,15 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COUNT(*)
       FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."Total" - "i"."PaidAmount" > 0 AND "i"."Status" <> 'cancelled'
+      LEFT JOIN (
+          SELECT "c"."Id", "c"."PaymentTermsDays"
+          FROM "Customers" AS "c"
+          WHERE NOT ("c"."IsDeleted")
+      ) AS "c0" ON "i"."CustomerId" = "c0"."Id"
+      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Total" - "i"."PaidAmount" > 0 AND "i"."Status" <> 'cancelled' AND COALESCE("i"."DueDate", date("i"."InvoiceDate", COALESCE(CAST(CASE
+          WHEN "c0"."Id" IS NULL THEN 0
+          ELSE "c0"."PaymentTermsDays"
+      END AS TEXT), '') || ' days')) < @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."ItemId", "s"."Qty", "s"."AvgCost"
@@ -461,9 +469,20 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "s"."CreatedAt" >= @start AND "s"."CreatedAt" <= @end
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@today='?' (DbType = Date), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
-      SELECT "i"."CustomerId", COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) AS "Due", MIN("i"."DueDate") AS "OldestDue"
+      SELECT "i"."CustomerId", COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) AS "Due", MIN(COALESCE("i"."DueDate", date("i"."InvoiceDate", COALESCE(CAST(CASE
+          WHEN "c0"."Id" IS NULL THEN 0
+          ELSE "c0"."PaymentTermsDays"
+      END AS TEXT), '') || ' days'))) AS "OldestDue"
       FROM "Invoices" AS "i"
-      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."DueDate" IS NOT NULL AND "i"."DueDate" < @today AND "i"."Total" - "i"."PaidAmount" > 0
+      LEFT JOIN (
+          SELECT "c"."Id", "c"."PaymentTermsDays"
+          FROM "Customers" AS "c"
+          WHERE NOT ("c"."IsDeleted")
+      ) AS "c0" ON "i"."CustomerId" = "c0"."Id"
+      WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."Total" - "i"."PaidAmount" > 0 AND COALESCE("i"."DueDate", date("i"."InvoiceDate", COALESCE(CAST(CASE
+          WHEN "c0"."Id" IS NULL THEN 0
+          ELSE "c0"."PaymentTermsDays"
+      END AS TEXT), '') || ' days')) < @today
       GROUP BY "i"."CustomerId"
       HAVING COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) > 0.0
       ORDER BY COALESCE(SUM(CAST("i"."Total" AS REAL) - CAST("i"."PaidAmount" AS REAL)), 0.0) DESC
@@ -634,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-23:20:15.534 window forced to 1600x931 (client 1600x900), actual 1600x931
-23:20:15.535 shell initialized after 0 ms (completed=True)
+00:49:32.702 window forced to 1600x931 (client 1600x900), actual 1600x931
+00:49:32.703 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -653,22 +672,22 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=0
-23:20:19.186 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=0
-23:20:19.207 separation print width 240 mm
+00:49:36.334 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=0
+00:49:36.355 separation print width 240 mm
 separation print width 240 mm
-23:20:19.208 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+00:49:36.355 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg dpi=300
-23:20:24.315 separation films=2 in 4500 ms: أحمر, أسود
+00:49:41.406 separation films=2 in 4500 ms: أحمر, أسود
 separation films=2 in 4500 ms: أحمر, أسود
 SEP-TILE أحمر shown=19.49٪
 SEP-CHANNEL أحمر ink=#D05754 area=28.68% mean=19.49% flat=True
 SEP-TILE أسود shown=73.29٪
 SEP-CHANNEL أسود ink=#121111 area=91.17% mean=73.29% flat=True
-23:20:24.323 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+00:49:41.411 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
-23:20:24.324 window 1600x931 view SeparationWorkspaceView
-23:20:24.969 title bar 39px — window 1600x939, content 900px requested
-23:20:25.019 captured 1600x900 content 96%
-23:20:25.074 rendered SeparationWorkspace
-23:20:25.110 done 0
-23:20:25.114 process exit
+00:49:41.411 window 1600x931 view SeparationWorkspaceView
+00:49:42.058 title bar 39px — window 1600x939, content 900px requested
+00:49:42.110 captured 1600x900 content 96%
+00:49:42.160 rendered SeparationWorkspace
+00:49:42.195 done 0
+00:49:42.198 process exit

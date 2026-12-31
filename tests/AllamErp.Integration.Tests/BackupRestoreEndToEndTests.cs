@@ -358,6 +358,35 @@ public sealed class BackupRestoreEndToEndTests : IDisposable
         after.Should().BeEquivalentTo(before);
     }
     /// <summary>
+    /// المحاولة الفاشلة بتتسجل بحجم صفر — الكارت لازم يعرض آخر نسخة ناجحة مش آخر محاولة.
+    /// </summary>
+    [Fact]
+    public void Last_successful_backup_ignores_a_later_failed_attempt()
+    {
+        var ok = new AllamErp.Domain.Entities.BackupLog
+        {
+            FilePath = "/backups/ok.db", SizeBytes = 1_500_000, IntegrityOk = true,
+            TriggerType = "manual", At = new DateTime(2026, 12, 30, 23, 0, 0, DateTimeKind.Utc),
+        };
+        var failed = new AllamErp.Domain.Entities.BackupLog
+        {
+            FilePath = "/backups/failed.db", SizeBytes = 0, IntegrityOk = false,
+            TriggerType = "manual", At = new DateTime(2026, 12, 30, 23, 50, 0, DateTimeKind.Utc),
+        };
+        var restore = new AllamErp.Domain.Entities.BackupLog
+        {
+            FilePath = "/backups/pre-restore.db", SizeBytes = 900_000, IntegrityOk = true,
+            TriggerType = "restore", At = new DateTime(2026, 12, 30, 23, 55, 0, DateTimeKind.Utc),
+        };
+
+        var picked = BackupHealthService.LastSuccessful(new[] { ok, failed, restore });
+
+        picked.Should().NotBeNull();
+        picked!.At.Should().Be(ok.At, "المحاولة الفاشلة والنسخة اللي قبل الاستعادة مش «آخر نسخة»");
+        picked.SizeBytes.Should().Be(1_500_000);
+    }
+
+    /// <summary>
     /// البانر «مفيش نسخة احتياطية ناجحة لسه» مصدره BackupHealth من سجل النسخ — لازم يختفي لوحده بعد أول نسخة ناجحة.
     /// </summary>
     [Fact]
