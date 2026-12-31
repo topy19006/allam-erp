@@ -268,28 +268,28 @@
                                 <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource InnerRadius}"
                                         Padding="{StaticResource CardPadding}" Margin="0,0,16,0">
                                     <StackPanel>
-                                        <TextBlock Text="هامش 20٪" Style="{StaticResource Caption}" />
+                                        <TextBlock Text="هامش 20%" Style="{StaticResource Caption}" />
                                         <TextBlock Text="{Binding Price20}" Style="{StaticResource Meta}" Margin="0,4,0,0" />
                                     </StackPanel>
                                 </Border>
                                 <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource InnerRadius}"
                                         Padding="{StaticResource CardPadding}" Margin="0,0,16,0">
                                     <StackPanel>
-                                        <TextBlock Text="هامش 30٪" Style="{StaticResource Caption}" />
+                                        <TextBlock Text="هامش 30%" Style="{StaticResource Caption}" />
                                         <TextBlock Text="{Binding Price30}" Style="{StaticResource Meta}" Margin="0,4,0,0" />
                                     </StackPanel>
                                 </Border>
                                 <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource InnerRadius}"
                                         Padding="{StaticResource CardPadding}" Margin="0,0,16,0">
                                     <StackPanel>
-                                        <TextBlock Text="هامش 40٪" Style="{StaticResource Caption}" />
+                                        <TextBlock Text="هامش 40%" Style="{StaticResource Caption}" />
                                         <TextBlock Text="{Binding Price40}" Style="{StaticResource Meta}" Margin="0,4,0,0" />
                                     </StackPanel>
                                 </Border>
                                 <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource InnerRadius}"
                                         Padding="{StaticResource CardPadding}">
                                     <StackPanel>
-                                        <TextBlock Text="هامش 50٪" Style="{StaticResource Caption}" />
+                                        <TextBlock Text="هامش 50%" Style="{StaticResource Caption}" />
                                         <TextBlock Text="{Binding Price50}" Style="{StaticResource Meta}" Margin="0,4,0,0" />
                                     </StackPanel>
                                 </Border>
