@@ -17,4 +17,14 @@ public static class ShellNavigation
     public static void RegisterToast(Action<string, Action?> handler) => _toast = handler;
 
     public static void Toast(string message, Action? undo = null) => _toast?.Invoke(message, undo);
+
+    private static Action<Services.SessionAlert>? _notify;
+
+    /// <summary>
+    /// إشعار من حدث حقيقي (متأخرات، أصناف تحت الحد، فشل عملية) — الشل بيسجّل الهاندلر
+    /// وهو اللي بيحوّله لكارت في مركز التنبيهات مع زرار يفتح الشاشة المعنية.
+    /// </summary>
+    public static void RegisterNotify(Action<Services.SessionAlert> handler) => _notify = handler;
+
+    public static void Notify(Services.SessionAlert alert) => _notify?.Invoke(alert);
 }
