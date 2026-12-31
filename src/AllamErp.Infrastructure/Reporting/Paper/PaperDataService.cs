@@ -121,6 +121,12 @@ public sealed class PaperDataService
             ? RoundingPolicy.Money(invoice.DiscountAmount * (1m + invoiceVatRate))
             : 0m;
 
+        // الإشعارات الدائنة غير الملغاة: نفس قاعدة InvoiceDetail.Remaining بالحرف،
+        // عشان المتبقي المطبوع على الورق يساوي المتبقي على الشاشة لنفس الفاتورة.
+        var credited = RoundingPolicy.Money(await _db.CreditNotes.AsNoTracking()
+            .Where(c => c.InvoiceId == invoiceId && c.Status != "cancelled")
+            .SumAsync(c => (decimal?)c.Total, cancellationToken) ?? 0m);
+
         return new InvoicePaperModel(
             await _settings.CompanyAsync(cancellationToken),
             invoice.InvoiceNumber,
@@ -151,7 +157,8 @@ public sealed class PaperDataService
             Payments: paymentRows,
             Kind: AllamErp.Domain.Entities.InvoiceKinds.Of(invoice, invoice.Lines),
             IssuedBy: null,
-            DiscountWithVat: discountWithVat);
+            DiscountWithVat: discountWithVat,
+            Credited: credited);
     }
 
     // ===== ٠٢ — أمر الشغل =====
