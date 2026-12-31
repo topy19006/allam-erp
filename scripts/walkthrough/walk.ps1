@@ -893,7 +893,12 @@ function Invoke-Backup([double]$Settle = 4.0) {
         if ($null -ne $tabText) { Click-El $tabText 'تبويب النسخ الاحتياطي'; Pause 1.5 }
     }
     $btn = Find-N $script:ShellWin 'نسخة احتياطية الآن' 'Button'
-    if ($null -eq $btn) { return $null }
+    if ($null -eq $btn) {
+        Write-Log 'backup button not found — dumping settings screen'
+        Dump-Tree 'backup-missing'
+        return $null
+    }
+    Write-Log 'backup button found, clicking'
     Click-El $btn 'نسخة احتياطية الآن'
     Pause 6.0
     Confirm-If-Asked 4 'نعم' | Out-Null
@@ -903,7 +908,16 @@ function Invoke-Backup([double]$Settle = 4.0) {
     foreach ($d in @((Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'AllamERP'), "$env:LOCALAPPDATA\AllamERP", "$env:APPDATA\AllamERP")) {
         if (Test-Path $d) { $files += @(Get-ChildItem -Path $d -Recurse -Include '*.bak', '*.allambak', '*.zip' -ErrorAction SilentlyContinue) }
     }
-    if ($files.Count -eq 0) { return $null }
+    Write-Log ("backup search: " + ($files.Count) + " files")
+    if ($files.Count -eq 0) {
+        foreach ($d in @((Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'AllamERP'), "$env:LOCALAPPDATA\AllamERP", "$env:APPDATA\AllamERP")) {
+            if (Test-Path $d) {
+                $any = @(Get-ChildItem -Path $d -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 12)
+                foreach ($f in $any) { Write-Log ("  file: " + $f.FullName) }
+            }
+        }
+        return $null
+    }
     return ($files | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
 }
 
