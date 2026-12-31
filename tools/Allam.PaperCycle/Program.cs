@@ -79,7 +79,7 @@ var invoiceId = invoice.IsSuccess ? invoice.Value.Id : 0;
 var ledgerTotal = invoice.IsSuccess ? invoice.Value.Total : 0m;
 Console.WriteLine($"إجمالي الفاتورة في الدفاتر = {ledgerTotal:N2}");
 
-var paper = new PaperDataService(db, new PaperSettings(settings));
+var paper = new PaperDataService(db, new PaperSettings(settings), new SystemClock());
 var model = await paper.InvoiceAsync(invoiceId);
 Check("٣) نموذج ورق الفاتورة اتبنى من القاعدة", "موجود", model is null ? "مفيش" : "موجود");
 if (model is not null)
