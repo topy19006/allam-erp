@@ -58,7 +58,7 @@ public sealed class ShellMotionSpecTests
         var animation = ShellMotionSpec.SpringA(0, 1, ShellMotionSpec.ScreenEnterMs);
 
         animation.Duration.TimeSpan.TotalMilliseconds.Should().Be(260);
-        animation.KeyFrames.Should().NotBeEmpty();
+        animation.KeyFrames.Count.Should().BeGreaterThan(0);
         animation.KeyFrames[^1].Value.Should().BeApproximately(1, 0.0001);
         animation.KeyFrames.Count.Should().BeGreaterThan(10, "منحنى السبرينج لازم يتعيّن كفاية عشان يبان ناعم");
     }

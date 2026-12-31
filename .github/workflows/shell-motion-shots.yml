@@ -51,6 +51,7 @@ jobs:
           if ($code -ne 0) { throw 'فحص الحركة فشل — شوف motion/motion.log' }
 
       - name: Sidebar stills (section current / child current)
+        if: always()
         shell: pwsh
         env:
           ALLAM_LICENSE_DEV: '1'
