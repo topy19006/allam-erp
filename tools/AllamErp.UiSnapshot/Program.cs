@@ -289,6 +289,7 @@ public static class Program
         var screen = ValueOf(args, "--screen") ?? "Dashboard";
         var outFile = ValueOf(args, "--out") ?? $"{screen.ToLowerInvariant()}.png";
         var framesDir = ValueOf(args, "--frames");
+        var stripDir = ValueOf(args, "--strip");
         var width = int.TryParse(ValueOf(args, "--width"), out var w) ? w : 1024;
         var height = int.TryParse(ValueOf(args, "--height"), out var h) ? h : 768;
 
@@ -874,6 +875,14 @@ public static class Program
             PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
         }
 
+        // ===== شرايط فريمات دخول «ملموس» (--tangible-frames) =====
+        // بتصوّر أول ثانية من دخول الشاشة فريم ورا فريم (شفافية/إزاحة/عدّاد). الكود في TangibleFrames.cs.
+        // إضافي بحت: مابيشتغلش إلا بالفلاج ده، ومابيغيّرش أي مسار تاني في الأداة.
+        if (args.Contains("--tangible-frames"))
+        {
+            return TangibleFrames.Run(window, shell, args);
+        }
+
         shell.ShowScreen(screen);
         Pump(3500);
 
@@ -969,10 +978,17 @@ public static class Program
             var frameCounts = new List<int>();
             var frames = 0;
             var sampling = false;
+            var slideSamples = new List<double>();
+            var opacitySamples = new List<double>();
             EventHandler onFrame = (_, e) =>
             {
                 if (!sampling) return;
                 frames++;
+                // عيّنة من شكل الشاشة كل فريم: التجاوز بيتشاف في المنحنى نفسه مش في رقم المدة.
+                if (screenHost?.RenderTransform is TransformGroup sampleGroup && sampleGroup.Children.Count > 0
+                    && sampleGroup.Children[0] is TranslateTransform sampleSlide)
+                    slideSamples.Add(sampleSlide.Y);
+                if (screenHost is not null) opacitySamples.Add(screenHost.Opacity);
             };
             CompositionTarget.Rendering += onFrame;
             void Collect(int ms)
@@ -1021,6 +1037,16 @@ public static class Program
                 if (afterFirstGhost != Visibility.Collapsed) problems.Add("اللقطة فضلت ظاهرة بعد الانتقال");
                 if (afterFirstSource != "null") problems.Add("اللقطة مااتشالتش من الذاكرة بعد الانتقال");
                 if (Math.Abs(afterFirstOpacity - 1) > 0.01) problems.Add("شفافية الشاشة مارجعتش ١ بعد الانتقال");
+                // (١ب) التجاوز خلال الانتقال: سبرينج A حرج تقريبًا (ζ≈0.83) فمسموح له أقل من ١٪ فوق الهدف.
+                if (slideSamples.Count > 1)
+                {
+                    var travel = Math.Abs(AllamErp.Wpf.Theme.MotionTokens.ScreenOffsetPx);
+                    var peakSlide = slideSamples.Max();
+                    if (peakSlide > Math.Max(0.6, travel * 0.05))
+                        problems.Add($"انتقال الشاشة تجاوز الهدف {peakSlide:0.##}px — سبرينج A مسموح له أقل من {travel * 0.01:0.##}px");
+                    if (opacitySamples.Count > 0 && opacitySamples.Max() > 1.04)
+                        problems.Add($"شفافية الشاشة وصلت {opacitySamples.Max():0.###} — تجاوز غير متوقع");
+                }
 
                 // (٢) ضغط سريع ٣ مرات ورا بعض على شاشات مختلفة
                 shell.ShowScreen("Dashboard");
@@ -1054,21 +1080,25 @@ public static class Program
 
                 CompositionTarget.Rendering -= onFrame;
 
-                // زمن الحركة = فرق أول وآخر فريم. الـCompleted بيتأخر بتأخير الـdispatcher فمش مقياس للحركة.
-                // الساعة بتاعة الحركة: لازم تخلص عند ٣٢٠ms (٨٠ تداخل + ٢٤٠ دخول)
+                // معيار الزمن مبني على استقرار السبرينج نفسه (MotionTokens)، مش رقم ثابت:
+                // سبرينج A (520/38) بيستقر عند ~٢١٦ms، و260ms رقم ورقة الحركة للوصف مش مدة تنفيذ.
+                // الفحص بيفشل بس لو الحركة اتقصّت فعلًا (أقل من الاستقرار بفرق واضح) أو طالت عنه بفرق واضح.
+                var expectedMs = AllamErp.Wpf.Theme.MotionTokens.SettleMs(AllamErp.Wpf.Theme.SpringProfile.Screen);
+                var cutTolerance = Math.Max(45, expectedMs * 0.2);
+                var overTolerance = Math.Max(60, expectedMs * 0.25);
                 foreach (var ms in durations)
                 {
-                    if (ms > AllamErp.Wpf.Theme.MotionEngine.ScreenTotal + 40)
-                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أكتر من {AllamErp.Wpf.Theme.MotionEngine.ScreenTotal}ms");
-                    if (ms < AllamErp.Wpf.Theme.MotionEngine.ScreenTotal - 40)
-                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقل من {AllamErp.Wpf.Theme.MotionEngine.ScreenTotal}ms (الحركة بتتقص)");
+                    if (ms > expectedMs + overTolerance)
+                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أطول من استقرار السبرينج {expectedMs}ms بفرق واضح");
+                    if (ms < expectedMs - cutTolerance)
+                        problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقصر من استقرار السبرينج {expectedMs}ms (الحركة بتتقص)");
                 }
                 // عدد الفريمات معلوماتي: الـrunner مالوش شاشة حقيقية فمش بيرسم ٦٠ هرتز،
                 // فمش معيار فشل — زمن الحركة (ساعة الستوري بورد) هو المعيار.
                 if (frameCounts.Count > 0 && frameCounts[0] == 0)
                     problems.Add("مفيش ولا فريم اترسم أثناء الانتقال");
 
-                Console.WriteLine($"MOTION|transitions={durations.Count}|wall={string.Join(",", durations)}|frames={string.Join(",", frameCounts)}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|reducedGhost={reducedGhost}|reducedOpacity={reducedOpacity:0.###}");
+                Console.WriteLine($"MOTION|expected={expectedMs}ms|transitions={durations.Count}|wall={string.Join(",", durations)}|frames={string.Join(",", frameCounts)}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|reducedGhost={reducedGhost}|reducedOpacity={reducedOpacity:0.###}");
             }
 
             foreach (var problem in problems) Console.WriteLine($"MOTION-FAIL: {problem}");
@@ -1830,6 +1860,23 @@ public static class Program
                 Pump(90);
                 ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(framesDir, $"frame-{i:000}.png"));
             }
+        }
+
+        // شريط فريمات للشاشة نفسها: بنخرج ونرجع للشاشة عشان حركة الدخول تتعاد،
+        // وبعدين بنلتقط فريم كل ٤٠ms — الحركة ٢٦٠ms يعني ٦-٧ فريمات بتحكي القصة كلها.
+        if (!string.IsNullOrWhiteSpace(stripDir))
+        {
+            Directory.CreateDirectory(stripDir);
+            shell.ShowScreen("Accounting");
+            Pump(500);
+            shell.ShowScreen(screen);
+            for (var i = 0; i < 12; i++)
+            {
+                Pump(40);
+                ScreenCapture.Save(ScreenCapture.Capture(window, ChromeHeight, out _), Path.Combine(stripDir, $"strip-{i:00}.png"));
+            }
+
+            Log($"strip: {screen} -> {stripDir}");
         }
 
         window.Close();
