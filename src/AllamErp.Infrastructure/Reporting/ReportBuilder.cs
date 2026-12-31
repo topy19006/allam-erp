@@ -109,7 +109,8 @@ public sealed partial class ReportBuilder
     public async Task<ManagementMonthlyReport> BuildManagementAsync(DateOnly from, DateOnly to,
         CancellationToken cancellationToken = default)
     {
-        var owner = await Insights.OwnerDashboardAsync(cancellationToken);
+        // أرقام الشهر الأربعة بس — مش لوحة المالك كاملة (١٠ تجميعات وأوامر متأخرة).
+        var kpis = await Insights.ManagementKpisAsync(from, to, cancellationToken);
         var departments = await DepartmentsAsync(from, to, cancellationToken);
         var onTime = await OnTimeAsync(from, to, cancellationToken);
         var costs = await OrderCostAsync(from, to, cancellationToken);
@@ -124,10 +125,10 @@ public sealed partial class ReportBuilder
         var payroll = await _db.PayrollRuns.Where(r => r.Status != "cancelled" && r.Month == payrollMonth)
             .OrderByDescending(r => r.CreatedAt).Select(r => r.TotalNet).FirstOrDefaultAsync(cancellationToken);
 
-        var sales = owner.Find("sales")?.Value ?? 0m;
-        var collected = owner.Find("collections")?.Value ?? 0m;
-        var stock = owner.Find("stock")?.Value ?? 0m;
-        var profit = owner.Find("profit")?.Value ?? 0m;
+        var sales = kpis.Sales;
+        var collected = kpis.Collections;
+        var stock = kpis.Stock;
+        var profit = kpis.Profit;
 
         var sections = new List<ExportSection>
         {
@@ -842,10 +843,30 @@ public sealed partial class ReportBuilder
             .FirstOrDefaultAsync(ct);
         if (account is null) return new[] { ExportSection.Empty("دفتر الأستاذ") };
 
-        var movements = await (
+        // الرصيد الافتتاحي وإجماليات الفترة من قاعدة البيانات مباشرة: تحميل كل حركة في
+        // تاريخ الحساب (٤٧٥ ألف سطر في قاعدة القياس) كان بيكلف ثانيتين لوحده.
+        var opening = RoundingPolicy.Money(await (
             from line in _db.JournalLines.AsNoTracking()
             join entry in _db.JournalEntries.AsNoTracking() on line.JournalEntryId equals entry.Id
-            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate <= end
+            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate < start
+            select (decimal?)(line.Debit - line.Credit)).SumAsync(ct) ?? 0m);
+
+        var totals = await (
+            from line in _db.JournalLines.AsNoTracking()
+            join entry in _db.JournalEntries.AsNoTracking() on line.JournalEntryId equals entry.Id
+            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= start && entry.EntryDate <= end
+            group line by line.AccountId into g
+            select new { Debit = g.Sum(x => x.Debit), Credit = g.Sum(x => x.Credit) }).FirstOrDefaultAsync(ct);
+
+        var totalDebit = RoundingPolicy.Money(totals?.Debit ?? 0m);
+        var totalCredit = RoundingPolicy.Money(totals?.Credit ?? 0m);
+        var closing = RoundingPolicy.Money(opening + totalDebit - totalCredit);
+
+        // أول ٥٠٠ سطر بس من الفترة (اللي بتتعرض) — الباقي اتجمع فوق في SQL.
+        var period = await (
+            from line in _db.JournalLines.AsNoTracking()
+            join entry in _db.JournalEntries.AsNoTracking() on line.JournalEntryId equals entry.Id
+            where entry.IsPosted && line.AccountId == accountId && entry.EntryDate >= start && entry.EntryDate <= end
             orderby entry.EntryDate, entry.EntryNumber
             select new
             {
@@ -854,14 +875,12 @@ public sealed partial class ReportBuilder
                 Description = line.Description ?? entry.Description,
                 line.Debit,
                 line.Credit
-            }).ToListAsync(ct);
+            }).Take(500).ToListAsync(ct);
 
-        var opening = RoundingPolicy.Money(movements.Where(m => m.EntryDate < start).Sum(m => m.Debit - m.Credit));
-        var period = movements.Where(m => m.EntryDate >= start).ToList();
         var statement = LedgerStatements.BuildLedger(account.Code, account.Name, account.NormalSide, from, to, opening,
             period.Select(m => new LedgerMovement(m.EntryDate, m.EntryNumber, m.Description, m.Debit, m.Credit)));
 
-        var rows = statement.Lines.Take(500).Select(l => (IReadOnlyList<string>)new[]
+        var rows = statement.Lines.Select(l => (IReadOnlyList<string>)new[]
         {
             Date(l.Date), l.EntryNumber, string.IsNullOrWhiteSpace(l.Description) ? "—" : l.Description!,
             l.Debit == 0m ? "—" : Money(l.Debit), l.Credit == 0m ? "—" : Money(l.Credit), Money(l.Running)
@@ -872,9 +891,9 @@ public sealed partial class ReportBuilder
             Section($"دفتر أستاذ {account.Code} — {account.Name}",
                 new[] { ("التاريخ", 1f, false), ("القيد", 1.1f, false), ("البيان", 2.4f, false), ("مدين", 1.1f, true), ("دائن", 1.1f, true), ("الرصيد", 1.2f, true) },
                 rows,
-                $"رصيد ما قبل الفترة {Money(statement.Opening)}",
-                $"مدين {Money(statement.TotalDebit)} — دائن {Money(statement.TotalCredit)}",
-                $"الرصيد الختامي {Money(statement.Closing)} ({statement.Direction})")
+                $"رصيد ما قبل الفترة {Money(opening)}",
+                $"مدين {Money(totalDebit)} — دائن {Money(totalCredit)}",
+                $"الرصيد الختامي {Money(closing)} ({account.NormalSide})")
         };
     }
 

@@ -29,6 +29,20 @@ public sealed partial class ReportsInsightsService
 
     // ================= بند ١٥٥: لوحة المالك في صفحة واحدة =================
 
+    /// <summary>
+    /// أرقام التقرير الإداري الشهري بس (مبيعات/تحصيل/مخزون/ربح إجمالي) — بدون ما نبني
+    /// لوحة المالك كاملة (١٠ تجميعات + أوامر متأخرة) عشان نستخدم منها أربع أرقام.
+    /// </summary>
+    public async Task<ManagementKpis> ManagementKpisAsync(DateOnly from, DateOnly to,
+        CancellationToken cancellationToken = default)
+    {
+        var sales = await SumInvoicesAsync(from, to, cancellationToken);
+        var collections = await SumCollectionsAsync(from, to, cancellationToken);
+        var stock = await StockValueAsync(cancellationToken);
+        var profit = await GrossProfitAsync(from, to, cancellationToken);
+        return new ManagementKpis(sales, collections, stock, profit);
+    }
+
     public async Task<OwnerDashboard> OwnerDashboardAsync(CancellationToken cancellationToken = default)
     {
         var today = _clock.Today;

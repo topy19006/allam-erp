@@ -39,6 +39,8 @@ public static class Program
         _noServices = args.Contains("noservices");
         _noChecks = args.Contains("nochecks");
         _pageLimit = int.TryParse(args.FirstOrDefault(a => a.StartsWith("pagelimit=", StringComparison.Ordinal))?[10..], out var limit) ? limit : null;
+        // قياس دافي: أول استدعاء بيستحمل تجميع استعلامات EF، فبنكرر وناخد الوسيط.
+        _repeat = int.TryParse(args.FirstOrDefault(a => a.StartsWith("repeat=", StringComparison.Ordinal))?[7..], out var rep) && rep > 0 ? rep : 1;
         if (!reuse && File.Exists(dbPath)) File.Delete(dbPath);
 
         var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={dbPath}").Options;
@@ -131,6 +133,7 @@ public static class Program
     private static bool _noServices;
     private static bool _noChecks;
     private static int? _pageLimit;
+    private static int _repeat = 1;
     private static bool _quiet;
 
     private static async Task<ReportMeasure> MeasureReportAsync(BaselineBuilder baseline, ReportBuilder builder,
@@ -169,6 +172,19 @@ public static class Program
         {
             var sections = await builder.BuildAsync(key, From, To, _pageLimit);
             watch.Stop();
+            var firstMs = watch.ElapsedMilliseconds;
+            var samples = new List<long> { firstMs };
+            for (var pass = 1; pass < _repeat; pass++)
+            {
+                var again = Stopwatch.StartNew();
+                sections = await builder.BuildAsync(key, From, To, _pageLimit);
+                again.Stop();
+                samples.Add(again.ElapsedMilliseconds);
+            }
+            samples.Sort();
+            var elapsedMs = samples[samples.Count / 2];
+            if (_repeat > 1)
+                Console.WriteLine($"  {key}: بارد {firstMs} مللي · دافي [{string.Join(", ", samples.Skip(_repeat > 1 ? 1 : 0))}] · الوسيط {elapsedMs}");
             var rows = sections.Sum(s => s.Rows.Count);
             var emptySections = sections.Count(s => s.Rows.Count == 0);
             var columns = sections.Sum(s => s.Columns.Count);
@@ -178,7 +194,7 @@ public static class Program
             var blankCells = sections.Sum(s => s.Rows.Sum(r => r.Count(cell => string.IsNullOrWhiteSpace(cell))));
 
             if (_noExport)
-                return new ReportMeasure(key, title, format, watch.ElapsedMilliseconds, sections.Count, rows, emptySections,
+                return new ReportMeasure(key, title, format, elapsedMs, sections.Count, rows, emptySections,
                     columns, emptyColumns, blankCells, 0, 0, 0, "noexport", 0, 0, 0, string.Empty, 0, string.Empty,
                     baselineMs, baselineSections, baselineRows, baselineEmptySections, baselineColumns, baselineEmptyColumns);
 
@@ -218,7 +234,7 @@ public static class Program
                     excelError = ex.GetType().Name + ": " + ex.Message;
                 }
 
-                return new ReportMeasure(key, title, format, watch.ElapsedMilliseconds, sections.Count, rows, emptySections,
+                return new ReportMeasure(key, title, format, elapsedMs, sections.Count, rows, emptySections,
                     columns, emptyColumns, blankCells, 0, 0, 0, pdfError, excelRows, excelBytes,
                     xlsxWatch.ElapsedMilliseconds, excelError, 0, string.Empty,
                     baselineMs, baselineSections, baselineRows, baselineEmptySections, baselineColumns, baselineEmptyColumns,
@@ -290,8 +306,8 @@ public static class Program
             }
 
             if (!_quiet)
-                Console.WriteLine($"  {key}: قبل {baselineMs}ms ({baselineRows} صف) / بعد {watch.ElapsedMilliseconds}ms ({rows} صف) — أقسام فاضية {baselineEmptySections}→{emptySections}");
-            return new ReportMeasure(key, title, format, watch.ElapsedMilliseconds, sections.Count, rows, emptySections,
+                Console.WriteLine($"  {key}: قبل {baselineMs}ms ({baselineRows} صف) / بعد {elapsedMs}ms ({rows} صف) — أقسام فاضية {baselineEmptySections}→{emptySections}");
+            return new ReportMeasure(key, title, format, elapsedMs, sections.Count, rows, emptySections,
                 columns, emptyColumns, blankCells, pdfPages, pdfBytes, pdfWatch.ElapsedMilliseconds, pdfError,
                 excelRows, excelBytes, excelWatch.ElapsedMilliseconds, excelError, wordBytes, wordError,
                 baselineMs, baselineSections, baselineRows, baselineEmptySections, baselineColumns, baselineEmptyColumns,
@@ -300,7 +316,7 @@ public static class Program
         catch (Exception ex)
         {
             watch.Stop();
-            return new ReportMeasure(key, title, format, watch.ElapsedMilliseconds, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            return new ReportMeasure(key, title, format, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                 ex.GetType().Name + ": " + ex.Message, 0, 0, 0, string.Empty, 0, string.Empty,
                 baselineMs, baselineSections, baselineRows, baselineEmptySections, baselineColumns, baselineEmptyColumns);
         }

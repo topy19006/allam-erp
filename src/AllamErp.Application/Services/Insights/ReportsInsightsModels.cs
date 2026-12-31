@@ -118,6 +118,8 @@ public sealed record PlanVsActualReport(DateOnly From, DateOnly To, IReadOnlyLis
 public sealed record DepartmentScoreRow(string Department, string DepartmentTitle, int Orders, int Qty, decimal CostPerPiece,
     decimal WastePct, decimal EfficiencyPct, int LateOrders, decimal Revenue, decimal MarginPct);
 
+public sealed record ManagementKpis(decimal Sales, decimal Collections, decimal Stock, decimal Profit);
+
 public sealed record DepartmentsReport(DateOnly From, DateOnly To, IReadOnlyList<DepartmentScoreRow> Rows);
 
 // ===== بند ١٦٣: الأصناف الأكثر ربحًا =====
