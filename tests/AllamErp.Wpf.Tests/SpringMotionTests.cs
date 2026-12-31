@@ -181,10 +181,13 @@ public sealed class SpringMotionTests
             }
 
             reported.Should().BeInRange(190, 340, "انتقال الشاشة سبرينج ٢٦٠ms (المقاس ٢١٦)");
-            SpringMotion.SpringsStarted.Should().BeGreaterOrEqualTo(4);
+            // ٣ سبرينجات للشاشة الجديدة (شفافية + إزاحة + تكبير). اللقطة القديمة بقت على
+            // مؤقتها المستقل ٩٠ms مش على سبرينج، فمابقتش بتستنى استقرار الانتقال.
+            SpringMotion.SpringsStarted.Should().BeGreaterOrEqualTo(3);
 
             host.Opacity.Should().BeApproximately(1, 0.001);
             ghost.Source.Should().BeNull("اللقطة بتتمسح بعد الانتقال");
+            ghost.Visibility.Should().Be(Visibility.Collapsed, "اللقطة بتختفي مش بتفضل في الشجرة");
 
             var group = host.RenderTransform as TransformGroup;
             group.Should().NotBeNull();
