@@ -19,7 +19,7 @@ public sealed class SilkProfitRowItem
         Revenue = MoneyFormat.Amount(row.Revenue);
         Materials = row.Materials.ToString("N2", CultureInfo.InvariantCulture);
         // العمالة مش مسجّلة = الأمر مش بيتحمّل عليه أجر، فالهامش على الخامات والهالك بس.
-        Labor = row.LaborRecorded ? row.Labor.ToString("N2", CultureInfo.InvariantCulture) : "مش مسجّلة";
+        Labor = row.LaborRecorded ? ArFormat.Number(row.Labor, "N2") : "مش مسجّلة";
         Waste = row.Waste.ToString("N2", CultureInfo.InvariantCulture);
         // تكلفة مش مسجّلة: مفيش ربح ولا هامش يتعرضوا — الرقم كان بيطلع = الإيراد وهامش ١٠٠٪.
         Profit = row.CostMissing ? "—" : MoneyFormat.Amount(row.Profit);
