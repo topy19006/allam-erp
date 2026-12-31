@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -629,6 +630,9 @@ internal sealed class NumberTrack
     public Action<double> Apply { get; init; } = _ => { };
     public Action? Done { get; set; }
     public bool Finished { get; set; }
+
+    /// <summary>مضخة الثريد اللي بتدير التِك (لكل Dispatcher مؤقتها وتِكاتها).</summary>
+    internal NumberSpring.Pump? Owner { get; set; }
 }
 
 /// <summary>
@@ -639,37 +643,65 @@ internal sealed class NumberTrack
 /// </summary>
 internal static class NumberSpring
 {
-    private static readonly List<NumberTrack> Tracks = new();
-    private static DispatcherTimer? _timer;
-    private static Stopwatch? _clock;
-    private static double _lastMs;
+    /// <summary>
+    /// تِكات كل ثريد (Dispatcher) لوحده. التِك بيمسك عنصر واجهة مملوك لثريد واحد،
+    /// فمؤقت ثريد تاني مايقدرش يحرّكه: قبل كده كان فيه مؤقت واحد لكل البرنامج،
+    /// وأول ثريد يعمله هو اللي كان بيحرّك تِكات كل الثريدات — وده كان بيرمي
+    /// InvalidOperationException في اختبارات الشاشات (كل شاشة بتفتح على ثريد STA جديد).
+    /// </summary>
+    internal sealed class Pump
+    {
+        public readonly List<NumberTrack> Tracks = new();
+        public DispatcherTimer? Timer;
+        public Stopwatch? Clock;
+        public double LastMs;
+    }
 
-    internal static int LiveCount => Tracks.Count;
+    private static readonly ConditionalWeakTable<Dispatcher, Pump> Pumps = new();
+    private static int _live;
+
+    internal static int LiveCount => Volatile.Read(ref _live);
+
+    private static Pump Current => Pumps.GetValue(Dispatcher.CurrentDispatcher, _ => new Pump());
 
     internal static void Run(NumberTrack track)
     {
+        var pump = Current;
+        track.Owner = pump;
         track.Finished = false;
-        Tracks.Add(track);
+        pump.Tracks.Add(track);
+        Interlocked.Increment(ref _live);
+
         if (AnimatedNumber.ManualTicking) return;
-        EnsureTimer();
+        EnsureTimer(pump);
     }
 
     internal static void Cancel(NumberTrack track)
     {
+        if (track.Finished) return;
         track.Finished = true;
-        Tracks.Remove(track);
-        if (Tracks.Count == 0) StopTimer();
+
+        var pump = track.Owner;
+        if (pump is not null && pump.Tracks.Remove(track))
+        {
+            Interlocked.Decrement(ref _live);
+            if (pump.Tracks.Count == 0) StopTimer(pump);
+        }
     }
 
-    /// <summary>خطوة واحدة لكل التِكات — الاختبار بيدوّرها بنفسه بخطوة معروفة.</summary>
+    /// <summary>خطوة واحدة لكل تِكات الثريد الحالي — الاختبار بيدوّرها بنفسه.</summary>
     internal static int StepForTests(double milliseconds)
     {
+        var pump = Current;
         var finished = 0;
-        for (var i = Tracks.Count - 1; i >= 0; i--)
+        for (var i = pump.Tracks.Count - 1; i >= 0; i--)
         {
-            var track = Tracks[i];
+            var track = pump.Tracks[i];
             if (!Step(track, milliseconds / 1000d)) continue;
-            Tracks.RemoveAt(i);
+
+            pump.Tracks.RemoveAt(i);
+            track.Finished = true;
+            Interlocked.Decrement(ref _live);
             track.Done?.Invoke();
             finished++;
         }
@@ -677,38 +709,38 @@ internal static class NumberSpring
         return finished;
     }
 
-    private static void EnsureTimer()
+    private static void EnsureTimer(Pump pump)
     {
-        if (_timer is not null) return;
+        if (pump.Timer is not null) return;
 
-        _clock = Stopwatch.StartNew();
-        _lastMs = 0;
-        _timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(15) };
-        _timer.Tick += (_, _) => Tick();
-        _timer.Start();
+        pump.Clock = Stopwatch.StartNew();
+        pump.LastMs = 0;
+        pump.Timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(15) };
+        pump.Timer.Tick += (_, _) => Tick(pump);
+        pump.Timer.Start();
     }
 
-    private static void StopTimer()
+    private static void StopTimer(Pump pump)
     {
-        _timer?.Stop();
-        _timer = null;
-        _clock = null;
+        pump.Timer?.Stop();
+        pump.Timer = null;
+        pump.Clock = null;
     }
 
-    private static void Tick()
+    private static void Tick(Pump pump)
     {
-        if (_clock is null || Tracks.Count == 0)
+        if (pump.Clock is null || pump.Tracks.Count == 0)
         {
-            StopTimer();
+            StopTimer(pump);
             return;
         }
 
-        var now = _clock.Elapsed.TotalMilliseconds;
-        var delta = Math.Clamp(now - _lastMs, 1d, 50d);
-        _lastMs = now;
+        var now = pump.Clock.Elapsed.TotalMilliseconds;
+        var delta = Math.Clamp(now - pump.LastMs, 1d, 50d);
+        pump.LastMs = now;
         StepForTests(delta);
 
-        if (Tracks.Count == 0) StopTimer();
+        if (pump.Tracks.Count == 0) StopTimer(pump);
     }
 
     private static bool Step(NumberTrack track, double seconds)
