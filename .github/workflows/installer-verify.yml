@@ -20,6 +20,9 @@ on:
   pull_request:
     paths:
       - "installer/**"
+      # أداة اللقطات بتزرع البيانات فعليًا جوه الخطوة بتاعة النسخ والاسترجاع،
+      # وأي تعديل فيها ممكن يكسّرها من غير ما ci العادي ياخد باله.
+      - "tools/AllamErp.UiSnapshot/**"
       - ".github/workflows/installer-verify.yml"
 
 jobs:
