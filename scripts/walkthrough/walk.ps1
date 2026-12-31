@@ -1559,6 +1559,8 @@ function Block-Stock {
             Pause 0.5
         }
         if (-not $typed) { Write-Log 'WARN: الكمية المعدودة ماتكتبتش' }
+        # وقفة قبل الاعتماد عشان الفرق (١٢) يبان على الشاشة
+        Pause 3.5
         Write-Log 'count: اعتماد الجرد'
         Click-Named 'اعتماد الجرد'
         Pause 3.0
@@ -1708,6 +1710,13 @@ function Block-Reopen {
     Pause 2.5
     # كارت الصنف على طول — شاشة «الأصناف» بتعرض أرصدة، والصنف الجديد من غير رصيد بيبان ٠
     Show-ItemCard 'after-restart'
+    Pause 3.0
+    # ننتهي على الفواتير: الفاتورة اللي اتعملت والتحصيل اللي عليها
+    Goto 'فاتورة' 4.0
+    Pause 4.5
+    Test-ErrorBanner $script:ShellWin
+    $refresh2 = Find-N $script:ShellWin 'تحديث' 'Button'
+    if ($null -ne $refresh2) { Click-El $refresh2 'تحديث'; Pause 2.5 }
     Pause 4.0
 }
 
