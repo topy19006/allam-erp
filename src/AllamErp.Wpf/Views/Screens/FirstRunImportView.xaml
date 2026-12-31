@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.FirstRunImportView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
         <Thickness x:Key="GapRow">0,0,0,12</Thickness>
@@ -12,7 +13,7 @@
         <CornerRadius x:Key="CardFooterRadius">0,0,18,18</CornerRadius>
     </UserControl.Resources>
 
-    <StackPanel Margin="{StaticResource StackGap}">
+    <StackPanel controls:TangibleReveal.Stagger="True" Margin="{StaticResource StackGap}">
 
         <Grid Margin="{StaticResource StackGap}">
             <Grid.ColumnDefinitions>
@@ -37,7 +38,7 @@
         <ItemsControl ItemsSource="{Binding Steps}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}">
+                    <Border Style="{StaticResource MotionCard}" Padding="{StaticResource CardPadding}" Margin="{StaticResource StackGap}" controls:Spotlight.On="True">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
