@@ -4,7 +4,6 @@ using System.Windows.Controls;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Wpf.Formatting;
-using AllamErp.Wpf.Services;
 using AllamErp.Shared;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -73,6 +72,12 @@ public partial class ChangeSummaryCard : UserControl
 {
     private const int OtherPeriodDays = 7;
 
+    /// <summary>أقصى وقت بنستنى فيه أرقام التقارير قبل ما نعرض رسالة بدل هيكل التحميل.</summary>
+    private static readonly TimeSpan CollectTimeout = TimeSpan.FromSeconds(12);
+
+    private const string ReadFailedMessage =
+        "مش قادرين نقرا أرقام التقارير دلوقتي — حدّث الشاشة وجرّب تاني.";
+
     private IReadOnlyList<ChangeMetric> _metrics = Array.Empty<ChangeMetric>();
     private int _userId;
     private DateOnly _today;
@@ -82,7 +87,29 @@ public partial class ChangeSummaryCard : UserControl
     public ChangeSummaryCard()
     {
         InitializeComponent();
-        Loaded += (_, _) => UiTask.Run(LoadAsync, nameof(ChangeSummaryCard));
+        Loaded += OnLoaded;
+    }
+
+    /// <summary>
+    /// التحميل بيمشي على مساره المستقل مش على قفل تحميل الشاشات (ScreenLoadGate): الكارت بياخد
+    /// نطاق خدماته بنفسه، فمش محتاج يستنى تحميل شاشة التقارير كلها قبل ما يرسم أرقامه.
+    /// </summary>
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        Loaded -= OnLoaded;
+        _ = LoadSafelyAsync();
+    }
+
+    private async Task LoadSafelyAsync()
+    {
+        try
+        {
+            await LoadAsync();
+        }
+        catch
+        {
+            ShowMessage(ReadFailedMessage);
+        }
     }
 
     /// <summary>
@@ -100,17 +127,17 @@ public partial class ChangeSummaryCard : UserControl
         var provider = Provider();
         if (provider is null)
         {
-            ShowMessage("مش قادرين نوصل لأرقام التقارير دلوقتي — حدّث الشاشة وجرّب تاني.");
+            ShowMessage(ReadFailedMessage);
             return;
         }
 
         _userId = CurrentUserId(provider);
         _today = Today(provider);
-        _metrics = await CollectMetricsAsync(provider);
+        _metrics = await CollectWithTimeoutAsync(provider);
 
         if (_metrics.Count == 0)
         {
-            ShowMessage("مش قادرين نقرا أرقام التقارير دلوقتي — حدّث الشاشة وجرّب تاني.");
+            ShowMessage(ReadFailedMessage);
             return;
         }
 
@@ -123,7 +150,19 @@ public partial class ChangeSummaryCard : UserControl
     private void OnTogglePeriod(object sender, RoutedEventArgs e)
     {
         _showingOtherPeriod = !_showingOtherPeriod;
-        UiTask.Run(RenderAsync, nameof(ChangeSummaryCard));
+        _ = RenderSafelyAsync();
+    }
+
+    private async Task RenderSafelyAsync()
+    {
+        try
+        {
+            await RenderAsync();
+        }
+        catch
+        {
+            ShowMessage("مش قادرين نقرا الأرقام المحفوظة — جرّب تحديث الشاشة.");
+        }
     }
 
     private async Task RenderAsync()
@@ -138,6 +177,7 @@ public partial class ChangeSummaryCard : UserControl
 
         RowsHost.ItemsSource = summary.Rows.Select(row => new ChangeRowItem(row)).ToList();
         RowsHost.Visibility = Visibility.Visible;
+        LoadingHost.Visibility = Visibility.Collapsed;
         EmptyText.Visibility = Visibility.Collapsed;
         PeriodButton.Visibility = Visibility.Visible;
         SubtitleText.Text = SubtitleFor(summary, days);
@@ -177,10 +217,19 @@ public partial class ChangeSummaryCard : UserControl
     private void ShowMessage(string message)
     {
         RowsHost.Visibility = Visibility.Collapsed;
+        LoadingHost.Visibility = Visibility.Collapsed;
         EmptyText.Text = message;
         EmptyText.Visibility = Visibility.Visible;
         SubtitleText.Text = "الأرقام بتيجي من نفس مصادر شاشة التقارير.";
         PeriodButton.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>لو قراية الأرقام علّقت (قاعدة مقفولة، اتصال بطيء) بنقفل التحميل وبنقول للمستخدم بدل ما الكارت يفضل فاضي.</summary>
+    private static async Task<IReadOnlyList<ChangeMetric>> CollectWithTimeoutAsync(IServiceProvider provider)
+    {
+        var collecting = CollectMetricsAsync(provider);
+        var finished = await Task.WhenAny(collecting, Task.Delay(CollectTimeout));
+        return finished == collecting ? await collecting : Array.Empty<ChangeMetric>();
     }
 
     private async Task<ChangeSummary?> CompareAsync(int days)
