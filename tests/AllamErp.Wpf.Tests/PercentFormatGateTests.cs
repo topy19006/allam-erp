@@ -25,7 +25,7 @@ public sealed class PercentFormatGateTests
     };
 
     private static readonly Regex PercentInXaml = new(
-        @"StringFormat=\s*['""]?\{\}\{0\}\s*%", RegexOptions.Compiled);
+        @"StringFormat=[^""\n]*\{0[^}]*\}\s*%", RegexOptions.Compiled);
 
     [Fact]
     public void No_view_model_builds_a_percent_string_by_hand()
@@ -72,7 +72,7 @@ public sealed class PercentFormatGateTests
             }
         }
 
-        problems.Should().BeEmpty("علامة النسبة بتتحط في ArFormat.Percent مش في XAML:\n" + string.Join("\n", problems));
+        problems.Should().BeEmpty("علامة النسبة بتتحط في ArFormat.Percent (أو محوّل Percent) مش في XAML:\n" + string.Join("\n", problems));
     }
 
     [Fact]
