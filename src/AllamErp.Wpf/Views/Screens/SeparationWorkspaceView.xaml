@@ -332,7 +332,7 @@
                             <TextBlock Text="تقييم المتجه" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="{Binding VectorVerdict}" FontWeight="SemiBold" FontSize="{StaticResource FontBody}"
                                        TextWrapping="Wrap" Margin="0,2,0,2" />
-                            <TextBlock Text="{Binding VectorConfidence, StringFormat=ثقة {0}٪}"
+                            <TextBlock Text="{Binding VectorConfidence, Converter={StaticResource Percent}, ConverterParameter=0, StringFormat=ثقة {0}}"
                                        Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}" />
                             <TextBlock Text="{Binding VectorReasons}" Style="{StaticResource CardDescription}"
                                        FontSize="{StaticResource FontLabel}" TextWrapping="Wrap" Margin="0,2,0,4" />
@@ -445,7 +445,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="حد الأسود (٠–٢٥٥)" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
+                            <TextBlock Text="حد الأسود (0–255)" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      Text="{Binding BlackThreshold, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
@@ -453,7 +453,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="قوة الأسود ٪" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
+                            <TextBlock Text="قوة الأسود %" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      Text="{Binding BlackStrength, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
@@ -504,7 +504,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="حد أدنى للمساحة ٪ (٠–٧٠)" Style="{StaticResource CardDescription}"
+                            <TextBlock Text="حد أدنى للمساحة % (0–70)" Style="{StaticResource CardDescription}"
                                        VerticalAlignment="Center" TextWrapping="Wrap" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      Text="{Binding UnderbaseFloorPercent, UpdateSourceTrigger=PropertyChanged}" />
@@ -592,7 +592,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="التردد LPI (٢٥–٦٥)" Style="{StaticResource CardDescription}"
+                            <TextBlock Text="التردد LPI (25–65)" Style="{StaticResource CardDescription}"
                                        VerticalAlignment="Center" TextWrapping="Wrap" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      Text="{Binding Lpi, UpdateSourceTrigger=PropertyChanged}" />
@@ -605,7 +605,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" /><ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="أقصى حبر ٪" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
+                            <TextBlock Text="أقصى حبر %" Style="{StaticResource CardDescription}" VerticalAlignment="Center" />
                             <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="26"
                                      Text="{Binding MaxInk, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>

@@ -16,7 +16,7 @@
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="الشيكات" Style="{StaticResource PageTitle}" />
                     <TextBlock Style="{StaticResource CardDescription}" Margin="0,4,0,0" VerticalAlignment="Center">
-                        <Run Text="مستحق خلال ٧ أيام: " /><Run Text="{Binding DueSoonLabel, Mode=OneWay}" />
+                        <Run Text="مستحق خلال 7 أيام: " /><Run Text="{Binding DueSoonLabel, Mode=OneWay}" />
                     </TextBlock>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">

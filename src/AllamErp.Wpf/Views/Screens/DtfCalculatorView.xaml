@@ -104,14 +104,14 @@
                                          AutomationProperties.Name="الكمية" ui:Input.NumericOnly="True" />
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,12">
-                                <TextBlock Text="تغطية الأبيض ٪" Style="{StaticResource FieldCap}" />
+                                <TextBlock Text="تغطية الأبيض %" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}"
                                          Text="{Binding WhiteCoverage, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="تغطية الأبيض" />
                             </StackPanel>
 
                             <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,8,12">
-                                <TextBlock Text="نسبة الهالك ٪" Style="{StaticResource FieldCap}" />
+                                <TextBlock Text="نسبة الهالك %" Style="{StaticResource FieldCap}" />
                                 <TextBox Style="{StaticResource AppTextBox}"
                                          Text="{Binding WastePercent, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="نسبة الهالك" ui:Input.NumericOnly="True" />
@@ -223,7 +223,7 @@
                                 <TextBlock Text="{Binding SheetsCount}" Style="{StaticResource MiniNum}"
                                            Margin="8,0,0,0" VerticalAlignment="Center" />
                                 <TextBlock Text="·" Style="{StaticResource Mini}" Margin="8,0" VerticalAlignment="Center" />
-                                <TextBlock Text="كفاءة التعشيش ٪" Style="{StaticResource Mini}" VerticalAlignment="Center" />
+                                <TextBlock Text="كفاءة التعشيش %" Style="{StaticResource Mini}" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding Efficiency}" Style="{StaticResource MiniNum}"
                                            Margin="8,0,0,0" VerticalAlignment="Center" />
                             </StackPanel>
@@ -272,11 +272,11 @@
                                 </StackPanel>
                             </Grid>
 
-                            <TextBlock Text="النسبة: ١٠٪ ← ١٠٠٪" Style="{StaticResource Mini}" Margin="0,16,0,4" />
+                            <TextBlock Text="النسبة: 10% ← 100%" Style="{StaticResource Mini}" Margin="0,16,0,4" />
                             <Slider Minimum="10" Maximum="100" TickFrequency="10" IsSnapToTickEnabled="True"
                                     Value="{Binding MarginSlider, UpdateSourceTrigger=PropertyChanged}"
                                     AutomationProperties.Name="نسبة الربح" />
-                            <TextBlock Text="١٠٠٪ حد نظري: السعر بيقرب من المالانهاية — مفيش سعر تبيعه بيه."
+                            <TextBlock Text="100% حد نظري: السعر بيقرب من المالانهاية — مفيش سعر تبيعه بيه."
                                        Style="{StaticResource Hint}" Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
@@ -297,7 +297,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="جدول الهامش" Style="{StaticResource SectionTitle}" />
-                                    <TextBlock Text="السعر = التكلفة ÷ (١ − الهامش) — لكل نسبة ربح من ١٠٪ لـ١٠٠٪"
+                                    <TextBlock Text="السعر = التكلفة ÷ (1 − الهامش) — لكل نسبة ربح من 10% لـ100%"
                                                Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                                 </StackPanel>
                             </Grid>

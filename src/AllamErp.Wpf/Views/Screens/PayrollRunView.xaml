@@ -122,7 +122,7 @@
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
                     <CheckBox Content="التأمينات بتتخصم قبل الضريبة" IsChecked="{Binding TaxBaseDeductsInsurance}"
                               VerticalAlignment="Center" AutomationProperties.Name="التأمينات قبل الضريبة"
-                              ToolTip="قاعدة مصلحة الضرائب المصرية: حصة العامل في التأمينات الاجتماعية من الاستقطاعات اللي بتتخصم قبل تطبيق أسعار الضريبة (المادة ١٣ — قانون الضريبة على الدخل ٩١ لسنة ٢٠٠٥)." />
+                              ToolTip="قاعدة مصلحة الضرائب المصرية: حصة العامل في التأمينات الاجتماعية من الاستقطاعات اللي بتتخصم قبل تطبيق أسعار الضريبة (المادة 13 — قانون الضريبة على الدخل 91 لسنة 2005)." />
                     <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="10,0,0,0"
                                TextWrapping="Wrap" MaxWidth="760"
                                Text="وعاء الضريبة = الإجمالي − حصة العامل في التأمينات. القاعدة الرسمية من مصلحة الضرائب، ومقفولة على الإجمالي لو المحاسب عايز كده." />
@@ -140,12 +140,12 @@
 
                 <!-- نسب التأمينات: إعداد بيتعدل من الشاشة — الافتراضي ١١٪ / ١٨٫٧٥٪ (قانون ١٤٨/٢٠١٩) -->
                 <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,10,0,0">
-                    <TextBlock Text="تأمينات العامل ٪" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"
+                    <TextBlock Text="تأمينات العامل %" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"
                                Margin="0,0,8,0" />
                     <TextBox Width="92" Style="{StaticResource AppTextBox}"
                              Text="{Binding EmployeeInsurancePctText, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="نسبة تأمينات العامل" />
-                    <TextBlock Text="تأمينات المنشأة ٪" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"
+                    <TextBlock Text="تأمينات المنشأة %" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"
                                Margin="14,0,8,0" />
                     <!-- العرض ١١٠: «18.75» كانت بتتقص لـ«3.75» في خانة ٨٠ -->
                     <TextBox Width="110" Style="{StaticResource AppTextBox}"
@@ -156,7 +156,7 @@
                             AutomationProperties.Name="حفظ نسب التأمينات" />
                     <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,0,0"
                                TextWrapping="Wrap" MaxWidth="620"
-                               Text="الافتراضي ١١٪ عامل و١٨٫٧٥٪ منشأة (ق. ١٤٨/٢٠١٩: م. ١٩ · ٣٦ · ٤٦ · ٧٠ · ٨٦). المنشأة عالية المخاطر توصل ١٩٫٢٥٪." />
+                               Text="الافتراضي 11% عامل و18.75% منشأة (ق. 148/2019: م. 19 · 36 · 46 · 70 · 86). المنشأة عالية المخاطر توصل 19.25%." />
                 </StackPanel>
             </Grid>
         </Border>

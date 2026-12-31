@@ -155,7 +155,7 @@
                 <Border Style="{StaticResource Card}" Padding="16" Margin="{StaticResource StackGap}"
                         Visibility="{Binding ShowQuickStart, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
-                        <TextBlock Text="أول تشغيل — ابدأ بالـ٣ خطوات دول" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="أول تشغيل — ابدأ بالـ3 خطوات دول" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="مفيش أصناف ولا عملاء ولا أوامر لسه. الخطوات دي بتفتح البرنامج على شغل حقيقي."
                                    Style="{StaticResource CardDescription}" Margin="0,4,0,12" />
                         <ItemsControl ItemsSource="{Binding QuickStartSteps}" AutomationProperties.Name="خطوات أول تشغيل">
@@ -564,7 +564,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="حركة الإنتاج — آخر ٧ أيام" Style="{StaticResource CardTitle}" />
+                                    <TextBlock Text="حركة الإنتاج — آخر 7 أيام" Style="{StaticResource CardTitle}" />
                                     <TextBlock Text="{Binding ProductionTotal}" Style="{StaticResource CardDescription}"
                                                Margin="0,4,0,0" />
                                 </StackPanel>
@@ -761,7 +761,7 @@
                             </Grid.RowDefinitions>
                             <Grid Grid.Row="0" Margin="16,12,16,8">
                                 <StackPanel>
-                                    <TextBlock Text="أكبر ٥ متأخرات" Style="{StaticResource CardTitle}" />
+                                    <TextBlock Text="أكبر 5 متأخرات" Style="{StaticResource CardTitle}" />
                                     <TextBlock Text="اضغط على العميل يفتح كشف حسابه" Style="{StaticResource CardDescription}"
                                                Margin="0,4,0,0" />
                                 </StackPanel>

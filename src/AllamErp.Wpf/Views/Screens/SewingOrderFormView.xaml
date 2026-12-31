@@ -81,7 +81,7 @@
                              ui:Input.NumericOnly="True" AutomationProperties.Name="كمية الأمر" />
                 </StackPanel>
                 <StackPanel Margin="8,0,0,0">
-                    <TextBlock Text="نسبة الهالك ٪" Style="{StaticResource MiniLabel}" />
+                    <TextBlock Text="نسبة الهالك %" Style="{StaticResource MiniLabel}" />
                     <TextBox Style="{StaticResource MiniBox}" Text="{Binding FormWastePercent, UpdateSourceTrigger=PropertyChanged}"
                              ui:Input.NumericOnly="True" AutomationProperties.Name="نسبة الهالك" />
                 </StackPanel>
@@ -94,7 +94,7 @@
                              ui:Input.NumericOnly="True" AutomationProperties.Name="سعر بيع القطعة" />
                 </StackPanel>
                 <StackPanel Margin="8,0,0,0">
-                    <TextBlock Text="الهامش المستهدف ٪" Style="{StaticResource MiniLabel}" />
+                    <TextBlock Text="الهامش المستهدف %" Style="{StaticResource MiniLabel}" />
                     <TextBox Style="{StaticResource MiniBox}" Text="{Binding FormTargetMargin, UpdateSourceTrigger=PropertyChanged}"
                              ui:Input.NumericOnly="True" AutomationProperties.Name="الهامش المستهدف" />
                 </StackPanel>
@@ -228,7 +228,7 @@
             <Border Style="{StaticResource Card}" Margin="0,16,0,0">
                 <StackPanel>
                     <TextBlock Text="حاسبة الربحية" Style="{StaticResource CardTitle}" />
-                    <TextBlock Text="السعر = التكلفة ÷ (١ − الهامش) — الهامش على سعر البيع مش زيادة على التكلفة."
+                    <TextBlock Text="السعر = التكلفة ÷ (1 − الهامش) — الهامش على سعر البيع مش زيادة على التكلفة."
                                Style="{StaticResource CardDescription}" TextWrapping="Wrap" Margin="0,4,0,4" />
                     <TextBlock Text="{Binding MarginExplanation}" Style="{StaticResource CardDescription}"
                                TextWrapping="Wrap" Margin="0,0,0,8" />
@@ -247,7 +247,7 @@
                                 AutomationProperties.Name="نسبة الربح المطلوبة" />
                         <TextBlock Grid.Column="2" Style="{StaticResource TableCell}" FontWeight="Bold"
                                    VerticalAlignment="Center" Margin="8,0,0,0"
-                                   Text="{Binding MarginSlider, StringFormat={}{0:0}٪}" />
+                                   Text="{Binding MarginSlider, Converter={StaticResource Percent}, ConverterParameter=0}" />
                     </Grid>
 
                     <Grid Margin="0,0,0,8">

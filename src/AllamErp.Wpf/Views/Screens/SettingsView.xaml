@@ -93,7 +93,7 @@
                             <TextBlock Text="ضريبة القيمة المضافة" Style="{StaticResource KpiLabel}" />
                             <StackPanel Orientation="Horizontal" Margin="{StaticResource GapTight}">
                                 <TextBlock Text="{Binding VatRate}" Style="{StaticResource KpiNumber}" HorizontalAlignment="Stretch" TextAlignment="Right" />
-                                <TextBlock Text="٪" Style="{StaticResource KpiLabel}" VerticalAlignment="Bottom"
+                                <TextBlock Text="%" Style="{StaticResource KpiLabel}" VerticalAlignment="Bottom"
                                            Margin="{StaticResource GapLabel}" />
                             </StackPanel>
                             <TextBlock Text="{Binding FiscalStart, StringFormat=بداية السنة المالية: {0}}"

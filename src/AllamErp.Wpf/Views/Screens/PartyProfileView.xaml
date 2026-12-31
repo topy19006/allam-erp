@@ -210,7 +210,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Text="آخر ٥ حركات" Style="{StaticResource SectionTitle}"
+                    <TextBlock Grid.Row="0" Text="آخر 5 حركات" Style="{StaticResource SectionTitle}"
                                Margin="0,0,0,8" />
                     <DataGrid Grid.Row="1" ItemsSource="{Binding LastMovements}"
                               AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"

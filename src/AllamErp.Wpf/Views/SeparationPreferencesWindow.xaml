@@ -37,7 +37,7 @@
                 <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="16,16">
                     <StackPanel>
                         <TextBlock Text="زوايا الشبكة (CMYK)" Style="{StaticResource CardTitle}" />
-                        <TextBlock Text="زاوية كل لون بالدرجات — الافتراضي ٧٥ / ١٥ / ٠ / ٤٥."
+                        <TextBlock Text="زاوية كل لون بالدرجات — الافتراضي 75 / 15 / 0 / 45."
                                    Style="{StaticResource Caption}" Margin="0,4,0,8" TextWrapping="Wrap" />
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -69,12 +69,12 @@
                         <TextBlock Text="تردد الشبكة (LPI)" Style="{StaticResource FieldLabel}" Margin="0,12,0,0" />
                         <TextBox x:Name="LpiBox" Style="{StaticResource AppTextBox}" Height="30" Margin="0,4,0,0"
                                  FlowDirection="LeftToRight" TextAlignment="Right" />
-                        <TextBlock Text="من ٢٠ لـ١٠٠ — الافتراضي ٤٥" Style="{StaticResource FieldHint}" Margin="0,4,0,0" />
+                        <TextBlock Text="من 20 لـ100 — الافتراضي 45" Style="{StaticResource FieldHint}" Margin="0,4,0,0" />
 
                         <TextBlock Text="دقة الفيلم (DPI)" Style="{StaticResource FieldLabel}" Margin="0,8,0,0" />
                         <TextBox x:Name="DpiBox" Style="{StaticResource AppTextBox}" Height="30" Margin="0,4,0,0"
                                  FlowDirection="LeftToRight" TextAlignment="Right" />
-                        <TextBlock Text="الافتراضي ٧٢٠ زي المواصفة" Style="{StaticResource FieldHint}" Margin="0,4,0,0" />
+                        <TextBlock Text="الافتراضي 720 زي المواصفة" Style="{StaticResource FieldHint}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
 
@@ -116,7 +116,7 @@
                                          Margin="0,4,0,0" FlowDirection="LeftToRight" TextAlignment="Right" />
                             </StackPanel>
                         </Grid>
-                        <TextBlock Text="الافتراضي ٦٫٣٥ مم" Style="{StaticResource FieldHint}" Margin="0,4,0,0" />
+                        <TextBlock Text="الافتراضي 6.35 مم" Style="{StaticResource FieldHint}" Margin="0,4,0,0" />
 
                         <CheckBox x:Name="LayerNameCheck" Content="اسم الطبقة على الفيلم" Margin="0,12,0,0" />
 

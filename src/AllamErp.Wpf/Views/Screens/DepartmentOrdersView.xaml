@@ -248,7 +248,7 @@
                                  AutomationProperties.Name="تطبيع عند الغير للوحدة" />
                     </StackPanel>
                     <StackPanel Margin="0,0,12,12">
-                        <TextBlock Text="الهالك ٪" Style="{StaticResource FieldCap}" />
+                        <TextBlock Text="الهالك %" Style="{StaticResource FieldCap}" />
                         <TextBox Style="{StaticResource AppTextBox}"
                                  FlowDirection="LeftToRight" Text="{Binding WastePercentText, UpdateSourceTrigger=PropertyChanged}"
                                  ui:Input.NumericOnly="True" AutomationProperties.Name="نسبة الهالك" />
@@ -533,7 +533,7 @@
                                       SelectedItem="{Binding SelectedMode}" AutomationProperties.Name="نوع تشغيل الأمر المفتوح" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,0,12">
-                            <TextBlock Text="الهالك ٪" Style="{StaticResource FieldCap}" />
+                            <TextBlock Text="الهالك %" Style="{StaticResource FieldCap}" />
                             <TextBox Style="{StaticResource AppTextBox}"
                                      FlowDirection="LeftToRight" Text="{Binding WastePercentText, UpdateSourceTrigger=PropertyChanged}"
                                      ui:Input.NumericOnly="True" AutomationProperties.Name="هالك الأمر المفتوح" />

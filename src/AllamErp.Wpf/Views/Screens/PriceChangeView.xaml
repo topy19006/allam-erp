@@ -59,7 +59,7 @@
                         <TextBlock Text="الطريقة" Style="{StaticResource Label}" />
                         <ComboBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
                                   SelectedIndex="{Binding ModeIndex}" AutomationProperties.Name="طريقة التغيير">
-                            <ComboBoxItem Content="نسبة ٪" />
+                            <ComboBoxItem Content="نسبة %" />
                             <ComboBoxItem Content="سعر جديد" />
                         </ComboBox>
                     </StackPanel>
@@ -169,7 +169,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="سجل تغيير الأسعار" Style="{StaticResource SectionTitle}" />
-                        <TextBlock Text="آخر ٩٠ يوم — مين غيّر وإيه السبب" Style="{StaticResource CardDescription}"
+                        <TextBlock Text="آخر 90 يوم — مين غيّر وإيه السبب" Style="{StaticResource CardDescription}"
                                    Margin="0,4,0,0" />
                     </StackPanel>
                     <Border Grid.Column="1" Style="{StaticResource PillBase}"

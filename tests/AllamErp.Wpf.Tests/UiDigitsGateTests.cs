@@ -49,6 +49,31 @@ public sealed class UiDigitsGateTests
     }
 
     [Fact]
+    public void Ui_text_uses_the_ascii_percent_sign()
+    {
+        var root = SourceRoot();
+        var problems = new List<string>();
+
+        foreach (var file in Directory.GetFiles(Path.Combine(root, "src", "AllamErp.Wpf"), "*.xaml", SearchOption.AllDirectories))
+        {
+            var relative = Relative(root, file);
+            var lines = File.ReadAllLines(file);
+            for (var i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].TrimStart().StartsWith("<!--", StringComparison.Ordinal)) continue;
+                foreach (Match match in XamlText.Matches(lines[i]))
+                {
+                    if (!match.Groups[2].Value.Contains('٪')) continue;
+                    problems.Add($"{relative}:{i + 1} {match.Groups[2].Value}");
+                    break;
+                }
+            }
+        }
+
+        problems.Should().BeEmpty("علامة النسبة في الشاشات % زي اللي بيطلع من ArFormat.Percent:\n" + string.Join("\n", problems));
+    }
+
+    [Fact]
     public void No_view_model_string_uses_arabic_indic_digits()
     {
         var root = SourceRoot();
@@ -79,41 +104,6 @@ public sealed class UiDigitsGateTests
     /// <summary>الملفات اللي لسه فيها أرقام عربي-هندية — بتقصر كل مرحلة وممنوع تزيد.</summary>
     private static readonly string[] Pending =
     {
-        "src/AllamErp.Wpf/Views/ActivationWindow.xaml",
-        "src/AllamErp.Wpf/Views/FilmPrintWindow.xaml",
-        "src/AllamErp.Wpf/Views/PricingWindow.xaml",
-        "src/AllamErp.Wpf/Views/RecoveryCodeWindow.xaml",
-        "src/AllamErp.Wpf/Views/Screens/AdminSettingsView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/ChequesView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/DashboardView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/DeviceSettingsView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/DtfCalculatorView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/HrDailyAlertsView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/HrEvaluationsView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/InvoiceEditorView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/InvoiceView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/MarginLadderView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/PartyProfileView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/PayrollRunView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/PriceChangeView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/ProductionView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/ProductionWasteView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/ReportCashForecastView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/ReportIdleStockView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/ReportQualityView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/ReportStockAgingView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/SalesInstallmentsView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/SalesView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/SeparationWorkspaceView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/SewingOrderFormView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/SilkCalculatorView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/SilkReceiptView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/StagePaymentsView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/StockTransferView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/SublimationCalculatorView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/SublimationView.xaml",
-        "src/AllamErp.Wpf/Views/Screens/UsersView.xaml",
-        "src/AllamErp.Wpf/Views/SeparationPreferencesWindow.xaml",
         "src/AllamErp.Wpf/ViewModels/AccountingViewModel.cs",
         "src/AllamErp.Wpf/ViewModels/CollectionsViewModel.cs",
         "src/AllamErp.Wpf/ViewModels/CustomerFabricCustodyViewModel.cs",

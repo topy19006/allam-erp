@@ -14,8 +14,8 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Orientation="Horizontal">
-                    <TextBlock Text="توقع الكاش ٣٠ يوم" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
-                    <TextBlock Text="تحصيل ومصروف على ٤ أسابيع" Style="{StaticResource Caption}" Margin="14,0,0,0"
+                    <TextBlock Text="توقع الكاش 30 يوم" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
+                    <TextBlock Text="تحصيل ومصروف على 4 أسابيع" Style="{StaticResource Caption}" Margin="14,0,0,0"
                                VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBox Grid.Column="1" Width="240" Height="{StaticResource ControlHeight}" VerticalAlignment="Center"

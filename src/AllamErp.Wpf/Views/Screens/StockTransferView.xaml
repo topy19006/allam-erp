@@ -92,7 +92,7 @@
         <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}"
                 Visibility="{Binding IsStepOne, Converter={StaticResource BoolToVis}}">
             <StackPanel>
-                <TextBlock Text="الخطوة ١ — من مخزن لمخزن" Style="{StaticResource CardTitle}" />
+                <TextBlock Text="الخطوة 1 — من مخزن لمخزن" Style="{StaticResource CardTitle}" />
                 <TextBlock Text="اختار المخازن والصنف والكمية، وضيف السطور واحد واحد" TextWrapping="Wrap"
                            Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                 <Grid Margin="0,16,0,0">
@@ -188,7 +188,7 @@
         <Border Style="{StaticResource Card}" Padding="{StaticResource CardPadding}"
                 Visibility="{Binding IsStepTwo, Converter={StaticResource BoolToVis}}">
             <StackPanel>
-                <TextBlock Text="الخطوة ٢ — مراجعة قبل الترحيل" Style="{StaticResource CardTitle}" />
+                <TextBlock Text="الخطوة 2 — مراجعة قبل الترحيل" Style="{StaticResource CardTitle}" />
                 <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource InnerRadius}"
                         Padding="20,12" Margin="0,12,0,0">
                     <TextBlock Text="{Binding Summary}" Style="{StaticResource Body}" TextWrapping="Wrap" />
