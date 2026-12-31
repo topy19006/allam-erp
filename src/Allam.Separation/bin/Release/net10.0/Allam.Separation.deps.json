@@ -1,0 +1,198 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "Allam.Separation/2.0.1": {
+        "dependencies": {
+          "SkiaSharp": "4.159.0",
+          "SkiaSharp.HarfBuzz": "4.159.0"
+        },
+        "runtime": {
+          "Allam.Separation.dll": {}
+        }
+      },
+      "HarfBuzzSharp/15.0.0.100": {
+        "dependencies": {
+          "HarfBuzzSharp.NativeAssets.Win32": "15.0.0.100",
+          "HarfBuzzSharp.NativeAssets.macOS": "15.0.0.100"
+        },
+        "runtime": {
+          "lib/net10.0/HarfBuzzSharp.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "15.0.0.100"
+          }
+        }
+      },
+      "HarfBuzzSharp.NativeAssets.macOS/15.0.0.100": {
+        "runtimeTargets": {
+          "runtimes/osx/native/libHarfBuzzSharp.dylib": {
+            "rid": "osx",
+            "assetType": "native",
+            "fileVersion": "0.0.0.0"
+          }
+        }
+      },
+      "HarfBuzzSharp.NativeAssets.Win32/15.0.0.100": {
+        "runtimeTargets": {
+          "runtimes/win-arm64/native/libHarfBuzzSharp.dll": {
+            "rid": "win-arm64",
+            "assetType": "native",
+            "fileVersion": "0.0.0.0"
+          },
+          "runtimes/win-arm64/native/libHarfBuzzSharp.pdb": {
+            "rid": "win-arm64",
+            "assetType": "native",
+            "fileVersion": "0.0.0.0"
+          },
+          "runtimes/win-x64/native/libHarfBuzzSharp.dll": {
+            "rid": "win-x64",
+            "assetType": "native",
+            "fileVersion": "0.0.0.0"
+          },
+          "runtimes/win-x64/native/libHarfBuzzSharp.pdb": {
+            "rid": "win-x64",
+            "assetType": "native",
+            "fileVersion": "0.0.0.0"
+          },
+          "runtimes/win-x86/native/libHarfBuzzSharp.dll": {
+            "rid": "win-x86",
+            "assetType": "native",
+            "fileVersion": "0.0.0.0"
+          },
+          "runtimes/win-x86/native/libHarfBuzzSharp.pdb": {
+            "rid": "win-x86",
+            "assetType": "native",
+            "fileVersion": "0.0.0.0"
+          }
+        }
+      },
+      "SkiaSharp/4.159.0": {
+        "dependencies": {
+          "SkiaSharp.NativeAssets.Win32": "4.159.0",
+          "SkiaSharp.NativeAssets.macOS": "4.159.0"
+        },
+        "runtime": {
+          "lib/net10.0/SkiaSharp.dll": {
+            "assemblyVersion": "4.159.0.0",
+            "fileVersion": "4.159.0.0"
+          }
+        }
+      },
+      "SkiaSharp.HarfBuzz/4.159.0": {
+        "dependencies": {
+          "HarfBuzzSharp": "15.0.0.100",
+          "SkiaSharp": "4.159.0"
+        },
+        "runtime": {
+          "lib/net10.0/SkiaSharp.HarfBuzz.dll": {
+            "assemblyVersion": "4.159.0.0",
+            "fileVersion": "4.159.0.0"
+          }
+        }
+      },
+      "SkiaSharp.NativeAssets.macOS/4.159.0": {
+        "runtimeTargets": {
+          "runtimes/osx/native/libSkiaSharp.dylib": {
+            "rid": "osx",
+            "assetType": "native",
+            "fileVersion": "0.0.0.0"
+          }
+        }
+      },
+      "SkiaSharp.NativeAssets.Win32/4.159.0": {
+        "runtimeTargets": {
+          "runtimes/win-arm64/native/libSkiaSharp.dll": {
+            "rid": "win-arm64",
+            "assetType": "native",
+            "fileVersion": "0.0.0.0"
+          },
+          "runtimes/win-arm64/native/libSkiaSharp.pdb": {
+            "rid": "win-arm64",
+            "assetType": "native",
+            "fileVersion": "0.0.0.0"
+          },
+          "runtimes/win-x64/native/libSkiaSharp.dll": {
+            "rid": "win-x64",
+            "assetType": "native",
+            "fileVersion": "0.0.0.0"
+          },
+          "runtimes/win-x64/native/libSkiaSharp.pdb": {
+            "rid": "win-x64",
+            "assetType": "native",
+            "fileVersion": "0.0.0.0"
+          },
+          "runtimes/win-x86/native/libSkiaSharp.dll": {
+            "rid": "win-x86",
+            "assetType": "native",
+            "fileVersion": "0.0.0.0"
+          },
+          "runtimes/win-x86/native/libSkiaSharp.pdb": {
+            "rid": "win-x86",
+            "assetType": "native",
+            "fileVersion": "0.0.0.0"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "Allam.Separation/2.0.1": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "HarfBuzzSharp/15.0.0.100": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-blOFQLDrOcoT5hdaimm2Nxm2CD0FZg52w+nsnQnsxGuuydT8/sz0Xora9GrcBPul6jytMjybXCzKrLPgv56fSA==",
+      "path": "harfbuzzsharp/15.0.0.100",
+      "hashPath": "harfbuzzsharp.15.0.0.100.nupkg.sha512"
+    },
+    "HarfBuzzSharp.NativeAssets.macOS/15.0.0.100": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-1Of4DEIRrccHEuvuBkxJOMMkb9hg4AmU4jdJ4d37uaHDZ7gYETGdbHKe3zVKwGMro7yp9uhth5iMPy8giEu2fQ==",
+      "path": "harfbuzzsharp.nativeassets.macos/15.0.0.100",
+      "hashPath": "harfbuzzsharp.nativeassets.macos.15.0.0.100.nupkg.sha512"
+    },
+    "HarfBuzzSharp.NativeAssets.Win32/15.0.0.100": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-0+bRoRf/lOApdxtABhwjSX+8PP+NxVVh814Jm9WrGDVGpnz8BRHjfNr2NVWb3NiiNSwg2/zAcU97uSsWZZQU4A==",
+      "path": "harfbuzzsharp.nativeassets.win32/15.0.0.100",
+      "hashPath": "harfbuzzsharp.nativeassets.win32.15.0.0.100.nupkg.sha512"
+    },
+    "SkiaSharp/4.159.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-8vtRQYuOVdK9PzZ4R9bdyc9JCDclakO1JmMMSR90ODDaLnPRd1+7R3nAjCNWMIBJfsmPZ9hJNK356o3TETE6RQ==",
+      "path": "skiasharp/4.159.0",
+      "hashPath": "skiasharp.4.159.0.nupkg.sha512"
+    },
+    "SkiaSharp.HarfBuzz/4.159.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-HfWqBYMtik+FjrjGV83OyRO/srNJF3Q+V2tiS9DzuwNuYTRGolu1vAcHjR75RqH3z6ca5K+N2CRZRvrOZ7DgTQ==",
+      "path": "skiasharp.harfbuzz/4.159.0",
+      "hashPath": "skiasharp.harfbuzz.4.159.0.nupkg.sha512"
+    },
+    "SkiaSharp.NativeAssets.macOS/4.159.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-s3n/xJPxbEFISW9bd+MJFtzpMxuKkF5LLEeFPQndhaC3m2FmAAJ9mvmpPBecCdzQc/r9GOv1eYgwSkd41vimVw==",
+      "path": "skiasharp.nativeassets.macos/4.159.0",
+      "hashPath": "skiasharp.nativeassets.macos.4.159.0.nupkg.sha512"
+    },
+    "SkiaSharp.NativeAssets.Win32/4.159.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-CaXGpYyLv7z3NDnZXmT2p+NeDJXFhjmcunNH9Q0rYS98iRYF2cNNK44YoF63oVYarFSNJzIPE+IyobGHG3TzsA==",
+      "path": "skiasharp.nativeassets.win32/4.159.0",
+      "hashPath": "skiasharp.nativeassets.win32.4.159.0.nupkg.sha512"
+    }
+  }
+}
