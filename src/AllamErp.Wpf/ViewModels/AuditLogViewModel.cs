@@ -4,6 +4,7 @@ using AllamErp.Application.Services;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -137,7 +138,7 @@ public sealed partial class AuditLogViewModel : ObservableObject
     partial void OnSearchChanged(string value)
     {
         OnPropertyChanged(nameof(HasSearch));
-        _ = LoadAsyncCore(showSkeleton: false);
+        UiTask.Fire(() => LoadAsyncCore(showSkeleton: false), nameof(AuditLogViewModel));
     }
 
     [RelayCommand]
