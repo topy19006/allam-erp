@@ -1,0 +1,31 @@
+From 2552ebde5d9cd0e4debd7ce6f57bbb74b3a11dfc Mon Sep 17 00:00:00 2001
+From: ci <ci@local>
+Date: Thu, 31 Dec 2026 19:36:40 +0200
+Subject: [PATCH] fix(ui-snapshot): restore the --tangible-frames hook
+
+---
+ tools/AllamErp.UiSnapshot/Program.cs | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/tools/AllamErp.UiSnapshot/Program.cs b/tools/AllamErp.UiSnapshot/Program.cs
+index abe1c305..53727c86 100644
+--- a/tools/AllamErp.UiSnapshot/Program.cs
++++ b/tools/AllamErp.UiSnapshot/Program.cs
+@@ -899,6 +899,14 @@ public static class Program
+             PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
+         }
+ 
++        // ===== شرايط فريمات دخول «ملموس» (--tangible-frames) =====
++        // بتصوّر أول ثانية من دخول الشاشة فريم ورا فريم (شفافية/إزاحة/عدّاد). الكود في TangibleFrames.cs.
++        // إضافي بحت: مابيشتغلش إلا بالفلاج ده، ومابيغيّرش أي مسار تاني في الأداة.
++        if (args.Contains("--tangible-frames"))
++        {
++            return TangibleFrames.Run(window, shell, args);
++        }
++
+         shell.ShowScreen(screen);
+         Pump(3500);
+ 
+-- 
+2.34.1
+
