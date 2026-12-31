@@ -154,7 +154,7 @@ public sealed partial class AssetsViewModel : ObservableObject
     {
         var result = await _assets.DepreciateMonthAsync(Month);
         StatusMessage = result.IsSuccess
-            ? (result.Value == 0m ? "الشهر ده اتعمل خلاص" : $"اترحّل إهلاك {(result.Value).ToString("N2", CultureInfo.InvariantCulture)} للشهر {Month}")
+            ? (result.Value == 0m ? "الشهر ده اتعمل خلاص" : $"اترحّل إهلاك {ArFormat.Number((result.Value), "N2")} للشهر {Month}")
             : result.Error.Message;
         await LoadAsync();
     }
