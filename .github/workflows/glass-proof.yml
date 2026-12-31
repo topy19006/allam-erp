@@ -33,7 +33,7 @@ jobs:
         id: batch
         shell: pwsh
         run: |
-          $batch = if ('${{ github.ref_name }}' -eq 'glass/before') { 'before' } elseif ('${{ github.ref_name }}' -eq 'proof/floating') { 'floating' } else { 'after' }
+          $batch = if ('${{ github.ref_name }}' -eq 'glass/before') { 'before' } elseif ('${{ github.ref_name }}' -eq 'proof/floating-surfaces') { 'floating' } else { 'after' }
           "name=$batch" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "batch=$batch"
 
@@ -118,7 +118,9 @@ jobs:
             @("25-toast",   "Stock", @("--width","1440","--height","900","--toast-undo")),
             @("26-about",   "Stock", @("--width","1280","--height","900","--about-live")),
             @("27-tooltip", "Stock", @("--width","1440","--height","900","--hover-tooltip","أفعال تانية")),
-            @("28-context", "Stock", @("--width","1440","--height","900","--context-menu","أفعال تانية"))
+            @("28-context", "Stock", @("--width","1440","--height","900","--context-menu","أفعال تانية")),
+            @("29-tooltip-over-light", "Stock", @("--width","1440","--height","900","--hover-tooltip","أفعال تانية","--overlay-at","600,8")),
+            @("30-context-over-light", "Stock", @("--width","1440","--height","900","--context-menu","أفعال تانية","--overlay-at","520,6"))
           )
 
           foreach ($j in $jobs) {
