@@ -8,7 +8,8 @@
         <StackPanel x:Name="ContentRoot" Margin="{StaticResource StackGap}">
 
             <!-- ١) الهيدر: العنوان والإجماليات يمين، الأزرار شمال -->
-            <Grid Margin="0,0,0,20">
+            <!-- TabIndex ٩٩: أزرار الهيدر آخر الشاشة في ترتيب الـTab (شوف FocusFlow) -->
+            <Grid Margin="0,0,0,20" KeyboardNavigation.TabIndex="99">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />

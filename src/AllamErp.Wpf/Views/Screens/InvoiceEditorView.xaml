@@ -78,7 +78,9 @@
         <StackPanel x:Name="EditorSheet" Margin="{StaticResource StackGap}">
 
             <!-- ============ ١) العنوان ============ -->
-            <Grid>
+            <!-- TabIndex ٩٩: أزرار التنقّل (رجوع/طباعة) تبقى آخر الشاشة في ترتيب الـTab مهما
+                 كان مكانها فوق — أول Tab يروح للحقول مش لزرار يطلّع المستخدم بره الشاشة. -->
+            <Grid KeyboardNavigation.TabIndex="99">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -400,7 +402,10 @@
                                                           ItemsSource="{Binding DataContext.Jobs, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                           DisplayMemberPath="Label" SelectedItem="{Binding Job}"
                                                           AutomationProperties.Name="أمر الطباعة" />
+                                                <!-- مش وقفة Tab: سطر الفاتورة بيتكرر، وزرار الحذف في كل سطر
+                                                     كان بيضاعف وقفات الـTab من غير فايدة. لسه شغال بالماوس. -->
                                                 <Button Grid.Column="5" Content="حذف" Style="{StaticResource GhostButton}"
+                                                        IsTabStop="False" Focusable="False"
                                                         VerticalAlignment="Center"
                                                         Command="{Binding DataContext.RemoveLineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                         CommandParameter="{Binding}" AutomationProperties.Name="حذف السطر" />
