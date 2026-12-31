@@ -177,9 +177,9 @@ jobs:
 
           # --- ١) تشغيل البرنامج من مجلد التثبيت ---
           # المثبّت بيكتب firstrun.json فيه كلمة سر القاعدة اللي ولّدها، فالبرنامج بيفتح على
-          # شاشة كود الاسترجاع مباشرة من غير خطوة كلمة سر. لو الملف مش موجود (تشغيل يدوي
-          # على نسخة قديمة) بيفتح شاشة كلمة السر. الاختبار لازم يعدّي في الحالتين — قبل كده
-          # كان مستني شاشة كلمة السر بس، فكان بيفشل على أي تثبيت جديد.
+          # شاشة كود الاسترجاع مباشرة (RecoveryCodeWindow) من غير خطوة كلمة سر. لو الملف مش
+          # موجود (تشغيل يدوي على نسخة قديمة) بيفتح شاشة كلمة سر وبعدها بلوك الكود جوّاها.
+          # الاختبار لازم يمشي في الحالتين.
           $p = Start-Process -FilePath $exe -PassThru
           $pw = $null
           $codeEl = $null
@@ -191,17 +191,15 @@ jobs:
           }
           if (-not $pw -and -not $codeEl) {
             Shot 'recovery-failure.png'
-            $titles = (Get-Process AllamErp -ErrorAction SilentlyContinue | ForEach-Object { $_.MainWindowTitle }) -join ' | '
-            Write-Host "windows that are open: $titles"
+            Dump-Diagnostics 'البرنامج ما فتحش على أي شاشة معروفة'
             throw 'مش شاشة كلمة سر ولا شاشة كود استرجاع — البرنامج ما فتحش'
           }
           Shot 'recovery-01-first-run.png'
+          $seeded = [bool]$codeEl
+          $savePath = Join-Path $env:USERPROFILE 'allam-recovery-test.txt'
+          if (Test-Path $savePath) { Remove-Item $savePath -Force }
 
-          if ($codeEl) {
-            # أول تشغيل بعد المثبّت: كلمة السر جاهزة من firstrun.json، والكود ظاهر على طول.
-            Write-Host 'first run after installer: recovery code screen is up (no password step)'
-          }
-          else {
+          if (-not $seeded) {
             Write-Host "db password window is up (pid $($p.Id))"
 
             # --- ٢) كلمة السر + التأكيد ---
@@ -226,55 +224,101 @@ jobs:
             }
             if (-not $codeEl) { Shot 'recovery-failure.png'; Dump-Diagnostics 'بلوك كود الاسترجاع ما ظهرش'; throw 'بلوك كود الاسترجاع ما ظهرش' }
           }
+          else {
+            Write-Host 'first run after installer: recovery code window is up (no password step)'
+          }
+
           $code = $codeEl.Current.Name
           Write-Host "recovery code on screen: $code"
-          if ($code -notmatch '^[0-9A-Z]{5}(-[0-9A-Z]{5}){3}$') { throw "شكل الكود غلط: $code" }
+          if ($code -notmatch '^[0-9A-Z]{5}(-[0-9A-Z]{5}){3}$') { Dump-Diagnostics 'شكل الكود غلط'; throw "شكل الكود غلط: $code" }
           if (-not (Test-Path (Join-Path $data 'allam.db'))) { Write-Host 'db not created yet (expected: بعد التأكيد)' }
-          $primary = Find-ById 'PrimaryButton'
-          if ($primary.Current.IsEnabled) { Dump-Diagnostics 'زرار الإنشاء مفتوح قبل تأكيد الحفظ'; throw 'زرار الإنشاء مفتوح قبل تأكيد الحفظ' }
-          Write-Host 'gate: create button is disabled before confirmation'
-          Shot 'recovery-02-code-shown.png'
 
-          # --- ٤) النسخ ---
-          $copy = Find-ById 'CopyButton'
-          $copy.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-          Start-Sleep -Milliseconds 800
-          $clip = Get-Clipboard
-          Write-Host "clipboard: $clip"
-          if ($clip -ne $code) { throw "النسخ مش شغال: '$clip' != '$code'" }
-          $feedback = Find-ById 'SaveFeedback'
-          Write-Host "feedback after copy: $($feedback.Current.Name)"
-          if ($feedback.Current.Name -notmatch 'اتنسخ') { Dump-Diagnostics 'مفيش تأكيد ظاهر بعد النسخ'; throw 'مفيش تأكيد ظاهر بعد النسخ' }
+          if ($seeded) {
+            # --- أول تشغيل بعد المثبّت: التأكيد على شاشة الكود نفسها (RecoveryCodeWindow) ---
+            # زرار «حفظت الكود — دخول» مقفول لحد ما الكود يتنسخ أو يتحفظ. ده البوابة الحقيقية
+            # في المسار ده؛ زرار الإنشاء في النافذة اللي ورا مش بيتضغط لأن الشاشة مودال.
+            $enter = Find-ById 'RecoveryEnter'
+            if (-not $enter) { Dump-Diagnostics 'زرار الدخول مش موجود'; throw 'زرار الدخول مش موجود' }
+            if ($enter.Current.IsEnabled) { Dump-Diagnostics 'زرار الدخول مفتوح قبل نسخ/حفظ الكود'; throw 'زرار الدخول مفتوح قبل نسخ/حفظ الكود' }
+            Write-Host 'gate: enter button is disabled before the code is copied or saved'
+            Shot 'recovery-02-code-shown.png'
 
-          # --- ٥) حفظ في ملف (حوار حفظ حقيقي) ---
-          $savePath = Join-Path $env:USERPROFILE 'allam-recovery-test.txt'
-          if (Test-Path $savePath) { Remove-Item $savePath -Force }
-          $save = Find-ById 'SaveButton'
-          $save.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-          Start-Sleep -Seconds 3
-          Shot 'recovery-03-save-dialog.png'
-          [System.Windows.Forms.SendKeys]::SendWait($savePath)
-          Start-Sleep -Milliseconds 600
-          [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
-          Start-Sleep -Seconds 2
-          if (-not (Test-Path $savePath)) { Shot 'recovery-failure.png'; Dump-Diagnostics 'ملف الكود ما اتحفظش'; throw 'ملف الكود ما اتحفظش' }
-          $saved = Get-Content $savePath -Raw -Encoding UTF8
-          Write-Host "saved file bytes: $((Get-Item $savePath).Length)"
-          Write-Host $saved
-          if ($saved -notmatch [regex]::Escape($code)) { Dump-Diagnostics 'الكود مش جوه الملف المحفوظ'; throw 'الكود مش جوه الملف المحفوظ' }
-          if ($saved -notmatch 'تاريخ الإنشاء') { Dump-Diagnostics 'الملف مفيهوش تاريخ الإنشاء'; throw 'الملف مفيهوش تاريخ الإنشاء' }
-          if ($saved -notmatch 'إزاي تستخدمه') { Dump-Diagnostics 'الملف مفيهوش تعليمات الاستخدام'; throw 'الملف مفيهوش تعليمات الاستخدام' }
+            $rcopy = Find-ById 'RecoveryCopy'
+            if (-not $rcopy) { Dump-Diagnostics 'زرار النسخ مش موجود'; throw 'زرار النسخ مش موجود' }
+            $rcopy.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            Start-Sleep -Milliseconds 900
+            $clip = Get-Clipboard
+            Write-Host "clipboard: $clip"
+            if ($clip -ne $code) { Dump-Diagnostics 'النسخ مش شغال'; throw "النسخ مش شغال: '$clip' != '$code'" }
+            $fb = Find-ById 'FeedbackText'
+            if ($fb) { Write-Host "feedback after copy: $($fb.Current.Name)" }
+            if (-not $fb -or $fb.Current.Name -notmatch 'اتنسخ') { Dump-Diagnostics 'مفيش تأكيد ظاهر بعد النسخ'; throw 'مفيش تأكيد ظاهر بعد النسخ' }
 
-          # --- ٦) التأكيد بيفتح الزرار، والإنشاء بيكمّل ---
-          $check = Find-ById 'ConfirmSavedCheck'
-          if (-not $check) { Dump-Diagnostics 'علامة التأكيد مش موجودة'; throw 'علامة التأكيد مش موجودة' }
-          $check.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
-          Start-Sleep -Milliseconds 800
-          $primary = Find-ById 'PrimaryButton'
-          if (-not $primary.Current.IsEnabled) { Dump-Diagnostics 'الزرار ما اتفتحش بعد التأكيد'; throw 'الزرار ما اتفتحش بعد التأكيد' }
-          Write-Host 'gate: create button enabled after confirmation'
-          Shot 'recovery-04-confirmed.png'
-          $primary.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            $rsave = Find-ById 'RecoverySave'
+            if (-not $rsave) { Dump-Diagnostics 'زرار الحفظ في ملف مش موجود'; throw 'زرار الحفظ في ملف مش موجود' }
+            $rsave.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            Start-Sleep -Seconds 3
+            Shot 'recovery-03-save-dialog.png'
+            [System.Windows.Forms.SendKeys]::SendWait($savePath)
+            Start-Sleep -Milliseconds 600
+            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            Start-Sleep -Seconds 2
+            if (-not (Test-Path $savePath)) { Shot 'recovery-failure.png'; Dump-Diagnostics 'ملف الكود ما اتحفظش'; throw 'ملف الكود ما اتحفظش' }
+            $saved = Get-Content $savePath -Raw -Encoding UTF8
+            Write-Host "saved file bytes: $((Get-Item $savePath).Length)"
+            if ($saved -notmatch [regex]::Escape($code)) { Dump-Diagnostics 'الكود مش جوه الملف المحفوظ'; throw 'الكود مش جوه الملف المحفوظ' }
+
+            $enter = Find-ById 'RecoveryEnter'
+            if (-not $enter.Current.IsEnabled) { Dump-Diagnostics 'زرار الدخول ما اتفتحش بعد الحفظ'; throw 'زرار الدخول ما اتفتحش بعد الحفظ' }
+            Write-Host 'gate: enter button is enabled after the code was saved'
+            Shot 'recovery-04-confirmed.png'
+            $enter.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+          }
+          else {
+            # --- ٤) النسخ ---
+            $primary = Find-ById 'PrimaryButton'
+            if ($primary.Current.IsEnabled) { Dump-Diagnostics 'زرار الإنشاء مفتوح قبل تأكيد الحفظ'; throw 'زرار الإنشاء مفتوح قبل تأكيد الحفظ' }
+            Write-Host 'gate: create button is disabled before confirmation'
+            Shot 'recovery-02-code-shown.png'
+
+            $copy = Find-ById 'CopyButton'
+            $copy.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            Start-Sleep -Milliseconds 800
+            $clip = Get-Clipboard
+            Write-Host "clipboard: $clip"
+            if ($clip -ne $code) { Dump-Diagnostics 'النسخ مش شغال'; throw "النسخ مش شغال: '$clip' != '$code'" }
+            $feedback = Find-ById 'SaveFeedback'
+            Write-Host "feedback after copy: $($feedback.Current.Name)"
+            if ($feedback.Current.Name -notmatch 'اتنسخ') { Dump-Diagnostics 'مفيش تأكيد ظاهر بعد النسخ'; throw 'مفيش تأكيد ظاهر بعد النسخ' }
+
+            # --- ٥) حفظ في ملف (حوار حفظ حقيقي) ---
+            $save = Find-ById 'SaveButton'
+            $save.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            Start-Sleep -Seconds 3
+            Shot 'recovery-03-save-dialog.png'
+            [System.Windows.Forms.SendKeys]::SendWait($savePath)
+            Start-Sleep -Milliseconds 600
+            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            Start-Sleep -Seconds 2
+            if (-not (Test-Path $savePath)) { Shot 'recovery-failure.png'; Dump-Diagnostics 'ملف الكود ما اتحفظش'; throw 'ملف الكود ما اتحفظش' }
+            $saved = Get-Content $savePath -Raw -Encoding UTF8
+            Write-Host "saved file bytes: $((Get-Item $savePath).Length)"
+            if ($saved -notmatch [regex]::Escape($code)) { Dump-Diagnostics 'الكود مش جوه الملف المحفوظ'; throw 'الكود مش جوه الملف المحفوظ' }
+            if ($saved -notmatch 'تاريخ الإنشاء') { Dump-Diagnostics 'الملف مفيهوش تاريخ الإنشاء'; throw 'الملف مفيهوش تاريخ الإنشاء' }
+            if ($saved -notmatch 'إزاي تستخدمه') { Dump-Diagnostics 'الملف مفيهوش تعليمات الاستخدام'; throw 'الملف مفيهوش تعليمات الاستخدام' }
+
+            # --- ٦) التأكيد بيفتح الزرار، والإنشاء بيكمّل ---
+            $check = Find-ById 'ConfirmSavedCheck'
+            if (-not $check) { Dump-Diagnostics 'علامة التأكيد مش موجودة'; throw 'علامة التأكيد مش موجودة' }
+            $check.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
+            Start-Sleep -Milliseconds 800
+            $primary = Find-ById 'PrimaryButton'
+            if (-not $primary.Current.IsEnabled) { Dump-Diagnostics 'الزرار ما اتفتحش بعد التأكيد'; throw 'الزرار ما اتفتحش بعد التأكيد' }
+            Write-Host 'gate: create button enabled after confirmation'
+            Shot 'recovery-04-confirmed.png'
+            $primary.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+          }
+
           # إنشاء قاعدة البيانات بالميجريشنز بياخد وقت على أول تشغيل — بنستنى الملف نفسه
           $db = Join-Path $data 'allam.db'
           $deadline = (Get-Date).AddSeconds(180)
