@@ -78,6 +78,33 @@ public sealed partial class PurchasesViewModel : ObservableObject
     private readonly AllamErp.Shared.IClock _clock;
 
     [ObservableProperty] private bool isLoading = true;
+
+    /// <summary>
+    /// أول تحميل ناجح خلص؟ قبل كده مفيش أرقام على الشاشة، فالهيكل الرمادي هو اللي بيتعرض؛ وبعديه
+    /// أي تحميل تاني «تحديث» فوق أرقام موجودة — لازم تبان قديمة لحد ما الجديدة توصل.
+    /// </summary>
+    private bool _hasLoadedOnce;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => IsLoading && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => IsLoading && _hasLoadedOnce;
+
+    partial void OnIsLoadingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
+    /// <summary>التحميل نجح وطلع بيانات — من هنا ورايح أي تحميل تاني «تحديث».</summary>
+    private void MarkLoaded()
+    {
+        if (_hasLoadedOnce) return;
+        _hasLoadedOnce = true;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
     [ObservableProperty] private string searchText = UiState.Get("purchases.search");
     [ObservableProperty] private string statusFilter = "الكل";
     [ObservableProperty] private SupplierFilterOption? supplierFilter;
@@ -185,6 +212,7 @@ public sealed partial class PurchasesViewModel : ObservableObject
             PageLabel = _page.ToString("N0", CultureInfo.InvariantCulture);
             PageInfo = $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {_total.ToString("N0", CultureInfo.InvariantCulture)} أمر";
             ResultsLabel = $"{_total.ToString("N0", CultureInfo.InvariantCulture)} نتيجة";
+            MarkLoaded();
         }
         finally
         {

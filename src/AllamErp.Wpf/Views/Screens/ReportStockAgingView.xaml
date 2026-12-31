@@ -91,13 +91,13 @@
                                                         ElementStyle="{StaticResource TableCellStrong}" />
                                     <DataGridTextColumn Header="المخزن" Binding="{Binding Warehouse}" Width="1.4*"
                                                         ElementStyle="{StaticResource TableCell}" />
-                                    <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="Auto" MinWidth="72"
+                                    <DataGridTextColumn Header="الرصيد" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="72"
+                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="Auto" MinWidth="72"
+                                    <DataGridTextColumn Header="أيام" Binding="{Binding Days}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 </DataGrid.Columns>
@@ -148,16 +148,16 @@
                             </DataGridTemplateColumn>
                                     <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*"
                                                         ElementStyle="{StaticResource TableCellStrong}" />
-                                    <DataGridTextColumn Header="المتاح" Binding="{Binding Available}" Width="Auto" MinWidth="72"
+                                    <DataGridTextColumn Header="المتاح" Binding="{Binding Available}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="الحد" Binding="{Binding MinQty}" Width="Auto" MinWidth="72"
+                                    <DataGridTextColumn Header="الحد" Binding="{Binding MinQty}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="صرف/يوم" Binding="{Binding Daily}" Width="Auto" MinWidth="72"
+                                    <DataGridTextColumn Header="صرف/يوم" Binding="{Binding Daily}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="يكفي" Binding="{Binding Days}" Width="Auto" MinWidth="72"
+                                    <DataGridTextColumn Header="يكفي" Binding="{Binding Days}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
                                     <DataGridTextColumn Header="الحالة" Binding="{Binding Flag, Converter={StaticResource StatusToArabic}}"
@@ -178,10 +178,10 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="المخزن" Binding="{Binding Warehouse}" Width="2*"
                                                         ElementStyle="{StaticResource TableCell}" />
-                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="72"
+                                    <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="أصناف" Binding="{Binding Items}" Width="Auto" MinWidth="72"
+                                    <DataGridTextColumn Header="أصناف" Binding="{Binding Items}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 </DataGrid.Columns>
@@ -205,9 +205,25 @@
             </Border>
         </StackPanel>
 
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
         <Border Background="{DynamicResource BackgroundBrush}"
-                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
             <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
         </Border>
     </Grid>
 </UserControl>

@@ -95,34 +95,34 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="1.1*" />
                             <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="120"  ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="104"
+                            <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="Auto" MinWidth="104"
+                            <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="خامات" Binding="{Binding Materials}" Width="Auto" MinWidth="104"
+                            <DataGridTextColumn Header="خامات" Binding="{Binding Materials}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="عمالة" Binding="{Binding Labor}" Width="Auto" MinWidth="104"
+                            <DataGridTextColumn Header="عمالة" Binding="{Binding Labor}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="هالك" Binding="{Binding Waste}" Width="Auto" MinWidth="104"
+                            <DataGridTextColumn Header="هالك" Binding="{Binding Waste}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="Auto" MinWidth="104"
+                            <DataGridTextColumn Header="التكلفة" Binding="{Binding Cost}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="104"
+                            <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="النسبة" Binding="{Binding Margin}" Width="Auto" MinWidth="84"
+                            <DataGridTextColumn Header="النسبة" Binding="{Binding Margin}" Width="Auto" MinWidth="96"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="ربح القطعة" Binding="{Binding ProfitPerPiece}" Width="Auto" MinWidth="104"
+                            <DataGridTextColumn Header="ربح القطعة" Binding="{Binding ProfitPerPiece}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="تكلفة القطعة" Binding="{Binding CostPerPiece}" Width="Auto" MinWidth="104"
+                            <DataGridTextColumn Header="تكلفة القطعة" Binding="{Binding CostPerPiece}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -204,13 +204,13 @@
                                   AutomationProperties.Name="جدول الربحية بالعميل">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="1.8*" MinWidth="120"  ElementStyle="{StaticResource TableCell}" />
-                                <DataGridTextColumn Header="أوامر" Binding="{Binding Orders}" Width="Auto" MinWidth="60"
+                                <DataGridTextColumn Header="أوامر" Binding="{Binding Orders}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="Auto" MinWidth="120"
+                                <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="120"
+                                <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <DataGridTemplateColumn Header="الهامش" Width="0.9*" MinWidth="75">
@@ -252,13 +252,13 @@
                                   AutomationProperties.Name="جدول الربحية بالصنف">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="1.8*" MinWidth="120"  ElementStyle="{StaticResource TableCell}" />
-                                <DataGridTextColumn Header="أوامر" Binding="{Binding Orders}" Width="Auto" MinWidth="60"
+                                <DataGridTextColumn Header="أوامر" Binding="{Binding Orders}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="Auto" MinWidth="120"
+                                <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="120"
+                                <DataGridTextColumn Header="الربح" Binding="{Binding Profit}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <DataGridTemplateColumn Header="الهامش" Width="0.9*" MinWidth="75">
@@ -280,9 +280,25 @@
                        Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}" TextWrapping="Wrap" />
         </StackPanel>
 
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
         <Border Background="{DynamicResource BackgroundBrush}"
-                Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
             <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
         </Border>
     </Grid>
 </UserControl>

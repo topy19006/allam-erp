@@ -59,6 +59,39 @@ public static class EntranceMotion
     }
 
     /// <summary>
+    /// بيدخّل قائمة عناصر محددة الشاشة اختارتها بنفسها، بنفس سبرينج السطح وبنفس
+    /// الخطوة ٤٠ms. للشاشات اللي عايزة تتحكم في العناصر الداخلة بدل ما المحرك
+    /// يستنتجها من شجرة الشاشة. نفس سلوك <see cref="Play"/> بالحرف من غير سقف الستة.
+    /// </summary>
+    public static void PlayItems(IReadOnlyList<FrameworkElement?> elements)
+    {
+        if (elements.Count == 0) return;
+
+        var index = 0;
+        foreach (var element in elements)
+        {
+            if (element is null) continue;
+
+            // المحرك بيكتب على TranslateTransform موجود؛ بنضمن إنه موجود قبل ما نبدأ.
+            var slide = element.RenderTransform as TranslateTransform;
+            if (slide is null || slide.IsFrozen)
+            {
+                slide = new TranslateTransform();
+                element.RenderTransform = slide;
+            }
+
+            var delay = index * StepMs;
+            index++;
+
+            element.Opacity = 0;
+            slide.Y = OffsetY;
+
+            SpringMotion.Attach(element, SpringProperty.Opacity, 1, SpringProfile.Surface, delay, null);
+            SpringMotion.Attach(element, SpringProperty.TranslateY, 0, SpringProfile.Surface, delay, null);
+        }
+    }
+
+    /// <summary>
     /// بينزل من الشاشة نفسها (UserControl) للحاوية اللي جواها — عشان الشاشات اللي جذرها
     /// ScrollViewer أو Grid بطفل واحد ما تتحركش كتلة واحدة.
     /// </summary>

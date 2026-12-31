@@ -111,7 +111,7 @@ public static class ShellTransition
         _guard?.Stop();
         _guard = new DispatcherTimer(DispatcherPriority.Render)
         {
-            Interval = TimeSpan.FromMilliseconds(enterMs + 20)
+            Interval = TimeSpan.FromMilliseconds(enterMs + ShellMotionSpec.GuardMarginMs)
         };
         _guard.Tick += (_, _) =>
         {

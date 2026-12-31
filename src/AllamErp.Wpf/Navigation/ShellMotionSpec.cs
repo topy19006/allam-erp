@@ -16,22 +16,28 @@ namespace AllamErp.Wpf.Navigation;
 /// </summary>
 public static class ShellMotionSpec
 {
-    // ===== أرقام المواصفة (ms / px) =====
-    public const int ScreenExitMs = 90;
-    public const int ScreenEnterMs = 260;
-    public const double ScreenOffsetPx = 12;
+    // ===== أرقام المواصفة (ms / px) — مصدرها الوحيد MotionTokens =====
+    // مفيش رقم مكتوب بإيده هنا: تعديل الإحساس بيبقى في Theme/SpringTokens.cs مرة واحدة.
+    public const int ScreenExitMs = MotionTokens.ScreenExitMs;
+    public const int ScreenEnterMs = MotionTokens.ScreenMs;
+    public const double ScreenOffsetPx = MotionTokens.ScreenOffsetPx;
 
-    public const int FallbackFastMs = 90;
-    public const int FallbackBaseMs = 140;
-    public const int FallbackSlowMs = 220;
+    public const int FallbackFastMs = MotionTokens.LegacyFastMs;
+    public const int FallbackBaseMs = MotionTokens.LegacyBaseMs;
+    public const int FallbackSlowMs = MotionTokens.LegacySlowMs;
 
+    /// <summary>حد المواصفة: أقصى عدد عناصر متحركة في اللحظة (سقف أداء، مش رقم إحساس).</summary>
     public const int MaxAnimatedElements = 40;
 
-    public const double SpringAStiffness = 520;
-    public const double SpringADamping = 38;
-    public const double SpringBStiffness = 520;
+    public const double SpringAStiffness = MotionTokens.SurfaceStiffness;
+    public const double SpringADamping = MotionTokens.SurfaceDamping;
+    public const double SpringBStiffness = MotionTokens.SurfaceStiffness;
+    /// <summary>تخميد سبرينج B: مشتق من MotionTokens.ButtonOvershoot (٤٪) على نفس الـstiffness.</summary>
     public const double SpringBDamping = 32.63;
     public const double SpringMass = 1;
+
+    /// <summary>هامش أمان على مؤقت إغلاق الانتقال بعد مدة الدخول (ms) — شبكة أمان للرانر البطيء.</summary>
+    public const int GuardMarginMs = 20;
 
     private static int? _deviceTierOverride;
 

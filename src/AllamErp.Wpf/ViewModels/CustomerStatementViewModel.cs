@@ -166,6 +166,7 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
                 BalanceLabel = $"الرصيد حتى {_statement.To:dd/MM/yyyy}";
                 Subtitle = $"{PeriodLabel} · {(_statement.Rows.Count).ToString("N0", CultureInfo.InvariantCulture)} حركة · {BalanceLabel} {ArFormat.Number((_statement.Balance), "N2")} ج.م";
                 SetStatus(string.Empty);
+                MarkUpdated();
             }
             finally
             {

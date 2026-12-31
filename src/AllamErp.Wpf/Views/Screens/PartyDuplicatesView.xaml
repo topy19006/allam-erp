@@ -64,7 +64,7 @@
                               AutomationProperties.Name="جدول المجموعات المكررة">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="التطابق" Binding="{Binding MatchOn}" Width="100" />
-                            <DataGridTextColumn Header="القيمة" Binding="{Binding Key}" Width="Auto" MinWidth="110"
+                            <DataGridTextColumn Header="القيمة" Binding="{Binding Key}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="عدد" Binding="{Binding Count}" Width="70"

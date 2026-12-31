@@ -1175,6 +1175,10 @@
                         <Trigger Property="IsHighlighted" Value="True">
                             <Setter TargetName="Root" Property="Background" Value="{DynamicResource Surface2Brush}" />
                         </Trigger>
+                        <!-- إحساس الضغط: درجة أغمق من التبريز، زي الستوك ما بيعمل Pressed. -->
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Surface3Brush}" />
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.45" />
                         </Trigger>
@@ -1225,6 +1229,97 @@
                             Effect="{DynamicResource PopoverShadow}">
                         <ContentPresenter />
                     </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ===== شريط القوائم: MenuItem ===== -->
+    <!-- الستايل ده هو اللي بيلبس قائمة «ملف» والقوائم الفرعية لغة «ملموس».
+         Template واحد بأربع أدوار: TopLevelHeader (عنوان الشريط)، SubmenuHeader
+         (بند جواه قائمة)، SubmenuItem (بند عادي)، TopLevelItem. -->
+    <Style TargetType="MenuItem">
+        <Setter Property="FontFamily" Value="{DynamicResource AppFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource BodySize}" />
+        <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Grid>
+                        <Border x:Name="Root" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{StaticResource SmallRadius}"
+                                Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter x:Name="IconHost" Grid.Column="0" ContentSource="Icon"
+                                                  Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <Path x:Name="Check" Grid.Column="0" Visibility="Collapsed" Margin="0,0,8,0"
+                                      Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center"
+                                      Data="M 0,5 L 3.5,9 L 10,0"
+                                      Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="1.6" />
+                                <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True"
+                                                  VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Margin="20,0,0,0" VerticalAlignment="Center"
+                                           Text="{TemplateBinding InputGestureText}"
+                                           Foreground="{DynamicResource SecondaryInkBrush}"
+                                           FontSize="{DynamicResource CaptionSize}" />
+                                <Path x:Name="Arrow" Grid.Column="3" Visibility="Collapsed" Margin="10,0,0,0"
+                                      Width="5" Height="9" Stretch="Uniform" VerticalAlignment="Center"
+                                      Data="M 0,0 L 5,4 L 0,8 Z" Fill="{DynamicResource SecondaryInkBrush}" />
+                            </Grid>
+                        </Border>
+                        <Popup x:Name="PART_Popup" Placement="Right" IsOpen="{TemplateBinding IsSubmenuOpen}"
+                               AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
+                            <Border Background="{DynamicResource CardBrush}"
+                                    BorderBrush="{DynamicResource BorderBrushSofter}"
+                                    BorderThickness="1" CornerRadius="{StaticResource ControlRadius}"
+                                    Padding="4" MinWidth="180"
+                                    Effect="{DynamicResource PopoverShadow}">
+                                <!-- ScrollViewer زي الستوك بالظبط: من غيره القائمة الطويلة
+                                     بتطلع برة الشاشة. CanContentScroll=False عشان تمرير بالبكسل. -->
+                                <ScrollViewer x:Name="SubMenuScrollViewer" CanContentScroll="False"
+                                              HorizontalScrollBarVisibility="Hidden"
+                                              VerticalScrollBarVisibility="Auto">
+                                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Role" Value="TopLevelHeader">
+                            <Setter Property="Padding" Value="10,5" />
+                            <Setter TargetName="PART_Popup" Property="Placement" Value="Bottom" />
+                        </Trigger>
+                        <Trigger Property="Role" Value="SubmenuHeader">
+                            <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="PART_Popup" Property="Placement" Value="Right" />
+                        </Trigger>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Surface2Brush}" />
+                        </Trigger>
+                        <!-- إحساس الضغط: درجة أغمق من التبريز، زي الستوك ما بيعمل Pressed. -->
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource Surface3Brush}" />
+                        </Trigger>
+                        <Trigger Property="IsSuspendingPopupAnimation" Value="True">
+                            <Setter TargetName="PART_Popup" Property="PopupAnimation" Value="None" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

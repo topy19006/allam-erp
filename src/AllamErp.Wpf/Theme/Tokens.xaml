@@ -101,6 +101,8 @@
     <Color x:Key="DangerRingColor">#1CC43C33</Color>
     <Color x:Key="TableSelectedColor">#D6DCD8</Color>
     <Color x:Key="OverlayColor">#66000000</Color>
+    <!-- ستارة خفيفة أثناء التحديث: علامة إن الأرقام المعروضة من التحميل اللي فات -->
+    <Color x:Key="StaleVeilColor">#0F000000</Color>
 
     <!-- ===== ١٠. لون مميز لكل قسم من الأقسام ===== -->
     <Color x:Key="SectionAccent0">#0E6B4E</Color>
@@ -210,6 +212,7 @@
     <SolidColorBrush x:Key="DangerRingBrush" Color="{StaticResource DangerRingColor}" />
     <SolidColorBrush x:Key="TableSelectedBrush" Color="{StaticResource TableSelectedColor}" />
     <SolidColorBrush x:Key="OverlayBrush" Color="{StaticResource OverlayColor}" />
+    <SolidColorBrush x:Key="StaleVeilBrush" Color="{StaticResource StaleVeilColor}" />
     <!-- نص فوق الأكسنت: أبيض على الأخضر الغامق في الفاتح، وحبر غامق على المِنْت في الغامق. -->
     <Color x:Key="OnPrimaryColor">#F6FBF8</Color>
     <SolidColorBrush x:Key="OnPrimaryBrush" Color="{StaticResource OnPrimaryColor}" />
