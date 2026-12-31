@@ -65,17 +65,31 @@ public static class AllamPaperV2
 
                 row.ConstantItem(92, Unit.Millimetre).Column(grid =>
                 {
-                    grid.Item().Row(r1 =>
+                    // الخانة الفاضية بتختفي خالص — «—» في خانة السجل التجاري بتخلي العميل
+                    // يفتكر البرنامج بيهيس. اللي الشركة مالياه بس هو اللي بيتطبع.
+                    var facts = new List<(string Label, string Value)>();
+                    if (!string.IsNullOrWhiteSpace(company.TaxId)) facts.Add(("البطاقة الضريبية", company.TaxId!));
+                    if (!string.IsNullOrWhiteSpace(company.Cr)) facts.Add(("السجل التجاري", company.Cr!));
+                    if (!string.IsNullOrWhiteSpace(company.Address)) facts.Add(("العنوان", company.Address!));
+                    var phones = company.Phones.Count > 0 ? string.Join(" · ", company.Phones) : null;
+                    if (!string.IsNullOrWhiteSpace(phones)) facts.Add(("التليفون", phones!));
+
+                    for (var i = 0; i < facts.Count; i += 2)
                     {
-                        r1.RelativeItem().Element(c => Micro(c, "البطاقة الضريبية", company.TaxId));
-                        r1.RelativeItem().PaddingRight(6).Element(c => Micro(c, "السجل التجاري", company.Cr));
-                    });
-                    grid.Item().PaddingTop(1.4f, Unit.Millimetre).Row(r2 =>
-                    {
-                        r2.RelativeItem().Element(c => Micro(c, "العنوان", company.Address));
-                        r2.RelativeItem().PaddingRight(6).Element(c =>
-                            Micro(c, "التليفون", company.Phones.Count > 0 ? string.Join(" · ", company.Phones) : null));
-                    });
+                        var first = facts[i];
+                        var second = i + 1 < facts.Count ? facts[i + 1] : default;
+                        var hasSecond = i + 1 < facts.Count;
+                        var rowItem = grid.Item();
+                        if (i > 0) rowItem = rowItem.PaddingTop(1.4f, Unit.Millimetre);
+                        rowItem.Row(r =>
+                        {
+                            r.RelativeItem().Element(c => Micro(c, first.Label, first.Value));
+                            if (hasSecond)
+                                r.RelativeItem().PaddingRight(6).Element(c => Micro(c, second.Label, second.Value));
+                            else
+                                r.RelativeItem();
+                        });
+                    }
                 });
             });
 
