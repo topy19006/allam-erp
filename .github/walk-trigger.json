@@ -1,1 +1,1 @@
-{ "blocks": "b4,b5,b10", "install": "ui", "record": "0", "keepgoing": "1", "note": "backup verify on main 8a9f19d" }
+{ "blocks": "all", "install": "ui", "record": "1", "keepgoing": "1", "note": "final take on main 8a9f19d with real backup" }

@@ -906,7 +906,7 @@ function Invoke-Backup([double]$Settle = 4.0) {
     Test-ErrorBanner $script:ShellWin
     $files = @()
     foreach ($d in @((Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'AllamERP'), "$env:LOCALAPPDATA\AllamERP", "$env:APPDATA\AllamERP")) {
-        if (Test-Path $d) { $files += @(Get-ChildItem -Path $d -Recurse -Include '*.bak', '*.allambak', '*.zip' -ErrorAction SilentlyContinue) }
+        if (Test-Path $d) { $files += @(Get-ChildItem -Path $d -Recurse -Include '*.enc', '*.bak', '*.allambak' -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*.manifest.json' }) }
     }
     Write-Log ("backup search: " + ($files.Count) + " files")
     if ($files.Count -eq 0) {
