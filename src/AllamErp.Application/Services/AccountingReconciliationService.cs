@@ -174,11 +174,37 @@ public sealed class AccountingReconciliationService
     /// إعادة حساب أرصدة الأطراف من الفواتير والدفعات. مع apply=false بيورّي الفروق بس،
     /// ومع apply=true بيصلّح الأرصدة ويسجل التغيير في السجل.
     /// </summary>
-    public async Task<Result<int>> RebalancePartiesAsync(bool apply, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// التغيير «مدمّر» لو بيصفّر رصيد قايم. ده مش تغيير جزئي: معناها إن الحساب مش شايف
+    /// مستندات الطرف خالص (المورد بيترصّد عند الاستلام، والمطابقة بتحسب من فواتيره)،
+    /// فالكتابة بتصفّر فلوس حقيقية. تعديل جزئي كبير مش بنرفضه هنا لأن الأرصدة المخزّنة
+    /// والمحسوبة لسه بإشارتين مختلفتين للأطراف — وده عيب تاني مسجّل، مش مبرر لتعطيل الإصلاح.
+    /// </summary>
+    private static bool IsDestructiveChange(PartyBalanceRow row) =>
+        row.BookBalance != 0m && row.ComputedBalance == 0m;
+
+    public async Task<Result<int>> RebalancePartiesAsync(bool apply, bool force = false,
+        CancellationToken cancellationToken = default)
     {
         var rows = await PartyBalancesAsync(cancellationToken);
         var mismatched = rows.Where(r => !r.IsMatched).ToList();
         if (!apply || mismatched.Count == 0) return Result.Success(mismatched.Count);
+
+        // حماية: الحساب الحالي بيقيس المورد من فواتيره، والمخزّن بيزيد عند الاستلام — فممكن
+        // يطلع «محسوب = ٠» وده مش معناه إن مفيش مستحقات. الكتابة على المخزّن هنا بتصفير فلوس
+        // حقيقية (٦٤٬١٧٠ ج.م في بيانات العرض). بنرفض من غير force، وبنقول الأرقام في الرسالة.
+        if (!force)
+        {
+            var dangerous = mismatched.Where(IsDestructiveChange).ToList();
+            if (dangerous.Count > 0)
+            {
+                var detail = string.Join(" · ", dangerous.Select(r =>
+                    $"{r.Code}: المخزّن {r.BookBalance:N0} والمحسوب {r.ComputedBalance:N0}"));
+                return Result.Failure<int>(new Error("reconciliation.destructive",
+                    $"مرفوض — التغيير ده بيصفّر أرصدة قايمة: {detail}. " +
+                    "راجع المستندات، أو استخدم force لو متأكد."));
+            }
+        }
 
         // استعلام واحد لكل نوع بدل استعلام لكل طرف — كانت بتكبر مع عدد الأطراف
         // (ورشة فيها ٣٠٠ عميل = ٣٠٠ رحلة للقاعدة في زرار واحد).
