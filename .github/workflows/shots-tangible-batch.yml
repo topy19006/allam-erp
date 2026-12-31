@@ -1,0 +1,156 @@
+name: shots-tangible-batch
+
+# لقطات «قبل/بعد» لدفعات اتجاه «ملموس» (مشتريات · عملاء وموردين · حسابات) من بناء حقيقي على
+# windows-latest: «قبل» من main و«بعد» من فرع الدفعة، + شرايط فريمات بتصوّر الحركة نفسها
+# (شفافية/إزاحة/عدّاد فريم ورا فريم)، + سجل TANGIBLE اللي فيه عدد العناصر المتحركة في كل فريم.
+#
+# كل لقطة بتتحفظ كـartifact، وبتتنشر على فرع shots/tangible-<رقم التشغيل> عشان تتراجع من غير تسجيل دخول.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ui/tangible-purchases
+      - ui/tangible-parties
+      - ui/tangible-accounting
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    env:
+      ALLAM_ERP_CONNECTION: 'Data Source=${{ github.workspace }}\tangible.db'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Pick the screens of this batch
+        shell: pwsh
+        run: |
+          $branch = $env:GITHUB_REF_NAME
+          switch ($branch) {
+            'ui/tangible-purchases' {
+              $screens = @('Purchases','PurchaseOrderEditor','GoodsReceiptEntry','SupplierInvoice',
+                           'SupplierReturn','PurchaseRequest','PurchaseReports','PurchaseMatch','PrintingMaterials')
+              $motion = @('Purchases','PurchaseOrderEditor','SupplierInvoice')
+            }
+            'ui/tangible-parties' {
+              $screens = @('Parties','PartyProfile','PartyMerge','PartyDuplicates')
+              $motion = @('Parties','PartyProfile')
+            }
+            'ui/tangible-accounting' {
+              $screens = @('Accounting','AccountingReports','AccountingStatements','Assets',
+                           'BankReconciliation','CashBoxes','CashCount','Cheques','Expenses',
+                           'FinancialReport','JournalEntry','ManualJournals','OpeningBalances',
+                           'PeriodClose','Statements','Vouchers')
+              $motion = @('Accounting','Statements','FinancialReport')
+            }
+            default {
+              throw "فرع غير معروف للقطات: $branch"
+            }
+          }
+          "SCREENS=" + ($screens -join ',') | Tee-Object -FilePath $env:GITHUB_ENV -Append
+          "MOTION=" + ($motion -join ',')   | Tee-Object -FilePath $env:GITHUB_ENV -Append
+          Write-Host "batch=$branch screens=$($screens.Count) motion=$($motion.Count)"
+
+      - name: Publish the snapshot tool (after = this branch)
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-after
+          if ($LASTEXITCODE -ne 0) { throw 'أداة اللقطات ما اتبنتش' }
+
+      - name: Capture the screens (after)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path shots/after | Out-Null
+          New-Item -ItemType File -Force -Path shots/capture.log | Out-Null
+          $snap = "publish-after\AllamErp.UiSnapshot.exe"
+          $missing = @()
+          foreach ($screen in $env:SCREENS.Split(',')) {
+            $out = "shots/after/$($screen.ToLowerInvariant()).png"
+            & $snap --screen $screen --width 1920 --height 1080 --out $out --exact-render --datacontext-check --fail-on-error 2>&1 |
+              Tee-Object -FilePath shots/capture.log -Append | Out-Host
+            Write-Host "after $screen exit=$LASTEXITCODE"
+            if (-not (Test-Path $out)) { $missing += "after/$screen" }
+          }
+          "after missing=$($missing.Count) of $($env:SCREENS.Split(',').Count)" |
+            Tee-Object -FilePath shots/summary.txt -Append
+          $missing -join ' · ' | Tee-Object -FilePath shots/missing.txt -Append
+
+      - name: Dark mode on two screens (after)
+        shell: pwsh
+        run: |
+          $snap = "publish-after\AllamErp.UiSnapshot.exe"
+          $two = $env:SCREENS.Split(',')[0..1]
+          foreach ($screen in $two) {
+            $out = "shots/after/$($screen.ToLowerInvariant())-dark.png"
+            & $snap --screen $screen --width 1920 --height 1080 --out $out --theme dark --exact-render 2>&1 |
+              Tee-Object -FilePath shots/capture.log -Append | Out-Host
+            Write-Host "after dark $screen exit=$LASTEXITCODE"
+          }
+
+      - name: Entrance frames (after) — الحركة نفسها
+        shell: pwsh
+        run: |
+          $snap = "publish-after\AllamErp.UiSnapshot.exe"
+          & $snap --tangible-frames --screens $env:MOTION --out-dir shots/frames --step-ms 45 --frame-count 12 2>&1 |
+            Tee-Object -FilePath shots/frames.log -Append | Out-Host
+          Write-Host "frames exit=$LASTEXITCODE"
+
+      - name: Publish the snapshot tool (before = main)
+        shell: pwsh
+        run: |
+          git fetch origin main --depth=1
+          git worktree add ..\before FETCH_HEAD
+          dotnet publish ..\before\tools\AllamErp.UiSnapshot\AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-before
+          if ($LASTEXITCODE -ne 0) { throw 'أداة اللقطات (قبل) ما اتبنتش' }
+
+      - name: Capture the screens (before)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path shots/before | Out-Null
+          $snap = "publish-before\AllamErp.UiSnapshot.exe"
+          $missing = @()
+          foreach ($screen in $env:SCREENS.Split(',')) {
+            $out = "shots/before/$($screen.ToLowerInvariant()).png"
+            & $snap --screen $screen --width 1920 --height 1080 --out $out --exact-render 2>&1 |
+              Tee-Object -FilePath shots/capture.log -Append | Out-Host
+            Write-Host "before $screen exit=$LASTEXITCODE"
+            if (-not (Test-Path $out)) { $missing += "before/$screen" }
+          }
+          "before missing=$($missing.Count) of $($env:SCREENS.Split(',').Count)" |
+            Tee-Object -FilePath shots/summary.txt -Append
+          $missing -join ' · ' | Tee-Object -FilePath shots/missing.txt -Append
+
+      - name: Publish the shots on a per-run branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path shots)) { Write-Host 'مفيش لقطات'; exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          $branch = "shots/tangible-$env:GITHUB_RUN_ID"
+          $stash = Join-Path $env:RUNNER_TEMP 'tangible-shots'
+          New-Item -ItemType Directory -Force -Path $stash | Out-Null
+          Copy-Item 'shots\*' $stash -Force -Recurse
+          git checkout --orphan $branch
+          git rm -rf . --quiet
+          New-Item -ItemType Directory -Force -Path shots | Out-Null
+          Copy-Item (Join-Path $stash '*') shots -Force -Recurse
+          git add -f shots
+          git commit -m "shots: $env:GITHUB_REF_NAME «ملموس» (run $env:GITHUB_RUN_ID)"
+          git push origin $branch
+          Write-Host "SHOTS_BRANCH=$branch"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tangible-shots
+          path: shots
+          if-no-files-found: warn
