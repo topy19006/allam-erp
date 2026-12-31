@@ -670,6 +670,67 @@ if (args.Length > 0 && args[0] == "color-check")
     return;
 }
 
+if (args.Length > 0 && args[0] == "color-buckets")
+{
+    // تشخيص: فين البكسلات اللي فوق ΔE ٣؟ بنعيد بناء اللون المطبوع من تغطية القنوات
+    // بالترتيب على لون القماش، وبنقسّم الخطأ على نطاقات إضاءة L* في التصميم.
+    var designs = args.Length > 1 ? args.Skip(1).ToArray() : new[] { "tools/AllamErp.UiSnapshot/designs/silenced.jpg" };
+    foreach (var design in designs)
+    {
+        if (!File.Exists(design)) { Console.WriteLine($"BUCKET-CHECK|{design}|MISSING"); continue; }
+        var bucketImage = RasterImporter.Load(design);
+        var bucketOptions = new SeparationOptions
+        {
+            Process = SeparationProcess.SpotColor,
+            MaxColors = 8,
+            Dpi = 300,
+            PrintWidthMm = 240,
+        };
+        var channels = SpotSeparator.Separate(bucketImage, bucketOptions, out _, out _);
+        var garment = bucketOptions.GarmentColor;
+        var bands = new long[5];
+        var bandsOver = new long[5];
+        var bandSum = new double[5];
+        long total = 0, over = 0;
+        for (var y = 0; y < bucketImage.Height; y++)
+        for (var x = 0; x < bucketImage.Width; x++)
+        {
+            if (bucketImage.GetAlpha(x, y) < 8) continue;
+            var original = bucketImage.GetRgb(x, y);
+            if (Rgb.Distance(original, garment) <= 6) continue;
+            var printed = garment;
+            foreach (var channel in channels.OrderBy(c => c.PressOrder))
+            {
+                var coverage = channel.Coverage[x, y] / 255.0;
+                if (coverage <= 0) continue;
+                printed = new Rgb(
+                    (byte)Math.Round(printed.R + (channel.InkColor.R - printed.R) * coverage),
+                    (byte)Math.Round(printed.G + (channel.InkColor.G - printed.G) * coverage),
+                    (byte)Math.Round(printed.B + (channel.InkColor.B - printed.B) * coverage));
+            }
+
+            var delta = ColorDifference.DeltaE2000(original, printed);
+            var (l, _, _) = Rgb.ToLab(original);
+            var band = Math.Clamp((int)(l / 20), 0, 4);
+            bands[band]++;
+            bandSum[band] += delta;
+            total++;
+            if (delta > 3) { bandsOver[band]++; over++; }
+        }
+
+        Console.WriteLine($"BUCKET-CHECK|{Path.GetFileName(design)}|channels={channels.Count}|total={total}|over3={over * 100.0 / Math.Max(1, total):0.00}");
+        for (var b = 0; b < 5; b++)
+        {
+            if (bands[b] == 0) continue;
+            Console.WriteLine($"BUCKET-CHECK|{Path.GetFileName(design)}|L={b * 20}-{b * 20 + 20}|px={bands[b]}" +
+                $"|share={(bands[b] * 100.0 / Math.Max(1, total)):0.00}|over3={(bandsOver[b] * 100.0 / Math.Max(1, bands[b])):0.00}" +
+                $"|meanDE={bandSum[b] / bands[b]:0.00}|ofOver={(bandsOver[b] * 100.0 / Math.Max(1, over)):0.00}");
+        }
+    }
+
+    return;
+}
+
 if (args.Length > 0 && args[0] == "update-check")
 {
     // فحص تحديث حقيقي على endpoint المشروع — بنطبع الحالة والرسالة بالأرقام.

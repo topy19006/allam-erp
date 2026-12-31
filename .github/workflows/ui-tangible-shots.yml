@@ -1,0 +1,79 @@
+name: ui-tangible-shots
+
+# لقطات واجهة «ملموس» للشاشتين اللي عليها الشغل ده: أمر طباعة السلك سكرين وحاسبة الهامش،
+# فاتح وغامق، ١٩٢٠×١٠٨٠ من build حقيقي (نفس أداة اللقطات بتاعة الجرد).
+# الصور بتتكوميت على فرع shots/tangible عشان تتراجع من غير تسجيل دخول.
+on:
+  push:
+    branches: [ ui/tangible-silk-job ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ui-tangible-shots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish the snapshot tool (also compiles the WPF app)
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          if ($LASTEXITCODE -ne 0) { throw 'أداة اللقطات ما اتبنتش' }
+
+      - name: Capture the two screens — light and dark
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop; Write-Host 'display 1920x1080' }
+          catch { Write-Host "resolution not changed: $($_.Exception.Message)" }
+          New-Item -ItemType Directory -Force -Path tangible | Out-Null
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          # أول لقطة بتبذر الداتا التجريبية في القاعدة، فبنعملها على شاشة تانية الأول.
+          & $snap --screen Dashboard --width 1920 --height 1080 --out tangible/warmup.png 2>&1 | Out-Host
+          $jobs = @(
+            @("SilkJob",      "tangible/silk-job-light.png", @()),
+            @("SilkJob",      "tangible/silk-job-dark.png",  @("--theme","dark")),
+            @("MarginLadder", "tangible/margin-light.png",   @()),
+            @("MarginLadder", "tangible/margin-dark.png",    @("--theme","dark"))
+          )
+          foreach ($j in $jobs) {
+            $a = @("--screen", $j[0], "--width", "1920", "--height", "1080", "--out", $j[1],
+                   "--exact-render", "--datacontext-check") + $j[2]
+            & $snap @a 2>&1 | Tee-Object -FilePath tangible/capture.log -Append | Out-Host
+            if (Test-Path $j[1]) {
+              Write-Host "captured $($j[1]) $((Get-Item $j[1]).Length) bytes"
+            } else {
+              Write-Host "MISSING $($j[1])"
+            }
+          }
+
+      - name: Upload as artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-tangible-shots
+          path: tangible
+
+      - name: Publish the shots on a branch so they can be reviewed
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path tangible/silk-job-light.png)) { Write-Host 'مفيش لقطات للنشر'; exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          git checkout -B shots/tangible
+          git add -f tangible
+          git commit -m "shots: واجهة «ملموس» — أمر السلك سكرين وحاسبة الهامش (فاتح وغامق)" 2>$null
+          if ($LASTEXITCODE -ne 0) { Write-Host 'مفيش تغيير في اللقطات' }
+          git push --force origin HEAD:refs/heads/shots/tangible

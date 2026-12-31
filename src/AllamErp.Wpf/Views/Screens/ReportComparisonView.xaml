@@ -142,12 +142,19 @@
                         </StackPanel>
                         <TextBlock Grid.Column="2" Text="مقارنة بالبنود" Style="{StaticResource Caption}" />
                     </Grid>
-                    <controls:LineChart Height="{Binding ChartAreaHeight}" Margin="0,10,0,0"
-                                        FirstPoints="{Binding FirstSeries}" SecondPoints="{Binding SecondSeries}"
-                                        FirstBrush="{DynamicResource PrimaryBrush}"
-                                        SecondBrush="{DynamicResource SecondaryInkBrush}"
-                                        GridBrush="{DynamicResource BorderBrushSofter}"
-                                        AutomationProperties.Name="رسم مقارنة الفترتين" />
+                    <Grid Margin="0,10,0,0">
+                        <controls:LineChart Height="{Binding ChartAreaHeight}"
+                                            FirstPoints="{Binding FirstSeries}" SecondPoints="{Binding SecondSeries}"
+                                            FirstBrush="{DynamicResource PrimaryBrush}"
+                                            SecondBrush="{DynamicResource SecondaryInkBrush}"
+                                            GridBrush="{DynamicResource BorderBrushSofter}"
+                                            AutomationProperties.Name="رسم مقارنة الفترتين"
+                                            Visibility="{Binding HasSingleRow, Converter={StaticResource InverseBoolToVisibility}}" />
+                        <!-- بند واحد أو مفيش بنود: الرسم مش هيقول حاجة، فبدل شبكة فاضية بنقول السبب -->
+                        <controls:EmptyState Title="مقارنة محتاجة أكتر من بند"
+                                             Hint="افتح الفترة على أكتر من قسم أو عميل عشان الرسم يوضّح الفرق بينهم."
+                                             Visibility="{Binding HasSingleRow, Converter={StaticResource BoolToVis}}" />
+                    </Grid>
                 </StackPanel>
             </Border>
 

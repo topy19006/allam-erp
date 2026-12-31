@@ -5,6 +5,7 @@
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:charts="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:conv="clr-namespace:AllamErp.Wpf.Converters"
+             xmlns:dash="clr-namespace:AllamErp.Wpf.Views.Screens"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
@@ -97,6 +98,11 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <!-- شريط هدف الشهر فوق الكارت الغامق: المسار غامق والملء أخضر الأكسنت -->
+        <Style x:Key="HeroGoalBar" TargetType="ProgressBar" BasedOn="{StaticResource GoalBar}">
+            <Setter Property="Background" Value="{DynamicResource HeroGridBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
     </UserControl.Resources>
     <Grid>
         <StackPanel x:Name="ContentRoot">
@@ -120,6 +126,7 @@
                         <Button Content="تصدير" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
                                 Command="{Binding ExportWeeklySummaryCommand}" />
                         <Button Content="فاتورة بيع جديدة" Style="{StaticResource PrimaryButton}"
+                                controls:Shimmer.Once="True"
                                 Command="{Binding NewSaleInvoiceCommand}" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" FlowDirection="RightToLeft" VerticalAlignment="Center"
@@ -398,7 +405,7 @@
             </StackPanel>
 
 
-            <!-- ================= نظرة عامة — v3 ================= -->
+            <!-- ================= نظرة عامة — اتجاه «ملموس» ================= -->
             <Grid Visibility="{Binding IsOverviewTab, Converter={StaticResource BoolToVis}}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -408,150 +415,172 @@
                     <RowDefinition Height="*" MinHeight="180" />
                 </Grid.RowDefinitions>
 
-                <!-- صف ١+٢: ٣ مؤشرات + كارت المبيعات الغامق + كارت الحركة -->
+                <!-- صف 1: كارت المبيعات الغامق + 4 كروت KPI + محتاج انتباهك -->
                 <Grid Grid.Row="0">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="15*" />
-                        <ColumnDefinition Width="9*" />
+                        <ColumnDefinition Width="5*" />
+                        <ColumnDefinition Width="4*" />
+                        <ColumnDefinition Width="3*" />
                     </Grid.ColumnDefinitions>
 
-                    <!-- ٣ كروت KPI: التسمية يمين فوق ← الرقم يمين ← الشيب على الشمال ← sparkline تحت -->
-                    <ItemsControl Grid.Row="0" Grid.Column="0" ItemsSource="{Binding HeaderKpis}"
-                                  Visibility="{Binding CardRows[kpis].IsVisible, Converter={StaticResource BoolToVis}}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <UniformGrid Columns="3" FlowDirection="RightToLeft" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Style="{StaticResource Card}" Margin="{StaticResource CardGap}"
-                                        Padding="0" MinHeight="168">
-                                    <Grid>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="*" />
-                                        </Grid.RowDefinitions>
-                                        <TextBlock Grid.Row="0" Text="{Binding Title}" Style="{StaticResource KpiLabel}"
-                                                   Margin="20,16,20,0" TextTrimming="CharacterEllipsis" />
-                                        <Grid Grid.Row="1" Margin="20,8,20,0">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Bottom">
-                                                <TextBlock Text="{Binding Value}" Style="{StaticResource KpiNumber}" />
-                                                <TextBlock Text="{Binding Unit}" Style="{StaticResource KpiLabel}"
-                                                           Margin="4,0,0,4" VerticalAlignment="Bottom" />
-                                            </StackPanel>
-                                            <Border Grid.Column="2" Style="{StaticResource PillNeutral}"
-                                                    VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Helper}" Style="{StaticResource KpiHelper}" />
-                                            </Border>
-                                        </Grid>
-                                        <charts:Sparkline Grid.Row="2" Points="{Binding Spark}"
-                                                          Stroke="{DynamicResource ChartLineBrush}"
-                                                          Height="{StaticResource SparkHeight}" Margin="0,8,0,0"
-                                                          VerticalAlignment="Bottom"
-                                                          Visibility="{Binding HasSpark, Converter={StaticResource BoolToVis}}" />
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
-                    <!-- كارت مبيعات الفترة: في v6 كل الكروت فاتحة — الرقم 44/700 + ميتا + هدف + sparkline -->
-                    <Border Grid.Row="0" Grid.Column="1" Grid.RowSpan="2" CornerRadius="{StaticResource CardRadius}"
-                            Background="{DynamicResource CardBrush}" BorderThickness="0"
-                            Padding="{StaticResource HeroCardPadding}" Effect="{DynamicResource CardShadow}">
+                    <!-- كارت المبيعات الغامق: رقم كبير + 3 ميتا + هدف الشهر -->
+                    <Border x:Name="HeroCard" Grid.Column="0" CornerRadius="{StaticResource CardRadius}"
+                            Background="{DynamicResource HeroCardBrush}" Effect="{DynamicResource HeroCardShadow}"
+                            Padding="{StaticResource HeroCardPadding}">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
                             <Grid Grid.Row="0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="مبيعات الفترة" Style="{StaticResource Label}"
-                                           Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
-                                <Border Grid.Column="1" Style="{StaticResource PillBase}"
-                                        Background="{DynamicResource BorderSubtleBrush}" VerticalAlignment="Center">
+                                <TextBlock Text="المبيعات المتحققة" Style="{StaticResource Label}"
+                                           Foreground="{DynamicResource HeroMutedBrush}" VerticalAlignment="Center" />
+                                <Border Style="{StaticResource PillBase}" HorizontalAlignment="Left"
+                                        Background="{DynamicResource HeroGridBrush}" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding HeroCompareChip}" Style="{StaticResource ChipText}"
-                                               Foreground="{DynamicResource InkBrush}" FlowDirection="LeftToRight" />
+                                               Foreground="{DynamicResource HeroTextBrush}" FlowDirection="LeftToRight" />
                                 </Border>
                             </Grid>
 
-                            <Grid Grid.Row="1" Margin="0,8,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Bottom">
-                                    <TextBlock Text="{Binding HeroSalesValue}" Style="{StaticResource HeroValue}"
-                                                       Foreground="{DynamicResource InkBrush}" />
-                                    <TextBlock Text="ج.م" Style="{StaticResource Label}" Margin="8,0,0,8"
-                                               VerticalAlignment="Bottom" Foreground="{DynamicResource MutedBrush}" />
-                                </StackPanel>
-                            </Grid>
+                            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
+                                <TextBlock Text="{Binding HeroSalesValue}" Style="{StaticResource HeroValue}" />
+                                <TextBlock Text="ج.م" Style="{StaticResource Label}" Margin="8,0,0,10"
+                                           VerticalAlignment="Bottom" Foreground="{DynamicResource HeroMutedBrush}" />
+                            </StackPanel>
 
-                            <UniformGrid Grid.Row="2" Columns="3" Margin="0,20,0,0">
+                            <UniformGrid Grid.Row="2" Columns="3" Margin="0,18,0,0">
                                 <StackPanel>
                                     <TextBlock Text="قيمة المخزون" Style="{StaticResource Hint}"
-                                               Foreground="{DynamicResource MutedBrush}" />
+                                               Foreground="{DynamicResource HeroMutedBrush}" />
                                     <TextBlock Text="{Binding HeroStockValue}" Style="{StaticResource Meta}"
-                                               Foreground="{DynamicResource InkBrush}" Margin="0,4,0,0" />
+                                               Foreground="{DynamicResource HeroTextBrush}" Margin="0,4,0,0" />
                                 </StackPanel>
                                 <StackPanel>
                                     <TextBlock Text="تحصيل النهاردة" Style="{StaticResource Hint}"
-                                               Foreground="{DynamicResource MutedBrush}" />
+                                               Foreground="{DynamicResource HeroMutedBrush}" />
                                     <TextBlock Text="{Binding HeroCashIn}" Style="{StaticResource Meta}"
-                                               Foreground="{DynamicResource InkBrush}" Margin="0,4,0,0" />
+                                               Foreground="{DynamicResource HeroTextBrush}" Margin="0,4,0,0" />
                                 </StackPanel>
                                 <StackPanel>
                                     <TextBlock Text="رصيد الخزنة" Style="{StaticResource Hint}"
-                                               Foreground="{DynamicResource MutedBrush}" />
+                                               Foreground="{DynamicResource HeroMutedBrush}" />
                                     <TextBlock Text="{Binding HeroCashBalance}" Style="{StaticResource Meta}"
-                                               Foreground="{DynamicResource InkBrush}" Margin="0,4,0,0" />
+                                               Foreground="{DynamicResource HeroTextBrush}" Margin="0,4,0,0" />
                                 </StackPanel>
                             </UniformGrid>
 
-                            <StackPanel Grid.Row="3" Margin="0,20,0,0">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="هدف الشهر" Style="{StaticResource Hint}"
-                                               Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="1" Text="{Binding HeroTargetPct}" Style="{StaticResource Label}"
-                                               Foreground="{DynamicResource InkBrush}"
-                                               FlowDirection="LeftToRight" />
-                                </Grid>
-                                <ProgressBar Style="{StaticResource GoalBar}" Height="4" Minimum="0" Maximum="100"
-                                             Value="{Binding HeroTargetPercent, Mode=OneWay}" Margin="0,8,0,0" />
-                            </StackPanel>
+                            <Grid Grid.Row="3" Margin="0,18,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="هدف الشهر" Style="{StaticResource Hint}"
+                                           Foreground="{DynamicResource HeroMutedBrush}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding HeroTargetPct}" Style="{StaticResource Label}"
+                                           Foreground="{DynamicResource HeroTextBrush}" FlowDirection="LeftToRight" />
+                            </Grid>
 
-                            <charts:Sparkline Grid.Row="4" Points="{Binding SalesSparkPoints}"
-                                              Stroke="{DynamicResource ChartLineBrush}" Height="52" Margin="0,16,0,0"
-                                              VerticalAlignment="Bottom"
-                                              Visibility="{Binding HasHeroSpark, Converter={StaticResource BoolToVis}}" />
+                            <ProgressBar Grid.Row="4" Style="{StaticResource HeroGoalBar}" Height="4" Minimum="0"
+                                         Maximum="100" Value="{Binding HeroTargetPercent, Mode=OneWay}" Margin="0,8,0,0" />
                         </Grid>
                     </Border>
 
-                    <!-- كارت الحركة -->
-                    <Border Grid.Row="1" Grid.Column="0" x:Name="ChartCard" Style="{StaticResource Card}" Padding="0"
+                    <!-- 4 كروت KPI: الرقم بيعد من صفر مرة واحدة عند الفتح -->
+                    <ItemsControl x:Name="KpiGrid" Grid.Column="1" ItemsSource="{Binding Kpis}" Margin="16,0,16,0"
+                                  Visibility="{Binding CardRows[kpis].IsVisible, Converter={StaticResource BoolToVis}}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="2" FlowDirection="RightToLeft" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Card}" Margin="0,0,8,8" Padding="16,14"
+                                        controls:Spotlight.On="True">
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Grid.Row="0" Text="{Binding Title}" Style="{StaticResource KpiLabel}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,6,0,0">
+                                            <TextBlock controls:Counter.Value="{Binding NumericValue}"
+                                                       Style="{StaticResource KpiNumber}" />
+                                            <TextBlock Text="{Binding Unit}" Style="{StaticResource KpiLabel}"
+                                                       Margin="4,0,0,4" VerticalAlignment="Bottom" />
+                                        </StackPanel>
+                                        <Border Grid.Row="2" Style="{StaticResource PillBase}"
+                                                Background="{Binding HelperBackground}" Margin="0,8,0,0">
+                                            <TextBlock Text="{Binding Helper}" Style="{StaticResource ChipText}"
+                                                       Foreground="{Binding HelperForeground}" FlowDirection="LeftToRight" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- محتاج انتباهك: قرار لكل سطر بدل شريط أفقي -->
+                    <Border x:Name="AttentionCard" Grid.Column="2" Style="{StaticResource Card}" Padding="16,14"
+                            Visibility="{Binding CardRows[decisions].IsVisible, Converter={StaticResource BoolToVis}}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0">
+                                <TextBlock Text="محتاج انتباهك" Style="{StaticResource CardTitle}"
+                                           VerticalAlignment="Center" />
+                                <Border Style="{StaticResource PillWarning}" HorizontalAlignment="Left">
+                                    <TextBlock Text="{Binding DecisionsSummary}" Style="{StaticResource PillWarningText}" />
+                                </Border>
+                            </Grid>
+                            <ItemsControl Grid.Row="1" ItemsSource="{Binding Decisions}" Margin="0,12,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Style="{StaticResource PillBase}"
+                                                    Background="{Binding PillBackground}" VerticalAlignment="Top">
+                                                <TextBlock Text="{Binding Amount}" Style="{StaticResource ChipText}"
+                                                           Foreground="{Binding PillForeground}" FlowDirection="LeftToRight" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                                <TextBlock Text="{Binding Title}" Style="{StaticResource Label}"
+                                                           Foreground="{DynamicResource InkBrush}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Hint}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Grid.Row="2" Content="عرض كل التنبيهات" Style="{StaticResource GhostButton}"
+                                    FontSize="{StaticResource FontXs}" Margin="0,4,0,0"
+                                    HorizontalAlignment="Stretch" Command="{Binding ShowAlertsCommand}" />
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- صف 2: حركة الإنتاج (أعمدة) + أحدث الفواتير -->
+                <Grid Grid.Row="1" Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="7*" />
+                        <ColumnDefinition Width="5*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border x:Name="ChartCard" Grid.Column="0" Style="{StaticResource Card}" Padding="0"
                             Visibility="{Binding CardRows[production].IsVisible, Converter={StaticResource BoolToVis}}">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -575,123 +604,17 @@
                                                VerticalAlignment="Center" />
                                 </StackPanel>
                             </Grid>
-                            <charts:AreaChart Grid.Row="1" Height="{StaticResource ChartHeight}" Margin="0,8,0,0"
-                                              Points="{Binding ProductionSeries}"
-                                              Labels="{Binding ProductionLabels}"
-                                              Tooltips="{Binding ProductionTooltips}"
-                                              LineBrush="{DynamicResource ChartLineBrush}"
-                                              MutedBrush="{DynamicResource SecondaryInkBrush}" />
-                        </Grid>
-                    </Border>
-                </Grid>
-
-                <!-- شريط التنبيهات: ٣ تنبيهات وأزرار إجراء -->
-                <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0" Margin="0,16,0,0"
-                        Height="{StaticResource AlertBarHeight}"
-                        Visibility="{Binding CardRows[decisions].IsVisible, Converter={StaticResource BoolToVis}}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="196" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
-                                    Margin="20,0,0,0">
-                            <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}"
-                                       FontSize="{StaticResource IconSize}" Foreground="{DynamicResource WarningBrush}"
-                                       VerticalAlignment="Center" />
-                            <TextBlock Text="محتاج انتباهك" Style="{StaticResource Label}" Margin="8,0,0,0"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                        <ItemsControl Grid.Column="1" ItemsSource="{Binding HeaderAlerts}" VerticalAlignment="Center">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid Columns="3" FlowDirection="RightToLeft" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="0,0,20,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <Ellipse Grid.Column="0" Style="{StaticResource AlertDot}" />
-                                        <StackPanel Grid.Column="1" Margin="8,0,8,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Title}" Style="{StaticResource Label}"
-                                                       TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Hint}"
-                                                       Margin="0,0,0,0" TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
-                                        <Button Grid.Column="2" Content="عرض" Style="{StaticResource GhostButton}"
-                                                Padding="8,4" FontSize="{StaticResource FontXs}"
-                                                Command="{Binding DataContext.ShowAlertsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </Grid>
-                </Border>
-
-                <!-- مراحل الإنتاج بأشرطة تقدم + أحدث الفواتير -->
-                <Grid Grid.Row="2" Margin="0,16,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="8*" />
-                        <ColumnDefinition Width="11*" />
-                        <ColumnDefinition Width="11*" />
-                    </Grid.ColumnDefinitions>
-
-                    <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0" Margin="0,0,16,0">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0">
-                                    <TextBlock Text="مراحل الإنتاج" Style="{StaticResource CardTitle}" />
-                                    <TextBlock Text="{Binding TodayStagesCount, StringFormat=مراحل مفتوحة: {0}}"
-                                               Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
-                                </StackPanel>
-                            </Grid>
-                            <!-- الهامش على Border بـPadding مش على العنصر: في RTL هامش اليمين على
-                                 الـStackPanel كان بيتاكل والشريط بيوصل لحافة الكارت ويتقص. -->
-                            <Border Grid.Row="1" Padding="20,16,20,4"
-                                    Visibility="{Binding HasStageBars, Converter={StaticResource BoolToVis}}">
-                            <ItemsControl ItemsSource="{Binding StageBars}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Margin="0,0,0,12">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="0" Text="{Binding Stage}" Style="{StaticResource TableCellStrong}" />
-                                                <TextBlock Grid.Column="1" Text="{Binding Qty, StringFormat={}{0} قطعة}"
-                                                           Style="{StaticResource MoneyText}" />
-                                            </Grid>
-                                            <ProgressBar Style="{StaticResource GoalBar}" Height="4" Minimum="0"
-                                                         Maximum="100" Value="{Binding Percent, Mode=OneWay}"
-                                                         Margin="0,8,0,0" />
-                                            <TextBlock Text="{Binding Orders, StringFormat={}{0} أمر}"
-                                                       Style="{StaticResource Hint}" Margin="0,4,0,0" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            </Border>
-                            <ui:EmptyState Grid.Row="1" Title="مفيش مراحل مفتوحة"
-                                           Hint="كل الأوامر خلصت — أول أمر جديد هيظهر هنا."
-                                           Visibility="{Binding HasStageBars, Converter={StaticResource InverseBoolToVisibility}}" />
+                            <dash:DashboardBarChart Grid.Row="1" Height="200" Margin="16,8,16,16"
+                                                    Points="{Binding ProductionSeries}"
+                                                    Labels="{Binding ProductionLabels}"
+                                                    Tooltips="{Binding ProductionTooltips}"
+                                                    BarBrush="{DynamicResource ChartLineBrush}"
+                                                    MutedBrush="{DynamicResource SecondaryInkBrush}" />
                         </Grid>
                     </Border>
 
-                    <Border Grid.Column="1" x:Name="OrdersCard" Style="{StaticResource Card}" Padding="0"
+                    <Border x:Name="OrdersCard" Grid.Column="1" Style="{StaticResource Card}" Padding="0"
+                            Margin="16,0,0,0"
                             Visibility="{Binding CardRows[orders].IsVisible, Converter={StaticResource BoolToVis}}">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -713,7 +636,7 @@
                                 </Border>
                             </Grid>
                             <DataGrid Grid.Row="1" ItemsSource="{Binding Orders}" RowStyle="{StaticResource MotionRow}"
-                                      Margin="8,12,8,8" MaxHeight="248" VerticalScrollBarVisibility="Auto">
+                                      Margin="8,12,8,8" MaxHeight="300" VerticalScrollBarVisibility="Auto">
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Header="الفاتورة" Width="100">
                                         <DataGridTemplateColumn.CellTemplate>
@@ -751,7 +674,62 @@
                             </DataGrid>
                         </Grid>
                     </Border>
-                    <Border Grid.Column="2" Style="{StaticResource MotionCard}" Padding="0"
+                </Grid>
+
+                <!-- صف 3: مراحل الإنتاج + أكبر المتأخرات -->
+                <Grid Grid.Row="2" Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="5*" />
+                        <ColumnDefinition Width="7*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border x:Name="StagesCard" Grid.Column="0" Style="{StaticResource Card}" Padding="0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0" Margin="{StaticResource CardHeaderPadding}">
+                                <StackPanel>
+                                    <TextBlock Text="مراحل الإنتاج" Style="{StaticResource CardTitle}" />
+                                    <TextBlock Text="{Binding TodayStagesCount, StringFormat=مراحل مفتوحة: {0}}"
+                                               Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Grid>
+                            <!-- الهامش على Border بـPadding مش على العنصر: في RTL هامش اليمين على
+                                 الـStackPanel كان بيتاكل والشريط بيوصل لحافة الكارت ويتقص. -->
+                            <Border Grid.Row="1" Padding="20,16,20,4"
+                                    Visibility="{Binding HasStageBars, Converter={StaticResource BoolToVis}}">
+                                <ItemsControl ItemsSource="{Binding StageBars}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,0,0,12">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{Binding Stage}" Style="{StaticResource TableCellStrong}" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Qty, StringFormat={}{0} قطعة}"
+                                                               Style="{StaticResource MoneyText}" />
+                                                </Grid>
+                                                <ProgressBar Style="{StaticResource GoalBar}" Height="4" Minimum="0"
+                                                             Maximum="100" Value="{Binding Percent, Mode=OneWay}"
+                                                             Margin="0,8,0,0" />
+                                                <TextBlock Text="{Binding Orders, StringFormat={}{0} أمر}"
+                                                           Style="{StaticResource Hint}" Margin="0,4,0,0" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                            <ui:EmptyState Grid.Row="1" Title="مفيش مراحل مفتوحة"
+                                           Hint="كل الأوامر خلصت — أول أمر جديد هيظهر هنا."
+                                           Visibility="{Binding HasStageBars, Converter={StaticResource InverseBoolToVisibility}}" />
+                        </Grid>
+                    </Border>
+
+                    <Border x:Name="OverdueCard" Grid.Column="1" Style="{StaticResource MotionCard}" Padding="0"
                             Margin="16,0,0,0"
                             Visibility="{Binding CardRows[overdue].IsVisible, Converter={StaticResource BoolToVis}}">
                         <Grid>
@@ -768,7 +746,8 @@
                             </Grid>
                             <DataGrid Grid.Row="1" ItemsSource="{Binding Overdue}" AutoGenerateColumns="False" IsReadOnly="True"
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeight="34"
-                                      Background="Transparent" BorderThickness="0" Margin="8,0,8,8" MinHeight="160" VerticalScrollBarVisibility="Disabled"
+                                      Background="Transparent" BorderThickness="0" Margin="8,0,8,8" MinHeight="160"
+                                      VerticalScrollBarVisibility="Disabled"
                                       Visibility="{Binding HasOverdue, Converter={StaticResource BoolToVis}}">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />

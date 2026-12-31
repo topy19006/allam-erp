@@ -1,0 +1,67 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!--
+        ============================================================================
+        ورقة المؤثرات — نسخة «تقليل الحركة»: نفس مفاتيح Effects.xaml بالظبط لأرقام «ملموس»: لمعة الكروت، شيمر الزر، الهيكل الرمادي.
+        ممنوع أي رقم من دول يتكتب في كود أو في XAML تاني: Controls/Effects.cs بيقرا من هنا،
+        والاختبارات بتقارن الورقتين مفتاح بمفتاح.
+
+        نفس مفاتيح Effects.xaml بالظبط: الشكل والدرجات والفرش واحدة، والمدد بس بترجع لمدد v6
+        (٩٠/١٤٠/٢٢٠) — والكود بيلغي متابعة الماوس والشيمر والموجة خالص في الوضع ده.
+
+        مفيش Storyboard هنا: الحركة كلها في الكود على Transform وOpacity بس، لأن قيمة
+        الستايل في WPF متجمّدة والأنيميشن عليها بيرمي وقت التشغيل.
+        ============================================================================
+    -->
+
+    <!-- سبرينج A: لكل الأسطح والانتقالات — 520/38 ≈ 260ms. الكود بيقفل التجاوز (سبرينج A من غير تجاوز). -->
+    <sys:Double x:Key="FxSpringStiffness">520</sys:Double>
+    <sys:Double x:Key="FxSpringDamping">38</sys:Double>
+    <sys:Double x:Key="FxSpringMass">1</sys:Double>
+
+    <!-- سبرينج B: نفس السرعة بتجاوز 4٪ — للأزرار بس -->
+    <sys:Double x:Key="FxButtonOvershoot">0.04</sys:Double>
+
+    <!-- أقصى عدد عناصر متحركة في اللحظة الواحدة -->
+    <sys:Double x:Key="FxMaxAnimated">40</sys:Double>
+
+    <!-- اللمعة: كروت الـKPI بس -->
+    <sys:Double x:Key="FxSpotlightRadius">190</sys:Double>
+    <sys:Double x:Key="FxSpotlightOpacity">0.85</sys:Double>
+    <Duration x:Key="FxSpotlightFadeIn">0:0:0.090</Duration>
+    <Duration x:Key="FxSpotlightFadeOut">0:0:0.140</Duration>
+
+    <!-- الشيمر: مرة واحدة عند التحميل على الزر الأساسي، مش في كل hover -->
+    <sys:Double x:Key="FxShimmerWidth">130</sys:Double>
+    <sys:Double x:Key="FxShimmerOpacity">0.55</sys:Double>
+    <Duration x:Key="FxShimmerDuration">0:0:0.220</Duration>
+
+    <!-- الهيكل الرمادي: موجة واحدة بتعدّي على الأعمدة -->
+    <sys:Double x:Key="FxSkeletonBand">220</sys:Double>
+    <Duration x:Key="FxSkeletonSweep">0:0:0.220</Duration>
+
+    <!-- نصف قطر قصّ طبقات المؤثرات (نفس ControlRadius) -->
+    <sys:Double x:Key="FxCornerRadius">14</sys:Double>
+
+    <RadialGradientBrush x:Key="FxSpotlightBrush" Center="0.5,0.5" GradientOrigin="0.5,0.5"
+                         RadiusX="0.5" RadiusY="0.5">
+        <GradientStop Color="#5EFFFFFF" Offset="0" />
+        <GradientStop Color="#24FFFFFF" Offset="0.42" />
+        <GradientStop Color="#00FFFFFF" Offset="1" />
+    </RadialGradientBrush>
+
+    <LinearGradientBrush x:Key="FxShimmerBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#00FFFFFF" Offset="0" />
+        <GradientStop Color="#8CFFFFFF" Offset="0.5" />
+        <GradientStop Color="#00FFFFFF" Offset="1" />
+    </LinearGradientBrush>
+
+    <LinearGradientBrush x:Key="FxSkeletonSweepBrush" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#00FFFFFF" Offset="0" />
+        <GradientStop Color="#66FFFFFF" Offset="0.5" />
+        <GradientStop Color="#00FFFFFF" Offset="1" />
+    </LinearGradientBrush>
+
+</ResourceDictionary>

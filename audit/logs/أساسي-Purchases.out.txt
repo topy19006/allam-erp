@@ -1,4 +1,4 @@
-13:40:23.751 start
+15:07:03.008 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (6ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-13:40:25.762 resolving shell window
+15:07:04.826 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-13:40:26.230 shell resolved
+15:07:05.254 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-13:40:28.774 window forced to 1600x931 (client 1600x900), actual 1600x931
-13:40:28.775 shell initialized after 0 ms (completed=True)
+15:07:07.387 window forced to 1600x931 (client 1600x900), actual 1600x931
+15:07:07.388 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -864,10 +864,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "s0" ON "p"."SupplierId" = "s0"."Id"
       WHERE NOT ("p"."IsDeleted") AND "p"."OrderDate" >= @from AND "p"."OrderDate" <= @to AND "p"."ExpectedDate" IS NOT NULL AND "p"."ExpectedDate" < @today AND "p"."Status" <> 'received' AND "p"."Status" <> 'cancelled'
 DATACONTEXT Purchases view=PurchasesView dc=PurchasesViewModel binding-errors=0
-13:40:32.363 DATACONTEXT Purchases view=PurchasesView dc=PurchasesViewModel binding-errors=0
-13:40:32.364 window 1600x931 view PurchasesView
-13:40:33.096 title bar 39px — window 1600x939, content 900px requested
-13:40:33.135 captured 1600x900 content 96%
-13:40:33.184 rendered Purchases
-13:40:33.258 done 0
-13:40:33.260 process exit
+15:07:10.968 DATACONTEXT Purchases view=PurchasesView dc=PurchasesViewModel binding-errors=0
+15:07:10.969 window 1600x931 view PurchasesView
+15:07:11.692 title bar 39px — window 1600x939, content 900px requested
+15:07:11.846 captured 1600x900 content 96%
+15:07:11.910 rendered Purchases
+15:07:11.949 done 0
+15:07:11.951 process exit
