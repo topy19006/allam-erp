@@ -1476,6 +1476,38 @@ public static class Program
             Log($"clicked {clickName}");
             if (modalDone) return 0;
         }
+        // سحب كروت الرئيسية برمجيًا (WidgetBoard) للقطات: --drag-cards 0,2 --drag-progress 0.45 --drag-commit
+        if (ValueOf(args, "--drag-cards") is { Length: > 0 } dragSpec)
+        {
+            var dragParts = dragSpec.Split(',');
+            if (dragParts.Length != 2) throw new InvalidOperationException("--drag-cards محتاج from,to");
+
+            var dragFrom = int.Parse(dragParts[0], System.Globalization.CultureInfo.InvariantCulture);
+            var dragTo = int.Parse(dragParts[1], System.Globalization.CultureInfo.InvariantCulture);
+            var dragProgress = double.TryParse(ValueOf(args, "--drag-progress"),
+                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,
+                out var parsedProgress)
+                ? parsedProgress
+                : 0.45;
+
+            var boardHost = (shell.CurrentView as FrameworkElement)?.FindName("KpiGrid") as ItemsControl
+                ?? throw new InvalidOperationException("مش لاقي KpiGrid على الشاشة الحالية");
+
+            if (!AllamErp.Wpf.Shell.WidgetBoard.PreviewDrag(boardHost, dragFrom, dragTo, dragProgress))
+                throw new InvalidOperationException($"السحب البرمجي مش اشتغل ({dragFrom}->{dragTo})");
+
+            Log($"drag preview {dragFrom}->{dragTo} @ {dragProgress:0.00}");
+
+            if (args.Contains("--drag-commit"))
+            {
+                Pump(900);
+                if (!AllamErp.Wpf.Shell.WidgetBoard.CommitPreviewDrag(boardHost))
+                    throw new InvalidOperationException("تثبيت السحب البرمجي فشل");
+                Pump(900);
+                Log("drag committed");
+            }
+        }
+
         if (args.Contains("--focus-search")) FocusSearch(window);
         Pump(300);
 
