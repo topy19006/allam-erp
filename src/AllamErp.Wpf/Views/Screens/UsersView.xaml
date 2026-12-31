@@ -223,7 +223,7 @@
                                                         ElementStyle="{StaticResource TableCell}" />
                                     <DataGridTextColumn Header="مقفل حتى" Binding="{Binding Locked}" Width="90"
                                                         ElementStyle="{StaticResource MoneyText}" />
-                                    <DataGridTemplateColumn Header="إجراءات" Width="250">
+                                    <DataGridTemplateColumn Header="إجراءات" Width="310">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal">

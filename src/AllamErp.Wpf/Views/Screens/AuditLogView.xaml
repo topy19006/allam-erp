@@ -137,7 +137,7 @@
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,0" MaxHeight="470"
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="سجل التغييرات">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الوقت" Binding="{Binding When}" Width="130"
+                            <DataGridTextColumn Header="الوقت" Binding="{Binding When}" Width="170"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="المستخدم" Binding="{Binding User}" Width="110" />

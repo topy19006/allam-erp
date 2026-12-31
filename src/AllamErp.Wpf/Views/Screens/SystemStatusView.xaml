@@ -50,7 +50,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource MotionCard}" Margin="0,0,8,8" Padding="{StaticResource CardPadding}">
+                        <Border Style="{StaticResource MotionCard}" Margin="0,0,8,8" Padding="{StaticResource CardPadding}" VerticalAlignment="Top">
                             <StackPanel>
                                 <TextBlock Text="{Binding Area}" Style="{StaticResource CardDescription}" />
                                 <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitle}" Margin="{StaticResource GapLabel}" />
