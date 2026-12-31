@@ -286,37 +286,37 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Header="نوع الأجر" Binding="{Binding WageType}" Width="0.9*" />
-                        <DataGridTextColumn Header="الراتب" Binding="{Binding Base}" Width="Auto" MinWidth="72"
+                        <DataGridTextColumn Header="الراتب" Binding="{Binding Base}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="مستحقات الإنتاج" Binding="{Binding Piece}" Width="Auto" MinWidth="72"
+                        <DataGridTextColumn Header="مستحقات الإنتاج" Binding="{Binding Piece}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="مكافآت" Binding="{Binding Bonus}" Width="Auto" MinWidth="72"
+                        <DataGridTextColumn Header="مكافآت" Binding="{Binding Bonus}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="إجازة بدون أجر" Binding="{Binding UnpaidLeaveLabel}" Width="Auto" MinWidth="86"
+                        <DataGridTextColumn Header="إجازة بدون أجر" Binding="{Binding UnpaidLeaveLabel}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="غياب (يوم)" Binding="{Binding AbsenceDaysLabel}" Width="Auto" MinWidth="72"
+                        <DataGridTextColumn Header="غياب (يوم)" Binding="{Binding AbsenceDaysLabel}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="خصم الغياب" Binding="{Binding AbsenceDeduction}" Width="Auto" MinWidth="72"
+                        <DataGridTextColumn Header="خصم الغياب" Binding="{Binding AbsenceDeduction}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="سلف" Binding="{Binding Loans}" Width="Auto" MinWidth="72"
+                        <DataGridTextColumn Header="سلف" Binding="{Binding Loans}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="خصومات" Binding="{Binding Other}" Width="Auto" MinWidth="72"
+                        <DataGridTextColumn Header="خصومات" Binding="{Binding Other}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="ضريبة" Binding="{Binding Tax}" Width="Auto" MinWidth="72"
+                        <DataGridTextColumn Header="ضريبة" Binding="{Binding Tax}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="تأمينات" Binding="{Binding Insurance}" Width="Auto" MinWidth="72"
+                        <DataGridTextColumn Header="تأمينات" Binding="{Binding Insurance}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="Auto" MinWidth="72"
+                        <DataGridTextColumn Header="الصافي" Binding="{Binding Net}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTemplateColumn Header="كشف" Width="0.9*">
