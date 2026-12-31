@@ -67,9 +67,9 @@ public static class WidgetBoard
 
         try
         {
-            var folder = Path.Combine(Environment.CurrentDirectory, "drag-shots");
-            if (Directory.Exists(folder))
-                File.AppendAllText(Path.Combine(folder, "board-diag.txt"), row + Environment.NewLine);
+            var folder = System.IO.Path.Combine(Environment.CurrentDirectory, "drag-shots");
+            if (System.IO.Directory.Exists(folder))
+                System.IO.File.AppendAllText(System.IO.Path.Combine(folder, "board-diag.txt"), row + Environment.NewLine);
         }
         catch
         {
@@ -314,13 +314,18 @@ public static class WidgetBoard
         }
 
         state.Suppress = true;
+        var moved = 0;
         try
         {
             for (var target = 0; target < ordered.Count; target++)
             {
                 var current = items.IndexOf(ordered[target]);
                 if (current < 0 || current == target) continue;
-                if (TryMove(host, current, target)) items = host.Items.Cast<object?>().ToList();
+                if (TryMove(host, current, target))
+                {
+                    items = host.Items.Cast<object?>().ToList();
+                    moved++;
+                }
             }
         }
         finally
@@ -328,7 +333,7 @@ public static class WidgetBoard
             state.Suppress = false;
         }
 
-        TraceAdd($"reorder-done order=[{string.Join("|", NaturalKeys(host))}]");
+        TraceAdd($"reorder-done moved={moved} source={(host.ItemsSource?.GetType().Name ?? "null")} order=[{string.Join("|", NaturalKeys(host))}]");
     }
 
     private static List<object?>? MapToItems(List<object?> items, IReadOnlyList<string> desired)
