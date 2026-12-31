@@ -108,6 +108,21 @@ public sealed class AnimatedNumberTests : IDisposable
     }
 
     [Fact]
+    public void Zero_value_renders_a_digit_instead_of_nothing()
+    {
+        UiTestThread.Run(() =>
+        {
+            // القيمة الافتراضية للـDP هي صفر: WPF مش بينادي الـcallback لو حد كتب 0 صريحة،
+            // فالعنصر لازم يبني نفسه من غير أي تغيير قيمة.
+            var number = Layout(new AnimatedNumber { AnimateOnLoad = false });
+
+            number.CurrentText.Should().Be("0");
+            number.DigitCellCount.Should().Be(1);
+            number.DigitPositions.Should().Equal(0d);
+        });
+    }
+
+    [Fact]
     public void No_animation_when_the_number_does_not_change()
     {
         UiTestThread.Run(() =>
@@ -168,7 +183,10 @@ public sealed class AnimatedNumberTests : IDisposable
         UiTestThread.Run(() =>
         {
             var number = Layout(new AnimatedNumber { Value = 0m, Format = "N0", AnimateOnLoad = false });
+            number.DigitCellCount.Should().Be(1, "الصفر بيتعرض زي أي رقم — مش عدّاد فاضي");
+
             number.Value = 9m;
+            number.DigitCellCount.Should().Be(1);
 
             var elapsed = 0d;
             var last = 0d;
