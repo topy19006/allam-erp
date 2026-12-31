@@ -234,10 +234,13 @@
                             <DataGridTemplateColumn Header="الحالة" Width="140">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border Background="{Binding PillBackground}" CornerRadius="{StaticResource PillRadius}" Padding="8,4"
-                                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <!-- الحبة بتملأ الخلية وبتحاذي نصها في النص: قبل كده كانت Center بحجم محتواها،
+                                             فلو العمود ضاق (١٦٠٠) النص والخلفية يخرجوا بره حدود الخلية. -->
+                                        <Border Background="{Binding PillBackground}" CornerRadius="{StaticResource PillRadius}" Padding="6,3"
+                                                Margin="6,0" HorizontalAlignment="Stretch" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Status, Converter={StaticResource StatusToArabic}}" FontSize="{StaticResource FontXs}"
-                                                       FontWeight="SemiBold" Foreground="{Binding PillForeground}" />
+                                                       FontWeight="SemiBold" Foreground="{Binding PillForeground}"
+                                                       TextAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                                         </Border>
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
