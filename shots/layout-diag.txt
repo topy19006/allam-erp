@@ -1,0 +1,6 @@
+01-default.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+02-reordered.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+03-reopened.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+04-hidden.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+05-reopened-hidden.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+06-narrow.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
