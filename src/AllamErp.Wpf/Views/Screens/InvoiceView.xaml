@@ -344,8 +344,14 @@
                             </Grid>
                         </Border>
 
-                        <!-- ===== الإجماليات: تسمية يمين وقيمة شمال، والإجمالي الكبير في الآخر ===== -->
-                        <Grid x:Name="TotalsBlock" Margin="0,12,0,0">
+                        <!-- ===== الإجماليات: زي 05-invoice — بلوك بعرض ~٧٠٪ ملزوق في شمال المستند،
+                             التسميات على حرفه اليمين والأرقام على حرفه الشمال ===== -->
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="30*" />
+                                <ColumnDefinition Width="70*" />
+                            </Grid.ColumnDefinitions>
+                        <Grid x:Name="TotalsBlock" Grid.Column="1">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
@@ -448,6 +454,7 @@
                                              AutomationProperties.Name="قيمة الخصم" ui:Input.NumericOnly="True" />
                                 </Grid>
                             </Border>
+                        </Grid>
                         </Grid>
 
                         <!-- ===== سطر التوقيعات ===== -->
