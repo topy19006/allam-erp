@@ -26,6 +26,28 @@ public partial class DashboardView : UserControl
     {
         var width = ActualWidth;
         _viewModel.KpiColumns = width >= 1180 ? 4 : width >= 820 ? 2 : 1;
+        ApplyOverviewStack(width < 1200);
+    }
+
+    /// <summary>
+    /// صف النظرة العامة: على نافذة أضيق من ١٢٠٠ بكسل التلاتة (كارت المبيعات + كروت KPI + محتاج
+    /// انتباهك) بيترتبوا فوق بعض في ٣ صفوف بدل ٣ أعمدة — عشان كارت KPI ياخد العرض الكامل والرقم
+    /// يدخل من غير قص. فوق ١٢٠٠ كل حاجة زي ما هي (صف واحد بثلاث أعمدة).
+    /// </summary>
+    private void ApplyOverviewStack(bool stacked)
+    {
+        if (OverviewRow is null) return;
+        var rows = stacked ? new[] { 0, 1, 2 } : new[] { 0, 0, 0 };
+        var columns = stacked ? new[] { 0, 0, 0 } : new[] { 0, 1, 2 };
+        var span = stacked ? 3 : 1;
+        var cards = new FrameworkElement[] { HeroCard, KpiGrid, AttentionCard };
+        for (var i = 0; i < cards.Length; i++)
+        {
+            if (cards[i] is null) continue;
+            Grid.SetRow(cards[i], rows[i]);
+            Grid.SetColumn(cards[i], columns[i]);
+            Grid.SetColumnSpan(cards[i], span);
+        }
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e) =>

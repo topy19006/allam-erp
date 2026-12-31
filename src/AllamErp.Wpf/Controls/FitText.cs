@@ -1,0 +1,137 @@
+using System;
+using System.ComponentModel;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace AllamErp.Wpf.Controls;
+
+/// <summary>
+/// تصغير تلقائي للنص اللي مش بيسع عرض الحاوية — بدل ما يتقص.
+///
+/// الاستخدام:
+///   <code>
+///   &lt;TextBlock controls:FitText.On="True" controls:FitText.MinFontSize="22"
+///              controls:FitText.MaxFontSize="34" MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=WrapPanel}}" /&gt;
+///   </code>
+///
+/// بيتصغّر بالتدريج لحد ما النص يدخل في المتاح، وبيقف عند <see cref="MinFontSizeProperty"/>
+/// (الأرضية) — يعني النص بيتصغّر مش بيتقص، ولو حتى عند الأرضية لسه مش داخل بيسيب اللي بيحصل
+/// للحاوية (قص/تجاوز) زي ما هو، مش بيصغّر أكتر من الأرضية.
+/// </summary>
+public static class FitText
+{
+    /// <summary>يشغّل التصغير التلقائي على TextBlock.</summary>
+    public static readonly DependencyProperty OnProperty = DependencyProperty.RegisterAttached(
+        "On", typeof(bool), typeof(FitText), new PropertyMetadata(false, OnOnChanged));
+
+    /// <summary>أكبر حجم خط يُسمح بيه (الافتراضي: حجم الخط الحالي).</summary>
+    public static readonly DependencyProperty MaxFontSizeProperty = DependencyProperty.RegisterAttached(
+        "MaxFontSize", typeof(double), typeof(FitText), new PropertyMetadata(0d, OnOptionChanged));
+
+    /// <summary>أرضية التصغير — مش بينزل تحتها (الافتراضي ٢٢).</summary>
+    public static readonly DependencyProperty MinFontSizeProperty = DependencyProperty.RegisterAttached(
+        "MinFontSize", typeof(double), typeof(FitText), new PropertyMetadata(22d, OnOptionChanged));
+
+    public static void SetOn(DependencyObject element, bool value) => element.SetValue(OnProperty, value);
+    public static bool GetOn(DependencyObject element) => (bool)element.GetValue(OnProperty);
+
+    public static void SetMaxFontSize(DependencyObject element, double value) => element.SetValue(MaxFontSizeProperty, value);
+    public static double GetMaxFontSize(DependencyObject element) => (double)element.GetValue(MaxFontSizeProperty);
+
+    public static void SetMinFontSize(DependencyObject element, double value) => element.SetValue(MinFontSizeProperty, value);
+    public static double GetMinFontSize(DependencyObject element) => (double)element.GetValue(MinFontSizeProperty);
+
+    static void OnOnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not TextBlock text) return;
+        if ((bool)e.NewValue)
+        {
+            text.Loaded += OnLoaded;
+            text.SizeChanged += OnSizeChanged;
+            DependencyPropertyDescriptor
+                .FromProperty(TextBlock.TextProperty, typeof(TextBlock))
+                .AddValueChanged(text, OnTextChanged);
+            Fit(text);
+        }
+        else
+        {
+            text.Loaded -= OnLoaded;
+            text.SizeChanged -= OnSizeChanged;
+            DependencyPropertyDescriptor
+                .FromProperty(TextBlock.TextProperty, typeof(TextBlock))
+                .RemoveValueChanged(text, OnTextChanged);
+        }
+    }
+
+    static void OnOptionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is TextBlock text && GetOn(text)) Fit(text);
+    }
+
+    static void OnLoaded(object sender, RoutedEventArgs e) => Fit((TextBlock)sender);
+
+    static void OnTextChanged(object? sender, EventArgs e)
+    {
+        if (sender is TextBlock text) Fit(text);
+    }
+
+    static void OnSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.WidthChanged && sender is TextBlock text) Fit(text);
+    }
+
+    /// <summary>يظبط حجم الخط على أوسع حجم بيدخل في العرض المتاح.</summary>
+    public static void Fit(TextBlock text)
+    {
+        if (text is null) return;
+
+        var max = GetMaxFontSize(text);
+        if (max <= 0) max = text.FontSize;
+        var min = GetMinFontSize(text);
+        if (min <= 0) min = 22;
+        if (min > max) min = max;
+
+        // المتاح: MaxWidth لو محدد، وإلا العرض الفعلي (لما الحاوية بتقيّد العرض).
+        var available = text.MaxWidth;
+        if (double.IsNaN(available) || double.IsInfinity(available) || available <= 0)
+            available = text.ActualWidth;
+        if (available <= 1) return;
+
+        var content = text.Text ?? string.Empty;
+        if (content.Length == 0)
+        {
+            if (Math.Abs(text.FontSize - max) > 0.1) text.FontSize = max;
+            return;
+        }
+
+        var typeface = new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch);
+        var dpi = VisualTreeHelper.GetDpi(text).PixelsPerDip;
+
+        double Width(double size) => new FormattedText(
+            content,
+            CultureInfo.CurrentUICulture,
+            text.FlowDirection,
+            typeface,
+            size,
+            Brushes.Black,
+            dpi).WidthIncludingTrailingWhitespace;
+
+        var size2 = max;
+        if (Width(size2) > available)
+        {
+            // بحث ثنائي بين الأرضية والأقصى — أسرع من التنقيص خطوة بخطوة.
+            var low = min;
+            var high = max;
+            while (high - low > 0.25)
+            {
+                var mid = (low + high) / 2;
+                if (Width(mid) <= available) low = mid; else high = mid;
+            }
+            size2 = low;
+        }
+
+        if (Math.Abs(text.FontSize - size2) > 0.1) text.FontSize = size2;
+    }
+}
