@@ -658,9 +658,12 @@ internal static class NumberSpring
     }
 
     private static readonly ConditionalWeakTable<Dispatcher, Pump> Pumps = new();
-    private static int _live;
 
-    internal static int LiveCount => Volatile.Read(ref _live);
+    /// <summary>
+    /// عدد الخانات المتحركة على ثريد الواجهة الحالي. السقف (٤٠) بيخص الـUI thread الواحد:
+    /// العدّاد اللي في اختبار على ثريد تاني مش بينافس شاشة بتترسم على ثريدها.
+    /// </summary>
+    internal static int LiveCount => Current.Tracks.Count;
 
     private static Pump Current => Pumps.GetValue(Dispatcher.CurrentDispatcher, _ => new Pump());
 
@@ -670,7 +673,6 @@ internal static class NumberSpring
         track.Owner = pump;
         track.Finished = false;
         pump.Tracks.Add(track);
-        Interlocked.Increment(ref _live);
 
         if (AnimatedNumber.ManualTicking) return;
         EnsureTimer(pump);
@@ -682,11 +684,7 @@ internal static class NumberSpring
         track.Finished = true;
 
         var pump = track.Owner;
-        if (pump is not null && pump.Tracks.Remove(track))
-        {
-            Interlocked.Decrement(ref _live);
-            if (pump.Tracks.Count == 0) StopTimer(pump);
-        }
+        if (pump is not null && pump.Tracks.Remove(track) && pump.Tracks.Count == 0) StopTimer(pump);
     }
 
     /// <summary>خطوة واحدة لكل تِكات الثريد الحالي — الاختبار بيدوّرها بنفسه.</summary>
@@ -701,7 +699,6 @@ internal static class NumberSpring
 
             pump.Tracks.RemoveAt(i);
             track.Finished = true;
-            Interlocked.Decrement(ref _live);
             track.Done?.Invoke();
             finished++;
         }
