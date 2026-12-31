@@ -1,4 +1,5 @@
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Automation;
@@ -29,6 +30,9 @@ public static class GridLayout
     public static bool GetEnabled(DependencyObject element) => (bool)element.GetValue(EnabledProperty);
 
     private static readonly ConditionalWeakTable<DataGrid, GridState> States = new();
+
+    private static readonly DependencyPropertyDescriptor ColumnWidth =
+        DependencyPropertyDescriptor.FromProperty(DataGridColumn.WidthProperty, typeof(DataGridColumn));
     private static readonly List<WeakReference<DataGrid>> Hosts = new();
 
     /// <summary>حالة جدول واحد.</summary>
@@ -40,6 +44,7 @@ public static class GridLayout
         public bool Loading;
         public bool Applying;
         public DispatcherTimer? SaveTimer;
+        public EventHandler? WidthHandler;
         public readonly Dictionary<string, int> OriginalIndex = new(StringComparer.Ordinal);
         public readonly Dictionary<string, DataGridLength> OriginalWidth = new(StringComparer.Ordinal);
     }
@@ -54,8 +59,6 @@ public static class GridLayout
             grid.Loaded += OnGridLoaded;
             grid.ColumnReordered -= OnColumnReordered;
             grid.ColumnReordered += OnColumnReordered;
-            grid.ColumnWidthChanged -= OnColumnWidthChanged;
-            grid.ColumnWidthChanged += OnColumnWidthChanged;
             grid.ContextMenuOpening -= OnContextMenuOpening;
             grid.ContextMenuOpening += OnContextMenuOpening;
             grid.Columns.CollectionChanged -= OnColumnsChanged;
@@ -71,9 +74,9 @@ public static class GridLayout
     {
         grid.Loaded -= OnGridLoaded;
         grid.ColumnReordered -= OnColumnReordered;
-        grid.ColumnWidthChanged -= OnColumnWidthChanged;
         grid.ContextMenuOpening -= OnContextMenuOpening;
         grid.Columns.CollectionChanged -= OnColumnsChanged;
+        if (States.TryGetValue(grid, out var state)) UnhookWidths(state);
         States.Remove(grid);
     }
 
@@ -86,9 +89,30 @@ public static class GridLayout
         {
             if (!reference.TryGetTarget(out var grid)) continue;
             if (!ReferenceEquals(grid.Columns, columns)) continue;
+
             TryStart(grid);
+            if (States.TryGetValue(grid, out var state) && state.Ready) HookWidths(state);
             return;
         }
+    }
+
+    /// <summary>عرض العمود مش حدث على DataGrid — بنسمعه من خاصية العرض نفسها على كل عمود.</summary>
+    private static void HookWidths(GridState state)
+    {
+        var handler = state.WidthHandler ??= (_, _) => ScheduleSave(state.Grid);
+        foreach (var column in state.Grid.Columns)
+        {
+            ColumnWidth.RemoveValueChanged(column, handler);
+            ColumnWidth.AddValueChanged(column, handler);
+        }
+    }
+
+    private static void UnhookWidths(GridState state)
+    {
+        var handler = state.WidthHandler;
+        if (handler is null) return;
+        foreach (var column in state.Grid.Columns)
+            ColumnWidth.RemoveValueChanged(column, handler);
     }
 
     private static void OnGridLoaded(object sender, RoutedEventArgs e)
@@ -123,6 +147,7 @@ public static class GridLayout
             var saved = await GridLayouts.Store.LoadAsync(state.Key).ConfigureAwait(true);
             state.Loading = false;
             state.Ready = true;
+            HookWidths(state);
             if (saved is null || saved.IsEmpty) return;
 
             Apply(state, saved);
@@ -182,11 +207,6 @@ public static class GridLayout
     }
 
     private static void OnColumnReordered(object? sender, DataGridColumnEventArgs e)
-    {
-        if (sender is DataGrid grid) ScheduleSave(grid);
-    }
-
-    private static void OnColumnWidthChanged(object? sender, DataGridColumnEventArgs e)
     {
         if (sender is DataGrid grid) ScheduleSave(grid);
     }
