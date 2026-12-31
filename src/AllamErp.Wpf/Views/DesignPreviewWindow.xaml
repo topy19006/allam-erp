@@ -1,12 +1,13 @@
 <Window x:Class="AllamErp.Wpf.Views.DesignPreviewWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
         Title="معاينة الرسمة"
         WindowStartupLocation="CenterOwner"
         Width="1000" Height="720"
         FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}"
         Background="{DynamicResource BackgroundBrush}">
-    <Grid Margin="16">
+    <Grid controls:TangibleReveal.Stagger="True" Margin="16">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />

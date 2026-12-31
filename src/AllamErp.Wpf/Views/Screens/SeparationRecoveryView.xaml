@@ -6,7 +6,7 @@
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
     <!-- شاشة الاسترداد: بعد قفل غير طبيعي، الفني بيختار النسخة اللي يرجع لها -->
-    <Grid Margin="{StaticResource StackGap}">
+    <Grid controls:TangibleReveal.Stagger="True" Margin="{StaticResource StackGap}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />

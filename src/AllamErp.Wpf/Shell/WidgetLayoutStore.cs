@@ -43,13 +43,27 @@ public sealed class SettingsWidgetLayoutStore : IWidgetLayoutStore
 {
     public const string KeyPrefix = "ui.widgets.";
 
+    private readonly IServiceProvider? _services;
+
+    public SettingsWidgetLayoutStore()
+    {
+    }
+
+    /// <summary>
+    /// مضيف بديل (أداة اللقطات بتبني مضيفها بنفسها): من غيره بنقرا من <see cref="App.Services"/>
+    /// اللي موجود في البرنامج بس، والحفظ في الأداة كان بيتم تجاهله.
+    /// </summary>
+    public SettingsWidgetLayoutStore(IServiceProvider services) => _services = services;
+
+    private IServiceProvider Services => _services ?? App.Services;
+
     public static string KeyFor(string boardKey, int userId) => $"{KeyPrefix}{boardKey}.{userId}";
 
     public async Task<WidgetLayout> LoadAsync(string boardKey, CancellationToken cancellationToken = default)
     {
         try
         {
-            using var scope = App.Services.CreateScope();
+            using var scope = Services.CreateScope();
             var settings = scope.ServiceProvider.GetService<SettingsService>();
             if (settings is null) return new WidgetLayout();
 
@@ -69,7 +83,7 @@ public sealed class SettingsWidgetLayoutStore : IWidgetLayoutStore
     {
         try
         {
-            using var scope = App.Services.CreateScope();
+            using var scope = Services.CreateScope();
             var settings = scope.ServiceProvider.GetService<SettingsService>();
             if (settings is null) return;
 
