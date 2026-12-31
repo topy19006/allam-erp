@@ -8,13 +8,11 @@ public partial class ReportsView : UserControl
 {
     private readonly ReportsViewModel _viewModel;
 
-    public ReportsView(ReportsViewModel viewModel, IServiceProvider? services = null)
+    public ReportsView(ReportsViewModel viewModel)
     {
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;
-        // كارت «اللي اتغير من آخر مرة» بيقرا أرقامه من نفس حاوية خدمات الشاشة.
-        ChangeCard.Services = services;
         Loaded += OnLoaded;
     }
 
