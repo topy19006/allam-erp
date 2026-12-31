@@ -170,7 +170,7 @@ public sealed partial class ReportQualityViewModel : ReportPageViewModel
         {
             new ExportSection("المشاكل والمرتجعات", issueColumns, issueRows, new[]
             {
-                $"{(_report.TotalIssues).ToString("N0", CultureInfo.InvariantCulture)} مشكلة", $"{(_report.TotalQty).ToString("N0", CultureInfo.InvariantCulture)} قطعة", $"تكلفة {(_report.TotalCost).ToString("N2", CultureInfo.InvariantCulture)} ج.م"
+                $"{(_report.TotalIssues).ToString("N0", CultureInfo.InvariantCulture)} مشكلة", $"{(_report.TotalQty).ToString("N0", CultureInfo.InvariantCulture)} قطعة", $"تكلفة {ArFormat.Number((_report.TotalCost), "N2")} ج.م"
             }),
             new ExportSection("التكرار لكل عميل", customerColumns, customerRows, Array.Empty<string>())
         };
