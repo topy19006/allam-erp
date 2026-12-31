@@ -273,7 +273,7 @@
         </StackPanel>
 
 
-        <controls:EmptyState Filtered="True" ActionCommand="{Binding ClearFilterCommand}"
+        <controls:EmptyState Filtered="{Binding HasFilter}" ActionCommand="{Binding ClearFilterCommand}"
                              Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
 
         <Border Background="{DynamicResource BackgroundBrush}"
