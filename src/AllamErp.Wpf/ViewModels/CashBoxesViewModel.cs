@@ -81,7 +81,7 @@ public sealed partial class CashBoxesViewModel : ObservableObject
     [ObservableProperty] private string newAccountCode = "1110";
     [ObservableProperty] private string newType = "cash";
     [ObservableProperty] private string newCustodian = string.Empty;
-    [ObservableProperty] private string totalBalance = "0";
+    [ObservableProperty] private string totalBalance = "—";
 
     public CashBoxesViewModel(CashBoxService cashBoxes, IClock clock)
     {
