@@ -189,7 +189,7 @@ public class GlassSurface : ContentControl
     /// <summary>الفرشاة اللي القالب بيرسمها كطبقة ضباب (VisualBrush على الـBackdrop).</summary>
     public Brush? BlurFill => (Brush?)GetValue(BlurFillProperty);
 
-    /// <summary>تأثير الضباب نفسه — عشان الفحص يتأكد إنه BlurEffect ومش ShaderEffect.</summary>
+    /// <summary>تأثير الضباب نفسه — عشان الفحص يتأكد إنه BlurEffect ناعم مش تأثير مكتوب بالإيد.</summary>
     public Effect? BackdropBlur => (Effect?)GetValue(BackdropBlurProperty);
 
     /// <summary>هل السطح دلوقتي بيعرض ضباب حقيقي (مش صبغة مقفولة)؟</summary>
