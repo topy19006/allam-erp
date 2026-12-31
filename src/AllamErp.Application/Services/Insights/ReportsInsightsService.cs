@@ -178,7 +178,7 @@ public sealed partial class ReportsInsightsService
         var upTo = first > second ? first : second;
         var invoices = await _db.Invoices.AsNoTracking()
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate <= upTo)
-            .Select(i => new { i.Id, i.InvoiceDate, i.Total, i.PaidAmount })
+            .Select(i => new { i.Id, i.InvoiceDate, i.Total, i.PaidAmount, i.FxRate })
             .ToListAsync(cancellationToken);
         var payments = await InvoicePaymentLedger.RowsUpToAsync(_db, upTo, cancellationToken);
 
@@ -196,7 +196,8 @@ public sealed partial class ReportsInsightsService
             foreach (var payment in payments)
             {
                 if (payment.Date > asOf) continue;
-                paid[payment.InvoiceId] = paid.GetValueOrDefault(payment.InvoiceId) + payment.Amount;
+                paid[payment.InvoiceId] = paid.GetValueOrDefault(payment.InvoiceId)
+                                          + (payment.BaseAmount > 0m ? payment.BaseAmount : payment.Amount);
             }
 
             var credited = new Dictionary<int, decimal>();
@@ -208,9 +209,12 @@ public sealed partial class ReportsInsightsService
 
             return RoundingPolicy.Money(invoices
                 .Where(i => i.InvoiceDate <= asOf)
-                .Sum(i => Math.Max(0m, i.Total
-                    - (hasPayments.Contains(i.Id) ? paid.GetValueOrDefault(i.Id) : i.PaidAmount)
-                    - credited.GetValueOrDefault(i.Id))));
+                // نفس قاعدة المستحق: الفاتورة والإشعار بسعر صرف يوم الفاتورة، والدفعة بسعر يوم التحصيل.
+                .Sum(i => Math.Max(0m, InvoicePaymentLedger.ToBase(i.Total, i.FxRate)
+                    - (hasPayments.Contains(i.Id)
+                        ? paid.GetValueOrDefault(i.Id)
+                        : InvoicePaymentLedger.ToBase(i.PaidAmount, i.FxRate))
+                    - InvoicePaymentLedger.ToBase(credited.GetValueOrDefault(i.Id), i.FxRate))));
         }
 
         return (Balance(first), Balance(second));
