@@ -12,9 +12,12 @@ public sealed record QuoteLineRow(int LineNo, string Description, decimal Qty, d
 
 public sealed record QuoteDetail(int Id, string Number, DateOnly Date, DateOnly? ValidUntil, string Status,
     string StatusLabel, string CustomerName, decimal Total, decimal Subtotal, decimal Vat, string? Terms,
-    IReadOnlyList<QuoteLineRow> Lines)
+    IReadOnlyList<QuoteLineRow> Lines,
+    // «النهاردة» بتيجي من ساعة الخدمة المحقونة، مش من ساعة الجهاز — عشان صلاحية العرض
+    // ماتتغيّرش لوحدها بين ليلة وضحاها.
+    DateOnly Today)
 {
-    public bool IsExpired => ValidUntil is not null && ValidUntil < DateOnly.FromDateTime(DateTime.Today);
+    public bool IsExpired => ValidUntil is not null && ValidUntil < Today;
     public bool CanConvert => Status != "invoiced" && !IsExpired;
 }
 
@@ -107,7 +110,7 @@ public sealed partial class SalesService
         return new QuoteDetail(quote.Id, quote.QuoteNumber, quote.QuoteDate, quote.ValidUntil, quote.Status,
             statusLabel, customer?.Name ?? "—", RoundingPolicy.Money(quote.Total),
             RoundingPolicy.Money(quote.Subtotal), RoundingPolicy.Money(quote.VatAmount), customer?.PaymentTermsText,
-            lines);
+            lines, _clock.Today);
     }
 
     /// <summary>تحويل عرض السعر لفاتورة بنفس السعر — من غير أي إعادة تسعير.</summary>
