@@ -1,0 +1,324 @@
+[
+  {
+    "mode": "light",
+    "report": {
+      "weak": false,
+      "runs": [
+        {
+          "from": "Dashboard",
+          "to": "Stock",
+          "firstPaintMs": 181.4,
+          "ghostGoneMs": 246.1,
+          "settleMs": 276.2,
+          "startOffsetPx": 12.0,
+          "overshootPx": 0.0,
+          "maxMoving": 37,
+          "layoutMovers": 0,
+          "medianFps": 10.7,
+          "worstFps": 9.8,
+          "frames": 13
+        },
+        {
+          "from": "Stock",
+          "to": "SilkJob",
+          "firstPaintMs": 129.2,
+          "ghostGoneMs": 158.3,
+          "settleMs": 158.3,
+          "startOffsetPx": 12.0,
+          "overshootPx": 0.0,
+          "maxMoving": 19,
+          "layoutMovers": 2,
+          "medianFps": 13.4,
+          "worstFps": 8.6,
+          "frames": 17
+        },
+        {
+          "from": "SilkJob",
+          "to": "Invoice",
+          "firstPaintMs": 109.2,
+          "ghostGoneMs": 186.3,
+          "settleMs": 186.6,
+          "startOffsetPx": 12.0,
+          "overshootPx": 0.0,
+          "maxMoving": 19,
+          "layoutMovers": 0,
+          "medianFps": 10.3,
+          "worstFps": 8.5,
+          "frames": 12
+        },
+        {
+          "from": "Invoice",
+          "to": "Statements",
+          "firstPaintMs": 84.3,
+          "ghostGoneMs": 137.0,
+          "settleMs": 152.8,
+          "startOffsetPx": 12.0,
+          "overshootPx": 0.0,
+          "maxMoving": 16,
+          "layoutMovers": 0,
+          "medianFps": 50.4,
+          "worstFps": 4.1,
+          "frames": 16
+        },
+        {
+          "from": "Statements",
+          "to": "Items",
+          "firstPaintMs": 129.1,
+          "ghostGoneMs": 275.2,
+          "settleMs": 275.2,
+          "startOffsetPx": 12.0,
+          "overshootPx": 0.0,
+          "maxMoving": 14,
+          "layoutMovers": 0,
+          "medianFps": 12.5,
+          "worstFps": 6.9,
+          "frames": 12
+        },
+        {
+          "from": "Items",
+          "to": "Dashboard",
+          "firstPaintMs": 78.9,
+          "ghostGoneMs": 147.6,
+          "settleMs": 172.8,
+          "startOffsetPx": 12.0,
+          "overshootPx": 0.0,
+          "maxMoving": 27,
+          "layoutMovers": 0,
+          "medianFps": 41.3,
+          "worstFps": 7.7,
+          "frames": 18
+        }
+      ],
+      "reduced": {
+        "settleMs": 19.4,
+        "offsetPx": 0.0,
+        "shapeDiffPercent": 2.1
+      },
+      "problems": [
+        "Stock: الانتقال استقر عند 276.2ms — المتوقع استقرار السبرينج 214ms (±45)",
+        "Stock: اللقطة القديمة اختفت عند 246.1ms — المتوقع 90ms ±٤٠",
+        "SilkJob: الانتقال استقر عند 158.3ms — المتوقع استقرار السبرينج 214ms (±45)",
+        "SilkJob: اللقطة القديمة اختفت عند 158.3ms — المتوقع 90ms ±٤٠",
+        "SilkJob: 2 عنصر بيتحرك بتغيير مقاس (ممنوع — Transform وOpacity بس)",
+        "Invoice: اللقطة القديمة اختفت عند 186.3ms — المتوقع 90ms ±٤٠",
+        "Statements: الانتقال استقر عند 152.8ms — المتوقع استقرار السبرينج 214ms (±45)",
+        "Statements: اللقطة القديمة اختفت عند 137.0ms — المتوقع 90ms ±٤٠",
+        "Items: الانتقال استقر عند 275.2ms — المتوقع استقرار السبرينج 214ms (±45)",
+        "Items: اللقطة القديمة اختفت عند 275.2ms — المتوقع 90ms ±٤٠",
+        "Dashboard: اللقطة القديمة اختفت عند 147.6ms — المتوقع 90ms ±٤٠",
+        "تقليل الحركة غيّر الشكل: 2.1% من البكسلات مختلفة"
+      ]
+    }
+  },
+  {
+    "mode": "dark",
+    "report": {
+      "weak": false,
+      "runs": [
+        {
+          "from": "Dashboard",
+          "to": "Stock",
+          "firstPaintMs": 267.2,
+          "ghostGoneMs": 466.7,
+          "settleMs": 271.0,
+          "startOffsetPx": 12.0,
+          "overshootPx": 0.0,
+          "maxMoving": 37,
+          "layoutMovers": 0,
+          "medianFps": 50.1,
+          "worstFps": 5.1,
+          "frames": 41
+        },
+        {
+          "from": "Stock",
+          "to": "SilkJob",
+          "firstPaintMs": 117.7,
+          "ghostGoneMs": 253.7,
+          "settleMs": 253.7,
+          "startOffsetPx": 12.0,
+          "overshootPx": 0.0,
+          "maxMoving": 19,
+          "layoutMovers": 2,
+          "medianFps": 13.8,
+          "worstFps": 8.7,
+          "frames": 16
+        },
+        {
+          "from": "SilkJob",
+          "to": "Invoice",
+          "firstPaintMs": 100.8,
+          "ghostGoneMs": 165.3,
+          "settleMs": 165.4,
+          "startOffsetPx": 12.0,
+          "overshootPx": 0.0,
+          "maxMoving": 19,
+          "layoutMovers": 0,
+          "medianFps": 8.6,
+          "worstFps": 7.2,
+          "frames": 12
+        },
+        {
+          "from": "Invoice",
+          "to": "Statements",
+          "firstPaintMs": 166.7,
+          "ghostGoneMs": 370.7,
+          "settleMs": 189.9,
+          "startOffsetPx": 12.0,
+          "overshootPx": 0.0,
+          "maxMoving": 18,
+          "layoutMovers": 1,
+          "medianFps": 1327.5,
+          "worstFps": 5.5,
+          "frames": 28
+        },
+        {
+          "from": "Statements",
+          "to": "Items",
+          "firstPaintMs": 182.5,
+          "ghostGoneMs": 362.0,
+          "settleMs": 197.0,
+          "startOffsetPx": 12.0,
+          "overshootPx": 0.0,
+          "maxMoving": 14,
+          "layoutMovers": 0,
+          "medianFps": 18.5,
+          "worstFps": 6.1,
+          "frames": 16
+        },
+        {
+          "from": "Items",
+          "to": "Dashboard",
+          "firstPaintMs": 103.8,
+          "ghostGoneMs": 254.3,
+          "settleMs": 254.3,
+          "startOffsetPx": 12.0,
+          "overshootPx": 0.0,
+          "maxMoving": 27,
+          "layoutMovers": 0,
+          "medianFps": 86.8,
+          "worstFps": 6.4,
+          "frames": 16
+        }
+      ],
+      "reduced": {
+        "settleMs": 17.3,
+        "offsetPx": 0.0,
+        "shapeDiffPercent": 2.3
+      },
+      "problems": [
+        "Stock: الانتقال استقر عند 271.0ms — المتوقع استقرار السبرينج 214ms (±45)",
+        "Stock: اللقطة القديمة اختفت عند 466.7ms — المتوقع 90ms ±٤٠",
+        "SilkJob: اللقطة القديمة اختفت عند 253.7ms — المتوقع 90ms ±٤٠",
+        "SilkJob: 2 عنصر بيتحرك بتغيير مقاس (ممنوع — Transform وOpacity بس)",
+        "Invoice: الانتقال استقر عند 165.4ms — المتوقع استقرار السبرينج 214ms (±45)",
+        "Invoice: اللقطة القديمة اختفت عند 165.3ms — المتوقع 90ms ±٤٠",
+        "Statements: اللقطة القديمة اختفت عند 370.7ms — المتوقع 90ms ±٤٠",
+        "Statements: 1 عنصر بيتحرك بتغيير مقاس (ممنوع — Transform وOpacity بس)",
+        "Items: اللقطة القديمة اختفت عند 362.0ms — المتوقع 90ms ±٤٠",
+        "Dashboard: اللقطة القديمة اختفت عند 254.3ms — المتوقع 90ms ±٤٠",
+        "تقليل الحركة غيّر الشكل: 2.3% من البكسلات مختلفة"
+      ]
+    }
+  },
+  {
+    "mode": "weak",
+    "report": {
+      "weak": true,
+      "runs": [
+        {
+          "from": "Dashboard",
+          "to": "Stock",
+          "firstPaintMs": 25.6,
+          "ghostGoneMs": 25.6,
+          "settleMs": 25.6,
+          "startOffsetPx": 0.0,
+          "overshootPx": 0.0,
+          "maxMoving": 37,
+          "layoutMovers": 0,
+          "medianFps": 63.3,
+          "worstFps": 22.8,
+          "frames": 60
+        },
+        {
+          "from": "Stock",
+          "to": "SilkJob",
+          "firstPaintMs": 18.7,
+          "ghostGoneMs": 29.8,
+          "settleMs": 18.7,
+          "startOffsetPx": 0.0,
+          "overshootPx": 0.0,
+          "maxMoving": 19,
+          "layoutMovers": 0,
+          "medianFps": 64.4,
+          "worstFps": 43.6,
+          "frames": 61
+        },
+        {
+          "from": "SilkJob",
+          "to": "Invoice",
+          "firstPaintMs": 16.1,
+          "ghostGoneMs": 29.9,
+          "settleMs": 16.1,
+          "startOffsetPx": 0.0,
+          "overshootPx": 0.0,
+          "maxMoving": 19,
+          "layoutMovers": 0,
+          "medianFps": 62.9,
+          "worstFps": 28.2,
+          "frames": 57
+        },
+        {
+          "from": "Invoice",
+          "to": "Statements",
+          "firstPaintMs": 18.2,
+          "ghostGoneMs": 20.0,
+          "settleMs": 18.2,
+          "startOffsetPx": 0.0,
+          "overshootPx": 0.0,
+          "maxMoving": 15,
+          "layoutMovers": 0,
+          "medianFps": 84.6,
+          "worstFps": 5.2,
+          "frames": 57
+        },
+        {
+          "from": "Statements",
+          "to": "Items",
+          "firstPaintMs": 13.2,
+          "ghostGoneMs": 23.8,
+          "settleMs": 13.2,
+          "startOffsetPx": 0.0,
+          "overshootPx": 0.0,
+          "maxMoving": 13,
+          "layoutMovers": 0,
+          "medianFps": 63.1,
+          "worstFps": 5.8,
+          "frames": 51
+        },
+        {
+          "from": "Items",
+          "to": "Dashboard",
+          "firstPaintMs": 29.1,
+          "ghostGoneMs": 29.1,
+          "settleMs": 29.1,
+          "startOffsetPx": 0.0,
+          "overshootPx": 0.0,
+          "maxMoving": 26,
+          "layoutMovers": 1,
+          "medianFps": 65.6,
+          "worstFps": 4.4,
+          "frames": 51
+        }
+      ],
+      "reduced": {
+        "settleMs": 19.1,
+        "offsetPx": 0.0,
+        "shapeDiffPercent": 3.0
+      },
+      "problems": [
+        "Dashboard: 1 عنصر بيتحرك بتغيير مقاس (ممنوع — Transform وOpacity بس)",
+        "تقليل الحركة غيّر الشكل: 3.0% من البكسلات مختلفة"
+      ]
+    }
+  }
+]
