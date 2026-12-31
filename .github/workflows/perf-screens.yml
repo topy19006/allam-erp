@@ -1,0 +1,130 @@
+name: perf-screens
+
+# قياس زمن فتح كل شاشة: من لحظة الضغط (ShowScreen) لحد ما الأرقام تظهر — مش لحد ما الشاشة تفتح.
+# بيقيس مرتين: على بيانات العرض (~١٢ فاتورة) وعلى ٢٠٠٠ فاتورة، والفرق بينهم هو المشكلة الحقيقية.
+on:
+  workflow_dispatch:
+    inputs:
+      invoices:
+        description: "عدد الفواتير في الجولة الكبيرة"
+        required: false
+        default: "2000"
+  push:
+    branches:
+      - 'perf/screen-timing*'
+
+concurrency:
+  group: perf-screens-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  perf:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish the snapshot tool
+        shell: pwsh
+        run: |
+          dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
+          if (-not (Test-Path publish-snapshot\AllamErp.UiSnapshot.exe)) { throw 'أداة اللقطات ما اتبنتش' }
+
+      - name: Measure demo data (12 invoices)
+        shell: pwsh
+        env:
+          ALLAM_ERP_CONNECTION: 'Data Source=${{ github.workspace }}\perf-demo.db'
+        run: |
+          New-Item -ItemType Directory -Force -Path perf | Out-Null
+          $ErrorActionPreference = 'Continue'
+          try { Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction Stop; Write-Host 'display 1600x900' }
+          catch { Write-Host "resolution not changed: $($_.Exception.Message)" }
+          & publish-snapshot\AllamErp.UiSnapshot.exe --timing-all --timing-file perf/load-demo.tsv 2>&1 |
+            Tee-Object -FilePath perf/load-demo.log | Select-String -Pattern '^LOAD\|' | Write-Host
+          if (-not (Test-Path perf/load-demo.tsv)) { throw 'no timing result on demo data' }
+          $rows = @(Import-Csv perf/load-demo.tsv -Delimiter "`t")
+          Write-Host "demo run: $($rows.Count) rows"
+          if ($rows.Count -lt 100) { throw "demo timing incomplete: $($rows.Count) rows" }
+
+      - name: Measure big data (2000 invoices)
+        shell: pwsh
+        env:
+          ALLAM_ERP_CONNECTION: 'Data Source=${{ github.workspace }}\perf-2000.db'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $invoices = '${{ github.event.inputs.invoices }}'
+          if (-not $invoices) { $invoices = '2000' }
+          & publish-snapshot\AllamErp.UiSnapshot.exe --timing-all --seed-invoices $invoices --timing-file perf/load-2000.tsv 2>&1 |
+            Tee-Object -FilePath perf/load-2000.log | Select-String -Pattern '^LOAD\||demo seed' | Write-Host
+          if (-not (Test-Path perf/load-2000.tsv)) { throw 'no timing result on big data' }
+          $rows = @(Import-Csv perf/load-2000.tsv -Delimiter "`t")
+          Write-Host "big run: $($rows.Count) rows ($invoices invoices)"
+          if ($rows.Count -lt 100) { throw "big timing incomplete: $($rows.Count) rows" }
+
+      - name: Compare the two runs
+        shell: pwsh
+        run: |
+          $small = @(Import-Csv perf/load-demo.tsv -Delimiter "`t")
+          $big = @(Import-Csv perf/load-2000.tsv -Delimiter "`t")
+          $bigMap = @{}
+          foreach ($r in $big) { if (-not $r.note) { $bigMap[$r.screen] = [int]$r.ms } }
+          $rows = foreach ($r in $small) {
+            if ($r.note) { continue }
+            $bigMs = if ($bigMap.ContainsKey($r.screen)) { $bigMap[$r.screen] } else { -1 }
+            $smallMs = [int]$r.ms
+            $ratio = if ($bigMs -ge 0 -and $smallMs -gt 0) { [math]::Round($bigMs / $smallMs, 1) } else { 0 }
+            [pscustomobject]@{ screen = $r.screen; demo_ms = $smallMs; big_ms = $bigMs; ratio = $ratio; items_demo = $r.items }
+          }
+          $rows | Sort-Object big_ms -Descending | Export-Csv perf/compare.tsv -Delimiter "`t" -NoTypeInformation -Encoding utf8
+
+          $top = @($rows | Sort-Object big_ms -Descending | Select-Object -First 10)
+          $worstRatio = @($rows | Where-Object { $_.ratio -gt 0 } | Sort-Object ratio -Descending | Select-Object -First 10)
+          $md = New-Object System.Collections.Generic.List[string]
+          $md.Add('# screen load time - measured')
+          $md.Add('')
+          $md.Add("- screens measured: $($rows.Count)")
+          $md.Add("- run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID")
+          $md.Add('')
+          $md.Add('## slowest 10 on big data')
+          $md.Add('')
+          $md.Add('| screen | demo ms | 2000-invoice ms | ratio |')
+          $md.Add('|---|---|---|---|')
+          foreach ($r in $top) { $md.Add("| $($r.screen) | $($r.demo_ms) | $($r.big_ms) | x$($r.ratio) |") }
+          $md.Add('')
+          $md.Add('## biggest 10 ratios')
+          $md.Add('')
+          $md.Add('| screen | demo ms | 2000-invoice ms | ratio |')
+          $md.Add('|---|---|---|---|')
+          foreach ($r in $worstRatio) { $md.Add("| $($r.screen) | $($r.demo_ms) | $($r.big_ms) | x$($r.ratio) |") }
+          $md | Set-Content perf/report.md -Encoding utf8
+          Get-Content perf/report.md | Write-Host
+
+      - name: Publish the results on a per-run branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path perf)) { Write-Host 'no results to publish'; exit 0 }
+          git config user.name 'Instinct'
+          git config user.email 'agent@allam.local'
+          $branch = "perf/screens-$env:GITHUB_RUN_ID"
+          git checkout --orphan $branch
+          git rm -rf . --quiet
+          git add -f perf
+          git commit -m "perf: screen load times ($env:GITHUB_RUN_ID)"
+          git push origin "HEAD:refs/heads/$branch"
+          Write-Host "results on branch $branch"
+
+      - name: Upload the results as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-screens
+          path: perf
+          if-no-files-found: warn
