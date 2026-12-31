@@ -491,8 +491,10 @@ public sealed partial class PayrollService
         var end = MonthEnd(start);
         var monthDays = end.Day;
 
+        // الموظف اللي حالته «إجازة» بيفضل على المسير: الإجازة مدفوعة افتراضيًا، واستبعاده كان
+        // بيخلي ١١ موظف ياخدوا رواتبهم وواحد يختفي. اللي بيقرر الخصم هو **نوع الإجازة** مش الحالة.
         var employees = await _db.Employees.AsNoTracking()
-            .Where(e => !e.IsDeleted && e.Status == "active")
+            .Where(e => !e.IsDeleted && (e.Status == "active" || e.Status == "leave"))
             .ToListAsync(cancellationToken);
         if (employees.Count == 0)
             return Result.Failure<PayrollComputation>(new Error("payroll.employees", "لا يوجد موظفون نشطون"));
@@ -510,6 +512,12 @@ public sealed partial class PayrollService
         var attendance = await _db.Attendance.AsNoTracking()
             .Where(a => a.WorkDate >= start && a.WorkDate <= end)
             .Select(a => new AttendanceSlice(a.EmployeeId, a.WorkDate, a.Status, a.OvertimeHours, a.OvertimeKind))
+            .ToListAsync(cancellationToken);
+
+        // الإجازات المعتمدة اللي بتقع في الشهر: أيامها مش غياب، واللي نوعها «بدون أجر» بس هي
+        // اللي بتتخصم — وبتتخصم كسطر ظاهر في المسير (UnpaidLeaveDeduction) مش في صمت.
+        var approvedLeaves = await _db.LeaveRequests.AsNoTracking()
+            .Where(l => l.Status == "approved" && l.FromDate <= end && l.ToDate >= start)
             .ToListAsync(cancellationToken);
 
         // متتبَّعة: ApplyLoanDeductions بيخصم من المتبقي ويكتب حالة القسط، والتغيير لازم يتسجل.
@@ -557,6 +565,7 @@ public sealed partial class PayrollService
         // فهرسة مرة واحدة: كل سطر مسير كان بيدوّر في الحضور والسلف والأقساط والجزاءات بمسح كامل،
         // فالمسير على ٥٠٠٠ موظف بقى O(موظفين × سجلات) — ١٩.٧ ثانية. الفهرسة بتحوّله لمسح واحد.
         var attendanceByEmployee = attendance.ToLookup(a => a.EmployeeId);
+        var leavesByEmployee = approvedLeaves.ToLookup(l => l.EmployeeId);
         var attendanceDaysByEmployee = attendance
             .GroupBy(a => a.EmployeeId)
             .ToDictionary(g => g.Key, g => g.Select(a => a.WorkDate).ToHashSet());
@@ -592,6 +601,21 @@ public sealed partial class PayrollService
 
             var absenceDays = employeeAttendance.Count(a => a.Status == "absent");
 
+            // أيام الإجازة المعتمدة جوه الشهر: المدفوعة مش غياب ومش بتتخصم، والبدون أجر بتتخصم لوحدها.
+            var leaveDays = new HashSet<DateOnly>();
+            var unpaidLeaveDays = 0;
+            foreach (var leave in leavesByEmployee[employee.Id])
+            {
+                var from = leave.FromDate > start ? leave.FromDate : start;
+                var to = leave.ToDate < end ? leave.ToDate : end;
+                for (var day = from; day <= to; day = day.AddDays(1))
+                {
+                    if ((int)day.DayOfWeek == weekendDay) continue;
+                    leaveDays.Add(day);
+                    if (leave.LeaveType == LeaveTypes.Unpaid) unpaidLeaveDays++;
+                }
+            }
+
             // الأيام اللي ملهاش سجل حضور خالص (مش غياب مسجل، مفيش سطر). مفيش خصم تلقائي؛
             // الاختيار بيتم في شاشة المسير: بدون خصم / تخصم كغياب / تحسبها حضور.
             var noRecordDays = 0;
@@ -601,6 +625,7 @@ public sealed partial class PayrollService
                 {
                     if ((int)day.DayOfWeek == weekendDay) continue;
                     if (attendanceDays.Contains(day)) continue;
+                    if (leaveDays.Contains(day)) continue;   // يوم إجازة معتمدة مش يوم بلا سجل
                     noRecordDays++;
                 }
 
@@ -635,9 +660,17 @@ public sealed partial class PayrollService
             var absence = legacy.AbsenceDeduction;
             baseAmount = legacy.BaseSalary;
 
+            // «بدون أجر» بنفس أساس خصم الغياب بالحرف (PayrollPolicy) — عشان الرقم يبقى مفهوم ومتسق.
+            var unpaidLeave = unpaidLeaveDays == 0
+                ? 0m
+                : AllamErp.Domain.Calculators.PayrollPolicy.CalculateNet(
+                    employee.PayType == "monthly" ? "monthly" : "piece",
+                    baseAmount, unpaidLeaveDays, monthDays, workingDaysInMonth, absenceBasis,
+                    pieceEarnings: 0m, bonus: 0m, otherDeductions: 0m, previousDebt: 0m).AbsenceDeduction;
+
             var gross = RoundingPolicy.Money(baseAmount + piecework + overtime + employee.FixedAllowance
                                              + bonusAdjustments);
-            var taxable = Math.Max(0m, RoundingPolicy.Money(gross - absence));
+            var taxable = Math.Max(0m, RoundingPolicy.Money(gross - absence - unpaidLeave));
 
             // الضريبة والتأمينات من سياسة الإعدادات (نفس مفاتيح القسم ٢ اللي شاشات الإعدادات بتكتبها).
             // جداول التشريع (PayrollTaxBrackets) بتتقرأ للساعات الشهرية وحدود الأجر بس،
@@ -680,7 +713,7 @@ public sealed partial class PayrollService
             // الصافي = الوعاء الخاضع − الضريبة − حصة العامل − السلف − الجزاءات (بحد أدنى صفر).
             // الصافي من سياسة الصافي القديمة (بتخصم الغياب والسلف والجزاءات مرة واحدة) ناقص الضريبة
             // وحصة العامل في التأمينات — عشان مفيش خصم بيتحسب مرتين.
-            var net = RoundingPolicy.Money(legacy.NetPay - incomeTax - employeeInsurance);
+            var net = RoundingPolicy.Money(legacy.NetPay - incomeTax - employeeInsurance - unpaidLeave);
 
             // الجزاء: بنخصم اللي الصافي يغطيه بس. الباقي يفضل مستحق على الموظف ويترحّل لشهور جاية،
             // عشان جزاء أكبر من الراتب ما يوقّعش المسير بقيد غير متوازن ولا يطلّع صافي سالب.
@@ -695,7 +728,7 @@ public sealed partial class PayrollService
                     bonus: RoundingPolicy.Money(overtime + employee.FixedAllowance + bonusAdjustments),
                     otherDeductions: RoundingPolicy.Money(loanDeduction + penaltyAdjustments),
                     previousDebt: 0m);
-                net = RoundingPolicy.Money(legacy.NetPay - incomeTax - employeeInsurance);
+                net = RoundingPolicy.Money(legacy.NetPay - incomeTax - employeeInsurance - unpaidLeave);
             }
 
             if (net < 0m)
@@ -714,7 +747,7 @@ public sealed partial class PayrollService
                         bonus: RoundingPolicy.Money(overtime + employee.FixedAllowance + bonusAdjustments),
                         otherDeductions: RoundingPolicy.Money(loanDeduction + penaltyAdjustments),
                         previousDebt: 0m);
-                    net = Math.Max(0m, RoundingPolicy.Money(legacy.NetPay - incomeTax - employeeInsurance));
+                    net = Math.Max(0m, RoundingPolicy.Money(legacy.NetPay - incomeTax - employeeInsurance - unpaidLeave));
                 }
             }
 
@@ -736,6 +769,8 @@ public sealed partial class PayrollService
                 AllowanceAmount = employee.FixedAllowance,
                 BonusAmount = bonusAdjustments,
                 OtherDeductions = penaltyAdjustments,
+                UnpaidLeaveDays = unpaidLeaveDays,
+                UnpaidLeaveDeduction = RoundingPolicy.Money(unpaidLeave),
                 LoanDeduction = RoundingPolicy.Money(loanDeduction),
                 AbsenceDeduction = absence,
                 GrossAmount = gross,
