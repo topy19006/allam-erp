@@ -1,0 +1,86 @@
+[
+  {
+    "Screen": "Dashboard",
+    "Theme": "light",
+    "File": "shots\\ref\\Dashboard-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Dashboard",
+    "Theme": "dark",
+    "File": "shots\\ref\\Dashboard-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Stock",
+    "Theme": "light",
+    "File": "shots\\ref\\Stock-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "Stock",
+    "Theme": "dark",
+    "File": "shots\\ref\\Stock-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "SilkJob",
+    "Theme": "light",
+    "File": "shots\\ref\\SilkJob-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "SilkJob",
+    "Theme": "dark",
+    "File": "shots\\ref\\SilkJob-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "MarginLadder",
+    "Theme": "light",
+    "File": "shots\\ref\\MarginLadder-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "MarginLadder",
+    "Theme": "dark",
+    "File": "shots\\ref\\MarginLadder-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "SilkCalculator",
+    "Theme": "light",
+    "File": "shots\\ref\\SilkCalculator-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "SilkCalculator",
+    "Theme": "dark",
+    "File": "shots\\ref\\SilkCalculator-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportComparison",
+    "Theme": "light",
+    "File": "shots\\ref\\ReportComparison-light-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  },
+  {
+    "Screen": "ReportComparison",
+    "Theme": "dark",
+    "File": "shots\\ref\\ReportComparison-dark-1600x1000.png",
+    "Ok": true,
+    "Note": "1600x1000"
+  }
+]
