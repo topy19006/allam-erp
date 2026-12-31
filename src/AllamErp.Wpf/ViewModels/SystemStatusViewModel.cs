@@ -170,14 +170,14 @@ public sealed partial class SystemStatusViewModel : ObservableObject
         var report = await _integrity.CheckAsync();
         IntegrityOrders = "أوامر الشراء: " + report.OrdersMismatched.ToString("N0", CultureInfo.InvariantCulture) +
                           " من " + report.OrdersChecked.ToString("N0", CultureInfo.InvariantCulture) +
-                          " (" + report.OrdersMismatchPct.ToString("N2", CultureInfo.InvariantCulture) + "٪)";
+                          " (" + ArFormat.Number(report.OrdersMismatchPct, "N2") + "٪)";
         IntegrityBills = "فواتير الموردين: " + report.BillsMismatched.ToString("N0", CultureInfo.InvariantCulture) +
                          " من " + report.BillsChecked.ToString("N0", CultureInfo.InvariantCulture) +
-                         " (" + report.BillsMismatchPct.ToString("N2", CultureInfo.InvariantCulture) + "٪)";
+                         " (" + ArFormat.Number(report.BillsMismatchPct, "N2") + "٪)";
         IntegrityReturns = "مرتجعات فوق المستلم: " + report.ReturnsMismatched.ToString("N0", CultureInfo.InvariantCulture) +
                            " من " + report.ReturnsChecked.ToString("N0", CultureInfo.InvariantCulture);
-        IntegrityImpact = "الأثر المالي: فرق الأوامر " + report.OrdersDifference.ToString("N2", CultureInfo.InvariantCulture) +
-                          " ج.م · فرق الفواتير " + report.BillsDifference.ToString("N2", CultureInfo.InvariantCulture) +
+        IntegrityImpact = "الأثر المالي: فرق الأوامر " + ArFormat.Number(report.OrdersDifference, "N2") +
+                          " ج.م · فرق الفواتير " + ArFormat.Number(report.BillsDifference, "N2") +
                           " ج.م · كمية مرتجعة زيادة " + QtyFormat.Value(report.ReturnsExcessQty);
         HasIntegrityReport = true;
         IntegrityMessage = report.IsClean

@@ -22,7 +22,7 @@ public sealed class SilkProfitRowItem
             ? row.Materials.ToString("N2", CultureInfo.InvariantCulture)
             : row.Materials.ToString("N2", CultureInfo.InvariantCulture) + " (تقديري)";
         // العمالة مش مسجّلة = الأمر مش بيتحمّل عليه أجر، فالهامش على الخامات والهالك بس.
-        Labor = row.LaborRecorded ? row.Labor.ToString("N2", CultureInfo.InvariantCulture) : "مش مسجّلة";
+        Labor = row.LaborRecorded ? ArFormat.Number(row.Labor, "N2") : "مش مسجّلة";
         Waste = row.Waste.ToString("N2", CultureInfo.InvariantCulture);
         // التكلفة التقديرية اللي الشاشة بتقارن بيها: تكلفة أمر الإنتاج التقديرية وقت الإنشاء.
         EstimatedCost = row.EstimatedCost.ToString("N2", CultureInfo.InvariantCulture);

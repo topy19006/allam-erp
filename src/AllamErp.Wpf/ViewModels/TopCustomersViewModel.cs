@@ -4,6 +4,7 @@ using AllamErp.Application.Services;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -59,7 +60,7 @@ public sealed partial class TopCustomersViewModel : ObservableObject
 
         // الأرقام بتتجمّع من القيم نفسها مش من النص المعروض: المبلغ السالب معروض بين قوسين
         // «(1,234.00)»، وdecimal.Parse عليه بيرمي FormatException ويفصل الشاشة.
-        Totals = $"إيراد {(_allRows.Sum(r => r.Revenue)).ToString("N2", CultureInfo.InvariantCulture)} · ربح {(_allRows.Sum(r => r.Profit)).ToString("N2", CultureInfo.InvariantCulture)}";
+        Totals = $"إيراد {ArFormat.Number((_allRows.Sum(r => r.Revenue)), "N2")} · ربح {ArFormat.Number((_allRows.Sum(r => r.Profit)), "N2")}";
 
         ApplySearch();
     }

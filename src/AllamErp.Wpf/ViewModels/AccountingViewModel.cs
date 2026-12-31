@@ -19,7 +19,7 @@ public sealed class TrialRowItem
         var closing = row.Closing;
         BalanceLabel = closing == 0
             ? "—"
-            : $"{Math.Abs(closing).ToString("N2", CultureInfo.InvariantCulture)} {(closing > 0 ? "مدين" : "دائن")}";
+            : $"{ArFormat.Number(Math.Abs(closing), "N2")} {(closing > 0 ? "مدين" : "دائن")}";
         IsDebit = closing >= 0;
     }
 
@@ -190,15 +190,15 @@ public sealed partial class AccountingViewModel : ObservableObject
         }
 
         var confirm = System.Windows.MessageBox.Show(
-            "هيتسجل قيد واحد: مخزون (مدين) " + value.ToString("N2", CultureInfo.InvariantCulture) +
-            " / أرصدة افتتاحية (دائن) " + value.ToString("N2", CultureInfo.InvariantCulture) +
+            "هيتسجل قيد واحد: مخزون (مدين) " + ArFormat.Number(value, "N2") +
+            " / أرصدة افتتاحية (دائن) " + ArFormat.Number(value, "N2") +
             ".\nالقيد بيتسجل مرة واحدة وبيتسجّل في سجل التدقيق. تحب نكمّل؟",
             "قيد مخزون افتتاحي", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
         if (confirm != System.Windows.MessageBoxResult.Yes) return;
 
         var result = await _repair.PostOpeningStockAsync(_clock.Today);
         NegativeAssetMessage = result.IsSuccess
-            ? "اتسجل قيد مخزون افتتاحي بقيمة " + value.ToString("N2", CultureInfo.InvariantCulture) + "."
+            ? "اتسجل قيد مخزون افتتاحي بقيمة " + ArFormat.Number(value, "N2") + "."
             : result.Error?.Message ?? "التسجيل فشل";
         await LoadAsync();
     }

@@ -6,6 +6,7 @@ using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -118,7 +119,7 @@ public sealed partial class PartyMergeViewModel : ObservableObject
     private void AddPreview(string title, int count) => PreviewLines.Add(new PreviewLine(title, count));
 
     private void SetBalancePreview(decimal primary, decimal duplicate) =>
-        PreviewBalance = $"الرصيد: {(primary).ToString("N2", CultureInfo.InvariantCulture)} + {(duplicate).ToString("N2", CultureInfo.InvariantCulture)} = {(primary + duplicate).ToString("N2", CultureInfo.InvariantCulture)} ج.م";
+        PreviewBalance = $"الرصيد: {ArFormat.Number((primary), "N2")} + {ArFormat.Number((duplicate), "N2")} = {ArFormat.Number((primary + duplicate), "N2")} ج.م";
 
     [RelayCommand]
     private async Task MergeAsync()

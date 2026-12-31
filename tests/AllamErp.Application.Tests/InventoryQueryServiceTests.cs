@@ -1,3 +1,4 @@
+using AllamErp.Shared;
 using AllamErp.Application.Services;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure.Persistence;
@@ -16,6 +17,7 @@ public sealed class InventoryQueryServiceTests : IDisposable
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"allam-inv-{Guid.NewGuid():N}.db");
     private readonly AppDbContext _db;
     private readonly InventoryQueryService _service;
+    private readonly SystemClock _clock = new();
 
     public InventoryQueryServiceTests()
     {
@@ -23,7 +25,7 @@ public sealed class InventoryQueryServiceTests : IDisposable
             .UseSqlite($"Data Source={_databasePath}")
             .Options);
         _db.Database.EnsureCreated();
-        _service = new InventoryQueryService(_db);
+        _service = new InventoryQueryService(_db, _clock);
     }
 
     public void Dispose()
@@ -174,4 +176,24 @@ public sealed class InventoryQueryServiceTests : IDisposable
         bySku.Summary.ItemCount.Should().Be(1);
         bySku.Summary.TotalValue.Should().Be(100m);
     }
+
+    /// <summary>
+    /// صلاحية عرض السعر بتتحسب على «النهاردة» اللي جاية من ساعة الخدمة، مش على ساعة الجهاز.
+    /// قبل كده كان العرض بيبان منتهي لوحده بعد تاريخ الصلاحية، حتى لو الخدمة شغالة بساعة تانية.
+    /// </summary>
+    [Fact]
+    public void Quote_expiry_follows_the_injected_today_not_the_machine_clock()
+    {
+        var validUntil = new DateOnly(2026, 12, 20);
+
+        QuoteDetail Quote(DateOnly today) => new(1, "QT-1", new DateOnly(2026, 12, 1), validUntil, "sent",
+            "مُرسل", "عميل", 1140m, 1000m, 140m, null, Array.Empty<QuoteLineRow>(), today);
+
+        Quote(new DateOnly(2026, 12, 19)).IsExpired.Should().BeFalse("قبل تاريخ الصلاحية");
+        Quote(new DateOnly(2026, 12, 20)).IsExpired.Should().BeFalse("يوم الصلاحية نفسه لسه ساري");
+        Quote(new DateOnly(2026, 12, 21)).IsExpired.Should().BeTrue("بعد تاريخ الصلاحية");
+        Quote(new DateOnly(2026, 12, 19)).CanConvert.Should().BeTrue();
+        Quote(new DateOnly(2026, 12, 21)).CanConvert.Should().BeFalse();
+    }
+
 }

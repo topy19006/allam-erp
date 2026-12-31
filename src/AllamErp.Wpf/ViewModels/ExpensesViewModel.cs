@@ -189,7 +189,7 @@ public sealed partial class ExpensesViewModel : ObservableObject
             var active = Recurring.Where(r => r.IsActive).ToList();
             RecurringPreviewLabel = active.Count == 0
                 ? "مفيش مصروف متكرر مفعّل"
-                : $"الشهر القادم: {active.Count} مصروف بإجمالي {(active.Sum(r => r.AmountValue)).ToString("N2", CultureInfo.InvariantCulture)} ج.م";
+                : $"الشهر القادم: {active.Count} مصروف بإجمالي {ArFormat.Number((active.Sum(r => r.AmountValue)), "N2")} ج.م";
             RecurringPreviewHint = active.Count == 0
                 ? string.Empty
                 : $"أقرب ترحيل يوم {active.Min(r => r.DayNumber)} — راجع المبالغ قبل الترحيل.";

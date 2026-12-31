@@ -249,21 +249,23 @@ public sealed partial class WarehousesViewModel : ObservableObject
         var rolls = rows.Sum(r => r.RollCount);
         var shortCount = rows.Count(r => r.StatusKind is "short" or "low");
 
-        CustodyBalance = balanceSum.ToString("N2", CultureInfo.InvariantCulture);
+        // الرصيد ممكن يبقى سالب (إعداد «السماح بالمخزون السالب»)، فبيمشي على MoneyFormat
+        // عشان السالب يظهر «(1,500.00)» معزول الاتجاه بدل «1,500.00-».
+        CustodyBalance = MoneyFormat.Amount(balanceSum);
         CustodyIn = inSum.ToString("N2", CultureInfo.InvariantCulture);
         CustodyOut = outSum.ToString("N2", CultureInfo.InvariantCulture);
         CustodyRecords = $"{(rows.Count).ToString("N0", CultureInfo.InvariantCulture)} سجل · {(customers).ToString("N0", CultureInfo.InvariantCulture)} عميل · {(rolls).ToString("N0", CultureInfo.InvariantCulture)} رول";
         CustodyShortCount = shortCount.ToString("N0", CultureInfo.InvariantCulture);
         CustodyTotalLine =
-            $"الإجمالي: {(inSum).ToString("N2", CultureInfo.InvariantCulture)} م مستلم − {(outSum).ToString("N2", CultureInfo.InvariantCulture)} م مصروف = " +
-            $"{(balanceSum).ToString("N2", CultureInfo.InvariantCulture)} م رصيد · {(rows.Count).ToString("N0", CultureInfo.InvariantCulture)} سجل · {(customers).ToString("N0", CultureInfo.InvariantCulture)} عميل";
+            $"الإجمالي: {ArFormat.Number((inSum), "N2")} م مستلم − {ArFormat.Number((outSum), "N2")} م مصروف = " +
+            $"{MoneyFormat.Amount(balanceSum)} م رصيد · {(rows.Count).ToString("N0", CultureInfo.InvariantCulture)} سجل · {(customers).ToString("N0", CultureInfo.InvariantCulture)} عميل";
 
         var shortages = await _custody.ShortagesAsync();
         HasShortage = shortages.Count > 0;
         ShortageWarning = HasShortage
             ? $"تحذير: {(shortages.Count).ToString("N0", CultureInfo.InvariantCulture)} أمر شغال رصيد عميله مش كافي — " +
               string.Join(" · ", shortages.Take(3).Select(s =>
-                  $"{s.CustomerName} / {s.OrderNumber} ناقص {(s.Shortfall).ToString("N2", CultureInfo.InvariantCulture)} م"))
+                  $"{s.CustomerName} / {s.OrderNumber} ناقص {ArFormat.Number((s.Shortfall), "N2")} م"))
             : null;
 
         await LoadPickersAsync();
@@ -336,7 +338,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
             SelectedOrder is { Id: > 0 } ? SelectedOrder.Id : null, null));
 
         Message = result.IsSuccess
-            ? $"اتسجل استلام {(metres).ToString("N2", CultureInfo.InvariantCulture)} م لـ{SelectedCustomer.Label} — رصيد الأمانة بقى {(result.Value.Balance).ToString("N2", CultureInfo.InvariantCulture)} م."
+            ? $"اتسجل استلام {ArFormat.Number((metres), "N2")} م لـ{SelectedCustomer.Label} — رصيد الأمانة بقى {MoneyFormat.Amount(result.Value.Balance)} م."
             : result.Error.Message;
         HasMessage = true;
         if (result.IsSuccess)
@@ -371,7 +373,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
             DateOnly.FromDateTime(DateTime.Today), SelectedOrder is { Id: > 0 } ? SelectedOrder.Id : null, null));
 
         Message = result.IsSuccess
-            ? $"اتصرف {(metres).ToString("N2", CultureInfo.InvariantCulture)} م من أمانة {SelectedCustody.Customer} بسند {result.Value.VoucherNumber}."
+            ? $"اتصرف {ArFormat.Number((metres), "N2")} م من أمانة {SelectedCustody.Customer} بسند {result.Value.VoucherNumber}."
             : result.Error.Message;
         HasMessage = true;
         if (result.IsSuccess) IssueMetres = "0";
@@ -474,7 +476,7 @@ public sealed partial class WarehousesViewModel : ObservableObject
 
         Message = result.IsSuccess
             ? $"اتعمل تحويل {result.Value.TransferNumber}: {result.Value.FromDepartment} → {result.Value.ToDepartment} " +
-              $"بقيمة {(result.Value.Value).ToString("N2", CultureInfo.InvariantCulture)} ج.م — المخزون اتحرك والتحويل اتسجل في أرباح الأقسام."
+              $"بقيمة {ArFormat.Number((result.Value.Value), "N2")} ج.م — المخزون اتحرك والتحويل اتسجل في أرباح الأقسام."
             : result.Error.Message;
         HasMessage = true;
         if (result.IsSuccess) TransferQty = "0";

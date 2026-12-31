@@ -253,7 +253,7 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
             r.OrderNumber, r.Customer, r.Qty.ToString("N0", CultureInfo.InvariantCulture),
             r.Revenue.ToString("N2", CultureInfo.InvariantCulture), r.Materials.ToString("N2", CultureInfo.InvariantCulture),
             r.Labor.ToString("N2", CultureInfo.InvariantCulture), r.Waste.ToString("N2", CultureInfo.InvariantCulture),
-            r.CostBasis == "unrecorded" ? "غير مسجّلة" : r.Cost.ToString("N2", CultureInfo.InvariantCulture),
+            r.CostBasis == "unrecorded" ? "غير مسجّلة" : ArFormat.Number(r.Cost, "N2"),
             r.Profit.ToString("N2", CultureInfo.InvariantCulture),
             r.CostBasis == "unrecorded" ? "—" : ArFormat.Percent(r.MarginPct, "0.0"),
             r.ProfitPerPiece.ToString("N2", CultureInfo.InvariantCulture),
@@ -278,7 +278,7 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
         {
             new ExportSection("ربحية كل أمر", columns, rows, new[]
             {
-                $"الإيراد {(_report.Revenue).ToString("N2", CultureInfo.InvariantCulture)}", $"التكلفة {(_report.Cost).ToString("N2", CultureInfo.InvariantCulture)}", $"الربح {(_report.Profit).ToString("N2", CultureInfo.InvariantCulture)}",
+                $"الإيراد {ArFormat.Number((_report.Revenue), "N2")}", $"التكلفة {ArFormat.Number((_report.Cost), "N2")}", $"الربح {ArFormat.Number((_report.Profit), "N2")}",
                 marginFooter
             }),
             new ExportSection("الربحية بالعميل", groupColumns, GroupRows(ByCustomer), Array.Empty<string>()),

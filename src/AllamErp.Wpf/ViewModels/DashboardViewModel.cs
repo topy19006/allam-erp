@@ -526,8 +526,10 @@ public sealed partial class DashboardViewModel : ObservableObject
             $"{(overview.Kpis.LateOrders).ToString("N0", CultureInfo.InvariantCulture)} متأخرة", "success", "\uE787", k.OrdersSpark));
         Kpis.Add(new KpiCardItem("أوامر متأخرة", k.LateOrders.ToString("N0"), "أمر",
             $"{(overview.OpenAlerts).ToString("N0", CultureInfo.InvariantCulture)} تنبيه معلّق", "danger", "\uE7BA", null));
-        Kpis.Add(new KpiCardItem("مبيعات الشهر", k.MonthSales.ToString("N0"), "ج.م",
-            $"{ArFormat.Percent(overview.Goal.SalesPct, "0.#")} من الهدف", "info", "\uE9D2", k.SalesSpark));
+        Kpis.Add(new KpiCardItem("صافي المبيعات", k.MonthSales.ToString("N0"), "ج.م",
+            overview.Goal.HasGoal
+                ? $"{ArFormat.Percent(overview.Goal.SalesPct, "0.#")} من الهدف"
+                : "مفيش هدف متسجل", "info", "\uE9D2", k.SalesSpark));
         Kpis.Add(new KpiCardItem("قيمة المخزون", k.StockValue.ToString("N0"), "ج.م",
             $"{(k.ItemsBelowMinimum).ToString("N0", CultureInfo.InvariantCulture)} تحت الحد", "warning", "\uE7B8", null));
 
@@ -542,12 +544,14 @@ public sealed partial class DashboardViewModel : ObservableObject
         GreetingTitle = string.IsNullOrWhiteSpace(firstName) ? "أهلاً" : $"أهلاً {firstName}";
 
         HeroSalesValue = k.MonthSales.ToString("N0", CultureInfo.InvariantCulture);
-        HeroCompareChip = overview.SalesComparison.IsFlat
-            ? "= زي الفترة السابقة"
-            : $"{(overview.SalesComparison.IsUp ? "▲" : "▼")} {ArFormat.Percent(Math.Abs(overview.SalesComparison.DeltaPct), "0.#")} عن الفترة السابقة";
+        HeroCompareChip = !overview.SalesComparison.HasPrevious
+            ? "مفيش فترة سابقة للمقارنة"
+            : overview.SalesComparison.IsFlat
+                ? "= زي الفترة السابقة"
+                : $"{(overview.SalesComparison.IsUp ? "▲" : "▼")} {ArFormat.Percent(Math.Abs(overview.SalesComparison.DeltaPct), "0.#")} عن الفترة السابقة";
         HeroCompareUp = overview.SalesComparison.IsUp && !overview.SalesComparison.IsFlat;
         HeroCompareFlat = overview.SalesComparison.IsFlat;
-        HeroTargetPct = ArFormat.Percent(overview.Goal.SalesPct, "0.#");
+        HeroTargetPct = overview.Goal.HasGoal ? ArFormat.Percent(overview.Goal.SalesPct, "0.#") : "مفيش هدف";
         HeroTargetPercent = (double)Math.Clamp(overview.Goal.SalesPct, 0m, 100m);
         HeroStockValue = k.StockValue.ToString("N0", CultureInfo.InvariantCulture);
         HeroCashIn = overview.Treasury.TodayIn.ToString("N0", CultureInfo.InvariantCulture);
@@ -575,7 +579,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         RecentInvoicesSummary = $"{snapshot.InvoiceCount} فاتورة";
         RecentInvoicesValue = RecentInvoices.Count == 0
             ? "مفيش فواتير مسجّلة"
-            : $"قيمة آخر {RecentInvoices.Count} فواتير: {snapshot.InvoiceTotal.ToString("N2", CultureInfo.InvariantCulture)} ج.م";
+            : $"قيمة آخر {RecentInvoices.Count} فواتير: {ArFormat.Number(snapshot.InvoiceTotal, "N2")} ج.م";
 
         Decisions.Clear();
         foreach (var late in Orders.Where(o => o.Status == "متأخر").Take(2))
@@ -885,11 +889,11 @@ public sealed partial class DashboardViewModel : ObservableObject
             {
                 new[] { "أوامر شغالة", overview.Kpis.OpenOrders.ToString("N0", CultureInfo.InvariantCulture) },
                 new[] { "أوامر متأخرة", overview.Kpis.LateOrders.ToString("N0", CultureInfo.InvariantCulture) },
-                new[] { "مبيعات الشهر", overview.Kpis.MonthSales.ToString("N2", CultureInfo.InvariantCulture) },
-                new[] { "قيمة المخزون", overview.Kpis.StockValue.ToString("N2", CultureInfo.InvariantCulture) },
-                new[] { "رصيد الخزنة", overview.Treasury.Balance.ToString("N2", CultureInfo.InvariantCulture) },
-                new[] { "دخل النهاردة", overview.Treasury.TodayIn.ToString("N2", CultureInfo.InvariantCulture) },
-                new[] { "خارج النهاردة", overview.Treasury.TodayOut.ToString("N2", CultureInfo.InvariantCulture) },
+                new[] { "مبيعات الشهر", ArFormat.Number(overview.Kpis.MonthSales, "N2") },
+                new[] { "قيمة المخزون", ArFormat.Number(overview.Kpis.StockValue, "N2") },
+                new[] { "رصيد الخزنة", ArFormat.Number(overview.Treasury.Balance, "N2") },
+                new[] { "دخل النهاردة", ArFormat.Number(overview.Treasury.TodayIn, "N2") },
+                new[] { "خارج النهاردة", ArFormat.Number(overview.Treasury.TodayOut, "N2") },
                 new[] { "تنبيهات معلّقة", overview.OpenAlerts.ToString("N0", CultureInfo.InvariantCulture) }
             }, new[] { $"هدف الشهر: مبيعات {overview.Goal.SalesPct:0.#}٪ · إنتاج {overview.Goal.ProductionPct:0.#}٪" });
 
@@ -899,7 +903,7 @@ public sealed partial class DashboardViewModel : ObservableObject
             {
                 o.Customer, o.Due.ToString("N2", CultureInfo.InvariantCulture), o.DaysLate.ToString("N0", CultureInfo.InvariantCulture)
             }).ToList(),
-            new[] { $"إجمالي المتأخرات {(overview.Overdue.Sum(o => o.Due)).ToString("N2", CultureInfo.InvariantCulture)} ج.م" });
+            new[] { $"إجمالي المتأخرات {ArFormat.Number((overview.Overdue.Sum(o => o.Due)), "N2")} ج.م" });
 
         var materials = overview.Materials.Count == 0
             ? ExportSection.Empty("الخامات الحرجة")

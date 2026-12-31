@@ -289,7 +289,7 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
             return;
         }
 
-        Message = $"اتسجل مرتجع {created.Value.ReturnNumber} على الاستلام {SelectedReceipt.Label} بقيمة {created.Value.TotalValue.ToString("N2", CultureInfo.InvariantCulture)} ج.م — خصم من المخزون ومن مستحق المورد.";
+        Message = $"اتسجل مرتجع {created.Value.ReturnNumber} على الاستلام {SelectedReceipt.Label} بقيمة {ArFormat.Number(created.Value.TotalValue, "N2")} ج.م — خصم من المخزون ومن مستحق المورد.";
         HasMessage = true;
         Qty = "0";
         await RefreshAsync();
