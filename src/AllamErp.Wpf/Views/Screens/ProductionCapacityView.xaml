@@ -207,7 +207,13 @@
                     <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="20,0,20,12">
                         <ComboBox Style="{StaticResource AppComboBox}" Width="200" Margin="0,0,8,0"
                                   ItemsSource="{Binding MachineStatuses}" SelectedItem="{Binding MachineStatus}"
-                                  AutomationProperties.Name="حالة الماكينة" />
+                                  AutomationProperties.Name="حالة الماكينة">
+    <ComboBox.ItemTemplate>
+        <DataTemplate>
+            <TextBlock Text="{Binding Converter={StaticResource StatusToArabic}}" />
+        </DataTemplate>
+    </ComboBox.ItemTemplate>
+</ComboBox>
                         <Button Content="احفظ الحالة" Style="{StaticResource SecondaryButton}"
                                 Command="{Binding SaveMachineStatusCommand}" AutomationProperties.Name="حفظ حالة الماكينة" />
                     </StackPanel>

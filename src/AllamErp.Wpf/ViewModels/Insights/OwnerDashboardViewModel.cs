@@ -39,8 +39,17 @@ public sealed class OwnerDashboardViewModel : InsightTableViewModel
     {
         _data ??= await _service.OwnerDashboardAsync();
         var cards = _data.Numbers.Select(n => new KpiCard(n.Title,
-            n.Unit == "ج.م" ? Money(n.Value) : $"{(n.Value).ToString("N0", CultureInfo.InvariantCulture)} {n.Unit}", n.IsGood ? "good" : "danger", n.DeltaLabel)).ToList();
+            n.Unit == "ج.م" ? Money(n.Value) : $"{(n.Value).ToString("N0", CultureInfo.InvariantCulture)} {n.Unit}", n.IsGood ? "good" : "danger", DeltaText(n))).ToList();
         cards.AddRange(_data.Alerts.Select(a => new KpiCard(a.Title, a.Detail, "warning")));
         return cards;
     }
+
+    /// <summary>
+    /// الفرق عن الشهر اللي فات. علامة النسبة بتتبني في ArFormat.Percent مش في سلسلة يدوية،
+    /// وإلا في RTL بتظهر «٪100.0» قبل الرقم والسهم بيتقلب مكانه.
+    /// </summary>
+    private static string DeltaText(OwnerNumber n) =>
+        n.IsFlat
+            ? "زي الشهر اللي فات"
+            : $"{(n.IsUp ? "▲" : "▼")} {Formatting.ArFormat.Percent(Math.Abs(n.DeltaPct), "0.0")}";
 }

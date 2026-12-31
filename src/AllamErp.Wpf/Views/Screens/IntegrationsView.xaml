@@ -336,7 +336,13 @@
                             <ComboBox Width="120" Height="{StaticResource ControlHeight}" Margin="{StaticResource GapInline}"
                                       Style="{StaticResource AppComboBox}"
                                       ItemsSource="{Binding Scopes}" SelectedItem="{Binding NewKeyScope}"
-                                      AutomationProperties.Name="صلاحية المفتاح" />
+                                      AutomationProperties.Name="صلاحية المفتاح">
+    <ComboBox.ItemTemplate>
+        <DataTemplate>
+            <TextBlock Text="{Binding Converter={StaticResource StatusToArabic}}" />
+        </DataTemplate>
+    </ComboBox.ItemTemplate>
+</ComboBox>
                             <Button Content="ولّد مفتاح" Style="{StaticResource SecondaryButton}"
                                     Command="{Binding CreateKeyCommand}" AutomationProperties.Name="توليد مفتاح" />
                             <Border Background="{DynamicResource SuccessSoftBrush}" CornerRadius="{StaticResource SmallRadius}"
