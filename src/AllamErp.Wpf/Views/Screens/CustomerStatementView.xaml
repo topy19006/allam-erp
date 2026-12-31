@@ -150,13 +150,13 @@
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1*" MinWidth="95" />
                             <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="1.4*" MinWidth="120" />
                             <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="1*" MinWidth="100" />
-                            <DataGridTextColumn Header="مدين" Binding="{Binding Debit}" Width="Auto" MinWidth="100"
+                            <DataGridTextColumn Header="مدين" Binding="{Binding Debit}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="دائن" Binding="{Binding Credit}" Width="Auto" MinWidth="100"
+                            <DataGridTextColumn Header="دائن" Binding="{Binding Credit}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="Auto" MinWidth="105"
+                            <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -215,13 +215,13 @@
                               AutomationProperties.Name="أرصدة شهور كشف حساب العميل">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="1*" MinWidth="90" />
-                            <DataGridTextColumn Header="رصيد أول الشهر" Binding="{Binding Opening}" Width="Auto" MinWidth="120"
+                            <DataGridTextColumn Header="رصيد أول الشهر" Binding="{Binding Opening}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="فرق الشهر" Binding="{Binding Change}" Width="Auto" MinWidth="110"
+                            <DataGridTextColumn Header="فرق الشهر" Binding="{Binding Change}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="رصيد آخر الشهر" Binding="{Binding Closing}" Width="Auto" MinWidth="120"
+                            <DataGridTextColumn Header="رصيد آخر الشهر" Binding="{Binding Closing}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>

@@ -8,10 +8,21 @@ namespace AllamErp.Application.Services;
 
 public sealed record NumberGapRow(int MissingNumber, string Reason);
 
+/// <summary>
+/// تقرير فجوات نوع مستند في سنة. <paramref name="OffSystemCount"/> مستندات ليها رقم
+/// مش على شكل «بادئة-سنة-رقم»: النظام ما أصدرهوش، فمش داخل في المسلسل ومش بيتفحص.
+/// <paramref name="NotMeasuredReason"/> بيتكتب لما النوع نفسه مش ممكن يتفحص.
+/// </summary>
 public sealed record NumberGapReport(string DocType, int Year, int Expected, int Found,
-    IReadOnlyList<NumberGapRow> Gaps)
+    IReadOnlyList<NumberGapRow> Gaps, int OffSystemCount = 0,
+    IReadOnlyList<string>? OffSystemSamples = null, string? NotMeasuredReason = null)
 {
-    public bool IsClean => Gaps.Count == 0;
+    /// <summary>نضيف = مفيش فجوات <b>ومفيش</b> أرقام برّه النظام. التقرير ما بيطمّنش على حاجة مش فحصها.</summary>
+    public bool IsClean => Gaps.Count == 0 && OffSystemCount == 0 && NotMeasuredReason is null;
+
+    public bool HasOffSystem => OffSystemCount > 0;
+
+    public bool NotMeasured => NotMeasuredReason is not null;
 }
 
 /// <summary>
@@ -57,11 +68,31 @@ public sealed class NumberGapService
     public async Task<NumberGapReport> ReportAsync(string docType, int year,
         CancellationToken cancellationToken = default)
     {
-        var numbers = await NumbersAsync(docType, year, cancellationToken);
-        var parsed = numbers.Select(ParseNumber).Where(n => n is not null).Select(n => n!.Value)
+        if (docType == DocumentNumber.Expense)
+        {
+            // المصروفات مش ليها حقل رقم في النظام — الفحص مش ممكن، والتقرير بيقول كده.
+            return new NumberGapReport(docType, year, 0, 0, Array.Empty<NumberGapRow>(),
+                NotMeasuredReason: "المصروفات مش ليها رقم مستند في النظام، فمفيش مسلسل يتفحص");
+        }
+
+        var numbers = await AllNumbersAsync(docType, cancellationToken);
+
+        // أي رقم مش على شكل «بادئة-سنة-رقم» بيتحسب برّه النظام — ما يتشالش في صمت.
+        var offSystem = numbers.Where(n => !TryParseOnSystem(n, out _, out _))
+            .Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();
+        var samples = offSystem.Take(10).ToList();
+
+        var parsed = numbers
+            .Select(n => TryParseOnSystem(n, out var parsedYear, out var parsedSequence)
+                ? (Ok: true, Year: parsedYear, Sequence: parsedSequence)
+                : (Ok: false, Year: 0, Sequence: 0))
+            .Where(x => x.Ok && x.Year == year)
+            .Select(x => x.Sequence)
             .Distinct().OrderBy(n => n).ToList();
 
-        if (parsed.Count == 0) return new NumberGapReport(docType, year, 0, 0, Array.Empty<NumberGapRow>());
+        if (parsed.Count == 0)
+            return new NumberGapReport(docType, year, 0, 0, Array.Empty<NumberGapRow>(),
+                offSystem.Count, samples);
 
         var max = parsed.Max();
         var present = parsed.ToHashSet();
@@ -78,7 +109,7 @@ public sealed class NumberGapService
             gaps.Add(new NumberGapRow(number, reason));
         }
 
-        return new NumberGapReport(docType, year, max, parsed.Count, gaps);
+        return new NumberGapReport(docType, year, max, parsed.Count, gaps, offSystem.Count, samples);
     }
 
     /// <summary>كل أنواع المستندات اللي ليها ترقيم في سنة.</summary>
@@ -100,51 +131,70 @@ public sealed class NumberGapService
         return reports;
     }
 
-    private async Task<List<string>> NumbersAsync(string docType, int year, CancellationToken cancellationToken)
+    /// <summary>كل أرقام النوع من غير فلتر سنة — الفلترة بتحصل بعد التصنيف، عشان الأرقام
+    /// اللي مش على النظام تتحسب مش تتشال.</summary>
+    private async Task<List<string>> AllNumbersAsync(string docType, CancellationToken cancellationToken)
     {
-        var yearSuffix = $"-{year:D4}-";
         return docType switch
         {
             DocumentNumber.Invoice => await _db.Invoices.AsNoTracking()
-                .Where(i => i.InvoiceNumber.Contains(yearSuffix)).Select(i => i.InvoiceNumber)
+                .Select(i => i.InvoiceNumber)
                 .ToListAsync(cancellationToken),
             DocumentNumber.Quote => await _db.Quotes.AsNoTracking()
-                .Where(q => q.QuoteNumber.Contains(yearSuffix)).Select(q => q.QuoteNumber)
+                .Select(q => q.QuoteNumber)
                 .ToListAsync(cancellationToken),
             DocumentNumber.CreditNote => await _db.CreditNotes.AsNoTracking()
-                .Where(c => c.NoteNumber.Contains(yearSuffix)).Select(c => c.NoteNumber)
+                .Select(c => c.NoteNumber)
                 .ToListAsync(cancellationToken),
             DocumentNumber.JournalEntry => await _db.JournalEntries.AsNoTracking()
-                .Where(e => e.EntryNumber.Contains(yearSuffix)).Select(e => e.EntryNumber)
+                .Select(e => e.EntryNumber)
                 .ToListAsync(cancellationToken),
             DocumentNumber.Voucher => await _db.Vouchers.AsNoTracking()
-                .Where(v => v.VoucherNumber.Contains(yearSuffix)).Select(v => v.VoucherNumber)
+                .Select(v => v.VoucherNumber)
                 .ToListAsync(cancellationToken),
             DocumentNumber.PurchaseOrder => await _db.PurchaseOrders.AsNoTracking()
-                .Where(p => p.PoNumber.Contains(yearSuffix)).Select(p => p.PoNumber)
+                .Select(p => p.PoNumber)
                 .ToListAsync(cancellationToken),
             DocumentNumber.GoodsReceipt => await _db.GoodsReceipts.AsNoTracking()
-                .Where(g => g.ReceiptNumber.Contains(yearSuffix)).Select(g => g.ReceiptNumber)
+                .Select(g => g.ReceiptNumber)
                 .ToListAsync(cancellationToken),
             DocumentNumber.MaterialIssue => await _db.MaterialIssues.AsNoTracking()
-                .Where(m => m.IssueNumber.Contains(yearSuffix)).Select(m => m.IssueNumber)
+                .Select(m => m.IssueNumber)
                 .ToListAsync(cancellationToken),
             DocumentNumber.ProductionOrder => await _db.ProductionOrders.AsNoTracking()
-                .Where(p => p.OrderNumber.Contains(yearSuffix)).Select(p => p.OrderNumber)
+                .Select(p => p.OrderNumber)
                 .ToListAsync(cancellationToken),
             DocumentNumber.PrintingJob => await _db.PrintingJobs.AsNoTracking()
-                .Where(j => j.JobNumber.Contains(yearSuffix)).Select(j => j.JobNumber)
+                .Select(j => j.JobNumber)
                 .ToListAsync(cancellationToken),
             DocumentNumber.SupplierBill => await _db.SupplierBills.AsNoTracking()
-                .Where(b => b.BillNumber.Contains(yearSuffix)).Select(b => b.BillNumber)
+                .Select(b => b.BillNumber)
                 .ToListAsync(cancellationToken),
-            DocumentNumber.Expense => await _db.Expenses.AsNoTracking()
-                .Where(e => !e.IsDeleted).Select(e => e.Id.ToString()).ToListAsync(cancellationToken),
+            DocumentNumber.Expense => new List<string>(), // مفيش حقل رقم — بيتقال صريح في التقرير
             DocumentNumber.WhtCertificate => await _db.WhtCertificates.AsNoTracking()
-                .Where(c => c.CertNumber.Contains(yearSuffix)).Select(c => c.CertNumber)
+                .Select(c => c.CertNumber)
                 .ToListAsync(cancellationToken),
             _ => new List<string>()
         };
+    }
+
+    /// <summary>
+    /// الرقم «على النظام»؟ لازم يكون على شكل بادئة-سنة(٤ أرقام)-تسلسل.
+    /// «SO-2087» مش على النظام: مفيش سنة، فمش داخل في مسلسل أي سنة.
+    /// </summary>
+    public static bool TryParseOnSystem(string? documentNumber, out int year, out int sequence)
+    {
+        year = 0;
+        sequence = 0;
+        if (string.IsNullOrWhiteSpace(documentNumber)) return false;
+
+        var parts = documentNumber.Trim().Split('-');
+        if (parts.Length != 3) return false;
+        if (parts[0].Length == 0) return false;
+        if (parts[1].Length != 4 || !parts[1].All(char.IsAsciiDigit)) return false;
+        if (parts[2].Length == 0 || !parts[2].All(char.IsAsciiDigit)) return false;
+        if (!int.TryParse(parts[1], out year)) return false;
+        return int.TryParse(parts[2], out sequence);
     }
 
     /// <summary>آخر مجموعة أرقام في المستند هي الرقم التسلسلي.</summary>

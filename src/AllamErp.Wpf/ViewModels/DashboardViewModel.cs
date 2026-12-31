@@ -102,6 +102,7 @@ public sealed class RecentInvoiceItem
             "danger" => ("#FBEFEC", "#B4433A"),
             "warning" => ("#FBF3E4", "#B07B2E"),
             "neutral" => ("#EFEDE6", "#6B6259"),
+            "info" => ("#EAF1F7", "#2E6BA8"),
             _ => ("#EDF3F0", "#226755")
         };
     }

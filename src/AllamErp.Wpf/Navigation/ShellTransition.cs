@@ -70,19 +70,28 @@ public static class ShellTransition
         Storyboard.SetTargetProperty(move, new PropertyPath(TranslateTransform.YProperty));
         board.Children.Add(move);
 
-        // (٢) القديمة (لقطة): تلاشي ٩٠ms من غير حركة — الصورة بتختفي في مكانها
+        // (٢) القديمة (لقطة): تلاشي ٩٠ms من غير حركة — الصورة بتختفي في مكانها.
+        // لو MotionEngine بدأ التلاشي في OnNavigating (وقت أخذ اللقطة) منلمسوش ومنعيدوش:
+        // إعادة التشغيل هنا بتأجّل الخروج لمدة بناء الشاشة الجديدة (١٠٠–٢٠٠ms).
         var hasGhost = ghost is not null && ghost.Source is not null;
         if (hasGhost && ghost is not null)
         {
-            ghost.Visibility = Visibility.Visible;
-            ghost.Opacity = 1;
-            var leave = new DoubleAnimation(1, 0, new Duration(TimeSpan.FromMilliseconds(exitMs)))
+            if (Theme.MotionEngine.IsGhostFading(ghost))
             {
-                EasingFunction = ease
-            };
-            Storyboard.SetTarget(leave, ghost);
-            Storyboard.SetTargetProperty(leave, new PropertyPath(UIElement.OpacityProperty));
-            board.Children.Add(leave);
+                // التلاشي شغّال من لحظة اللقطة — نسيبه يكمل بسرعته.
+            }
+            else
+            {
+                ghost.Visibility = Visibility.Visible;
+                ghost.Opacity = 1;
+                var leave = new DoubleAnimation(1, 0, new Duration(TimeSpan.FromMilliseconds(exitMs)))
+                {
+                    EasingFunction = ease
+                };
+                Storyboard.SetTarget(leave, ghost);
+                Storyboard.SetTargetProperty(leave, new PropertyPath(UIElement.OpacityProperty));
+                board.Children.Add(leave);
+            }
         }
 
         _active = board;
@@ -102,7 +111,7 @@ public static class ShellTransition
         _guard?.Stop();
         _guard = new DispatcherTimer(DispatcherPriority.Render)
         {
-            Interval = TimeSpan.FromMilliseconds(enterMs + 20)
+            Interval = TimeSpan.FromMilliseconds(enterMs + ShellMotionSpec.GuardMarginMs)
         };
         _guard.Tick += (_, _) =>
         {
@@ -156,7 +165,7 @@ public static class ShellTransition
             }
         }
 
-        if (_ghost is not null)
+        if (_ghost is not null && !Theme.MotionEngine.IsGhostFading(_ghost))
         {
             _ghost.BeginAnimation(UIElement.OpacityProperty, null);
             _ghost.Opacity = 1;
