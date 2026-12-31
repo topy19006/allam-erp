@@ -1,4 +1,4 @@
-03:37:21.021 start
+06:42:06.646 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -58,7 +58,7 @@ info: Microsoft.Hosting.Lifetime[0]
 info: Microsoft.Hosting.Lifetime[0]
       Content root path: D:\a\allam-erp\allam-erp
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT COUNT(*) FROM "sqlite_master" WHERE "type" = 'table' AND "rootpage" IS NOT NULL;
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-03:37:23.675 resolving shell window
+06:42:09.339 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-03:37:24.280 shell resolved
+06:42:09.961 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -360,7 +360,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."DueDate" < @today AND "p"."Status" NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[@openStatuses1='?' (Size = 9), @openStatuses2='?' (Size = 9), @openStatuses3='?' (Size = 9), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "p"."Id", "p"."ActualCost", "p"."ClosedAt", "p"."CreatedAt", "p"."CustomerGoodsPerUnit", "p"."CustomerId", "p"."DelayNotifiedAt", "p"."DeliveredQty", "p"."DeliveryDate", "p"."Department", "p"."DueDate", "p"."EstimatedCost", "p"."IsDeleted", "p"."MachineDepreciationPerUnit", "p"."MachineOutsourcePerUnit", "p"."MachineOwned", "p"."MarginPct", "p"."Mode", "p"."OrderDate", "p"."OrderNumber", "p"."PaymentTermsNote", "p"."PrintingCostPerPiece", "p"."ProductName", "p"."ProductionMode", "p"."Profit", "p"."Qty", "p"."RowVersion", "p"."SalePrice", "p"."Status", "p"."SuggestedRescheduleDate", "p"."TargetMarginPct", "p"."Variance", "p"."VariancePct", "p"."WastePercent", "p"."WorkCardToken"
       FROM "ProductionOrders" AS "p"
       WHERE NOT ("p"."IsDeleted") AND NOT ("p"."IsDeleted") AND "p"."Status" NOT IN (@openStatuses1, @openStatuses2, @openStatuses3)
@@ -653,13 +653,13 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-03:37:27.362 window forced to 1600x931 (client 1600x900), actual 1600x931
-03:37:27.362 shell initialized after 0 ms (completed=True)
+06:42:13.018 window forced to 1600x931 (client 1600x900), actual 1600x931
+06:42:13.019 shell initialized after 0 ms (completed=True)
 DATACONTEXT Dashboard view=DashboardView dc=DashboardViewModel binding-errors=0
-03:37:30.857 DATACONTEXT Dashboard view=DashboardView dc=DashboardViewModel binding-errors=0
-03:37:30.858 window 1600x931 view DashboardView
-03:37:31.718 title bar 39px — window 1600x939, content 900px requested
-03:37:31.774 captured 1600x900 content 96%
-03:37:31.841 rendered Dashboard
-03:37:31.979 done 0
-03:37:31.982 process exit
+06:42:16.514 DATACONTEXT Dashboard view=DashboardView dc=DashboardViewModel binding-errors=0
+06:42:16.515 window 1600x931 view DashboardView
+06:42:17.341 title bar 39px — window 1600x939, content 900px requested
+06:42:17.384 captured 1600x900 content 96%
+06:42:17.450 rendered Dashboard
+06:42:17.591 done 0
+06:42:17.594 process exit

@@ -1,15 +1,19 @@
 # جرد الشاشات — نتيجة التشغيل الفعلي
 
 - شاشات اتفتحت: 178
-- خرجت بكود 0: 178
-- فشلت: 0
-- من غير ViewModel: 3
-- فيها Binding errors: 175
+- خرجت بكود 0: 176
+- فشلت: 2
+- من غير ViewModel: 5
+- فيها Binding errors: 173
 - لقطة أصغر من 20KB (شاشة فاضية/مقصوصة): 0
 
 ## اللي فشل
+- Silk/SilkJob exit=1 banner= exc=06:17:41.284 FAILED: System.Windows.Markup.XamlParseException: Provide value on 'System.Windows.StaticResourceExtension' threw an exception.
+- Insights/MarginLadder exit=1 banner= exc=06:38:04.144 FAILED: System.Windows.Markup.XamlParseException: Provide value on 'System.Windows.StaticResourceExtension' threw an exception.
 
 ## من غير ViewModel
+- Silk/SilkJob
+- Insights/MarginLadder
 - License/Activation
 - License/RegistrationMarkers
 - Separation/SeparationPreferences
@@ -43,7 +47,6 @@
 - Production/Production = 2
 - Silk/Printing = 2
 - Silk/SilkOrders = 2
-- Silk/SilkJob = 2
 - Silk/SilkTicket = 2
 - Silk/SilkReceipt = 2
 - Silk/SilkCalculator = 2
@@ -150,7 +153,6 @@
 - Insights/ReportDepartments = 2
 - Insights/DepartmentProfits = 2
 - Insights/OperationModes = 2
-- Insights/MarginLadder = 2
 - Insights/ReportTopItems = 2
 - Insights/ReportLostSales = 2
 - Insights/ReportPurchaseUse = 2

@@ -1,4 +1,4 @@
-03:19:54.782 start
+06:24:32.721 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (8ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (9ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -58,7 +58,7 @@ info: Microsoft.Hosting.Lifetime[0]
 info: Microsoft.Hosting.Lifetime[0]
       Content root path: D:\a\allam-erp\allam-erp
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT COUNT(*) FROM "sqlite_master" WHERE "type" = 'table' AND "rootpage" IS NOT NULL;
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-03:19:57.511 resolving shell window
+06:24:35.441 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-03:19:58.139 shell resolved
+06:24:36.062 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-03:20:01.228 window forced to 1600x931 (client 1600x900), actual 1600x931
-03:20:01.228 shell initialized after 0 ms (completed=True)
+06:24:39.161 window forced to 1600x931 (client 1600x900), actual 1600x931
+06:24:39.163 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -698,10 +698,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "c0"."IssueDate" >= @fromDate AND "c0"."IssueDate" <= @toDate
       ORDER BY "c0"."IssueDate" DESC
 DATACONTEXT SalesReturnsQuality view=SalesReturnsQualityView dc=SalesReturnsQualityViewModel binding-errors=0
-03:20:04.799 DATACONTEXT SalesReturnsQuality view=SalesReturnsQualityView dc=SalesReturnsQualityViewModel binding-errors=0
-03:20:04.799 window 1600x931 view SalesReturnsQualityView
-03:20:05.452 title bar 39px — window 1600x939, content 900px requested
-03:20:05.503 captured 1600x900 content 96%
-03:20:05.549 rendered SalesReturnsQuality
-03:20:05.586 done 0
-03:20:05.588 process exit
+06:24:42.789 DATACONTEXT SalesReturnsQuality view=SalesReturnsQualityView dc=SalesReturnsQualityViewModel binding-errors=0
+06:24:42.790 window 1600x931 view SalesReturnsQualityView
+06:24:43.423 title bar 39px — window 1600x939, content 900px requested
+06:24:43.475 captured 1600x900 content 96%
+06:24:43.521 rendered SalesReturnsQuality
+06:24:43.557 done 0
+06:24:43.559 process exit

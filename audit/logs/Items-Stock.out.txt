@@ -1,4 +1,4 @@
-03:08:58.750 start
+06:13:22.308 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -58,7 +58,7 @@ info: Microsoft.Hosting.Lifetime[0]
 info: Microsoft.Hosting.Lifetime[0]
       Content root path: D:\a\allam-erp\allam-erp
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT COUNT(*) FROM "sqlite_master" WHERE "type" = 'table' AND "rootpage" IS NOT NULL;
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-03:09:01.418 resolving shell window
+06:13:24.994 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-03:09:02.034 shell resolved
+06:13:25.621 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-03:09:05.002 window forced to 1600x931 (client 1600x900), actual 1600x931
-03:09:05.003 shell initialized after 0 ms (completed=True)
+06:13:28.657 window forced to 1600x931 (client 1600x900), actual 1600x931
+06:13:28.658 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -785,7 +785,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
 warn: Microsoft.EntityFrameworkCore.Query[10103]
       The query uses the 'First'/'FirstOrDefault' operator without 'OrderBy' and filter operators. This may lead to unpredictable results.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[@fromDate='?' (DbType = DateTime), @toDate='?' (DbType = DateTime), @filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@fromDate='?' (DbType = DateTime), @toDate='?' (DbType = DateTime), @filter_WarehouseId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(SUM(CASE
           WHEN "s0"."Qty" > 0 THEN "s0"."Qty"
           ELSE 0
@@ -817,10 +817,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       GROUP BY "s0"."Key"
       LIMIT 1
 DATACONTEXT Stock view=StockView dc=StockViewModel binding-errors=0
-03:09:08.663 DATACONTEXT Stock view=StockView dc=StockViewModel binding-errors=0
-03:09:08.664 window 1600x931 view StockView
-03:09:09.316 title bar 39px — window 1600x939, content 900px requested
-03:09:09.368 captured 1600x900 content 96%
-03:09:09.415 rendered Stock
-03:09:09.450 done 0
-03:09:09.451 process exit
+06:13:32.264 DATACONTEXT Stock view=StockView dc=StockViewModel binding-errors=0
+06:13:32.265 window 1600x931 view StockView
+06:13:32.931 title bar 39px — window 1600x939, content 900px requested
+06:13:32.984 captured 1600x900 content 96%
+06:13:33.031 rendered Stock
+06:13:33.068 done 0
+06:13:33.070 process exit

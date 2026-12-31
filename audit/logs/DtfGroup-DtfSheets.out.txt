@@ -1,4 +1,4 @@
-03:16:00.740 start
+06:20:31.020 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-03:16:03.462 resolving shell window
+06:20:33.824 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-03:16:04.083 shell resolved
+06:20:34.488 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-03:16:07.142 window forced to 1600x931 (client 1600x900), actual 1600x931
-03:16:07.142 shell initialized after 0 ms (completed=True)
+06:20:37.721 window forced to 1600x931 (client 1600x900), actual 1600x931
+06:20:37.722 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -678,7 +678,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE NOT ("d"."IsDeleted") AND NOT ("d"."IsDeleted") AND "d"."IsActive"
       ORDER BY "d"."Id"
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@status='?' (Size = 8), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[@status='?' (Size = 8), @p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "d1"."Id", "d1"."ActualMaterialsCost", "d1"."ArtworkPath", "d1"."CompletedAt", "d1"."CostPerPiece", "d1"."CreatedAt", "d1"."CreatedByUserId", "d1"."CustomerGoodsPerUnit", "d1"."CustomerId", "d1"."DefectQty", "d1"."Department", "d1"."DesignApprovedAt", "d1"."DueDate", "d1"."EstimatedCostTotal", "d1"."FilmAreaM2", "d1"."FilmConsumableId", "d1"."FilmLengthM", "d1"."IsDeleted", "d1"."JobName", "d1"."MachineDepreciationPerUnit", "d1"."MachineOutsourcePerUnit", "d1"."MachineOwned", "d1"."MarginPct", "d1"."Mode", "d1"."Notes", "d1"."OrderNumber", "d1"."PackingEfficiencyPct", "d1"."PressProfileId", "d1"."PrintedAreaM2", "d1"."PrinterId", "d1"."ProductionOrderId", "d1"."QtyProduced", "d1"."QtyRequired", "d1"."QualityMode", "d1"."RowVersion", "d1"."SellingPriceTotal", "d1"."SheetsCount", "d1"."Stage", "d1"."Status", "d1"."WastePercent", "d1"."WhiteCoveragePct", "d1"."WhiteInkMode", "d0"."Id", "d0"."AllowRotation", "d0"."CustomerApproved", "d0"."HeightCm", "d0"."ImagePath", "d0"."Name", "d0"."Notes", "d0"."OrderId", "d0"."Qty", "d0"."WidthCm"
       FROM (
           SELECT "d"."Id", "d"."ActualMaterialsCost", "d"."ArtworkPath", "d"."CompletedAt", "d"."CostPerPiece", "d"."CreatedAt", "d"."CreatedByUserId", "d"."CustomerGoodsPerUnit", "d"."CustomerId", "d"."DefectQty", "d"."Department", "d"."DesignApprovedAt", "d"."DueDate", "d"."EstimatedCostTotal", "d"."FilmAreaM2", "d"."FilmConsumableId", "d"."FilmLengthM", "d"."IsDeleted", "d"."JobName", "d"."MachineDepreciationPerUnit", "d"."MachineOutsourcePerUnit", "d"."MachineOwned", "d"."MarginPct", "d"."Mode", "d"."Notes", "d"."OrderNumber", "d"."PackingEfficiencyPct", "d"."PressProfileId", "d"."PrintedAreaM2", "d"."PrinterId", "d"."ProductionOrderId", "d"."QtyProduced", "d"."QtyRequired", "d"."QualityMode", "d"."RowVersion", "d"."SellingPriceTotal", "d"."SheetsCount", "d"."Stage", "d"."Status", "d"."WastePercent", "d"."WhiteCoveragePct", "d"."WhiteInkMode"
@@ -702,10 +702,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       LEFT JOIN "DtfSheetOrders" AS "d0" ON "d1"."Id" = "d0"."SheetId"
       ORDER BY "d1"."Id" DESC
 DATACONTEXT DtfSheets view=DtfSheetsView dc=DtfSheetsViewModel binding-errors=0
-03:16:10.774 DATACONTEXT DtfSheets view=DtfSheetsView dc=DtfSheetsViewModel binding-errors=0
-03:16:10.774 window 1600x931 view DtfSheetsView
-03:16:11.414 title bar 39px — window 1600x939, content 900px requested
-03:16:11.480 captured 1600x900 content 96%
-03:16:11.525 rendered DtfSheets
-03:16:11.561 done 0
-03:16:11.563 process exit
+06:20:41.299 DATACONTEXT DtfSheets view=DtfSheetsView dc=DtfSheetsViewModel binding-errors=0
+06:20:41.300 window 1600x931 view DtfSheetsView
+06:20:41.962 title bar 39px — window 1600x939, content 900px requested
+06:20:42.030 captured 1600x900 content 96%
+06:20:42.077 rendered DtfSheets
+06:20:42.115 done 0
+06:20:42.117 process exit

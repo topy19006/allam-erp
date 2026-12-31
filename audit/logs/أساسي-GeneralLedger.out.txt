@@ -1,4 +1,4 @@
-03:39:25.345 start
+06:44:11.167 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-03:39:27.991 resolving shell window
+06:44:13.832 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-03:39:28.597 shell resolved
+06:44:14.466 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-03:39:31.598 window forced to 1600x931 (client 1600x900), actual 1600x931
-03:39:31.599 shell initialized after 0 ms (completed=True)
+06:44:17.528 window forced to 1600x931 (client 1600x900), actual 1600x931
+06:44:17.530 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -716,11 +716,11 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "j0"."IsPosted" AND "j"."AccountId" = @accountId AND "j0"."EntryDate" >= @fromDate AND "j0"."EntryDate" <= @toDate
       ORDER BY "j0"."EntryDate", "j0"."Id", "j"."Id"
 DATACONTEXT GeneralLedger view=GeneralLedgerView dc=GeneralLedgerViewModel binding-errors=1
-03:39:35.223 DATACONTEXT GeneralLedger view=GeneralLedgerView dc=GeneralLedgerViewModel binding-errors=1
-03:39:35.224 BINDING-ERROR GeneralLedger: BindingExpression path error: 'Cards' property not found on 'object' ''GeneralLedgerViewModel' (HashCode=3317428)'. BindingExpression:Path=Cards; DataItem='GeneralLedgerViewModel' (HashCode=3317428); target element is 'ItemsControl' (Name=''); target property is 'ItemsSource' (type 'IEnumerable')
-03:39:35.225 window 1600x931 view GeneralLedgerView
-03:39:35.857 title bar 39px — window 1600x939, content 900px requested
-03:39:35.909 captured 1600x900 content 96%
-03:39:35.957 rendered GeneralLedger
-03:39:35.992 done 0
-03:39:35.994 process exit
+06:44:21.112 DATACONTEXT GeneralLedger view=GeneralLedgerView dc=GeneralLedgerViewModel binding-errors=1
+06:44:21.113 BINDING-ERROR GeneralLedger: BindingExpression path error: 'Cards' property not found on 'object' ''GeneralLedgerViewModel' (HashCode=64563535)'. BindingExpression:Path=Cards; DataItem='GeneralLedgerViewModel' (HashCode=64563535); target element is 'ItemsControl' (Name=''); target property is 'ItemsSource' (type 'IEnumerable')
+06:44:21.114 window 1600x931 view GeneralLedgerView
+06:44:21.761 title bar 39px — window 1600x939, content 900px requested
+06:44:21.829 captured 1600x900 content 96%
+06:44:21.877 rendered GeneralLedger
+06:44:21.913 done 0
+06:44:21.915 process exit

@@ -1,4 +1,4 @@
-03:35:58.677 start
+06:40:43.536 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -58,7 +58,7 @@ info: Microsoft.Hosting.Lifetime[0]
 info: Microsoft.Hosting.Lifetime[0]
       Content root path: D:\a\allam-erp\allam-erp
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
       SELECT COUNT(*) FROM "sqlite_master" WHERE "type" = 'table' AND "rootpage" IS NOT NULL;
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
@@ -226,7 +226,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-03:36:01.310 resolving shell window
+06:40:46.209 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -334,7 +334,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       INSERT INTO "AuditLogs" ("Action", "At", "EntityId", "EntityName", "MachineName", "NewValueJson", "OldValueJson", "Reason", "UserId")
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
-03:36:01.915 shell resolved
+06:40:46.820 shell resolved
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT "s"."Qty", "i0"."AvgCost" AS "ItemAvgCost", "s"."AvgCost" AS "WarehouseAvgCost", "i0"."MinQty", "i0"."Name"
@@ -653,8 +653,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5)
-03:36:04.923 window forced to 1600x931 (client 1600x900), actual 1600x931
-03:36:04.932 shell initialized after 0 ms (completed=True)
+06:40:49.887 window forced to 1600x931 (client 1600x900), actual 1600x931
+06:40:49.888 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -732,10 +732,10 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "CashBoxes" AS "c"
       WHERE "c"."BranchId" IS NULL
 DATACONTEXT Branches view=BranchesView dc=BranchesViewModel binding-errors=0
-03:36:08.508 DATACONTEXT Branches view=BranchesView dc=BranchesViewModel binding-errors=0
-03:36:08.521 window 1600x931 view BranchesView
-03:36:09.155 title bar 39px — window 1600x939, content 900px requested
-03:36:09.206 captured 1600x900 content 96%
-03:36:09.252 rendered Branches
-03:36:09.288 done 0
-03:36:09.290 process exit
+06:40:53.464 DATACONTEXT Branches view=BranchesView dc=BranchesViewModel binding-errors=0
+06:40:53.465 window 1600x931 view BranchesView
+06:40:54.127 title bar 39px — window 1600x939, content 900px requested
+06:40:54.196 captured 1600x900 content 96%
+06:40:54.242 rendered Branches
+06:40:54.281 done 0
+06:40:54.284 process exit
