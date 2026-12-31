@@ -19,7 +19,10 @@ public sealed record WorkOrderPaperModel(
     PaperTable Materials,
     string? Notes,
     IReadOnlyList<PaperSignature> Signatures,
-    string FooterNote);
+    string FooterNote,
+    // الكمية وسعر البيع: الإجمالي في الورق بيتحسب منهم (كمية × سعر) مش رقم مكتوب بإيده.
+    decimal Qty = 0m,
+    decimal UnitPrice = 0m);
 
 /// <summary>
 /// الرسمة على الكارت: الصورة الأصلية مع بياناتها ومقاسها الحقيقي بالمليمتر (اللي الفيلم بيطبع عليه ١:١).
@@ -116,6 +119,24 @@ public static class PaperCards
                         Fit(model.Operations, 26f, 180f, 80f, 85f, 75f, 74f)));
                 }
 
+                if (model.Qty > 0m && model.UnitPrice > 0m)
+                {
+                    // إجمالي التشغيل = الكمية × سعر البيع. نفس الرقمين اللي في «بيانات المنتج»
+                    // فوق، فمستحيل الورق يطلع رقمين مختلفين لنفس الأمر.
+                    column.Item().PaddingTop(3f, Unit.Millimetre).Row(row =>
+                    {
+                        row.RelativeItem().Element(c => AllamPaperV2.GrandTotal(c, "إجمالي التشغيل",
+                            model.Qty * model.UnitPrice));
+                        row.ConstantItem(96, Unit.Millimetre).Column(col =>
+                        {
+                            col.Item().Element(c => AllamPaperV2.Caption(c, "الحساب"));
+                            col.Item().PaddingTop(0.8f, Unit.Millimetre)
+                                .Element(c => AllamPaperV2.Rtl(c,
+                                    $"{Qty(model.Qty)} × {Money(model.UnitPrice)}", 6.6f));
+                        });
+                    });
+                }
+
                 if (model.Materials.Rows.Count > 0)
                 {
                     column.Item().Element(c => AllamPaperV2.Section(c, "04", "الخامات", "تُصرف من المخزن بإذن صرف"));
@@ -134,6 +155,13 @@ public static class PaperCards
 
 
     private static string Day(DateOnly date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    /// <summary>كمية بحجم الورق: رقم صحيح من غير كسور، وغير كده خانتين.</summary>
+    private static string Qty(decimal value) => value == decimal.Truncate(value)
+        ? value.ToString("N0", CultureInfo.InvariantCulture)
+        : value.ToString("N2", CultureInfo.InvariantCulture);
+
+    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
     private static string Printed() => DateTime.Now.ToString("dd/MM/yyyy · HH:mm", CultureInfo.InvariantCulture);
 

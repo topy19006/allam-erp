@@ -147,7 +147,9 @@ public sealed class InvoiceFlowEndToEndTests
         detail.Remaining.Should().Be(2_280m - half, "المتبقي = الإجمالي − المدفوع");
 
         // ٤) الورق المطبوع — نفس الأرقام ونفس الكلمة.
-        var paper = await new PaperDataService(db, new PaperSettings(new SettingsService(db)))
+        // الساعة نفسها اللي باقي التيست بيستخدمها: الورق بيقسم «جاري/متأخر» على تاريخ اليوم،
+        // ولو أخد ساعة الجهاز كان هيحسب على يوم مختلف عن يوم الفاتورة والدفعة.
+        var paper = await new PaperDataService(db, new PaperSettings(new SettingsService(db)), clock)
             .InvoiceAsync(invoice.Id);
         paper.Should().NotBeNull();
         paper!.Number.Should().Be(invoice.InvoiceNumber);

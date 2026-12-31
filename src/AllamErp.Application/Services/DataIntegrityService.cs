@@ -102,6 +102,33 @@ public sealed partial class DataIntegrityService
                 invoice.InvoiceNumber, FixKeys.InvoiceTotal));
         }
 
+        // ٥ب) إجمالي أمر شراء غير مطابق لبنوده — الحساب في الذاكرة مش في SQL:
+        // الأرقام العشرية مخزّنة ×١٠^٤ في القاعدة، وضرب عمودين جوه SQL بيرجّع ×١٠^٨،
+        // فالفحص كان هيكذّب على كل أمر شراء سليم. نفس قاعدة المبالغ: تُحسب في C#.
+        var orderTotals = await _db.PurchaseOrders.AsNoTracking()
+            .Where(o => !o.IsDeleted)
+            .OrderByDescending(o => o.Id)
+            .Take(200)
+            .Select(o => new
+            {
+                o.PoNumber,
+                o.Total,
+                Lines = o.Lines.Select(l => new { l.Qty, l.UnitPrice, l.VatRatePct }).ToList()
+            })
+            .ToListAsync(cancellationToken);
+
+        foreach (var order in orderTotals)
+        {
+            var linesTotal = RoundingPolicy.Money(order.Lines.Sum(l =>
+                l.Qty * l.UnitPrice * (1m + l.VatRatePct / 100m)));
+
+            if (RoundingPolicy.Money(order.Total) == linesTotal) continue;
+
+            issues.Add(new IntegrityIssue("purchase.total", "danger", "إجمالي أمر شراء غير مطابق لبنوده",
+                $"{(RoundingPolicy.Money(order.Total)).ToString("N2", CultureInfo.InvariantCulture)} ≠ {linesTotal.ToString("N2", CultureInfo.InvariantCulture)} — الفرق {(RoundingPolicy.Money(order.Total) - linesTotal).ToString("N2", CultureInfo.InvariantCulture)}",
+                order.PoNumber, null));
+        }
+
         // ٦) مستندات بأرقام مكررة
         issues.AddRange(await DuplicatesAsync(_db.Invoices.AsNoTracking().Select(i => i.InvoiceNumber), "فاتورة",
             "invoice.duplicate", cancellationToken));
