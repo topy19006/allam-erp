@@ -9,6 +9,9 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AllamErp.Wpf.ViewModels;
 
+/// <summary>عامل في اختيار تسجيل المرحلة — الأجر بيتسجل على اسمه في المسير.</summary>
+public sealed record SilkEmployeeOption(int Id, string Label);
+
 public sealed class SilkJobItem
 {
     public SilkJobItem(SilkJobRow row)
@@ -121,6 +124,10 @@ public sealed partial class SilkScreenViewModel : ObservableObject
 
     /// أجر/مصنعية القطعة للمرحلة. صفر = مش مسجّل، والربحية بتعلّم الأمر إن العمالة ناقصة.
     [ObservableProperty] private decimal dialogPieceRate;
+
+    /// <summary>العمال النشطين — تسجيل مرحلة بأجر من غير عامل بيخلّي الأجر في التكلفة وما بيوصلش للمسير.</summary>
+    public ObservableCollection<SilkEmployeeOption> Employees { get; } = new();
+    [ObservableProperty] private SilkEmployeeOption? dialogEmployee;
     [ObservableProperty] private string dialogStage = "طباعة";
 
     /// مراحل أمر السلك — التسجيل بقى على المرحلة مش على الأمر كله.
@@ -182,6 +189,13 @@ public sealed partial class SilkScreenViewModel : ObservableObject
                 : null;
             var payment = PaymentOptions.IndexOf(PaymentFilter) > 0 ? PaymentFilter : null;
             var ink = InkOptions.IndexOf(InkFilter) > 0 ? InkFilter : null;
+
+            if (Employees.Count == 0)
+            {
+                foreach (var employee in await _service.ActiveEmployeesAsync())
+                    Employees.Add(new SilkEmployeeOption(employee.Id, employee.Name));
+                DialogEmployee ??= Employees.FirstOrDefault();
+            }
 
             var result = await _service.ListAsync(new SilkFilter(SearchText, status, payment, ink, ActiveTab));
 
@@ -323,10 +337,16 @@ public sealed partial class SilkScreenViewModel : ObservableObject
     }
 
     // الأجر لو مش مسجّل: الشاشة تقول كده قبل الحفظ، مش بعد ما الهامش يطلع غلط.
-    partial void OnDialogPieceRateChanged(decimal value) =>
-        ProductionLaborHint = value > 0m
-            ? string.Empty
-            : "العمالة مش مسجّلة — التكلفة والهامش هيتحسبوا على الخامات والهالك بس.";
+    partial void OnDialogPieceRateChanged(decimal value) => RefreshLaborHint();
+
+    partial void OnDialogEmployeeChanged(SilkEmployeeOption? value) => RefreshLaborHint();
+
+    private void RefreshLaborHint() =>
+        ProductionLaborHint = DialogPieceRate <= 0m
+            ? "العمالة مش مسجّلة — التكلفة والهامش هيتحسبوا على الخامات والهالك بس."
+            : DialogEmployee is null
+                ? "اختار العامل — أجر من غير عامل بيدخل تكلفة الأمر وما بيوصلش للمسير."
+                : string.Empty;
 
     [RelayCommand]
     private void CancelDialog() => IsDialogOpen = false;
@@ -338,9 +358,18 @@ public sealed partial class SilkScreenViewModel : ObservableObject
 
         if (DialogKind == "production")
         {
+            // أجر من غير عامل مش بيتدفع في المسير — بنوقف قبل الحفظ بدل ما الفلوس تختفي في التكلفة.
+            if (DialogPieceRate > 0m && DialogEmployee is null)
+            {
+                DialogError = "اختار العامل اللي اشتغل المرحلة — الأجر من غير عامل بيدخل التكلفة وما بيوصلش للمسير.";
+                HasDialogError = true;
+                return;
+            }
+
             // التسجيل على المرحلة: الخارج من المرحلة هو اللي بيعدّ، والهالك بيتجمع على الأمر.
             var produced = await _service.LogStageProductionAsync(_activeJobId, DialogStage,
-                DialogProduced + DialogDefects, DialogProduced, DialogDefects, DialogPieceRate);
+                DialogProduced + DialogDefects, DialogProduced, DialogDefects, DialogPieceRate,
+                DialogEmployee?.Id);
             if (produced.IsFailure)
             {
                 DialogError = produced.Error.Message;
