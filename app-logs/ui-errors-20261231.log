@@ -1,0 +1,24 @@
+2026-12-31 19:42:27.653 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 19:42:53.750 +00:00 [DBG] load-gate start DashboardViewModel 33635514
+2026-12-31 19:42:54.046 +00:00 [INF] startup mark shell 0ms
+2026-12-31 19:42:54.048 +00:00 [INF] startup summary process=27439ms total=2ms marks=shell=0ms
+2026-12-31 19:42:54.855 +00:00 [DBG] load-gate end DashboardViewModel 33635514
+2026-12-31 19:42:58.722 +00:00 [DBG] load-gate start InvoiceViewModel 30291636
+2026-12-31 19:42:59.287 +00:00 [DBG] load-gate end InvoiceViewModel 30291636
+2026-12-31 19:43:09.287 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 19:43:11.985 +00:00 [DBG] load-gate start DashboardViewModel 5324476
+2026-12-31 19:43:12.297 +00:00 [INF] startup mark shell 0ms
+2026-12-31 19:43:12.299 +00:00 [INF] startup summary process=3246ms total=2ms marks=shell=0ms
+2026-12-31 19:43:13.169 +00:00 [DBG] load-gate end DashboardViewModel 5324476
+2026-12-31 19:43:16.982 +00:00 [DBG] load-gate start InvoiceViewModel 37615416
+2026-12-31 19:43:17.668 +00:00 [DBG] load-gate end InvoiceViewModel 37615416
+2026-12-31 19:43:27.613 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 19:43:30.398 +00:00 [DBG] load-gate start DashboardViewModel 5324476
+2026-12-31 19:43:30.659 +00:00 [INF] startup mark shell 0ms
+2026-12-31 19:43:30.660 +00:00 [INF] startup summary process=3286ms total=2ms marks=shell=0ms
+2026-12-31 19:43:31.453 +00:00 [DBG] load-gate end DashboardViewModel 5324476
+2026-12-31 19:43:34.868 +00:00 [INF] PERF|guard-start|cores=4|initial-slow=False
+2026-12-31 19:43:34.868 +00:00 [INF] PERF|guard-start|cores=2|initial-slow=True
+2026-12-31 19:43:36.870 +00:00 [INF] PERF|guard-verdict|cores=2|medianFrameMs=11.2|frames=129|slow=True
+2026-12-31 19:43:37.629 +00:00 [DBG] load-gate start InvoiceViewModel 29070139
+2026-12-31 19:43:38.392 +00:00 [DBG] load-gate end InvoiceViewModel 29070139
