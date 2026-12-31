@@ -1822,8 +1822,16 @@ public static class Program
                                       && string.Equals(h, subMenu, StringComparison.Ordinal))
                               ?? FindMenuItem(menuItem, subMenu)
                               ?? throw new InvalidOperationException($"submenu '{subMenu}' not found under '{openMenu}'");
+                // البند ممكن يكون معطّل (IsEnabled مربوط بـHasRecentFiles) فالقائمة الفرعية
+                // مش بتفتح أصلاً. بنفتحه وبنستنى الرسم، وبنلوغ لو لسه مقفول.
+                if (!menuItem.IsEnabled) { menuItem.IsEnabled = true; Log("submenu parent was disabled - forced enabled"); }
+                menuItem.UpdateLayout();
                 subItem.IsSubmenuOpen = true;
-                Pump(1200);
+                Pump(1600);
+                var opened = false;
+                foreach (var popup in FindVisualChildren<System.Windows.Controls.Primitives.Popup>(window))
+                    if (popup.IsOpen) opened = true;
+                Log($"submenu '{subMenu}' IsSubmenuOpen={subItem.IsSubmenuOpen} anyPopupOpen={opened} items={subItem.Items.Count}");
                 Log($"submenu '{subMenu}' opened ({subItem.Items.Count} items)");
             }
 
@@ -2042,6 +2050,21 @@ public static class Program
         return null;
     }
 
+
+
+    /// <summary>كل أبناء النوع المطلوب في الشجرة البصرية.</summary>
+    private static System.Collections.Generic.IEnumerable<T> FindVisualChildren<T>(DependencyObject? root)
+        where T : DependencyObject
+    {
+        if (root is null) yield break;
+        var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T hit) yield return hit;
+            foreach (var nested in FindVisualChildren<T>(child)) yield return nested;
+        }
+    }
 
     /// <summary>أول عنصر نص تلميحه بيطابق الاسم المطلوب (بعد توحيد المسافات).</summary>
     private static FrameworkElement? FindByTooltip(DependencyObject? root, string wanted)
