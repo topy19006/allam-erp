@@ -1,0 +1,35 @@
+{
+  "minutes": 30,
+  "sampleEvery": 10,
+  "cycles": 857,
+  "pdfKb": 33362,
+  "start": 231.06640625,
+  "end": 175.6484375,
+  "maxWorkingSet": 231.06640625,
+  "maxPrivate": 179.2890625,
+  "growthPerHour": -165.85572895181886,
+  "verdict": "\u0645\u0633\u062A\u0642\u0631 (\u0627\u0644\u0646\u0645\u0648 \u0641\u064A \u062D\u062F\u0648\u062F \u0627\u0644\u062A\u0634\u062A\u064A\u062A)",
+  "samples": [
+    {
+      "minute": 0.073377805,
+      "managed": 17.053985595703125,
+      "workingSet": 231.06640625,
+      "privateBytes": 160.5859375,
+      "Cycles": 1
+    },
+    {
+      "minute": 10.101093845,
+      "managed": 16.97675323486328,
+      "workingSet": 172.62890625,
+      "privateBytes": 177.7890625,
+      "Cycles": 285
+    },
+    {
+      "minute": 20.121392703333335,
+      "managed": 16.9932861328125,
+      "workingSet": 175.6484375,
+      "privateBytes": 179.2890625,
+      "Cycles": 573
+    }
+  ]
+}
