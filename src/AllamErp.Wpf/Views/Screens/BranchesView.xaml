@@ -141,9 +141,12 @@
                         
                     </Grid>
                                         <Grid Grid.Row="1">
-<DataGrid Grid.Row="1" ItemsSource="{Binding Branches}" SelectedItem="{Binding SelectedBranch}"
+<!-- الجدول بيختفي وهو فاضي: كان رأس الأعمدة بيفضل ظاهر كشريط مقطوع تحت العنوان
+                         والـempty state بيقعد فوقه. -->
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Branches}" SelectedItem="{Binding SelectedBranch}"
                               AutoGenerateColumns="False" IsReadOnly="True" Margin="8,0,8,0" MaxHeight="260"
-                              VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول الفروع">
+                              VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول الفروع"
+                              Visibility="{Binding Branches.Count, Converter={StaticResource FilledCollection}}">
                         <DataGrid.Columns>
                             <DataGridTemplateColumn Header="الكود" Width="90">
                                 <DataGridTemplateColumn.CellTemplate>
