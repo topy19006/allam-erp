@@ -87,7 +87,7 @@
                         <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
                                        Title="مفيش فروق ضريبة في الفترة دي"
                                        Hint="كل فاتورة مطابقة لقيودها بتختفي من هنا — وسّع الفترة أو غيّر نوع التقرير لو متوقع أرقام."
-                                       Filtered="True"
+                                       Filtered="{Binding HasFilter}"
                                        ActionText="امسح الفلتر"
                                        ActionCommand="{Binding ClearFilterCommand}"
                                        Visibility="{Binding VatRows.Count, Converter={StaticResource EmptyCollection}}" />
@@ -143,7 +143,7 @@
                         <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
                                        Title="مفيش بيانات ضريبة سنوية للفترة دي"
                                        Hint="اختار سنة فيها فواتير مسجّلة، أو وسّع الفترة من فوق."
-                                       Filtered="True"
+                                       Filtered="{Binding HasFilter}"
                                        ActionText="امسح الفلتر"
                                        ActionCommand="{Binding ClearFilterCommand}"
                                        Visibility="{Binding AnnualRows.Count, Converter={StaticResource EmptyCollection}}" />
@@ -184,7 +184,7 @@
                         <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
                                        Title="مفيش فروق عملة في الفترة دي"
                                        Hint="الفروق بتظهر لما يكون فيه فاتورة أو دفعة بعملة غير الجنيه."
-                                       Filtered="True"
+                                       Filtered="{Binding HasFilter}"
                                        ActionText="امسح الفلتر"
                                        ActionCommand="{Binding ClearFilterCommand}"
                                        Visibility="{Binding FxRows.Count, Converter={StaticResource EmptyCollection}}" />
@@ -230,7 +230,7 @@
                         <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
                                        Title="مفيش تغييرات أسعار في الفترة دي"
                                        Hint="أي تعديل سعر بند بيتسجل هنا بالقيمة القديمة والجديدة."
-                                       Filtered="True"
+                                       Filtered="{Binding HasFilter}"
                                        ActionText="امسح الفلتر"
                                        ActionCommand="{Binding ClearFilterCommand}"
                                        Visibility="{Binding PriceRows.Count, Converter={StaticResource EmptyCollection}}" />
@@ -263,7 +263,7 @@
                         <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
                                        Title="مفيش فجوات في مسلسل المستندات في الفترة دي"
                                        Hint="الفجوة معناها رقم مستند اتحذف أو اتلغى — لو مش متوقع، راجع سجل الحذف."
-                                       Filtered="True"
+                                       Filtered="{Binding HasFilter}"
                                        ActionText="امسح الفلتر"
                                        ActionCommand="{Binding ClearFilterCommand}"
                                        Visibility="{Binding GapRows.Count, Converter={StaticResource EmptyCollection}}" />
