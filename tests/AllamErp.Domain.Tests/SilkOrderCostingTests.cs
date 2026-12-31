@@ -136,4 +136,46 @@ public class SilkOrderCostingTests
         sheet.Profit.Should().Be(2000.00m - 5399.00m);
         sheet.MarginPercent.Should().BeNegative();
     }
+
+    /// <summary>
+    /// أي مبلغ سالب في ورقة التكلفة غلطة إدخال، مش سطر تكلفة بالسالب: قبل كده شبلونة −٨٥٠
+    /// كانت بتقلّل تكلفة الأمر ٢٬٦٢٦٫٥٠ ج بهدوء (السطر + الهالك عليه) والورقة تطلع ناقصة.
+    /// </summary>
+    [Theory]
+    [InlineData("screen")]
+    [InlineData("film")]
+    [InlineData("labour")]
+    [InlineData("blanks")]
+    [InlineData("revenue")]
+    [InlineData("waste")]
+    public void Negative_amounts_are_rejected_with_a_clear_message(string field)
+    {
+        var input = PrintForOthers() with
+        {
+            ScreenCostPerScreen = field == "screen" ? -850m : 25m,
+            FilmCostPerColor = field == "film" ? -35m : 50m,
+            LabourCostPerPiece = field == "labour" ? -2.5m : 3.5m,
+            BlanksCostPerPiece = field == "blanks" ? -40m : 40m,
+            UnitRevenuePerPiece = field == "revenue" ? -22m : 22m,
+            WastePercent = field == "waste" ? -3m : 3m
+        };
+
+        var act = () => SilkOrderCosting.Calculate(input);
+
+        act.Should().Throw<AllamErp.Domain.Common.DomainException>()
+            .WithMessage("*سالبة*");
+    }
+
+    [Fact]
+    public void Negative_ink_grams_are_rejected_too()
+    {
+        var input = PrintForOthers() with
+        {
+            Inks = new[] { new SilkInkSpec(1, "أبيض", -8m, 350m) }
+        };
+
+        var act = () => SilkOrderCosting.Calculate(input);
+
+        act.Should().Throw<AllamErp.Domain.Common.DomainException>();
+    }
 }
