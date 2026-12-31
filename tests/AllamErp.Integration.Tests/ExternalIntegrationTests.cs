@@ -407,7 +407,9 @@ public sealed class ExternalIntegrationTests : IDisposable
             new ExportHeader("مطبعة علام", "بلبيس", null, null));
 
         File.Exists(result.PdfPath).Should().BeTrue();
-        result.Sales.Should().Be(1140m);
+        // المبيعات في التقرير الإداري صافي من الضريبة: الفاتورة ١٠٠٠ + ١٤٠ ضريبة = ١١٤٠،
+        // والضريبة بتتحصّل للمصلحة ومش إيراد — فالصافي هو اللي يتحسب.
+        result.Sales.Should().Be(1000m);
         result.Title.Should().Contain("التقرير الإداري");
         File.Delete(result.PdfPath);
     }

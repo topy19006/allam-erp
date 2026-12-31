@@ -50,7 +50,7 @@ public sealed record InvoiceRequest(int CustomerId, DateOnly InvoiceDate, DateOn
     int? ProductionOrderId = null, int? PrintingJobId = null, int? SublimationOrderId = null, int? DiscountApprovalId = null,
     int? CreditLimitApprovalId = null, int? CreditHoldApprovalId = null, int? ApprovalRequestId = null,
     string? MinValueExceptionReason = null, int? SalesRepId = null,
-    string? CurrencyCode = null, decimal? FxRate = null, string? Kind = null);
+    string? CurrencyCode = null, decimal? FxRate = null, string? Kind = null, int? DtfOrderId = null);
 
 /// <summary>
 /// Quotes, invoices, invoice payments and credit notes. A quote keeps the price, discount and tax
@@ -319,6 +319,7 @@ public sealed partial class SalesService
             ProductionOrderId = request.ProductionOrderId,
             PrintingJobId = request.PrintingJobId,
             SublimationOrderId = request.SublimationOrderId,
+            DtfOrderId = request.DtfOrderId,
             SourceQuoteId = sourceQuote?.Id,
             InvoiceDate = request.InvoiceDate,
             DueDate = request.DueDate ?? request.InvoiceDate.AddDays(customer.PaymentTermsDays),
@@ -382,7 +383,7 @@ public sealed partial class SalesService
             request.PrintingJobId, cancellationToken)
             ?? await DepartmentCostCenters.ResolveAsync(_db, request.ProductionOrderId,
                 request.PrintingJobId ?? lines.Select(l => l.PrintingJobId).FirstOrDefault(id => id is not null),
-                cancellationToken: cancellationToken);
+                request.DtfOrderId, cancellationToken);
 
         var journalLines = new List<JournalLineRequest>();
 

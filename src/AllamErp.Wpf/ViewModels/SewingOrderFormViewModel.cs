@@ -132,6 +132,9 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
     [ObservableProperty] private string formCost = "0.00";
     [ObservableProperty] private string formProfit = "0.00";
     [ObservableProperty] private string formMargin = "0%";
+
+    /// سطر التحذير اللي بيظهر تحت الهامش لما العمالة تبقى مش محسوبة.
+    [ObservableProperty] private string formCostWarning = string.Empty;
     [ObservableProperty] private string formUnitCost = "0.00";
     [ObservableProperty] private string formSuggested = "0.00";
     [ObservableProperty] private string formFabricNote = "القماش مستبعد من التكلفة — بضاعة العميل.";
@@ -144,6 +147,12 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
     [ObservableProperty] private string marginOrderProfit = "0.00";
     [ObservableProperty] private string marginUnitLabel = "قطعة";
     [ObservableProperty] private string marginExplanation = string.Empty;
+    /// <summary>تحذير إن التكلفة والهامش مبنيين على تقديرات مش على صرف فعلي.</summary>
+    [ObservableProperty] private string costBasisNote = string.Empty;
+
+    public bool HasCostBasisNote => !string.IsNullOrWhiteSpace(CostBasisNote);
+
+    partial void OnCostBasisNoteChanged(string value) => OnPropertyChanged(nameof(HasCostBasisNote));
     [ObservableProperty] private string marginTone = "#0B4A38";
 
     /// <summary>القسم متعبّي ومعطّل في الفورم — الأمر بيتعمل من جوه القسم.</summary>
@@ -197,6 +206,11 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
 
         await FillStageRowsAsync(detail.Stages);
         RecomputeForm();
+
+        // نفس تحذير ورقة التكلفة: الرقم الظاهر مبني على تقدير لحد ما الصرف الفعلي يتسجل.
+        CostBasisNote = detail.CostIsEstimated
+            ? "التكلفة والهامش محسوبين بالتقديري — مفيش صرف فعلي مسجّل على الأمر ده، فالرقم مش نهائي."
+            : string.Empty;
         IsOpen = true;
         return true;
     }
@@ -319,6 +333,10 @@ public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepart
         FormSuggested = ArFormat.Number(result.SuggestedPricePerPiece, "N2");
         FormProfitBrush = result.Profit < 0m ? "#B42318" : "#0B4A38";
         FormFabricNote = result.FabricInCost ? "القماش داخل في التكلفة." : "القماش مستبعد من التكلفة — بضاعة العميل.";
+        // صفر تكلفة عمالة مش هامش ١٠٠٪ — الرقم ناقص والشاشة لازم تقول كده.
+        FormCostWarning = result.Labour > 0m
+            ? string.Empty
+            : "التكلفة ناقصة: مفيش أجر قطعة مسجّل على أي مرحلة — الهامش محسوب على باقي البنود بس.";
         RecomputeMargin(result);
     }
 

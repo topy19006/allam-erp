@@ -59,6 +59,8 @@ public class Invoice
     public int? PrintingJobId { get; set; }
     /// <summary>أمر السبليميشن اللي الفاتورة اتعملت منه — إيراد القسم لازم يوصل لفاتورة.</summary>
     public int? SublimationOrderId { get; set; }
+    /// <summary>أمر DTF اللي الفاتورة اتعملت منه — نفس قاعدة السبليميشن: إيراد القسم لازم يوصل لفاتورة.</summary>
+    public int? DtfOrderId { get; set; }
     public int? SourceQuoteId { get; set; }
     public DateOnly InvoiceDate { get; set; }
     public DateOnly? DueDate { get; set; }

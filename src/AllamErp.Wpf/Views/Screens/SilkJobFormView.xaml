@@ -320,6 +320,10 @@
                                 <TextBlock Text="{Binding TitleError}" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource DangerBrush}"
                                            Margin="4,4,0,0"
                                            Visibility="{Binding TitleInvalid, Converter={StaticResource BoolToVis}}" />
+
+                                <TextBlock Text="تاريخ الأمر" Style="{StaticResource CardDescription}" Margin="4,10,0,4" />
+                                <DatePicker Style="{StaticResource AppDatePicker}" SelectedDate="{Binding OrderDate}"
+                                            Width="180" HorizontalAlignment="Right" FlowDirection="LeftToRight" />
                             </StackPanel>
 
                             <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,8">

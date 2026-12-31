@@ -245,6 +245,9 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         Designs.Remove(row);
     }
 
+    /// تاريخ الأمر (شغل العميل) — مش تاريخ التسجيل. الافتراضي النهارده.
+    [ObservableProperty] private DateTime? orderDate = DateTime.Today;
+
     private DtfOrderRequest BuildRequest(bool approve) => new(
         SelectedCustomer?.Id ?? 0,
         JobName,
@@ -270,7 +273,8 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         approve,
         BlanksAreOurs,
         ParseDecimal(BlankUnitCost),
-        _filmConsumableId);
+        _filmConsumableId,
+        OrderDate is { } orderDate ? DateOnly.FromDateTime(orderDate) : null);
 
     [RelayCommand]
     private async Task CalculateAsync()

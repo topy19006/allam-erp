@@ -98,9 +98,24 @@ public abstract class DepartmentOrderSourceBase : IDepartmentOrderSource
             .Select(d => new { d.ProductionOrderId, d.Qty })
             .ToListAsync(cancellationToken);
 
+        // صرف شاشة السلك بيتسجّل في PrintingMaterialIssues مش في MaterialIssues — بنضيفه
+        // على نفس خريطة أوامر الطباعة، والإرجاع بيتخصم.
+        var materialsByJob = SumByKey(issueLines, l => l.PrintingJobId, l => l.TotalCost);
+        var printingIssueLines = await Db.PrintingMaterialIssues.AsNoTracking()
+            .Where(i => i.IssueDate >= fromDate && i.IssueDate <= toDate)
+            .Select(i => new { i.JobId, i.Kind, i.TotalCost })
+            .ToListAsync(cancellationToken);
+        foreach (var printingIssue in printingIssueLines)
+        {
+            var signed = string.Equals(printingIssue.Kind, "return", StringComparison.OrdinalIgnoreCase)
+                ? -printingIssue.TotalCost
+                : printingIssue.TotalCost;
+            materialsByJob[printingIssue.JobId] = materialsByJob.GetValueOrDefault(printingIssue.JobId) + signed;
+        }
+
         return new Activity(
             SumByKey(issueLines, l => l.ProductionOrderId, l => l.TotalCost),
-            SumByKey(issueLines, l => l.PrintingJobId, l => l.TotalCost),
+            materialsByJob,
             productionLogs.GroupBy(l => l.ProductionOrderId).ToDictionary(g => g.Key, g => g.Sum(x => x.Wage)),
             printingLogs.GroupBy(l => l.JobId).ToDictionary(g => g.Key, g => g.Sum(x => x.Wage)),
             SumByKey(wasteLogs, w => w.ProductionOrderId, w => w.CostValue),
@@ -189,14 +204,19 @@ public sealed class SewingOrderSource : DepartmentOrderSourceBase
                 basis = "estimated";
             }
 
-            var profit = RoundingPolicy.Money(revenue - cost);
+            // مفيش أي تكلفة مسجّلة ومفيش تقديري: الرقم كان بيطلع ربح = الإيراد وهامش ١٠٠٪.
+            // بنعلّم الصف إن التكلفة مش مسجّلة بدل ما نطلع رقم مضلّل.
+            var costMissing = revenue > 0m && cost == 0m;
+            var profit = costMissing ? 0m : RoundingPolicy.Money(revenue - cost);
 
             rows.Add(new DepartmentOrderRow(order.Id, "order", order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
                 order.Mode, OperationModes.TitleAr(order.Mode), order.Qty, order.SalePrice,
-                revenue, cost, profit, revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m,
+                revenue, cost, profit, !costMissing && revenue > 0m
+                    ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m,
                 order.Status, order.DueDate, order.MachineOwned, order.WastePercent,
-                materials, labour, waste, machine, CostBasis: basis));
+                materials, labour, waste, machine, CostBasis: costMissing ? "unrecorded" : basis,
+                QtyBilled: billedQty, CostMissing: costMissing));
         }
 
         return rows.OrderBy(r => r.DueDate ?? DateOnly.MaxValue).ThenBy(r => r.Number, StringComparer.Ordinal).ToList();
@@ -251,6 +271,7 @@ public sealed class PrintingJobOrderSource : DepartmentOrderSourceBase
         var rows = new List<DepartmentOrderRow>();
         foreach (var job in jobs)
         {
+            var billedQty = job.QtyPrinted > 0 ? job.QtyPrinted : job.QtyRequired;
             var revenue = PrintingCostingService.AmountDue(job.SalePricePerPiece, job.QtyRequired, job.QtyPrinted);
             var materials = RoundingPolicy.Money(activity.MaterialsByJob.TryGetValue(job.Id, out var m) ? m : 0m);
             var labour = RoundingPolicy.Money(activity.LabourByJob.TryGetValue(job.Id, out var l) ? l : 0m);
@@ -258,14 +279,18 @@ public sealed class PrintingJobOrderSource : DepartmentOrderSourceBase
             var machineRate = job.MachineOwned ? job.MachineDepreciationPerUnit : job.MachineOutsourcePerUnit;
             var machine = RoundingPolicy.Money(machineRate * job.QtyRequired);
             var cost = RoundingPolicy.Money(materials + labour + waste + machine);
-            var profit = RoundingPolicy.Money(revenue - cost);
+            // نفس قاعدة باقي الأقسام: تكلفة صفر مع إيراد = تكلفة مش مسجّلة، مش ربح ١٠٠٪.
+            var costMissing = revenue > 0m && cost == 0m;
+            var profit = costMissing ? 0m : RoundingPolicy.Money(revenue - cost);
 
             rows.Add(new DepartmentOrderRow(job.Id, "job", job.JobNumber,
                 customers.TryGetValue(job.CustomerId, out var name) ? name : "—",
                 job.Mode, OperationModes.TitleAr(job.Mode), job.QtyRequired, job.SalePricePerPiece,
-                revenue, cost, profit, revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m,
+                revenue, cost, profit, !costMissing && revenue > 0m
+                    ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m,
                 job.Status, null, job.MachineOwned, job.WastePercent,
-                materials, labour, waste, machine));
+                materials, labour, waste, machine, CostBasis: costMissing ? "unrecorded" : "actual",
+                QtyBilled: billedQty, CostMissing: costMissing));
         }
 
         return rows.OrderBy(r => r.Number, StringComparer.Ordinal).ToList();

@@ -271,6 +271,11 @@ public class DtfOrder : OrderBase
     public string? ArtworkPath { get; set; }
     public string? Notes { get; set; }
     public DateOnly? DueDate { get; set; }
+    /// <summary>
+    /// تاريخ الأمر (شغل العميل) — مش تاريخ تسجيله. تقارير الشهر بتقرا منه،
+    /// عشان أمر اتسجل النهارده لشغل قديم ما يتحسبش في الشهر الغلط.
+    /// </summary>
+    public DateOnly OrderDate { get; set; }
     public DateTime? DesignApprovedAt { get; set; }
     public DateTime? CompletedAt { get; set; }
 
