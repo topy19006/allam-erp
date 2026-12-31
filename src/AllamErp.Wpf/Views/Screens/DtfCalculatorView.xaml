@@ -272,11 +272,11 @@
                                 </StackPanel>
                             </Grid>
 
-                            <TextBlock Text="النسبة: ١٠٪ ← ١٠٠٪" Style="{StaticResource Mini}" Margin="0,16,0,4" />
+                            <TextBlock Text="النسبة: 10٪ ← 100٪" Style="{StaticResource Mini}" Margin="0,16,0,4" />
                             <Slider Minimum="10" Maximum="100" TickFrequency="10" IsSnapToTickEnabled="True"
                                     Value="{Binding MarginSlider, UpdateSourceTrigger=PropertyChanged}"
                                     AutomationProperties.Name="نسبة الربح" />
-                            <TextBlock Text="١٠٠٪ حد نظري: السعر بيقرب من المالانهاية — مفيش سعر تبيعه بيه."
+                            <TextBlock Text="100٪ حد نظري: السعر بيقرب من المالانهاية — مفيش سعر تبيعه بيه."
                                        Style="{StaticResource Hint}" Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
@@ -297,7 +297,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="جدول الهامش" Style="{StaticResource SectionTitle}" />
-                                    <TextBlock Text="السعر = التكلفة ÷ (١ − الهامش) — لكل نسبة ربح من ١٠٪ لـ١٠٠٪"
+                                    <TextBlock Text="السعر = التكلفة ÷ (1 − الهامش) — لكل نسبة ربح من 10٪ لـ100٪"
                                                Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
                                 </StackPanel>
                             </Grid>
