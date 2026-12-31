@@ -28,7 +28,7 @@ public sealed class NumericTextConverter : IValueConverter
     /// <summary>أرقام ممكن تيجي بفواصل آلاف أو علامة ٪ أو مسافات.</summary>
     private static bool IsDirectionMark(char ch) =>
         ch is '\u200E' or '\u200F' or '\u2066' or '\u2067' or '\u2068' or '\u2069'
-            or (ch >= '\u202A' && ch <= '\u202E');
+        || (ch >= '\u202A' && ch <= '\u202E');
 
     public static bool IsNumeric(string? text)
     {
