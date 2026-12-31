@@ -1,0 +1,24 @@
+2026-12-31 18:09:20.511 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 18:09:56.489 +00:00 [DBG] load-gate start DashboardViewModel 55718851
+2026-12-31 18:09:56.627 +00:00 [INF] startup mark shell 1ms
+2026-12-31 18:09:56.629 +00:00 [INF] startup summary process=37495ms total=3ms marks=shell=0ms
+2026-12-31 18:09:57.834 +00:00 [DBG] load-gate end DashboardViewModel 55718851
+2026-12-31 18:10:01.620 +00:00 [DBG] load-gate start SilkProfitViewModel 32514189
+2026-12-31 18:10:02.609 +00:00 [DBG] load-gate end SilkProfitViewModel 32514189
+2026-12-31 18:10:12.563 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 18:10:16.872 +00:00 [DBG] load-gate start DashboardViewModel 11236298
+2026-12-31 18:10:17.093 +00:00 [INF] startup mark shell 0ms
+2026-12-31 18:10:17.096 +00:00 [INF] startup summary process=4896ms total=3ms marks=shell=0ms
+2026-12-31 18:10:18.805 +00:00 [DBG] load-gate end DashboardViewModel 11236298
+2026-12-31 18:10:21.835 +00:00 [DBG] load-gate start SilkProfitViewModel 47500537
+2026-12-31 18:10:22.668 +00:00 [DBG] load-gate end SilkProfitViewModel 47500537
+2026-12-31 18:10:32.666 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2026-12-31 18:10:36.925 +00:00 [DBG] load-gate start DashboardViewModel 11236298
+2026-12-31 18:10:37.122 +00:00 [INF] startup mark shell 1ms
+2026-12-31 18:10:37.124 +00:00 [INF] startup summary process=4837ms total=3ms marks=shell=0ms
+2026-12-31 18:10:38.357 +00:00 [DBG] load-gate end DashboardViewModel 11236298
+2026-12-31 18:10:41.399 +00:00 [INF] PERF|guard-start|cores=4|initial-slow=False
+2026-12-31 18:10:41.399 +00:00 [INF] PERF|guard-start|cores=2|initial-slow=True
+2026-12-31 18:10:43.420 +00:00 [INF] PERF|guard-verdict|cores=2|medianFrameMs=13.2|frames=131|slow=True
+2026-12-31 18:10:44.099 +00:00 [DBG] load-gate start SilkProfitViewModel 22046405
+2026-12-31 18:10:44.497 +00:00 [DBG] load-gate end SilkProfitViewModel 22046405
