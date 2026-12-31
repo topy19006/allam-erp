@@ -439,6 +439,23 @@ public static class Program
             return result.Value.Ok ? 0 : 7;
         }
 
+        // فحص تجميع أرصدة الأطراف: «رصيد المورد = مشتريات − مدفوعات» و«رصيد العميل = فواتير − محصل».
+        // بيطبع الفروق بس (قراءة، من غير أي تعديل) — عشان نتأكد إن اللي على الشاشة بيتجمع صح.
+        if (args.Contains("--party-balances"))
+        {
+            using var balanceScope = host.Services.CreateScope();
+            var reconciliation = balanceScope.ServiceProvider
+                .GetRequiredService<AllamErp.Application.Services.AccountingReconciliationService>();
+            var rows = reconciliation.PartyBalancesAsync().GetAwaiter().GetResult();
+            var mismatched = rows.Where(r => !r.IsMatched).ToList();
+            foreach (var row in mismatched)
+            {
+                Console.WriteLine($"MISMATCH {row.Kind} {row.Code} {row.Name}: stored={row.BookBalance} computed={row.ComputedBalance}");
+            }
+            Console.WriteLine($"party-balances rows={rows.Count} mismatched={mismatched.Count}");
+            return mismatched.Count == 0 ? 0 : 8;
+        }
+
         // فحص الداتا المحفوظة بعد إعادة التشغيل: قراءة بس، من غير أي بذر أو تحضير.
         if (args.Contains("--counts"))
         {
