@@ -97,7 +97,7 @@ public static class PaperDocuments
                 {
                     row.RelativeItem().Column(col =>
                     {
-                        AllamPaperV2.GrandTotal(col.Item(), "الإجمالي المستحق", model.Total);
+                        AllamPaperV2.GrandTotal(col.Item(), "إجمالي الفاتورة", model.Total);
                         col.Item().PaddingTop(3).Element(c => AllamPaperV2.Caption(c, $"المبلغ كتابةً: {model.AmountInWords}"));
                     });
 

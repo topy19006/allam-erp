@@ -5,6 +5,11 @@ name: shots-malamous-invoices
 # shots/... مفتوح عشان تتراجع من غير تسجيل دخول. الصور بتتحفظ كـartifact كمان.
 on:
   workflow_dispatch:
+    inputs:
+      invoice_number:
+        description: "رقم الفاتورة اللي تتطبع PDF (فاضي = أكبر فاتورة مسددة)"
+        required: false
+        default: ""
   push:
     branches:
       - ui/malamous-invoices
@@ -79,6 +84,17 @@ jobs:
           & $snap --screen Invoice --width 1920 --height 1080 --out shots/motion-invoice.png --exact-render --motion-check 2>&1 |
             Tee-Object -FilePath shots/motion.log -Append | Out-Host
           Write-Host "motion exit=$LASTEXITCODE"
+
+      - name: Print the invoice PDF
+        shell: pwsh
+        run: |
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $num = "${{ inputs.invoice_number }}"
+          $a = @("--invoice-pdf", "shots/invoice-paper.pdf")
+          if ($num) { $a += @("--invoice-number", $num) }
+          & $snap @a 2>&1 | Tee-Object -FilePath shots/invoice-paper.log -Append | Out-Host
+          if (-not (Test-Path shots/invoice-paper.pdf)) { throw 'PDF الفاتورة ماتعملش' }
+          Write-Host "invoice pdf: $((Get-Item shots/invoice-paper.pdf).Length) bytes"
 
       - name: Publish the shots on a per-run branch
         if: always()

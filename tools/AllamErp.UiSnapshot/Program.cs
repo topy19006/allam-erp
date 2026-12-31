@@ -519,6 +519,51 @@ public static class Program
             }
         }
 
+        // ورق الفاتورة المطبوعة من نفس بيانات العرض: بنطلّع PDF حقيقي عشان المراجعة تشوف
+        // الكلمة المطبوعة نفسها (إجمالي الفاتورة، مفيش «مسودة»، والمتبقي) مش الشاشة بس.
+        if (args.Contains("--invoice-pdf"))
+        {
+            var pdfPath = ValueOf(args, "--invoice-pdf") ?? "invoice.pdf";
+            var wantedNumber = ValueOf(args, "--invoice-number");
+            using var paperScope = host.Services.CreateScope();
+            var paperDb = paperScope.ServiceProvider
+                .GetRequiredService<AllamErp.Application.Abstractions.IAppDbContext>();
+            var paperSettings = new AllamErp.Infrastructure.Reporting.Paper.PaperSettings(
+                paperScope.ServiceProvider.GetRequiredService<SettingsService>());
+            var paper = new AllamErp.Infrastructure.Reporting.Paper.PaperDataService(paperDb, paperSettings);
+
+            // الافتراضي: الفاتورة المسددة بالكامل الأكبر — هي اللي بتعمل موقف محرج لو الكلمة غلط.
+            // المقارنة في الذاكرة مش في SQL: SQLite بيخزّن decimal كنص، فمقارنة العمودين هناك غلط.
+            var demoInvoices = paperDb.Invoices.AsNoTracking().Where(i => !i.IsDeleted).ToList();
+            var invoice = wantedNumber is null
+                ? demoInvoices.Where(i => i.PaidAmount >= i.Total)
+                    .OrderByDescending(i => i.Total).ThenByDescending(i => i.Id).FirstOrDefault()
+                  ?? demoInvoices.OrderByDescending(i => i.Id).FirstOrDefault()
+                : demoInvoices.FirstOrDefault(i => i.InvoiceNumber == wantedNumber);
+            if (invoice is null)
+            {
+                Log($"invoice-pdf: مفيش فاتورة ({wantedNumber ?? "مسددة"} )");
+                return 3;
+            }
+
+            var paperModel = paper.InvoiceAsync(invoice.Id).GetAwaiter().GetResult();
+            if (paperModel is null)
+            {
+                Log("invoice-pdf: موديل الورق رجع فاضي");
+                return 3;
+            }
+
+            var pdfFolder = Path.GetDirectoryName(Path.GetFullPath(pdfPath));
+            if (!string.IsNullOrEmpty(pdfFolder)) Directory.CreateDirectory(pdfFolder);
+            AllamErp.Infrastructure.Reporting.Paper.PaperDocuments.Invoice(paperModel).GeneratePdf(pdfPath);
+            Console.WriteLine(
+                $"INVOICE-PDF: {pdfPath} number={paperModel.Number} total={paperModel.Total:0.00} " +
+                $"paid={paperModel.Paid:0.00} credited={paperModel.Credited:0.00} " +
+                $"remaining={paperModel.Total - paperModel.Paid - paperModel.Credited:0.00} " +
+                $"note={paperModel.Note}");
+            return 0;
+        }
+
         var licenseCode = ValueOf(args, "--license-code");
         if (!string.IsNullOrWhiteSpace(licenseCode))
         {
