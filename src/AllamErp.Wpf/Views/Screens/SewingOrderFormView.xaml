@@ -228,7 +228,7 @@
             <Border Style="{StaticResource Card}" Margin="0,16,0,0">
                 <StackPanel>
                     <TextBlock Text="حاسبة الربحية" Style="{StaticResource CardTitle}" />
-                    <TextBlock Text="السعر = التكلفة ÷ (١ − الهامش) — الهامش على سعر البيع مش زيادة على التكلفة."
+                    <TextBlock Text="السعر = التكلفة ÷ (1 − الهامش) — الهامش على سعر البيع مش زيادة على التكلفة."
                                Style="{StaticResource CardDescription}" TextWrapping="Wrap" Margin="0,4,0,4" />
                     <TextBlock Text="{Binding MarginExplanation}" Style="{StaticResource CardDescription}"
                                TextWrapping="Wrap" Margin="0,0,0,8" />
