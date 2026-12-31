@@ -1,3 +1,4 @@
+using AllamErp.Wpf.Controls;
 using System.Windows.Controls;
 using AllamErp.Wpf.ViewModels;
 
@@ -9,5 +10,6 @@ public partial class MarginLadderView : UserControl
     {
         InitializeComponent();
         DataContext = viewModel;
+        Loaded += (_, _) => EntranceMotion.Play(this);
     }
 }
