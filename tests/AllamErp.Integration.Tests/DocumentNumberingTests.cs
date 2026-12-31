@@ -39,8 +39,8 @@ public sealed class DocumentNumberingTests : IDisposable
             CanViewCost = true,
             Permissions = typeof(Modules).GetFields(BindingFlags.Public | BindingFlags.Static)
                 .Where(f => f.FieldType == typeof(string))
-                .Select(f => (string)f.GetRawConstantValue()!)
-                .ToArray()
+                .Select(f => (string)f.GetValue(null)!)
+                .ToDictionary(m => m, _ => new ModulePermission(true, true, true, true))
         });
     }
 
@@ -82,6 +82,7 @@ public sealed class DocumentNumberingTests : IDisposable
     {
         _scope.Dispose();
         _provider.Dispose();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         try { if (File.Exists(_path)) File.Delete(_path); } catch { /* ملف مؤقت */ }
     }
 }
