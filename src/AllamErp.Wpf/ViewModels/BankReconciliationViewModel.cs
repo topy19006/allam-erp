@@ -229,7 +229,11 @@ public sealed partial class BankReconciliationViewModel : ObservableObject
     [RelayCommand]
     private async Task AutoMatchAsync()
     {
-        if (Selected is null) return;
+        if (Selected is null)
+        {
+            StatusMessage = "اختار تسوية من القائمة الأول.";
+            return;
+        }
         var result = await _reconciliation.AutoMatchAsync(Selected.Id);
         StatusMessage = result.IsSuccess ? $"اتطابق {result.Value} حركة" : result.Error.Message;
         await LoadAsync();

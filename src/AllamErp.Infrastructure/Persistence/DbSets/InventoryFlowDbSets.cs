@@ -9,6 +9,7 @@ public partial class AppDbContext
     public DbSet<StockReservation> StockReservations => Set<StockReservation>();
     public DbSet<ItemUnitConversion> ItemUnitConversions => Set<ItemUnitConversion>();
     public DbSet<SupplierItemPrice> SupplierItemPrices => Set<SupplierItemPrice>();
+    public DbSet<SupplierItemLastPrice> SupplierItemLastPrices => Set<SupplierItemLastPrice>();
     public DbSet<StockCountSchedule> StockCountSchedules => Set<StockCountSchedule>();
     public DbSet<StockAdjustment> StockAdjustments => Set<StockAdjustment>();
     public DbSet<ItemBarcode> ItemBarcodes => Set<ItemBarcode>();

@@ -5,6 +5,12 @@
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
+    <UserControl.Resources>
+        <!-- الحشو الموحّد للشرايط — معرّف محليًا زي باقي الشاشات، من غيره الشاشة كانت بترمي
+             XamlParseException: Cannot find resource named 'StripPadding' ومتفتحش خالص -->
+        <Thickness x:Key="StripPadding">14,10</Thickness>
+        <Thickness x:Key="GapLabel">0,0,0,4</Thickness>
+    </UserControl.Resources>
     <Grid>
         <StackPanel Margin="{StaticResource StackGap}">
 

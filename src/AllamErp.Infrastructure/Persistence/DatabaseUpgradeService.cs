@@ -29,7 +29,7 @@ public sealed record UpgradeReport(
 public sealed class DatabaseUpgradeService
 {
     /// <summary>إصدار المخطط اللي الكود الحالي بيتوقعه. أي جدول/فهرس جديد لازم يرفع الرقم ده.</summary>
-    public const int CurrentVersion = 12;
+    public const int CurrentVersion = 13;
 
     private readonly AppDbContext _db;
     private readonly IClock _clock;
@@ -152,6 +152,29 @@ public sealed class DatabaseUpgradeService
         return Result.Success(new UpgradeReport(true, current, CurrentVersion, backupPath.Value, steps));
     }
 
+    /// <summary>
+    /// ملخص «آخر سعر» لكل (مورد، صنف) من سطور أوامر الشراء السارية — آخر سطر لكل ثنائية.
+    /// بيتنفّذ مرة واحدة وقت الترقية (أو أول ما الجدول يبقى فاضي) عشان شاشة مقارنة الأسعار
+    /// تلاقي بيانات جاهزة من غير ما تجمّع كل السطور في كل فتحة.
+    /// </summary>
+    private const string BackfillSupplierItemLastPricesSql = @"
+INSERT INTO SupplierItemLastPrices (SupplierId, ItemId, LastPrice, LastDate, LastPoLineId, UpdatedAt)
+SELECT po.SupplierId, l.ItemId, l.UnitPrice, po.OrderDate, l.Id, CURRENT_TIMESTAMP
+FROM PurchaseOrderLines l
+JOIN PurchaseOrders po ON po.Id = l.PoId
+WHERE po.IsDeleted = 0 AND po.Status <> 'cancelled'
+  AND l.Id = (SELECT MAX(l2.Id) FROM PurchaseOrderLines l2
+              JOIN PurchaseOrders po2 ON po2.Id = l2.PoId
+              WHERE l2.ItemId = l.ItemId AND po2.SupplierId = po.SupplierId
+                AND po2.IsDeleted = 0 AND po2.Status <> 'cancelled')";
+
+    /// <summary>بيملا ملخص آخر سعر لو الجدول فاضي — آمن يتنفّذ أكتر من مرة.</summary>
+    private async Task<int> BackfillSupplierItemLastPricesAsync(CancellationToken cancellationToken)
+    {
+        if (await _db.SupplierItemLastPrices.AnyAsync(cancellationToken)) return 0;
+        return await _db.Database.ExecuteSqlRawAsync(BackfillSupplierItemLastPricesSql, cancellationToken);
+    }
+
     /// <summary>SQL Server: الترقية بالترحيلات، وبنسخة أمان قبلها.</summary>
     private async Task<Result<UpgradeReport>> UpgradeServerAsync(string? backupFolder,
         CancellationToken cancellationToken)
@@ -199,6 +222,11 @@ public sealed class DatabaseUpgradeService
                 "مخزن السبليميشن", "مخزن السبلميشن");
             if (renamed > 0)
                 pending.Add($"تصحيح اسم المخزن: «مخزن السبلميشن» ← «مخزن السبليميشن» ({renamed})");
+            if (pending.Any(p => p.Contains("SupplierItemLastPrice", StringComparison.OrdinalIgnoreCase)))
+            {
+                var filled = await BackfillSupplierItemLastPricesAsync(cancellationToken);
+                if (filled > 0) pending.Add($"حساب آخر سعر لكل مورد وصنف ({filled})");
+            }
         }
         catch (Exception ex)
         {
@@ -280,6 +308,21 @@ public sealed class DatabaseUpgradeService
             {
                 // القارئ بيرجع لمتوسط الصنف لو العمود فاضي، فالفشل هنا مش خطر على الأرقام.
                 added.Add("تعذّر ترحيل متوسط المخزن: " + ex.Message);
+            }
+        }
+
+        // ٢ج) ملخص «آخر سعر»: جدول جديد بيتحسب مرة واحدة من أوامر الشراء الموجودة،
+        // عشان شاشة مقارنة الأسعار تبقى جاهزة من أول فتحة بعد الترقية.
+        if (added.Any(a => a.Contains("SupplierItemLastPrices", StringComparison.OrdinalIgnoreCase)))
+        {
+            try
+            {
+                var filled = await BackfillSupplierItemLastPricesAsync(cancellationToken);
+                if (filled > 0) added.Add($"حساب آخر سعر لكل مورد وصنف ({filled})");
+            }
+            catch (Exception ex)
+            {
+                added.Add("تعذّر حساب ملخص آخر سعر: " + ex.Message);
             }
         }
 

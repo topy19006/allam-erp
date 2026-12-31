@@ -357,6 +357,22 @@ public sealed class BackupRestoreEndToEndTests : IDisposable
         var after = await FingerprintAsync();
         after.Should().BeEquivalentTo(before);
     }
+    /// <summary>
+    /// النسخة اليدوية لازم تتكتب على الديسك بملف حقيقي وحجم معقول — مش بس تسجّل «نجحت» في السجل.
+    /// </summary>
+    [Fact]
+    public async Task Manual_backup_writes_a_real_file_on_disk_with_a_reasonable_size()
+    {
+        await SeedBusinessDataAsync();
+
+        var backup = await Service<BackupService>().BackupAsync(_backupFolder, "manual");
+        backup.IsSuccess.Should().BeTrue(backup.IsFailure ? backup.Error.Message : string.Empty);
+
+        var info = new FileInfo(backup.Value);
+        Console.WriteLine($"BACKUP PATH = {info.FullName} | SIZE = {info.Length} bytes");
+        info.Exists.Should().BeTrue("النسخة لازم تكون موجودة على الديسك بعد ما السجل يقول نجحت");
+        info.Length.Should().BeGreaterThan(10_000, "نسخة قاعدة فيها بيانات مش ممكن تكون أصغر من ١٠ كيلوبايت");
+    }
 }
 
 
@@ -729,4 +745,5 @@ public sealed class NewDeviceRestoreTests : IDisposable
             providerB.Dispose();
         }
     }
+
 }

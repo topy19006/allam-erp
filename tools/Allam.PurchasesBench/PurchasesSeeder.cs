@@ -47,6 +47,7 @@ public sealed class PurchasesSeeder
         SeedReceipts();
         SeedBills();
         SeedReturns();
+        SeedSupplierItemLastPrices();
     }
 
     private static DateOnly Day(int i, int spanDays) =>
@@ -119,6 +120,21 @@ public sealed class PurchasesSeeder
             ["UpdatedAt"] = new DateTime(2025, 6, 1),
             ["RowVersion"] = new byte[8]
         });
+    }
+
+    /// <summary>ملخص «آخر سعر» من السطور المولّدة — نفس الـSQL اللي بيستخدم في ترقية القواعد القديمة.</summary>
+    private void SeedSupplierItemLastPrices()
+    {
+        _sql.Exec(@"
+INSERT INTO SupplierItemLastPrices (SupplierId, ItemId, LastPrice, LastDate, LastPoLineId, UpdatedAt)
+SELECT po.SupplierId, l.ItemId, l.UnitPrice, po.OrderDate, l.Id, '2026-01-01'
+FROM PurchaseOrderLines l
+JOIN PurchaseOrders po ON po.Id = l.PoId
+WHERE po.IsDeleted = 0 AND po.Status <> 'cancelled'
+  AND l.Id = (SELECT MAX(l2.Id) FROM PurchaseOrderLines l2
+              JOIN PurchaseOrders po2 ON po2.Id = l2.PoId
+              WHERE l2.ItemId = l.ItemId AND po2.SupplierId = po.SupplierId
+                AND po2.IsDeleted = 0 AND po2.Status <> 'cancelled')");
     }
 
     private void SeedOrders()

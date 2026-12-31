@@ -123,6 +123,14 @@ FROM seq;");
         Console.WriteLine(text.ToString());
         Console.WriteLine($"wrote {outPath} and {mdPath}");
 
+        // داتا المولّد المفروض تبقى سليمة ١٠٠٪ — أي حالة فيها (حتى warn) معناها عيب في المولّد.
+        if (mode == "generated" && report.FailedChecks > 0)
+        {
+            Console.WriteLine($"DANGER: داتا المولّد فيها {report.FailedChecks} فحص بمشاكل — " +
+                              string.Join(", ", report.Findings.Where(f => f.Count > 0).Select(f => $"{f.Code}={f.Count}")));
+            return 1;
+        }
+
         var danger = report.Findings.Where(f => f.Count > 0 && f.Severity == "danger").ToList();
         if (danger.Count > 0)
         {

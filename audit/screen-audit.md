@@ -1,38 +1,18 @@
 # جرد الشاشات — نتيجة التشغيل الفعلي
 
-- شاشات اتفتحت: 177
-- خرجت بكود 0: 167
-- فشلت: 10
-- من غير ViewModel: 13
-- فيها Binding errors: 164
+- شاشات اتفتحت: 178
+- خرجت بكود 0: 178
+- فشلت: 0
+- من غير ViewModel: 3
+- فيها Binding errors: 175
 - لقطة أصغر من 20KB (شاشة فاضية/مقصوصة): 0
 
 ## اللي فشل
-- Items/StockCount exit=1 banner= exc=20:33:18.581 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
-- Purchases/PurchaseRequest exit=1 banner= exc=20:44:03.607 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
-- Accounting/ManualJournals exit=1 banner= exc=20:46:17.851 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
-- Accounting/PeriodClose exit=1 banner= exc=20:46:33.262 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
-- Employees/PayrollRun exit=1 banner= exc=20:48:07.762 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
-- Employees/HrLeaves exit=1 banner= exc=20:49:02.487 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
-- Settings/Tools exit=1 banner= exc=20:57:21.010 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
-- Separation/SeparationRecovery exit=1 banner= exc=20:57:40.009 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
-- أساسي/Purchases exit=1 banner= exc=20:58:05.492 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
-- أساسي/Accounting exit=1 banner= exc=20:59:00.960 FAILED: System.Windows.Markup.XamlParseException: Set property 'AllamErp.Wpf.Controls.PermissionGate.Action' threw an exception.
 
 ## من غير ViewModel
-- Items/StockCount
-- Purchases/PurchaseRequest
-- Accounting/ManualJournals
-- Accounting/PeriodClose
-- Employees/PayrollRun
-- Employees/HrLeaves
-- Settings/Tools
 - License/Activation
 - License/RegistrationMarkers
 - Separation/SeparationPreferences
-- Separation/SeparationRecovery
-- أساسي/Purchases
-- أساسي/Accounting
 
 ## Binding errors
 - Dashboard/HomeAlerts = 2
@@ -42,6 +22,7 @@
 - Items/CustomerFabricCustody = 2
 - Items/WarehouseTreeSetup = 2
 - Items/Stock = 2
+- Items/StockCount = 2
 - Items/StockTransfer = 2
 - Items/WorkshopCustody = 2
 - Items/StockReports = 2
@@ -106,6 +87,7 @@
 - Purchases/GoodsReceiptEntry = 2
 - Purchases/SupplierInvoice = 2
 - Purchases/SupplierReturn = 2
+- Purchases/PurchaseRequest = 2
 - Purchases/PurchaseReports = 2
 - Purchases/PurchaseMatch = 2
 - Purchases/PrintingMaterials = 2
@@ -119,7 +101,9 @@
 - Accounting/Statements = 2
 - Accounting/FinancialReport = 2
 - Accounting/CashCount = 2
+- Accounting/ManualJournals = 2
 - Accounting/OpeningBalances = 2
+- Accounting/PeriodClose = 2
 - Accounting/AccountingStatements = 2
 - Accounting/AccountingReports = 2
 - Parties/PartyProfile = 2
@@ -129,11 +113,13 @@
 - Employees/EmployeeEditor = 2
 - Employees/WorkerDues = 2
 - Employees/Attendance = 2
+- Employees/PayrollRun = 2
 - Employees/Payroll = 2
 - Employees/PieceRates = 2
 - Employees/LabourCost = 2
 - Employees/Loans = 2
 - Employees/Leaves = 2
+- Employees/HrLeaves = 2
 - Employees/HrBadgeAttendance = 2
 - Employees/HrContracts = 2
 - Employees/HrLoans = 2
@@ -183,13 +169,17 @@
 - Settings/DeviceSettings = 2
 - Settings/FirstRunImport = 2
 - Settings/SystemStatus = 2
+- Settings/Tools = 2
+- Separation/SeparationRecovery = 2
 - أساسي/Dashboard = 2
 - أساسي/Sales = 2
+- أساسي/Purchases = 3
 - أساسي/Items = 2
 - أساسي/Parties = 2
 - أساسي/Employees = 2
 - أساسي/Settings = 2
 - أساسي/Reports = 2
+- أساسي/Accounting = 2
 - أساسي/AccountingHub = 2
 - أساسي/ChartOfAccounts = 2
 - أساسي/GeneralLedger = 3
@@ -199,5 +189,6 @@
 - أساسي/SilkOrder = 2
 - Sewing/SewingOrders = 2
 - Sewing/PieceRates = 2
+- Settings/SystemStatus = 2
 
 ## لقطات صغيرة

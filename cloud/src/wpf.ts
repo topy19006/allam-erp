@@ -51,6 +51,20 @@ export const WPF_PERPETUAL_EXPIRES_AT = '2099-12-31T23:59:59Z'
 export const APP_PUBLIC_KEY_FINGERPRINT =
   '8ba5814323f3442c8c93fabbaf78347ba7fba95097fb9966d67a59ef0f259c87'
 
+/**
+ * البصمات اللي البرنامج بيثق فيها فعلاً. البرنامج بيقرا مفتاحين (LicenseKeys.TrustedPublicKeys):
+ * مفتاح اللوحة الأوفلاين المدمج في البرنامج، ومفتاح السيرفر اللي في wrangler.toml
+ * (ServerPublicKeyPem). أي واحد فيهم مقبول عند العميل، فمقارنة اللوحة بمفتاح واحد
+ * كانت بتطلع إنذار أحمر كاذب كل مرة السيرفر بيوقّع بمفتاحه.
+ */
+export const SERVER_PUBLIC_KEY_FINGERPRINT =
+  'bc1ae159d2f40397dd7f76d6c3aa24f6337910cf62fce6267356316478512f2b'
+
+export const TRUSTED_APP_FINGERPRINTS: string[] = [
+  APP_PUBLIC_KEY_FINGERPRINT,
+  SERVER_PUBLIC_KEY_FINGERPRINT
+]
+
 export interface WpfPayload {
   licenseKey: string
   customerName: string
@@ -559,15 +573,28 @@ export async function signingStatus(env: Env): Promise<{
   selfTest: 'ok' | 'mismatch' | 'unknown'
   fingerprint: string | null
   appFingerprint: string
+  trustedFingerprints: string[]
 }> {
   const privateKey = signingKey(env)
   const publicKey = env.LICENSE_PUBLIC_KEY_ECDSA
   if (!privateKey) {
-    return { configured: false, selfTest: 'unknown', fingerprint: null, appFingerprint: APP_PUBLIC_KEY_FINGERPRINT }
+    return {
+      configured: false,
+      selfTest: 'unknown',
+      fingerprint: null,
+      appFingerprint: APP_PUBLIC_KEY_FINGERPRINT,
+      trustedFingerprints: TRUSTED_APP_FINGERPRINTS
+    }
   }
 
   if (!publicKey || !publicKey.includes('BEGIN PUBLIC KEY')) {
-    return { configured: true, selfTest: 'unknown', fingerprint: null, appFingerprint: APP_PUBLIC_KEY_FINGERPRINT }
+    return {
+      configured: true,
+      selfTest: 'unknown',
+      fingerprint: null,
+      appFingerprint: APP_PUBLIC_KEY_FINGERPRINT,
+      trustedFingerprints: TRUSTED_APP_FINGERPRINTS
+    }
   }
 
   const fingerprint = await publicKeyFingerprint(publicKey)
@@ -587,6 +614,7 @@ export async function signingStatus(env: Env): Promise<{
     configured: true,
     selfTest: ok ? 'ok' : 'mismatch',
     fingerprint,
-    appFingerprint: APP_PUBLIC_KEY_FINGERPRINT
+    appFingerprint: APP_PUBLIC_KEY_FINGERPRINT,
+    trustedFingerprints: TRUSTED_APP_FINGERPRINTS
   }
 }

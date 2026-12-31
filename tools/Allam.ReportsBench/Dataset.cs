@@ -652,9 +652,20 @@ public sealed class Dataset
             ["Reason"] = "مرتجع",
             ["Subtotal"] = Math.Round(100m + Mix(i, 38) % 20000, 2),
             ["VatAmount"] = Math.Round((decimal)(Mix(i, 39) % 2000), 2),
-            ["Total"] = Math.Round(100m + Mix(i, 38) % 20000, 2),
+            // الإجمالي = الصافي + الضريبة (كان بيطلع رقم تالت مستقل).
+            ["Total"] = Math.Round(100m + Mix(i, 38) % 20000, 2) + Math.Round((decimal)(Mix(i, 39) % 2000), 2),
             ["StockReturned"] = true,
             ["CreatedAt"] = new DateTime(2025, 1, 1)
+        });
+
+        // سطر واحد لكل إشعار بمبلغ الصافي — عشان «الصافي = مجموع السطور» يتحقق فعليًا.
+        _sql.Insert("CreditNoteLines", count, i => new Dictionary<string, object?>
+        {
+            ["Id"] = i,
+            ["CreditNoteId"] = i,
+            ["Description"] = "مرتجع",
+            ["Amount"] = Math.Round(100m + Mix(i, 38) % 20000, 2),
+            ["Qty"] = 1m
         });
     }
 
@@ -681,59 +692,85 @@ public sealed class Dataset
         });
     }
 
+    /// <summary>
+    /// أمر الشراء من سطوره: بنكتب الترويسة بأصفار، بعدين السطور، بعدين نقراها بالـEF
+    /// (اللي بيعرف يحوّل التخزين لأرقام صحيحة مضروبة في 10^scale) ونكتب الترويسة من المجموع —
+    /// عشان الصافي والضريبة والإجمالي يطابقوا السطور بالظبط.
+    /// </summary>
     private void SeedPurchases(int count)
     {
-        _sql.Insert("PurchaseOrders", count, i =>
+        var lineCount = count * 3;
+        _sql.Insert("PurchaseOrders", count, i => new Dictionary<string, object?>
         {
-            var subtotal = Math.Round(1000m + Mix(i, 41) % 500000, 2);
-            return new Dictionary<string, object?>
-            {
-                ["Id"] = i,
-                ["PoNumber"] = $"PUR-{i:D5}",
-                ["SupplierId"] = 1 + i % Suppliers,
-                ["OrderDate"] = Day(i, 2025),
-                ["ExpectedDate"] = i % 2 == 0 ? Day(i, 2025).AddDays(14) : null,
-                ["Status"] = i % 5 == 0 ? "received" : "open",
-                ["Subtotal"] = subtotal,
-                ["VatAmount"] = Math.Round(subtotal * 0.14m, 2),
-                ["Total"] = subtotal + Math.Round(subtotal * 0.14m, 2),
-                ["IsDeleted"] = false,
-                ["CreatedAt"] = new DateTime(2025, 1, 1)
-            };
+            ["Id"] = i,
+            ["PoNumber"] = $"PUR-{i:D5}",
+            ["SupplierId"] = 1 + i % Suppliers,
+            ["OrderDate"] = Day(i, 2025),
+            ["ExpectedDate"] = i % 2 == 0 ? Day(i, 2025).AddDays(14) : null,
+            ["Status"] = i % 5 == 0 ? "received" : "open",
+            ["Subtotal"] = 0m,
+            ["VatAmount"] = 0m,
+            ["Total"] = 0m,
+            ["IsDeleted"] = false,
+            ["CreatedAt"] = new DateTime(2025, 1, 1)
         });
 
-        _sql.Insert("PurchaseOrderLines", count * 3, i =>
+        _sql.Insert("PurchaseOrderLines", lineCount, i => new Dictionary<string, object?>
         {
-            var po = 1 + (i - 1) % count;
-            var qty = (decimal)(1 + Mix(i, 42) % 1000);
-            var price = Math.Round(5m + Mix(i, 43) % 400, 2);
-            return new Dictionary<string, object?>
-            {
-                ["Id"] = i,
-                ["PoId"] = po,
-                ["ItemId"] = 1 + i % Items,
-                ["Qty"] = qty,
-                ["ReceivedQty"] = i % 3 == 0 ? qty : 0m,
-                ["UnitPrice"] = price,
-                ["VatRatePct"] = 14m
-            };
+            ["Id"] = i,
+            ["PoId"] = 1 + (i - 1) % count,
+            ["ItemId"] = 1 + i % Items,
+            ["Qty"] = (decimal)(1 + Mix(i, 42) % 1000),
+            ["ReceivedQty"] = i % 3 == 0 ? (decimal)(1 + Mix(i, 42) % 1000) : 0m,
+            ["UnitPrice"] = Math.Round(5m + Mix(i, 43) % 400, 2),
+            ["VatRatePct"] = 14m
         });
+
+        var lines = _db.PurchaseOrderLines.AsNoTracking()
+            .Select(l => new { l.PoId, l.Qty, l.UnitPrice })
+            .ToList();
+        var subtotal = new decimal[count + 1];
+        foreach (var line in lines)
+        {
+            if (line.PoId < 1 || line.PoId > count) continue;
+            subtotal[line.PoId] += Math.Round(line.Qty * line.UnitPrice, 2, MidpointRounding.AwayFromZero);
+        }
+
+        var moneyScale = _scales.TryGetValue(("PurchaseOrders", "Subtotal"), out var known) && known > 0 ? known : 4;
+        var factor = Pow10(moneyScale);
+        long Stored(decimal value) => (long)Math.Round(value * factor, MidpointRounding.AwayFromZero);
+        // كل التحديثات في معاملة واحدة: ٢٠ ألف جملة UPDATE من غير معاملة بتاخد دقايق.
+        using var transaction = _db.Database.BeginTransaction();
+        for (var i = 1; i <= count; i++)
+        {
+            var vat = Math.Round(subtotal[i] * 14m / 100m, 2, MidpointRounding.AwayFromZero);
+            _db.Database.ExecuteSqlRaw(
+                "UPDATE PurchaseOrders SET Subtotal = {0}, VatAmount = {1}, Total = {2} WHERE Id = {3}",
+                Stored(subtotal[i]), Stored(vat), Stored(subtotal[i] + vat), i);
+        }
+
+        transaction.Commit();
     }
 
     private void SeedPayroll(int runs)
     {
         var employees = _profile.N(60);
+        // إجمالي كل مسير = مجموع سطور موظفيه (نفس اللي بيحصل وقت الحفظ).
+        var runGross = new decimal[runs + 1];
+        for (var i = 1; i <= runs * employees; i++)
+            runGross[1 + (i - 1) % runs] += Math.Round(3000m + Mix(i, 44) % 6000, 2);
+
         _sql.Insert("PayrollRuns", runs, i => new Dictionary<string, object?>
         {
             ["Id"] = i,
             ["Month"] = new DateOnly(2026, 1, 1).AddMonths(i - 1).ToString("yyyy-MM"),
             ["Status"] = "approved",
-            ["TotalGross"] = 0m,
-            ["TotalNet"] = 0m,
+            ["TotalGross"] = runGross[i],
+            ["TotalNet"] = runGross[i],
             ["TotalTax"] = 0m,
             ["TotalEmployeeInsurance"] = 0m,
             ["TotalEmployerInsurance"] = 0m,
-            ["GrossTotal"] = 0m,
+            ["GrossTotal"] = runGross[i],
             ["IncomeTaxTotal"] = 0m,
             ["SocialInsuranceTotal"] = 0m,
             ["EndOfServiceTotal"] = 0m,
