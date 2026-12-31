@@ -1,7 +1,7 @@
 update endpoint: https://api.github.com/repos/topy19006/allam-erp/releases/latest
-current version: 1.0.0
+current version: 2.0.1
 state: UpToDate
-latest: -
-message: مفيش إصدار أحدث منشور على سيرفر التحديثات.
+latest: v2.0.1
+message: النسخة 2.0.1 هي الأحدث.
 url: -
-UPDATE-CHECK|UpToDate|-|مفيش إصدار أحدث منشور على سيرفر التحديثات.
+UPDATE-CHECK|UpToDate|v2.0.1|النسخة 2.0.1 هي الأحدث.
