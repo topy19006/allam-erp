@@ -578,6 +578,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="الإجمالي النهائي" Style="{StaticResource Caption}"
+                                                   Foreground="{DynamicResource PrintInkMutedBrush}"
                                                    VerticalAlignment="Bottom" />
                                         <TextBlock Grid.Column="1" Text="{Binding PreviewTotal}"
                                                    Style="{StaticResource PreviewPaperTotal}" />
