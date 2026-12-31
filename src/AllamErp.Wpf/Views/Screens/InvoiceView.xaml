@@ -345,7 +345,7 @@
                         </Border>
 
                         <!-- ===== الإجماليات: تسمية يمين وقيمة شمال، والإجمالي الكبير في الآخر ===== -->
-                        <Grid x:Name="TotalsBlock" HorizontalAlignment="Left" Width="540" Margin="0,12,0,0">
+                        <Grid x:Name="TotalsBlock" Margin="0,12,0,0">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
