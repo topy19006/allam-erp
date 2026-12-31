@@ -70,10 +70,13 @@ public sealed partial class FinancialReportViewModel : ObservableObject
             ? "التكلفة المسجّلة صفر: مفيش صرف خامات ولا أجور مسجّلة على أوامر الفترة، فالهامش ده مش ربح حقيقي."
             : string.Empty;
 
-        Margin = revenue > 0m
-            ? (Math.Round(net / revenue * 100m, 1, MidpointRounding.AwayFromZero))
-                .ToString("0.0", CultureInfo.InvariantCulture) + "٪"
-            : "0.0٪";
+        // تكلفة مش مسجلة = هامش مش معروف: «—» أوضح من ١٠٠٪.
+        Margin = CostMissing
+            ? "—"
+            : revenue > 0m
+                ? (Math.Round(net / revenue * 100m, 1, MidpointRounding.AwayFromZero))
+                    .ToString("0.0", CultureInfo.InvariantCulture) + "٪"
+                : "0.0٪";
     }
 
     [RelayCommand]
