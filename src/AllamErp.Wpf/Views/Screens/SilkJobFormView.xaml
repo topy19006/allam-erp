@@ -322,6 +322,7 @@
                                             <TextBlock Grid.Column="0" Text="&#xE70F;" Style="{StaticResource FieldIcon}"
                                                        Margin="8,0,4,0" />
                                             <TextBox Grid.Column="1" Style="{StaticResource FieldInput}" Margin="0,0,8,0"
+                                                     AutomationProperties.Name="اسم الرسمة"
                                                      Text="{Binding JobTitle, UpdateSourceTrigger=PropertyChanged}" />
                                         </Grid>
                                     </Border>
@@ -363,7 +364,8 @@
                                                        Margin="8,0,4,0" />
                                             <TextBox Grid.Column="1" Style="{StaticResource FieldInput}"
                                                      FlowDirection="LeftToRight" TextAlignment="Right"
-                                                     Text="{Binding QtyRequired, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
+                                                     Text="{Binding QtyRequired, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"
+                                                     AutomationProperties.Name="الكمية المطلوبة" />
                                             <Border Grid.Column="2" Style="{StaticResource FieldUnit}" Margin="4,0,8,0">
                                                 <TextBlock Text="قطعة" Style="{StaticResource FieldUnitText}" />
                                             </Border>
