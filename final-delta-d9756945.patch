@@ -1,0 +1,380 @@
+--- a/src/AllamErp.Application/Services/PrintingJobCostService.cs
++++ b/src/AllamErp.Application/Services/PrintingJobCostService.cs
+@@ -1,6 +1,8 @@
+ using AllamErp.Application.Abstractions;
+ using AllamErp.Domain.Calculators;
++using AllamErp.Domain.Entities;
+ using AllamErp.Domain.Common;
++using AllamErp.Shared;
+ using Microsoft.EntityFrameworkCore;
+ 
+ namespace AllamErp.Application.Services;
+@@ -61,8 +63,18 @@
+             .Select(j => new { j.Id, OrderId = j.ProductionOrderId!.Value })
+             .ToListAsync(cancellationToken);
+         var linkedOrderIds = linked.Select(x => x.OrderId).Distinct().ToList();
++
++        // أجور مراحل أمر الإنتاج بتتحسب على الشغلانة بس لما الأمر يكون أمر إنتاج السلك اللي
++        // اتعمل مخصوص عشان يحمل مراحلها. أمر خياطة/إنتاج تاني مربوط بشغلانة طباعة أجوره
++        // بتتحسب على الأمر نفسه في SewingCost — لو زوّدناها هنا كمان، الأجر بيتحسب مرتين
++        // (عيب حقيقي: شغلانة تكلفتها ٩٥٠٠ كانت بتطلع ١٣٥٠٠ لأن أجور الخياطة ٤٠٠٠ دخلت فيها).
++        var silkOrderIds = await _db.ProductionOrders.AsNoTracking()
++            .Where(o => linkedOrderIds.Contains(o.Id) && o.Department == Departments.Silk)
++            .Select(o => o.Id)
++            .ToListAsync(cancellationToken);
++
+         var orderWages = await _db.ProductionLogs.AsNoTracking()
+-            .Where(l => linkedOrderIds.Contains(l.ProductionOrderId))
++            .Where(l => silkOrderIds.Contains(l.ProductionOrderId))
+             .GroupBy(l => l.ProductionOrderId)
+             .Select(g => new { OrderId = g.Key, Wage = g.Sum(x => x.Wage), Rated = g.Count(x => x.PieceRate > 0m) })
+             .ToListAsync(cancellationToken);
+--- a/tests/AllamErp.Application.Tests/SilkStageProgressTests.cs
++++ b/tests/AllamErp.Application.Tests/SilkStageProgressTests.cs
+@@ -146,8 +146,8 @@
+         var today = _clock.Today;
+         var order = new ProductionOrder
+         {
+-            OrderNumber = "PO-PROF", CustomerId = customer.Id, OrderDate = today, DueDate = today,
+-            Qty = 100, SalePrice = 20m, EstimatedCost = 999m
++            OrderNumber = "PO-PROF", CustomerId = customer.Id, Department = Departments.Silk,
++            OrderDate = today, DueDate = today, Qty = 100, SalePrice = 20m, EstimatedCost = 999m
+         };
+         _db.ProductionOrders.Add(order);
+         await _db.SaveChangesAsync();
+@@ -195,6 +195,79 @@
+         monthlyRow.Profit.Should().Be(orderRow.Profit);
+     }
+ 
++    /// <summary>أمر إنتاج السلك هو اللي بيحمل مراحل الشغلانة — فأجوره جزء من تكلفتها.</summary>
++    [Fact]
++    public async Task Linked_silk_order_labour_is_part_of_the_job_cost()
++    {
++        var customer = await CustomerAsync("C-SILK-LAB");
++        var order = new ProductionOrder
++        {
++            OrderNumber = "PO-SILK", CustomerId = customer.Id, Department = Departments.Silk,
++            OrderDate = _clock.Today, DueDate = _clock.Today, Qty = 100, SalePrice = 20m
++        };
++        _db.ProductionOrders.Add(order);
++        await _db.SaveChangesAsync();
++
++        var job = new PrintingJob
++        {
++            JobNumber = "PJ-SILK", CustomerId = customer.Id, ProductionOrderId = order.Id,
++            QtyRequired = 100, QtyPrinted = 100, SalePricePerPiece = 5m, CreatedAt = _clock.UtcNow
++        };
++        _db.PrintingJobs.Add(job);
++        await _db.SaveChangesAsync();
++
++        _db.PrintingStageLogs.Add(new PrintingStageLog
++            { JobId = job.Id, Stage = "طباعة", WorkDate = _clock.Today, Wage = 500m });
++        _db.ProductionLogs.Add(new ProductionLog
++            { ProductionOrderId = order.Id, WorkDate = _clock.Today, Wage = 300m });
++        await _db.SaveChangesAsync();
++
++        var costs = await new PrintingJobCostService(_db).ComputeAsync(new[] { job.Id });
++
++        costs[job.Id].Labour.Should().Be(800m, "أجور مرحلة السلك ٥٠٠ + أجور مراحل أمر الإنتاج السلك ٣٠٠");
++        costs[job.Id].LinkedOrderLabour.Should().Be(300m);
++    }
++
++    /// <summary>
++    /// أمر إنتاج الخياطة أجوره بتتحسب في SewingCost على الأمر نفسه — لو دخلت تكلفة الشغلانة
++    /// كمان تبقى متحسبة مرتين. ده العيب اللي كان بيطلّع شغلانة ٩٬٥٠٠ بـ١٣٬٥٠٠.
++    /// </summary>
++    [Fact]
++    public async Task Linked_sewing_order_labour_is_not_counted_twice_in_the_job_cost()
++    {
++        var customer = await CustomerAsync("C-SEW-LAB");
++        var order = new ProductionOrder
++        {
++            OrderNumber = "PO-SEW", CustomerId = customer.Id, Department = Departments.Sewing,
++            OrderDate = _clock.Today, DueDate = _clock.Today, Qty = 100, SalePrice = 25m
++        };
++        _db.ProductionOrders.Add(order);
++        await _db.SaveChangesAsync();
++
++        var job = new PrintingJob
++        {
++            JobNumber = "PJ-SEW", CustomerId = customer.Id, ProductionOrderId = order.Id,
++            QtyRequired = 100, QtyPrinted = 0, SalePricePerPiece = 5m, CreatedAt = _clock.UtcNow
++        };
++        _db.PrintingJobs.Add(job);
++        await _db.SaveChangesAsync();
++
++        _db.PrintingCostLines.AddRange(
++            new PrintingCostLine { JobId = job.Id, Category = "ink", Amount = 3_450m },
++            new PrintingCostLine { JobId = job.Id, Category = "screen", Amount = 5_550m });
++        _db.PrintingStageLogs.Add(new PrintingStageLog
++            { JobId = job.Id, Stage = "طباعة", WorkDate = _clock.Today, Wage = 500m });
++        _db.ProductionLogs.Add(new ProductionLog
++            { ProductionOrderId = order.Id, WorkDate = _clock.Today, Wage = 4_000m });
++        await _db.SaveChangesAsync();
++
++        var costs = await new PrintingJobCostService(_db).ComputeAsync(new[] { job.Id });
++
++        costs[job.Id].Total.Should().Be(9_500m,
++            "٩٬٠٠٠ بنود + ٥٠٠ أجور طباعة — وأجور الخياطة ٤٬٠٠٠ مش جزء من تكلفة الشغلانة");
++        costs[job.Id].LinkedOrderLabour.Should().Be(0m);
++    }
++
+     [Fact]
+     public async Task Material_issue_linked_to_a_printing_job_counts_in_its_cost()
+     {
+--- /dev/null
++++ b/tests/AllamErp.Application.Tests/XamlBindingGateTests.cs
+@@ -0,0 +1,193 @@
++using System;
++using System.Collections.Generic;
++using System.IO;
++using System.Linq;
++using System.Text.RegularExpressions;
++using FluentAssertions;
++using Xunit;
++
++namespace AllamErp.Application.Tests;
++
++/// <summary>
++/// بوابة ربط الواجهة: كل <c>Binding</c> في أي XAML لازم يكون ليه خاصية أو أمر موجود فعلًا.
++/// عيب زي <c>Binding="EstimatedCost"</c> على صف مش فيه الخاصية دي مابيكسرش البناء (XAML بيتحل
++/// وقت التشغيل)، فبيطلع **عمود فاضي** على الشاشة ومحدش يعرف ليه غير لما المستخدم يفتحها.
++/// الاختبار ده بيمسك الصنف كله قبل ما يوصل.
++/// <para>
++/// القواعد اللي بيحسبها: خصائص <c>public</c>، و<c>[ObservableProperty]</c> (بتتولد PascalCase)،
++/// و<c>[RelayCommand]</c> (بيتولد <c>XxxCommand</c>، ولاحقة <c>Async</c> بتتشال)، ومعاملات
++/// الـ<c>record</c> — في **كل** مشاريع <c>src/</c> مش WPF بس، لأن الصفوف بتيجي من Application
++/// وDomain كتير.
++/// </para>
++/// <para>
++/// الحد الأمين: ده فحص ساكن (اسم مقابل خاصية)، مش تشغيل WPF. مايمسكش ربط لخاصية موجودة بس
++/// الـDataContext وقت التشغيل نوع تاني (صف جوه صف مثلًا). الحالة دي محتاجة تشغيل البرنامج.
++/// </para>
++/// </summary>
++public sealed class XamlBindingGateTests
++{
++    /// <summary>خصائص WPF/FrameworkElement الأصلية — مش من كودنا فمش بنحاسبها.</summary>
++    private static readonly HashSet<string> FrameworkNames = new(StringComparer.Ordinal)
++    {
++        "DataContext", "RelativeSource", "ElementName", "ActualWidth", "ActualHeight",
++        "Background", "Foreground", "BorderBrush", "Converter", "ConverterParameter",
++        "StringFormat", "PlacementTarget", "IsDropDownOpen", "Tag", "Text", "Content",
++        "IsChecked", "IsEnabled", "Visibility", "Width", "Height", "ItemsSource",
++        "SelectedItem", "SelectedValue", "Command", "CommandParameter", "Path", "Source"
++    };
++
++    private static readonly Regex BindingPattern =
++        new("\\{Binding\\s+(?:Path\\s*=\\s*)?([A-Za-z_][\\w.]*)", RegexOptions.Compiled);
++
++    // بيغطي: public / public override / public static / public async، وأنواع فيها مسافات
++    // جوه الـgenerics زي ObservableCollection<KeyValuePair<string, string>>.
++    private static readonly Regex PublicProperty = new(
++        "public\\s+(?:(?:override|virtual|static|sealed|new|async|readonly|required)\\s+)*" +
++        "(?:[\\w<>?,\\[\\]\\.]+\\s+)+(\\w+)\\s*(?:\\{|=>)", RegexOptions.Compiled);
++
++    private static readonly Regex ObservableField =
++        new("\\[ObservableProperty[^\\]]*\\][\\s\\S]{0,200}?\\b_?(\\w+)\\s*[;=]", RegexOptions.Compiled);
++
++    private static readonly Regex RelayMethod =
++        new("\\[RelayCommand[^\\]]*\\][\\s\\S]{0,200}?(?:Task|void)\\s+(\\w+)\\s*\\(", RegexOptions.Compiled);
++
++    private static readonly Regex RecordParams =
++        new("record\\s+\\w+\\s*\\(([^)]*)\\)", RegexOptions.Compiled);
++
++    private const string GateFileName = "XamlBindingGateTests.cs";
++    private const string ExceptionsFileName = "xaml-binding-exceptions.txt";
++
++    [Fact]
++    public void Every_xaml_binding_points_at_a_property_or_command_that_exists()
++    {
++        var known = KnownNames();
++        known.Should().NotBeEmpty("لازم نلاقي خصائص في الكود — مسار الريبو صح؟");
++
++        var bindings = XamlBindings();
++        bindings.Should().NotBeEmpty("لازم نلاقي Bindings في XAML — مسار الريبو صح؟");
++
++        var excepted = Exceptions().Keys.ToHashSet(StringComparer.Ordinal);
++
++        var missing = bindings
++            .Where(pair => !known.Contains(pair.Key) && !FrameworkNames.Contains(pair.Key)
++                           && !excepted.Contains(pair.Key))
++            .Select(pair => $"{pair.Key} (في {pair.Value})")
++            .OrderBy(text => text, StringComparer.Ordinal)
++            .ToList();
++
++        missing.Should().BeEmpty(
++            "كل Binding لازم يكون ليه خاصية أو أمر موجود، وإلا الشاشة بتطلع فاضية من غير ما حد يعرف. " +
++            "الربطات دي مش موجودة ومش مستثناة: " + string.Join(" · ", missing));
++    }
++
++    [Fact]
++    public void Every_exception_has_a_reason_and_points_at_a_real_binding()
++    {
++        var exceptions = Exceptions();
++        var bindings = XamlBindings().Keys.ToHashSet(StringComparer.Ordinal);
++
++        var withoutReason = exceptions.Where(pair => pair.Value.Trim().Length < 8)
++            .Select(pair => pair.Key).OrderBy(key => key, StringComparer.Ordinal).ToList();
++        withoutReason.Should().BeEmpty("كل استثناء لازم يكون مكتوب له سبب مفهوم: "
++            + string.Join(", ", withoutReason));
++
++        var unknown = exceptions.Keys.Where(key => !bindings.Contains(key))
++            .OrderBy(key => key, StringComparer.Ordinal).ToList();
++        unknown.Should().BeEmpty("استثناء لربط مش موجود في أي XAML = سطر قديم لازم يتشال: "
++            + string.Join(", ", unknown));
++    }
++
++    /// <summary>كل الأسماء المتاحة للربط: خصائص + أوامر مولّدة + معاملات records، من كل src/.</summary>
++    private static HashSet<string> KnownNames()
++    {
++        var names = new HashSet<string>(StringComparer.Ordinal);
++        var srcRoot = Path.Combine(FindRepositoryRoot(), "src");
++        foreach (var file in Directory.EnumerateFiles(srcRoot, "*.cs", SearchOption.AllDirectories))
++        {
++            if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") ||
++                file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")) continue;
++
++            var text = File.ReadAllText(file);
++            foreach (Match match in PublicProperty.Matches(text)) names.Add(match.Groups[1].Value);
++
++            foreach (Match match in ObservableField.Matches(text))
++            {
++                var field = match.Groups[1].Value;
++                names.Add(field);
++                names.Add(char.ToUpperInvariant(field[0]) + field[1..]);
++            }
++
++            foreach (Match match in RelayMethod.Matches(text))
++            {
++                var method = match.Groups[1].Value;
++                names.Add(method + "Command");
++                // مولّد CommunityToolkit بيشيل لاحقة Async: CalculateAsync → CalculateCommand.
++                if (method.EndsWith("Async", StringComparison.Ordinal))
++                    names.Add(method[..^"Async".Length] + "Command");
++            }
++
++            foreach (Match match in RecordParams.Matches(text))
++            {
++                foreach (var part in match.Groups[1].Value.Split(','))
++                {
++                    var nameMatch = Regex.Match(part.Trim(), "^(?:[\\w<>?,\\[\\]\\.]+\\s+)?(\\w+)\\s*(?:=|$)");
++                    if (nameMatch.Success) names.Add(nameMatch.Groups[1].Value);
++                }
++            }
++        }
++        return names;
++    }
++
++    /// <summary>كل ربط في كل XAML تحت src/AllamErp.Wpf، واسم الملف اللي فيه.</summary>
++    private static Dictionary<string, string> XamlBindings()
++    {
++        var result = new Dictionary<string, string>(StringComparer.Ordinal);
++        var viewsRoot = Path.Combine(FindRepositoryRoot(), "src", "AllamErp.Wpf");
++        if (!Directory.Exists(viewsRoot)) return result;
++
++        foreach (var file in Directory.EnumerateFiles(viewsRoot, "*.xaml", SearchOption.AllDirectories))
++        {
++            if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") ||
++                file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")) continue;
++
++            var name = Path.GetFileName(file);
++            foreach (Match match in BindingPattern.Matches(File.ReadAllText(file)))
++            {
++                var binding = match.Groups[1].Value.Split('.')[0];
++                if (!result.ContainsKey(binding)) result[binding] = name;
++            }
++        }
++        return result;
++    }
++
++    private static Dictionary<string, string> Exceptions()
++    {
++        var path = Path.Combine(FindRepositoryRoot(), "tests", "AllamErp.Application.Tests", ExceptionsFileName);
++        var result = new Dictionary<string, string>(StringComparer.Ordinal);
++        if (!File.Exists(path)) return result;
++
++        foreach (var raw in File.ReadLines(path))
++        {
++            var line = raw.Trim();
++            if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal)) continue;
++            var parts = line.Split('|', 2);
++            var key = parts[0].Trim();
++            if (key.Length == 0) continue;
++            result[key] = parts.Length > 1 ? parts[1].Trim() : string.Empty;
++        }
++        return result;
++    }
++
++    private static string FindRepositoryRoot()
++    {
++        var directory = new DirectoryInfo(AppContext.BaseDirectory);
++        while (directory is not null)
++        {
++            if (Directory.Exists(Path.Combine(directory.FullName, "src", "AllamErp.Application")))
++                return directory.FullName;
++            directory = directory.Parent;
++        }
++
++        throw new InvalidOperationException("مش لاقي جذر الريبو من " + AppContext.BaseDirectory);
++    }
++}
+--- /dev/null
++++ b/tests/AllamErp.Application.Tests/xaml-binding-exceptions.txt
+@@ -0,0 +1,3 @@
++# استثناءات بوابة ربط الواجهة (XamlBindingGateTests).
++# كل سطر: اسم الربط | سبب وجوده. السطر اللي مالوش سبب مفهوم يفشل الاختبار.
++# السطور اللي بتشاور على ربط مش موجود في أي XAML بتفشل كمان (سطر قديم).
+--- a/tests/AllamErp.Integration.Tests/PaperDataTests.cs
++++ b/tests/AllamErp.Integration.Tests/PaperDataTests.cs
+@@ -396,16 +396,21 @@
+ 
+         var model = await Paper().ReportAsync(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 31));
+ 
+-        model.Revenue.Should().Be(5700m, "فاتورة نوفمبر بره الفترة");
++        // الإيراد صافي من الضريبة: الضريبة بتتحصّل للمصلحة ومش إيراد.
++        model.Revenue.Should().Be(5000m, "فاتورة نوفمبر بره الفترة، والإيراد صافي من الضريبة");
+         model.Number.Should().Be("RPT-2026-12");
+         model.PeriodLabel.Should().Be("01–31/12/2026");
+         model.Months.Should().HaveCount(12, "الرسمة ١٢ شهرًا");
+-        model.Months[^1].Revenue.Should().Be(5700m, "ديسمبر آخر شهر في الرسمة");
+-        model.Months[^2].Revenue.Should().Be(10260m, "نوفمبر داخل الرسمة بس مش داخل أرقام الفترة");
++        model.Months[^1].Revenue.Should().Be(5000m, "ديسمبر آخر شهر في الرسمة — صافي من الضريبة");
++        model.Months[^2].Revenue.Should().Be(9000m, "نوفمبر داخل الرسمة بس مش داخل أرقام الفترة — صافي من الضريبة");
+         model.OrderRows.Should().BeEmpty("مفيش أوامر إنتاج في الفترة");
+         model.Customers.Should().ContainSingle();
+-        model.Customers[0].Revenue.Should().Be("5,700.00");
+-        model.DueTotal.Should().Be(5700m + 10260m, "المستحقات بتتقرأ من كل الفواتير المفتوحة مش الفترة");
++        model.Customers[0].Revenue.Should().Be("5,000.00");
++        // المستحق بالضريبة ناقص الدفعات المسجّلة: (٥٧٠٠ + ١٠٢٦٠) − ١٠٠٠ − ١٠٠٠ = ١٣٩٦٠.
++        // الفاتورتين متسجل عليهم دفعة كاش ١٠٠٠ في SeedInvoiceAsync، والمستحق بقى بيتقرأ من
++        // دفتر الدفعات مش من Invoice.PaidAmount — فالدفعة بتتخصم فعلًا.
++        model.DueTotal.Should().Be(13960m,
++            "المستحق = إجمالي الفواتير المفتوحة بالضريبة − الدفعات المسجّلة، مش الفترة");
+ 
+         AssertPdf(PaperReports.Sales(model));
+     }
+--- a/tests/AllamErp.Integration.Tests/ExternalIntegrationTests.cs
++++ b/tests/AllamErp.Integration.Tests/ExternalIntegrationTests.cs
+@@ -407,7 +407,9 @@
+             new ExportHeader("مطبعة علام", "بلبيس", null, null));
+ 
+         File.Exists(result.PdfPath).Should().BeTrue();
+-        result.Sales.Should().Be(1140m);
++        // المبيعات في التقرير الإداري صافي من الضريبة: الفاتورة ١٠٠٠ + ١٤٠ ضريبة = ١١٤٠،
++        // والضريبة بتتحصّل للمصلحة ومش إيراد — فالصافي هو اللي يتحسب.
++        result.Sales.Should().Be(1000m);
+         result.Title.Should().Contain("التقرير الإداري");
+         File.Delete(result.PdfPath);
+     }
+--- a/src/AllamErp.Infrastructure/Reporting/ReportBuilder.cs
++++ b/src/AllamErp.Infrastructure/Reporting/ReportBuilder.cs
+@@ -135,7 +135,8 @@
+             new("ملخص الشهر", new[] { new ExportColumn("البند", 2f), new ExportColumn("القيمة", 1f, true) },
+                 new[]
+                 {
+-                    new[] { "المبيعات", Money(sales) },
++                    // «بدون ضريبة» مكتوبة عشان الرقم مايتقريش غلط: الضريبة بتتحصّل للمصلحة مش إيراد.
++                    new[] { "المبيعات (بدون ضريبة)", Money(sales) },
+                     new[] { "التحصيل", Money(collected) },
+                     new[] { "الربح الإجمالي", Money(profit) },
+                     new[] { "القطع المنتجة", Count(produced) },
