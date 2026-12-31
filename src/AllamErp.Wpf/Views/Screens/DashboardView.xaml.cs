@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Controls;
 using AllamErp.Wpf.ViewModels;
 
 namespace AllamErp.Wpf.Views.Screens;
@@ -130,7 +131,7 @@ public partial class DashboardView : UserControl
     }, "Dashboard");
 
     /// <summary>الكروت بتدخل واحدة ورا التانية (سبرينج A) — Transform وOpacity بس.</summary>
-    private void StaggerIn() => DashboardMotion.StaggerIn(new FrameworkElement?[]
+    private void StaggerIn() => EntranceMotion.PlayItems(new FrameworkElement?[]
     {
         PageHeader, HeroCard, KpiGrid, AttentionCard, ChartCard, OrdersCard, StagesCard, OverdueCard
     });
