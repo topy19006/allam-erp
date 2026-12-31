@@ -404,7 +404,7 @@
                                 <Border Height="6" CornerRadius="3" Background="{DynamicResource PrimaryBrush}"
                                         HorizontalAlignment="Right" Width="{Binding PaidBarWidth}" />
                             </Grid>
-                            <TextBlock Text="{Binding PaidPercent, StringFormat=تم تحصيل {0:0}%}"
+                            <TextBlock Text="{Binding PaidPercentLabel}"
                                        Style="{StaticResource Caption}" Margin="0,8,0,12" />
                             <Grid Margin="0,4">
                                 <Grid.ColumnDefinitions>
