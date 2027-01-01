@@ -156,17 +156,17 @@
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" IsReadOnly="True"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
-                            <DataGridTextColumn Header="المتبقي" Binding="{Binding RemainingLabel}" Width="128" MinWidth="128" IsReadOnly="True"
+                            <DataGridTextColumn Header="المتبقي" Binding="{Binding RemainingLabel}" Width="110" MinWidth="128" IsReadOnly="True"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn Header="المستلم" Width="128" MinWidth="128" IsReadOnly="False"
+                            <DataGridTextColumn Header="المستلم" Width="100" MinWidth="128" IsReadOnly="False"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 Binding="{Binding Received, UpdateSourceTrigger=PropertyChanged}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="المرفوض" Width="128" MinWidth="128" IsReadOnly="False"
+                            <DataGridTextColumn Header="المرفوض" Width="100" MinWidth="128" IsReadOnly="False"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 Binding="{Binding Rejected, UpdateSourceTrigger=PropertyChanged}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="السعر الفعلي" Width="128" MinWidth="128" IsReadOnly="False"
+                            <DataGridTextColumn Header="السعر الفعلي" Width="120" MinWidth="128" IsReadOnly="False"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 Binding="{Binding Price, UpdateSourceTrigger=PropertyChanged}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
