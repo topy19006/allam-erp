@@ -1,4 +1,5 @@
 using Allam.Separation.Core;
+using AllamErp.Shared;
 using SkiaSharp;
 using SkiaSharp.HarfBuzz;
 
@@ -37,6 +38,7 @@ public sealed class FilmTextRenderer : IDisposable
     public int Draw(PixelBuffer target, string text, int x, int y, double heightMm)
     {
         if (_font is null) return 0;
+        text = BidiText.Clean(text);
         var size = (float)(heightMm / 25.4 * Dpi);
         using var sized = new SKFont(_typeface, size) { Subpixel = false, Edging = SKFontEdging.Antialias };
         using var shaper = new SKShaper(_typeface);
@@ -48,6 +50,10 @@ public sealed class FilmTextRenderer : IDisposable
     public int DrawInkLabel(PixelBuffer target, string inkName, string hexCode, int x, int y, double heightMm)
     {
         if (_font is null) return 0;
+        // علامات الاتجاه المخفية بتتشال قبل التشكيل — الاسم اللي على الفيلم مايعتمدش على
+        // سلوك مكتبة التشكيل مع حروف مش بترسم.
+        inkName = BidiText.Clean(inkName);
+        hexCode = BidiText.Clean(hexCode);
         var size = (float)(heightMm / 25.4 * Dpi);
         using var sized = new SKFont(_typeface, size) { Subpixel = false, Edging = SKFontEdging.Antialias };
         using var shaper = new SKShaper(_typeface);
