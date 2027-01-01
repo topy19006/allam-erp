@@ -23,6 +23,10 @@ on:
         description: "وسم الجولة (before / after)"
         required: false
         default: "before"
+      extra:
+        description: "فلاج إضافي للأداة (زي --reduce-motion أو --theme dark)"
+        required: false
+        default: ""
   push:
     branches: ["perf/**"]
 
@@ -79,6 +83,8 @@ jobs:
             $env:ALLAM_ERP_CONNECTION = "Data Source=$db"
             $args = @('--screen', $screen, '--perf-entries', $entries, '--perf-cap-ms', $cap,
                       '--width', '1280', '--height', '800', '--out', "perf/$screen.png")
+            $extra = '${{ inputs.extra }}'
+            if (-not [string]::IsNullOrWhiteSpace($extra)) { $args += ($extra -split ' ' | Where-Object { $_ -ne '' }) }
             $sw = [System.Diagnostics.Stopwatch]::StartNew()
             & $snap @args 2>&1 | Tee-Object -FilePath $log | Out-Null
             $code = $LASTEXITCODE
