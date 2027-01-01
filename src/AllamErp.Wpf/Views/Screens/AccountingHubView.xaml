@@ -97,10 +97,10 @@
                     </Border>
                     <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource MotionCard}" Margin="0,0,13,0">
                         <StackPanel>
-                            <TextBlock Text="قيمة المخزون" Style="{StaticResource CardTitle}" />
+                            <TextBlock Text="رصيد حساب المخزون" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="{Binding InventoryLabel}" Style="{StaticResource Meta}"
                                        FlowDirection="LeftToRight" />
-                            <TextBlock Text="رصيد حساب المخزون" Style="{StaticResource Caption}" />
+                            <TextBlock Text="من القيود المرحّلة" Style="{StaticResource Caption}" />
                         </StackPanel>
                     </Border>
                     <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource MotionCard}" Margin="0,0,13,0">
