@@ -129,8 +129,12 @@
             <Border Grid.Column="0" Style="{StaticResource MotionCard}" Margin="{StaticResource CardGap}"
                     Padding="{StaticResource CardPadding}">
                 <StackPanel>
-                    <TextBlock Text="أصناف في المخزن" Style="{StaticResource KpiLabel}" />
+                    <!-- الرقم الكبير = صفوف الجدول تحته بالظبط (مسجّل في المخزن)، واللي برصيد تحته. -->
+                    <TextBlock Text="أصناف مسجّلة في المخزن" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding LinesCount}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
+                    <TextBlock Margin="0,2,0,0" FontSize="11" Foreground="{DynamicResource SecondaryInkBrush}">
+                        <Run Text="منهم" /><Run Text=" " /><Run Text="{Binding InStockCount}" /><Run Text=" برصيد" />
+                    </TextBlock>
                 </StackPanel>
             </Border>
             <Border Grid.Column="1" Style="{StaticResource MotionCard}" Margin="{StaticResource CardGap}"
