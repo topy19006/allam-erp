@@ -45,6 +45,15 @@ public static class Program
         try
         {
             Log("start");
+
+            // البرنامج الحقيقي بيشغّل الواجهة على ثريد فيه DispatcherSynchronizationContext، فكل
+            // `await` جوه الشاشة بيرجع على ثريد الواجهة. الأداة كانت بتشتغل من غير واحد، فأي
+            // استكمال بعد `await` (زي إعادة تعبئة قايمة مربوطة بالواجهة) كان بيروح على ثريد
+            // تاني ويترمي — والشاشة تفضل زي ما هي واللقطة تطلع مش بتعكس اللي حصل.
+            if (System.Threading.SynchronizationContext.Current is null)
+                System.Threading.SynchronizationContext.SetSynchronizationContext(
+                    new System.Windows.Threading.DispatcherSynchronizationContext(
+                        System.Windows.Threading.Dispatcher.CurrentDispatcher));
             // الأداة بتولّد PDF في أكتر من مسار (الورق، كارت السلك، اختبار نسخ الرسمات)،
             // فالترخيص بيتظبط مرة واحدة قبل أي حاجة — زي ما التطبيق بيعمل عند البدء.
             QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
@@ -1842,10 +1851,23 @@ public static class Program
             if (args.Contains("--drag-commit"))
             {
                 Pump(600);
+                var beforeCommit = dashboardView.DescribeCardSlots();
                 if (!dashboardView.CommitCardDrag()) throw new InvalidOperationException("تثبيت سحب الأقسام فشل");
-                // الحفظ في القاعدة غير متزامن — بنسيب وقت كافي قبل ما اللقطة تتاخد.
-                Pump(3000);
-                Log($"sections after commit | {dashboardView.DescribeCardSlots()}");
+
+                // الحفظ وإعادة التوزيع غير متزامنين. بدل ما نستنى وقت ثابت (اللي طلع مش كفاية
+                // على runner مشغول، فاللقطة بتاخد الشاشة قبل ما تتوزّع)، بنستنى لحد ما التوزيع
+                // يتغيّر فعلًا — ونسجّل الوقت اللي خده، عشان يبان لو بقى بطيء في الاستخدام.
+                var rearrangeWait = 0;
+                while (rearrangeWait < 15000 && dashboardView.DescribeCardSlots() == beforeCommit)
+                {
+                    Pump(200);
+                    rearrangeWait += 200;
+                }
+
+                var prefsOrder = dashboardView.DataContext is DashboardViewModel dashVm
+                    ? string.Join(",", dashVm.CardPreferences.OrderBy(c => c.SortOrder).Select(c => c.Key))
+                    : "no-vm";
+                Log($"sections after commit ({rearrangeWait}ms) | slots={dashboardView.DescribeCardSlots()} | prefs={prefsOrder}");
                 Log("sections drag committed");
             }
         }
@@ -3374,13 +3396,17 @@ public static class Program
 
         var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        // التواريخ بتفضل جوه السنة المالية الحالية: «آخر أسبوع» بتعدّي رأس السنة، وأول أيام
+        // يناير بترجع تواريخ من السنة اللي فاتت — ومفيش سنة مالية مغطياها في قاعدة جديدة.
+        var fiscalStart = new DateOnly(today.Year, 1, 1);
+        DateOnly Back(int days) => today.AddDays(-days) < fiscalStart ? fiscalStart : today.AddDays(-days);
 
         // البيانات التجريبية (عملاء/فواتير/عروض) ملك SeedDemoAsync. هنا بنعمل بس عرض سعر
         // واحد لو مفيش عروض خالص — من غير فواتير بالسيرفس: إنشاء فاتورة هنا كان بيوقع
         // السيدر كله (store-generated value) لأن القاعدة لسه مش مكتملة الإعداد في اللحظة دي.
         if (!await db.Quotes.AnyAsync())
         {
-            await sales.CreateQuoteAsync(new QuoteRequest(customer.Id, today.AddDays(-6), today.AddDays(10),
+            await sales.CreateQuoteAsync(new QuoteRequest(customer.Id, Back(6), Back(10),
                 new[]
                 {
                     new SalesLineRequest(1, null, "طباعة سلك سكرين 3 ألوان", 500m, 12.5m, 0m, 14m),
