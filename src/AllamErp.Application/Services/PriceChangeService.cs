@@ -66,6 +66,15 @@ public sealed class PriceChangeService
         var oldSale = item.SalePrice;
         var oldCost = item.AvgCost;
 
+        // سعر بيع تحت التكلفة بيتمنع على شاشة التسعير: السعر بيمشي في فاتورة لعميل من غير
+        // ما حد ياخد باله (FG-125: ٢٣١ مقابل تكلفة ٤١٠). المنع على مسار **سعر البيع** بس —
+        // تصحيح التكلفة لازم يفضل ممكن حتى لو السعر الحالي أقل منها.
+        if (salePrice is { } requestedSale &&
+            AllamErp.Domain.Calculators.PriceFloor.BelowCostMessage(
+                RoundingPolicy.Money(requestedSale),
+                avgCost is { } costWithSale ? RoundingPolicy.Money(costWithSale) : item.AvgCost) is { } belowCost)
+            return Result.Failure<Item>(new Error("price.belowCost", belowCost));
+
         if (salePrice is { } sale) item.SalePrice = RoundingPolicy.Money(sale);
         if (avgCost is { } cost) item.AvgCost = RoundingPolicy.Money(cost);
         await _db.SaveChangesAsync(cancellationToken);
