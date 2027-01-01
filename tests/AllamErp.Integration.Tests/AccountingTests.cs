@@ -92,7 +92,9 @@ public class AccountingTests
 
         await using var db = _fixture.CreateContext();
         var posting = new JournalPostingService(db, new DocumentSequenceService(db), new SystemClock());
-        var period = await db.FiscalPeriods.SingleAsync(p => p.PeriodNo == 7);
+        // رقم الفترة مش فريد عبر السنين — لازم يتقيّد بالسنة.
+        var year = await FiscalYearTestSeed.EnsureYearAsync(db, new SystemClock().Today.Year);
+        var period = await db.FiscalPeriods.SingleAsync(p => p.FiscalYearId == year.Id && p.PeriodNo == 7);
         period.Status = FiscalStatus.Closed;
         await db.SaveChangesAsync();
 
