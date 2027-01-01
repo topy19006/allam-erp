@@ -206,7 +206,7 @@
                         <DataGrid Grid.Row="1" ItemsSource="{Binding PriceRows}" Margin="8,0,8,12" MaxHeight="420"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول تغييرات الأسعار">
                             <DataGrid.Columns>
-                                <DataGridTemplateColumn Header="الكود" Width="120">
+                                <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"
