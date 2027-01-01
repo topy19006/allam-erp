@@ -155,6 +155,42 @@ public sealed class SvgRasterizerTests
         Assert.Contains(render.Notes, n => n.Contains("المقاس كبير") && n.Contains("دي بي آي"));
     }
 
+    // ٦ج) الأرضية البيضا: مفتاح صريح — بيضيف فيلم على القماش الغامق، ومش بيظهر على الفاتح
+    [Fact]
+    public void الأرضية_البيضا_بتضيف_فيلم_على_القماش_الغامق_بس()
+    {
+        var render = Render(
+            "<rect fill='#FFFFFF' width='100' height='100'/>" +
+            "<polygon fill='#C0392B' points='20,20 80,20 80,80 20,80'/>");
+        Assert.True(render.Ok, render.Message);
+
+        var dark = Vector();
+        dark.GarmentColor = new Rgb(20, 20, 20);
+        dark.GarmentKnown = true;
+        dark.Underbase.AutoFromTransparency = true;   // المفتاح اللي في الشاشة
+        dark.Underbase.AutoFromOpaque = true;
+        var withUnderbase = ProcessSeparator.Separate(render.Image!, dark, out _);
+
+        var darkNoUnderbase = Vector();
+        darkNoUnderbase.GarmentColor = new Rgb(20, 20, 20);
+        darkNoUnderbase.GarmentKnown = true;
+        darkNoUnderbase.Underbase.AutoFromTransparency = false;   // المفتاح مقفول
+        darkNoUnderbase.Underbase.AutoFromOpaque = false;
+        darkNoUnderbase.Underbase.Solid = false;
+        var withoutUnderbase = ProcessSeparator.Separate(render.Image!, darkNoUnderbase, out _);
+
+        Assert.True(withUnderbase.Count > withoutUnderbase.Count,
+            $"المفتاح مازادش فيلم: {withoutUnderbase.Count} ← {withUnderbase.Count}");
+        Assert.Contains(withUnderbase, c => c.Kind == ChannelKind.Underbase);
+
+        // على قماش فاتح مفيش أرضية — الأبيض مش بيبان عليه.
+        var light = Vector();
+        light.Underbase.AutoFromTransparency = true;
+        light.Underbase.AutoFromOpaque = true;
+        var onLight = ProcessSeparator.Separate(render.Image!, light, out _);
+        Assert.DoesNotContain(onLight, c => c.Kind == ChannelKind.Underbase);
+    }
+
     // ٥) ١٤ لون ← رفض بعدد الألوان
     [Fact]
     public void أربعتاشر_لون_مرفوض_بعددهم()
