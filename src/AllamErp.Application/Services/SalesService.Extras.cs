@@ -66,10 +66,10 @@ public sealed record InvoiceJobLine(int LineNo, string Description, decimal Qty,
 public sealed record DiscountLimit(decimal MaxPct, string RoleName, bool RequiresApproval);
 
 public sealed record SalesItemRow(string Name, decimal Qty, decimal Revenue, decimal Cost, decimal Profit,
-    decimal ProfitPct, decimal RevenueWithoutCost = 0m);
+    decimal? ProfitPct, decimal RevenueWithoutCost = 0m);
 
 public sealed record SalesCustomerRow(int CustomerId, string Code, string Name, string Category, decimal Revenue,
-    decimal Collected, decimal Outstanding, decimal Cost, decimal Profit, decimal ProfitPct, int InvoiceCount,
+    decimal Collected, decimal Outstanding, decimal Cost, decimal Profit, decimal? ProfitPct, int InvoiceCount,
     decimal RevenueWithoutCost = 0m);
 
 /// <summary>
@@ -1004,7 +1004,7 @@ public sealed partial class SalesService
             var cost = RoundingPolicy.Money(group.Sum(l =>
                 l.ItemId is int id && items.ContainsKey(id) ? l.Qty * items[id].AvgCost : 0m));
             var profit = RoundingPolicy.Money(revenue - cost);
-            var pct = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
+            var pct = MarginMath.MarginPct(revenue, cost, costRecorded: cost > 0m);
             // الإيراد اللي تكلفته مش مرحّلة: تكلفته بتطلع صفر وربحه بيطلع مساوي لإيراده،
             // فالشاشة بتقول «مش مسجلة» بدل ما تعرض هامش ١٠٠٪ مش حقيقي.
             // المصدر واحد: CogsPosted على الفاتورة (بعد #902 معناها «قيد تكلفة حقيقي اترحّل»)،
@@ -1076,7 +1076,7 @@ public sealed partial class SalesService
             var collected = RoundingPolicy.Money(group.Sum(i => i.PaidAmount));
             var cost = RoundingPolicy.Money(costByCustomer.TryGetValue(group.Key.Id, out var lineCost) ? lineCost : 0m);
             var profit = RoundingPolicy.Money(revenue - cost);
-            var pct = revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
+            var pct = MarginMath.MarginPct(revenue, cost, costRecorded: cost > 0m);
 
             var unknown = RoundingPolicy.Money(
                 unknownByCustomer.TryGetValue(group.Key.Id, out var unknownRevenue) ? unknownRevenue : 0m);

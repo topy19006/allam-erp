@@ -49,6 +49,9 @@ public sealed partial class ReportBuilder
     internal static string Pct(decimal value) =>
         Math.Abs(value) > 999m ? "—" : AllamPaper.Ltr(value.ToString("0.0", Culture) + "٪");
 
+    /// <summary>نسبة مش معروفة (هامش تكلفته مش مسجّلة) بتتطبع «—» مش ٠٪.</summary>
+    internal static string Pct(decimal? value) => value is { } pct ? Pct(pct) : "—";
+
     /// <summary>أقسام التقرير كاملة — للتصدير والطباعة.</summary>
     public Task<IReadOnlyList<ExportSection>> BuildAsync(string reportKey, DateOnly from, DateOnly to,
         CancellationToken cancellationToken = default) =>

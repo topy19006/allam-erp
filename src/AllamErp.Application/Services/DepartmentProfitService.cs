@@ -20,10 +20,10 @@ public sealed record DepartmentProfitRow(
     decimal TransferIn,
     decimal TransferOut,
     decimal DirectProfit,
-    decimal DirectMarginPct,
+    decimal? DirectMarginPct,
     decimal SharedShare,
     decimal ProfitAfterDistribution,
-    decimal MarginPct,
+    decimal? MarginPct,
     bool IsLoss,
     string LabourSource = "")
 {
@@ -68,7 +68,7 @@ public sealed record DepartmentProfitReport(
 /// <summary>سطر أمر في شاشة أوامر القسم: تكلفته وربحه بنوع تشغيله.</summary>
 public sealed record DepartmentOrderRow(int OrderId, string Source, string Number, string Customer,
     OperationMode Mode, string ModeTitle, int Qty, decimal PricePerUnit, decimal Revenue, decimal Cost,
-    decimal Profit, decimal MarginPct, string Status, DateOnly? DueDate, bool MachineOwned, decimal WastePercent,
+    decimal Profit, decimal? MarginPct, string Status, DateOnly? DueDate, bool MachineOwned, decimal WastePercent,
     decimal Materials = 0m, decimal Labour = 0m, decimal Waste = 0m, decimal MachineCost = 0m,
     decimal QtyMetres = 0m, string CostBasis = "actual",
     // الكمية اللي الإيراد اتحسب عليها (المطبوع فعليًا لو موجود) — عشان الصف يتحسب سعره × كميته،
@@ -380,8 +380,10 @@ public sealed class DepartmentProfitService : IDepartmentProfitService
             var direct = RoundingPolicy.Money(revenue + inAmount - materials - labourValue - waste - expenses - outAmount);
             var totalRevenue = RoundingPolicy.Money(revenue + inAmount);
             var afterDistribution = RoundingPolicy.Money(direct - share);
-            var directMargin = totalRevenue > 0m ? RoundingPolicy.Percent(direct / totalRevenue * 100m) : 0m;
-            var margin = totalRevenue > 0m ? RoundingPolicy.Percent(afterDistribution / totalRevenue * 100m) : 0m;
+            // الأساس (إيراد + تحويلات) صفر مع تكلفة مسجّلة = خسارة كاملة (-١٠٠٪)؛ ومن غير تكلفة = «—».
+            var directMargin = MarginMath.MarginPct(totalRevenue, totalRevenue - direct, costRecorded: totalRevenue - direct > 0m);
+            var margin = MarginMath.MarginPct(totalRevenue, totalRevenue - afterDistribution,
+                costRecorded: totalRevenue - afterDistribution > 0m);
 
             rows.Add(new DepartmentProfitRow(key, Departments.TitleAr(key), ModeLabelOf(key),
                 revenue, materials, labourValue, waste, expenses, inAmount, outAmount,
