@@ -37,6 +37,9 @@ public sealed class PaperDataService
     internal static string Q(decimal value) => AllamPaper.Ltr(value.ToString("0.###", CultureInfo.InvariantCulture));
     internal static string P(decimal pct) => AllamPaper.Ltr(pct.ToString("0.#", CultureInfo.InvariantCulture) + "٪");
 
+    /// <summary>نسبة ممكن تكون مش معروفة (هامش تكلفته مش مسجّلة) — بتتطبع «—» مش ٠٪.</summary>
+    internal static string P(decimal? pct) => pct is { } value ? P(value) : "—";
+
     private static PaperTable Table(PaperColumn[] columns, params string[][] rows) =>
         new(columns, rows.Select(r => (IReadOnlyList<string>)r).ToList());
 
@@ -689,7 +692,8 @@ public sealed class PaperDataService
         var perPiece = totalCost / qty;
         var revenue = order.SalePrice;
         var profit = revenue - perPiece;
-        var margin = revenue <= 0 ? 0m : profit / revenue * 100m;
+        // تكلفة مش مسجّلة = هامش مش معروف («—»)، مش ١٠٠٪.
+        var margin = MarginMath.MarginPct(revenue, perPiece, costRecorded: totalCost > 0m);
 
         var lines = Table(new[]
         {
@@ -988,7 +992,8 @@ public sealed class PaperDataService
         var collected = RoundingPolicy.Money(periodInvoices.Sum(i => BaseNet(i.PaidAmount, 0m, i.FxRate)));
         var estimatedOrders = orders.Count(o => o.ActualCost <= 0m && o.EstimatedCost > 0m);
         var cost = orders.Sum(o => o.ActualCost > 0 ? o.ActualCost : o.EstimatedCost);
-        var margin = revenue <= 0 ? 0m : (revenue - cost) / revenue * 100m;
+        // تكلفة مش مسجّلة = هامش مش معروف («—»)، مش ١٠٠٪.
+        var margin = MarginMath.MarginPct(revenue, cost, costRecorded: cost > 0m);
         var pieces = orders.Sum(o => o.Qty);
 
         // ===== الإيراد الشهري: ١٢ شهرًا تنتهي بالشهر اللي فيه نهاية الفترة =====

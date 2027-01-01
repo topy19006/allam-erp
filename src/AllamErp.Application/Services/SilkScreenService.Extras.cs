@@ -35,7 +35,7 @@ public sealed record SilkQualityTypeStat(string IssueType, int Times, int Qty, i
 
 public sealed record SilkProfitRow(int JobId, string JobNumber, string JobTitle, string CustomerName,
     int EffectiveQty, decimal Revenue, decimal Materials, decimal Labor, decimal Waste, decimal Profit,
-    decimal ProfitPct, decimal EstimatedCost, bool IsLoss, bool CostMissing = false,
+    decimal? ProfitPct, decimal EstimatedCost, bool IsLoss, bool CostMissing = false,
     // false = مفيش أجر قطعة مسجّل على أي سطر مرحلة، يعني العمالة مش داخلة في التكلفة
     // والهامش محسوب على الخامات والهالك بس. الشاشة لازم تقول كده.
     bool LaborRecorded = true,
@@ -811,7 +811,7 @@ public sealed partial class SilkScreenService
             var profit = costMissing
                 ? 0m
                 : RoundingPolicy.Money(revenue - (cost?.Total ?? materials + labor + waste));
-            var pct = !costMissing && revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m;
+            var pct = MarginMath.MarginPct(revenue, cost?.Total ?? materials + labor + waste, costRecorded: !costMissing);
 
             rows.Add(new SilkProfitRow(job.Id, job.JobNumber, job.DesignName ?? "—",
                 customers.TryGetValue(job.CustomerId, out var name) ? name : "—", figures.EffectiveQty,

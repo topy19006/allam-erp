@@ -40,7 +40,7 @@ public sealed record SalesReportPaperModel(
     decimal Cost,
     int OrderCount,
     int Pieces,
-    decimal MarginPct,
+    decimal? MarginPct,
     IReadOnlyList<ReportMonth> Months,
     bool ChartInThousands,
     string ChartHint,
@@ -266,6 +266,9 @@ public static class PaperReports
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
     private static string Pct(decimal value) => value.ToString("0.0", CultureInfo.InvariantCulture) + "٪";
+
+    /// <summary>هامش مش معروف (تكلفة مش مسجّلة) بيتطبع «—» مش ٠٪.</summary>
+    private static string Pct(decimal? value) => value is { } pct ? Pct(pct) : "—";
 
     private static string BarLabel(decimal value) => value.ToString("N0", CultureInfo.InvariantCulture);
 }
