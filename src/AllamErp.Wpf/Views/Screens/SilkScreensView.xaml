@@ -171,7 +171,7 @@
                               Visibility="{Binding Screens.Count, Converter={StaticResource FilledCollection}}"
                               AutomationProperties.Name="جدول الشبلونات">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="رقم الشبلونة" Binding="{Binding ScreenNo}" Width="140"
+                            <DataGridTextColumn Header="رقم الشبلونة" Binding="{Binding ScreenNo}" Width="Auto" MinWidth="150"
                                                 ElementStyle="{StaticResource TableCellStrong}" />
                             <DataGridTextColumn Header="المقاس" Binding="{Binding Size}" Width="90"
                                                 ElementStyle="{StaticResource TableCell}" />
