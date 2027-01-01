@@ -1,0 +1,814 @@
+[
+  {
+    "Screen": "PrintingMaterials",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\PrintingMaterials-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PrintingMaterials",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\PrintingMaterials-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Production",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\Production-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Production",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\Production-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionCapacity",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ProductionCapacity-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionCapacity",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ProductionCapacity-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionDelivery",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ProductionDelivery-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionDelivery",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ProductionDelivery-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionDistribution",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ProductionDistribution-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionDistribution",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ProductionDistribution-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionLog",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ProductionLog-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionLog",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ProductionLog-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionOrderSheet",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ProductionOrderSheet-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionOrderSheet",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ProductionOrderSheet-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionReopen",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ProductionReopen-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionReopen",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ProductionReopen-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionStages",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ProductionStages-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionStages",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ProductionStages-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionVariance",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ProductionVariance-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionVariance",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ProductionVariance-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionWaste",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ProductionWaste-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ProductionWaste",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ProductionWaste-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PurchaseMatch",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\PurchaseMatch-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PurchaseMatch",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\PurchaseMatch-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PurchaseOrderEditor",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\PurchaseOrderEditor-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PurchaseOrderEditor",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\PurchaseOrderEditor-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PurchaseRequest",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\PurchaseRequest-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PurchaseRequest",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\PurchaseRequest-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Purchases",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\Purchases-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Purchases",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\Purchases-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Quotes",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\Quotes-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Quotes",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\Quotes-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportCashForecast",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ReportCashForecast-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportCashForecast",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ReportCashForecast-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportDailyOps",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ReportDailyOps-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportDailyOps",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ReportDailyOps-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportDeliveries",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ReportDeliveries-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportDeliveries",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ReportDeliveries-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportDepartments",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ReportDepartments-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportDepartments",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ReportDepartments-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportLostSales",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ReportLostSales-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportLostSales",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ReportLostSales-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportManagement",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ReportManagement-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportManagement",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ReportManagement-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportMaterialUse",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ReportMaterialUse-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportMaterialUse",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ReportMaterialUse-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportOnTimeDelivery",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ReportOnTimeDelivery-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportOnTimeDelivery",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ReportOnTimeDelivery-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportOrderActualCost",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ReportOrderActualCost-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportOrderActualCost",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ReportOrderActualCost-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportPlanVsActual",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ReportPlanVsActual-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportPlanVsActual",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ReportPlanVsActual-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportPurchaseUse",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ReportPurchaseUse-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportPurchaseUse",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ReportPurchaseUse-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportSupplierAging",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ReportSupplierAging-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportSupplierAging",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ReportSupplierAging-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportTopItems",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ReportTopItems-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportTopItems",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ReportTopItems-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportYearOverYear",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\ReportYearOverYear-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "ReportYearOverYear",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\ReportYearOverYear-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Reports",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\Reports-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Reports",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\Reports-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Sales",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\Sales-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Sales",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\Sales-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SalesAnalysis",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\SalesAnalysis-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SalesAnalysis",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\SalesAnalysis-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SalesFieldCollections",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\SalesFieldCollections-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SalesFieldCollections",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\SalesFieldCollections-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SalesInstallments",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\SalesInstallments-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SalesInstallments",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\SalesInstallments-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SalesProfitLost",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\SalesProfitLost-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SalesProfitLost",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\SalesProfitLost-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SalesReps",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\SalesReps-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SalesReps",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\SalesReps-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Settings",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\Settings-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Settings",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\Settings-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkCalculator",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\SilkCalculator-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkCalculator",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\SilkCalculator-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkChangeLog",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\SilkChangeLog-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkChangeLog",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\SilkChangeLog-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkMaterials",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\SilkMaterials-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkMaterials",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\SilkMaterials-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkProfit",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\SilkProfit-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkProfit",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\SilkProfit-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkQuality",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\SilkQuality-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkQuality",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\SilkQuality-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkReceipt",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\SilkReceipt-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkReceipt",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\SilkReceipt-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkScreens",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\SilkScreens-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkScreens",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\SilkScreens-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkTech",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\SilkTech-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkTech",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\SilkTech-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkTicket",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\SilkTicket-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SilkTicket",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\SilkTicket-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Statements",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\Statements-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Statements",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\Statements-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "StockReports",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\StockReports-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "StockReports",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\StockReports-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SublimationCalculator",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\SublimationCalculator-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SublimationCalculator",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\SublimationCalculator-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SublimationOrder",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\SublimationOrder-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SublimationOrder",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\SublimationOrder-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SublimationRolls",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\SublimationRolls-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SublimationRolls",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\SublimationRolls-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SystemStatus",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\SystemStatus-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "SystemStatus",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\SystemStatus-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Tools",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\Tools-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Tools",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\Tools-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Users",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\Users-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Users",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\Users-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Vouchers",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\Vouchers-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Vouchers",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\Vouchers-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "WarehouseTreeSetup",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\WarehouseTreeSetup-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "WarehouseTreeSetup",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\WarehouseTreeSetup-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "WorkshopCustody",
+    "Theme": "light",
+    "File": "shots\\qa1280covB\\WorkshopCustody-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "WorkshopCustody",
+    "Theme": "dark",
+    "File": "shots\\qa1280covB\\WorkshopCustody-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  }
+]
