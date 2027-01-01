@@ -56,12 +56,14 @@ public sealed record DtfOption(int Id, string Label)
 public sealed partial class DtfOrderViewModel : ObservableObject
 {
     private readonly DtfService _dtf;
+    private readonly SalesService _sales;
     private int? _orderId;
     private int? _filmConsumableId;
 
-    public DtfOrderViewModel(DtfService dtf)
+    public DtfOrderViewModel(DtfService dtf, SalesService sales)
     {
         _dtf = dtf;
+        _sales = sales;
         ModeOptions = new ObservableCollection<DtfOption>(OperationModes.All
             .Select(m => new DtfOption((int)m, OperationModes.TitleAr(m))));
         QualityOptions = new ObservableCollection<DtfOption>(DtfQualityMode.All
@@ -472,6 +474,42 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         {
             var next = await _dtf.AdvanceStageAsync(id);
             Message = $"اتنقل لمرحلة {DtfStage.Label(next)}.";
+            MessageTone = "success";
+            await LoadExistingAsync(id);
+        }
+        catch (Exception ex)
+        {
+            Message = AllamErp.Application.Services.FriendlyErrors.Message(ex, "DTF");
+            MessageTone = "danger";
+        }
+    }
+
+    /// <summary>
+    /// فاتورة من أمر DTF. الوصلة موجودة في الخدمة (SalesService.CreateInvoiceFromDtfAsync) وبتسجّل
+    /// قيد اليومية (مدينين · إيراد · ضريبة مخرجات)، بس مكانش فيه زرار بيوصلها من الشاشة —
+    /// فالأمر كان بيتسلّم وميتفوترش، وإيراده مايدخلش الحسابات. الزرار ده هو الوصلة.
+    /// </summary>
+    [RelayCommand]
+    private async Task IssueInvoiceAsync()
+    {
+        if (_orderId is not { } id)
+        {
+            Message = "احفظ الأمر الأول، وبعدها اعمل الفاتورة.";
+            MessageTone = "warning";
+            return;
+        }
+
+        try
+        {
+            var issued = await _sales.CreateInvoiceFromDtfAsync(id);
+            if (issued.IsFailure)
+            {
+                Message = issued.Error.Message;
+                MessageTone = "warning";
+                return;
+            }
+
+            Message = $"اتعملت فاتورة {issued.Value.InvoiceNumber} — والقيد اتسجل في اليومية.";
             MessageTone = "success";
             await LoadExistingAsync(id);
         }

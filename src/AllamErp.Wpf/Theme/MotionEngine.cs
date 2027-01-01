@@ -23,7 +23,10 @@ namespace AllamErp.Wpf.Theme;
 /// </summary>
 public static class MotionEngine
 {
-    public static bool Enabled => ThemeService.AnimationsEnabled;
+    // القرار الموحّد لتقليل الحركة (ShellMotionSpec) بيقفل المحرك كمان — مش الشل بس.
+    // التجاوز (ReducedMotionOverride) كان بيقفل الانتقال ويسيب المحرك شغال.
+    // بنسيب مسار الـfallback زي ما هو: AnimationOverride=false بيقفل AnimationsEnabled أصلاً.
+    public static bool Enabled => ThemeService.AnimationsEnabled && !Navigation.ShellMotionSpec.ReducedMotion;
 
     // ===== أرقام المواصفة (ms / px) — المصدر الوحيد MotionTokens =====
     public const int ScreenTotal = MotionTokens.ScreenMs;
