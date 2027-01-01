@@ -189,7 +189,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="الكود" Width="1.1*" CanUserSort="False">
+                            <DataGridTemplateColumn Header="الكود" Width="1.1*" MinWidth="110" CanUserSort="False">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <!-- الكود بيتحاذى على حافة عموده اليمين صريحاً، فمش بيلزق

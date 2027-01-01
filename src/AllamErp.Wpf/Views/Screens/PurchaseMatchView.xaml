@@ -94,7 +94,7 @@
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Lines}" Margin="8,0,8,0" MaxHeight="300"
                           VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="جدول فروق المطابقة">
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="الكود" Width="90">
+                        <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"

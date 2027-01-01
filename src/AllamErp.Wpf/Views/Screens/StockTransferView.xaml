@@ -138,7 +138,7 @@
                 <DataGrid ItemsSource="{Binding Lines}" MaxHeight="{StaticResource TableMaxXs}"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="أصناف التحويل">
                     <DataGrid.Columns>
-<DataGridTemplateColumn Header="الكود" Width="1.1*">
+<DataGridTemplateColumn Header="الكود" Width="1.1*" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <!-- الكود بيتحاذى على حافة عموده اليمين صريحاً، فمش بيلزق
@@ -207,7 +207,7 @@
                 <DataGrid ItemsSource="{Binding Lines}" MaxHeight="{StaticResource TableMaxSm}"
                           VerticalScrollBarVisibility="Auto" AutomationProperties.Name="مراجعة أصناف التحويل">
                     <DataGrid.Columns>
-<DataGridTemplateColumn Header="الكود" Width="1.1*">
+<DataGridTemplateColumn Header="الكود" Width="1.1*" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <!-- الكود بيتحاذى على حافة عموده اليمين صريحاً، فمش بيلزق

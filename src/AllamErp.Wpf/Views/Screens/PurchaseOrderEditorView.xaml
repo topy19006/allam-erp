@@ -107,7 +107,7 @@
                           VerticalScrollBarVisibility="Auto" Margin="8,0,8,0"
                           AutomationProperties.Name="سطور أمر الشراء">
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="الكود" Width="1.1*">
+                        <DataGridTemplateColumn Header="الكود" Width="1.1*" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"
