@@ -68,8 +68,7 @@
                             <DataGridTextColumn Header="القيمة" Binding="{Binding Key}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <!-- عدد صغير (تكرارات الطرف) — العمود ضيق عن قصد -->
-                            <DataGridTextColumn Header="عدد" Binding="{Binding Count}" Width="70" controls:ColumnFloor.Ignore="True"
+                            <DataGridTextColumn Header="عدد" Binding="{Binding Count}" Width="70" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -126,10 +125,10 @@
                             </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="1.6*" MinWidth="130" />
                                 <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="120" />
-                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="128" MinWidth="128"
+                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="110" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <!-- عدد مستندات الطرف رقم صغير — العمود ضيق عن قصد -->
+                                <!-- عدد فواتير — العمود ضيق عن قصد -->
                                 <DataGridTextColumn Header="فواتير" Binding="{Binding Documents}" Width="90" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
