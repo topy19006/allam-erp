@@ -24,7 +24,7 @@ jobs:
   smoke:
     runs-on: windows-latest
     env:
-      ALLAM_ERP_CONNECTION: 'Data Source=${{ github.workspace }}\smoke.db'
+      ALLAM_ERP_CONNECTION: 'Data Source=${{ github.workspace }}\smoke-${{ github.run_id }}-${{ github.run_attempt }}.db'
     steps:
       - uses: actions/checkout@v4
 
@@ -38,7 +38,14 @@ jobs:
           dotnet publish tools/AllamErp.UiSnapshot/AllamErp.UiSnapshot.csproj -c Release -r win-x64 --self-contained false -o publish-snapshot
           if ($LASTEXITCODE -ne 0) { throw 'أداة اللقطات ما اتبنتش' }
 
-      - name: Open the screens that must load
+      - name: Fresh database for this run
+      shell: pwsh
+      run: |
+        # قاعدة مشتركة بين التشغيلات = أي بذر ناقص بيسيب أرضية مسمومة للتشغيل اللي بعده
+        # (UNIQUE constraint failed: Customers.Code). بنمسح أي ملف قديم وبنستخدم مسار فريد للـrun.
+        Get-ChildItem -Path ${{ github.workspace }} -Filter 'smoke*.db*' -File -ErrorAction SilentlyContinue | Remove-Item -Force
+
+    - name: Open the screens that must load
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
