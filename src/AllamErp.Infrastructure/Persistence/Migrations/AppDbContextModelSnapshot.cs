@@ -10376,7 +10376,7 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
                         .WithMany("CostLines")
                         .HasForeignKey("JobId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Job");
@@ -10387,7 +10387,7 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
                         .WithMany("FabricColors")
                         .HasForeignKey("JobId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Job");
@@ -10398,7 +10398,7 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasOne("AllamErp.Domain.Entities.PrintingFabricColor", "FabricColor")
                         .WithMany("Lines")
                         .HasForeignKey("FabricColorId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("FabricColor");
@@ -10409,7 +10409,7 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
                         .WithMany("Colors")
                         .HasForeignKey("JobId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Job");
@@ -10420,7 +10420,7 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
                         .WithMany("Sizes")
                         .HasForeignKey("JobId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Job");
@@ -10571,7 +10571,7 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasOne("AllamErp.Domain.Entities.Supplier", "Supplier")
                         .WithMany()
                         .HasForeignKey("SupplierId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Supplier");
