@@ -27,9 +27,11 @@ public static class Effects
     /// (٩٠/١٤٠/٢٢٠) من ورقة EffectsOff.xaml.
     /// </summary>
     public static bool ReducedMotion =>
-        // مصدر واحد للحقيقة: نفس قرار الشل (ShellMotionSpec) — عشان تجاوز الفحص
-        // (ReducedMotionOverride) يقفل المؤثرات كمان، مش الانتقال بس.
-        AllamErp.Wpf.Navigation.ShellMotionSpec.ReducedMotion ||
+        // قرار الشل هو مصدر الحقيقة لتقليل الحركة: التجاوز (ReducedMotionOverride) بيقفل
+        // المؤثرات كمان، مش الانتقال بس. وبنحتفظ بـ!AnimationsEnabled لأن مسار الـfallback
+        // (AnimationOverride=false) بيقفل حركة الشل هنا ويسيب المؤثرات على مدد v6.
+        AllamErp.Wpf.Navigation.ShellMotionSpec.ReducedMotionOverride is true ||
+        !ThemeService.AnimationsEnabled ||
         (SlowDeviceOverride ?? (RenderCapability.Tier >> 16) == 0);
 
     /// <summary>
