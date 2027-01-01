@@ -5,6 +5,7 @@
              xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
+    <Grid>
     <StackPanel ui:TangibleMotion.Entrance="True" Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر -->
@@ -114,7 +115,18 @@
                     <StackPanel>
                         <TextBlock Text="فرق المطابقة" Style="{StaticResource Caption}" />
  <controls:AnimatedNumber Text="{Binding VarianceLabel}" TextElement.FontSize="{StaticResource FontH2}"
- Margin="0,4,0,0" TextElement.Foreground="{DynamicResource DangerBrush}" Style="{StaticResource AnimatedNumberInCard}" />
+ Margin="0,4,0,0">
+                            <controls:AnimatedNumber.Style>
+                                <Style TargetType="controls:AnimatedNumber" BasedOn="{StaticResource AnimatedNumberInCard}">
+                                    <Setter Property="TextElement.Foreground" Value="{DynamicResource MutedBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasVariance}" Value="True">
+                                            <Setter Property="TextElement.Foreground" Value="{DynamicResource DangerBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </controls:AnimatedNumber.Style>
+                        </controls:AnimatedNumber>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource MotionCard}" Padding="14,12">
@@ -257,10 +269,10 @@
                         <DataGridTextColumn Header="رقم الفاتورة" Binding="{Binding Number}" Width="180" />
                         <DataGridTextColumn Header="المورد" Binding="{Binding Supplier}" Width="*" />
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
-                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="120"
+                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Variance}" Width="120"
+                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Variance}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="110" />
@@ -276,4 +288,25 @@
             </Grid>
         </Border>
     </StackPanel>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
 </UserControl>

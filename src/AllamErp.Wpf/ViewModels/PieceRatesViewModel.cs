@@ -71,6 +71,51 @@ public sealed partial class PieceRatesViewModel : ObservableObject
     private readonly IClock _clock;
     private readonly AllamErp.Wpf.Services.IStageEditorDialog _stageEditor;
 
+
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     public PieceRatesViewModel(IAppDbContext db, IClock clock, AllamErp.Wpf.Services.IStageEditorDialog stageEditor)
     {
         _db = db;
@@ -122,6 +167,10 @@ public sealed partial class PieceRatesViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
+        var completed = false;
+        BeginLoadVisual();
+    try
+    {
         Employees.Clear();
         foreach (var employee in await _db.Employees.AsNoTracking()
                      .Where(e => !e.IsDeleted && e.Status == "active").OrderBy(e => e.FullName).ToListAsync())
@@ -140,6 +189,12 @@ public sealed partial class PieceRatesViewModel : ObservableObject
         SelectedEmployee ??= Employees.FirstOrDefault();
         SelectedStage ??= Stages.FirstOrDefault();
         await RefreshAsync();
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     /// <summary>إضافة مرحلة إنتاج جديدة (قص، خياطة، تطريز…) — كانت بتتعمل في التهيئة الأولية بس.</summary>
@@ -161,6 +216,10 @@ public sealed partial class PieceRatesViewModel : ObservableObject
 
     [RelayCommand]
     private async Task RefreshAsync()
+    {
+        var completed = false;
+        BeginLoadVisual();
+    try
     {
         _allRows.Clear();
         Rows.Clear();
@@ -190,6 +249,12 @@ public sealed partial class PieceRatesViewModel : ObservableObject
         }
 
         ApplySearchFilter();
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     /// <summary>حفظ تلقائي لسعر اتعدّل في مكانه — ولو فيه أوامر مفتوحة بيسأل الأول.</summary>

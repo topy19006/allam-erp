@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.SilkOrderFormView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}"
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls">
@@ -351,19 +352,19 @@
                                       AutomationProperties.Name="ألوان الشبلونة">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="اللون" Binding="{Binding ColorNo}" Width="50"
-                                                        ElementStyle="{StaticResource NumericCell}" />
+                                                        ElementStyle="{StaticResource NumericCell}" controls:ColumnFloor.Ignore="True" />
                                     <DataGridTextColumn Header="اسم اللون" Binding="{Binding Name}" Width="*"
                                                         ElementStyle="{StaticResource TableCellStrong}" />
                                     <DataGridTextColumn Header="نوع الحبر" Binding="{Binding InkType}" Width="130"
                                                         ElementStyle="{StaticResource TableCell}" />
                                     <DataGridTextColumn Header="الترتيب" Binding="{Binding PrintOrder}" Width="60"
-                                                        ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="جرام/قطعة" Binding="{Binding GramsPerPiece}" Width="90"
+                                                        ElementStyle="{StaticResource NumericCell}" controls:ColumnFloor.Ignore="True" />
+                                    <DataGridTextColumn Header="جرام/قطعة" Binding="{Binding GramsPerPiece}" Width="128" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}" />
                                     <DataGridTextColumn Header="سعر الكيلو" Binding="{Binding PricePerKg}" Width="90"
                                                         ElementStyle="{StaticResource MoneyText}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                    <DataGridTextColumn Header="جم/سم²" Binding="{Binding GramsPerCm2}" Width="80"
+                                    <DataGridTextColumn Header="جم/سم²" Binding="{Binding GramsPerCm2}" Width="128" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}" />
                                     <DataGridTextColumn Header="ألوان القطعة (مفصولة بفاصلة)" Binding="{Binding GarmentColors}" Width="200"
                                                         ElementStyle="{StaticResource TableCell}" />
@@ -400,12 +401,12 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المقاس" Binding="{Binding SizeName}" Width="*"
                                                     ElementStyle="{StaticResource TableCellStrong}" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="90"
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="128" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="السقوط من الرقبة (سم)" Binding="{Binding DropNeckCm}" Width="150"
+                                <DataGridTextColumn Header="السقوط من الرقبة (سم)" Binding="{Binding DropNeckCm}" Width="150" MinWidth="150"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="عرض الطبعة (سم)" Binding="{Binding DropWidthCm}" Width="130"
+                                <DataGridTextColumn Header="عرض الطبعة (سم)" Binding="{Binding DropWidthCm}" Width="130" MinWidth="130"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             </DataGrid.Columns>
@@ -711,6 +712,27 @@
                     </StackPanel>
                 </Border>
             </StackPanel>
+        </Border>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
         </Border>
     </Grid>
 </UserControl>

@@ -260,4 +260,41 @@ public sealed class DtfDepartmentTests : IDisposable
         board.Machines.Should().Contain(m => m.Key == "press");
         board.Stages.Should().HaveCount(4);
     }
+
+    [Fact]
+    public async Task Dtf_stage_wage_is_recorded_on_the_production_log_and_reaches_payroll()
+    {
+        var (customerId, _) = await SeedAsync();
+        var db = Db();
+        var dtf = Dtf();
+
+        var orderId = await dtf.CreateAsync(Request(customerId, approve: true));
+
+        var employee = new Employee
+        {
+            Code = "E-DTF", FullName = "عامل كبس", Department = "DTF", Status = "active",
+            HireDate = DateOnly.FromDateTime(DateTime.UtcNow)
+        };
+        db.Employees.Add(employee);
+        await db.SaveChangesAsync();
+
+        // المرحلة اللي بعد «تصميم معتمد» = طباعة الفيلم. ٥٠ قطعة × ٠٫٧٥، وهالك ٢ مش بيتخصم.
+        await dtf.AdvanceStageAsync(orderId, 50, 2, null, employee.Id, 0.75m);
+
+        var order = await db.DtfOrders.AsNoTracking().FirstAsync(o => o.Id == orderId);
+        order.ProductionOrderId.Should().NotBeNull("أمر DTF لازم يبقى له أمر إنتاج مربوط زي السلك");
+
+        var log = await db.ProductionLogs.AsNoTracking()
+            .FirstAsync(l => l.ProductionOrderId == order.ProductionOrderId!.Value);
+        log.EmployeeId.Should().Be(employee.Id, "الأجر لازم يكون له صاحب — مش تقدير بلا سجل");
+        log.QtyGood.Should().Be(50);
+        log.PieceRate.Should().Be(0.75m);
+        log.Wage.Should().Be(37.5m, "٥٠ × ٠٫٧٥");
+
+        // نفس شرط المسير: سجلات العامل اللي ليه EmployeeId هي اللي بتتدفع.
+        var payable = await db.ProductionLogs.AsNoTracking()
+            .Where(l => l.EmployeeId == employee.Id)
+            .SumAsync(l => l.Wage);
+        payable.Should().Be(37.5m, "أجر مرحلة DTF لازم يوصل المسير، مش يفضل في التكلفة لوحده");
+    }
 }

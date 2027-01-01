@@ -14,6 +14,7 @@
         <Thickness x:Key="ChipPadding">12,4</Thickness>
     </UserControl.Resources>
 
+    <Grid>
     <StackPanel Margin="{StaticResource StackGap}">
 
         <!-- ١) الهيدر -->
@@ -188,19 +189,20 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الكود" Binding="{Binding Code}" IsReadOnly="True" Width="110" />
                         <DataGridTextColumn Header="القناة" Binding="{Binding Name}" IsReadOnly="True" Width="*" />
-                        <DataGridTextColumn Header="عدد التحصيلات" Binding="{Binding Count}" IsReadOnly="True" Width="120"
+                        <DataGridTextColumn Header="عدد التحصيلات" Binding="{Binding Count}" IsReadOnly="True" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="المحصّل" Binding="{Binding Collected}" IsReadOnly="True" Width="120"
+                        <DataGridTextColumn Header="المحصّل" Binding="{Binding Collected}" IsReadOnly="True" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="العمولة" Binding="{Binding Commission}" IsReadOnly="True" Width="120"
+                        <DataGridTextColumn Header="العمولة" Binding="{Binding Commission}" IsReadOnly="True" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="نسبة %" Binding="{Binding CommissionPct}" Width="90"
+                        <!-- نسبة مئوية (٪١٠٠ حد أقصى) — العمود ضيق عن قصد -->
+                        <DataGridTextColumn Header="نسبة %" Binding="{Binding CommissionPct}" Width="90" controls:ColumnFloor.Ignore="True"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="رسم ثابت" Binding="{Binding FixedFee}" Width="100"
+                        <DataGridTextColumn Header="رسم ثابت" Binding="{Binding FixedFee}" Width="128" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridCheckBoxColumn Header="مفعّلة" Binding="{Binding IsActive}" Width="80" />
@@ -310,4 +312,26 @@
 
         <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
     </StackPanel>
+
+        <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->
+        <Border Background="{DynamicResource BackgroundBrush}"
+                Visibility="{Binding ShowSkeleton, Converter={StaticResource BoolToVis}}">
+            <controls:Skeleton Rows="7" />
+        </Border>
+
+        <!-- تحديث فوق بيانات موجودة: الأرقام اللي على الشاشة من التحميل اللي فات، فبنتعلّمها
+             بستارة خفيفة وشريط صغير — من غير ما نغطي الشاشة أو نمنع الاستخدام -->
+        <Border Background="{DynamicResource StaleVeilBrush}" IsHitTestVisible="False"
+                Visibility="{Binding ShowRefreshing, Converter={StaticResource BoolToVis}}">
+            <Border Style="{StaticResource PillInfo}" Padding="12,6" HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,8,0"
+                             Fill="{DynamicResource PrimaryBrush}" />
+                    <TextBlock Text="بيتحدّث… الأرقام دي من آخر تحديث" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Grid>
 </UserControl>

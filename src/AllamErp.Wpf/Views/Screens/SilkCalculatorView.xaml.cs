@@ -42,8 +42,8 @@ public partial class SilkCalculatorView : UserControl
 
     private void Flash()
     {
-        // احترام إعدادات ويندوز: لو الأنيميشن مقفول، مفيش وميض.
-        if (!AllamErp.Wpf.Theme.ThemeService.AnimationsEnabled)
+        // احترام إعدادات ويندوز: لو الحركة مقفولة، مفيش وميض — بنقرا نفس قرار الشل.
+        if (AllamErp.Wpf.Navigation.ShellMotionSpec.ReducedMotion)
         {
             FlashLayer.Opacity = 0;
             return;
