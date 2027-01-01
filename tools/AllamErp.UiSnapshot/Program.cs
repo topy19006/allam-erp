@@ -1811,10 +1811,20 @@ public static class Program
             if (args.Contains("--drag-commit"))
             {
                 Pump(600);
+                var beforeCommit = dashboardView.DescribeCardSlots();
                 if (!dashboardView.CommitCardDrag()) throw new InvalidOperationException("تثبيت سحب الأقسام فشل");
-                // الحفظ في القاعدة غير متزامن — بنسيب وقت كافي قبل ما اللقطة تتاخد.
-                Pump(3000);
-                Log($"sections after commit | {dashboardView.DescribeCardSlots()}");
+
+                // الحفظ وإعادة التوزيع غير متزامنين. بدل ما نستنى وقت ثابت (اللي طلع مش كفاية
+                // على runner مشغول، فاللقطة بتاخد الشاشة قبل ما تتوزّع)، بنستنى لحد ما التوزيع
+                // يتغيّر فعلًا — ونسجّل الوقت اللي خده، عشان يبان لو بقى بطيء في الاستخدام.
+                var waited = 0;
+                while (waited < 15000 && dashboardView.DescribeCardSlots() == beforeCommit)
+                {
+                    Pump(200);
+                    waited += 200;
+                }
+
+                Log($"sections after commit ({waited}ms) | {dashboardView.DescribeCardSlots()}");
                 Log("sections drag committed");
             }
         }
