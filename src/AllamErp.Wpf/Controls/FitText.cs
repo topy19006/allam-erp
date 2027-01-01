@@ -30,9 +30,12 @@ public static class FitText
     public static readonly DependencyProperty MaxFontSizeProperty = DependencyProperty.RegisterAttached(
         "MaxFontSize", typeof(double), typeof(FitText), new PropertyMetadata(0d, OnOptionChanged));
 
-    /// <summary>أرضية التصغير — مش بينزل تحتها (الافتراضي ٢٢).</summary>
+    /// <summary>
+    /// أرضية التصغير — مش بينزل تحتها. الافتراضي <b>٧٠٪ من الحجم الأصلي</b> (تحت الحجم ده الرقم
+    /// بيبقى مش مقروء، وأسوأ من إنه يتقص). أي قيمة صريحة بتتغلب على الافتراضي.
+    /// </summary>
     public static readonly DependencyProperty MinFontSizeProperty = DependencyProperty.RegisterAttached(
-        "MinFontSize", typeof(double), typeof(FitText), new PropertyMetadata(22d, OnOptionChanged));
+        "MinFontSize", typeof(double), typeof(FitText), new PropertyMetadata(double.NaN, OnOptionChanged));
 
     public static void SetOn(DependencyObject element, bool value) => element.SetValue(OnProperty, value);
     public static bool GetOn(DependencyObject element) => (bool)element.GetValue(OnProperty);
@@ -90,7 +93,7 @@ public static class FitText
         var max = GetMaxFontSize(text);
         if (max <= 0) max = text.FontSize;
         var min = GetMinFontSize(text);
-        if (min <= 0) min = 22;
+        if (double.IsNaN(min) || min <= 0) min = Math.Round(max * 0.7, 1);
         if (min > max) min = max;
 
         // المتاح: MaxWidth لو محدد، وإلا العرض الفعلي (لما الحاوية بتقيّد العرض).
