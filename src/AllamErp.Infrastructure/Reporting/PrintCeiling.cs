@@ -123,7 +123,7 @@ public static class PrintCeiling
     /// <summary>سطر التنبيه اللي بيتطبع فوق التقرير المختصر.</summary>
     public static string NoticeText(PrintPlan plan)
     {
-        var culture = CultureInfo.CurrentCulture;
+        var culture = CultureInfo.InvariantCulture;
         var total = plan.TotalRows.ToString("N0", culture);
         var pages = plan.EstimatedPages.ToString("N0", culture);
         var kept = plan.KeptRows.ToString("N0", culture);
@@ -137,7 +137,7 @@ public static class PrintCeiling
     /// <summary>سطر صغير تحت كل جدول اتقصّ: كام صف اتطبع وكام فاضل.</summary>
     public static string SectionNoticeText(int keptRows, int totalRows)
     {
-        var culture = CultureInfo.CurrentCulture;
+        var culture = CultureInfo.InvariantCulture;
         var kept = keptRows.ToString("N0", culture);
         var total = totalRows.ToString("N0", culture);
         var rest = Math.Max(0, totalRows - keptRows).ToString("N0", culture);
