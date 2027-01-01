@@ -73,7 +73,7 @@
                     <StackPanel Grid.Column="4" Margin="0,0,8,0">
                         <TextBlock Text="التاريخ" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="34" Text="{Binding DateText}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right" AutomationProperties.Name="التاريخ" />
+                                 TextAlignment="Right" AutomationProperties.Name="التاريخ" />
                     </StackPanel>
                     <Button Grid.Column="5" Content="تسجيل البند" Style="{StaticResource PrimaryButton}"
                             VerticalAlignment="Bottom" Command="{Binding AddCommand}"

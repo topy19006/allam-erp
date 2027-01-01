@@ -455,7 +455,7 @@
                                  FontFamily="{StaticResource AppFont}"
                                  Text="{Binding DialogAmount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource CardDescription}" />
-                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10" FlowDirection="LeftToRight"
+                        <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,10"
                                  FontFamily="{StaticResource AppFont}"
                                  Text="{Binding DialogDate, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock Text="طريقة الدفع" Style="{StaticResource CardDescription}" />

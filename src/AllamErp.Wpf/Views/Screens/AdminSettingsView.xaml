@@ -350,7 +350,7 @@
                                 <CheckBox Content="نسخة يومية مجدولة" IsChecked="{Binding BackupEnabled}"
                                           Margin="{StaticResource GapTight}" />
                                 <TextBlock Text="وقت النسخة (HH:mm)" Style="{StaticResource FieldLabelTop}" />
-                                <TextBox Style="{StaticResource FieldBox}" FlowDirection="LeftToRight"
+                                <TextBox Style="{StaticResource FieldBox}"
                                          FontFamily="{StaticResource NumFont}"
                                          Text="{Binding BackupTime, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock Text="مجلد النسخ" Style="{StaticResource FieldLabelTop}" />

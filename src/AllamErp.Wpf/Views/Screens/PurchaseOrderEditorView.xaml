@@ -50,7 +50,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock Text="تاريخ التوريد المتوقع" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                        <TextBox Style="{StaticResource AppTextBox}"
                                  TextAlignment="Right" AutomationProperties.Name="تاريخ التوريد المتوقع"
                                  Text="{Binding ExpectedDate, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>

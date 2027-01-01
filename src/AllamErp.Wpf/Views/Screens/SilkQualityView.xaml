@@ -115,7 +115,7 @@
                     <StackPanel Grid.Column="6">
                         <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                         <!-- MinWidth: التاريخ كان بيتقص لـ«01/01/20» لأن العمود بيتضغط -->
-                        <TextBox Style="{StaticResource AppTextBox}" Height="34" MinWidth="118" FlowDirection="LeftToRight"
+                        <TextBox Style="{StaticResource AppTextBox}" Height="34" MinWidth="118"
                                  AutomationProperties.Name="تاريخ المشكلة"
                                  Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>

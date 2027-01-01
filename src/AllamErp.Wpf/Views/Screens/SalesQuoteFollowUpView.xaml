@@ -151,7 +151,7 @@
                         <TextBlock Text="تاريخ تسليم أمر التشغيل" Style="{StaticResource Label}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,12"
                                  Text="{Binding DueDate, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" AutomationProperties.Name="تاريخ تسليم أمر التشغيل" />
+                                 AutomationProperties.Name="تاريخ تسليم أمر التشغيل" />
                         <Button Content="تحويل لأمر تشغيل" Style="{StaticResource PrimaryButton}"
                                 Command="{Binding ConvertToOrderCommand}" AutomationProperties.Name="تحويل لأمر تشغيل" />
                         <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" TextWrapping="Wrap"

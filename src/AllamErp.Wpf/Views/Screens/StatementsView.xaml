@@ -20,7 +20,7 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Bottom">
                 <TextBlock Text="في تاريخ" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <TextBox Style="{StaticResource AppTextBox}" Width="180" Margin="0,0,8,0"
-                         FlowDirection="LeftToRight" TextAlignment="Right"
+                         TextAlignment="Right"
                          Text="{Binding AsOfText, UpdateSourceTrigger=PropertyChanged}"
                          AutomationProperties.Name="تاريخ الميزانية" />
                 <Button Content="عرض" Style="{StaticResource PrimaryButton}" Command="{Binding ReloadCommand}"
@@ -39,7 +39,7 @@
                              AutomationProperties.Name="بحث في القوائم المالية" />
                     <TextBlock Text="الفترة من" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBox Style="{StaticResource AppTextBox}" Width="150" Margin="0,0,8,0"
-                             FlowDirection="LeftToRight" TextAlignment="Right"
+                             TextAlignment="Right"
                              Text="{Binding FromText, UpdateSourceTrigger=PropertyChanged}"
                              AutomationProperties.Name="بداية فترة الضريبة ومراكز التكلفة" />
                     <TextBlock Text="إلى" Style="{StaticResource Label}" VerticalAlignment="Center" Margin="0,0,8,0" />

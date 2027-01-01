@@ -129,12 +129,12 @@
 
                 <StackPanel Grid.Column="0" Margin="0,0,8,0">
                     <TextBlock Text="من (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                    <TextBox Style="{StaticResource AppTextBox}" Width="195" Height="34" FlowDirection="LeftToRight"
+                    <TextBox Style="{StaticResource AppTextBox}" Width="195" Height="34"
                              Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="من تاريخ" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,8,0">
                     <TextBlock Text="إلى (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                    <TextBox Style="{StaticResource AppTextBox}" Width="195" Height="34" FlowDirection="LeftToRight"
+                    <TextBox Style="{StaticResource AppTextBox}" Width="195" Height="34"
                              Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="إلى تاريخ" />
                 </StackPanel>
                 <Button Grid.Column="2" Content="تحديث" Style="{StaticResource PrimaryButton}" Height="34"

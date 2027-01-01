@@ -250,7 +250,7 @@
                                                 <StackPanel Margin="{StaticResource GapRow}">
                                                     <TextBlock Text="بداية السنة المالية" Style="{StaticResource FieldLabelTop}" />
                                                     <TextBox Text="{Binding FiscalStart, UpdateSourceTrigger=PropertyChanged}"
-                                                             Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" IsReadOnly="True" />
+                                                             Style="{StaticResource FieldBox}" IsReadOnly="True" />
                                                 </StackPanel>
                                                 <StackPanel Margin="{StaticResource GapRow}">
                                                     <TextBlock Text="طريقة تقييم المخزون" Style="{StaticResource FieldLabelTop}" />

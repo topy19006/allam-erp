@@ -242,7 +242,7 @@
                                  AutomationProperties.Name="عدد الأقساط" ui:Input.NumericOnly="True" />
                         <TextBlock Text="تاريخ أول قسط" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,8"
-                                 Text="{Binding FirstDue, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight"
+                                 Text="{Binding FirstDue, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="تاريخ أول قسط" />
                         <TextBlock Text="الفاصل بالأيام" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,12"

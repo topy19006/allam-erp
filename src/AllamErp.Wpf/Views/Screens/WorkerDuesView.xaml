@@ -50,7 +50,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,10,0">
                     <TextBlock Text="من" Style="{StaticResource FieldLabel}" />
-                    <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0" FlowDirection="LeftToRight"
+                    <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0"
                              TextAlignment="Right" Text="{Binding FromText}" AutomationProperties.Name="من تاريخ" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Margin="0,0,10,0">

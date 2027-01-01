@@ -94,7 +94,7 @@
                         <TextBlock Text="أول قسط" Style="{StaticResource Caption}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,8"
                                  Text="{Binding FirstDue, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" AutomationProperties.Name="تاريخ أول قسط" />
+                                 AutomationProperties.Name="تاريخ أول قسط" />
                         <TextBlock Text="الفاصل بالأيام" Style="{StaticResource Caption}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,8"
                                  Text="{Binding IntervalDays, UpdateSourceTrigger=PropertyChanged}"
