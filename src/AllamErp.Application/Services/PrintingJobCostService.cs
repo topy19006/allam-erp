@@ -51,11 +51,6 @@ public sealed class PrintingJobCostService
             .Select(c => new { c.JobId, c.Category, c.Amount })
             .ToListAsync(cancellationToken);
 
-        var wages = await _db.PrintingStageLogs.AsNoTracking()
-            .Where(l => ids.Contains(l.JobId))
-            .GroupBy(l => l.JobId)
-            .Select(g => new { JobId = g.Key, Wage = g.Sum(x => x.Wage), Rated = g.Count(x => x.PieceRate > 0m) })
-            .ToListAsync(cancellationToken);
 
         // عمالة مراحل أمر الإنتاج المربوط (السلك بقى له أمر إنتاج بأربع مراحل) — نفس التعريف.
         var linked = await _db.PrintingJobs.AsNoTracking()
@@ -98,14 +93,16 @@ public sealed class PrintingJobCostService
 
             var materialsActual = actual > 0m;
             var materials = materialsActual ? actual : estimatedMaterials;
-            var wageRow = wages.FirstOrDefault(x => x.JobId == id);
+            // العمالة من سجلات أمر الإنتاج المربوط بس — ده المصدر اللي المسير بيقرا منه
+            // واللي السلك بيكتب فيه. جدول PrintingStageLogs مالوش كاتب من الشاشة،
+            // وقراءته كانت بتخلي أي أجر قديم يتعدّد أو يضيع.
             var linkedOrderId = linked.FirstOrDefault(x => x.Id == id)?.OrderId;
             var orderWageRow = linkedOrderId is int oid
                 ? orderWages.FirstOrDefault(x => x.OrderId == oid)
                 : null;
             var orderLabour = orderWageRow?.Wage ?? 0m;
-            var labour = (wageRow?.Wage ?? 0m) + orderLabour;
-            var laborRecorded = wageRow is { Rated: > 0 } || orderWageRow is { Rated: > 0 };
+            var labour = orderLabour;
+            var laborRecorded = orderWageRow is { Rated: > 0 };
             var wasteCost = waste.FirstOrDefault(x => x.JobId == id)?.Cost ?? 0m;
 
             result[id] = new PrintingJobCost(id,
