@@ -921,6 +921,17 @@
         <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
     </Style>
 
+    <!-- جداول الكروت اللي ارتفاعها Auto.
+         الكارت بياخد ارتفاعه من محتواه، والDataGrid بيبلّغ عن ارتفاع الصفوف اللي اتحققت بس
+         (virtualization)، فالكارت بيطلع بصفّين مهما كان فيه — والبادج فوقه بيوعد برقم أكبر
+         من اللي باين. الستايل ده بيوقف الـvirtualization فالجدول بيوري كل صفوفه.
+         القاعدة: ده لكارت ارتفاعه Auto **بس**. أي حاوية بارتفاع محدود (Height أو صف `*`)
+         لازم تسيب الـvirtualization شغالة (وTableFit بيملا الحاوية) — تعميم الستايل ده على
+         شاشة كاملة بيقتل الأداء: محرك الأعمار بيرجّع ١٤٣٬٦١٥ صف. -->
+    <Style x:Key="AutoHeightCardGrid" TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+        <Setter Property="EnableRowVirtualization" Value="False" />
+    </Style>
+
     <Style TargetType="DataGridCell">
         <!-- النص الطويل في الخلية بيتقص بنقط (…) بدل ما يزحم اللي جنبه أو يتقص صامت.
              TextTrimming خاصية TextBlock مش الخلية، فبتتطبق كستايل ضمني على نص الخلية؛
