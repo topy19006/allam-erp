@@ -98,6 +98,10 @@ public class CostGapFlagTests
         var invoice = await NewInvoiceAsync(db, customer.Id, 3000m);
         await AddLineAsync(db, invoice, unknown.Id, 10m, 1000m);  // ١٠٠٠ إيراد، تكلفة ٠
         await AddLineAsync(db, invoice, known.Id, 10m, 2000m);    // ٢٠٠٠ إيراد، تكلفة ٤٠٠
+        // الفاتورة مرحّلت قيد تكلفة (#902) — الفراغ هنا في سطر واحد مش في الفاتورة كلها.
+        invoice.CogsPosted = true;
+        invoice.CogsAmount = 400m;
+        await db.SaveChangesAsync();
 
         var sales = new SalesService(db,
             new JournalPostingService(db, new DocumentSequenceService(db), new SystemClock()),
