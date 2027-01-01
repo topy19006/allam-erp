@@ -450,6 +450,15 @@ public sealed partial class HrEvaluationsViewModel : ObservableObject
     public ObservableCollection<EvaluationUiRow> Top { get; } = new();
     public ObservableCollection<EvaluationUiRow> Bottom { get; } = new();
 
+    /// <summary>موظفين مش متقاسين في الشهر: مش داخلين «أفضل/أضعف ١٠» لأن رقمهم افتراضي.</summary>
+    public ObservableCollection<EvaluationUiRow> Insufficient { get; } = new();
+
+    /// <summary>في موظفين مش متقاسين — الكارت بتاعهم يظهر بس لما يكون فيه حد.</summary>
+    public bool HasInsufficient => Insufficient.Count > 0;
+
+    /// <summary>الأوزان اللي بتولّد الإجمالي — تبان على الشاشة عشان الرقم يبقى قابل للاعتراض.</summary>
+    public string WeightsNote => "الإجمالي = 30% كفاءة + 40% التزام + 30% جودة";
+
     /// <summary>كل سطور التقييم زي ما نزلت — البحث بيفلتر منها من غير إعادة تقييم.</summary>
     private readonly List<EvaluationUiRow> _allRows = new();
 
@@ -503,7 +512,10 @@ public sealed partial class HrEvaluationsViewModel : ObservableObject
 
         ApplySearchFilter();
 
-        var (top, bottom) = await _evaluations.TopAndBottomAsync(month);
+        var (top, bottom, insufficient) = await _evaluations.TopAndBottomAsync(month);
+        Insufficient.Clear();
+        foreach (var row in insufficient) Insufficient.Add(Ui(row));
+        OnPropertyChanged(nameof(HasInsufficient));
         Top.Clear();
         foreach (var row in top)
             Top.Add(Ui(row));
@@ -563,8 +575,14 @@ public sealed partial class HrEvaluationsViewModel : ObservableObject
     /// الرقم مايتغيّرش (ممكن يكون مربوط بحافز)، بس الصف بيقول «بدون بيانات» بدل ما يبان تقييم حقيقي.
     /// </summary>
     private static EvaluationUiRow Ui(EvaluationRow row) => new(row.EmployeeName,
-        row.HasData ? N(row.Efficiency) : "—", row.HasData ? N(row.Punctuality) : "—",
-        row.HasData ? N(row.Quality) : "—", row.HasData ? N(row.Total) : "بدون بيانات");
+        row.HasData ? Mark(row.Efficiency, row.EfficiencyEstimated) : "—",
+        row.HasData ? Mark(row.Punctuality, row.PunctualityEstimated) : "—",
+        row.HasData ? Mark(row.Quality, row.QualityEstimated) : "—",
+        row.HasData ? N(row.Total) : "بدون بيانات");
+
+    /// <summary>مكوّن جاي من افتراضي بيتعلّم — رقم من غير قياس مايتعرضش كأنه قياس.</summary>
+    private static string Mark(decimal value, bool estimated) =>
+        N(value) + (estimated ? " ⚠" : string.Empty);
 
     private void Show(string text)
     {
