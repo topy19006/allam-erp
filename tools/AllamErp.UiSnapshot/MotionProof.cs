@@ -250,6 +250,18 @@ public static class MotionProof
         if (reducedRun.SettleMs > FallbackSlowMs + 60)
             problems.Add($"تقليل الحركة بتاخد {Fmt(reducedRun.SettleMs)}ms — مدد v6 ٩٠/١٤٠/٢٢٠");
 
+        // ===== تقليل الحركة (إعدادات ويندوز): الانتقال بيتقفل خالص، مش بيقصر =====
+        AllamErp.Wpf.Navigation.ShellMotionSpec.ReducedMotionOverride = true;
+        Pump(150);
+        var offRun = Measure(shell, host, ghost, reducedFrom, reducedTarget, windowMs);
+        AllamErp.Wpf.Navigation.ShellMotionSpec.ReducedMotionOverride = null;
+        markdown.AppendLine($"- تقليل الحركة: زمن الظهور **{Fmt(offRun.SettleMs)}ms** (المطلوب ٠) · لقطة قديمة ظهرت: **{(offRun.Frames.Any(f => f.GhostVisible) ? "أيوه" : "لأ")}**");
+        markdown.AppendLine();
+        if (offRun.SettleMs > 60)
+            problems.Add($"تقليل الحركة لسه بتاخد {Fmt(offRun.SettleMs)}ms — المفروض فوري (٠ms)");
+        if (offRun.Frames.Any(f => f.GhostVisible))
+            problems.Add("تقليل الحركة لسه بتعرض لقطة الشاشة القديمة");
+
         AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
         AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
 
