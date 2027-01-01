@@ -353,9 +353,28 @@ public sealed class BackupService
             });
             await _db.SaveChangesAsync(cancellationToken);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // مسار مش متاح (فلاشة مش موصولة) ميمنعش النسخة الأساسية.
+            // «عندك نسختين» وعنده واحدة أسوأ من رسالة خطأ: المستخدم مرتاح وهو مش متأمّن.
+            // بنسجّل الفشل في سجل النسخ نفسه عشان يبان في شاشة النسخ، وفي اللوج للتفاصيل.
+            AllamErp.Application.Services.Swallow.Note(ex, "BackupService.Mirror");
+            try
+            {
+                _db.BackupLogs.Add(new BackupLog
+                {
+                    FilePath = folder,
+                    SizeBytes = 0,
+                    TriggerType = "mirror-failed",
+                    At = _clock.UtcNow,
+                    IntegrityOk = false,
+                    Note = $"النسخة التانية فشلت: {ex.Message}"
+                });
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+            catch (Exception logError)
+            {
+                AllamErp.Application.Services.Swallow.Note(logError, "BackupService.Mirror.log");
+            }
         }
     }
 
