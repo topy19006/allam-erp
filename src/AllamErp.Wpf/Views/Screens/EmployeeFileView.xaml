@@ -348,7 +348,13 @@
                     </Grid.ColumnDefinitions>
                     <ComboBox Grid.Column="0" Style="{StaticResource AppComboBox}" Height="34" Margin="0,0,8,0"
                               ItemsSource="{Binding DocumentKinds}" SelectedItem="{Binding DocumentKind}"
-                              AutomationProperties.Name="نوع المستند" />
+                              AutomationProperties.Name="نوع المستند">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Converter={StaticResource StatusToArabic}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                     <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,8,0"
                              Text="{Binding DocumentTitle}" AutomationProperties.Name="عنوان المستند" />
                     <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,8,0"
