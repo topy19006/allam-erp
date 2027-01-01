@@ -932,19 +932,27 @@ public sealed class LicenseService : ILicenseService
     private async Task RememberSerialAsync(string serial, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(serial)) return;
-        try
-        {
-            var updated = await _db.Database.ExecuteSqlInterpolatedAsync(
-                $"UPDATE [AppSettings] SET [Value] = {serial} WHERE [Key] = {SerialKey}", cancellationToken);
-            if (updated > 0) return;
 
-            await _db.Database.ExecuteSqlInterpolatedAsync(
-                $"INSERT INTO [AppSettings] ([Key], [Value], [DataType]) VALUES ({SerialKey}, {serial}, {"string"})",
-                cancellationToken);
-        }
-        catch (Exception)
+        for (var attempt = 0; attempt < 2; attempt++)
         {
-            // السيريال معلومة مساعدة للعرض — فشل حفظه مايفشّلش التفعيل نفسه.
+            try
+            {
+                var updated = await _db.Database.ExecuteSqlInterpolatedAsync(
+                    $"UPDATE [AppSettings] SET [Value] = {serial} WHERE [Key] = {SerialKey}", cancellationToken);
+                if (updated > 0) return;
+
+                await _db.Database.ExecuteSqlInterpolatedAsync(
+                    $"INSERT INTO [AppSettings] ([Key], [Value], [DataType]) VALUES ({SerialKey}, {serial}, {"string"})",
+                    cancellationToken);
+                return;
+            }
+            catch (Exception ex)
+            {
+                // المحاولة التانية بتغطي القفل اللحظي على القاعدة. لو فشلت الاتنين، التفعيل نفسه
+                // ناجح — بس لازم يتكتب، لأن شاشة التفعيل على جهاز مستعاد بتقرا السيريال من هنا.
+                if (attempt == 0) continue;
+                AllamErp.Application.Services.Swallow.Note(ex, "LicenseService.RememberSerial");
+            }
         }
     }
 
@@ -957,10 +965,23 @@ public sealed class LicenseService : ILicenseService
                 .Where(s => s.Key == SerialKey)
                 .Select(s => s.Value)
                 .FirstOrDefaultAsync(cancellationToken);
-            return string.IsNullOrWhiteSpace(stored) ? null : stored;
+            if (!string.IsNullOrWhiteSpace(stored)) return stored;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            AllamErp.Application.Services.Swallow.Note(ex, "LicenseService.StoredSerial");
+        }
+
+        // لو القاعدة فشلت أو مالقيناش الصف، سجل الترخيص نفسه فيه السيريال — بنرجّع منه
+        // بدل null، وإلا شاشة التفعيل بتطلب من المستخدم يدوّر على سيرياله من جديد.
+        try
+        {
+            var record = _record ?? _store.Load();
+            return string.IsNullOrWhiteSpace(record?.Serial) ? null : record!.Serial;
+        }
+        catch (Exception ex)
+        {
+            AllamErp.Application.Services.Swallow.Note(ex, "LicenseService.StoredSerial.record");
             return null;
         }
     }
