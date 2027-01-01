@@ -61,6 +61,10 @@ jobs:
           ALLAM_LICENSE_DEV: '1'
         run: |
           $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          # سطح المكتب على الرانر افتراضيًا ١٠٤٤×٧٨٨ — من غير السطر ده الفريمات بتطلع بالمقاس الغلط
+          # والأداة بتقول «stuck» في اللوج بس الخطوة بتنجح. الحل: نحاول نغيّر المقاس، وبعدها نتأكد من مقاس الـPNG.
+          try { Set-DisplayResolution -Width 1280 -Height 800 -Force -ErrorAction Stop; Write-Host 'display 1280x800' }
+          catch { Write-Host "resolution not changed: $($_.Exception.Message)" }
           & $snap --screen Dashboard --width 1280 --height 800 --out motion/frames-1280.png --motion-frames motion-1280 2>&1 |
             Tee-Object -FilePath motion/1280.log | Out-Host
           $code = $LASTEXITCODE
@@ -68,6 +72,12 @@ jobs:
           if ($code -ne 0) { throw "فشل التقاط فرامات 1280x800 — شوف motion/1280.log" }
           Get-ChildItem 'motion-1280\*.png' | ForEach-Object { Copy-Item $_.FullName ("motion\small1280-" + $_.Name) -Force }
           if (-not (Test-Path 'motion/small1280-transition-220ms.png')) { throw 'مفيش فريم 220ms بمقاس 1280x800' }
+          # المقاس نفسه جزء من الفحص: فريم ١٠٤٤×٧٨٨ مش دليل على حاجة في ١٢٨٠.
+          Add-Type -AssemblyName System.Drawing
+          $probe = [System.Drawing.Image]::FromFile((Resolve-Path 'motion/small1280-transition-220ms.png'))
+          $w = $probe.Width; $h = $probe.Height; $probe.Dispose()
+          Write-Host "1280 frames are ${w}x${h}"
+          if ($w -ne 1280 -or $h -ne 800) { throw "فريمات 1280×800 طلعت ${w}x${h} — الشاشة مش بتقبل المقاس" }
 
       - name: Motion check (measured duration, rapid navigation, fallback)
 
