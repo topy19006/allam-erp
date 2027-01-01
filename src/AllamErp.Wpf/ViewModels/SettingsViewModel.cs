@@ -69,8 +69,18 @@ public sealed class BackupRowItem
 }
 
 /// <summary>Settings screen: company data, users, backups, theme and license.</summary>
-public sealed partial class SettingsViewModel : ObservableObject
+public sealed partial class SettingsViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly SettingsService _settings;
     private readonly BackupService _backups;
     private readonly RestoreService _restore;

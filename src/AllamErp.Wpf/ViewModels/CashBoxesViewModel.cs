@@ -59,8 +59,18 @@ public sealed class MovementItem
 }
 
 /// <summary>الخزائن: تعريف خزينة ورصيدها وحركتها وتحويل بينها بسند.</summary>
-public sealed partial class CashBoxesViewModel : ObservableObject
+public sealed partial class CashBoxesViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     /// <summary>أثناء التحميل بنمنع أي تحميل تاني على نفس الـDbContext.</summary>
     private bool _suppressReload;
     /// <summary>تحميل الحركة واحد ورا التاني — الـDbContext مايستحملش اتنين في نفس الوقت.</summary>

@@ -107,8 +107,18 @@ public sealed partial class SeparationTile : ObservableObject
 /// شاشة فصل التصميمات: كانفس + شريط أفلام + رافعة يمين + إجراء واحد أساسي.
 /// الفيلم بيتولّد بالكامل من محركنا، وكل بلاطة بتطبع فيلمها هي.
 /// </summary>
-public sealed partial class SeparationWorkspaceViewModel : ObservableObject
+public sealed partial class SeparationWorkspaceViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveColorCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly SeparationOptions _options = new();
     private readonly SeparationRecoveryStore _recovery = new();
     private string? _sourcePath;

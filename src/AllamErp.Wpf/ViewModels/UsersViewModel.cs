@@ -83,8 +83,18 @@ public sealed class RoleCardItem
 /// المستخدمون: إضافة وتعطيل وتصفير كلمة سر، الـPIN ودخول الورشة، الربط بالموظف،
 /// ومحاولات الدخول والقفل وآخر دخول، ومراجعة الأدوار والصلاحيات (بند ١١ و١٨).
 /// </summary>
-public sealed partial class UsersViewModel : ObservableObject
+public sealed partial class UsersViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly UserAdminService _users;
     private readonly PermissionAdminService _roles;
     private readonly ICurrentUser _currentUser;

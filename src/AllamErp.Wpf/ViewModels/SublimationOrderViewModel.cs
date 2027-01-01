@@ -49,8 +49,18 @@ public sealed record SublimationCostLineItem(string Label, string Bucket, string
 /// أمر سبليميشن: بالمتر وعرض الرول. القماش بتاعنا أو بتاع العميل (سطر بصفر ومستبعد)،
 /// ورقة التكلفة كل بند فيها بإدخال، والنتيجة بتعرض المقارنة لو القماش كان بتاعنا.
 /// </summary>
-public sealed partial class SublimationOrderViewModel : ObservableObject
+public sealed partial class SublimationOrderViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private static decimal Parse(string? value) =>
         AllamErp.Shared.ArabicInput.TryNumber(value, out var parsedNumber) ? parsedNumber : 0m;
 

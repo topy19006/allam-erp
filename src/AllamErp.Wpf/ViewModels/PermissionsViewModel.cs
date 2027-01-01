@@ -55,8 +55,18 @@ public sealed partial class PermissionCellItem : ObservableObject
 }
 
 /// <summary>مصفوفة الصلاحيات: كل قسم مقابل عرض/إضافة/تعديل/حذف، ومفتاح «يشوف التكلفة».</summary>
-public sealed partial class PermissionsViewModel : ObservableObject
+public sealed partial class PermissionsViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly PermissionAdminService _permissions;
 
     /// <summary>أثناء التحميل بنمنع أي تحميل تاني على نفس الـDbContext.</summary>

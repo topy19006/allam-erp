@@ -25,8 +25,18 @@ public sealed record StageOption(int Id, string Label) { public override string 
 /// الطاقة والجدولة والماكينات والمؤقتات (بنود ١٠٩، ١١٣، ١١٦، ١١٧):
 /// تحميل كل مرحلة أسبوع قدام، المتأخر بتاريخ مقترح، مؤقت المرحلة والكفاءة، وحالة الماكينات.
 /// </summary>
-public sealed partial class ProductionCapacityViewModel : ObservableObject
+public sealed partial class ProductionCapacityViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveMachineStatusCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly ProductionService _production;
     private readonly AppDbContext _db;
     private readonly IClock _clock;

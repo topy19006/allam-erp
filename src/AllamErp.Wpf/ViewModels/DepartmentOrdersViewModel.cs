@@ -112,8 +112,20 @@ public sealed record CustomerOption(int Id, string Name)
 /// والقسم بيدّي افتراضيات نوع التشغيل والماكنة والهالك، والاختيار بيتغيّر على الأمر.
 /// شاشة واحدة لكل الأقسام — القسم بيجي من مفتاح الشاشة (SewingOrders / SilkOrders / DtfOrders / SubOrders).
 /// </summary>
-public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloadableScreen
+public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloadableScreen, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    // أوامر حفظ متعددة (CreateOrderCommand, SaveOperationModeCommand) — مفيش «احفظ» واحد،
+    // فالسؤال بيبقى اتجاهل/رجوع بس. البصمة بتغطي كل الخانات.
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly IReadOnlyList<IDepartmentOrderSource> _sources;
     private readonly IReadOnlyList<IDepartmentOrderForm> _forms;
     private readonly ProductionService? _productionService;

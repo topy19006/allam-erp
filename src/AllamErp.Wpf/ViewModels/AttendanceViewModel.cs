@@ -119,8 +119,18 @@ public sealed record ShiftRow(int Id, string Name, string Start, string End, str
 /// حساب التأخير والانصراف المبكر والإضافي كله من <see cref="AttendancePolicy"/>،
 /// ومعاينة خصم الشهر من نفس قواعد المسير (٢٦ / ٣٠ / أيام الشهر / أيام العمل).
 /// </summary>
-public sealed partial class AttendanceViewModel : ObservableObject
+public sealed partial class AttendanceViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveDayCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
     private readonly AttendanceService _attendance;
