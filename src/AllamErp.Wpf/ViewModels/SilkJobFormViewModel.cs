@@ -9,7 +9,6 @@ using AllamErp.Wpf.Formatting;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -106,6 +105,12 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     [ObservableProperty] private string profitMargin = "0.00%";
     [ObservableProperty] private string breakEven = "0.00";
 
+    /// <summary>
+    /// ليب «التعادل» على مسطرة السعر. الرقم محسوب من تكاليف الأمر — قبل كده كان مكتوب في
+    /// الـXAML بالأرقام (10.38) فكان بيبان زي ما هو حتى وكل بنود التكلفة صفر.
+    /// </summary>
+    public string BreakEvenCaption => $"التعادل {BreakEven}";
+
     // عرض الحاسبة الغامق
     [ObservableProperty] private string marginTone = ToneGreen;
     [ObservableProperty] private string profitTone = ToneGreen;
@@ -114,6 +119,8 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
     [ObservableProperty] private double laborShare;
     [ObservableProperty] private double prepShare;
     [ObservableProperty] private double overheadShare;
+    partial void OnBreakEvenChanged(string value) => OnPropertyChanged(nameof(BreakEvenCaption));
+
     [ObservableProperty] private bool isBelowBreakEven;
     [ObservableProperty] private string breakEvenMessage = string.Empty;
     [ObservableProperty] private string priceNote = string.Empty;
@@ -143,7 +150,7 @@ public sealed partial class SilkJobFormViewModel : ObservableObject
         _parties = parties;
         _designs = designs;
         Recalculate();
-        UiTask.Fire(LoadLibraryAsync, nameof(SilkJobFormViewModel));
+        _ = LoadLibraryAsync();
     }
 
     private readonly AllamErp.Infrastructure.Services.DesignLibraryService _designs;

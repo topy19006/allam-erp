@@ -963,7 +963,7 @@
                                   Stroke="{DynamicResource SectionAccent6Brush}" StrokeThickness="2" StrokeStartLineCap="Round"
                                   StrokeEndLineCap="Round" />
                             <TextBlock Canvas.Left="{Binding RulerBreakEvenLabelX}" Canvas.Top="{Binding RulerBreakEvenLabelTop}" Width="86"
-                                       Text="التعادل 10.38" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource SectionAccent6Brush}" TextAlignment="Left" />
+                                       Text="{Binding BreakEvenCaption}" FontSize="{StaticResource FontMicro}" Foreground="{DynamicResource SectionAccent6Brush}" TextAlignment="Left" />
 
                             <ItemsControl ItemsSource="{Binding RulerMarks}">
                                 <ItemsControl.ItemsPanel>
