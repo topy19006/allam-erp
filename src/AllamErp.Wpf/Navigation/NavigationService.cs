@@ -314,12 +314,10 @@ public sealed class NavigationService
         return null;
     }
 
-    /// <summary>مهلة المحاولة التانية لتحديث الصلاحيات (قفل لحظي على القاعدة أغلب الفشل).</summary>
-    private const int RetryDelayMs = 120;
-
     /// <summary>
     /// هل نرفض الشاشة بسبب فشل تحديث الصلاحيات؟
     /// فشل + مفيش مستخدم داخل = مسار إقلاع، والصلاحيات بتتحمّل أول ما يدخل — مش رفض.
+    /// (ده فصل بين مسارين، مش حماية من حالة مستحيلة: الشرط اللي بيحدد «مستخدم داخل» ممكن يتغيّر.)
     /// فشل + مستخدم داخل = صلاحيات قديمة محتملة، والرفض أأمن من «مسموح» وهو مش مسموح.
     /// </summary>
     internal static bool BlocksBecausePermissionsStale(bool refreshFailed, bool signedIn) =>
@@ -346,7 +344,7 @@ public sealed class NavigationService
         catch (Exception)
         {
             // أغلب فشل القراءة عارض (قفل لحظي على القاعدة) — محاولة تانية واحدة بتغطيه.
-            Thread.Sleep(RetryDelayMs);
+            // من غير تأخير: التنقل على الـUI thread، وأي انتظار هنا بيتحسّ كأن البرنامج بيتلخبط.
             try
             {
                 RefreshPermissions();
