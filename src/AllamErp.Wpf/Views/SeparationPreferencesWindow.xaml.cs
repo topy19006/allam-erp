@@ -80,8 +80,9 @@ public partial class SeparationPreferencesWindow : Window
     {
         _settings.RecentFiles = new List<string>();
         _settings.Save();
-        MessageBox.Show("قائمة الملفات الأخيرة اتمسحت.", "الخصوصية",
-            MessageBoxButton.OK, MessageBoxImage.Information);
+        // تأكيد جوه الديالوج بدل MessageBox فوق النافذة
+        PrefsMessage.Text = "قائمة الملفات الأخيرة اتمسحت.";
+        PrefsMessage.Visibility = Visibility.Visible;
     }
 
     private void OnSave(object sender, RoutedEventArgs e)

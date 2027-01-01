@@ -42,6 +42,8 @@ public partial class DatabasePasswordWindow : Window
 
     public DatabasePasswordWindow(string databasePath, string? presetPassphrase = null)
     {
+        // الارتفاع بيتحدد من مساحة العمل: على ٧٦٨ بيدخل، وعلى شاشة كبيرة بياخد راحته
+        MaxHeight = SystemParameters.WorkArea.Height;
         InitializeComponent();
         _databasePath = databasePath;
 
