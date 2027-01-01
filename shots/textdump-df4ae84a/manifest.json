@@ -1,0 +1,814 @@
+[
+  {
+    "Screen": "PrintingMaterials",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\PrintingMaterials-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PrintingMaterials",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\PrintingMaterials-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Production",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\Production-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Production",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\Production-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ProductionCapacity",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ProductionCapacity-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ProductionCapacity",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ProductionCapacity-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ProductionDelivery",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ProductionDelivery-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ProductionDelivery",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ProductionDelivery-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ProductionDistribution",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ProductionDistribution-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ProductionDistribution",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ProductionDistribution-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ProductionLog",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ProductionLog-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ProductionLog",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ProductionLog-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ProductionOrderSheet",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ProductionOrderSheet-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ProductionOrderSheet",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ProductionOrderSheet-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ProductionReopen",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ProductionReopen-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ProductionReopen",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ProductionReopen-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ProductionStages",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ProductionStages-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ProductionStages",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ProductionStages-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ProductionVariance",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ProductionVariance-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ProductionVariance",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ProductionVariance-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ProductionWaste",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ProductionWaste-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ProductionWaste",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ProductionWaste-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PurchaseMatch",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\PurchaseMatch-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PurchaseMatch",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\PurchaseMatch-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PurchaseOrderEditor",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\PurchaseOrderEditor-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PurchaseOrderEditor",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\PurchaseOrderEditor-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PurchaseRequest",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\PurchaseRequest-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PurchaseRequest",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\PurchaseRequest-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Purchases",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\Purchases-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Purchases",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\Purchases-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Quotes",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\Quotes-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Quotes",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\Quotes-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportCashForecast",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ReportCashForecast-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportCashForecast",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ReportCashForecast-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportDailyOps",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ReportDailyOps-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportDailyOps",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ReportDailyOps-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportDeliveries",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ReportDeliveries-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportDeliveries",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ReportDeliveries-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportDepartments",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ReportDepartments-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportDepartments",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ReportDepartments-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportLostSales",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ReportLostSales-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportLostSales",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ReportLostSales-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportManagement",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ReportManagement-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportManagement",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ReportManagement-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportMaterialUse",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ReportMaterialUse-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportMaterialUse",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ReportMaterialUse-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportOnTimeDelivery",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ReportOnTimeDelivery-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportOnTimeDelivery",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ReportOnTimeDelivery-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportOrderActualCost",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ReportOrderActualCost-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportOrderActualCost",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ReportOrderActualCost-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportPlanVsActual",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ReportPlanVsActual-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportPlanVsActual",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ReportPlanVsActual-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportPurchaseUse",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ReportPurchaseUse-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportPurchaseUse",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ReportPurchaseUse-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportSupplierAging",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ReportSupplierAging-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportSupplierAging",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ReportSupplierAging-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportTopItems",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ReportTopItems-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportTopItems",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ReportTopItems-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportYearOverYear",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\ReportYearOverYear-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "ReportYearOverYear",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\ReportYearOverYear-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Reports",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\Reports-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Reports",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\Reports-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Sales",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\Sales-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Sales",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\Sales-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SalesAnalysis",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\SalesAnalysis-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SalesAnalysis",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\SalesAnalysis-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SalesFieldCollections",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\SalesFieldCollections-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SalesFieldCollections",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\SalesFieldCollections-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SalesInstallments",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\SalesInstallments-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SalesInstallments",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\SalesInstallments-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SalesProfitLost",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\SalesProfitLost-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SalesProfitLost",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\SalesProfitLost-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SalesReps",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\SalesReps-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SalesReps",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\SalesReps-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Settings",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\Settings-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Settings",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\Settings-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkCalculator",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\SilkCalculator-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkCalculator",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\SilkCalculator-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkChangeLog",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\SilkChangeLog-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkChangeLog",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\SilkChangeLog-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkMaterials",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\SilkMaterials-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkMaterials",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\SilkMaterials-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkProfit",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\SilkProfit-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkProfit",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\SilkProfit-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkQuality",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\SilkQuality-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkQuality",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\SilkQuality-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkReceipt",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\SilkReceipt-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkReceipt",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\SilkReceipt-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkScreens",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\SilkScreens-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkScreens",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\SilkScreens-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkTech",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\SilkTech-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkTech",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\SilkTech-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkTicket",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\SilkTicket-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SilkTicket",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\SilkTicket-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Statements",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\Statements-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Statements",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\Statements-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "StockReports",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\StockReports-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "StockReports",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\StockReports-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SublimationCalculator",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\SublimationCalculator-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SublimationCalculator",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\SublimationCalculator-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SublimationOrder",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\SublimationOrder-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SublimationOrder",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\SublimationOrder-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SublimationRolls",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\SublimationRolls-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SublimationRolls",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\SublimationRolls-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SystemStatus",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\SystemStatus-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "SystemStatus",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\SystemStatus-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Tools",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\Tools-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Tools",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\Tools-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Users",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\Users-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Users",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\Users-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Vouchers",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\Vouchers-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Vouchers",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\Vouchers-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "WarehouseTreeSetup",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\WarehouseTreeSetup-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "WarehouseTreeSetup",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\WarehouseTreeSetup-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "WorkshopCustody",
+    "Theme": "light",
+    "File": "shots\\textdump-df4ae84a\\WorkshopCustody-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "WorkshopCustody",
+    "Theme": "dark",
+    "File": "shots\\textdump-df4ae84a\\WorkshopCustody-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  }
+]
