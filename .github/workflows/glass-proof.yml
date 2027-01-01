@@ -26,6 +26,10 @@ on:
         description: 'شاشات لشرايط الحركة فريم ورا فريم (أسماء مفصولة بفاصلة)'
         type: string
         default: ""
+      frame_screens:
+        description: 'شاشات لفريمات --tangible-frames (حركة مبطّأة ٥× للتصوير، مفصولة بفاصلة)'
+        type: string
+        default: ""
 
 concurrency:
   group: glass-proof-${{ github.ref }}
@@ -166,10 +170,42 @@ jobs:
             $out = Join-Path $dir "strip-$screen.png"
             $stripDir = Join-Path $dir "strips/$screen"
             $a = @("--screen", $screen, "--width", "1280", "--height", "900", "--out", $out, "--exact-render", "--demo-license", "--strip", $stripDir)
-            & $snap @a 2>&1 | Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP "strip-$screen.log") -Append | Out-Host
+            $log = Join-Path $env:RUNNER_TEMP "strip-$screen.log"
+            & $snap @a 2>&1 | Tee-Object -FilePath $log -Append | Out-Host
+            $code = $LASTEXITCODE
             $frames = (Get-ChildItem -Path $stripDir -Filter *.png -ErrorAction SilentlyContinue).Count
-            Write-Host "STRIP $screen frames=$frames"
-            if ($frames -eq 0) { Write-Host "STRIP-MISSING $screen" }
+            Write-Host "STRIP $screen frames=$frames exit=$code"
+            # سبب الوقوع بيتكتب في ملخص التشغيل، مش في المستودع: ممنوع لوجات تتكوميت،
+            # ومحتاجين الاستثناء نفسه عشان نعرف الشاشة بتقع ليه.
+            if ($code -ne 0 -or $frames -eq 0) {
+              Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "### $screen — exit $code, frames $frames"
+              Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
+              if (Test-Path $log) { Get-Content $log -Tail 80 | Add-Content -Path $env:GITHUB_STEP_SUMMARY }
+              Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value '```'
+            }
+          }
+
+      - name: Tangible frames (motion slowed 5x for the camera)
+        # وضع --strip مش بيشوف الحركة: كل لقطة بتاخد ~٢٠٠ms والحركة ٢٦٠ms، فأول فريم
+        # بيلاقيها خلصت. --tangible-frames بيبطّأ الحركة ٥× وقت التصوير بس، وبيطبع
+        # الزمن الحقيقي لكل فريم وعدد العناصر المتحركة — رقم بيتقاس مش مكتوب في النص.
+        if: ${{ inputs.frame_screens != '' }}
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $dir = "docs/glass/${{ steps.batch.outputs.name }}"
+          $snap = "publish-snapshot\AllamErp.UiSnapshot.exe"
+          $outDir = Join-Path $dir "frames"
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          $a = @("--tangible-frames", "--screens", '${{ inputs.frame_screens }}', "--out-dir", $outDir, "--demo-license", "--exact-render")
+          & $snap @a 2>&1 | Out-Host
+          $code = $LASTEXITCODE
+          $files = (Get-ChildItem -Path $outDir -Filter *.png -ErrorAction SilentlyContinue).Count
+          Write-Host "TANGIBLE exit=$code frames=$files"
+          if ($code -ne 0 -or $files -eq 0) {
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "### tangible-frames exit $code, files $files"
           }
 
       - name: Upload artifact
