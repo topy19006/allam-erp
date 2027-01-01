@@ -166,10 +166,6 @@ public static class FitText
         if (original <= 0 || double.IsNaN(original)) original = text.FontSize;
         if (original <= 0 || double.IsNaN(original)) original = 14d;
 
-        // العنصر اللي لسه ما اتحمّلش ممكن يكون شايل الحجم الافتراضي (١٢) مش حجم الستايل —
-        // بنرجّعه من غير ما نثبّته، فأول قراءة على Loaded بتاخد الحجم الحقيقي.
-        if (!text.IsLoaded) return original;
-
         text.SetValue(BaseFontSizeProperty, original);
         return original;
     }
