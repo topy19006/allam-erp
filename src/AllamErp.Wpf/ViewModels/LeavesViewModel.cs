@@ -10,9 +10,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AllamErp.Wpf.ViewModels;
 
-public sealed record LeaveEmployeeOption(int Id, string Label);
+public sealed record LeaveEmployeeOption(int Id, string Label) { public override string ToString() => Label; }
 
-public sealed record LeaveTypeOption(string Key, string Label);
+public sealed record LeaveTypeOption(string Key, string Label) { public override string ToString() => Label; }
 
 /// <summary>سطر طلب إجازة في الشاشة.</summary>
 public sealed record LeaveRequestVm(int Id, string Employee, string TypeLabel, string From, string To, string Days,
@@ -263,9 +263,19 @@ public sealed partial class LeavesViewModel : ObservableObject
 
         ApplySearchFilter();
 
-        PendingCountLabel = _requests.Count(r => r.Status == "pending").ToString("N0", CultureInfo.InvariantCulture);
-        ApprovedDaysLabel = _requests.Where(r => r.Status == "approved").Sum(r => r.Days)
-            .ToString("N0", CultureInfo.InvariantCulture);
+        // العدادات دي لكل الطلبات؛ البحث بيضيّق الجدول بس — فلما يكون فيه بحث بنكتب الاتنين،
+        // وإلا «٣ معلق» فوق جدول فيه صف واحد بيقرا كأنه عدّ الصفوف.
+        var pendingAll = _requests.Count(r => r.Status == "pending");
+        var approvedAll = _requests.Where(r => r.Status == "approved").Sum(r => r.Days);
+        var filtered = !string.IsNullOrWhiteSpace(SearchText);
+        PendingCountLabel = filtered
+            ? $"{pendingAll.ToString("N0", CultureInfo.InvariantCulture)} (كل الطلبات) · المعروض: "
+              + Requests.Count(r => r.Status == "pending").ToString("N0", CultureInfo.InvariantCulture)
+            : pendingAll.ToString("N0", CultureInfo.InvariantCulture);
+        ApprovedDaysLabel = filtered
+            ? $"{approvedAll.ToString("N0", CultureInfo.InvariantCulture)} (كل الطلبات) · المعروض: "
+              + Requests.Where(r => r.Status == "approved").Sum(r => r.Days).ToString("N0", CultureInfo.InvariantCulture)
+            : approvedAll.ToString("N0", CultureInfo.InvariantCulture);
         TotalAvailableLabel = N(sheet.Sum(r => r.AnnualAvailable));
 
         BuildCalendar();
