@@ -106,7 +106,7 @@ internal static class TextDump
             if (child is TextBlock block)
             {
                 var text = TextOf(block);
-                if (!string.IsNullOrWhiteSpace(text) && block.ActualWidth > 0)
+                if (!string.IsNullOrWhiteSpace(text) && block.ActualWidth > 0 && block.IsVisible)
                 {
                     var x = 0d;
                     var y = 0d;
@@ -145,6 +145,39 @@ internal static class TextDump
                         OnScreen(block, x, y, window) ? "onscreen" : "offscreen"));
                 }
             }
+            // حقول التاريخ مش TextBlock: الـDatePicker بيرسم نصه في DatePickerTextBox،
+            // فالدامب كان أعمى عن كل قيمة تاريخ في المنتج. بنقراها هنا بنفس شكل السطر.
+            // العمود الثالث (المطلوب) = العرض المتاح: حقل الإدخال مالوش «عرض طبيعي» للنص،
+            // وأي رقم فيه هيكون مخترع — فالقص بيتكتب '-' دايمًا.
+            else if (child is System.Windows.Controls.Primitives.DatePickerTextBox dateBox
+                     && !string.IsNullOrWhiteSpace(dateBox.Text)
+                     && dateBox.ActualWidth > 0
+                     && dateBox.IsVisible)
+            {
+                var dx = 0d;
+                var dy = 0d;
+                try
+                {
+                    var dp = dateBox.TransformToAncestor(root).Transform(new System.Windows.Point(0, 0));
+                    dx = dp.X;
+                    dy = dp.Y;
+                }
+                catch (InvalidOperationException)
+                {
+                }
+
+                lines.Add(string.Join('\t',
+                    $"{dx:0},{dy:0}",
+                    $"{dateBox.ActualWidth:0.#}",
+                    $"{dateBox.ActualWidth:0.#}",
+                    "-",
+                    dateBox.FlowDirection.ToString(),
+                    "Left",
+                    "DatePickerTextBox",
+                    $"{dateBox.FontSize:0.#}",
+                    Visible(dateBox.Text),
+                    OnScreen(dateBox, dx, dy, window) ? "onscreen" : "offscreen"));
+            }
 
             Collect(child, root, lines, window);
         }
@@ -155,7 +188,7 @@ internal static class TextDump
     /// بس مفيش صورة تقدر تتأكد منه — والكروب بيرجع خلفية أو حاجة تانية فوقه، فالواحد بيفسّره غلط.
     /// بنعلّمه بدل ما نشيله: وجوده برّه الشاشة معلومة في حد ذاتها (حاوية بتبني أطول من النافذة).
     /// </summary>
-    private static bool OnScreen(TextBlock block, double x, double y, Rect window)
+    private static bool OnScreen(FrameworkElement block, double x, double y, Rect window)
     {
         var centerX = x + block.ActualWidth / 2;
         var centerY = y + block.ActualHeight / 2;
