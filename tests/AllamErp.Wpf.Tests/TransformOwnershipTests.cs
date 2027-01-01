@@ -71,7 +71,8 @@ public sealed class TransformOwnershipTests : IDisposable
 
             first.Should().NotBeNull();
             second.Should().BeSameAs(first, "المحرك بيرجع ترانسفورم بتاعه هو، مش واحد جديد كل مرة");
-            element.RenderTransform.Should().BeSameAs(first);
+            SpringMotion.OwnedTranslate(element).Should().BeSameAs(first, "المحرك بيسجّل اللي ركّبه على العنصر");
+            element.RenderTransform.Should().BeAssignableTo<TranslateTransform>("المحرك ركّب ترانسفورم على العنصر");
         });
     }
 
