@@ -138,7 +138,7 @@ public sealed partial class CashCountViewModel : ObservableObject
         }
 
         LedgerBalance = MoneyFormat.Amount(ledger);
-        var gap = AllamErp.Domain.Calculators.RoundingPolicy.Money(box.BalanceRaw - ledger);
+        var gap = AllamErp.Domain.Common.RoundingPolicy.Money(box.BalanceRaw - ledger);
         HasLedgerGap = Math.Abs(gap) >= 0.01m;
         LedgerGapMessage = HasLedgerGap
             ? $"فرق {MoneyFormat.Amount(Math.Abs(gap))} ج.م — فيه حركة على حساب ١١١٠ مش مربوطة بخزنة، أو خزنة رصيدها مش محدّث"
