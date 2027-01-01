@@ -85,6 +85,9 @@ jobs:
 
               $sw = [System.Diagnostics.Stopwatch]::StartNew()
               & $snap @toolArgs 2>&1 | Tee-Object -FilePath "$dir/$screen-$theme.log" | Out-Null
+              # بوابة: لو الأداة رجعت غير صفر (زي DB-GATE FAILED) الران كله يفشل —
+              # ران فاشل واضح أحسن من لقطة فاضية مقنعة.
+              if ($LASTEXITCODE -ne 0) { throw "اللقطة فشلت: $screen/$theme (exit $LASTEXITCODE) — شوف $dir/$screen-$theme.log" }
               $sw.Stop()
 
               if (-not (Test-Path $raw)) {
