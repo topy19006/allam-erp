@@ -137,9 +137,9 @@
                 <Button x:Name="DefaultsButton" Content="إرجاع الافتراضي" Style="{StaticResource SecondaryButton}"
                         Width="150" Click="OnDefaults" AutomationProperties.Name="إرجاع الافتراضي" />
                 <Button x:Name="CancelButton" Content="إلغاء" Style="{StaticResource SecondaryButton}"
-                        Width="110" Margin="8,0,0,0" Click="OnCancel" AutomationProperties.Name="إلغاء" />
+                        Width="110" Margin="8,0,0,0" Click="OnCancel" IsCancel="True" AutomationProperties.Name="إلغاء" />
                 <Button x:Name="SaveButton" Content="حفظ" Style="{StaticResource PrimaryButton}"
-                        Width="130" Margin="8,0,0,0" Click="OnSave" AutomationProperties.Name="حفظ التفضيلات" />
+                        Width="130" Margin="8,0,0,0" Click="OnSave" IsDefault="True" AutomationProperties.Name="حفظ التفضيلات" />
             </StackPanel>
         </Border>
     </Grid>

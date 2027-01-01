@@ -84,8 +84,8 @@
                 CornerRadius="{StaticResource InnerRadius}">
             <StackPanel Orientation="Horizontal">
                 <Button Content="إلغاء" Style="{StaticResource SecondaryButton}" Width="100"
-                        Margin="0,0,8,0" Click="OnCancel" AutomationProperties.Name="إلغاء" />
-                <Button Content="موافق" Style="{StaticResource PrimaryButton}" Width="120" Click="OnOk"
+                        Margin="0,0,8,0" Click="OnCancel" IsCancel="True" AutomationProperties.Name="إلغاء" />
+                <Button Content="موافق" Style="{StaticResource PrimaryButton}" Width="120" Click="OnOk" IsDefault="True"
                         AutomationProperties.Name="موافق" />
             </StackPanel>
         </Border>

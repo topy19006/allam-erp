@@ -93,9 +93,9 @@
 
         <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="{StaticResource StackGap}">
             <Button x:Name="PrintButton" Content="طباعة" Style="{StaticResource PrimaryButton}"
-                    Width="140" Click="OnPrint" Margin="{StaticResource CardGap}" />
+                    Width="140" Click="OnPrint" IsDefault="True" Margin="{StaticResource CardGap}" />
             <Button x:Name="CancelButton" Content="إلغاء" Style="{StaticResource SecondaryButton}"
-                    Width="100" Click="OnCancel" />
+                    Width="100" Click="OnCancel" IsCancel="True" />
         </StackPanel>
     </Grid>
 </Window>

@@ -12,6 +12,7 @@ public partial class ActivationWindow : Window
         Microsoft.Extensions.DependencyInjection.IServiceScopeFactory scopes)
     {
         InitializeComponent();
+        this.CloseOnEscape();
         DataContext = viewModel;
         _scopes = scopes;
     }
