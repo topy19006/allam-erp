@@ -78,6 +78,45 @@ public static class Program
         }
     }
 
+    /// <summary>
+    /// أول نص ظاهر جوه الشاشة فيه رقم مرجعي للدعم (REF-yyyyMMdd-HHmmss-XXXX).
+    /// ده علامة إن خطأ اتعرض للمستخدم — سواء بانر الشل أو سطر خطأ جوه الشاشة نفسها.
+    /// </summary>
+    private static string? FindSupportReference(DependencyObject root)
+    {
+        if (root is System.Windows.Controls.TextBlock text && text.IsVisible
+            && !string.IsNullOrEmpty(text.Text) && HasSupportReference(text.Text))
+            return text.Text;
+
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var found = FindSupportReference(VisualTreeHelper.GetChild(root, i));
+            if (found is not null) return found;
+        }
+
+        return null;
+    }
+
+    /// <summary>REF- + ٨ أرقام + شرطة + ٦ أرقام (شكل الرقم اللي FriendlyErrors بتولّده).</summary>
+    private static bool HasSupportReference(string text)
+    {
+        const string prefix = "REF-";
+        for (var at = text.IndexOf(prefix, StringComparison.Ordinal); at >= 0;
+             at = text.IndexOf(prefix, at + 1, StringComparison.Ordinal))
+        {
+            var stamp = at + prefix.Length;
+            if (text.Length < stamp + 15) continue;
+            var digits = true;
+            for (var i = 0; i < 8 && digits; i++) digits = char.IsAsciiDigit(text[stamp + i]);
+            if (!digits || text[stamp + 8] != '-') continue;
+            for (var i = 0; i < 6 && digits; i++) digits = char.IsAsciiDigit(text[stamp + 9 + i]);
+            if (digits) return true;
+        }
+
+        return false;
+    }
+
     private static void Log(string message)
     {
         var line = $"{DateTime.Now:HH:mm:ss.fff} {message}{Environment.NewLine}";
@@ -1744,6 +1783,20 @@ public static class Program
                 + $"| underbaseLabel={sepVm.UnderbaseLabel} | underbaseSummary={sepVm.UnderbaseSummary}");
             Console.WriteLine($"RAIL-UI trapLabel={sepVm.TrapLabel} | trapSummary={sepVm.TrapSummary} "
                 + $"| underbaseLabel={sepVm.UnderbaseLabel} | underbaseSummary={sepVm.UnderbaseSummary}");
+        }
+
+        // رقم مرجعي ظاهر جوه الشاشة نفسها = خطأ اتعرض للمستخدم من الـViewModel، مش بانر الشل.
+        // قبل كده البوابة كانت شايفة بانر الشل بس، فشاشة زي SublimationOrder كانت بتفتح وفيها
+        // «حصل خطأ غير متوقع (رقم مرجعي REF-…)» والبوابة بتقول تمام.
+        if (shell.CurrentView is FrameworkElement refView)
+        {
+            var errorText = FindSupportReference(refView);
+            if (errorText is not null)
+            {
+                Log($"SCREEN_ERROR_TEXT {screen}: {errorText}");
+                Console.WriteLine($"SCREEN_ERROR_TEXT {screen}");
+                if (args.Contains("--fail-on-error")) return 5;
+            }
         }
 
         var shown = shell.CurrentView?.GetType().Name ?? "null";
