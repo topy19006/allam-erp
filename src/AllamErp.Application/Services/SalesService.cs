@@ -838,11 +838,27 @@ public sealed partial class SalesService
         //  ٣. PrintingOrderPayments (دفعات أوامر الطباعة) — مالهاش سعر صرف، بالجنيه زي ما هي.
         // الفترة بتتطبق على تاريخ كل حركة، مش على تاريخ الفاتورة.
         var collectedRows = await InvoicePaymentLedger.RowsBetweenAsync(_db, fromDate, toDate, cancellationToken);
-        var paid = RoundingPolicy.Money(
-            collectedRows.Sum(p => p.BaseAmount > 0m ? p.BaseAmount : p.Amount)
+        var paid = collectedRows.Sum(p => p.BaseAmount > 0m ? p.BaseAmount : p.Amount)
             + (await _db.PrintingOrderPayments
                 .Where(p => p.PaymentDate >= fromDate && p.PaymentDate <= toDate)
-                .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m));
+                .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m);
+
+        // فاتورة الفترة اللي **مالهاش أي حركة قبض مسجّلة أصلًا** (لا دفعة ولا سند قبض):
+        // التحصيل بياخد PaidAmount الجاري — نفس قاعدة ComputeOpenAsync بالحرف.
+        // من غير السطر ده، أي فاتورة متحصّلة بـPaidAmount بس (إيصال قديم، بيانات مستوردة،
+        // أو أي مسار بيكتب المبلغ على الفاتورة من غير ما يكتب حركة مؤرخة) كان التحصيل
+        // بيطلع صفر وهي متحصّلة — والحالة دي هي اللي التست بيحميها.
+        // الفلتر على **وجود حركة**، مش على الحالة: فاتورة ملغية دُفعت فعلًا فلوسها محصّلة،
+        // والإلغاء بيلغي الفاتورة مش القبض.
+        var legacyPaid = await _db.Invoices.AsNoTracking()
+            .Where(i => !i.IsDeleted && i.InvoiceDate >= fromDate && i.InvoiceDate <= toDate)
+            .Where(i => !_db.InvoicePayments.Any(p => p.InvoiceId == i.Id)
+                        && !_db.VoucherAllocations.Any(a => a.TargetType == "invoice" && a.TargetId == i.Id
+                            && _db.Vouchers.Any(v => v.Id == a.VoucherId && v.Status != "cancelled")))
+            .Select(i => new { i.PaidAmount, i.FxRate })
+            .ToListAsync(cancellationToken);
+        paid += legacyPaid.Sum(r => InBase(r.PaidAmount, r.FxRate));
+        paid = RoundingPolicy.Money(paid);
         var open = summaryRows.Count(r => r.Total - r.PaidAmount > 0m);
         var overdue = summaryRows.Count(r => r.Total - r.PaidAmount > 0m && r.DueDate < today);
         // المستحق: من دفتر الدفعات (دفعات + سندات قبض + إشعارات دائنة) على نفس الفواتير المفلترة.
