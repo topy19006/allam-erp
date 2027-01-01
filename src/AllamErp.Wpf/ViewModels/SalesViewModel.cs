@@ -15,8 +15,8 @@ public sealed class InvoiceRowItem
         Customer = row.CustomerName;
         Date = row.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         Items = row.ItemsCount.ToString("N0", CultureInfo.InvariantCulture);
-        Total = row.Total.ToString("N0", CultureInfo.InvariantCulture);
-        Paid = row.Paid.ToString("N0", CultureInfo.InvariantCulture);
+        Total = MoneyFormat.Plain(row.Total);
+        Paid = MoneyFormat.Plain(row.Paid);
         Remaining = row.Remaining.ToString("N0", CultureInfo.InvariantCulture);
         // نفس قاعدة الكارت: متبقي موجب وتاريخ الاستحقاق فات — مش أي فاتورة عليها متبقي.
         IsOverdue = row.Overdue;
@@ -208,14 +208,14 @@ public sealed partial class SalesViewModel : ObservableObject
 
             _total = page.TotalCount;
             var s = page.Summary;
-            TotalLabel = s.Total.ToString("N0", CultureInfo.InvariantCulture);
+            TotalLabel = MoneyFormat.Plain(s.Total);
             CollectedLabel = s.Collected.ToString("N0", CultureInfo.InvariantCulture);
             OutstandingLabel = s.Outstanding.ToString("N0", CultureInfo.InvariantCulture);
-            OverdueLabel = s.Overdue.ToString("N0", CultureInfo.InvariantCulture);
+            OverdueLabel = MoneyFormat.Plain(s.Overdue);
 
             TotalTaxNetHint =
-                $"منها ضريبة: {s.Tax.ToString("N0", CultureInfo.InvariantCulture)} · " +
-                $"صافي المبيعات: {s.Net.ToString("N0", CultureInfo.InvariantCulture)}";
+                $"منها ضريبة: {MoneyFormat.Plain(s.Tax)} · " +
+                $"صافي المبيعات: {MoneyFormat.Plain(s.Net)}";
 
             var rate = s.Total <= 0 ? 0 : (int)Math.Round(s.Collected / s.Total * 100);
             TotalHint = $"{s.InvoiceCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة";

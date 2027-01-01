@@ -5,6 +5,7 @@ using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Reporting;
 using AllamErp.Wpf.Services;
 using AllamErp.Wpf.Navigation;
+using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -205,10 +206,13 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
             CapNote = page.Note;
 
             Subtitle = "آخر سعر شراء لكل مورد لنفس الخامة — الفرق الموجب يعني المورد أغلى من أرخص عرض";
-            TotalLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
+            // كارت «الإجمالي» بيعرض مبلغ — والتقرير ده بيقارن أسعار ومفيهوش إجمالي مبلغ،
+            // فبيعرض «—». اللي كان بيحصل: عدد الصفوف بيتعرض تحت اسم «الإجمالي»، فمحمد
+            // بيقرا «4» ويفتكر إنه صرف ٤ جنيه. عدد الصفوف مكانه كارت «السطور».
+            TotalLabel = MoneyFormat.Placeholder;
             RowsLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
-            CurrentLabel = "0.00";
-            LateLabel = "0.00";
+            CurrentLabel = MoneyFormat.Placeholder;
+            LateLabel = MoneyFormat.Placeholder;
         }
         else if (key == "delivery")
         {
@@ -234,7 +238,9 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
             LateLabel = page.Items.Count(r => r.DaysLate > 0).ToString("N0", CultureInfo.InvariantCulture);
             TotalLabel = Num(page.Items.Sum(r => r.RemainingValue));
             RowsLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
-            CurrentLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
+            // «مستحق حالي» كارت مبلغ — كان بياخد عدد الصفوف. التقرير مابيحسبش مستحق
+            // منفصل عن الإجمالي، فبيقول «—» بدل رقم غلط تحت اسم مبلغ.
+            CurrentLabel = MoneyFormat.Placeholder;
         }
         else
         {

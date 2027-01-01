@@ -244,7 +244,7 @@ public sealed partial class InventoryViewModel : ObservableObject
             HasRows = Rows.Count > 0;
 
             SummaryItems = page.Summary.ItemCount.ToString("N0", CultureInfo.InvariantCulture);
-            SummaryValue = page.Summary.TotalValue.ToString("N0", CultureInfo.InvariantCulture);
+            SummaryValue = MoneyFormat.Plain(page.Summary.TotalValue);
             SummaryLow = page.Summary.BelowMinimum.ToString("N0", CultureInfo.InvariantCulture);
             SummaryUpdated = page.Summary.LastUpdate?.ToString("dd/MM/yyyy") ?? "—";
 
