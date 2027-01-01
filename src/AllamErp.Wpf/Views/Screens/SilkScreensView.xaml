@@ -1,6 +1,7 @@
 <UserControl x:Class="AllamErp.Wpf.Views.Screens.SilkScreensView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AllamErp.Wpf.Controls"
              xmlns:ui="clr-namespace:AllamErp.Wpf.Controls"
              FlowDirection="RightToLeft"
              FontFamily="{StaticResource AppFont}">
@@ -175,10 +176,10 @@
                                                 ElementStyle="{StaticResource TableCellStrong}" />
                             <DataGridTextColumn Header="المقاس" Binding="{Binding Size}" Width="90"
                                                 ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTextColumn Header="ألوان" Binding="{Binding Colors}" Width="70"
+                            <DataGridTextColumn controls:ColumnFloor.Ignore="True" Header="ألوان" Binding="{Binding Colors}" Width="70"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="شبكة" Binding="{Binding Mesh}" Width="70"
+                            <DataGridTextColumn controls:ColumnFloor.Ignore="True" Header="شبكة" Binding="{Binding Mesh}" Width="70"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الاستخدام" Binding="{Binding Usage}" Width="100"

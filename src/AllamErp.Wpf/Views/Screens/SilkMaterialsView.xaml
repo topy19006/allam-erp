@@ -227,7 +227,7 @@
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="180" />
                             <DataGridTextColumn Header="السطور" Binding="{Binding LinesLabel}" Width="70" />
-                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="110"
+                            <DataGridTextColumn MinWidth="128" Header="الإجمالي" Binding="{Binding TotalLabel}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="المخزن" Binding="{Binding WarehouseName}" Width="*" MinWidth="120" />

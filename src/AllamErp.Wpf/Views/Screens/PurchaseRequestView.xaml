@@ -210,7 +210,7 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
-                            <DataGridTextColumn Header="الكمية" Binding="{Binding QtyLabel}" Width="90"
+                            <DataGridTextColumn MinWidth="96" Header="الكمية" Binding="{Binding QtyLabel}" Width="90"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="ملاحظة" Binding="{Binding Notes}" Width="*" />
@@ -270,7 +270,7 @@
                         <DataGridTextColumn Header="الطالب" Binding="{Binding Requester}" Width="*" />
                         <DataGridTextColumn Header="الجهة" Binding="{Binding Department}" Width="130" />
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
-                        <DataGridTextColumn Header="السطور" Binding="{Binding Lines}" Width="80"
+                        <DataGridTextColumn MinWidth="96" Header="السطور" Binding="{Binding Lines}" Width="80"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTemplateColumn Header="الحالة" Width="150">
