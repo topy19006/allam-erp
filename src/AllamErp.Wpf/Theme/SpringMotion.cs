@@ -549,8 +549,10 @@ public static class SpringMotion
         {
             var fresh = new TranslateTransform();
             element.RenderTransform = fresh;
-            owned.Translate = fresh;
-            return fresh;
+            // بنقرا اللي اتثبّت فعلاً: WPF ممكن يحتفظ بنسخة تانية من الـFreezable.
+            var attached = element.RenderTransform as TranslateTransform ?? fresh;
+            owned.Translate = attached;
+            return attached;
         }
 
         if (element.RenderTransform is TransformGroup group)
@@ -570,8 +572,11 @@ public static class SpringMotion
         var own = new TranslateTransform();
         wrapper.Children.Add(own);
         element.RenderTransform = wrapper;
-        owned.Translate = own;
-        return own;
+        // نفس الحكاية: بنسجّل اللي متثبّت على العنصر مش اللي عملناه في الإيد.
+        var mounted = element.RenderTransform as TransformGroup ?? wrapper;
+        var mountedOwn = mounted.Children.Count > 0 && mounted.Children[^1] is TranslateTransform tail ? tail : own;
+        owned.Translate = mountedOwn;
+        return mountedOwn;
     }
 
     /// <summary>نفس فكرة EnsureOwnTranslate للـScale — ترانسفورم المحرك بس.</summary>
@@ -586,8 +591,9 @@ public static class SpringMotion
             var fresh = new ScaleTransform(1, 1);
             element.RenderTransformOrigin = new Point(0.5, 0.5);
             element.RenderTransform = fresh;
-            owned.Scale = fresh;
-            return fresh;
+            var attached = element.RenderTransform as ScaleTransform ?? fresh;
+            owned.Scale = attached;
+            return attached;
         }
 
         if (element.RenderTransform is TransformGroup group)
@@ -607,8 +613,10 @@ public static class SpringMotion
         wrapper.Children.Add(own);
         element.RenderTransform = wrapper;
         element.RenderTransformOrigin = new Point(0.5, 0.5);
-        owned.Scale = own;
-        return own;
+        var mounted = element.RenderTransform as TransformGroup ?? wrapper;
+        var mountedOwn = mounted.Children.Count > 0 && mounted.Children[^1] is ScaleTransform tail ? tail : own;
+        owned.Scale = mountedOwn;
+        return mountedOwn;
     }
 
     /// <summary>
