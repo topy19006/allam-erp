@@ -66,17 +66,17 @@ public sealed partial class SilkProfitViewModel : ObservableObject
     [ObservableProperty] private bool isEmpty;
     [ObservableProperty] private string fromDate = string.Empty;
     [ObservableProperty] private string toDate = string.Empty;
-    [ObservableProperty] private string totalRevenue = "0.00";
-    [ObservableProperty] private string totalProfit = "0.00";
-    [ObservableProperty] private string totalMaterials = "0.00";
-    [ObservableProperty] private string totalLabor = "0.00";
-    [ObservableProperty] private string totalWaste = "0.00";
-    [ObservableProperty] private string piecesPerHour = "0";
-    [ObservableProperty] private string defectPct = "0";
-    [ObservableProperty] private string reprintRate = "0";
+    [ObservableProperty] private string totalRevenue = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string totalProfit = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string totalMaterials = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string totalLabor = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string totalWaste = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string piecesPerHour = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string defectPct = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string reprintRate = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
     [ObservableProperty] private string periodLabel = "—";
     [ObservableProperty] private string previousLabel = "—";
-    [ObservableProperty] private string previousPiecesPerHour = "0";
+    [ObservableProperty] private string previousPiecesPerHour = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
     [ObservableProperty] private string previousDefectPct = "0";
 
     public SilkProfitViewModel(SilkScreenService silk)

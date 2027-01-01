@@ -74,11 +74,11 @@ public sealed partial class PrintingViewModel : ObservableObject
     /// <summary>بحث محلي في أوامر الطباعة (رقم الأمر/العنوان/العميل) — من غير إعادة تحميل.</summary>
     private void ApplyRowFilter() => AllamErp.Wpf.Services.LocalSearch.Apply(Rows, _allRows, SearchText);
 
-    [ObservableProperty] private string activeJobs = "0";
-    [ObservableProperty] private string screensPreparing = "0";
-    [ObservableProperty] private string printedPieces = "0";
-    [ObservableProperty] private string defects = "0";
-    [ObservableProperty] private string settledRevenue = "0.00";
+    [ObservableProperty] private string activeJobs = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string screensPreparing = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string printedPieces = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string defects = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string settledRevenue = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
     [ObservableProperty] private bool showCards = true;
 
     // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------

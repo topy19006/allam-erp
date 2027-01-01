@@ -91,9 +91,9 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
     [ObservableProperty] private string qty = "0";
     [ObservableProperty] private string unitCost = "0";
     [ObservableProperty] private string reason = string.Empty;
-    [ObservableProperty] private string totalReturned = "0";
-    [ObservableProperty] private string returnsCount = "0";
-    [ObservableProperty] private string supplierBalance = "0";
+    [ObservableProperty] private string totalReturned = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string returnsCount = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string supplierBalance = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
     [ObservableProperty] private ReturnOption? selectedReceipt;

@@ -98,10 +98,10 @@ public sealed partial class ReportProfitabilityViewModel : ReportPageViewModel
     private readonly ReportsAnalyticsService _service;
     private ProfitabilityReport? _report;
 
-    [ObservableProperty] private string revenue = "0.00";
-    [ObservableProperty] private string cost = "0.00";
-    [ObservableProperty] private string profit = "0.00";
-    [ObservableProperty] private string margin = "0.0٪";
+    [ObservableProperty] private string revenue = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string cost = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string profit = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
+    [ObservableProperty] private string margin = AllamErp.Wpf.Formatting.MoneyFormat.Placeholder;
     /// <summary>شرح علامة «غير مكتملة» على كارت التكلفة والربح (tooltip).</summary>
     [ObservableProperty] private string costIncompleteNote = string.Empty;
     [ObservableProperty] private string subtitle = string.Empty;
