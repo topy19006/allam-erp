@@ -499,7 +499,7 @@
                               VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="أوامر قسم DTF">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="1.1*" MinWidth="150" />
+                            <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="1.1*" MinWidth="180" />
                             <DataGridTextColumn Header="الشغلانة" Binding="{Binding JobName}" Width="2*" MinWidth="150" />
                             <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.4*" MinWidth="120" />
                             <DataGridTextColumn Header="المرحلة" Binding="{Binding StageLabel}" Width="1.1*" MinWidth="100" />
