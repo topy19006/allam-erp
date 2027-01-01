@@ -45,7 +45,7 @@ public static class ProcessSeparator
     public static Quality.ChannelQualityReport? LastChannelQuality { get; private set; }
 
     public static IReadOnlyList<SeparationChannel> Separate(PixelBuffer image, SeparationOptions options,
-        out IReadOnlyList<string> notes, out SeparationQuality? quality)
+        out IReadOnlyList<string> notes, out SeparationQuality? quality, Action<string>? trace = null)
     {
         quality = null;
         LastTrap = null;
@@ -63,14 +63,17 @@ public static class ProcessSeparator
             : $"التصميم ملاصق للحواف (حدوده {paper.Hex}) — مفيش أرضية اتشالت.";
         if (paperIsGarment)
         {
-            image = PaperDetector.ClearPaper(image, paper, PaperTolerance, out clearedPixels);
+            image = PaperDetector.ClearPaper(image, paper, PaperTolerance, out clearedPixels, inPlace: true);
+            trace?.Invoke("بعد ClearPaper");
             paperNote = $"الأرضية: {paper.Hex} — اتشالت {(clearedPixels).ToString("N0", CultureInfo.InvariantCulture)} بكسل قبل الفصل.";
         }
 
         // تصميم مفتوح كطبقات (PSD): كل طبقة حبر باسمها، مفيش فصل ألوان — المصمم سمّى الأحبار.
+        trace?.Invoke("قبل الفصل");
         var result = options.Layers is { Count: > 0 } layers
             ? LayersAsChannels(layers, image, options, out notes, out quality)
-            : SeparateProcess(image, options, out notes, out quality);
+            : SeparateProcess(image, options, out notes, out quality, trace);
+        trace?.Invoke($"بعد الفصل ({result.Count} قناة)");
         var log = new List<string> { paperNote };
         log.AddRange(notes);
 
@@ -90,6 +93,7 @@ public static class ProcessSeparator
         }
 
         // نسخة «قبل» للمعاينة: بتاخد الشكل قبل الترابينج والتنضيف وسد الفتحات والتخين.
+        trace?.Invoke($"بعد الفصل: {kept.Count} حبر");
         if (options.KeepBeforePreview)
             foreach (var channel in kept)
                 channel.BeforeCoverage = channel.Coverage.Clone();
@@ -98,7 +102,9 @@ public static class ProcessSeparator
         TrapReport? trapReport = null;
         if (options.Trap.Enabled && kept.Count > 1)
         {
+            trace?.Invoke("قبل الترابينج");
             var (trapped, report) = Trapper.Apply(kept, image, options, options.Trap.Mm);
+            trace?.Invoke("بعد الترابينج");
             kept = trapped.ToList();
             trapReport = report;
             LastTrap = report;
@@ -181,7 +187,9 @@ public static class ProcessSeparator
         // صفر شظايا: الجزر الصغيرة والبكسلات المعزولة بتتشال قبل أي أرضية أو فيلم.
         if (options.Cleanup.Enabled && kept.Count > 0)
         {
+            trace?.Invoke("قبل تنظيف الشظايا");
             var fragments = FragmentCleaner.CleanAll(kept, options.Cleanup);
+            trace?.Invoke("بعد تنظيف الشظايا");
             LastFragments = fragments;
             log.Add(fragments.Summary);
         }
@@ -247,7 +255,9 @@ public static class ProcessSeparator
         // أرضية بيضا أوتوماتيك من شفافية التصميم — بتتحط قبل الأرضية السادة في الترتيب.
         if (options.Underbase.AutoFromTransparency && kept.Count > 0)
         {
+            trace?.Invoke("قبل الأرضية");
             var autoUnderbase = UnderbaseBuilder.Build(image, options, kept, out var underbaseReport);
+            trace?.Invoke("بعد الأرضية");
             LastUnderbase = underbaseReport;
             var autoDpi = image.Dpi > 0 ? image.Dpi : 300;
             if (autoUnderbase is not null && autoUnderbase.CountAtOrAbove(1) == 0)
@@ -424,7 +434,7 @@ public static class ProcessSeparator
     }
 
     private static IReadOnlyList<SeparationChannel> SeparateProcess(PixelBuffer image, SeparationOptions options,
-        out IReadOnlyList<string> notes, out SeparationQuality? quality)
+        out IReadOnlyList<string> notes, out SeparationQuality? quality, Action<string>? trace = null)
     {
         quality = null;
         switch (options.Process)
@@ -435,7 +445,7 @@ public static class ProcessSeparator
                 return Monotone(image, options, out notes);
             case SeparationProcess.VectorFlatArt:
             {
-                var vector = Vector(image, options, out notes, out var vectorQuality);
+                var vector = Vector(image, options, out notes, out var vectorQuality, trace);
                 quality = vectorQuality;
                 return vector;
             }
@@ -654,9 +664,9 @@ public static class ProcessSeparator
         => Vector(image, options, out notes, out _);
 
     private static IReadOnlyList<SeparationChannel> Vector(PixelBuffer image, SeparationOptions options,
-        out IReadOnlyList<string> notes, out SeparationQuality? quality)
+        out IReadOnlyList<string> notes, out SeparationQuality? quality, Action<string>? trace = null)
     {
-        var spot = SpotSeparator.Separate(image, options, out var spotNotes, out quality);
+        var spot = SpotSeparator.Separate(image, options, out var spotNotes, out quality, trace);
         var log = spotNotes.ToList();
         if (spot.Count == 0)
         {

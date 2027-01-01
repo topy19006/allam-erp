@@ -28,6 +28,15 @@ public static class PrintingJobLabour
 
         var orderIds = jobs.Select(j => j.OrderId).Distinct().ToList();
 
+        // اللي بيشارك أمر الإنتاج لازم يتقري كله، مش اللي اتطلب بس: شاشة الإغلاق والشغلانة
+        // الفردية بتسأل على أمر واحد، ولو حسبنا التوزيع على الأمر الواحد بس كل أمر هياخد الأجر
+        // كامل تاني (٢٠٠ + ١٠٠ على أجر ٣٠٠ = ٦٠٠). التوزيع بيتحسب على كل أوامر الأمر، والنتيجة
+        // بتترجع للأوامر المطلوبة (وغيرها مفيش ضرر — القارئ بيدوّر على اللي طلبه).
+        var sharing = await db.PrintingJobs.AsNoTracking()
+            .Where(j => j.ProductionOrderId != null && orderIds.Contains(j.ProductionOrderId!.Value) && !j.IsDeleted)
+            .Select(j => new { j.Id, OrderId = j.ProductionOrderId!.Value, j.QtyRequired })
+            .ToListAsync(cancellationToken);
+
         var silkOrderIds = await db.ProductionOrders.AsNoTracking()
             .Where(o => orderIds.Contains(o.Id) && o.Department == Departments.Silk)
             .Select(o => o.Id)
@@ -48,8 +57,8 @@ public static class PrintingJobLabour
         // تكلفة مضاعفة والهامش بيطلع أقل من الحقيقة. المجموع لازم يفضل أجر المرحلة نفسه.
         foreach (var orderId in orderIds)
         {
-            var sharing = jobs.Where(j => j.OrderId == orderId).ToList();
-            if (sharing.Count == 0) continue;
+            var sharedJobs = sharing.Where(j => j.OrderId == orderId).ToList();
+            if (sharedJobs.Count == 0) continue;
 
             var orderLogs = logs.Where(l => l.ProductionOrderId == orderId).ToList();
             var printingLogs = orderLogs
@@ -58,13 +67,15 @@ public static class PrintingJobLabour
             var mine = isSilk ? orderLogs : printingLogs;
             var total = mine.Sum(l => l.Wage);
             var rated = mine.Count(l => l.PieceRate > 0m);
+            // «أجر الأمر المربوط» = اللي على الأمر من غير مرحلة الطباعة. للسلك بس، لأن أمر
+            // الخياطة/الإنتاج أجوره مالهاش علاقة بالشغلانة (وإلا تتعدّد مرتين).
             var linkedOrderLabour = isSilk
                 ? Math.Max(0m, orderLogs.Sum(l => l.Wage) - printingLogs.Sum(l => l.Wage))
                 : 0m;
 
-            var shares = Split(total, sharing.Select(j => (decimal)j.QtyRequired).ToList());
-            for (var i = 0; i < sharing.Count; i++)
-                result[sharing[i].Id] = (shares[i], rated, linkedOrderLabour);
+            var shares = Split(total, sharedJobs.Select(j => (decimal)j.QtyRequired).ToList());
+            for (var i = 0; i < sharedJobs.Count; i++)
+                result[sharedJobs[i].Id] = (shares[i], rated, linkedOrderLabour);
         }
 
         return result;

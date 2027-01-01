@@ -14,7 +14,13 @@ public sealed class PixelBuffer
     public int Width { get; }
     public int Height { get; }
     public double Dpi { get; }
-    public byte[] Data { get; }
+    public byte[] Data { get; private set; }
+
+    /// <summary>
+    /// بيفك حجز الصورة (٤ بايت لكل بكسل). الفصل بياخد نسخه في الأقنعة، فبعد ما يخلص
+    /// الصورة نفسها مش محتاجة تفضل في الذاكرة — على ٢٨٠ مم دي ٢٧٠ ميجا.
+    /// </summary>
+    public void Release() => Data = Array.Empty<byte>();
 
     public int Offset(int x, int y) => (y * Width + x) * 4;
 
