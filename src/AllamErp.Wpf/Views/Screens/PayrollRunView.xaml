@@ -72,7 +72,7 @@
                         <TextBlock Text="شهر المسير" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0"
                                  Text="{Binding Month, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 TextAlignment="Right"
                                  ph:GridKeyboard.SelectAllOnFocus="True"
                                  IsEnabled="{Binding CanCompute}"
                                  AutomationProperties.Name="شهر تشغيل الرواتب" />

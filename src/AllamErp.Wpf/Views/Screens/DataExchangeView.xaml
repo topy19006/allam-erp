@@ -136,7 +136,7 @@
                     <StackPanel Margin="0,0,10,8" Width="100">
                         <TextBlock Text="السنة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                         <TextBox Height="{StaticResource ControlHeight}" Text="{Binding Year}"
-                                 FlowDirection="LeftToRight" AutomationProperties.Name="السنة" />
+                                 AutomationProperties.Name="السنة" />
                     </StackPanel>
                     <StackPanel Margin="0,0,10,0" VerticalAlignment="Bottom">
                         <Button Content="ملف كامل (قيود + فواتير + مشتريات + ضريبة + رواتب)"
