@@ -61,7 +61,8 @@ internal static class TextDump
     /// </summary>
     private static Window? PickRoot()
     {
-        var windows = Application.Current?.Windows;
+        // System.Windows.Application مش AllamErp.Application — الأداة في نفس الحل، والاسم بيتلخبط.
+        var windows = System.Windows.Application.Current?.Windows;
         if (windows is null) return null;
 
         Window? best = null;
