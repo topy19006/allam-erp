@@ -3655,9 +3655,13 @@ public static class Program
         // الصرف بينقص المخزون فعليًا تحت، فالدفتر لازم يتحسب على المخزون بعد الصرف.
         var fabricCost = await db.Items.Where(i => i.Sku == "RM-001").Select(i => (decimal?)i.AvgCost).FirstOrDefaultAsync() ?? 0m;
         var plannedIssueValue = orders.Sum(o => Math.Round(o.Qty * 1.08m * fabricCost, 2));
-        var stockValue = await db.StockBalances
-            .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => b.Qty * i.AvgCost)
-            .SumAsync();
+        // نفس عيب رصيد المورد فوق: ضرب عمودين عشريين جوه SQL بيتخطى محوّل القيمة
+        // (الأعمدة INTEGER ×10^4) فيرجّع ×10٬000، والرقم بيدخل قيد «فاتورة مورد — خامات»
+        // مدين 1310 ودائن 2110 بنفس القيمة المكبّرة. الجمع في الذاكرة.
+        var stockRows = await db.StockBalances
+            .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => new { b.Qty, i.AvgCost })
+            .ToListAsync();
+        var stockValue = stockRows.Sum(r => r.Qty * r.AvgCost);
         var soldCost = invoiceDocs.Sum(d => d.Cost);
         const decimal openingInventory = 250000m;
         stockValue -= plannedIssueValue;
