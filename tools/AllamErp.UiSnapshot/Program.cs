@@ -2826,6 +2826,12 @@ public static class Program
             ("SO-2076", 2, 11, 21500m, 5000m, "partially_paid")
         };
 
+        // كل فاتورة اتكتبت فعلًا: رقمها وتاريخها وإجماليها والمدفوع منها.
+        // جهة المبيعات في دفتر اليومية بتتولّد من الدول دي، مش من أرقام مكتوبة بإيد.
+        var invoiceDocs = new List<(string Number, int DayOffset, decimal Total, decimal Paid, decimal Cost)>();
+        const decimal demoUnitPrice = 231m;
+        var soldItemCost = await db.Items.Where(i => i.Sku == "FG-101").Select(i => (decimal?)i.AvgCost).FirstOrDefaultAsync() ?? 0m;
+
         foreach (var spec in invoiceSpecs)
         {
             if (await db.Invoices.AnyAsync(x => x.InvoiceNumber == spec.Number)) continue;
@@ -2833,7 +2839,9 @@ public static class Program
             // بتتقص (48735 / 120 = 406) والإجمالي بيفضل 48735، فالسطر كان بيقرا
             // 406 × 120 = 48720 على الشاشة — فرق 15 جنيه في بيانات العرض.
             var lineQty = Math.Max(1, (int)(spec.Total / 120m));
-            var lineTotal = lineQty * 120m;
+            // سعر البيع ٢٣١ مش ١٢٠: بالتكلفة الحقيقية (٩٢ للتيشيرت) الإيراد القديم (٣٢٠٬٤٠٠)
+            // كان أقل من التكلفة + المصروفات + الرواتب، فالديمو كان بيخسر.
+            var lineTotal = lineQty * demoUnitPrice;
             var invoice = new Invoice
             {
                 InvoiceNumber = spec.Number,
@@ -2845,6 +2853,7 @@ public static class Program
                 Total = lineTotal,
                 PaidAmount = spec.Status == "paid" ? lineTotal : Math.Min(spec.Paid, lineTotal)
             };
+            invoiceDocs.Add((spec.Number, spec.DayOffset, invoice.Total, invoice.PaidAmount, lineQty * soldItemCost));
             db.Invoices.Add(invoice);
             await db.SaveChangesAsync();
 
@@ -2898,7 +2907,7 @@ public static class Program
                 LineNo = 1,
                 Description = "تيشيرت قطن — أبيض",
                 Qty = lineQty,
-                UnitPrice = 120m,
+                UnitPrice = demoUnitPrice,
                 Net = lineTotal,
                 Total = lineTotal
             });
@@ -3072,24 +3081,37 @@ public static class Program
         // السيد لازم يبقى دفتر متسق، مش مجرد أرقام شكلها حلو: مخزون افتتاحي قبل أي تكلفة مبيعات،
         // وخزينة موجبة، وموردين بدائن (مش مدين). قبل ٢٩ ديسمبر كانت تكلفة المبيعات ٧٤٢٬٠٠٠ على
         // مخزون فيه ٩٦٬٤٠٠، فالبنود كانت بتطلع سالبة واللافتة في الميزانية بتظهر على كل لقطة.
-        var entrySpecs = new (int DayOffset, string Description, string DebitCode, string CreditCode, decimal Amount)[]
+        var entrySpecs = new List<(int DayOffset, string Description, string DebitCode, string CreditCode, decimal Amount)>
         {
             (30, "رصيد افتتاحي — الخزينة", "1110", "3110", 400000m),
             (30, "رصيد افتتاحي — مخزون", "1310", "3110", 250000m),
-            (4, "شراء خامات", "1310", "2110", 150000m),
-            (5, "تكلفة مبيعات", "5110", "1310", 200000m),
-            (1, "فاتورة مبيعات SO-2087", "1210", "4110", 487350m),
-            (3, "فاتورة مبيعات SO-2086", "1210", "4110", 324000m),
-            (13, "فاتورة مبيعات SO-2085", "1210", "4110", 473150m),
-            (6, "إيراد طباعة", "1210", "4120", 184000m),
-            (12, "ضريبة مخرجات", "1210", "2120", 61000m),
-            (7, "خصم مسموح", "4210", "1210", 18400m),
-            (2, "تحصيل من عميل", "1110", "1210", 32400m),
-            (10, "تحصيل من عميل", "1110", "1210", 210500m),
+
             (11, "سداد مورد", "2110", "1110", 120000m),
-            (8, "رواتب الشهر", "5220", "1110", 148000m),
+            (8, "رواتب الشهر — مستحق من المسير", "5220", "2130", 148000m),
             (9, "مصروفات تشغيل", "5210", "1110", 38400m)
         };
+
+        // جهة المبيعات من المستندات: قيد لكل فاتورة بإجماليها، وقيد تحصيل لكل دفعة فعلية.
+        // (كانت مكتوبة بإيد: 487,350 و324,000 و473,150 وإيراد طباعة وضريبة وخصم وتحصيلات —
+        // أرقام مش مربوطة بأي مستند.)
+        foreach (var doc in invoiceDocs)
+        {
+            entrySpecs.Add((doc.DayOffset, $"فاتورة مبيعات {doc.Number}", "1210", "4110", doc.Total));
+            if (doc.Paid > 0m)
+                entrySpecs.Add((doc.DayOffset, $"تحصيل فاتورة {doc.Number}", "1110", "1210", doc.Paid));
+        }
+
+        // المخزون في الدفتر لازم يساوي أرصدة المخزون نفسها. الفرق بين الاثنين بيتغطى بفاتورة
+        // مورد حقيقية (مخزون داخل)، وتكلفة المبيعات بتطلع من تكلفة سطور الفواتير.
+        var stockValue = await db.StockBalances
+            .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => b.Qty * i.AvgCost)
+            .SumAsync();
+        var soldCost = invoiceDocs.Sum(d => d.Cost);
+        const decimal openingInventory = 250000m;
+        var purchaseBillTotal = Math.Round(stockValue - openingInventory + soldCost, 2);
+
+        entrySpecs.Add((4, "فاتورة مورد — خامات", "1310", "2110", purchaseBillTotal));
+        entrySpecs.Add((5, "تكلفة مبيعات — من سطور الفواتير", "5110", "1310", soldCost));
 
         var entryNo = 1;
         foreach (var spec in entrySpecs)
@@ -3115,6 +3137,77 @@ public static class Program
         // حفظ سطور آخر قيد — من غيرها كان القيد بيتسجل من غير أطرافه في السيد (اللوب كان بيحفظ
         // سطور القيد اللي بعده بس)، فكان رصيد الافتتاح يختفي من الميزانية.
         await db.SaveChangesAsync();
+
+        // المستندات اللي القيود دي بتتكلم عنها. القيد لوحده رقم مكتوب بإيد؛ المستند هو اللي بيخليه حقيقي.
+        if (!await db.SupplierBills.AnyAsync(x => x.BillNumber == "SB-DEMO-001"))
+        {
+            var billSupplierId = await db.Suppliers.Where(x => !x.IsDeleted).OrderBy(x => x.Id)
+                .Select(x => x.Id).FirstOrDefaultAsync();
+            if (billSupplierId > 0 && purchaseBillTotal > 0m)
+            {
+                db.SupplierBills.Add(new SupplierBill
+                {
+                    BillNumber = "SB-DEMO-001",
+                    SupplierId = billSupplierId,
+                    BillDate = today.AddDays(-4),
+                    DueDate = today.AddDays(26),
+                    Subtotal = purchaseBillTotal,
+                    VatAmount = 0m,
+                    VatTreatment = "none",
+                    Total = purchaseBillTotal,
+                    PaidAmount = 0m,
+                    Status = "open",
+                    BaseTotal = purchaseBillTotal,
+                    CreatedAt = DateTime.Now.AddDays(-4)
+                });
+                await db.SaveChangesAsync();
+            }
+        }
+
+        if (!await db.Vouchers.AnyAsync(x => x.VoucherNumber == "PV-DEMO-001"))
+        {
+            var payBox = await db.CashBoxes.OrderBy(x => x.Id).FirstOrDefaultAsync();
+            var paySupplierId = await db.Suppliers.Where(x => !x.IsDeleted).OrderBy(x => x.Id)
+                .Select(x => x.Id).FirstOrDefaultAsync();
+            if (payBox is not null && paySupplierId > 0)
+            {
+                db.Vouchers.Add(new Voucher
+                {
+                    VoucherNumber = "PV-DEMO-001",
+                    VoucherType = "payment",
+                    CashBoxId = payBox.Id,
+                    PartyType = "supplier",
+                    PartyId = paySupplierId,
+                    Amount = 120000m,
+                    CurrencyCode = CurrencyCodes.Base,
+                    FxRate = 1m,
+                    BaseAmount = 120000m,
+                    PaymentMethod = "cash",
+                    VoucherDate = today.AddDays(-11),
+                    Status = "posted",
+                    CreatedAt = DateTime.Now.AddDays(-11)
+                });
+                await db.SaveChangesAsync();
+            }
+        }
+
+        if (!await db.Expenses.AnyAsync(x => x.Title == "مصروفات تشغيل — بيانات عرض"))
+        {
+            var expBox = await db.CashBoxes.OrderBy(x => x.Id).FirstOrDefaultAsync();
+            db.Expenses.Add(new Expense
+            {
+                Title = "مصروفات تشغيل — بيانات عرض",
+                Category = "تشغيل",
+                ExpenseDate = today.AddDays(-9),
+                Amount = 38400m,
+                VatTreatment = "none",
+                VatAmount = 0m,
+                CashBoxId = expBox?.Id,
+                Status = "posted",
+                CreatedAt = DateTime.Now.AddDays(-9)
+            });
+            await db.SaveChangesAsync();
+        }
 
         if (!await db.Employees.AnyAsync())
         {
