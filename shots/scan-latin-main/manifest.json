@@ -1,0 +1,30 @@
+[
+  {
+    "Screen": "Collections",
+    "Theme": "light",
+    "File": "shots\\scan-latin-main\\Collections-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Adjustments",
+    "Theme": "light",
+    "File": "shots\\scan-latin-main\\Adjustments-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "EmployeeFile",
+    "Theme": "light",
+    "File": "shots\\scan-latin-main\\EmployeeFile-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Tools",
+    "Theme": "light",
+    "File": "shots\\scan-latin-main\\Tools-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  }
+]

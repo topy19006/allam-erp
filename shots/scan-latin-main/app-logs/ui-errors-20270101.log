@@ -1,0 +1,28 @@
+2027-01-01 12:07:44.454 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2027-01-01 12:07:56.234 +00:00 [DBG] load-gate start DashboardViewModel 17859798
+2027-01-01 12:07:56.715 +00:00 [DBG] load-gate end DashboardViewModel 17859798
+2027-01-01 12:07:57.399 +00:00 [INF] startup mark shell 1ms
+2027-01-01 12:07:57.401 +00:00 [INF] startup summary process=14139ms total=2ms marks=shell=0ms
+2027-01-01 12:07:58.018 +00:00 [DBG] load-gate start CollectionsViewModel 64830224
+2027-01-01 12:07:58.110 +00:00 [DBG] load-gate end CollectionsViewModel 64830224
+2027-01-01 12:08:04.508 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2027-01-01 12:08:07.430 +00:00 [DBG] load-gate start DashboardViewModel 32112666
+2027-01-01 12:08:07.988 +00:00 [DBG] load-gate end DashboardViewModel 32112666
+2027-01-01 12:08:08.694 +00:00 [INF] startup mark shell 1ms
+2027-01-01 12:08:08.695 +00:00 [INF] startup summary process=4494ms total=2ms marks=shell=0ms
+2027-01-01 12:08:09.252 +00:00 [DBG] load-gate start AdjustmentsViewModel 30579877
+2027-01-01 12:08:09.320 +00:00 [DBG] load-gate end AdjustmentsViewModel 30579877
+2027-01-01 12:08:15.296 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2027-01-01 12:08:18.162 +00:00 [DBG] load-gate start DashboardViewModel 32112666
+2027-01-01 12:08:18.720 +00:00 [DBG] load-gate end DashboardViewModel 32112666
+2027-01-01 12:08:19.403 +00:00 [INF] startup mark shell 1ms
+2027-01-01 12:08:19.404 +00:00 [INF] startup summary process=4408ms total=2ms marks=shell=0ms
+2027-01-01 12:08:19.972 +00:00 [DBG] load-gate start EmployeeFileViewModel 1424234
+2027-01-01 12:08:20.124 +00:00 [DBG] load-gate end EmployeeFileViewModel 1424234
+2027-01-01 12:08:25.947 +00:00 [INF] di: أنواع اتخطّت في التسجيل التلقائي (بتتعمل يدوي): NotAllowedView, AboutSeparationViewModel
+2027-01-01 12:08:28.820 +00:00 [DBG] load-gate start DashboardViewModel 32112666
+2027-01-01 12:08:29.379 +00:00 [DBG] load-gate end DashboardViewModel 32112666
+2027-01-01 12:08:30.119 +00:00 [INF] startup mark shell 1ms
+2027-01-01 12:08:30.121 +00:00 [INF] startup summary process=4474ms total=2ms marks=shell=0ms
+2027-01-01 12:08:30.856 +00:00 [DBG] load-gate start ToolsViewModel 13189461
+2027-01-01 12:08:30.932 +00:00 [DBG] load-gate end ToolsViewModel 13189461
