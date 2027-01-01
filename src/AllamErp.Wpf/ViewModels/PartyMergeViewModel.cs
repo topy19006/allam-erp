@@ -87,7 +87,7 @@ public sealed partial class PartyMergeViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -108,11 +108,11 @@ public sealed partial class PartyMergeViewModel : ObservableObject
         PrimaryParty = Parties.FirstOrDefault();
         DuplicateParty = Parties.Skip(1).FirstOrDefault();
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 

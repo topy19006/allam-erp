@@ -148,7 +148,7 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -163,11 +163,11 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
             _loading = false;
         }
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 
@@ -184,7 +184,7 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -198,11 +198,11 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
             _gate.Release();
         }
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 

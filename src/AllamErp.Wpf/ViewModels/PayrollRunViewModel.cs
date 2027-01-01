@@ -364,7 +364,7 @@ public sealed partial class PayrollRunViewModel : ObservableObject
     /// <summary>الشهر اللي في الخانة: لو ليه مسير بيتحمّل، وإلا آخر مسير موجود.</summary>
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -457,11 +457,11 @@ public sealed partial class PayrollRunViewModel : ObservableObject
             l.AbsenceDeduction + l.LoanDeduction + l.OtherDeductions + l.IncomeTaxAmount + l.EmployeeInsuranceAmount));
         EmployeesLabel = run.Lines.Count.ToString("N0", CultureInfo.InvariantCulture) + " موظف";
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 

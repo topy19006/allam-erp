@@ -93,7 +93,7 @@ public sealed partial class PartyDuplicatesViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -111,11 +111,11 @@ public sealed partial class PartyDuplicatesViewModel : ObservableObject
         Parties.Clear();
         PreviewLabel = string.Empty;
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 

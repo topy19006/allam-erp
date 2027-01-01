@@ -148,7 +148,7 @@ public sealed partial class PriceChangeViewModel : ObservableObject
     [RelayCommand]
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -160,11 +160,11 @@ public sealed partial class PriceChangeViewModel : ObservableObject
         ApplyFilter();
         await LoadLogAsync();
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 
