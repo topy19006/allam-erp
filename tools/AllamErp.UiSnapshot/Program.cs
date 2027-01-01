@@ -4604,6 +4604,16 @@ static void Collect(DependencyObject node, List<DependencyObject> into)
                 }
             }
 
+            // ⚠️ مش بنكتب فوق مفتاح جاي من القواميس المدمجة. `MoneyText` مثلاً معرّف
+            // كـStyle في Theme/Typography.xaml وكـConverter في App.xaml — والـ46 شاشة
+            // اللي بتستخدمه كـStyle بتقع لو الكونفرتر غطّى عليه. اللي بيفضل للقاموس
+            // هو اللي التطبيق بيشوفه فعلًا، والأداة لازم تشوف نفس الحاجة.
+            if (app.Resources.Contains(key))
+            {
+                Console.WriteLine($"APPXAML|keep-dictionary={key}");
+                continue;
+            }
+
             app.Resources[key] = instance;
         }
     }
