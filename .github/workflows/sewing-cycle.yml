@@ -22,7 +22,9 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+    # على main الران مبيتلغيش أبدًا — كل push كان بيلغي اللي قبله، فمافيش ران على
+  # main كان بيكمل و«main أخضر» مكانش قابل للتحقق. الإلغاء للفروع بس.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   sewing-cycle:
