@@ -1,0 +1,16 @@
+01-dialog-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+01-dialog-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+02-stock-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+03-stock-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+rm-Items-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+rm-Items-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+rm-AccountingHub-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+rm-AccountingHub-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+rm-ReportProfitability-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+rm-ReportProfitability-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+rm-PurchaseOrderEditor-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+rm-PurchaseOrderEditor-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+rm-SewingOrders-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+rm-SewingOrders-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+rm-Parties-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+rm-Parties-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
