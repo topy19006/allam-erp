@@ -16,7 +16,7 @@ namespace AllamErp.Wpf.ViewModels;
 /// الكروت التلاتة تعرضها من أول ما المسير يتختار — مش تستنى «عرض القسايم».
 /// </summary>
 public sealed record PayrollRunUiRow(int Id, string Month, string Status, string TotalNet,
-    decimal Net, decimal Tax, decimal Insurance);
+    decimal Net, decimal Tax, decimal Insurance, decimal EmployeeInsurance = 0m, decimal EmployerInsurance = 0m);
 
 public sealed record PayslipUiRow(int EmployeeId, string Code, string Name, string Gross, string Tax,
     string Insurance, string Net, string Leave, string LoanRemaining);
@@ -57,6 +57,7 @@ public sealed partial class HrPayslipsViewModel : ObservableObject
     private readonly List<PayslipUiRow> _allPayslips = new();
 
     partial void OnSearchTextChanged(string value) => ApplySearch();
+
 
     private void ApplySearch()
     {
@@ -131,7 +132,8 @@ public sealed partial class HrPayslipsViewModel : ObservableObject
         {
             Runs.Add(new PayrollRunUiRow(run.Id, run.Month, run.Status == "locked" ? "مقفل" : "محسوب",
                 Money(run.TotalNet), run.TotalNet, run.TotalTax,
-                run.TotalEmployeeInsurance + run.TotalEmployerInsurance));
+                run.TotalEmployeeInsurance + run.TotalEmployerInsurance,
+                run.TotalEmployeeInsurance, run.TotalEmployerInsurance));
         }
 
         if (Runs.Count == 0)
@@ -159,10 +161,18 @@ public sealed partial class HrPayslipsViewModel : ObservableObject
         if (value is null) return;
         TotalNetLabel = Money(value.Net);
         TotalTaxLabel = Money(value.Tax);
-        TotalInsuranceLabel = Money(value.Insurance);
+        // حصة الموظف هي الرقم الأساسي — نفس نطاق كارت المسير. حصة الشركة في سطر تحت،
+        // فالاتنين مقروءين ومش متناقضين: كارت بيجمع اتنين وكارت بيجمع واحد بيبان غلط.
+        TotalInsuranceLabel = Money(value.EmployeeInsurance);
         // نفس نطاق الكارت بعد «عرض القسايم»: حصة الموظف + حصة الشركة من إجماليات المسير.
         // قبل كده كان الرقم نفسه بس من غير ما يقول نطاقه، فيبان وكأنه اتغيّر بعد الضغط.
-        TotalInsuranceNote = "حصة الموظف + حصة الشركة — إجماليات المسير المختار";
+        TotalInsuranceNote = value.EmployerInsurance > 0m
+            ? $"حصة الشركة (منفصلة): {Money(value.EmployerInsurance)}"
+            : "حصة الموظف — إجماليات المسير المختار";
+
+        // والقسايم بتتحمّل مع نفس الاختيار: قبل كده كان لازم يضغط «عرض القسايم»، وكانت الشاشة
+        // بتفضل «مفيش قسايم معروضة» على مسير محسوب — واللي بيقراها يفهم إن المسير مفيهوش قسايم.
+        _ = LoadPayslipsAsync();
     }
 
     /// <summary>
@@ -191,11 +201,16 @@ public sealed partial class HrPayslipsViewModel : ObservableObject
 
         ApplySearch();
 
+        // الكروت بتقرا إجماليات المسير المختار (المصدر الرسمي). القسايم بتأكدها بس لما تبقى موجودة:
+        // لو المسير مالوش سطور قسايم، جمعها = صفر — وده كان بيصفّر «صافي المسير» على الشاشة.
+        // رقم صفر على مسير محسوب معناه إن محمد يشوف مسير رواتب بـ٠٫٠٠ جنيه.
+        if (rows.Count == 0) return;
+
         TotalNetLabel = Money(rows.Sum(r => r.Net));
         TotalTaxLabel = Money(rows.Sum(r => r.IncomeTax));
-        TotalInsuranceLabel = Money(rows.Sum(r => r.EmployeeInsurance + r.EmployerInsurance));
-        TotalInsuranceNote = $"حصة الموظف: {Money(rows.Sum(r => r.EmployeeInsurance))} · "
-                             + $"حصة الشركة: {Money(rows.Sum(r => r.EmployerInsurance))} — كارت المسير بيجمع حصة الموظف بس";
+        // نفس نطاق كارت المسير بالظبط: حصة الموظف. حصة الشركة سطر تحت، مش مدموجة في الرقم.
+        TotalInsuranceLabel = Money(rows.Sum(r => r.EmployeeInsurance));
+        TotalInsuranceNote = $"حصة الشركة (منفصلة): {Money(rows.Sum(r => r.EmployerInsurance))}";
     }
 
     /// <summary>كشف راتب موظف على الورق المعتمد — معاينة PDF.</summary>
@@ -309,6 +324,8 @@ public sealed partial class HrTurnoverViewModel : ObservableObject
     [ObservableProperty] private string yearLabel = string.Empty;
     [ObservableProperty] private string turnoverLabel = "0%";
     [ObservableProperty] private string tenureLabel = "0";
+    /// <summary>سطر تحت رقم الخدمة: متوسط اللي مشي، أو إن محدش مشي.</summary>
+    [ObservableProperty] private string tenureHintLabel = string.Empty;
     [ObservableProperty] private string headcountLabel = "0";
 
     /// <summary>رسالة الشاشة: البانر في الأعلى بيظهرها لما التحميل يفشل (كان مربوط ومش موجود).</summary>
@@ -395,7 +412,12 @@ public sealed partial class HrTurnoverViewModel : ObservableObject
             foreach (var reason in report.ExitReasons) ExitReasons.Add(reason);
 
             TurnoverLabel = ArFormat.Percent(report.TurnoverPct, "0.##");
-            TenureLabel = report.AverageTenureYears.ToString("0.##", CultureInfo.InvariantCulture);
+            // الرقم اللي بيتعرض هو متوسط خدمة الشغالين دلوقتي. متوسط اللي مشي بيتقال في سطر
+            // تحت الرقم — قبل كده كان الرقم بيطلع ٠ لما محدش مشي، والمدير بيقراه «خدمة صفر».
+            TenureLabel = report.AverageCurrentTenureYears.ToString("0.##", CultureInfo.InvariantCulture);
+            TenureHintLabel = report.AverageTenureYears > 0m
+                ? $"اللي مشي: {report.AverageTenureYears.ToString("0.##", CultureInfo.InvariantCulture)} سنة"
+                : "محدش مشي السنة دي";
             HeadcountLabel = report.EndHeadcount.ToString(CultureInfo.InvariantCulture);
             ShowMessage(string.Empty);
         }
@@ -413,6 +435,7 @@ public sealed partial class HrTurnoverViewModel : ObservableObject
     }
 
     partial void OnSearchTextChanged(string value) => ApplySearch();
+
 
     /// <summary>بحث محلي في الشهور وأسباب الخروج — من غير إعادة تحميل.</summary>
     private void ApplySearch()
@@ -610,6 +633,7 @@ public sealed partial class SalesFieldCollectionsViewModel : ObservableObject
     private async Task ReloadAsync() => await RefreshAsync();
 
     partial void OnSearchTextChanged(string value) => ApplySearch();
+
 
     /// <summary>بحث محلي برقم الوصل أو اسم العميل أو الحالة — من غير إعادة تحميل.</summary>
     private void ApplySearch()

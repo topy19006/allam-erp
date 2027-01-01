@@ -16,7 +16,8 @@ public sealed record TurnoverMonth(string Month, int Hired, int Exited, decimal 
     IReadOnlyList<string> ExitReasons);
 
 public sealed record TurnoverReport(int Year, int StartHeadcount, int EndHeadcount, decimal AverageTenureYears,
-    decimal TurnoverPct, IReadOnlyList<TurnoverMonth> Months, IReadOnlyList<string> ExitReasons);
+    decimal TurnoverPct, IReadOnlyList<TurnoverMonth> Months, IReadOnlyList<string> ExitReasons,
+    decimal AverageCurrentTenureYears = 0m);
 
 /// <summary>
 /// القسم ٨ — بندان ١٥٣ و١٥٤: تايم لاين كامل لملف الموظف (تعيين، ترقية، تعديل راتب، جزاء، إجازة، عقد،
@@ -177,6 +178,17 @@ public sealed partial class EmployeesQueryService
         var average = (startHeadcount + endHeadcount) / 2m;
         var turnoverPct = average <= 0m ? 0m : RoundingPolicy.Round(totalExited / average * 100m, 2);
 
+        // «متوسط مدة البقاء» على اللي مشي بس رقم ميت لما محدش مشي: ١٢ موظف شغالين بيطلعوا ٠،
+        // والشاشة بتقراها كأن الخدمة صفر. الرقم اللي المدير بيسأل عنه هو **متوسط خدمة الشغالين
+        // دلوقتي** (النهاردة − تاريخ التعيين)، وبيتحسب لوحده وبيتعرض؛ ومتوسط اللي مشي بيفضل
+        // موجود للتقارير اللي بتقارن الاتنين.
+        var today = _clock.Today;
+        var current = employees.Where(e => e.TerminationDate is null || e.TerminationDate > today).ToList();
+        var averageCurrentTenure = current.Count == 0
+            ? 0m
+            : RoundingPolicy.Round(current.Average(e =>
+                (decimal)(today.DayNumber - e.HireDate.DayNumber) / 365m), 2);
+
         var allExited = employees.Where(e => e.TerminationDate is not null).ToList();
         var averageTenure = allExited.Count == 0
             ? 0m
@@ -190,6 +202,6 @@ public sealed partial class EmployeesQueryService
             .ToList();
 
         return new TurnoverReport(year, startHeadcount, endHeadcount, averageTenure, turnoverPct, months,
-            exitReasons);
+            exitReasons, averageCurrentTenure);
     }
 }
