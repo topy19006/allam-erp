@@ -47,7 +47,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource MotionCard}" Margin="0,0,13,13">
+                    <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource MotionCard}" Margin="0,0,13,13" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
                         <StackPanel>
                             <TextBlock Text="النقدية والبنك" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="{Binding CashLabel}" Style="{StaticResource Meta}"
@@ -55,7 +55,7 @@
                             <TextBlock Text="الخزينة + البنك من الدفاتر" Style="{StaticResource Caption}" />
                         </StackPanel>
                     </Border>
-                    <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource MotionCard}" Margin="0,0,13,13">
+                    <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource MotionCard}" Margin="0,0,13,13" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
                         <StackPanel>
                             <TextBlock Text="مدينون (عملاء)" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="{Binding ReceivableLabel}" Style="{StaticResource Meta}"
@@ -63,7 +63,7 @@
                             <TextBlock Text="اللي لسه عند العملاء" Style="{StaticResource Caption}" />
                         </StackPanel>
                     </Border>
-                    <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource MotionCard}" Margin="0,0,13,13">
+                    <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource MotionCard}" Margin="0,0,13,13" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
                         <StackPanel>
                             <TextBlock Text="دائنون (موردون)" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="{Binding PayableLabel}" Style="{StaticResource Meta}"
@@ -71,7 +71,7 @@
                             <TextBlock Text="اللي لسه للموردين" Style="{StaticResource Caption}" />
                         </StackPanel>
                     </Border>
-                    <Border Grid.Row="0" Grid.Column="3" Style="{StaticResource MotionCard}" Margin="0,0,0,13">
+                    <Border Grid.Row="0" Grid.Column="3" Style="{StaticResource MotionCard}" Margin="0,0,0,13" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
                         <StackPanel>
                             <TextBlock Text="ضريبة مستحقة" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="{Binding VatLabel}" Style="{StaticResource Meta}"
@@ -80,7 +80,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource MotionCard}" Margin="0,0,13,0">
+                    <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource MotionCard}" Margin="0,0,13,0" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
                         <StackPanel>
                             <TextBlock Text="صافي ربح الشهر" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="{Binding ProfitLabel}" Style="{StaticResource Meta}"
@@ -95,7 +95,7 @@
                             </StackPanel>
                         </StackPanel>
                     </Border>
-                    <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource MotionCard}" Margin="0,0,13,0">
+                    <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource MotionCard}" Margin="0,0,13,0" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
                         <StackPanel>
                             <TextBlock Text="رصيد حساب المخزون" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="{Binding InventoryLabel}" Style="{StaticResource Meta}"
@@ -103,7 +103,7 @@
                             <TextBlock Text="من القيود المرحّلة" Style="{StaticResource Caption}" />
                         </StackPanel>
                     </Border>
-                    <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource MotionCard}" Margin="0,0,13,0">
+                    <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource MotionCard}" Margin="0,0,13,0" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
                         <StackPanel>
                             <TextBlock Text="الأصول / الالتزامات" Style="{StaticResource CardTitle}" />
                             <!-- WrapPanel: الرقمين دول أطول من عرض الكارت على ١٢٨٠، فالثاني كان بيتقص.
@@ -118,7 +118,7 @@
                             <TextBlock Text="أرصدة الميزانية لحد النهارده" Style="{StaticResource Caption}" />
                         </StackPanel>
                     </Border>
-                    <Border Grid.Row="1" Grid.Column="3" Style="{StaticResource MotionCard}">
+                    <Border Grid.Row="1" Grid.Column="3" Style="{StaticResource MotionCard}" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
                         <StackPanel>
                             <TextBlock Text="ميزان المراجعة" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="{Binding TrialLabel}" Style="{StaticResource Meta}" />
@@ -134,7 +134,7 @@
                         <ColumnDefinition Width="360" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="14" Margin="0,0,13,0">
+                    <Border Grid.Column="0" Style="{StaticResource MotionCard}" Padding="14" Margin="0,0,13,0" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
                         <StackPanel>
                             <TextBlock Text="محتاج تصرف" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                             <ItemsControl ItemsSource="{Binding Alerts}">
@@ -165,7 +165,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="14">
+                    <Border Grid.Column="1" Style="{StaticResource MotionCard}" Padding="14" Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
                         <StackPanel>
                             <TextBlock Text="شاشات القسم" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
                             <UniformGrid Columns="2">
