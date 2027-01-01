@@ -53,7 +53,10 @@ public static class PaperDocuments
                         columns.ConstantColumn(58);
                         columns.ConstantColumn(74);
                         columns.ConstantColumn(42);
-                        columns.ConstantColumn(52);
+                        // 60 مش 52: «9,999,999.99» بعرض 48.8pt بخط Noto Naskh 8.5pt — الهامش
+                        // كان 3.2pt بس، وأي خط أعرض أو حجم أكبر كان هيقص الرقم من أوله
+                        // (والقص في الورق بيبان كرقم تاني، مش كخطأ). الـ8pt من عمود الوصف النسبي.
+                        columns.ConstantColumn(60);
                         columns.ConstantColumn(64);
                     });
 
