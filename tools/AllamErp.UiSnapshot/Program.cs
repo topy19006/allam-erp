@@ -2804,6 +2804,10 @@ public static class Program
             ("SO-2076", 2, 11, 21500m, 5000m, "partially_paid")
         };
 
+        // كل فاتورة اتكتبت فعلًا: رقمها وتاريخها وإجماليها والمدفوع منها.
+        // جهة المبيعات في دفتر اليومية بتتولّد من الدول دي، مش من أرقام مكتوبة بإيد.
+        var invoiceDocs = new List<(string Number, int DayOffset, decimal Total, decimal Paid)>();
+
         foreach (var spec in invoiceSpecs)
         {
             if (await db.Invoices.AnyAsync(x => x.InvoiceNumber == spec.Number)) continue;
@@ -2823,6 +2827,7 @@ public static class Program
                 Total = lineTotal,
                 PaidAmount = spec.Status == "paid" ? lineTotal : Math.Min(spec.Paid, lineTotal)
             };
+            invoiceDocs.Add((spec.Number, spec.DayOffset, invoice.Total, invoice.PaidAmount));
             db.Invoices.Add(invoice);
             await db.SaveChangesAsync();
 
@@ -3015,24 +3020,26 @@ public static class Program
         // السيد لازم يبقى دفتر متسق، مش مجرد أرقام شكلها حلو: مخزون افتتاحي قبل أي تكلفة مبيعات،
         // وخزينة موجبة، وموردين بدائن (مش مدين). قبل ٢٩ ديسمبر كانت تكلفة المبيعات ٧٤٢٬٠٠٠ على
         // مخزون فيه ٩٦٬٤٠٠، فالبنود كانت بتطلع سالبة واللافتة في الميزانية بتظهر على كل لقطة.
-        var entrySpecs = new (int DayOffset, string Description, string DebitCode, string CreditCode, decimal Amount)[]
+        var entrySpecs = new List<(int DayOffset, string Description, string DebitCode, string CreditCode, decimal Amount)>
         {
             (30, "رصيد افتتاحي — الخزينة", "1110", "3110", 400000m),
             (30, "رصيد افتتاحي — مخزون", "1310", "3110", 250000m),
             (4, "شراء خامات", "1310", "2110", 150000m),
             (5, "تكلفة مبيعات", "5110", "1310", 200000m),
-            (1, "فاتورة مبيعات SO-2087", "1210", "4110", 487350m),
-            (3, "فاتورة مبيعات SO-2086", "1210", "4110", 324000m),
-            (13, "فاتورة مبيعات SO-2085", "1210", "4110", 473150m),
-            (6, "إيراد طباعة", "1210", "4120", 184000m),
-            (12, "ضريبة مخرجات", "1210", "2120", 61000m),
-            (7, "خصم مسموح", "4210", "1210", 18400m),
-            (2, "تحصيل من عميل", "1110", "1210", 32400m),
-            (10, "تحصيل من عميل", "1110", "1210", 210500m),
             (11, "سداد مورد", "2110", "1110", 120000m),
             (8, "رواتب الشهر", "5220", "1110", 148000m),
             (9, "مصروفات تشغيل", "5210", "1110", 38400m)
         };
+
+        // جهة المبيعات من المستندات: قيد لكل فاتورة بإجماليها، وقيد تحصيل لكل دفعة فعلية.
+        // (كانت مكتوبة بإيد: 487,350 و324,000 و473,150 وإيراد طباعة وضريبة وخصم وتحصيلات —
+        // أرقام مش مربوطة بأي مستند.)
+        foreach (var doc in invoiceDocs)
+        {
+            entrySpecs.Add((doc.DayOffset, $"فاتورة مبيعات {doc.Number}", "1210", "4110", doc.Total));
+            if (doc.Paid > 0m)
+                entrySpecs.Add((doc.DayOffset, $"تحصيل فاتورة {doc.Number}", "1110", "1210", doc.Paid));
+        }
 
         var entryNo = 1;
         foreach (var spec in entrySpecs)
