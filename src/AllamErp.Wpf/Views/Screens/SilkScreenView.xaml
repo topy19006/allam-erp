@@ -332,7 +332,7 @@
 
                 <controls:EmptyState Grid.Row="0" VerticalAlignment="Center" Margin="24"
                                      Title="مفيش أوامر سلك سكرين في الفترة دي"
-                                     Hint="غيّر الفترة من فوق، أو اعمل أمر جديد من زرار «+ أمر جديد»">
+                                     Hint="اعمل أمر جديد من زرار «+ أمر جديد»">
                     <controls:EmptyState.Style>
                         <Style TargetType="controls:EmptyState">
                             <Setter Property="Visibility" Value="Collapsed" />

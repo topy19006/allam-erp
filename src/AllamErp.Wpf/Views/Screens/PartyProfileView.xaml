@@ -231,7 +231,7 @@
                     </DataGrid>
                     <ui:EmptyState Grid.Row="1" MinHeight="0" Padding="12" Margin="0,44,0,0" VerticalAlignment="Stretch"
                                    Title="مفيش حركات"
-                                   Hint="مفيش فواتير أو مدفوعات على الطرف ده في الفترة المختارة — وسّع الفترة من فوق، أو سجّل فاتورة أو دفعة جديدة للطرف."
+                                   Hint="مفيش فواتير أو مدفوعات على الطرف ده — سجّل فاتورة أو دفعة جديدة للطرف."
                                    Visibility="{Binding LastMovements.Count, Converter={StaticResource EmptyCollection}}" />
                 </Grid>
             </Border>

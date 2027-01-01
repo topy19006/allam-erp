@@ -203,7 +203,7 @@
                 <ui:EmptyState Grid.Row="2" VerticalAlignment="Center" Margin="{StaticResource CardBodyMargin}"
                                ui:FilterEmpty.Source="{Binding}"
                                Title="مفيش فروق مسجّلة"
-                               Hint="مفيش أمر عنده تكلفة مقدّرة وفعلية في الفترة دي — سعّر أمر من «أوامر التشغيل» الأول، أو وسّع الفترة."
+                               Hint="مفيش أمر عنده تكلفة مقدّرة وفعلية في الفترة دي — سعّر أمر من «أوامر التشغيل» الأول."
                                Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
             </Grid>
         </Border>

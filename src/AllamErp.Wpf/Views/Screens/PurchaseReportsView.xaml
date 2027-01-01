@@ -195,7 +195,7 @@
                 </DataGrid>
 
                 <ui:EmptyState Grid.Row="1" MinHeight="220" Title="مفيش بيانات في التقرير ده"
-                               Hint="غيّر التقرير أو المورد من فوق، أو وسّع الفترة."
+                               Hint="غيّر التقرير أو المورد من فوق."
                                Visibility="{Binding Rows.Count, Converter={StaticResource EmptyCollection}}" />
 
                 <!-- سقف العرض: أول ٥٠٠ صف على الشاشة والباقي في التصدير -->
