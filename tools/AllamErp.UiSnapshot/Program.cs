@@ -3096,6 +3096,9 @@ public static class Program
                 Total = lineTotal
             });
             invoice.CogsAmount = RoundingPolicy.Money(lineQty * cogsUnitCost);
+            // العلم لازم يتولّع مع المبلغ: أي فحص بيقرا CogsPosted (زي MissingCostInvoicesAsync
+            // اللي بيوقف إقفال الشهر) كان هيعدّ الفاتورة «من غير تكلفة» رغم إن الرقم مكتوب.
+            invoice.CogsPosted = true;
         }
 
         // إشعار دائن واحد: شاشة إشعارات الدائن كانت بتتصور فاضية دايماً — مفيش ولا صف في بيانات
