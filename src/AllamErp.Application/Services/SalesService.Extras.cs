@@ -1055,6 +1055,41 @@ public sealed partial class SalesService
         return rows.OrderByDescending(r => r.Revenue).Take(Math.Max(1, top)).ToList();
     }
 
+    /// <summary>
+    /// فواتير الفترة اللي تكلفة بضاعتها مش مسجّلة (مفيش سطر مربوط بصنف ليه متوسط تكلفة، أو التكلفة صفر).
+    /// ربحها بيطلع = إيرادها والهامش 100% — الرقم ده لازم يبان جنبه السبب على الشاشة، مش يبان نهائي.
+    /// </summary>
+    public async Task<(int Invoices, decimal Revenue)> InvoicesWithoutCostAsync(DateOnly fromDate, DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        var invoices = await _db.Invoices.AsNoTracking()
+            .Where(i => !i.IsDeleted && i.Status != InvoiceStatus.Cancelled
+                        && i.InvoiceDate >= fromDate && i.InvoiceDate <= toDate)
+            .Select(i => new { i.Id, i.Total })
+            .ToListAsync(cancellationToken);
+        if (invoices.Count == 0) return (0, 0m);
+
+        var costRows = await (
+            from line in _db.InvoiceLines.AsNoTracking()
+            join invoice in _db.Invoices.AsNoTracking() on line.InvoiceId equals invoice.Id
+            join item in _db.Items.AsNoTracking() on line.ItemId equals (int?)item.Id
+            where !invoice.IsDeleted && invoice.Status != InvoiceStatus.Cancelled
+                  && invoice.InvoiceDate >= fromDate && invoice.InvoiceDate <= toDate
+            select new { invoice.Id, line.Qty, item.AvgCost }).ToListAsync(cancellationToken);
+
+        var costByInvoice = new Dictionary<int, decimal>();
+        foreach (var row in costRows)
+        {
+            var value = row.Qty * row.AvgCost;
+            costByInvoice[row.Id] = costByInvoice.TryGetValue(row.Id, out var current) ? current + value : value;
+        }
+
+        var withoutCost = invoices
+            .Where(i => i.Total > 0m && (!costByInvoice.TryGetValue(i.Id, out var cost) || cost == 0m))
+            .ToList();
+        return (withoutCost.Count, RoundingPolicy.Money(withoutCost.Sum(i => i.Total)));
+    }
+
     internal static string CategoryLabel(string? category) => category switch
     {
         "brand" => "براند",

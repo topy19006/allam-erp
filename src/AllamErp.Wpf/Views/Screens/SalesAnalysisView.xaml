@@ -45,6 +45,15 @@
             </StackPanel>
         </Border>
 
+        <!-- ٢ب) تنبيه التكلفة: الربح = الإيراد لما التكلفة مش مسجّلة — الهامش 100% مش رقم نهائي -->
+        <Border Background="{DynamicResource WarningSoftBrush}" CornerRadius="{StaticResource InnerRadius}"
+                Padding="12,10" Margin="0,0,0,12"
+                Visibility="{Binding HasCostWarning, Converter={StaticResource BoolToVis}}"
+                AutomationProperties.Name="تنبيه تكلفة غير مسجّلة">
+            <TextBlock Text="{Binding CostWarning}" TextWrapping="Wrap"
+                       FontSize="{StaticResource FontSmall}" Foreground="{DynamicResource WarningBrush}" />
+        </Border>
+
         <!-- ٣) الجدولان — فوق بعض بعرض كامل: جنب بعض كان بيضيّق الأعمدة فبتتقص الأرقام
              (100.0% كانت بتطلع 0.0%، و10,400.00 كانت بتطلع ?0,400.00) -->
         <Grid>
