@@ -154,6 +154,40 @@ public class CrossScreenReconciliationTests
     }
 
     [SkippableFact]
+    public async Task Invoice_paid_by_receipt_voucher_counts_in_collected()
+    {
+        Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");
+
+        await using var db = _fixture.CreateContext();
+        var customer = await NewCustomerAsync(db);
+        var user = SalesUser();
+        var sales = CreateSales(db, user);
+        await SeedMonthAsync(db, sales, customer);
+
+        var invoice = await db.Invoices.Where(i => i.InvoiceDate == To.AddDays(-40)).FirstAsync();
+
+        // سند قبض حقيقي — نفس مسار المنتج. VoucherService بيزوّد Invoice.PaidAmount وما بيكتبش
+        // صف InvoicePayment، فقراءة InvoicePayments لوحدها كانت بتقول إن المحصّل صفر.
+        var box = new CashBox { Code = "T-BOX", Name = "خزنة تسوية", AccountCode = "1101", Balance = 0m };
+        db.CashBoxes.Add(box);
+        await db.SaveChangesAsync();
+
+        var vouchers = new VoucherService(db, new JournalPostingService(db, new DocumentSequenceService(db), new SystemClock()),
+            new DocumentSequenceService(db), new AuditWriter(db, user, new SystemClock()), user, new SystemClock());
+        var receipt = await vouchers.CreateReceiptAsync(customer.Id, box.Id, 500m, To.AddDays(-30),
+            new[] { new VoucherAllocationRequest(invoice.Id, 500m) });
+        receipt.IsSuccess.Should().BeTrue(receipt.IsFailure ? receipt.Error.Message : string.Empty);
+
+        var paidAmount = (await db.Invoices.AsNoTracking().FirstAsync(i => i.Id == invoice.Id)).PaidAmount;
+        paidAmount.Should().Be(500m, "السند بيزوّد PaidAmount مباشرة");
+
+        var collected = (await sales.SalesOverviewAsync(From, To, null, null, 1, 10)).Summary.Collected;
+
+        // الفحص الحقيقي: المحصّل لازم يعدّ السند بتاريخه — مش يسأل InvoicePayments بس.
+        collected.Should().Be(500m, "سند القبض مصدر دفع أول درجة — المحصّل لازم يعدّه بتاريخ السند");
+    }
+
+    [SkippableFact]
     public async Task Sales_screen_summary_does_not_depend_on_the_page_size()
     {
         Skip.If(_fixture.UnavailableReason is not null, _fixture.UnavailableReason ?? "SQL Server مش متاح");

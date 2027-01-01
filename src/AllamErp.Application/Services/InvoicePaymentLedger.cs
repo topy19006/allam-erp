@@ -120,6 +120,35 @@ public static class InvoicePaymentLedger
     }
 
     /// <summary>
+    /// حركات القبض في نطاق تواريخ — **بدون** أي شرط على تاريخ الفاتورة.
+    /// «التحصيل في فترة» = الفلوس اللي اتقبضت في الفترة، مش الفلوس اللي على فواتير الفترة:
+    /// دفعة في يناير على فاتورة فبراير نقد اتقبض في يناير. نفس قاعدة SumCollectionsAsync
+    /// في التقرير الشهري، عشان الشاشة والتقرير يقرأوا نفس الحاجة.
+    /// </summary>
+    public static async Task<IReadOnlyList<DatedPayment>> RowsBetweenAsync(IAppDbContext db, DateOnly fromDate,
+        DateOnly toDate, CancellationToken cancellationToken = default)
+    {
+        var vouchers = await (from allocation in db.VoucherAllocations.AsNoTracking()
+                              join voucher in db.Vouchers.AsNoTracking() on allocation.VoucherId equals voucher.Id
+                              where allocation.TargetType == "invoice" && voucher.Status != "cancelled"
+                                    && voucher.VoucherDate >= fromDate && voucher.VoucherDate <= toDate
+                              select new DatedPayment(allocation.TargetId, voucher.VoucherDate, allocation.Amount,
+                                  ToBase(allocation.Amount, voucher.FxRate)))
+            .ToListAsync(cancellationToken);
+
+        var payments = await (from payment in db.InvoicePayments.AsNoTracking()
+                              where payment.PaymentDate >= fromDate && payment.PaymentDate <= toDate
+                              select new DatedPayment(payment.InvoiceId, payment.PaymentDate, payment.Amount,
+                                  payment.BaseAmount > 0m
+                                      ? payment.BaseAmount
+                                      : ToBase(payment.Amount, payment.FxRate)))
+            .ToListAsync(cancellationToken);
+
+        vouchers.AddRange(payments);
+        return vouchers;
+    }
+
+    /// <summary>
     /// نفس نتيجة <see cref="ForInvoicesAsync"/> لكن بنطاق تواريخ بدل قائمة معرّفات: كل فاتورة
     /// تاريخها ≤ <paramref name="invoiceDateUpTo"/>. القائمة كانت بتتبعت في ٣٠٠ استعلام متتالي
     /// (حد ٥٠٠ معرّف) و«لوحة المالك» وصلت ٦ ثواني على قاعدة ١٥٠ ألف فاتورة.

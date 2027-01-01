@@ -830,12 +830,19 @@ public sealed partial class SalesService
         // PaidAmount رصيد عمر الفاتورة كله، فكان أي فلتر فترة على الشاشة بيتجاهله
         // (التحصيل كان بيطلع أكبر من مجموع الدفعات، والمستحق تلت الحقيقة).
         // نفس مصدر التقرير: InvoicePayments/PrintingOrderPayments بتاريخ، وInvoicePaymentLedger للمستحق.
+        // التحصيل من **التلاتة مصادر**، وكل واحد بتاريخه:
+        //  ١. InvoicePayments (دفعات على الفاتورة)
+        //  ٢. VoucherAllocations (سندات قبض) — VoucherService بيزوّد PaidAmount بيها
+        //     وما بيكتبش InvoicePayment، فقراءة InvoicePayments لوحدها بتقول للمستخدم
+        //     إنه ماقبضش وهو قبض. InvoicePaymentLedger.RowsUpToAsync بيجمع الاتنين.
+        //  ٣. PrintingOrderPayments (دفعات أوامر الطباعة) — مالهاش سعر صرف، بالجنيه زي ما هي.
+        // الفترة بتتطبق على تاريخ كل حركة، مش على تاريخ الفاتورة.
+        var collectedRows = await InvoicePaymentLedger.RowsBetweenAsync(_db, fromDate, toDate, cancellationToken);
         var paid = RoundingPolicy.Money(
-            await InBaseAsync(_db.InvoicePayments.Where(p => p.PaymentDate >= fromDate && p.PaymentDate <= toDate),
-                p => p.Amount, p => p.FxRate, cancellationToken)
-            // دفعات أوامر الطباعة مالهاش سعر صرف — بتتسجل بالجنيه زي ما هي.
-            + await _db.PrintingOrderPayments.Where(p => p.PaymentDate >= fromDate && p.PaymentDate <= toDate)
-                .SumAsync(p => (decimal?)p.Amount, cancellationToken) is var jobPaid ? jobPaid ?? 0m : 0m);
+            collectedRows.Sum(p => p.BaseAmount > 0m ? p.BaseAmount : p.Amount)
+            + (await _db.PrintingOrderPayments
+                .Where(p => p.PaymentDate >= fromDate && p.PaymentDate <= toDate)
+                .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m));
         var open = summaryRows.Count(r => r.Total - r.PaidAmount > 0m);
         var overdue = summaryRows.Count(r => r.Total - r.PaidAmount > 0m && r.DueDate < today);
         // المستحق: من دفتر الدفعات (دفعات + سندات قبض + إشعارات دائنة) على نفس الفواتير المفلترة.
