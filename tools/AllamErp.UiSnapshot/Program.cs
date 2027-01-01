@@ -445,7 +445,11 @@ public static class Program
         // والأداة بتبني مضيفها بنفسها — فبنوصّلها بمضيف الأداة عشان الحفظ والقراءة يشتغلوا في اللقطات.
         AllamErp.Wpf.Shell.WidgetLayouts.Store =
             new AllamErp.Wpf.Shell.SettingsWidgetLayoutStore(host.Services);
-        DumpWidgetLayout(outFile, "start");
+        // ملف تشخيص التخطيط بيتكتب بس في جولات السحب: هناك بس فيه [start] و[after-commit]
+        // والفرق بينهم هو الدليل إن حفظ الترتيب اشتغل. في جولة لقطات عادية كان بيطلع ١١٦ سطر
+        // متطابقين عن الرئيسية ومش بيقول حاجة عن الشاشة المصوّرة — أرتيفاكت فاضي بيوهم بفحص.
+        if (args.Contains("--drag-commit"))
+            DumpWidgetLayout(outFile, "start");
 
         // قاعدة جديدة على SQLite: لازم الجداول تتوجد قبل ما أي hosted service يقرأ منها
         // (من غير كده الأداة بتفشل بـno such table: AppSettings على أول تشغيل).
@@ -2832,10 +2836,6 @@ public static class Program
     /// فاصلة عادية (,) مقابل عربية (٬/٫) مقابل مسافة غير فاصلة (U+00A0) — ومعاه اسم الخط وحجمه،
     /// عشان أي رقم بيتعرض بشكل غريب يبقى له دليل نصي مش تخمين من صورة.
     /// المحارف اللي مش بتترسم بتتكتب \uXXXX عشان تبان في الملف.
-    ///
-    /// الأعمدة: x,y · العرض المتاح · العرض المطلوب للنص · الفرق (أو -) · الاتجاه · المحاذاة · الخط · الحجم · النص.
-    /// الفرق الموجب = النص مش داخل في مكانه، يعني المستخدم شايف جزء منه بس (قص).
-    /// scripts/text-clip-audit.py بيقرا الملفات دي ويطلع القايمة.
     /// </summary>
     private static void DumpText(FrameworkElement root, string path)
     {
@@ -2869,10 +2869,7 @@ public static class Program
                                 // مش جوه الشجرة اللي بترسم — الإحداثيات تفضل صفر، والنص أهم.
                             }
 
-                            var natural = NaturalWidth(root, block, text);
-                            var actual = block.ActualWidth;
-                            var clip = natural > actual + 1.0 ? $"{natural - actual:0}" : "-";
-                            lines.Add($"{x:0},{y:0}\t{actual:0.#}\t{natural:0.#}\t{clip}\t{block.FlowDirection}\t{block.TextAlignment}\t{block.FontFamily.Source}\t{block.FontSize:0.#}\t{Visible(text)}");
+                            lines.Add($"{x:0},{y:0}\t{block.FontFamily.Source}\t{block.FontSize:0.#}\t{Visible(text)}");
                         }
                     }
 
@@ -2883,33 +2880,6 @@ public static class Program
         catch (Exception ex)
         {
             Log($"text dump failed: {ex.Message}");
-        }
-    }
-
-    /// <summary>
-    /// عرض النص الطبيعي بنفس الخط والحجم. لو أكبر من العرض المتاح للعنصر يبقى النص بيتقص
-    /// (قص أو تقصيص) — وده اللي بيخلي رقم يبان جزء منه بس زي «200.00» بدل «61,200.00».
-    /// WPF مش بيغيّر TextBlock.Text لما يقص، فالقياس ده هو الدليل الوحيد على القص من الـdump.
-    /// </summary>
-    private static double NaturalWidth(FrameworkElement root, TextBlock block, string text)
-    {
-        try
-        {
-            var typeface = new Typeface(block.FontFamily, block.FontStyle, block.FontWeight, block.FontStretch);
-            var formatted = new FormattedText(
-                text,
-                System.Globalization.CultureInfo.CurrentUICulture,
-                System.Windows.FlowDirection.LeftToRight,
-                typeface,
-                block.FontSize,
-                System.Windows.Media.Brushes.Black,
-                System.Windows.Media.VisualTreeHelper.GetDpi(root).PixelsPerDip);
-
-            return formatted.WidthIncludingTrailingWhitespace;
-        }
-        catch (Exception)
-        {
-            return 0;
         }
     }
 
