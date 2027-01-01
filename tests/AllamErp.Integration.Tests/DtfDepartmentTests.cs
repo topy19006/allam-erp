@@ -1,6 +1,8 @@
 using System.Reflection;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure;
 using AllamErp.Infrastructure.Persistence;
@@ -198,6 +200,40 @@ public sealed class DtfDepartmentTests : IDisposable
         row.Mode.Should().Be(OperationMode.PrintForOthers);
     }
 
+    /// <summary>
+    /// السبليميشن في جدول مستقل زي DTF — لازم يبقى له صف في تقرير الربحية، وميكنش مكتوب
+    /// في «أقسام مش داخلة التقرير» وهو داخل.
+    /// </summary>
+    [Fact]
+    public async Task Sublimation_order_shows_up_in_the_profitability_report()
+    {
+        var seed = await SeedAsync();
+        Db().SublimationOrders.Add(new SublimationOrder
+        {
+            OrderNumber = "SUB-TEST-1",
+            CustomerId = seed.CustomerId,
+            OrderDate = _clock.Today,
+            Status = SublimationStatus.Completed,
+            DesignName = "قماش مطبوع",
+            FabricMetres = 10m,
+            Revenue = 5000m,
+            MaterialsCost = 2000m,
+            LabourCost = 500m,
+            ExpensesCost = 300m,
+            WasteCost = 100m
+        });
+        await Db().SaveChangesAsync();
+
+        var report = await new ReportsAnalyticsService(Db(), _clock)
+            .ProfitabilityAsync(_clock.Today, _clock.Today);
+
+        var row = report.Rows.Should().ContainSingle(r => r.OrderNumber == "SUB-TEST-1").Subject;
+        row.Revenue.Should().Be(5000m);
+        row.Cost.Should().Be(2900m);
+        row.Profit.Should().Be(2100m);
+        report.Missing.Should().NotContain(Departments.TitleAr(Departments.Sub));
+    }
+
     [Fact]
     public async Task Sheet_log_posts_a_real_stock_issue_and_lands_in_the_order_cost()
     {
@@ -237,7 +273,13 @@ public sealed class DtfDepartmentTests : IDisposable
 
         var order = await Db().DtfOrders.FirstAsync(o => o.Id == orderId);
         order.ActualMaterialsCost.Should().Be(logged.Value.IssuedCost);
-        order.EstimatedCostTotal.Should().Be(costBefore + logged.Value.IssuedCost);
+        // الصرف الفعلي بدل تقدير الخامات مش فوقه: إجمالي الأمر = مجموع سطوره، وبنود الخامات
+        // التقديرية بتتصفّر. قبل كده كان الفحص بيتوقع تقدير + فعلي مع بعض (خامات محسوبة مرتين).
+        var linesAfter = await Db().DtfOrderCostLines.AsNoTracking().Where(l => l.OrderId == orderId).ToListAsync();
+        order.EstimatedCostTotal.Should().Be(RoundingPolicy.Money(linesAfter.Sum(l => l.Amount)));
+        linesAfter.Where(l => DtfCostCategory.Materials.Contains(l.Category))
+            .Should().OnlyContain(l => l.Amount == 0m);
+        order.EstimatedCostTotal.Should().BeLessThan(costBefore + logged.Value.IssuedCost);
         (await Db().DtfOrderCostLines.CountAsync(l => l.OrderId == orderId && l.Category == "material_issue"))
             .Should().Be(1);
 
