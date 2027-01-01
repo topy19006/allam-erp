@@ -591,7 +591,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         HeroCashIn = overview.Treasury.TodayIn.ToString("N0", CultureInfo.InvariantCulture);
         HasCashOut = overview.Treasury.TodayOut > 0m;
         HasGoal = overview.Goal.HasGoal;
-        HeroCashBalance = overview.Treasury.Balance.ToString("N0", CultureInfo.InvariantCulture);
+        HeroCashBalance = MoneyFormat.Plain(overview.Treasury.Balance);
         SalesSparkPoints.Clear();
         foreach (var point in k.SalesSpark) SalesSparkPoints.Add(point);
         HasHeroSpark = SalesSparkPoints.Count > 1;
@@ -645,7 +645,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         TotalsCustomers = $"{(totals.Customers).ToString("N0", CultureInfo.InvariantCulture)} عملاء";
         TotalsOrders = $"{(totals.Orders).ToString("N0", CultureInfo.InvariantCulture)} أوامر نشطة";
         TotalsQty = totals.Qty.ToString("N0", CultureInfo.InvariantCulture);
-        TotalsValue = $"قطعة قيد التنفيذ — قيمة ج.م {(totals.Value).ToString("N0", CultureInfo.InvariantCulture)}";
+        TotalsValue = $"قطعة قيد التنفيذ — قيمة ج.م {MoneyFormat.Plain(totals.Value)}";
 
         ProductionSeries.Clear();
         ProductionLabels.Clear();

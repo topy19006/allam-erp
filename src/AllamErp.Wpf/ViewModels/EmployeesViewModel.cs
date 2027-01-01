@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using AllamErp.Application.Services;
+using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -17,7 +18,7 @@ public sealed class EmployeeRowItem
         JobTitle = row.JobTitle;
         Department = row.Department;
         HireDate = row.HireDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-        Salary = row.Salary.ToString("N0", CultureInfo.InvariantCulture);
+        Salary = MoneyFormat.Plain(row.Salary);
         Status = row.Status switch
         {
             "active" => "نشط",

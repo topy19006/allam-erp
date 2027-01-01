@@ -22,12 +22,19 @@ public static class MoneyFormat
     /// </summary>
     public static string Ltr(string text) => ArFormat.Isolate(text);
 
-    public static string Amount(decimal value)
+    public static string Amount(decimal value) => Ltr(Plain(value));
+
+    /// <summary>
+    /// مبلغ **من غير** حروف عزل — للقيم اللي بتتصدّر (CSV/PDF/فاتورة): حروف العزل بتتكتب
+    /// في الملف وبتوسّخ النص. السالب بين قوسين زي <see cref="Amount"/>، والأقواس آمنة
+    /// اتجاهيًا فمحتاجة عزل.
+    /// </summary>
+    public static string Plain(decimal value)
     {
         var rounded = Rounded(value);
         return rounded < 0m
-            ? Ltr("(" + Math.Abs(rounded).ToString("N2", CultureInfo.InvariantCulture) + ")")
-            : Ltr(rounded.ToString("N2", CultureInfo.InvariantCulture));
+            ? "(" + Math.Abs(rounded).ToString("N2", CultureInfo.InvariantCulture) + ")"
+            : rounded.ToString("N2", CultureInfo.InvariantCulture);
     }
 
     /// <summary>نسبة مئوية معزولة الاتجاه — بتتعرض صح سواء كانت موجبة أو سالبة.</summary>
