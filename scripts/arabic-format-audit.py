@@ -36,6 +36,11 @@ if not roots[0].exists():
 INTERP = re.compile(r"\{([^{}\":]+?):(N[0-9]|F[0-9])\}")
 TOSTRING = re.compile(r'\.ToString\("(N[0-9]|F[0-9]|0\.0+|#,##0[^"]*)"\)')
 
+# XAML: StringFormat رقمي بيتنسّق بثقافة الـbinding (Language) مش بثقافة البرنامج،
+# فممكن يطلع بشكل مختلف عن نفس الرقم في الـViewModel — وبيتغيّر كله لو حد ظبط Language.
+# الشكل في XAML ممكن يبقى بدون علامات تنصيص: StringFormat={}{0:N2}
+XAML_NUMERIC = re.compile(r'''StringFormat=(?:"|')?[^"'>]*?\{[0-9]+:(?:N|F|0\.)''')
+
 errors = []
 
 SKIP = ("/obj/", "/bin/", "/Migrations/")
@@ -70,8 +75,23 @@ for path in files:
         if TOSTRING.search(line):
             errors.append(("tostring-culture", f"{rel}:{i}: {line.strip()[:90]}"))
 
+# XAML: نفس القاعدة — أي StringFormat رقمي في الـbinding بيتنسّق بثقافة تانية.
+xaml_files = sorted(p for r in roots if r.exists() for p in r.rglob("*.xaml"))
+xaml_read = 0
+for path in xaml_files:
+    text = path.read_text(encoding="utf-8", errors="replace")
+    if "StringFormat" not in text:
+        continue
+    xaml_read += 1
+    for i, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("<!--"):
+            continue
+        for _ in XAML_NUMERIC.finditer(line):
+            errors.append(("xaml-stringformat", f"{path}:{i}: {line.strip()[:90]}"))
+
 print(f"files: {len(files)}   read: {read}   skipped: dir={skipped_dir} big={skipped_big} "
       f"no-marker={skipped_filter}   problems: {len(errors)}")
+print(f"xaml: {len(xaml_files)}   read: {xaml_read}   (أي StringFormat رقمي = مشكلة)")
 for code, message in errors:
     print(f"  [{code}] {message}")
 

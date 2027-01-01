@@ -328,9 +328,9 @@
                                                 <TextBlock Text="{Binding CustomerName}" Style="{StaticResource Mini}"
                                                            Margin="0,4,0,0" />
                                                 <TextBlock Style="{StaticResource Mini}" Margin="0,4,0,0">
-                                                    <Run Text="{Binding FabricMetres, StringFormat={}{0:N2}}" />
+                                                    <Run Text="{Binding FabricMetres, Converter={StaticResource MoneyText}}" />
                                                     <Run Text="متر · عرض" />
-                                                    <Run Text="{Binding RollWidthCm, StringFormat={}{0:N0}}" />
+                                                    <Run Text="{Binding RollWidthCm, Converter={StaticResource MoneyText0}}" />
                                                     <Run Text="سم ·" />
                                                     <Run Text="{Binding FabricLabel}" />
                                                 </TextBlock>
@@ -385,7 +385,7 @@
                                                 <TextBlock Text="{Binding CustomerName}" Style="{StaticResource Mini}"
                                                            Margin="0,4,0,0" />
                                                 <TextBlock Style="{StaticResource Mini}" Margin="0,4,0,0">
-                                                    <Run Text="{Binding FabricMetres, StringFormat={}{0:N2}}" />
+                                                    <Run Text="{Binding FabricMetres, Converter={StaticResource MoneyText}}" />
                                                     <Run Text="متر ·" />
                                                     <Run Text="{Binding FabricLabel}" />
                                                 </TextBlock>
@@ -440,7 +440,7 @@
                                                 <TextBlock Text="{Binding CustomerName}" Style="{StaticResource Mini}"
                                                            Margin="0,4,0,0" />
                                                 <TextBlock Style="{StaticResource Mini}" Margin="0,4,0,0">
-                                                    <Run Text="{Binding FabricMetres, StringFormat={}{0:N2}}" />
+                                                    <Run Text="{Binding FabricMetres, Converter={StaticResource MoneyText}}" />
                                                     <Run Text="متر ·" />
                                                     <Run Text="{Binding FabricLabel}" />
                                                 </TextBlock>
@@ -495,7 +495,7 @@
                                                 <TextBlock Text="{Binding CustomerName}" Style="{StaticResource Mini}"
                                                            Margin="0,4,0,0" />
                                                 <TextBlock Style="{StaticResource Mini}" Margin="0,4,0,0">
-                                                    <Run Text="{Binding FabricMetres, StringFormat={}{0:N2}}" />
+                                                    <Run Text="{Binding FabricMetres, Converter={StaticResource MoneyText}}" />
                                                     <Run Text="متر ·" />
                                                     <Run Text="{Binding FabricLabel}" />
                                                 </TextBlock>
@@ -627,11 +627,11 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="Auto" MinWidth="150" />
                                 <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.6*" />
-                                <DataGridTextColumn Header="الأمتار" Binding="{Binding FabricMetres, StringFormat={}{0:N2}}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="الأمتار" Binding="{Binding FabricMetres, Converter={StaticResource MoneyText}}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="1*" />
-                                <DataGridTextColumn Header="التكلفة/متر" Binding="{Binding CostPerMetre, StringFormat={}{0:N2}}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="السعر/متر" Binding="{Binding SalePricePerMetre, StringFormat={}{0:N2}}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="الربح" Binding="{Binding Profit, StringFormat={}{0:N2}}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />
+                                <DataGridTextColumn Header="التكلفة/متر" Binding="{Binding CostPerMetre, Converter={StaticResource MoneyText}}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                <DataGridTextColumn Header="السعر/متر" Binding="{Binding SalePricePerMetre, Converter={StaticResource MoneyText}}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                <DataGridTextColumn Header="الربح" Binding="{Binding Profit, Converter={StaticResource MoneyText}}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
 

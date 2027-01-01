@@ -1033,8 +1033,10 @@
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
         <Setter Property="Height" Value="{StaticResource ControlHeight}" />
         <Setter Property="FlowDirection" Value="RightToLeft" />
-        <!-- التاريخ المعروض في الخانة يوم/شهر/سنة (ar-EG)، والقيمة جوه الكود تفضل تاريخ عادي -->
-        <Setter Property="Language" Value="ar-EG" />
+        <!-- التاريخ المعروض في الخانة يوم/شهر/سنة بأصفار (dd/MM/yyyy)، والقيمة جوه الكود تفضل تاريخ عادي.
+             en-GB مش ar-EG: صيغة ar-EG القصيرة d/M/yyyy (1/1/2027)، وen-GB هي dd/MM/yyyy (01/01/2027)
+             — نفس صيغة الليبلات. واللغة دي بتخص خانة الكتابة بس؛ التقويم اللي بيفتح تحتها بيفضل عربي. -->
+        <Setter Property="Language" Value="en-GB" />
         <Setter Property="Background" Value="{DynamicResource CardBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSofter}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -1084,8 +1086,13 @@
                                     <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrushSofter}"
                                             BorderThickness="1" CornerRadius="{StaticResource InnerRadius}" Padding="6" Margin="0,4,0,0"
                                             Effect="{DynamicResource PopoverShadow}">
+                                        <!-- التقويم بيفضل عربي: اللغة هنا بتتحكم في أسماء الشهور والأيام جوه التقويم،
+                                             مش في صيغة التاريخ المكتوب فوق. والأرقام جواه لاتينية زي باقي
+                                             البرنامج — أسماء عربية وأرقام لاتينية، مش شكلين في نفس الشاشة. -->
                                         <Calendar x:Name="PART_Calendar" BorderThickness="0"
                                                   Background="{DynamicResource CardBrush}"
+                                                  Language="ar-EG"
+                                                  NumberSubstitution.Substitution="European"
                                                   FlowDirection="RightToLeft" />
                                     </Border>
                                 </Popup>

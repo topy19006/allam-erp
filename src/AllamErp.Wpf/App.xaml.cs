@@ -50,10 +50,34 @@ public partial class App : System.Windows.Application
 
         // الكولتور هو اللي بيحدد ترتيب يوم/شهر/سنة في DatePicker (مش Language)،
         // فبنثبته قبل أي واجهة عشان التواريخ تطلع يوم/شهر/سنة على أي جهاز.
-        System.Globalization.CultureInfo.DefaultThreadCurrentCulture =
-            new System.Globalization.CultureInfo("ar-EG");
-        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture =
-            new System.Globalization.CultureInfo("ar-EG");
+        //
+        // وبنثبّت نمط التاريخ القصير نفسه: الافتراضي في ar-EG هو d/M/yyyy — يعني نفس اليوم
+        // يتكتب «1/1/2027» جوه منتقي التاريخ و«01/01/2027» في أي ليبل في البرنامج.
+        // نمط واحد (dd/MM/yyyy) بيخلي الشكلين متطابقين على كل شاشة.
+        var uiCulture = new System.Globalization.CultureInfo("ar-EG");
+        uiCulture.DateTimeFormat.ShortDatePattern = "dd/MM/yyyy";
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = uiCulture;
+        System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = uiCulture;
+        // والـDefault بيتطبق على الثريدات اللي بتتبني بعده — الثريد الحالي (اللي الواجهة شغالة عليه)
+        // لازم يتظبط بالنص، وإلا الـDatePicker بيفضل على النمط القديم d/M/yyyy ويطلع «1/1/2027».
+        System.Threading.Thread.CurrentThread.CurrentCulture = uiCulture;
+        System.Threading.Thread.CurrentThread.CurrentUICulture = uiCulture;
+
+        // الـLanguage بتاعة WPF هي اللي بتحدد ثقافة أي StringFormat في XAML، وكمان صيغة
+        // التاريخ اللي بيكتبها منتقي التاريخ (DatePicker) — فمش كفاية الكولتور لوحده.
+        // بنثبتها صراحةً على en-GB: صيغتها القصيرة dd/MM/yyyy أصلًا (نفس صيغة الليبلات)،
+        // وأرقامها لاتينية بفاصلة آلاف ونقطة عشرية. الافتراضي جاي من المكتبة، وبنثبته
+        // عشان الشكل يبقى قرار مش مصادفة.
+        try
+        {
+            FrameworkElement.LanguageProperty.OverrideMetadata(
+                typeof(FrameworkElement),
+                new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage("en-GB")));
+        }
+        catch (InvalidOperationException)
+        {
+            // عنصر FrameworkElement اتخلق قبل السطر ده — الافتراضي من المكتبة، والكولتور المعدّل بيغطي التواريخ.
+        }
 
         // كل نافذة بتفتح بحركة دخول خفيفة (تلاشي + تكبير من ٠.٩٦).
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,

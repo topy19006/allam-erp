@@ -102,14 +102,14 @@
                                     <DataGridTextColumn Header="العرض" Binding="{Binding WidthLabel}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="المتر المتاح" Binding="{Binding MetresAvailable, StringFormat={}{0:N2}}" Width="Auto" MinWidth="128"
+                                    <DataGridTextColumn Header="المتر المتاح" Binding="{Binding MetresAvailable, Converter={StaticResource MoneyText}}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="الجرام" Binding="{Binding GramsPerSqm, StringFormat={}{0:N0}}" Width="Auto" MinWidth="128"
+                                    <DataGridTextColumn Header="الجرام" Binding="{Binding GramsPerSqm, Converter={StaticResource MoneyText0}}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
                                     <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="1*" />
-                                    <DataGridTextColumn Header="سعر المتر" Binding="{Binding PricePerMetre, StringFormat={}{0:N2}}" Width="Auto" MinWidth="128"
+                                    <DataGridTextColumn Header="سعر المتر" Binding="{Binding PricePerMetre, Converter={StaticResource MoneyText}}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 </DataGrid.Columns>
@@ -249,13 +249,13 @@
                                     <DataGridTextColumn Header="العرض" Binding="{Binding WidthLabel}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="دخل" Binding="{Binding MetresIn, StringFormat={}{0:N2}}" Width="Auto" MinWidth="128"
+                                    <DataGridTextColumn Header="دخل" Binding="{Binding MetresIn, Converter={StaticResource MoneyText}}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="خرج" Binding="{Binding MetresOut, StringFormat={}{0:N2}}" Width="Auto" MinWidth="128"
+                                    <DataGridTextColumn Header="خرج" Binding="{Binding MetresOut, Converter={StaticResource MoneyText}}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance, StringFormat={}{0:N2}}" Width="Auto" MinWidth="128"
+                                    <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance, Converter={StaticResource MoneyText}}" Width="Auto" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 </DataGrid.Columns>
