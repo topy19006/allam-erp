@@ -141,7 +141,7 @@ jobs:
           }
 
       # تست البصمة لوحده: أي migration بدون رفع CurrentVersion مش بتتطبق على قواعد العملاء،
-      # والتست ده هو اللي بيمسكها. مش required لحد ما #1035 و#988 يدخلوا.
+      # والتست ده هو اللي بيمسكها. الخطوة دي إشارة — تتحول لـrequired في branch protection بعد ما main يبقى أخضر.
       - name: Schema fingerprint (migration needs a version bump)
         if: github.event_name == 'pull_request'
         shell: pwsh
