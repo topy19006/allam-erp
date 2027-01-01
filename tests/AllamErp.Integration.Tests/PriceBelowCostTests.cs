@@ -103,5 +103,11 @@ public sealed class PriceBelowCostTests : IDisposable
         var ok = await prices.UpdatePricesAsync(item.Id, salePrice: 600m, avgCost: null, reason: "تسعير سليم");
         ok.IsSuccess.Should().BeTrue(ok.IsSuccess ? "تم" : ok.Error.Code + ": " + ok.Error.Message);
         (await db.Items.AsNoTracking().FirstAsync(i => i.Id == item.Id)).SalePrice.Should().Be(600m);
+
+        // التجاوز الصريح: المستخدم شاف الفرق وأكد (تصفية بضاعة/عرض لعميل) — السعر بيتحفظ.
+        var allowed = await prices.UpdatePricesAsync(item.Id, salePrice: 231m, avgCost: null,
+            reason: "تصفية بضاعة", allowBelowCost: true);
+        allowed.IsSuccess.Should().BeTrue(allowed.IsSuccess ? "تم" : allowed.Error.Code + ": " + allowed.Error.Message);
+        (await db.Items.AsNoTracking().FirstAsync(i => i.Id == item.Id)).SalePrice.Should().Be(231m);
     }
 }
