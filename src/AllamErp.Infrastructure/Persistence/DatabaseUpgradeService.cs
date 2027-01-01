@@ -30,11 +30,7 @@ public sealed record UpgradeReport(
 public sealed class DatabaseUpgradeService
 {
     /// <summary>إصدار المخطط اللي الكود الحالي بيتوقعه. أي جدول/فهرس جديد لازم يرفع الرقم ده.</summary>
-<<<<<<< fix/payroll-leave-on-run
     public const int CurrentVersion = 17;
-=======
-    public const int CurrentVersion = 16;
->>>>>>> main
 
     private readonly AppDbContext _db;
     private readonly IClock _clock;
