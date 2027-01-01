@@ -170,10 +170,24 @@
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 Binding="{Binding Price, UpdateSourceTrigger=PropertyChanged}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="رقم الشحنة" Width="130" IsReadOnly="False"
-                                                Binding="{Binding LotNo, UpdateSourceTrigger=PropertyChanged}" />
-                            <DataGridTextColumn Header="الصلاحية" Width="130" IsReadOnly="False"
-                                                Binding="{Binding Expiry, UpdateSourceTrigger=PropertyChanged}" />
+                            <DataGridTextColumn Header="رقم الشحنة" Width="Auto" MinWidth="130" IsReadOnly="False"
+                                                Binding="{Binding LotNo, UpdateSourceTrigger=PropertyChanged}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                    <Setter Property="ToolTip" Value="{Binding LotNo}" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="الصلاحية" Width="Auto" MinWidth="130" IsReadOnly="False"
+                                                Binding="{Binding Expiry, UpdateSourceTrigger=PropertyChanged}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                    <Setter Property="ToolTip" Value="{Binding Expiry}" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
                         </DataGrid.Columns>
                     </DataGrid>
 
