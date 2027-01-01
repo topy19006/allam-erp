@@ -19,7 +19,7 @@ public sealed record ReorderRow(int ItemId, string Sku, string Name, decimal Qty
 public sealed record ValuationRow(string Sku, string Name, decimal Qty, decimal AvgCost, decimal Value,
     decimal? LastPrice, decimal? Difference, decimal? DifferencePct);
 
-public sealed record DeadStockRow(string Sku, string Name, decimal Qty, decimal Value, DateOnly? LastMovement, int DaysIdle);
+public sealed record DeadStockRow(string Sku, string Name, decimal Qty, decimal Value, DateOnly? LastMovement, int? DaysIdle);
 
 public sealed record FastMoverRow(string Sku, string Name, decimal QtyOut, decimal ValueOut);
 
@@ -199,7 +199,9 @@ public sealed partial class InventoryQueryService
             var last = lastByItem.TryGetValue(row.ItemId, out var at) ? at : DateTime.MinValue;
             if (last >= since) continue;
 
-            var idle = last == DateTime.MinValue ? days : (int)(DateTime.UtcNow - last).TotalDays;
+            // مفيش صرف خالص: null = «مش مقاس» — مش ٩٩٩ ومش ٣٠. أي رقم هنا بيتقرا كأيام
+            // حقيقية، وأي مجموع أو ترتيب بعد كده بيعتبره قيمة. الـnull بيمنع ده من الأصل.
+            int? idle = last == DateTime.MinValue ? null : (int)(DateTime.UtcNow - last).TotalDays;
             dead.Add(new DeadStockRow(row.Sku, row.Name, row.Qty, row.Value,
                 last == DateTime.MinValue ? null : DateOnly.FromDateTime(last), idle));
         }

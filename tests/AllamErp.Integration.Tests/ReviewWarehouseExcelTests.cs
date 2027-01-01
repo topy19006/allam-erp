@@ -170,7 +170,8 @@ public sealed class ReviewWarehouseExcelTests : IDisposable
                 rows.AddRange(dead.Select(r => (IReadOnlyList<string>)new[]
                 {
                     r.Sku, r.Name, r.Qty.ToString("N2"), r.Value.ToString("N2"),
-                    r.LastMovement?.ToString("dd/MM/yyyy") ?? "—", r.DaysIdle.ToString(), "راكد"
+                    r.LastMovement?.ToString("dd/MM/yyyy") ?? "—",
+                    r.DaysIdle?.ToString() ?? "—", "راكد"
                 }));
                 rows.AddRange(fast.Select(r => (IReadOnlyList<string>)new[]
                 {

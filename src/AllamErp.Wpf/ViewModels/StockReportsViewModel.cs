@@ -230,7 +230,11 @@ public sealed partial class StockReportsViewModel : ObservableObject
             {
                 Rows.Add(new ReportGridRow(row.Sku, row.Name, QtyFormat.Value(row.Qty), Num(row.Value),
                     row.LastMovement?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "—",
-                    row.DaysIdle.ToString("N0", CultureInfo.InvariantCulture), "راكد"));
+                    // مفيش صرف مسجّل: «—» مش ٣٠. الرقم ٣٠ كان بيطلع على صنف اتورّد النهاردة
+                    // ومحصّلش صرف، فيقراه المستخدم «راكد شهر» وهو مش راكد. نفس عُرف شاشة
+                    // ReportIdleStockViewModel اللي بتعرض «—» لما الأيام مش مقاسة.
+                    row.DaysIdle?.ToString("N0", CultureInfo.InvariantCulture) ?? "—",
+                    row.LastMovement is null ? "لم يُصرف بعد" : "راكد"));
             }
 
             foreach (var row in fast)

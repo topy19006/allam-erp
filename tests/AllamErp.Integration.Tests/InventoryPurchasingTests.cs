@@ -455,7 +455,12 @@ public sealed class InventoryPurchasingTests : IDisposable
 
         var (dead, _) = await Queries.DeadAndFastAsync(30);
         dead.Should().Contain(r => r.Sku == "INV-STALE");
-        dead.Should().NotContain(r => r.Sku == "INV-1");
+        // الصنف اللي اتورّد ومحصّلش صرف هو أرقد حاجة في المخزن — موجود في التقرير مش متشال.
+        // اللي كان غلط هو رقم الأيام المخترع (٣٠) على حاجة ممكن تكون وصلت امبارح:
+        // ٩٩٩ = «مش مقاس»، والشاشة بتعرض «—» و«لم يُصرف بعد».
+        dead.Should().Contain(r => r.Sku == "INV-1", "استلام بلا صرف هو ركود، بس من غير رقم أيام مخترع");
+        dead.Single(r => r.Sku == "INV-1").DaysIdle.Should().BeNull("مفيش صرف خالص: الأيام مش مقاسة — مش صفر ولا ٩٩٩");
+        dead.Single(r => r.Sku == "INV-1").LastMovement.Should().BeNull();
 
         var prices = await PurchaseQueries.SupplierPriceComparisonAsync(null);
         prices.Items.Should().Contain(r => r.Sku == "INV-1" && r.LastPrice == 250m);
