@@ -569,11 +569,34 @@
                 <ControlTemplate TargetType="ComboBoxItem">
                     <Border x:Name="Row" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}"
                             Margin="4,1">
-                        <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ComboBoxItem}}"
-                                   Text="{Binding RelativeSource={RelativeSource AncestorType=ComboBoxItem}, Converter={StaticResource ItemLabel}}" />
+                        <Grid>
+                            <!-- القايمة المفتوحة ترسم بنفس ItemTemplate بتاع الكومبو. قبل كده القالب ده
+                                 كان بيرسم النص من ItemLabel على طول، فكل مفتاح داخلي (cash / hired /
+                                 items) كان بيظهر إنجليزي في القايمة وعربي في الصندوق المقفول —
+                                 نفس الكومبو بلغتين. المفتاح الداخلي مش نص عرض. -->
+                            <ContentPresenter x:Name="Templated" VerticalAlignment="Center"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              ContentStringFormat="{TemplateBinding ContentStringFormat}">
+                                <ContentPresenter.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                    </Style>
+                                </ContentPresenter.Resources>
+                            </ContentPresenter>
+
+                            <!-- عنصر مالوش ItemTemplate (نص عادي أو DisplayMemberPath): نفس منطق ItemLabel. -->
+                            <TextBlock x:Name="Plain" Visibility="Collapsed" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ComboBoxItem}}"
+                                       Text="{Binding RelativeSource={RelativeSource AncestorType=ComboBoxItem}, Converter={StaticResource ItemLabel}}" />
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="ContentTemplate" Value="{x:Null}">
+                            <Setter TargetName="Templated" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="Plain" Property="Visibility" Value="Visible" />
+                        </Trigger>
                         <Trigger Property="IsHighlighted" Value="True">
                             <Setter TargetName="Row" Property="Background" Value="{DynamicResource Surface2Brush}" />
                         </Trigger>
