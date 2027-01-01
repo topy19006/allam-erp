@@ -31,11 +31,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                 column: "SupplierId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_WasteLogs_ProductionOrderId",
-                table: "WasteLogs",
-                column: "ProductionOrderId");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_Vouchers_JournalEntryId",
                 table: "Vouchers",
                 column: "JournalEntryId");
@@ -1690,10 +1685,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
             migrationBuilder.DropIndex(
                 name: "IX_WhtCertificates_SupplierId",
                 table: "WhtCertificates");
-
-            migrationBuilder.DropIndex(
-                name: "IX_WasteLogs_ProductionOrderId",
-                table: "WasteLogs");
 
             migrationBuilder.DropIndex(
                 name: "IX_Vouchers_JournalEntryId",
