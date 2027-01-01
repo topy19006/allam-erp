@@ -14,7 +14,8 @@ permissions:
 concurrency:
   # دفعة جديدة على نفس الفرع بتلغي اللي قبلها — الصور القديمة مالهاش لازمة.
   group: dashboard-card-slots-shots-${{ github.ref }}
-  cancel-in-progress: true
+  # إلغاء تلقائي للفروع والـPRs بس — dispatch أو schedule على main مايتلغيش لو انطلق تاني.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   shots:

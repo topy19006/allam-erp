@@ -5,7 +5,8 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # إلغاء تلقائي للفروع والـPRs بس — dispatch أو schedule على main مايتلغيش لو انطلق تاني.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
