@@ -1,83 +1,95 @@
-# بيئة تشغيل الوكلاء (لينكس) — من غير تجربة وإعادة محاولة
+# تنصيب .NET 10 في الساندبوكس (لينكس) — وصفة مجرّبة
 
-الملف ده مكتوب من تجربة فعلية على `main` يوم ٢٠٢٧-٠١-٠١. الهدف: أي وكيل جديد يوصل لبناء
-وتشغيل تستات في **٣ دقايق** بدل ما يضيّع نص ساعة في المحاولات.
+الهدف: تقدر تبني وتشغّل اختبارات طبقة الأعمال **قبل** ما تدفع أي تغيير، بدل ما تسيب
+CI يكتشف الغلطة بعد دورة كاملة.
 
-## ١) .NET SDK ١٠ — نزّله في `/tmp` مش في `/workspace`
+## ١) الرابط
 
-```bash
-curl -sL -o /tmp/dotnet-sdk.tar.gz \
-  https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-linux-x64.tar.gz
-mkdir -p /tmp/dotnet && tar xzf /tmp/dotnet-sdk.tar.gz -C /tmp/dotnet
+سكربت التنصيب الرسمي:
+
+```
+https://dot.net/v1/dotnet-install.sh
 ```
 
-**ليه `/tmp`:** فك الأرشيف في `/workspace` أخد **أكتر من ٣ دقايق** (القرص الشبكي بطيء في الملفات
-الصغيرة)، ونفس الفك في `/tmp` أخد **٤ ثواني**. متضيّعش الوقت ده تاني.
+بينزّل الـSDK من:
 
-> **تحذير:** `/tmp` ممكن يتمسح بين الرنات. **الـSDK بس هو اللي يتنزّل في `/tmp`** — أي حاجة
-> عايزها تفضل (باتشات، ملاحظات، ملفات تشخيص) اكتبها في `/workspace` أو ابعتها في رسالة.
-> متبنيش على إن `/tmp/erp` موجود في الرن اللي بعده.
-
-## ٢) الريبو
-
-```bash
-git clone --depth 1 --single-branch https://github.com/topy19006/allam-erp.git /tmp/erp
+```
+https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-linux-x64.tar.gz
 ```
 
-الريبو **public**، فالقراءة مش محتاجة توكن. لو عندك نسخة قديمة في `/workspace`:
-`git clone --shared /workspace/allam-erp /tmp/erp && cd /tmp/erp && git checkout origin/main`.
-**الشغل في `/tmp/erp`** لنفس سبب السرعة (المستودع ٢٦٠٠+ ملف).
+(المقاس 243,163,691 بايت — **الفك** هو الجزء البطيء، مش التنزيل.)
 
-## ٣) متغيّرات البيئة (قبل أي `dotnet`)
+## ٢) الأمر
 
 ```bash
-export PATH=/tmp/dotnet:$PATH
-export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
-export DOTNET_CLI_HOME=/tmp/dnhome NUGET_PACKAGES=/tmp/nuget
+curl -sSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
+bash /tmp/dotnet-install.sh --channel 10.0 --install-dir /workspace/dotnet --no-path
 ```
 
-## ٤) البناء والاختبار
+`--no-path` مقصود: مش بيلمس `PATH`، فبتنادي الـSDK بالمسار الكامل بعد كده.
+
+## ٣) المسار
+
+```
+/workspace/dotnet
+```
+
+جوه `/workspace` (اللي بيفضل موجود بين الرنات)، **مش** `/tmp` — `/tmp` بيضيع.
+
+## ٤) التغلّب على مهلة الرن (١٢٠ ثانية)
+
+الفك لوحده بياخد أكتر من المهلة على القرص البطيء. الحل: شغّل التنصيب **مفصول** عن الـbash،
+وارجع اسأل عليه في رنات بعدها.
 
 ```bash
-# المكتبات (سريع)
-dotnet build src/AllamErp.Application/AllamErp.Application.csproj -c Release
-
-# الاختبارات — الفلتر بيوفر دقايق
-dotnet test tests/AllamErp.Integration.Tests/AllamErp.Integration.Tests.csproj \
-  -c Release --filter 'FullyQualifiedName~Attendance|FullyQualifiedName~Payroll'
+(setsid nohup bash -c 'bash /tmp/dotnet-install.sh --channel 10.0 --install-dir /workspace/dotnet --no-path' \
+  > /tmp/dotnet-install.log 2>&1 &)
 ```
 
-**مهم:** `tests/AllamErp.Wpf.Tests` و`src/AllamErp.Wpf` **بيتبنوا على لينكس** — بس لازم الفلاج ده:
+بعد كده في كل رن:
 
 ```bash
-dotnet build src/AllamErp.Wpf/AllamErp.Wpf.csproj -c Release -p:EnableWindowsTargeting=true
+tail -2 /tmp/dotnet-install.log
+ls /workspace/dotnet/dotnet
 ```
 
-ده بيحمّل `Microsoft.WindowsDesktop.App.Ref` من NuGet وبيتحقق من أي تعديل **C# أو XAML** قبل ما
-تبعته. قبل الفلاج ده كان كل وكيل بيقول «الـWPF مش بيتبني على لينكس» ويبعت تعديلات غير متحقَّقة.
+الوقت الحقيقي الكلي: **٢–٣ دقايق** موزّعين على رنات.
 
-## ٥) أدوات القياس (موجودة في الريبو)
+**تحذير:** الرنتر بيقتل العمليات المفصولة أحياناً لما الـbash يرجع (رسالة
+`detached child processes were terminated`). لو حصل، أعد نفس الأمر — التنصيب
+**idempotent** ومابيكسرش حاجة.
+
+بديل أسرع لو التنزيل مشكلة: نزّل الـtar في رن، وفكّه `tar -xzf` في رن تاني.
+
+## ٥) التأكد
 
 ```bash
-# قياس محرك الموارد البشرية: ٢٠٠ أو ٥٠٠٠ موظف، وبيتحقق من الأرقام مقابل SQL مستقل
-dotnet run --project tools/Allam.HrBench -c Release -- small /tmp/out.json /tmp/hr.db
+/workspace/dotnet/dotnet --version     # 10.0.405
 ```
 
-**تحذير مقياس التخزين:** كل عمود `decimal` في SQLite متخزن **×١٠٬٠٠٠** (شوف
-`ModelConventions.SqliteScale`). أي أداة بتكتب في القاعدة بـSQL خام **لازم تضرب في ١٠٬٠٠٠**،
-وإلا ٦٠٠٠ جنيه بتتقرا ٠٫٦ جنيه، والتأمينات بتتقلب على الحد الأدنى، **وكل المسير بيطلع صافي صفر**.
-`SqlSeeder` في `Allam.HrBench` بقى بيعمل كده (باتش ٠١)، وأي أداة جديدة تاخد نفس القاعدة.
+## ٦) إيه اللي بيتبني على لينكس وإيه لأ
 
-## ٦) الدفع والـPR
+| المشروع | TargetFramework | لينكس |
+|---|---|---|
+| `AllamErp.Domain` · `Shared` · `Application` · `Infrastructure` | `net10.0` | ✅ |
+| `AllamErp.Application.Tests` · `AllamErp.Integration.Tests` | `net10.0` | ✅ |
+| `AllamErp.Wpf` | `net10.0-windows` | ✅ **بيترجم** بالفلاج `-p:EnableWindowsTargeting=true` |
 
-مفيش توكن GitHub في البيئة دي (لا `gh auth` ولا `.git-credentials`). **الوكيل بيكتب باتش**:
+### WPF بيترجم على لينكس — بس مش بيشتغل
 
 ```bash
-git add -N <الملف الجديد>          # لازم للـdiff بيبان
-git diff -- <ملفات> > /tmp/fix.patch
+/workspace/dotnet/dotnet build src/AllamErp.Wpf/AllamErp.Wpf.csproj -c Release -p:EnableWindowsTargeting=true
+# Build succeeded · 0 Error(s)   (اتأكدت عملياً)
 ```
 
-والـmain agent بيوصّله لوكيل عنده التوكن. **كل باتش صغير ومبني على `origin/main` الحالي.**
+الفلاج بيفتح الباب للـSDK، **مش بينزّل ويندوز**. يعني:
+
+- ✅ **أخطاء الترجمة بتتلقط محلياً** — قبل الدفع.
+- ❌ **السلوك مش بيتأكد**: `AllamErp.Wpf.Tests` (`net10.0-windows`) بيرفض التشغيل:
+  `Framework Microsoft.WindowsDesktop.App version 10.0.0 must be installed`.
+- ✅ **تستات `net10.0` العادية** (`Application.Tests` · `Integration.Tests`) بتشتغل عادي.
+
+**الصياغة الصح لما تسلّم:** «اتبنى ٠ errors، والتستات محتاجة ران» — مش «التستات عدّت» ولا «التستات مش بتشتغل».
 
 ## ٧) قبل أي PR — الفحص الحاسم مش الـcheck
 
