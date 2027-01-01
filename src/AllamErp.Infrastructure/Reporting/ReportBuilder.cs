@@ -148,8 +148,8 @@ public sealed partial class ReportBuilder
 
         sections.AddRange(departments);
         sections.AddRange(onTime);
-        sections.Add(Head(costs, "أعلى ١٠ أوامر في فرق التكلفة", 10));
-        sections.Add(Head(purchases, "شراء مقابل استهلاك (أعلى ١٠ فروق)", 10));
+        sections.Add(Head(costs, "أعلى 10 أوامر في فرق التكلفة", 10));
+        sections.Add(Head(purchases, "شراء مقابل استهلاك (أعلى 10 فروق)", 10));
 
         return new ManagementMonthlyReport(sections, sales, collected, produced, wasteValue, stock, payroll, profit);
     }
@@ -211,7 +211,7 @@ public sealed partial class ReportBuilder
         return new[]
         {
             Section("فواتير الفترة",
-                new[] { ("التاريخ", 1f, false), ("الفاتورة", 1.2f, false), ("العميل", 2f, false), ("الإجمالي", 1.2f, true), ("المدفوع", 1.2f, true), ("الباقي", 1.2f, true) },
+                new[] { ("التاريخ", 1f, false), ("الفاتورة", 1.2f, false), ("العميل", 2f, false), ("الإجمالي", 1.2f, true), ("المدفوع", 1.2f, true), ("المتبقي", 1.2f, true) },
                 rows,
                 rowLimit is { } shown && invoiceCount > shown
                     ? $"عرض أول {Count(shown)} من {Count(invoiceCount)} فاتورة — الباقي في التصدير"
@@ -219,7 +219,7 @@ public sealed partial class ReportBuilder
                 $"الإجمالي {Money(invoices.Sum(i => i.Total))}",
                 $"المتبقي {Money(invoices.Sum(i => i.Total - i.PaidAmount))}"),
             Section("أعمار الديون لكل عميل",
-                new[] { ("العميل", 2.2f, false), ("جاري", 1f, true), ("١-٣٠", 1f, true), ("٣١-٦٠", 1f, true), ("٦١-٩٠", 1f, true), ("أكثر من ٩٠", 1.1f, true), ("الإجمالي", 1.2f, true) },
+                new[] { ("العميل", 2.2f, false), ("جاري", 1f, true), ("1-30", 1f, true), ("31-60", 1f, true), ("61-90", 1f, true), ("أكثر من 90", 1.1f, true), ("الإجمالي", 1.2f, true) },
                 aging.Rows,
                 $"المتأخر {Money(aging.Overdue)} من {Money(aging.Total)}")
         };
@@ -437,7 +437,7 @@ public sealed partial class ReportBuilder
             Section("الجودة لكل عميل",
                 new[] { ("العميل", 2.2f, false), ("مشاكل", 0.8f, true), ("قطع", 0.8f, true), ("تكلفة", 1.1f, true), ("مفوتر", 1.2f, true), ("مرتجع", 1.1f, true), ("نسبة المرتجع", 1f, true) },
                 customers,
-                $"المعدل {report.DefectsPer1000.ToString("0.00", Culture)} لكل ١٠٠٠ قطعة")
+                $"المعدل {report.DefectsPer1000.ToString("0.00", Culture)} لكل 1000 قطعة")
         };
     }
 
@@ -647,11 +647,11 @@ public sealed partial class ReportBuilder
                 new[] { ("الكود", 1f, false), ("الصنف", 2.4f, false), ("الرصيد", 1f, true), ("تكلفة الوحدة", 1.1f, true), ("القيمة", 1.2f, true), ("آخر حركة", 1.2f, false), ("أيام", 0.9f, true) },
                 rows,
                 $"القيمة المحبوسة {Money(report.IdleValue)}",
-                $"راكد ٦٠ يوم {Count(report.Idle60.Count)} صنف — راكد ٩٠ يوم {Count(report.Idle90.Count)} صنف"),
-            Section("أسرع الأصناف حركة (٣٠ يوم)",
+                $"راكد 60 يوم {Count(report.Idle60.Count)} صنف — راكد 90 يوم {Count(report.Idle90.Count)} صنف"),
+            Section("أسرع الأصناف حركة (30 يوم)",
                 new[] { ("الكود", 1f, false), ("الصنف", 2.4f, false), ("منصرف", 1.1f, true), ("القيمة", 1.2f, true), ("حركات", 0.9f, true) },
                 fast,
-                $"آخر ٣٠ يوم")
+                $"آخر 30 يوم")
         };
     }
 
@@ -709,7 +709,7 @@ public sealed partial class ReportBuilder
             Section("أعمار المخزون والتغطية",
                 new[] { ("الكود", 1f, false), ("الصنف", 2.2f, false), ("الرصيد", 1f, true), ("تكلفة الوحدة", 1.1f, true), ("القيمة", 1.2f, true), ("أيام من غير صرف", 1.2f, true), ("تغطية أيام", 1f, true), ("الحالة", 1f, false) },
                 rows.OrderByDescending(r => r.Value).Select(r => r.Row).ToList(),
-                $"قيمة المخزون {Money(totalValue)}", $"الراكد (٦٠ يوم+) {Money(idleValue)}",
+                $"قيمة المخزون {Money(totalValue)}", $"الراكد (60 يوم+) {Money(idleValue)}",
                 $"أصناف تحت الحد الأدنى {Count(rows.Count(r => r.Row[7] == "تحت الحد"))}")
         };
     }
@@ -967,7 +967,7 @@ public sealed partial class ReportBuilder
         return new[]
         {
             Section("أعمار ديون العملاء",
-                new[] { ("العميل", 2.2f, false), ("جاري", 1f, true), ("١-٣٠", 1f, true), ("٣١-٦٠", 1f, true), ("٦١-٩٠", 1f, true), ("أكثر من ٩٠", 1.1f, true), ("الإجمالي", 1.2f, true) },
+                new[] { ("العميل", 2.2f, false), ("جاري", 1f, true), ("1-30", 1f, true), ("31-60", 1f, true), ("61-90", 1f, true), ("أكثر من 90", 1.1f, true), ("الإجمالي", 1.2f, true) },
                 aging.Rows,
                 $"الإجمالي {Money(aging.Total)}", $"المتأخر {Money(aging.Overdue)}")
         };

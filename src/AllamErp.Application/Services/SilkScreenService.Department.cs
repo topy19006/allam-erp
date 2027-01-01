@@ -163,7 +163,7 @@ public sealed partial class SilkScreenService : ISilkDepartmentOrders
         CancellationToken cancellationToken)
     {
         if (setup.WastePercent < 0m || setup.WastePercent > 100m)
-            return Result.Failure<SilkOrderSheet>(new Error("silk.waste", "نسبة الهالك لازم تكون بين ٠ و١٠٠"));
+            return Result.Failure<SilkOrderSheet>(new Error("silk.waste", "نسبة الهالك لازم تكون بين 0 و100"));
 
         job.Department = Departments.Silk;
         job.Mode = setup.Mode;

@@ -71,7 +71,7 @@ public sealed record SewingOrderDetail(
 
 /// <summary>
 /// قسم الخياطة كقسم مستقل: الأوامر بتتعمل من جوه القسم، وبتفضل مربوطة بيه من لحظة الإنشاء.
-/// نوع التشغيل افتراضيه «تصنيع للغير» (CMT) وبيتغيّر على كل أمر، والقماش في CMT بضاعة العميل
+/// نوع التشغيل افتراضيه «تصنيع للغير» (CMT) وبيتغيّر على كل أمر، والقماش في CMT خامة العميل
 /// فمش داخل في التكلفة. الأرقام كلها من الشاشة — مفيش سعر ولا نسبة ولا وقت ثابت في الكود.
 /// </summary>
 public sealed class SewingService
@@ -186,7 +186,7 @@ public sealed class SewingService
         if (request.DueDate < request.OrderDate)
             return Result.Failure<int>(new Error("sewing.dates", "تاريخ التسليم قبل تاريخ الأمر"));
         if (request.WastePercent < 0m || request.WastePercent >= 100m)
-            return Result.Failure<int>(new Error("sewing.waste", "نسبة الهالك لازم تكون بين صفر و١٠٠"));
+            return Result.Failure<int>(new Error("sewing.waste", "نسبة الهالك لازم تكون بين صفر و100"));
 
         var customer = await _db.Customers.FirstOrDefaultAsync(c => c.Id == request.CustomerId, cancellationToken);
         if (customer is null) return Result.Failure<int>(new Error("sewing.customer", "العميل غير موجود"));
@@ -268,7 +268,7 @@ public sealed class SewingService
         order.Qty = request.Qty;
         // سعر القطعة المخزّن = إيراد القطعة المحسوب، عشان تقارير الأرباح (سعر × كمية) تفضل متسقة.
         order.SalePrice = costing.UnitRevenue;
-        // مفتاح المكن وبضاعة العميل للوحدة — نفس اللي شاشة أوامر القسم بتقراه في تكلفة الأمر.
+        // مفتاح المكن وخامة العميل للوحدة — نفس اللي شاشة أوامر القسم بتقراه في تكلفة الأمر.
         var unitMachine = request.Qty > 0 ? RoundingPolicy.Money(costing.Machine / request.Qty) : 0m;
         order.MachineDepreciationPerUnit = request.MachineOwned ? unitMachine : 0m;
         order.MachineOutsourcePerUnit = request.MachineOwned ? 0m : unitMachine;

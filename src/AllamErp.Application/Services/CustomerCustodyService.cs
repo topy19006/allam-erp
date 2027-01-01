@@ -128,7 +128,7 @@ public sealed class CustomerCustodyService
         // الأمتار بتتخزن بـ٣ خانات عشرية؛ أقل من كده كان بيتحول لسجل أمانة بصفر متر وسند بقيمة صفر.
         if (RoundingPolicy.Quantity(request.Metres) <= 0m)
             return Result.Failure<CustomerCustody>(new Error("custody.metres",
-                $"عدد الأمتار {request.Metres} أصغر من دقة القياس (٣ خانات عشرية) — لازم أكبر من صفر"));
+                $"عدد الأمتار {request.Metres} أصغر من دقة القياس (3 خانات عشرية) — لازم أكبر من صفر"));
         if (request.RollCount < 0)
             return Result.Failure<CustomerCustody>(new Error("custody.rolls", "عدد الرولات لا يكون سالب"));
         if (request.RollWidthCm < 0m)
@@ -206,7 +206,7 @@ public sealed class CustomerCustodyService
             return Result.Failure<CustomerCustodyVoucher>(new Error("custody.permission", "لا تملك صلاحية صرف أمانة"));
         if (RoundingPolicy.Quantity(request.Metres) <= 0m)
             return Result.Failure<CustomerCustodyVoucher>(new Error("custody.metres",
-                $"عدد الأمتار {request.Metres} أصغر من دقة القياس (٣ خانات عشرية) — لازم أكبر من صفر"));
+                $"عدد الأمتار {request.Metres} أصغر من دقة القياس (3 خانات عشرية) — لازم أكبر من صفر"));
 
         var custody = await _db.CustomerCustodies
             .FirstOrDefaultAsync(c => c.Id == request.CustodyId && !c.IsDeleted, cancellationToken);
@@ -265,7 +265,7 @@ public sealed class CustomerCustodyService
             return Result.Failure<CustomerCustodyVoucher>(new Error("custody.permission", "لا تملك صلاحية تسليم أمانة"));
         if (RoundingPolicy.Quantity(metres) <= 0m)
             return Result.Failure<CustomerCustodyVoucher>(new Error("custody.metres",
-                $"عدد الأمتار {metres} أصغر من دقة القياس (٣ خانات عشرية) — لازم أكبر من صفر"));
+                $"عدد الأمتار {metres} أصغر من دقة القياس (3 خانات عشرية) — لازم أكبر من صفر"));
 
         var custody = await _db.CustomerCustodies
             .FirstOrDefaultAsync(c => c.Id == custodyId && !c.IsDeleted, cancellationToken);

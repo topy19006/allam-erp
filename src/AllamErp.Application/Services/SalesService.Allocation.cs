@@ -322,7 +322,7 @@ public sealed partial class SalesService
             var message =
                 $"الأستاذ/ة {customer.Name}، مرفق كشف حساب شهر {month:00}/{year}.{Environment.NewLine}" +
                 $"الرصيد في نهاية الشهر: {(statement.ClosingBalance).ToString("N2", CultureInfo.InvariantCulture)} ج.م، عدد الفواتير المفتوحة: {openInvoices}.{Environment.NewLine}" +
-                "لو فيه أي فرق برجاء إبلاغنا خلال ٧ أيام، وبعدها يعتبر الكشف مقبول.";
+                "لو فيه أي فرق برجاء إبلاغنا خلال 7 أيام، وبعدها يعتبر الكشف مقبول.";
 
             var lastSent = sent.FirstOrDefault(f => f.PartyId == customer.Id);
             rows.Add(new StatementBatchRow(customer.Id, customer.Code, customer.Name, customer.Phone,

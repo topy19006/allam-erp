@@ -89,6 +89,14 @@ public sealed partial class SalesAnalysisViewModel : ObservableObject
     [ObservableProperty] private string toDate = string.Empty;
     [ObservableProperty] private string totals = string.Empty;
 
+    /// <summary>
+    /// تنبيه «تكلفة مش مسجّلة»: لما تكلفة الفواتير صفر، الربح بيطلع = الإيراد والهامش 100% —
+    /// رقم صح حسابيًا ومضلل على الشاشة. السطر ده بيقول السبب بدل ما الهامش يبان نهائي.
+    /// </summary>
+    [ObservableProperty] private string costWarning = string.Empty;
+
+    [ObservableProperty] private bool hasCostWarning;
+
     public SalesAnalysisViewModel(SalesService sales)
     {
         _sales = sales;
@@ -201,6 +209,9 @@ public sealed partial class SalesAnalysisViewModel : ObservableObject
         Totals = $"الأصناف: {_allItems.Count} · العملاء: {_allCustomers.Count} · " +
                  $"مقارنة بـ {previousFrom:dd/MM} — {previousTo:dd/MM}";
 
+        var (noCostInvoices, noCostRevenue) = await _sales.InvoicesWithoutCostAsync(from, to);
+        CostWarning = CostWarningText(noCostInvoices, MoneyFormat.Amount(noCostRevenue));
+        HasCostWarning = CostWarning.Length > 0;
         completed = true;
     }
     finally
@@ -208,6 +219,13 @@ public sealed partial class SalesAnalysisViewModel : ObservableObject
         EndLoadVisual(completed);
     }
     }
+
+    /// <summary>نص التنبيه — دالة مستقلة عشان التيست يقيس النص المعروض نفسه.</summary>
+    internal static string CostWarningText(int invoices, string revenue) =>
+        invoices <= 0
+            ? string.Empty
+            : $"{invoices.ToString(CultureInfo.InvariantCulture)} فاتورة ({revenue}) من غير تكلفة بضاعة مسجّلة — " +
+              "الربح والنسبة فوق أعلى من الحقيقي: الربح = الإيراد.";
 
     partial void OnSearchTextChanged(string value) => ApplySearch();
 

@@ -245,8 +245,17 @@ public sealed class AuditGapFixTests : IDisposable
         _db.PrintingCostLines.AddRange(
             new PrintingCostLine { JobId = linkedJob.Id, Category = "حبر", Amount = 200m },
             new PrintingCostLine { JobId = standaloneJob.Id, Category = "حبر", Amount = 150m });
-        _db.PrintingStageLogs.Add(new PrintingStageLog
-            { JobId = linkedJob.Id, Stage = "طباعة", WorkDate = today, Wage = 80m });
+        // مرحلة الطباعة: الأجر بيتنسب للشغلانة عن طريقها (قاعدة PrintingJobLabour).
+        var printStage = await _db.ProductionStages.FirstOrDefaultAsync(s => s.Name == "طباعة");
+        if (printStage is null)
+        {
+            printStage = new ProductionStage { Name = "طباعة", IsActive = true, SortOrder = 200 };
+            _db.ProductionStages.Add(printStage);
+            await _db.SaveChangesAsync();
+        }
+        // أجر المرحلة بقى على ProductionLog بتاع أمر الإنتاج المربوط (مصدر واحد) — نفس الرقم ٨٠.
+        _db.ProductionLogs.Add(new ProductionLog
+            { ProductionOrderId = order.Id, StageId = printStage.Id, WorkDate = today, Wage = 80m });
         _db.ProductionLogs.Add(new ProductionLog
             { ProductionOrderId = order.Id, WorkDate = today, Wage = 300m });
         _db.WasteLogs.Add(new WasteLog

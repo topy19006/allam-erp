@@ -73,7 +73,7 @@ public sealed class SystemStatusService
 
         var sizeBytes = await DatabaseSizeAsync(cancellationToken);
         items.Add(new SystemStatusItem("القاعدة", "حجم القاعدة", Human(sizeBytes), sizeBytes > 2L * 1024 * 1024 * 1024 ? "warn" : "ok",
-            sizeBytes > 2L * 1024 * 1024 * 1024 ? "القاعدة عدّت ٢ جيجا — راجع الأرشفة والتنظيف" : null));
+            sizeBytes > 2L * 1024 * 1024 * 1024 ? "القاعدة عدّت 2 جيجا — راجع الأرشفة والتنظيف" : null));
 
         // التواريخ هنا نص جاهز للعرض: الصيغة لازم تفضل مطابقة لـAppDate.DisplayFormat ("dd/MM/yyyy").
         // أي تغيير في AppDate لازم يتغيّر معاه كل صيغة في الملف ده.
@@ -141,7 +141,7 @@ public sealed class SystemStatusService
         var snapshot = _monitor.Snapshot(5);
         items.Add(new SystemStatusItem("الأداء", "متوسط تحميل الشاشة",
             $"{(snapshot.AverageScreenMs).ToString("N0", CultureInfo.InvariantCulture)} مللي ثانية ({snapshot.ScreenLoads} تحميل)", snapshot.AverageScreenMs > 2000 ? "warn" : "ok",
-            snapshot.AverageScreenMs > 2000 ? "فيه شاشات عدّت ٢ ثانية — راجع أبطأ ٢٠ شاشة" : null));
+            snapshot.AverageScreenMs > 2000 ? "فيه شاشات عدّت 2 ثانية — راجع أبطأ 20 شاشة" : null));
         items.Add(new SystemStatusItem("الأداء", "عدد الاستعلامات",
             snapshot.Queries.ToString(CultureInfo.InvariantCulture), "ok", null));
 

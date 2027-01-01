@@ -610,16 +610,23 @@
                             </ToggleButton.Template>
                         </ToggleButton>
 
-                        <TextBlock Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
-                                   HorizontalAlignment="Right" IsHitTestVisible="False"
-                                   TextTrimming="CharacterEllipsis" Foreground="{TemplateBinding Foreground}">
-                            <TextBlock.Text>
-                                <MultiBinding Converter="{StaticResource ItemLabel}">
-                                    <Binding Path="SelectedItem" RelativeSource="{RelativeSource TemplatedParent}" />
-                                    <Binding Path="DisplayMemberPath" RelativeSource="{RelativeSource TemplatedParent}" />
-                                </MultiBinding>
-                            </TextBlock.Text>
-                        </TextBlock>
+                        <!-- نص الاختيار: لازم يمشي على ItemTemplate بتاع الكومبو، مش على القيمة الخام.
+                             قبل كده كان MultiBinding على SelectedItem + DisplayMemberPath، فأي كومبو
+                             بيترجم قيمته بـItemTemplate (زي طريقة الدفع "cash" أو نوع الحدث "hired")
+                             كان بيعرض الإنجليزي في الصندوق المقفول والعربي في القايمة بس.
+                             SelectionBoxItem/SelectionBoxItemTemplate هما اللي WPF بيستخدمهم أصلاً. -->
+                        <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
+                                          HorizontalAlignment="Right" IsHitTestVisible="False"
+                                          Content="{TemplateBinding SelectionBoxItem}"
+                                          ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                          ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}">
+                            <ContentPresenter.Resources>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                    <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ComboBox}}" />
+                                </Style>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
 
                         <!-- نص إرشادي جوّا الكومبو الفاضي: بياخد AutomationProperties.Name،
                              عشان الكومبو اللي لسه ما اختارش حاجة يبقى فيه كلمة تقول هو بيسأل عن إيه. -->

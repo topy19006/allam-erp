@@ -89,7 +89,7 @@
                               HeadersVisibility="None" RowHeaderWidth="0" GridLinesVisibility="Horizontal" VerticalScrollBarVisibility="Hidden"
                               AutomationProperties.Name="جدول الأصول">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Binding="{Binding Name}" Width="220" />
+                            <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="220" />
                             <DataGridTextColumn Binding="{Binding Amount}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
@@ -117,7 +117,7 @@
                               HeadersVisibility="None" RowHeaderWidth="0" GridLinesVisibility="Horizontal" VerticalScrollBarVisibility="Hidden"
                               AutomationProperties.Name="جدول الخصوم">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Binding="{Binding Name}" Width="220" />
+                            <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="220" />
                             <DataGridTextColumn Binding="{Binding Amount}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
@@ -145,7 +145,7 @@
                               HeadersVisibility="None" RowHeaderWidth="0" GridLinesVisibility="Horizontal" VerticalScrollBarVisibility="Hidden"
                               AutomationProperties.Name="جدول حقوق الملكية">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Binding="{Binding Name}" Width="220" />
+                            <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="220" />
                             <DataGridTextColumn Binding="{Binding Amount}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />
@@ -178,7 +178,7 @@
                               HeadersVisibility="None" RowHeaderWidth="0" GridLinesVisibility="Horizontal" VerticalScrollBarVisibility="Hidden"
                               AutomationProperties.Name="جدول التدفق النقدي الشهري">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Binding="{Binding Name}" Width="220" />
+                            <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="220" />
                             <DataGridTextColumn Binding="{Binding Amount}" Width="130"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="130" />
@@ -246,7 +246,7 @@
                                   HeadersVisibility="None" RowHeaderWidth="0" GridLinesVisibility="Horizontal" VerticalScrollBarVisibility="Hidden"
                                   AutomationProperties.Name="جدول تكلفة مراكز التكلفة">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Binding="{Binding Name}" Width="300" />
+                                <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="300" />
                                 <DataGridTextColumn Binding="{Binding Amount}" Width="120"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="120" />

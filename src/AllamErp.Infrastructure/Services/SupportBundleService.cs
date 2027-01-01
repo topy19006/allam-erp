@@ -74,14 +74,14 @@ public sealed class SupportBundleService
             report.AppendLine($"- {item.Area} · {item.Title}: {item.Value} [{item.Status}]" +
                               (item.Hint is null ? string.Empty : $" — {item.Hint}"));
         report.AppendLine();
-        report.AppendLine("== آخر ٢٠ خطوة ==");
+        report.AppendLine("== آخر 20 خطوة ==");
         for (var i = 0; i < steps.Count; i++) report.AppendLine($"{i + 1}. {steps[i]}");
         report.AppendLine();
         report.AppendLine("== أبطأ الاستعلامات ==");
         foreach (var query in snapshot.SlowestQueries)
             report.AppendLine($"- {(query.Milliseconds).ToString("N1", CultureInfo.InvariantCulture)}ms · {query.Sql}");
         report.AppendLine();
-        report.AppendLine("== آخر ٥٠ خطأ ==");
+        report.AppendLine("== آخر 50 خطأ ==");
         foreach (var error in errors)
             report.AppendLine(
                 $"- {error.At:dd/MM/yyyy HH:mm} · {error.Screen ?? "—"} · {error.UserName ?? "—"} · {error.Message}" +

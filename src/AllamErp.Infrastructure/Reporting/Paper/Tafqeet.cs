@@ -50,7 +50,7 @@ public static class Tafqeet
     {
         var rounded = Math.Round(value, 2, MidpointRounding.AwayFromZero);
         if (rounded > MaxSupportedAmount)
-            throw new DomainException("المبلغ أكبر من الحد اللي التفقيط بيدعمه (٩٩٩ تريليون جنيه)");
+            throw new DomainException("المبلغ أكبر من الحد اللي التفقيط بيدعمه (999 تريليون جنيه)");
 
         var pounds = (long)decimal.Floor(rounded);
         var piastres = (int)Math.Round((rounded - pounds) * 100m, 0, MidpointRounding.AwayFromZero);

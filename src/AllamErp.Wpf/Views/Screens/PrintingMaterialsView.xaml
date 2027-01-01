@@ -14,10 +14,13 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0" Orientation="Horizontal">
-                <TextBlock Text="تصنيف خامات الطباعة" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
+            <!-- العنوان في سطر والشرح تحته: كانوا جنب بعض في سطر واحد، والعنوان كان
+                 بياخد الفتات بعد الكومبو ومربع البحث فبيتقص «تصنيف خامات الط…» -->
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Text="تصنيف خامات الطباعة" Style="{StaticResource PageTitle}"
+                           TextTrimming="CharacterEllipsis" ToolTip="تصنيف خامات الطباعة" />
                 <TextBlock Text="الحبر والإيمولشن والفيلم والشبلونات بتصنيف خاص — أسهل في الطلب والحد الأدنى"
-                           Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center" />
+                           Style="{StaticResource Caption}" Margin="0,6,0,0" TextTrimming="CharacterEllipsis" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <ComboBox Style="{StaticResource AppComboBox}" Width="190" Height="34" Margin="0,0,8,0"

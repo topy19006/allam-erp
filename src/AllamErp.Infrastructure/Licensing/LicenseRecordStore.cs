@@ -147,7 +147,7 @@ public sealed class AesGcmLicenseRecordProtector : ILicenseRecordProtector
 
     public AesGcmLicenseRecordProtector(byte[] key)
     {
-        if (key.Length != 32) throw new ArgumentException("المفتاح لازم يكون ٣٢ بايت", nameof(key));
+        if (key.Length != 32) throw new ArgumentException("المفتاح لازم يكون 32 بايت", nameof(key));
         _key = key;
     }
 

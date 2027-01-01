@@ -56,7 +56,7 @@ public sealed class UndoService
             Purge();
             entry = _entries.FirstOrDefault();
             if (entry is null)
-                return Result.Failure(new Error("undo.none", "مفيش عملية في وقت التراجع — المهلة ١٠ ثواني"));
+                return Result.Failure(new Error("undo.none", "مفيش عملية في وقت التراجع — المهلة 10 ثواني"));
             _entries.Remove(entry);
         }
 

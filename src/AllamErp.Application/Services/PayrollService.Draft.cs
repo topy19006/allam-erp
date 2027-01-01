@@ -151,7 +151,7 @@ public sealed partial class PayrollService
 
         return Result.Failure<string>(new Error("payroll.absence.basis",
             $"أساس خصم الغياب المحفوظ في الإعدادات («{stored}») مش معروف للمسير — " +
-            "اختار ٢٦ يوم أو ٣٠ يوم أو أيام الشهر أو أيام العمل من شاشة تشغيل الرواتب"));
+            "اختار 26 يوم أو 30 يوم أو أيام الشهر أو أيام العمل من شاشة تشغيل الرواتب"));
     }
 
     /// <summary>

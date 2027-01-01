@@ -114,7 +114,7 @@ public static class MarginLadderCalculator
 
         var capped = margins.Any(m => m >= 100m) || safeMax < 100m;
         var note = capped
-            ? $"١٠٠٪ حد أقصى نظري — السعر بيقرب من المالانهاية ومينفعش يتحسب. الجدول بيقف عند {safeMax.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)}٪."
+            ? $"100٪ حد أقصى نظري — السعر بيقرب من المالانهاية ومينفعش يتحسب. الجدول بيقف عند {safeMax.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)}٪."
             : null;
 
         return new MarginLadder(cost, qty, PricingUnits.Title(unit), PricingUnits.PriceHeading(unit),

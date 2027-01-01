@@ -103,6 +103,8 @@ public sealed class EmptyState : Border
     /// النصوص الأصلية بتتحفظ أول مرة الحالة تتحوّل لـ«مفيش نتائج للفلتر»،
     /// وترجع تاني لما الفلتر يتفضّى — الشاشة مش بتفقد رسالتها الخاصة.
     /// </summary>
+    private const string DefaultTitle = "مفيش حاجة هنا";
+
     private string? _savedIcon;
     private string? _savedTitle;
     private string? _savedHint;
@@ -114,7 +116,10 @@ public sealed class EmptyState : Border
 
         if (e.NewValue is true)
         {
-            if (state._savedTitle is null)
+            // بنحفظ النص الأصلي بشرط إنه مش النص الافتراضي: بعض الشاشات بتحط
+            // Filtered قبل Title في الـXAML، فالحفظ كان بياخد «مفيش حاجة هنا»
+            // وبعد كده الشاشة تفقد عنوانها الحقيقي أول ما الفلتر يتفضّى.
+            if (state._savedTitle is null && state.Title != DefaultTitle)
             {
                 state._savedIcon = state.Icon;
                 state._savedTitle = state.Title;
@@ -129,8 +134,12 @@ public sealed class EmptyState : Border
         }
         else
         {
+            // مفيش نص محفوظ = الشاشة كانت لسه ما حطّتش عنوانها وقت الحفظ،
+            // فمانلمسش اللي على الشاشة بدل ما نكتبله الافتراضي.
+            if (state._savedTitle is null) return;
+
             state.Icon = state._savedIcon ?? "\uE7B8";
-            state.Title = state._savedTitle ?? "مفيش حاجة هنا";
+            state.Title = state._savedTitle;
             state.Hint = state._savedHint ?? string.Empty;
             state.ActionText = state._savedActionText ?? string.Empty;
             state._savedIcon = null;

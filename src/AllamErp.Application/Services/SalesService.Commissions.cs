@@ -43,7 +43,7 @@ public sealed partial class SalesService
         if (string.IsNullOrWhiteSpace(name))
             return Result.Failure<SalesRepresentative>(new Error("sales.rep.name", "اسم المندوب مطلوب"));
         if (commissionPct < 0m || commissionPct > 100m)
-            return Result.Failure<SalesRepresentative>(new Error("sales.rep.pct", "نسبة العمولة بين ٠ و١٠٠"));
+            return Result.Failure<SalesRepresentative>(new Error("sales.rep.pct", "نسبة العمولة بين 0 و100"));
 
         SalesRepresentative rep;
         if (id is int repId)

@@ -60,7 +60,7 @@ public sealed class InvoiceEditService
         if (request.Lines.Any(l => l.UnitPrice < 0m))
             return Result.Failure<Invoice>(new Error("invoice.price", "سعر البند مايكونش سالب"));
         if (request.Lines.Any(l => l.VatRatePct < 0m || l.VatRatePct > 100m))
-            return Result.Failure<Invoice>(new Error("invoice.vat", "نسبة الضريبة لازم تكون بين ٠ و١٠٠"));
+            return Result.Failure<Invoice>(new Error("invoice.vat", "نسبة الضريبة لازم تكون بين 0 و100"));
 
         InvoiceResult totals;
         try
