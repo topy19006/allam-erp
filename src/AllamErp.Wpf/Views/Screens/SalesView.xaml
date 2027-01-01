@@ -179,7 +179,7 @@
             </Border>
 
             <Border Style="{StaticResource MotionCard}" Padding="0" x:Name="TableCard"
-                    Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource BorderBrushSoft}">
+                    Background="{DynamicResource GlassCardBrush}" BorderBrush="{DynamicResource GlassEdgeBrush}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
