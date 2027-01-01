@@ -183,7 +183,7 @@
 
                     <!-- الجدول -->
                     <DataGrid Grid.Row="3" ItemsSource="{Binding Rows}" Margin="{StaticResource CardBodyMargin}"
-                              VerticalScrollBarVisibility="Auto" MaxHeight="430"
+                              VerticalScrollBarVisibility="Auto" MaxHeight="430" MinHeight="260"
                               AutomationProperties.Name="جدول أصناف المخزون">
                         <DataGrid.Columns>
                             <DataGridTemplateColumn MinWidth="124" Header="الكود" Width="1.1*">

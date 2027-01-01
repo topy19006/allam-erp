@@ -46,15 +46,25 @@
             </StackPanel>
         </Border>
 
-        <!-- ٣) الجدولان -->
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="12" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+        <!-- ٢ب) تنبيه التكلفة: الربح = الإيراد لما التكلفة مش مسجّلة — الهامش 100% مش رقم نهائي -->
+        <Border Background="{DynamicResource WarningSoftBrush}" CornerRadius="{StaticResource InnerRadius}"
+                Padding="12,10" Margin="0,0,0,12"
+                Visibility="{Binding HasCostWarning, Converter={StaticResource BoolToVis}}"
+                AutomationProperties.Name="تنبيه تكلفة غير مسجّلة">
+            <TextBlock Text="{Binding CostWarning}" TextWrapping="Wrap"
+                       FontSize="{StaticResource FontSmall}" Foreground="{DynamicResource WarningBrush}" />
+        </Border>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="0">
+        <!-- ٣) الجدولان — فوق بعض بعرض كامل: جنب بعض كان بيضيّق الأعمدة فبتتقص الأرقام
+             (100.0% كانت بتطلع 0.0%، و10,400.00 كانت بتطلع ?0,400.00) -->
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="12" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Style="{StaticResource Card}" Padding="0">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -80,6 +90,7 @@
                     </Grid>
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Items}" Margin="8,0,8,0" MaxHeight="430"
                               VerticalScrollBarVisibility="Auto"
+                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
                               AutomationProperties.Name="المبيعات حسب الصنف مع مقارنة بالفترة السابقة">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="2*" MinWidth="110" />
@@ -142,7 +153,7 @@
                 </Grid>
             </Border>
 
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
+            <Border Grid.Row="2" Style="{StaticResource Card}" Padding="0">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -167,9 +178,10 @@
                         </Border>
                     </Grid>
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Customers}" Margin="8,0,8,0" MaxHeight="430"
-                              VerticalScrollBarVisibility="Auto" AutomationProperties.Name="المبيعات حسب العميل">
+                              VerticalScrollBarVisibility="Auto"
+                              ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="المبيعات حسب العميل">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="*" />
+                            <DataGridTextColumn Header="العميل" Binding="{Binding Name}" Width="*" MinWidth="180" />
                             <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="80" />
                             <DataGridTextColumn Header="الإيراد" Binding="{Binding RevenueLabel}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"

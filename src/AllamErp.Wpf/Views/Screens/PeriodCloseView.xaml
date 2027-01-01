@@ -47,8 +47,8 @@
                                       AutomationProperties.Name="جدول الفترات">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="الفترة" Binding="{Binding Name}" Width="*" />
-                                    <DataGridTextColumn Header="المدى" Binding="{Binding Range}" Width="200" />
-                                    <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="90" />
+                                    <DataGridTextColumn Header="المدى" Binding="{Binding Range}" Width="Auto" MinWidth="200" />
+                                    <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="Auto" MinWidth="90" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         <ui:EmptyState VerticalAlignment="Center" Margin="20,0,20,16"

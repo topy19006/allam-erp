@@ -163,7 +163,7 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
-                          Padding="0,0,0,8"
+                          Padding="0,0,0,8" MinHeight="320"
                           Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVisibility}}">
                 <ItemsControl ItemsSource="{Binding Columns}">
                     <ItemsControl.ItemsPanel>

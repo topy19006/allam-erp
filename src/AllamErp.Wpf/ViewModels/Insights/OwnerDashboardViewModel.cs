@@ -51,7 +51,9 @@ public sealed class OwnerDashboardViewModel : InsightTableViewModel
     /// وإلا في RTL بتظهر «٪100.0» قبل الرقم والسهم بيتقلب مكانه.
     /// </summary>
     private static string DeltaText(OwnerNumber n) =>
-        n.IsFlat
-            ? "زي الشهر اللي فات"
-            : $"{(n.IsUp ? "▲" : "▼")} {Formatting.ArFormat.Percent(Math.Abs(n.DeltaPct), "0.0")}";
+        !n.HasBaseline
+            ? OwnerNumber.NoBaselineLabel
+            : n.IsFlat
+                ? "زي الشهر اللي فات"
+                : $"{(n.IsUp ? "▲" : "▼")} {Formatting.ArFormat.Percent(Math.Abs(n.DeltaPct), "0.0")}";
 }
