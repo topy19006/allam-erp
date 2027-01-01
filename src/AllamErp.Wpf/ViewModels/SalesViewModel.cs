@@ -217,9 +217,10 @@ public sealed partial class SalesViewModel : ObservableObject
                 $"منها ضريبة: {MoneyFormat.Plain(s.Tax)} · " +
                 $"صافي المبيعات: {MoneyFormat.Plain(s.Net)}";
 
-            var rate = s.Total <= 0 ? 0 : (int)Math.Round(s.Collected / s.Total * 100);
+            // التحصيل مش نسبة من إجمالي الفترة: فاتورة قديمة بتتحصّل النهاردة بتخلّي النسبة
+            // تعدّي ١٠٠٪، لأن التحصيل سؤال «كاش دخل الفترة» والإجمالي سؤال «فواتير الفترة».
             TotalHint = $"{s.InvoiceCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة";
-            CollectedHint = $"{ArFormat.Percent(rate, "N0")} من الإجمالي";
+            CollectedHint = "دفعات الفترة · فواتير + سندات + طباعة";
             OutstandingHint = $"{s.OpenCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة مفتوحة";
             OverdueHint = $"{s.OverdueCount.ToString("N0", CultureInfo.InvariantCulture)} فاتورة تجاوزت المهلة";
             Subtitle = $"فواتير البيع · {today.ToString("MMMM yyyy", new CultureInfo("ar-EG"))} · " +

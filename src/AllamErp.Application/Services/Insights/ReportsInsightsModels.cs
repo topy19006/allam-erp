@@ -152,7 +152,13 @@ public sealed record PlanVsActualReport(DateOnly From, DateOnly To, IReadOnlyLis
 public sealed record DepartmentScoreRow(string Department, string DepartmentTitle, int Orders, int Qty, decimal CostPerPiece,
     decimal WastePct, decimal EfficiencyPct, int LateOrders, decimal Revenue, decimal MarginPct);
 
-public sealed record ManagementKpis(decimal Sales, decimal Collections, decimal Stock, decimal Profit);
+/// <summary>
+/// أرقام التقرير الإداري الشهري. <paramref name="Sales"/> صافي بدون ضريبة (أساس صف الربح)،
+/// و<paramref name="SalesGross"/> إجمالي الفواتير شامل الضريبة (اللي العميل بيدفعه، واللي شاشة
+/// المبيعات بتعرضه كإجمالي) — الاتنين صح على سؤالهم، والفرق بينهم هو الضريبة بالظبط.
+/// </summary>
+public sealed record ManagementKpis(decimal Sales, decimal SalesGross, decimal Collections, decimal Stock,
+    decimal Profit);
 
 public sealed record DepartmentsReport(DateOnly From, DateOnly To, IReadOnlyList<DepartmentScoreRow> Rows);
 

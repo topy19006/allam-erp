@@ -106,7 +106,9 @@ public class CrossScreenReconciliationTests
         await SeedMonthAsync(db, sales, customer);
 
         var screen = (await sales.SalesOverviewAsync(From, To, null, null, 1, 10)).Summary.Total;
-        var report = (await new ReportsInsightsService(db, new SystemClock()).ManagementKpisAsync(From, To)).Sales;
+        // المقارنة على الإجمالي شامل الضريبة — نفس سؤال شاشة المبيعات وجدول الفواتير.
+        // (الصافي بدون ضريبة موجود في .Sales وأساسه صف الربح، والفرق بينهم هو الضريبة.)
+        var report = (await new ReportsInsightsService(db, new SystemClock()).ManagementKpisAsync(From, To)).SalesGross;
         var table = await db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= From && i.InvoiceDate <= To)
             .SumAsync(i => (decimal?)i.Total) ?? 0m;
@@ -152,9 +154,17 @@ public class CrossScreenReconciliationTests
 
         var screen = (await sales.SalesOverviewAsync(From, To, null, null, 1, 10)).Summary.Collected;
         var report = (await new ReportsInsightsService(db, new SystemClock()).ManagementKpisAsync(From, To)).Collections;
+        // «المحصّل» تلات مصادر مش اتنين: دفعات الفواتير + تخصيصات سندات القبض + دفعات أوامر
+        // الطباعة. سند القبض بيكتب تخصيصات وPaidAmount ومش بيكتب InvoicePayment، فلو الجدول
+        // هنا اتكتب بمصدرين كان هيوافق رقم ناقص.
         var table = (await db.InvoicePayments
             .Where(p => p.PaymentDate >= From && p.PaymentDate <= To)
             .SumAsync(p => (decimal?)p.Amount) ?? 0m)
+            + (await (from allocation in db.VoucherAllocations
+                      join voucher in db.Vouchers on allocation.VoucherId equals voucher.Id
+                      where voucher.Status != "cancelled"
+                            && voucher.VoucherDate >= From && voucher.VoucherDate <= To
+                      select allocation.Amount).SumAsync(a => (decimal?)a) ?? 0m)
             + (await db.PrintingOrderPayments
                 .Where(p => p.PaymentDate >= From && p.PaymentDate <= To)
                 .SumAsync(p => (decimal?)p.Amount) ?? 0m);
@@ -178,9 +188,13 @@ public class CrossScreenReconciliationTests
         (await sales.AddPaymentAsync(invoice.Id, 300m, To.AddDays(-30))).IsSuccess.Should().BeTrue();
 
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        // المدى بيغطي كل الفواتير المزروعة (أقدمها To−٧٠) عشان المقارنة تبقى على نفس المجموعة.
+        // تقرير المستحقات بيسأل «كل المستحق لحد النهاردة» — مش مستحق فترة. الشاشة بتفلتر
+        // بالفترة، فالمدى لازم يبدأ من أقدم فاتورة في القاعدة عشان الشاشتين يقارنوا نفس المجموعة.
+        // قبل كده كان المدى شهر واحد على قاعدة فيها فواتير أقدم، فالتست كان بيقارن رقمين
+        // على سؤالين مختلفين ويفشل بسبب النطاق مش بسبب الحساب.
+        var earliest = await db.Invoices.Where(i => !i.IsDeleted).MinAsync(i => (DateOnly?)i.InvoiceDate) ?? today;
         var screen = (await sales.SalesOverviewAsync(
-            From.AddDays(-30), today, null, null, 1, 10)).Summary.Outstanding;
+            earliest, today, null, null, 1, 10)).Summary.Outstanding;
         var report = await new ReportsInsightsService(db, new SystemClock()).ReceivablesAsync(today);
 
         screen.Should().Be(report, "المستحق على شاشة المبيعات لازم يساوي المستحق في التقارير — " +

@@ -35,6 +35,13 @@ public sealed record InvoiceDetail(int Id, string Number, string Customer, strin
 /// <summary>
 /// ملخص قائمة المبيعات. <paramref name="Total"/> شامل الضريبة (اللي بيتحصّل من العميل)،
 /// و<paramref name="Net"/> صافي المبيعات قبل الضريبة، و<paramref name="Tax"/> الضريبة نفسها.
+/// <para>
+/// <paramref name="Collected"/> سؤال تاني: كاش **دخل في الفترة** من كل مصادر التحصيل
+/// (دفعات فواتير + تخصيصات سندات قبض + دفعات أوامر طباعة) بتاريخ الحركة — مش مجموع
+/// <c>PaidAmount</c> لفواتير الفترة. الاتنين مش نفس الحاجة: فاتورة قديمة بتتحصّل النهاردة
+/// بتزوّد التحصيل ومش بتزوّد مبيعات الفترة، والفرق بين <paramref name="Total"/> و
+/// <paramref name="Collected"/> **مش** مستحق — المستحق في <paramref name="Outstanding"/>.
+/// </para>
 /// التعريف هنا مرة واحدة عشان أي شاشة تعرضهم تستخدم نفس الأرقام ونفس الأسماء.
 /// </summary>
 public sealed record SalesSummary(decimal Total, decimal Collected, decimal Outstanding, decimal Overdue,
@@ -815,11 +822,15 @@ public sealed partial class SalesService
             })
             .FirstOrDefaultAsync(cancellationToken);
 
+        // التحصيل من دفتر الدفعات بتاريخ الحركة، مش من PaidAmount: الاتنين بيقيسوا حاجتين مختلفتين
+        // (شوف تعليق SalesSummary)، وPaidAmount جاري بيتحدث لحظة التحصيل بغض النظر عن تاريخه.
+        var collectedInPeriod = await InvoicePaymentLedger.CollectedAsync(_db, fromDate, toDate, cancellationToken);
+
         var summary = summaryRow is null
-            ? new SalesSummary(0m, 0m, 0m, 0m, 0, 0, 0, 0m, 0m)
+            ? new SalesSummary(0m, RoundingPolicy.Money(collectedInPeriod), 0m, 0m, 0, 0, 0, 0m, 0m)
             : new SalesSummary(
                 RoundingPolicy.Money(summaryRow.Total),
-                RoundingPolicy.Money(summaryRow.Paid),
+                RoundingPolicy.Money(collectedInPeriod),
                 RoundingPolicy.Money(summaryRow.Total - summaryRow.Paid),
                 RoundingPolicy.Money(summaryRow.OverdueAmount),
                 summaryRow.Count, summaryRow.Open, summaryRow.Overdue,

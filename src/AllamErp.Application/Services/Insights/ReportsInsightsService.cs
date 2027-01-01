@@ -37,12 +37,12 @@ public sealed partial class ReportsInsightsService
     public async Task<ManagementKpis> ManagementKpisAsync(DateOnly from, DateOnly to,
         CancellationToken cancellationToken = default)
     {
-        var sales = await SumInvoicesAsync(from, to, cancellationToken);
+        var (sales, salesGross) = await SumInvoicesAsync(from, to, cancellationToken);
         var collections = await SumCollectionsAsync(from, to, cancellationToken);
         var stock = await StockValueAsync(cancellationToken);
-        // الربح على نفس أساس المبيعات (الفواتير) — مش من القيود، عشان الصفين ما يبقوش من مصدرين.
+        // الربح على نفس أساس صافي المبيعات (الفواتير) — مش من القيود، عشان الصفين ما يبقوش من مصدرين.
         var (profit, _) = await InvoiceProfitAsync(from, to, cancellationToken);
-        return new ManagementKpis(sales, collections, stock, profit);
+        return new ManagementKpis(sales, salesGross, collections, stock, profit);
     }
 
     public async Task<OwnerDashboard> OwnerDashboardAsync(CancellationToken cancellationToken = default)
@@ -54,8 +54,9 @@ public sealed partial class ReportsInsightsService
         var daysIntoMonth = today.DayNumber - monthStart.DayNumber;
         var prevSameDay = prevMonthStart.AddDays(Math.Min(daysIntoMonth, prevMonthEnd.DayNumber - prevMonthStart.DayNumber));
 
-        var sales = await SumInvoicesAsync(monthStart, today, cancellationToken);
-        var prevSales = await SumInvoicesAsync(prevMonthStart, prevSameDay, cancellationToken);
+        // كارت «مبيعات الشهر» بياخد الإجمالي شامل الضريبة — نفس رقم شاشة المبيعات.
+        var (_, salesGross) = await SumInvoicesAsync(monthStart, today, cancellationToken);
+        var (_, prevSalesGross) = await SumInvoicesAsync(prevMonthStart, prevSameDay, cancellationToken);
         var collections = await SumCollectionsAsync(monthStart, today, cancellationToken);
         var prevCollections = await SumCollectionsAsync(prevMonthStart, prevSameDay, cancellationToken);
 
@@ -78,7 +79,8 @@ public sealed partial class ReportsInsightsService
 
         var numbers = new List<OwnerNumber>
         {
-            new("sales", "مبيعات الشهر", RoundingPolicy.Money(sales), RoundingPolicy.Money(prevSales)),
+            new("sales", "مبيعات الشهر (شامل الضريبة)", RoundingPolicy.Money(salesGross),
+                RoundingPolicy.Money(prevSalesGross)),
             new("collections", "التحصيل", RoundingPolicy.Money(collections), RoundingPolicy.Money(prevCollections)),
             new("receivables", "المستحق على العملاء", RoundingPolicy.Money(receivables), RoundingPolicy.Money(prevReceivables),
                 "ج.م", HigherIsBetter: false),
@@ -123,18 +125,22 @@ public sealed partial class ReportsInsightsService
     }
 
     /// <summary>
-    /// مبيعات الفترة بنفس أساس صف «الربح» ودفتر المبيعات: (الأساس + الإضافات) × سعر الصرف —
-    /// بدون ضريبة وبالعملة الأساسية. قبل كده كان بيجمع `Total` شامل الضريبة وبعملة الفاتورة،
-    /// فالهامش كان بيطلع أقل من الحقيقي ورقم المبيعات كان يختلف عن إيراد الدفتر.
+    /// مبيعات الفترة على أساسين من قراءة واحدة:
+    /// <c>Net</c> = (الأساس + الإضافات) × سعر الصرف بدون ضريبة — أساس صف الربح، و
+    /// <c>Gross</c> = <c>Total</c> × سعر الصرف شامل الضريبة — اللي العميل بيدفعه وشاشة المبيعات
+    /// بتعرضه كإجمالي. الكارت والتقرير لازم يقروا نفس الأساس على نفس السؤال، والفرق بين
+    /// الاتنين هو الضريبة بالظبط.
     /// </summary>
-    private async Task<decimal> SumInvoicesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    private async Task<(decimal Net, decimal Gross)> SumInvoicesAsync(DateOnly from, DateOnly to,
+        CancellationToken cancellationToken)
     {
         var rows = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= from && i.InvoiceDate <= to)
-            .Select(i => new { i.Subtotal, i.AdditionAmount, i.FxRate })
+            .Select(i => new { i.Subtotal, i.AdditionAmount, i.Total, i.FxRate })
             .ToListAsync(cancellationToken);
-        return RoundingPolicy.Money(rows.Sum(r =>
-            (r.Subtotal + r.AdditionAmount) * (r.FxRate <= 0m ? 1m : r.FxRate)));
+        var net = rows.Sum(r => (r.Subtotal + r.AdditionAmount) * (r.FxRate <= 0m ? 1m : r.FxRate));
+        var gross = rows.Sum(r => r.Total * (r.FxRate <= 0m ? 1m : r.FxRate));
+        return (RoundingPolicy.Money(net), RoundingPolicy.Money(gross));
     }
 
     /// <summary>
@@ -153,16 +159,10 @@ public sealed partial class ReportsInsightsService
         return (RoundingPolicy.Money(profit), missing);
     }
 
-    private async Task<decimal> SumCollectionsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
-    {
-        var invoicePayments = await _db.InvoicePayments
-            .Where(p => p.PaymentDate >= from && p.PaymentDate <= to)
-            .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m;
-        var jobPayments = await _db.PrintingOrderPayments
-            .Where(p => p.PaymentDate >= from && p.PaymentDate <= to)
-            .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m;
-        return invoicePayments + jobPayments;
-    }
+    // «المحصّل» بتعريف واحد في InvoicePaymentLedger: دفعات الفواتير + تخصيصات سندات القبض + دفعات
+    // أوامر الطباعة، كلها بتاريخ الحركة. كان هنا مصدرين بس، فكان بيطلع ناقص سندات القبض.
+    private Task<decimal> SumCollectionsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
+        => InvoicePaymentLedger.CollectedAsync(_db, from, to, cancellationToken);
 
     /// <summary>المستحق على العملاء: رصيد كل فاتورة غير مسددة، مش رصيد الطرف المكتوب.</summary>
     public async Task<decimal> ReceivablesAsync(DateOnly asOf, CancellationToken cancellationToken = default)

@@ -391,4 +391,40 @@ public static class InvoicePaymentLedger
 
         return RoundingPolicy.Money(Math.Max(0m, balances.Where(c => !linked.Contains(c.Id)).Sum(c => c.Balance)));
     }
+
+    /// <summary>
+    /// «المحصّل في فترة» — كاش دخل في الفترة من كل المصادر اللي بيسجّل بيها البرنامج تحصيل:
+    /// <list type="number">
+    /// <item><c>InvoicePayments</c> — تحصيل فاتورة من شاشة الفاتورة أو تخصيص من شاشة التحصيل.</item>
+    /// <item><c>VoucherAllocations</c> — تخصيص سند قبض على فاتورة (سند القبض بيكتب تخصيصات
+    /// و<see cref="AllamErp.Domain.Entities.Invoice.PaidAmount"/>، ومش بيكتب <c>InvoicePayment</c>،
+    /// فالمصدرين مش متكررين).</item>
+    /// <item><c>PrintingOrderPayments</c> — دفعات أوامر الطباعة.</item>
+    /// </list>
+    /// أي تقرير بيجمع «المحصّل» من مصدر واحد بيطلع ناقص؛ الدالة دي هي التعريف الوحيد.
+    /// الفلترة <b>بتاريخ الحركة نفسها</b> مش بتاريخ الفاتورة.
+    /// </summary>
+    public static async Task<decimal> CollectedAsync(IAppDbContext db, DateOnly fromDate, DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        var invoicePayments = await db.InvoicePayments.AsNoTracking()
+            .Where(p => p.PaymentDate >= fromDate && p.PaymentDate <= toDate)
+            .Select(p => p.BaseAmount > 0m ? p.BaseAmount : p.Amount * p.FxRate)
+            .ToListAsync(cancellationToken);
+
+        // التخصيصات بس (زي ما الشاشات بتعدّها)، والسند الملغي مستثنى.
+        var voucherAllocations = await (from allocation in db.VoucherAllocations.AsNoTracking()
+                                        join voucher in db.Vouchers.AsNoTracking() on allocation.VoucherId equals voucher.Id
+                                        where voucher.Status != "cancelled"
+                                              && voucher.VoucherDate >= fromDate && voucher.VoucherDate <= toDate
+                                        select allocation.Amount * voucher.FxRate)
+            .ToListAsync(cancellationToken);
+
+        var jobPayments = await db.PrintingOrderPayments.AsNoTracking()
+            .Where(p => p.PaymentDate >= fromDate && p.PaymentDate <= toDate)
+            .Select(p => p.Amount)
+            .ToListAsync(cancellationToken);
+
+        return RoundingPolicy.Money(invoicePayments.Sum() + voucherAllocations.Sum() + jobPayments.Sum());
+    }
 }

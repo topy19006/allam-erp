@@ -698,7 +698,9 @@ public sealed partial class ReportsInsightsService
         var prevFrom = from.AddYears(-1);
         var prevTo = to.AddYears(-1);
 
-        async Task<decimal> RevenueAsync(DateOnly a, DateOnly b) => await SumInvoicesAsync(a, b, cancellationToken);
+        // الصافي بدون ضريبة: نفس أساس صف الربح اللي جنبه في نفس الجدول.
+        async Task<decimal> RevenueAsync(DateOnly a, DateOnly b) =>
+            (await SumInvoicesAsync(a, b, cancellationToken)).Net;
         async Task<decimal> CollectedAsync(DateOnly a, DateOnly b) => await SumCollectionsAsync(a, b, cancellationToken);
 
         // الربح بنفس أساس المبيعات (الفواتير) — القيود ليها إيرادها في مكانها تحت اسم واضح.
@@ -786,7 +788,8 @@ public sealed partial class ReportsInsightsService
         var dueToday = await _db.ProductionOrders.CountAsync(o => !o.IsDeleted && o.DueDate == day
                                                                   && !ClosedOrderStatuses.Contains(o.Status),
             cancellationToken);
-        var sales = await SumInvoicesAsync(day, day, cancellationToken);
+        // إجمالي اليوم شامل الضريبة — نفس رقم شاشة المبيعات لنفس اليوم.
+        var sales = (await SumInvoicesAsync(day, day, cancellationToken)).Gross;
         var collections = await SumCollectionsAsync(day, day, cancellationToken);
 
         var stages = logs.GroupBy(l => l.Name)
