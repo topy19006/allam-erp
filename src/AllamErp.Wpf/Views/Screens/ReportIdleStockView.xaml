@@ -111,7 +111,7 @@
                                 </DataGrid>
                                 <ui:EmptyState controls:FilterEmpty.Source="{Binding}" VerticalAlignment="Center"
                                                Title="مفيش أصناف راكدة في الفترة"
-                                               Hint="ده معناه إن كل الأصناف اتحركت خلال الفترة المختارة — غيّر عدد الأيام لو عايز تشوف فترة أطول."
+                                               Hint="{Binding Idle60EmptyHint}"
                                                Visibility="{Binding Idle60.Count, Converter={StaticResource EmptyCollection}}" />
                             </Grid>
                             <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
@@ -178,7 +178,7 @@
                                 </DataGrid>
                                 <ui:EmptyState controls:FilterEmpty.Source="{Binding}" VerticalAlignment="Center"
                                                Title="مفيش أصناف راكدة 90 يوم"
-                                               Hint="مفيش صنف مالوش حركة في آخر 90 يوم — وسّع المدة أو غيّر المخزن من فوق، ولو متوقع صنف معيّن راجع حركاته في كارت الصنف."
+                                               Hint="{Binding Idle90EmptyHint}"
                                                Visibility="{Binding Idle90.Count, Converter={StaticResource EmptyCollection}}" />
                             </Grid>
                             <Border Grid.Row="2" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
@@ -244,7 +244,7 @@
                             </DataGrid>
                             <ui:EmptyState controls:FilterEmpty.Source="{Binding}" VerticalAlignment="Center"
                                            Title="مفيش أصناف سريعة الحركة"
-                                           Hint="مفيش صرف مسجّل على المخزن ده في آخر 30 يوم — غيّر المخزن أو وسّع المدة."
+                                           Hint="{Binding FastEmptyHint}"
                                            Visibility="{Binding Fast.Count, Converter={StaticResource EmptyCollection}}" />
                         </Grid>
                         <!-- فوتر جدول الأصناف المتحركة اتشال: كان بيكرر العدد اللي في شارة رأس الكارت -->
