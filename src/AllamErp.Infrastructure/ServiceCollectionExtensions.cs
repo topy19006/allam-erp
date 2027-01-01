@@ -56,7 +56,8 @@ public static class ServiceCollectionExtensions
             if (isSqlite)
             {
                 options.UseSqlite(connectionString);
-                options.AddInterceptors(new SqlitePragmaInterceptor());
+                options.AddInterceptors(new SqlitePragmaInterceptor(
+                    provider.GetService<Microsoft.Extensions.Logging.ILogger<SqlitePragmaInterceptor>>()));
             }
             else
             {
