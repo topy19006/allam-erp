@@ -180,16 +180,80 @@ public sealed class FinancialStatementsService
         };
     }
 
+    private const string Operating = "operating";
+    private const string Investing = "investing";
+    private const string Financing = "financing";
+
     /// <summary>
-    /// التدفق النقدي: كل قيد ليه طرف في حساب نقدي بيتصنف حسب نوع الطرف التاني
-    /// (إيراد/مصروف = تشغيل، أصل ثابت = استثمار، التزام/حقوق ملكية = تمويل).
+    /// حسابات الدورة التشغيلية ورأس المال العامل: حركتها تشغيل مهما كان نوعها الخام.
+    /// «عملاء» أصل، لكن التحصيل تشغيل مش استثمار؛ و«موردون» التزام، لكن السداد تشغيل مش تمويل.
+    /// </summary>
+    private static readonly HashSet<string> OperatingKeys = new(StringComparer.Ordinal)
+    {
+        AccountKeys.AccountsReceivable, AccountKeys.AccountsPayable, AccountKeys.Inventory,
+        AccountKeys.InputVat, AccountKeys.OutputVat, AccountKeys.CustomerAdvances,
+        AccountKeys.LoansReceivable, AccountKeys.SalariesPayable, AccountKeys.SocialInsurancePayable,
+        AccountKeys.IncomeTaxPayable, AccountKeys.WithholdingTax, AccountKeys.CommissionsPayable,
+        AccountKeys.EndOfServiceProvision, AccountKeys.SalesRevenue, AccountKeys.PrintingRevenue,
+        AccountKeys.OtherRevenue, AccountKeys.CostOfGoodsSold, AccountKeys.DirectWages,
+        AccountKeys.OperatingExpenses, AccountKeys.SalariesExpense, AccountKeys.DepreciationExpense,
+        AccountKeys.SocialInsuranceExpense, AccountKeys.EndOfServiceExpense, AccountKeys.CommissionsExpense,
+        AccountKeys.ScrapExpense, AccountKeys.DiscountsAllowed, AccountKeys.BankFees,
+        AccountKeys.CashVariance, AccountKeys.RoundingDifference, AccountKeys.FxDifference,
+        AccountKeys.BankAdjustments, AccountKeys.InterDepartment
+    };
+
+    /// <summary>أصول طويلة الأجل: شراؤها استثمار مش تشغيل.</summary>
+    private static readonly HashSet<string> InvestingKeys = new(StringComparer.Ordinal)
+    {
+        AccountKeys.FixedAssets, AccountKeys.AccumulatedDepreciation
+    };
+
+    /// <summary>رأس المال وحقوق الملكية: حركتها تمويل.</summary>
+    private static readonly HashSet<string> FinancingKeys = new(StringComparer.Ordinal)
+    {
+        AccountKeys.RetainedEarnings, AccountKeys.OpeningBalanceEquity
+    };
+
+    /// <summary>
+    /// تصنيف الطرف التاني بدور الحساب في الدورة، مش بنوعه الخام. التصنيف بالنوع كان بيحوّل
+    /// كل تحصيل عميل لـ«استثمار» (لأن العملاء أصل) وكل سداد مورد لـ«تمويل» (لأن الموردين التزام)،
+    /// فالتشغيل يطلع صفر وهو مش صفر. الحساب اللي من غير ربط بيرجع لنوعه الخام زي الأول.
+    /// </summary>
+    private static string CashFlowBucket(string? mappingKey, string accountType)
+    {
+        if (mappingKey is not null)
+        {
+            if (InvestingKeys.Contains(mappingKey)) return Investing;
+            if (FinancingKeys.Contains(mappingKey)) return Financing;
+            if (OperatingKeys.Contains(mappingKey)) return Operating;
+        }
+
+        return accountType switch
+        {
+            "revenue" or "expense" => Operating,
+            "asset" => Investing,
+            "liability" or "equity" => Financing,
+            _ => Operating
+        };
+    }
+
+    /// <summary>
+    /// التدفق النقدي: كل قيد ليه طرف في حساب نقدي بيتصنف بدور الطرف التاني في الدورة
+    /// (رأس مال عامل وإيراد ومصروف = تشغيل، أصل ثابت = استثمار، حقوق ملكية = تمويل).
     /// </summary>
     public async Task<List<CashFlowMonth>> CashFlowAsync(int year, CancellationToken cancellationToken = default)
     {
         var cashAccountIds = await CashAccountIdsAsync(cancellationToken);
         var accounts = await _db.Accounts.AsNoTracking()
             .Select(a => new { a.Id, a.AccountType, a.Code }).ToListAsync(cancellationToken);
-        var types = accounts.ToDictionary(a => a.Id, a => a.AccountType);
+        // الدور من دليل الحسابات (MappingKey → AccountCode)، مش من نوع الحساب الخام.
+        var keyByCode = (await _db.AccountMappings.AsNoTracking()
+                .Select(m => new { m.MappingKey, m.AccountCode }).ToListAsync(cancellationToken))
+            .GroupBy(m => m.AccountCode, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First().MappingKey, StringComparer.Ordinal);
+        var buckets = accounts.ToDictionary(a => a.Id,
+            a => CashFlowBucket(keyByCode.GetValueOrDefault(a.Code), a.AccountType));
 
         var from = new DateOnly(year, 1, 1);
         var to = new DateOnly(year, 12, 31);
@@ -218,22 +282,21 @@ public sealed class FinancialStatementsService
                 if (cashLines.Count == 0) continue;
 
                 var cashDelta = cashLines.Sum(l => l.Debit - l.Credit);
-                var others = entry.Lines.Where(l => !cashAccountIds.Contains(l.AccountId)).ToList();
+                var roles = entry.Lines
+                    .Where(l => !cashAccountIds.Contains(l.AccountId))
+                    .Select(l => buckets.GetValueOrDefault(l.AccountId, Operating))
+                    .ToList();
 
-                var bucket = "operating";
-                foreach (var line in others)
-                {
-                    if (!types.TryGetValue(line.AccountId, out var type)) continue;
-                    if (type is "asset" && !IsCashCode(accounts.First(a => a.Id == line.AccountId).Code))
-                        bucket = "investing";
-                    else if (type is "liability" or "equity")
-                        bucket = bucket == "investing" ? bucket : "financing";
-                }
+                // قيد واحد ممكن يلمس أكتر من دور (شراء أصل بضريبة مدخلات، سداد قرض بفايدة).
+                // الاستثمار بياخد الأولوية، وبعده التمويل، والباقي تشغيل — القيد بيتحسب مرة واحدة.
+                var bucket = roles.Contains(Investing) ? Investing
+                    : roles.Contains(Financing) ? Financing
+                    : Operating;
 
                 switch (bucket)
                 {
-                    case "investing": investing += cashDelta; break;
-                    case "financing": financing += cashDelta; break;
+                    case Investing: investing += cashDelta; break;
+                    case Financing: financing += cashDelta; break;
                     default: operating += cashDelta; break;
                 }
             }
@@ -251,8 +314,6 @@ public sealed class FinancialStatementsService
 
         return rows;
     }
-
-    private static bool IsCashCode(string code) => code.StartsWith("11", StringComparison.Ordinal);
 
     private async Task<List<int>> CashAccountIdsAsync(CancellationToken cancellationToken)
     {
