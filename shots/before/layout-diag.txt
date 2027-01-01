@@ -1,0 +1,12 @@
+Dashboard-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Dashboard-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Stock-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Stock-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+SilkJob-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+SilkJob-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+MarginLadder-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+MarginLadder-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+SilkCalculator-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+SilkCalculator-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportComparison-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportComparison-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
