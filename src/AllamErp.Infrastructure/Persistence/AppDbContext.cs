@@ -405,6 +405,10 @@ public partial class AppDbContext : DbContext, IAppDbContext
         modelBuilder.ApplyConventions(Database.IsSqlite());
         // قسم DTF — الفهارس والعلاقات في ملف لوحده (AppDbContext.DtfModel.cs).
         ConfigureDtfModel(modelBuilder);
+        // مفاتيح أجنبية الأرصدة والفلوس (AppDbContext.MoneyForeignKeys.cs).
+        ConfigureMoneyForeignKeys(modelBuilder);
+        // مستندات المبيعات والمشتريات والمخزون والموظفين (AppDbContext.DocumentForeignKeys.cs).
+        ConfigureDocumentForeignKeys(modelBuilder);
 
         // الحذف الناعم: أي كيان فيه IsDeleted بيتستثنى تلقائيًا من كل استعلام.
         // اللي محتاج يشوف المحذوف (حذف نهائي، سجل تدقيق، جلب اسم لفاتورة قديمة)
