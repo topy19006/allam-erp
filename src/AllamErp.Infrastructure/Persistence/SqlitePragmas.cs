@@ -13,6 +13,12 @@ public sealed class SqlitePragmaInterceptor : DbConnectionInterceptor
     /// <summary>مدة انتظار القفل بالمللي ثانية قبل ما القاعدة ترجع خطأ.</summary>
     public const int BusyTimeoutMs = 5000;
 
+    /// <summary>
+    /// آخر فشل في تطبيق الـPRAGMA، أو null لو الاتصالات كلها اتظبطت.
+    /// من غير PRAGMA القيود المرجعية بتقفل، فالحالة دي لازم تبان للمستخدم مش تتكتب في اللوج بس.
+    /// </summary>
+    public static string? LastFailure { get; private set; }
+
     private readonly ILogger? _logger;
 
     public SqlitePragmaInterceptor(ILogger? logger = null) => _logger = logger;
@@ -43,12 +49,13 @@ public sealed class SqlitePragmaInterceptor : DbConnectionInterceptor
             using var command = connection.CreateCommand();
             command.CommandText = PragmaSql;
             command.ExecuteNonQuery();
+            LastFailure = null;
         }
         catch (Exception ex)
         {
             // قاعدة للقراءة فقط أو نسخة مؤقتة: الـPRAGMA مش شرط لفتحها، والبرنامج لازم يفتح.
-            // بس لازم يقول: من غير PRAGMA القيود المرجعية بتقفل بصمت، والنظام بيشتغل من غير حماية
-            // من غير أي إشارة في اللوج.
+            // بس من غيرها القيود المرجعية بتقفل بصمت — فبنكتبها في اللوج وبنرفعها للشريط.
+            LastFailure = ex.Message;
             logger?.LogWarning(ex, "PRAGMA failed on the SQLite connection: {Message}", ex.Message);
         }
     }
