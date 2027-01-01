@@ -1,0 +1,30 @@
+[
+  {
+    "Screen": "PartyProfile",
+    "Theme": "light",
+    "File": "shots\\qa-pp1280-854\\PartyProfile-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "PartyProfile",
+    "Theme": "dark",
+    "File": "shots\\qa-pp1280-854\\PartyProfile-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Purchases",
+    "Theme": "light",
+    "File": "shots\\qa-pp1280-854\\Purchases-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Purchases",
+    "Theme": "dark",
+    "File": "shots\\qa-pp1280-854\\Purchases-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  }
+]
