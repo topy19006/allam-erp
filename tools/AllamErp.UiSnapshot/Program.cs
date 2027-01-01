@@ -1824,7 +1824,10 @@ public static class Program
                     rearrangeWait += 200;
                 }
 
-                Log($"sections after commit ({rearrangeWait}ms) | {dashboardView.DescribeCardSlots()}");
+                var prefsOrder = dashboardView.DataContext is DashboardViewModel dashVm
+                    ? string.Join(",", dashVm.CardPreferences.OrderBy(c => c.SortOrder).Select(c => c.Key))
+                    : "no-vm";
+                Log($"sections after commit ({rearrangeWait}ms) | slots={dashboardView.DescribeCardSlots()} | prefs={prefsOrder}");
                 Log("sections drag committed");
             }
         }
