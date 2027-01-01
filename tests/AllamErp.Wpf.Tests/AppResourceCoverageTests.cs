@@ -1,4 +1,5 @@
-using System.IO;
+﻿using System.IO;
+using System.Text;
 using System.Text.RegularExpressions;
 using AllamErp.Wpf.Views.Screens;
 using FluentAssertions;
@@ -111,6 +112,62 @@ public sealed class AppResourceCoverageTests
         });
 
         failures.Should().BeEmpty("الشاشتين دول كانوا بيفشلوا في الفتح في الجرد");
+    }
+
+    /// <summary>
+    /// حاجز: كل مفتاح في App.xaml لازم يكون في القايمة الاحتياطية بتاعة أداة اللقطات.
+    /// أي كونفرتر جديد يتضاف في App.xaml وميتضافش هنا، الشاشة اللي بتستخدمه بتقع في الجرد
+    /// وهي سليمة في التطبيق — وده بيتبلّغ كعيب منتج وهو مش موجود.
+    /// </summary>
+    [Fact]
+    public void Snapshot_tool_fallback_list_covers_every_key_in_app_xaml()
+    {
+        var expected = AppConverterKeys();
+        expected.Should().NotBeEmpty("App.xaml لازم يعرّف الكونفرترات");
+
+        var fallback = AllamErp.UiSnapshot.Program.FallbackKeys();
+        var missing = expected.Where(key => !fallback.Contains(key)).ToList();
+
+        missing.Should().BeEmpty(
+            "كل مفتاح في App.xaml لازم يكون في القايمة الاحتياطية للأداة، وإلا الشاشة بتقع في الجرد بس");
+    }
+
+    /// <summary>
+    /// القاري بيقرا الملف المصدر من الديسك وينضّف محارف التحكم قبل الـparse.
+    /// محرف تحت 0x20 جوه XML بيمنع التحليل كله، ومش بيبان في محرر نصوص.
+    /// </summary>
+    [Fact]
+    public void Snapshot_tool_reads_app_xaml_that_contains_a_control_character()
+    {
+        var appXamlPath = Path.Combine(SourceRoot(), "src", "AllamErp.Wpf", "App.xaml");
+        var original = File.ReadAllText(appXamlPath);
+        var expectedKeys = KeyDefinition.Matches(original).Select(m => m.Groups[1].Value).Distinct().ToList();
+        expectedKeys.Should().NotBeEmpty("App.xaml لازم يعرّف مفاتيح");
+
+        var injected = original.Replace(">", ">\f", 1);
+        injected.Should().Contain("\f", "التست لازم يحقن محرف تحكم فعلي");
+
+        var temp = Path.Combine(Path.GetTempPath(), "app-xaml-0c-" + Guid.NewGuid().ToString("N") + ".xaml");
+        try
+        {
+            File.WriteAllText(temp, injected, new UTF8Encoding(false));
+
+            var cleaned = AllamErp.UiSnapshot.Program.ReadAppXamlSource(temp);
+            cleaned.Should().NotContain("\f", "محارف التحكم لازم تتنضّف قبل الـparse");
+
+            var doc = System.Xml.Linq.XDocument.Parse(cleaned);
+            var keys = doc.Descendants()
+                .Select(e => (string?)e.Attribute(
+                    System.Xml.Linq.XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml")))
+                .Where(key => !string.IsNullOrWhiteSpace(key))
+                .ToList();
+
+            keys.Should().BeEquivalentTo(expectedKeys, "الملف اللي فيه محرف تحكم لازم يدّي نفس المفاتيح");
+        }
+        finally
+        {
+            if (File.Exists(temp)) File.Delete(temp);
+        }
     }
 
     private static List<string> AppConverterKeys()
