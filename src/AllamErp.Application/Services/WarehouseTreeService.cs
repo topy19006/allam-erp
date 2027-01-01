@@ -52,7 +52,9 @@ public sealed class WarehouseTreeService
 
             rows.Add(new WarehouseSetupRow(warehouse.Id, warehouse.Code, warehouse.NameAr, warehouse.Kind,
                 KindLabel(warehouse.Kind),
-                isCentralSide ? "مركزي" : isDepartment ? "قسم · " + Departments.TitleAr(department) : "غير مصنف",
+                WarehouseKinds.IsCustody(warehouse.Kind) ? "مركزي · أمانة عملاء (جرد منفصل)"
+                    : isCentralSide ? "مركزي"
+                    : isDepartment ? "قسم · " + Departments.TitleAr(department) : "غير مصنف",
                 warehouse.ParentWarehouseId, parent?.NameAr, isDepartment,
                 warehouses.Count(w => w.ParentWarehouseId == warehouse.Id)));
         }
@@ -139,6 +141,7 @@ public sealed class WarehouseTreeService
         WarehouseKinds.Sub => "سبليميشن",
         WarehouseKinds.Finished => "تام الصنع",
         WarehouseKinds.Scrap => "هالك",
+        WarehouseKinds.Custody => "أمانة عملاء",
         "raw" => "خامات",
         _ => "غير مصنف"
     };

@@ -244,13 +244,17 @@
                                         <Border HorizontalAlignment="Center">
                                             <Border.Style>
                                                 <Style TargetType="Border" BasedOn="{StaticResource PillBase}">
-                                                    <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}" />
+                                                    <!-- الافتراضي محايد: «مفيش حد أدنى محدد» مش حالة نجاح ومش نقص. -->
+                                                    <Setter Property="Background" Value="{DynamicResource Surface2Brush}" />
                                                     <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding Status}" Value="منعدم">
+                                                        <DataTrigger Binding="{Binding Status}" Value="نافد">
                                                             <Setter Property="Background" Value="{DynamicResource DangerSoftBrush}" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding Status}" Value="منخفض">
                                                             <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Status}" Value="متاح">
+                                                            <Setter Property="Background" Value="{DynamicResource SuccessSoftBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -261,11 +265,14 @@
                                                         <Style TargetType="Ellipse">
                                                             <Setter Property="Fill" Value="{DynamicResource InfoBrush}" />
                                                             <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding Status}" Value="منعدم">
+                                                                <DataTrigger Binding="{Binding Status}" Value="نافد">
                                                                     <Setter Property="Fill" Value="{DynamicResource DangerBrush}" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Status}" Value="منخفض">
                                                                     <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Status}" Value="متاح">
+                                                                    <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -275,13 +282,16 @@
                                                            Margin="6,0,0,0">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock" BasedOn="{StaticResource ChipText}">
-                                                            <Setter Property="Foreground" Value="{DynamicResource InfoBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
                                                             <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding Status}" Value="منعدم">
+                                                                <DataTrigger Binding="{Binding Status}" Value="نافد">
                                                                     <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Status}" Value="منخفض">
                                                                     <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding Status}" Value="متاح">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource InfoBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>

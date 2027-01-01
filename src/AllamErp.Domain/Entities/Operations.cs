@@ -147,14 +147,23 @@ public static class WarehouseKinds
     public const string Dtf = "dtf";
     public const string Sub = "sub";
 
+    /// <summary>
+    /// مخزن أمانة العملاء: قماش ملك العميل، بيتجرد لوحده، ومش داخل في قيمة المخزون.
+    /// وجوده متسجل في جدول المخازن زي أي مخزن تاني — مش سطر ثابت في الكود.
+    /// </summary>
+    public const string Custody = "custody";
+
     /// <summary>الأنواع اللي بتعمل مخزن قسم جوه المخزن المركزي.</summary>
     public static IReadOnlyList<string> DepartmentKinds { get; } = new[] { Garment, Printing, Dtf, Sub };
 
     /// <summary>
-    /// مخازن تابعة للمخزن المركزي نفسه (التام والهالك) — بتتجمع في سطر المركزي
-    /// ومش بتتعامل كـ«غير مصنفة»، لأنها مش قسم ومالهاش شجرة لوحدها.
+    /// مخازن تابعة للمخزن المركزي نفسه (التام والهالك وأمانة العملاء) — مش بتتعامل
+    /// كـ«غير مصنفة»، لأنها مش أقسام ومالهاش شجرة لوحدها.
     /// </summary>
-    public static IReadOnlyList<string> CentralOwnedKinds { get; } = new[] { Finished, Scrap };
+    public static IReadOnlyList<string> CentralOwnedKinds { get; } = new[] { Finished, Scrap, Custody };
+
+    /// <summary>مخزن أمانة العملاء — قماش العميل، بيتعرض كسطر تابع ومش في قيمة المخزون.</summary>
+    public static bool IsCustody(string? kind) => Departments.Normalize(kind) == Custody;
 
     public static bool IsDepartmentKind(string? kind)
     {

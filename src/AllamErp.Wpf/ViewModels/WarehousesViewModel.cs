@@ -165,11 +165,12 @@ public sealed partial class WarehousesViewModel : ObservableObject
         // المعادلة اللي بتظهر على الشاشة بتتحسب من نفس الصفوف اللي فوقيها، مش من أرقام تانية.
         // لو الصفوف مش متساوية، السطر يقول الفرق بالرقة ومش بيدّعي إن فيه تطابق.
         var centralRow = tree.Rows.FirstOrDefault(r => r.Depth == 0);
+        // التصنيف بدور السطر اللي جاي من الشجرة، مش بمقارنة كود مخزن مكتوب هنا.
         var branchRows = tree.Rows
-            .Where(r => r.Depth == 1 && !r.IsCustodyLine && r.Code is not ("CENTER-OWN" or "UNCLASSIFIED"))
+            .Where(r => r.Depth == 1 && r.Role == WarehouseTreeRoles.Branch)
             .ToList();
         var restRows = tree.Rows
-            .Where(r => r.Depth == 1 && !r.IsCustodyLine && r.Code is ("CENTER-OWN" or "UNCLASSIFIED"))
+            .Where(r => r.Depth == 1 && r.Role is WarehouseTreeRoles.CentralOwned or WarehouseTreeRoles.Unclassified)
             .ToList();
         var rowBranchItems = branchRows.Sum(r => r.ItemCount);
         var rowBranchValue = Math.Round(branchRows.Sum(r => r.Value), 2, MidpointRounding.AwayFromZero);

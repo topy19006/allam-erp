@@ -38,7 +38,8 @@ public sealed class WarehouseService
         (WarehouseKinds.Finished, "منتج تام"),
         (WarehouseKinds.Scrap, "هالك"),
         (WarehouseKinds.Dtf, "قسم DTF"),
-        (WarehouseKinds.Sub, "قسم سبليميشن")
+        (WarehouseKinds.Sub, "قسم سبليميشن"),
+        (WarehouseKinds.Custody, "أمانة عملاء (جرد منفصل)")
     };
 
     public Task<Warehouse?> FindAsync(int warehouseId, CancellationToken cancellationToken = default) =>
@@ -114,6 +115,15 @@ public sealed class WarehouseService
             cancellationToken);
         if (warehouse is null) return Result.Failure(new Error("warehouse.missing", "المخزن غير موجود"));
 
+        // مخزن الأمانة هو سطر أمتار العملاء في شجرة المخازن: حذفه بيسيب أمتار مسجلة من غير سطر.
+        if (WarehouseKinds.IsCustody(warehouse.Kind))
+        {
+            var custodyRows = await _db.CustomerCustodies.CountAsync(c => !c.IsDeleted, cancellationToken);
+            if (custodyRows > 0)
+                return Result.Failure(new Error("warehouse.custody",
+                    $"على مخزن الأمانة {custodyRows} سطر أمانة عملاء — أمتار العملاء هتختفي من الشجرة لو اتحذف"));
+        }
+
         var stock = await _db.StockBalances.Where(b => b.WarehouseId == warehouseId)
             .SumAsync(b => (decimal?)b.Qty, cancellationToken) ?? 0m;
         if (RoundingPolicy.Quantity(stock) != 0m)
@@ -154,6 +164,13 @@ public sealed class WarehouseService
                                                                (excludeId == null || w.Id != excludeId),
             cancellationToken);
         if (duplicateName) return new Error("warehouse.duplicateName", $"فيه مخزن بنفس الاسم «{draft.NameAr.Trim()}»");
+
+        // مخزن أمانة واحد بس: الشجرة بتعرض سطر أمانة واحد، فمخزن تاني بنفس النوع هيتوه.
+        if (WarehouseKinds.IsCustody(draft.Kind) &&
+            await _db.Warehouses.AnyAsync(w => !w.IsDeleted && w.Kind == WarehouseKinds.Custody &&
+                                               (excludeId == null || w.Id != excludeId), cancellationToken))
+            return new Error("warehouse.custodySingle",
+                "فيه مخزن أمانة عملاء بالفعل — النظام بيعرض سطر أمانة واحد بس");
 
         if (draft.ParentWarehouseId is int parentId)
         {
