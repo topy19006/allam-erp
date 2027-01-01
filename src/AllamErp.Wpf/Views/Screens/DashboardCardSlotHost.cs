@@ -105,7 +105,7 @@ internal sealed class DashboardCardSlotHost
             frame.Children.Add(card);
             frame.Children.Add(highlight);
 
-            var slot = new Slot(key, frame, card, highlight);
+            var slot = new Slot(key, frame, highlight);
             frame.PreviewMouseLeftButtonDown += (_, e) => OnPress(slot, e);
             frame.PreviewMouseMove += (_, e) => OnMove(slot, e);
             frame.DragOver += (_, e) => OnDragOver(slot, e);
@@ -122,13 +122,17 @@ internal sealed class DashboardCardSlotHost
     {
         if (_slots.Count == 0) return;
 
-        var cards = _slots.ToDictionary(slot => slot.Key, slot => slot.Card, StringComparer.Ordinal);
+        // بنجمع الأقسام من الأطفال اللي في الأماكن دلوقتي — مش من القسم اللي المكان اتبني بيه.
+        var cards = new Dictionary<string, FrameworkElement>(StringComparer.Ordinal);
+        foreach (var slot in _slots)
+            if (slot.Card is { Tag: string key }) cards[key] = slot.Card!;
+
         var assignments = DashboardCardSlots.Assign(_slots.Select(slot => slot.Key).ToList(), orderedKeys);
-        if (assignments.Count != _slots.Count) return;
+        if (assignments.Count != _slots.Count || cards.Count != _slots.Count) return;
 
         // بنفضّي الأماكن الأول (العنصر ما يبقاش له أبين)، وبعدين نحط كل قسم في مكانه الجديد.
         foreach (var slot in _slots)
-            if (slot.Frame.Children.Contains(slot.Card)) slot.Frame.Children.Remove(slot.Card);
+            if (slot.Card is { } current) slot.Frame.Children.Remove(current);
 
         for (var index = 0; index < _slots.Count; index++)
         {
@@ -148,8 +152,7 @@ internal sealed class DashboardCardSlotHost
     private string? KeyIn(int index)
     {
         if (index < 0 || index >= _slots.Count) return null;
-        var children = _slots[index].Frame.Children;
-        return children.Count > 0 && children[0] is FrameworkElement card ? card.Tag as string : null;
+        return _slots[index].Card?.Tag as string;
     }
 
     // ===================== السحب والإفلات =====================
@@ -179,16 +182,19 @@ internal sealed class DashboardCardSlotHost
         if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance &&
             Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance) return;
 
+        var draggedCard = pressed.Card;
+        if (draggedCard is null) return;
+
         _dragKey = pressed.Key;
         _pressedSlot = null;
-        pressed.Card.Opacity = DragOpacity;
+        draggedCard.Opacity = DragOpacity;
         try
         {
             DragDrop.DoDragDrop(pressed.Frame, pressed.Key, DragDropEffects.Move);
         }
         finally
         {
-            pressed.Card.Opacity = 1;
+            draggedCard.Opacity = 1;
             _dragKey = null;
             ClearHot();
         }
@@ -280,14 +286,16 @@ internal sealed class DashboardCardSlotHost
         var from = _slots[fromSlot];
         var to = _slots[toSlot];
 
+        if (from.Card is not { } dragged) return false;
+
         var offset = to.Frame.TranslatePoint(new Point(0, 0), from.Frame);
         var ratio = Math.Clamp(progress, 0, 1);
 
-        _previewOriginalTransform = from.Card.RenderTransform;
-        _previewOriginalEffect = from.Card.Effect;
-        from.Card.RenderTransform = new TranslateTransform(offset.X * ratio, offset.Y * ratio);
-        from.Card.Opacity = 0.7;
-        from.Card.Effect = new DropShadowEffect
+        _previewOriginalTransform = dragged.RenderTransform;
+        _previewOriginalEffect = dragged.Effect;
+        dragged.RenderTransform = new TranslateTransform(offset.X * ratio, offset.Y * ratio);
+        dragged.Opacity = 0.7;
+        dragged.Effect = new DropShadowEffect
         {
             BlurRadius = 28,
             ShadowDepth = 8,
@@ -319,9 +327,13 @@ internal sealed class DashboardCardSlotHost
     {
         if (_previewFrom is not null)
         {
-            _previewFrom.Card.RenderTransform = _previewOriginalTransform;
-            _previewFrom.Card.Effect = _previewOriginalEffect;
-            _previewFrom.Card.Opacity = 1;
+            if (_previewFrom.Card is { } card)
+            {
+                card.RenderTransform = _previewOriginalTransform;
+                card.Effect = _previewOriginalEffect;
+                card.Opacity = 1;
+            }
+
             Panel.SetZIndex(_previewFrom.Frame, 0);
         }
 
@@ -336,5 +348,26 @@ internal sealed class DashboardCardSlotHost
     private static Brush AccentBrush(FrameworkElement element) =>
         element.TryFindResource("PrimaryBrush") as Brush ?? new SolidColorBrush(Color.FromRgb(0x0E, 0x6B, 0x4E));
 
-    private sealed record Slot(string Key, Grid Frame, FrameworkElement Card, Border Highlight);
+    /// <summary>
+    /// مكان على الشاشة. <see cref="Card"/> بيقرا **الطفل الحالي** مش القسم اللي المكان اتبني بيه —
+    /// بعد أول ترتيب القسم اللي في المكان بيتغيّر، وأي كود بيفضل ماسك المرجع القديم بيلغي الترتيب
+    /// اللي بعده (وده اللي كان بيخلي السحب ما يتطبّقش غير بعد إعادة فتح البرنامج).
+    /// </summary>
+    private sealed class Slot
+    {
+        public Slot(string key, Grid frame, Border highlight)
+        {
+            Key = key;
+            Frame = frame;
+            Highlight = highlight;
+        }
+
+        public string Key { get; }
+
+        public Grid Frame { get; }
+
+        public Border Highlight { get; }
+
+        public FrameworkElement? Card => Frame.Children.Count > 0 ? Frame.Children[0] as FrameworkElement : null;
+    }
 }
