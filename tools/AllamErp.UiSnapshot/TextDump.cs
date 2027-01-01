@@ -47,6 +47,11 @@ internal static class TextDump
             var bounds = new Rect(0, 0, root.ActualWidth, root.ActualHeight);
             Collect(root, root, lines, bounds);
 
+            // «شافت كام من كام»: عدد الصفوف اللي مش مرسومة. بيتكتب في الهيدر عشان أي حد يقرا
+            // الملف يعرف إن فيه صفوف مالها صورة تتأكد منها.
+            var notRendered = lines.Count(l => l.EndsWith("\tnotrendered", StringComparison.Ordinal));
+            lines.Insert(1, $"# notrendered: {notRendered}");
+
             File.WriteAllLines(Path.ChangeExtension(imagePath, ".text.txt"), lines, Encoding.UTF8);
         }
         catch (Exception ex)
@@ -106,7 +111,7 @@ internal static class TextDump
             if (child is TextBlock block)
             {
                 var text = TextOf(block);
-                if (!string.IsNullOrWhiteSpace(text) && block.ActualWidth > 0)
+                if (!string.IsNullOrWhiteSpace(text) && block.ActualWidth > 0 && block.IsVisible)
                 {
                     var x = 0d;
                     var y = 0d;
@@ -142,8 +147,41 @@ internal static class TextDump
                         block.FontFamily.Source,
                         $"{block.FontSize:0.#}",
                         Visible(text),
-                        OnScreen(block, x, y, window) ? "onscreen" : "offscreen"));
+                        RenderState(block, root, x, y, window)));
                 }
+            }
+            // حقول التاريخ مش TextBlock: الـDatePicker بيرسم نصه في DatePickerTextBox،
+            // فالدامب كان أعمى عن كل قيمة تاريخ في المنتج. بنقراها هنا بنفس شكل السطر.
+            // العمود الثالث (المطلوب) = العرض المتاح: حقل الإدخال مالوش «عرض طبيعي» للنص،
+            // وأي رقم فيه هيكون مخترع — فالقص بيتكتب '-' دايمًا.
+            else if (child is System.Windows.Controls.Primitives.DatePickerTextBox dateBox
+                     && !string.IsNullOrWhiteSpace(dateBox.Text)
+                     && dateBox.ActualWidth > 0
+                     && dateBox.IsVisible)
+            {
+                var dx = 0d;
+                var dy = 0d;
+                try
+                {
+                    var dp = dateBox.TransformToAncestor(root).Transform(new System.Windows.Point(0, 0));
+                    dx = dp.X;
+                    dy = dp.Y;
+                }
+                catch (InvalidOperationException)
+                {
+                }
+
+                lines.Add(string.Join('\t',
+                    $"{dx:0},{dy:0}",
+                    $"{dateBox.ActualWidth:0.#}",
+                    $"{dateBox.ActualWidth:0.#}",
+                    "-",
+                    dateBox.FlowDirection.ToString(),
+                    "Left",
+                    "DatePickerTextBox",
+                    $"{dateBox.FontSize:0.#}",
+                    Visible(dateBox.Text),
+                    RenderState(dateBox, root, dx, dy, window)));
             }
 
             Collect(child, root, lines, window);
@@ -155,7 +193,23 @@ internal static class TextDump
     /// بس مفيش صورة تقدر تتأكد منه — والكروب بيرجع خلفية أو حاجة تانية فوقه، فالواحد بيفسّره غلط.
     /// بنعلّمه بدل ما نشيله: وجوده برّه الشاشة معلومة في حد ذاتها (حاوية بتبني أطول من النافذة).
     /// </summary>
-    private static bool OnScreen(TextBlock block, double x, double y, Rect window)
+    /// <summary>
+    /// حالة الرسم: `notrendered` / `offscreen` / `onscreen`.
+    /// `notrendered`: العنصر متصلش بنافذة (حاوية افتراضية، DataGrid بيفرّغ صفوفه) — الدامب بيبلّغه
+    /// بإحداثيات تخطيط، والكروب بيرجع خلفية أو عنصر تاني فوقه، فالواحد يفسّره «سليم» أو «مقصوص»
+    /// غلط. الكروب الفاضي أسوأ من الصف الموسوم.
+    /// </summary>
+    private static string RenderState(FrameworkElement element, Visual root, double x, double y, Rect window)
+    {
+        if (!element.IsVisible
+            || PresentationSource.FromVisual(element) is null
+            || !element.IsDescendantOf(root))
+            return "notrendered";
+
+        return OnScreen(element, x, y, window) ? "onscreen" : "offscreen";
+    }
+
+    private static bool OnScreen(FrameworkElement block, double x, double y, Rect window)
     {
         var centerX = x + block.ActualWidth / 2;
         var centerY = y + block.ActualHeight / 2;
