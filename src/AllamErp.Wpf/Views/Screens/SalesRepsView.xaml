@@ -102,7 +102,7 @@
                                           VerticalScrollBarVisibility="Auto"
                                           AutomationProperties.Name="جدول عمولات الشهر">
                                     <DataGrid.Columns>
-                                        <DataGridTemplateColumn Header="الكود" Width="80">
+                                        <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
@@ -145,7 +145,7 @@
                                           BorderThickness="0" MaxHeight="430" VerticalScrollBarVisibility="Auto"
                                           AutomationProperties.Name="جدول المندوبين">
                                     <DataGrid.Columns>
-                                        <DataGridTemplateColumn Header="الكود" Width="90">
+                                        <DataGridTemplateColumn Header="الكود" Width="Auto" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Code}" Style="{StaticResource MoneyText}"
