@@ -642,9 +642,9 @@ public sealed partial class DashboardViewModel : ObservableObject
         foreach (var alert in Decisions.Take(3)) HeaderAlerts.Add(alert);
 
         var totals = snapshot.Totals;
-        TotalsCustomers = $"{(totals.Customers).ToString("N0", CultureInfo.InvariantCulture)} عملاء";
-        TotalsOrders = $"{(totals.Orders).ToString("N0", CultureInfo.InvariantCulture)} أوامر نشطة";
-        TotalsQty = totals.Qty.ToString("N0", CultureInfo.InvariantCulture);
+        TotalsCustomers = $"{QtyFormat.Value((totals.Customers))} عملاء";
+        TotalsOrders = $"{QtyFormat.Value((totals.Orders))} أوامر نشطة";
+        TotalsQty = QtyFormat.Value(totals.Qty);
         TotalsValue = $"قطعة قيد التنفيذ — قيمة ج.م {MoneyFormat.Plain(totals.Value)}";
 
         ProductionSeries.Clear();

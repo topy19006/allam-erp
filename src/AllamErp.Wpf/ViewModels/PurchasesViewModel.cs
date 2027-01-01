@@ -259,8 +259,8 @@ public sealed partial class PurchasesViewModel : ObservableObject
 
             var pages = Math.Max(1, (int)Math.Ceiling(_total / (double)PageSize));
             PageLabel = _page.ToString("N0", CultureInfo.InvariantCulture);
-            PageInfo = $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {_total.ToString("N0", CultureInfo.InvariantCulture)} أمر";
-            ResultsLabel = $"{_total.ToString("N0", CultureInfo.InvariantCulture)} نتيجة";
+            PageInfo = $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {QtyFormat.Value(_total)} أمر";
+            ResultsLabel = $"{QtyFormat.Value(_total)} نتيجة";
             MarkLoaded();
         }
         finally

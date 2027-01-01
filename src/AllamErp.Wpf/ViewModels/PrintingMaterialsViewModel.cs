@@ -223,7 +223,7 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
         foreach (var item in _all) Rows.Add(item);
         CapNote = page.Note;
 
-        RowsLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
+        RowsLabel = QtyFormat.Value(page.Total);
         LowLabel = summary.LowCount.ToString("N0", CultureInfo.InvariantCulture);
         ValueLabel = summary.TotalValue.ToString("N2", CultureInfo.InvariantCulture);
     }

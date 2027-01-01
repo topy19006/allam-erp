@@ -445,7 +445,7 @@ public sealed partial class DebtAgingViewModel : ReportPageViewModel
             CurrentLabel = MoneyFormat.Amount(report.Totals.Current);
             OverdueLabel = MoneyFormat.Amount(report.OverdueTotal);
             WorstLabel = MoneyFormat.Amount(report.Totals.Over90);
-            OverdueCountLabel = report.OverdueCount.ToString("N0", CultureInfo.InvariantCulture);
+            OverdueCountLabel = QtyFormat.Value(report.OverdueCount);
             // فواتير الموردين مالهاش دفعات بتاريخ، فأعمار الموردين بتتحسب بالرصيد الجاري — لازم تتسمى
             // «حتى الآن» مش «في تاريخ» عشان محدش يقراها ككشف تاريخي.
             // الكروت بتتحسب من كل الأطراف — البحث بيضيّق الصفوف بس، فلازم يبان النطاق.
