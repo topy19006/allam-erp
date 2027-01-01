@@ -45,6 +45,15 @@ public static class Program
         try
         {
             Log("start");
+
+            // البرنامج الحقيقي بيشغّل الواجهة على ثريد فيه DispatcherSynchronizationContext، فكل
+            // `await` جوه الشاشة بيرجع على ثريد الواجهة. الأداة كانت بتشتغل من غير واحد، فأي
+            // استكمال بعد `await` (زي إعادة تعبئة قايمة مربوطة بالواجهة) كان بيروح على ثريد
+            // تاني ويترمي — والشاشة تفضل زي ما هي واللقطة تطلع مش بتعكس اللي حصل.
+            if (System.Threading.SynchronizationContext.Current is null)
+                System.Threading.SynchronizationContext.SetSynchronizationContext(
+                    new System.Windows.Threading.DispatcherSynchronizationContext(
+                        System.Windows.Threading.Dispatcher.CurrentDispatcher));
             // الأداة بتولّد PDF في أكتر من مسار (الورق، كارت السلك، اختبار نسخ الرسمات)،
             // فالترخيص بيتظبط مرة واحدة قبل أي حاجة — زي ما التطبيق بيعمل عند البدء.
             QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
