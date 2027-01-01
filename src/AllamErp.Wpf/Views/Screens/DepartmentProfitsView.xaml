@@ -224,7 +224,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="*" MinWidth="130"
+                        <DataGridTextColumn Header="الإيراد" Binding="{Binding Revenue}" Width="Auto" MinWidth="130"
                                             ElementStyle="{StaticResource PlainCell}" />
                         <DataGridTextColumn Header="مواد" Binding="{Binding Materials}" Width="0.9*" MinWidth="80"
                                             ElementStyle="{StaticResource PlainCell}" />
@@ -236,15 +236,15 @@
                                             ElementStyle="{StaticResource PlainCell}" />
                         <DataGridTextColumn Header="مصاريف مباشرة" Binding="{Binding DirectExpenses}" Width="*" MinWidth="95"
                                             ElementStyle="{StaticResource PlainCell}" />
-                        <DataGridTextColumn Header="ربح مباشر" Binding="{Binding DirectProfit}" Width="*" MinWidth="130"
+                        <DataGridTextColumn Header="ربح مباشر" Binding="{Binding DirectProfit}" Width="Auto" MinWidth="130"
                                             ElementStyle="{StaticResource PlainCell}" />
                         <DataGridTextColumn Header="هامش مباشر" Binding="{Binding DirectMargin}" Width="0.8*" MinWidth="90"
                                             ElementStyle="{StaticResource PlainCell}" />
-                        <DataGridTextColumn Header="تحويل داخلي" Binding="{Binding NetTransfer}" Width="0.9*" MinWidth="130"
+                        <DataGridTextColumn Header="تحويل داخلي" Binding="{Binding NetTransfer}" Width="Auto" MinWidth="130"
                                             ElementStyle="{StaticResource PlainCell}" />
-                        <DataGridTextColumn Header="نصيب المشترك" Binding="{Binding SharedShare}" Width="0.9*" MinWidth="130"
+                        <DataGridTextColumn Header="نصيب المشترك" Binding="{Binding SharedShare}" Width="Auto" MinWidth="130"
                                             ElementStyle="{StaticResource PlainCell}" />
-                        <DataGridTemplateColumn Header="ربح بعد التوزيع" Width="*" MinWidth="130">
+                        <DataGridTemplateColumn Header="ربح بعد التوزيع" Width="Auto" MinWidth="130">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding AfterDistribution}" Style="{StaticResource ProfitText}" />
