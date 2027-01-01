@@ -27,6 +27,14 @@ on:
         description: "فلاج إضافي للأداة (زي --reduce-motion أو --theme dark)"
         required: false
         default: ""
+      db:
+        description: "demo = بذرة الديمو (افتراضي) · big = قاعدة بحجم مصنع مولّدة بـPerfBench"
+        required: false
+        default: "demo"
+      target_mb:
+        description: "حجم قاعدة big بالميجا"
+        required: false
+        default: "400"
   push:
     branches: ["perf/**"]
 
@@ -55,6 +63,26 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'أداة اللقطات ما اتبنتش' }
           if (-not (Test-Path publish-snapshot\AllamErp.UiSnapshot.exe)) { throw 'مفيش exe' }
 
+      - name: Build the company-scale database (only when db=big)
+        if: ${{ inputs.db == 'big' }}
+        shell: pwsh
+        run: |
+          dotnet build tools/Allam.PerfBench/Allam.PerfBench.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'أداة توليد البيانات ما اتبنتش' }
+          $big = Join-Path $env:RUNNER_TEMP 'big.db'
+          dotnet run --project tools/Allam.PerfBench -c Release --no-build -- `
+            --db "$big" --target-mb ${{ inputs.target_mb }} --invoices 150000 --items 20000 --customers 5000 --repeat 1 `
+            --out (Join-Path $env:RUNNER_TEMP 'big.json') 2>&1 |
+            Tee-Object -FilePath (Join-Path $env:RUNNER_TEMP 'gen.log')
+          if (-not (Test-Path $big)) { throw 'قاعدة القياس ما اتولدتش' }
+          # بصمة البيانات: سطر الأعداد اللي المولّد بيطبعه (ثابت بين التوليدات، مش زمن ولا أرقام عشوائية).
+          # من غيرها، رقم غريب بعد شهر مش هتعرف تقول إن القاعدة كانت نفسها.
+          $counts = @(Get-Content (Join-Path $env:RUNNER_TEMP 'gen.log') -ErrorAction SilentlyContinue |
+            Where-Object { $_ -match 'أصناف' }) | Select-Object -Last 1
+          $seedHash = if ($counts) { (Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($counts))) -Algorithm SHA256).Hash.Substring(0,12) } else { 'unknown' }
+          "SEED|$seedHash|$counts" | Out-File -Append -Encoding utf8 (Join-Path $env:RUNNER_TEMP 'seed.txt')
+          Write-Host "BIGDB $([math]::Round((Get-Item $big).Length/1MB,1))MB seed=$seedHash"
+
       - name: Enter each screen 4 times and record the numbers
         shell: pwsh
         run: |
@@ -69,9 +97,18 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($label)) { $label = 'before' }
 
           New-Item -ItemType Directory -Force -Path perf | Out-Null
+          # كل رقم بيتسجل معاه على أي قاعدة اتقاس — عشان الجدول يتقرا صح بعدين.
+          $dbKind = '${{ inputs.db }}'
+          if ([string]::IsNullOrWhiteSpace($dbKind)) { $dbKind = 'demo' }
+          $seedHash = 'demo'
+          $seedFile = Join-Path $env:RUNNER_TEMP 'seed.txt'
+          if (Test-Path $seedFile) {
+            $seedLine = (Get-Content $seedFile -ErrorAction SilentlyContinue | Select-Object -Last 1)
+            if ($seedLine -match 'SEED\|([^|]+)\|') { $seedHash = $Matches[1] }
+          }
           $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
           $rows = New-Object System.Collections.Generic.List[string]
-          $rows.Add("screen`tentry`treadyMs`tbusy`tsawBusy`tstate")
+          $rows.Add("db`tseed_hash`tscreen`tentry`treadyMs`tbusy`tsawBusy`tstate")
 
           foreach ($screen in ($screens -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })) {
             $log = "perf/$screen.log"
@@ -80,6 +117,13 @@ jobs:
             # (الاستعلامات بتستنى في بول الاتصالات لحد ٤٥ ثانية) مش تحميل الشاشة.
             $db = Join-Path $env:GITHUB_WORKSPACE "perf-$screen.db"
             if (Test-Path $db) { Remove-Item $db -Force -ErrorAction SilentlyContinue }
+            # db=big: نسخة من القاعدة الكبيرة بدل قاعدة فاضية — البذرة التجريبية فيها ١١ أمر
+            # تشغيل و٤ عملاء، فأي شاشة عليها بتبان سريعة والقياس مايقولش حاجة عن مصنع حقيقي.
+            if ('${{ inputs.db }}' -eq 'big') {
+              $big = Join-Path $env:RUNNER_TEMP 'big.db'
+              if (-not (Test-Path $big)) { throw 'قاعدة big مش موجودة — خطوة التوليد ما اشتغلتش' }
+              Copy-Item $big $db -Force
+            }
             $env:ALLAM_ERP_CONNECTION = "Data Source=$db"
             # تشخيص «الشاشة فضلت بتحمّل»: مين فتح التحميل وامتى، وستاكه لو عدّى ١٠ ثواني.
             $env:ALLAM_LOAD_TRACE = '1'
@@ -95,7 +139,7 @@ jobs:
             $dbErrors = @(Get-Content $log -ErrorAction SilentlyContinue |
               Where-Object { $_ -match 'Cannot open database|SqlException|A second operation was started' })
             Write-Host "$screen exit=$code total=$([int]$sw.Elapsed.TotalSeconds)s dbErrors=$($dbErrors.Count)"
-            if ($dbErrors.Count -gt 0) { $rows.Add("$screen`t-`t-`tINVALID`t-`tقاعدة مش متاحة — $($dbErrors.Count) خطأ اتصال") }
+            if ($dbErrors.Count -gt 0) { $rows.Add("$dbKind`t$seedHash`t$screen`t-`t-`tINVALID`t-`tقاعدة مش متاحة — $($dbErrors.Count) خطأ اتصال") }
 
             $perfLines = @(Get-Content $log | Where-Object { $_ -match '^PERF\|' })
             foreach ($line in $perfLines) {
@@ -106,11 +150,11 @@ jobs:
               $busy = ($parts[4] -replace 'busy=', '')
               $sawBusy = ($parts[5] -replace 'sawBusy=', '')
               $state = ($parts[7..($parts.Count - 1)] -join '|')
-              $rows.Add("$screen`t$entry`t$ready`t$busy`t$sawBusy`t$state")
+              $rows.Add("$dbKind`t$seedHash`t$screen`t$entry`t$ready`t$busy`t$sawBusy`t$state")
             }
-            if ($perfLines.Count -eq 0) { $rows.Add("$screen`t-`t-`tmissing`t-`tمفيش سطور PERF (exit=$code)") }
+            if ($perfLines.Count -eq 0) { $rows.Add("$dbKind`t$seedHash`t$screen`t-`t-`tmissing`t-`tمفيش سطور PERF (exit=$code)") }
             @(Get-Content $log | Where-Object { $_ -match '^PERF-SCREEN\|' -or $_ -match '^PERF-TOTAL\|' }) |
-              ForEach-Object { $rows.Add("$screen`t-`t-`t-`t-`t$_") }
+              ForEach-Object { $rows.Add("$dbKind`t$seedHash`t$screen`t-`t-`t-`t-`t$_") }
           }
 
           $rows | Set-Content -Path perf/entry.tsv -Encoding utf8
@@ -118,11 +162,11 @@ jobs:
           $md = New-Object System.Collections.Generic.List[string]
           $md.Add("# الدخول المتكرر — $label")
           $md.Add("")
-          $md.Add("| شاشة | دخول | جاهزة بعد | فضلت مشغولة | الحالة |")
-          $md.Add("|---|---|---|---|---|")
+          $md.Add("| قاعدة | seed | شاشة | دخول | جاهزة بعد | فضلت مشغولة | الحالة |")
+          $md.Add("|---|---|---|---|---|---|---|")
           foreach ($row in $rows[1..($rows.Count - 1)]) {
             $c = $row -split "`t"
-            $md.Add("| $($c[0]) | $($c[1]) | $($c[2]) | $($c[3]) | $($c[5]) |")
+            $md.Add("| $($c[0]) | $($c[1]) | $($c[2]) | $($c[3]) | $($c[4]) | $($c[5]) | $($c[7]) |")
           }
           $md | Set-Content -Path perf/README.md -Encoding utf8
           Get-Content perf/README.md | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
