@@ -466,10 +466,12 @@ public sealed partial class ReportsInsightsService
             .Select(i => new { i.Id, i.Sku, i.Name, i.AvgCost })
             .ToDictionaryAsync(i => i.Id, cancellationToken);
 
-        if (grouped.Count == 0)
+        // مفيش سطور مربوطة بصنف ومفيش سطور حرّة خالص = تقرير فاضي فعلًا.
+        // (لو فيه بنود من غير صنف بس، لازم نكمل عشان الإيراد يظهر بدل ما يختفي.)
+        if (grouped.Count == 0 && unlinked.Count == 0)
             return new ProfitableItemsReport(from, to, Array.Empty<ProfitableItemRow>(), 0m, 0m);
 
-        var maxQty = grouped.Max(g => g.Qty);
+        var maxQty = grouped.Count == 0 ? 0m : grouped.Max(g => g.Qty);
         var rows = grouped
             .Select(g =>
             {
