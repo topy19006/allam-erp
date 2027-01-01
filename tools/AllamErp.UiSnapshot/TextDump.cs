@@ -45,12 +45,16 @@ internal static class TextDump
 
             var lines = new List<string> { $"# window: {Describe(root)}" };
             var bounds = new Rect(0, 0, root.ActualWidth, root.ActualHeight);
-            Collect(root, root, lines, bounds);
+            // عنصر ارتفاعه صفر ومش بيتكتب في الدامب: بنعدّه هنا عشان يبقى الحالة قابلة
+            // للإثبات أو النفي من الهيدر، مش مجرد سطر فلتر محدش يعرف بيمسك إيه.
+            var zeroHeight = 0;
+            Collect(root, root, lines, bounds, ref zeroHeight);
 
             // «شافت كام من كام»: عدد الصفوف اللي مش مرسومة. بيتكتب في الهيدر عشان أي حد يقرا
             // الملف يعرف إن فيه صفوف مالها صورة تتأكد منها.
             var notRendered = lines.Count(l => l.EndsWith("\tnotrendered", StringComparison.Ordinal));
             lines.Insert(1, $"# notrendered: {notRendered}");
+            lines.Insert(2, $"# zeroheight: {zeroHeight}");
 
             File.WriteAllLines(Path.ChangeExtension(imagePath, ".text.txt"), lines, Encoding.UTF8);
         }
@@ -101,7 +105,7 @@ internal static class TextDump
         return $"{title} {window.ActualWidth:0}x{window.ActualHeight:0}";
     }
 
-    private static void Collect(DependencyObject node, Visual root, List<string> lines, Rect window)
+    private static void Collect(DependencyObject node, Visual root, List<string> lines, Rect window, ref int zeroHeight)
     {
         var count = VisualTreeHelper.GetChildrenCount(node);
         for (var i = 0; i < count; i++)
@@ -111,7 +115,13 @@ internal static class TextDump
             if (child is TextBlock block)
             {
                 var text = TextOf(block);
-                if (!string.IsNullOrWhiteSpace(text) && block.ActualWidth > 0 && block.IsVisible)
+                // ارتفاع صفر = مش مرسوم، حتى لو IsVisible = true. عنصر ارتفاعه صفر مالوش صورة
+                // تتأكد منها، ولو عدّى هنا بيتحسب «مقصوص» أو «سليم» بالغلط — نفس عيلة
+                // notrendered اللي #1087 قفلها من ناحية العرض.
+                if (!string.IsNullOrWhiteSpace(text) && block.ActualWidth > 0 && block.IsVisible && block.ActualHeight <= 0)
+                    zeroHeight++;
+
+                if (!string.IsNullOrWhiteSpace(text) && block.ActualWidth > 0 && block.ActualHeight > 0 && block.IsVisible)
                 {
                     var x = 0d;
                     var y = 0d;
@@ -147,7 +157,8 @@ internal static class TextDump
                         block.FontFamily.Source,
                         $"{block.FontSize:0.#}",
                         Visible(text),
-                        RenderState(block, root, x, y, window)));
+                        RenderState(block, root, x, y, window),
+                        $"{block.ActualHeight:0.#}"));
                 }
             }
             // حقول التاريخ مش TextBlock: الـDatePicker بيرسم نصه في DatePickerTextBox،
@@ -181,10 +192,11 @@ internal static class TextDump
                     "DatePickerTextBox",
                     $"{dateBox.FontSize:0.#}",
                     Visible(dateBox.Text),
-                    RenderState(dateBox, root, dx, dy, window)));
+                    RenderState(dateBox, root, dx, dy, window),
+                    $"{dateBox.ActualHeight:0.#}"));
             }
 
-            Collect(child, root, lines, window);
+            Collect(child, root, lines, window, ref zeroHeight);
         }
     }
 
