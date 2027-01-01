@@ -453,7 +453,7 @@
                         <DataGrid Grid.Row="1" ItemsSource="{Binding VatRows}" Margin="8,0,8,0" MaxHeight="470"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="ضريبة القيمة المضافة الشهرية">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="100" />
+                                <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="Auto" MinWidth="100" />
                                 <DataGridTextColumn Header="المبيعات" Binding="{Binding Sales}" Width="120" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
                                 <DataGridTextColumn Header="المشتريات" Binding="{Binding Purchases}" Width="120" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
                                 <DataGridTextColumn Header="مخرجات (مستندات)" Binding="{Binding DeclaredOutput}" Width="130" ElementStyle="{StaticResource NumericCell}" MinWidth="130" />
