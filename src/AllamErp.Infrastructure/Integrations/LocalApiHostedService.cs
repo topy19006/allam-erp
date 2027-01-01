@@ -176,8 +176,11 @@ public sealed class LocalApiHostedService : IDisposable
                 {
                     var fromRaw = request.QueryString["from"];
                     var toRaw = request.QueryString["to"];
-                    var from = DateOnly.TryParse(fromRaw, out var f) ? f : DateOnly.FromDateTime(DateTime.Today.AddDays(-30));
-                    var to = DateOnly.TryParse(toRaw, out var t) ? t : DateOnly.FromDateTime(DateTime.Today);
+                    // باراميترات الـAPI بتتقرا بنفس قواعد الشاشة: أرقام عربي وإنجليزي، و`/` و`.` و`-`.
+                    // قبل كده كانت `DateOnly.TryParse` بثقافة الجهاز — نفس النداء كان بيدي نتيجة
+                    // مختلفة على جهاز مختلف، و«2027-01-01» كان بيرجع للافتراضي بهدوء.
+                    var from = ArabicInput.TryDate(fromRaw, out var f) ? f : DateOnly.FromDateTime(DateTime.Today.AddDays(-30));
+                    var to = ArabicInput.TryDate(toRaw, out var t) ? t : DateOnly.FromDateTime(DateTime.Today);
                     var invoices = await db.Invoices
                         .Where(i => !i.IsDeleted && i.InvoiceDate >= from && i.InvoiceDate <= to)
                         .OrderByDescending(i => i.InvoiceDate).Take(500)
