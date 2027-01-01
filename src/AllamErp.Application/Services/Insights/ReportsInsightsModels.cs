@@ -6,8 +6,17 @@ namespace AllamErp.Application.Services.Insights;
 public sealed record OwnerNumber(string Key, string Title, decimal Value, decimal Previous, string Unit = "ج.م",
     bool HigherIsBetter = true)
 {
-    public decimal DeltaPct => Previous == 0m
-        ? (Value == 0m ? 0m : 100m)
+    /// <summary>نص اللي مالوش شهر سابق — بيستخدمه الكارت وتصدير التقرير.</summary>
+    public const string NoBaselineLabel = "مفيش شهر سابق للمقارنة";
+
+    /// <summary>
+    /// فيه شهر سابق أصلًا نقارن بيه؟ لو الشهر اللي فات مالوش رقم، مفيش نسبة تتقال:
+    /// كانت بتتحسب 100% فالنتيجة إن **كل كارت** على لوحة المالك بيقول «▲100.0%» من غير أي مقارنة.
+    /// </summary>
+    public bool HasBaseline => Previous != 0m;
+
+    public decimal DeltaPct => !HasBaseline
+        ? 0m
         : Math.Round((Value - Previous) / Math.Abs(Previous) * 100m, 1, MidpointRounding.AwayFromZero);
 
     public bool IsUp => Value >= Previous;
@@ -16,7 +25,11 @@ public sealed record OwnerNumber(string Key, string Title, decimal Value, decima
     /// <summary>الاتجاه بالنسبة لمعنى الرقم: زيادة المستحق على العملاء مش خبر حلو.</summary>
     public bool IsGood => IsFlat || (IsUp == HigherIsBetter);
 
-    public string DeltaLabel => IsFlat ? "زي الشهر اللي فات" : $"{(IsUp ? "▲" : "▼")} {Math.Abs(DeltaPct):0.0}٪";
+    public string DeltaLabel => !HasBaseline
+        ? NoBaselineLabel
+        : IsFlat
+            ? "زي الشهر اللي فات"
+            : $"{(IsUp ? "▲" : "▼")} {Math.Abs(DeltaPct):0.0}٪";
 }
 
 public sealed record OwnerDashboard(DateOnly Today, string MonthLabel, string PreviousMonthLabel,
