@@ -2924,9 +2924,12 @@ public static class Program
             "RM-045" => warehouseByKind.TryGetValue(WarehouseKinds.Dtf, out var dtf) ? dtf : warehouseId,
             _ => warehouseByKind.TryGetValue(WarehouseKinds.Garment, out var gar) ? gar : warehouseId
         };
+        // سعر بيع الصنف هو المصدر: الفواتير بتبيعه بالسعر ده، والهامش بيتحسب منه.
+        // قبل كده كان SalePrice = التكلفة × ١٫٦ (١٤٧٫٢ للتيشيرت) والفواتير بتبيعه ٢٣١ — رقمين لنفس الصنف.
+        const decimal demoUnitPrice = 231m;
         var items = new[]
         {
-            ("RM-001", "قماش سنجل جيرسيه أبيض 180 جم", 68.5m, 400m, 1240m, "متر"),
+            ("RM-001", "قماش سنجل جيرسيه أبيض 180 جم", 68.5m, 400m, 10495m, "متر"),
             ("RM-014", "حبر بلاستيسول أبيض", 210m, 20m, 12m, "كجم"),
             ("RM-022", "قماش قطن 160 جرام", 52m, 200m, 3600m, "متر"),
             ("RM-031", "حبر بلاستيسول أسود", 195m, 30m, 46m, "كجم"),
@@ -2947,10 +2950,26 @@ public static class Program
             var item = await db.Items.FirstOrDefaultAsync(x => x.Sku == sku);
             if (item is null)
             {
-                item = new Item { Sku = sku, Name = name, AvgCost = cost, MinQty = minQty, BaseUnit = unit, SalePrice = cost * 1.6m };
+                // الأصناف التامة بتتباع بسعر الفواتير، والخامات بسعرها التجاري.
+                item = new Item
+                {
+                    Sku = sku,
+                    Name = name,
+                    AvgCost = cost,
+                    MinQty = minQty,
+                    BaseUnit = unit,
+                    SalePrice = sku.StartsWith("FG-", StringComparison.Ordinal) ? demoUnitPrice : Math.Round(cost * 1.6m, 2)
+                };
                 db.Items.Add(item);
                 await db.SaveChangesAsync();
             }
+            else if (sku.StartsWith("FG-", StringComparison.Ordinal) && item.SalePrice != demoUnitPrice)
+            {
+                // قاعدة قديمة اتعملت بسعر التكلفة × ١٫٦ — بنرفع سعرها لسعر الفواتير.
+                item.SalePrice = demoUnitPrice;
+                await db.SaveChangesAsync();
+            }
+
             var targetWarehouseId = WarehouseFor(sku);
             if (targetWarehouseId > 0 &&
                 !await db.StockBalances.AnyAsync(b => b.ItemId == item.Id && b.WarehouseId == targetWarehouseId))
@@ -2987,6 +3006,11 @@ public static class Program
             ("SO-2076", 2, 11, 21500m, 5000m, "partially_paid")
         };
 
+        // كل فاتورة اتكتبت فعلًا: رقمها وتاريخها وإجماليها والمدفوع منها.
+        // جهة المبيعات في دفتر اليومية بتتولّد من الدول دي، مش من أرقام مكتوبة بإيد.
+        var invoiceDocs = new List<(string Number, int DayOffset, decimal Total, decimal Paid, decimal Cost)>();
+        var soldItemCost = await db.Items.Where(i => i.Sku == "FG-101").Select(i => (decimal?)i.AvgCost).FirstOrDefaultAsync() ?? 0m;
+
         foreach (var spec in invoiceSpecs)
         {
             if (await db.Invoices.AnyAsync(x => x.InvoiceNumber == spec.Number)) continue;
@@ -2994,7 +3018,9 @@ public static class Program
             // بتتقص (48735 / 120 = 406) والإجمالي بيفضل 48735، فالسطر كان بيقرا
             // 406 × 120 = 48720 على الشاشة — فرق 15 جنيه في بيانات العرض.
             var lineQty = Math.Max(1, (int)(spec.Total / 120m));
-            var lineTotal = lineQty * 120m;
+            // سعر البيع ٢٣١ مش ١٢٠: بالتكلفة الحقيقية (٩٢ للتيشيرت) الإيراد القديم (٣٢٠٬٤٠٠)
+            // كان أقل من التكلفة + المصروفات + الرواتب، فالديمو كان بيخسر.
+            var lineTotal = lineQty * demoUnitPrice;
             var invoice = new Invoice
             {
                 InvoiceNumber = spec.Number,
@@ -3006,6 +3032,7 @@ public static class Program
                 Total = lineTotal,
                 PaidAmount = spec.Status == "paid" ? lineTotal : Math.Min(spec.Paid, lineTotal)
             };
+            invoiceDocs.Add((spec.Number, spec.DayOffset, invoice.Total, invoice.PaidAmount, lineQty * soldItemCost));
             db.Invoices.Add(invoice);
             await db.SaveChangesAsync();
 
@@ -3064,7 +3091,7 @@ public static class Program
                 ItemId = finishedItem?.Id,
                 Description = "تيشيرت قطن — أبيض",
                 Qty = lineQty,
-                UnitPrice = 120m,
+                UnitPrice = demoUnitPrice,
                 Net = lineTotal,
                 Total = lineTotal
             });
@@ -3092,58 +3119,79 @@ public static class Program
                 Console.WriteLine("CREDITNOTE-SEED-FAILED: " + creditNote.Error?.Message);
         }
 
-        var suppliers = await db.Suppliers.OrderBy(x => x.Id).Take(4).ToListAsync();
+        // الرصيد نتيجة مش مصدر: بنعمل استلامات ببنود حقيقية (صنف × كمية × سعر الوحدة)،
+        // ورصيد المورد بيطلع مجموع الاستلامات ناقص المدفوعات. قبل كده كان الرقم مكتوب
+        // بإيد والاستلام بيتولّد منه — فالفحص كان بيقول «مطابق» وهو بيكدب.
         var supplierNames = new[] { "مصنع الأقمشة الحديثة", "شركة النصر للأصباغ", "مؤسسة الشرق للخيوط", "مصنع الدلتا للأزرار" };
         var supplierPhones = new[] { "0402334455", "0225478899", "0551234567", "0482367788" };
         var supplierAddresses = new[] { "المحلة الكبرى - شارع البحر", "القاهرة - شبرا الخيمة", "طنطا - شارع سعيد", "المحلة الكبرى - المنطقة الصناعية" };
-        var supplierBalances = new[] { 41800m, 12650m, 7320m, 2400m };
-        for (var i = suppliers.Count; i < supplierNames.Length; i++)
+        var suppliers = new List<Supplier>();
+        var supplyItems = await db.Items.Where(x => x.Sku == "RM-001" || x.Sku == "RM-022" || x.Sku == "RM-080" || x.Sku == "RM-058")
+            .OrderBy(x => x.Id).Select(x => new { x.Id, x.AvgCost }).ToListAsync();
+        var supplierReceiptTargets = new[] { 41800m, 12650m, 7320m, 2400m };
+        for (var i = 0; i < supplierNames.Length; i++)
         {
             var supplierCode = $"SUP-{i + 1:000}";
-            if (await db.Suppliers.AnyAsync(x => x.Code == supplierCode)) continue;
-            var supplier = new Supplier
+            var supplier = await db.Suppliers.FirstOrDefaultAsync(x => x.Code == supplierCode);
+            if (supplier is null)
             {
-                Code = supplierCode,
-                Name = supplierNames[i],
-                Phone = supplierPhones[i % supplierPhones.Length],
-                Address = supplierAddresses[i % supplierAddresses.Length],
-                Balance = supplierBalances[i % supplierBalances.Length]
-            };
-            db.Suppliers.Add(supplier);
-            await db.SaveChangesAsync();
-
-            // الرصيد اللي على الشاشة لازم يبقى وراه مستند: استلام خامات بقيمة الرصيد.
-            // الاستلام هو اللي بيرصّد المورد (InventoryService.Purchasing:345)، والمطابقة بتقراه.
-            var receiptValue = supplier.Balance;
-            if (receiptValue > 0m)
-            {
-                var seedReceipt = new GoodsReceipt
+                supplier = new Supplier
                 {
-                    ReceiptNumber = $"GR-DEMO-{i + 1:000}",
-                    SupplierId = supplier.Id,
-                    ReceiptDate = today.AddDays(-20 + i),
-                    LandedCostTotal = 0m,
-                    Status = "received",
-                    CreatedAt = DateTime.UtcNow
+                    Code = supplierCode,
+                    Name = supplierNames[i],
+                    Phone = supplierPhones[i % supplierPhones.Length],
+                    Address = supplierAddresses[i % supplierAddresses.Length],
+                    Balance = 0m
                 };
-                db.GoodsReceipts.Add(seedReceipt);
+                db.Suppliers.Add(supplier);
                 await db.SaveChangesAsync();
-                var partyReceiptItemId = await db.Items.OrderBy(x => x.Id).Select(x => x.Id).FirstOrDefaultAsync();
-                if (partyReceiptItemId > 0)
+            }
+
+            if (supplyItems.Count > 0)
+            {
+                var target = supplierReceiptTargets[i % supplierReceiptTargets.Length];
+                // استلامين لكل مورد: ٦٠٪ و٤٠٪ من الكمية المطلوبة، بسعر الصنف الحقيقي.
+                for (var part = 0; part < 2; part++)
                 {
+                    var receiptNumber = $"GR-DEMO-{i + 1:000}-{part + 1}";
+                    if (await db.GoodsReceipts.AnyAsync(x => x.ReceiptNumber == receiptNumber)) continue;
+                    var item = supplyItems[(i + part) % supplyItems.Count];
+                    var partValue = Math.Round(target * (part == 0 ? 0.6m : 0.4m), 2);
+                    var unitPrice = item.AvgCost > 0m ? item.AvgCost : 1m;
+                    var qty = Math.Round(partValue / unitPrice, 3);
+                    if (qty <= 0m) continue;
+                    var receipt = new GoodsReceipt
+                    {
+                        ReceiptNumber = receiptNumber,
+                        SupplierId = supplier.Id,
+                        ReceiptDate = today.AddDays(-20 + i + part),
+                        LandedCostTotal = 0m,
+                        Status = "received",
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    db.GoodsReceipts.Add(receipt);
+                    await db.SaveChangesAsync();
                     db.GoodsReceiptLines.Add(new GoodsReceiptLine
                     {
-                        ReceiptId = seedReceipt.Id,
-                        ItemId = partyReceiptItemId,
-                        ReceivedQty = 1m,
-                        AcceptedQty = 1m,
+                        ReceiptId = receipt.Id,
+                        ItemId = item.Id,
+                        ReceivedQty = qty,
+                        AcceptedQty = qty,
                         RejectedQty = 0m,
-                        UnitPrice = receiptValue
+                        UnitPrice = unitPrice
                     });
                     await db.SaveChangesAsync();
                 }
             }
 
+            // الرصيد من المستندات نفسها.
+            var receiptIds = await db.GoodsReceipts.Where(x => x.SupplierId == supplier.Id)
+                .Select(x => x.Id).ToListAsync();
+            supplier.Balance = receiptIds.Count == 0
+                ? 0m
+                : await db.GoodsReceiptLines.Where(l => receiptIds.Contains(l.ReceiptId))
+                    .SumAsync(l => (decimal?)(l.AcceptedQty * l.UnitPrice)) ?? 0m;
+            await db.SaveChangesAsync();
             suppliers.Add(supplier);
         }
 
@@ -3235,24 +3283,41 @@ public static class Program
         // السيد لازم يبقى دفتر متسق، مش مجرد أرقام شكلها حلو: مخزون افتتاحي قبل أي تكلفة مبيعات،
         // وخزينة موجبة، وموردين بدائن (مش مدين). قبل ٢٩ ديسمبر كانت تكلفة المبيعات ٧٤٢٬٠٠٠ على
         // مخزون فيه ٩٦٬٤٠٠، فالبنود كانت بتطلع سالبة واللافتة في الميزانية بتظهر على كل لقطة.
-        var entrySpecs = new (int DayOffset, string Description, string DebitCode, string CreditCode, decimal Amount)[]
+        var entrySpecs = new List<(int DayOffset, string Description, string DebitCode, string CreditCode, decimal Amount)>
         {
             (30, "رصيد افتتاحي — الخزينة", "1110", "3110", 400000m),
             (30, "رصيد افتتاحي — مخزون", "1310", "3110", 250000m),
-            (4, "شراء خامات", "1310", "2110", 150000m),
-            (5, "تكلفة مبيعات", "5110", "1310", 200000m),
-            (1, "فاتورة مبيعات SO-2087", "1210", "4110", 487350m),
-            (3, "فاتورة مبيعات SO-2086", "1210", "4110", 324000m),
-            (13, "فاتورة مبيعات SO-2085", "1210", "4110", 473150m),
-            (6, "إيراد طباعة", "1210", "4120", 184000m),
-            (12, "ضريبة مخرجات", "1210", "2120", 61000m),
-            (7, "خصم مسموح", "4210", "1210", 18400m),
-            (2, "تحصيل من عميل", "1110", "1210", 32400m),
-            (10, "تحصيل من عميل", "1110", "1210", 210500m),
+
             (11, "سداد مورد", "2110", "1110", 120000m),
-            (8, "رواتب الشهر", "5220", "1110", 148000m),
+            (8, "رواتب الشهر — مستحق من المسير", "5220", "2130", 148000m),
             (9, "مصروفات تشغيل", "5210", "1110", 38400m)
         };
+
+        // جهة المبيعات من المستندات: قيد لكل فاتورة بإجماليها، وقيد تحصيل لكل دفعة فعلية.
+        // (كانت مكتوبة بإيد: 487,350 و324,000 و473,150 وإيراد طباعة وضريبة وخصم وتحصيلات —
+        // أرقام مش مربوطة بأي مستند.)
+        foreach (var doc in invoiceDocs)
+        {
+            entrySpecs.Add((doc.DayOffset, $"فاتورة مبيعات {doc.Number}", "1210", "4110", doc.Total));
+            if (doc.Paid > 0m)
+                entrySpecs.Add((doc.DayOffset, $"تحصيل فاتورة {doc.Number}", "1110", "1210", doc.Paid));
+        }
+
+        // المخزون في الدفتر لازم يساوي أرصدة المخزون نفسها. الفرق بين الاثنين بيتغطى بفاتورة
+        // مورد حقيقية (مخزون داخل)، وتكلفة المبيعات بتطلع من تكلفة سطور الفواتير.
+        // الصرف بينقص المخزون فعليًا تحت، فالدفتر لازم يتحسب على المخزون بعد الصرف.
+        var fabricCost = await db.Items.Where(i => i.Sku == "RM-001").Select(i => (decimal?)i.AvgCost).FirstOrDefaultAsync() ?? 0m;
+        var plannedIssueValue = orders.Sum(o => Math.Round(o.Qty * 1.08m * fabricCost, 2));
+        var stockValue = await db.StockBalances
+            .Join(db.Items, b => b.ItemId, i => i.Id, (b, i) => b.Qty * i.AvgCost)
+            .SumAsync();
+        var soldCost = invoiceDocs.Sum(d => d.Cost);
+        const decimal openingInventory = 250000m;
+        stockValue -= plannedIssueValue;
+        var purchaseBillTotal = Math.Round(stockValue - openingInventory + soldCost, 2);
+
+        entrySpecs.Add((4, "فاتورة مورد — خامات", "1310", "2110", purchaseBillTotal));
+        entrySpecs.Add((5, "تكلفة مبيعات — من سطور الفواتير", "5110", "1310", soldCost));
 
         var entryNo = 1;
         foreach (var spec in entrySpecs)
@@ -3278,6 +3343,77 @@ public static class Program
         // حفظ سطور آخر قيد — من غيرها كان القيد بيتسجل من غير أطرافه في السيد (اللوب كان بيحفظ
         // سطور القيد اللي بعده بس)، فكان رصيد الافتتاح يختفي من الميزانية.
         await db.SaveChangesAsync();
+
+        // المستندات اللي القيود دي بتتكلم عنها. القيد لوحده رقم مكتوب بإيد؛ المستند هو اللي بيخليه حقيقي.
+        if (!await db.SupplierBills.AnyAsync(x => x.BillNumber == "SB-DEMO-001"))
+        {
+            var billSupplierId = await db.Suppliers.Where(x => !x.IsDeleted).OrderBy(x => x.Id)
+                .Select(x => x.Id).FirstOrDefaultAsync();
+            if (billSupplierId > 0 && purchaseBillTotal > 0m)
+            {
+                db.SupplierBills.Add(new SupplierBill
+                {
+                    BillNumber = "SB-DEMO-001",
+                    SupplierId = billSupplierId,
+                    BillDate = today.AddDays(-4),
+                    DueDate = today.AddDays(26),
+                    Subtotal = purchaseBillTotal,
+                    VatAmount = 0m,
+                    VatTreatment = "none",
+                    Total = purchaseBillTotal,
+                    PaidAmount = 0m,
+                    Status = "open",
+                    BaseTotal = purchaseBillTotal,
+                    CreatedAt = DateTime.Now.AddDays(-4)
+                });
+                await db.SaveChangesAsync();
+            }
+        }
+
+        if (!await db.Vouchers.AnyAsync(x => x.VoucherNumber == "PV-DEMO-001"))
+        {
+            var payBox = await db.CashBoxes.OrderBy(x => x.Id).FirstOrDefaultAsync();
+            var paySupplierId = await db.Suppliers.Where(x => !x.IsDeleted).OrderBy(x => x.Id)
+                .Select(x => x.Id).FirstOrDefaultAsync();
+            if (payBox is not null && paySupplierId > 0)
+            {
+                db.Vouchers.Add(new Voucher
+                {
+                    VoucherNumber = "PV-DEMO-001",
+                    VoucherType = "payment",
+                    CashBoxId = payBox.Id,
+                    PartyType = "supplier",
+                    PartyId = paySupplierId,
+                    Amount = 120000m,
+                    CurrencyCode = CurrencyCodes.Base,
+                    FxRate = 1m,
+                    BaseAmount = 120000m,
+                    PaymentMethod = "cash",
+                    VoucherDate = today.AddDays(-11),
+                    Status = "posted",
+                    CreatedAt = DateTime.Now.AddDays(-11)
+                });
+                await db.SaveChangesAsync();
+            }
+        }
+
+        if (!await db.Expenses.AnyAsync(x => x.Title == "مصروفات تشغيل — بيانات عرض"))
+        {
+            var expBox = await db.CashBoxes.OrderBy(x => x.Id).FirstOrDefaultAsync();
+            db.Expenses.Add(new Expense
+            {
+                Title = "مصروفات تشغيل — بيانات عرض",
+                Category = "تشغيل",
+                ExpenseDate = today.AddDays(-9),
+                Amount = 38400m,
+                VatTreatment = "none",
+                VatAmount = 0m,
+                CashBoxId = expBox?.Id,
+                Status = "posted",
+                CreatedAt = DateTime.Now.AddDays(-9)
+            });
+            await db.SaveChangesAsync();
+        }
 
         if (!await db.Employees.AnyAsync())
         {
@@ -3450,12 +3586,20 @@ public static class Program
         }
 
         // صرف خامات واقعي لأوامر الخياطة (بعد ما الأصناف اتعملت) عشان التكلفة تبقى منطقية.
-        var seedItemId = await db.Items.Select(i => i.Id).FirstOrDefaultAsync();
+        var fabricItem = await db.Items.Where(i => i.Sku == "RM-001")
+            .Select(i => new { i.Id, i.AvgCost }).FirstOrDefaultAsync();
+        var seedItemId = fabricItem?.Id ?? 0;
+        var seedItemCost = fabricItem?.AvgCost ?? 0m;
+        // الصرف بينقص رصيد المخزون فعلًا — قبل كده كان مستند على الورق بس والرصيد مايتغيّرش.
+        var fabricBalance = seedItemId > 0
+            ? await db.StockBalances.FirstOrDefaultAsync(b => b.ItemId == seedItemId)
+            : null;
         if (seedItemId > 0 && !await db.MaterialIssues.AnyAsync())
         {
             foreach (var order in orders)
             {
-                var materialCost = Math.Round(order.Qty * 1.08m * 34m, 2);
+                var issueQty = order.Qty * 1.08m;
+                var materialCost = Math.Round(issueQty * seedItemCost, 2);
                 db.MaterialIssues.Add(new MaterialIssue
                 {
                     IssueNumber = "MI-" + order.OrderNumber,
@@ -3469,12 +3613,13 @@ public static class Program
                         new()
                         {
                             ItemId = seedItemId,
-                            Qty = order.Qty * 1.08m,
-                            UnitCost = 34m,
+                            Qty = issueQty,
+                            UnitCost = seedItemCost,
                             TotalCost = materialCost
                         }
                     }
                 });
+                if (fabricBalance is not null) fabricBalance.Qty -= issueQty;
             }
         }
 
@@ -3498,16 +3643,29 @@ public static class Program
             var payrollEmployees = await db.Employees.Where(e => !e.IsDeleted && e.Status == "active")
                 .OrderBy(e => e.Id).Take(6).ToListAsync();
             var monthStart = new DateOnly(DateTime.Today.Year, DateTime.Today.Month, 1);
+            // الغياب سجلات حضور على أيام عمل حقيقية — مش أول أيام الشهر.
+            // (كانت أول ٢-٣ أيام دايمًا، فلو الشهر بدأ بالجمعة كان اليوم ده بيتسجل غياب.)
             var absentPlan = new[] { 2, 0, 1, 3, 0, 2 };
-            for (var i = 0; i < payrollEmployees.Count; i++)
+            const int weekendDay = 5; // الجمعة — نفس الافتراضي في إعدادات الحضور
+            var workingDays = new List<DateOnly>();
+            for (var day = monthStart; day < monthStart.AddMonths(1); day = day.AddDays(1))
             {
-                for (var d = 0; d < absentPlan[i % absentPlan.Length]; d++)
+                if ((int)day.DayOfWeek != weekendDay) workingDays.Add(day);
+            }
+
+            for (var i = 0; i < payrollEmployees.Count && workingDays.Count > 0; i++)
+            {
+                var absences = absentPlan[i % absentPlan.Length];
+                for (var d = 0; d < absences; d++)
                 {
+                    var index = (i * 3 + d * 4) % workingDays.Count;
                     db.Attendance.Add(new Attendance
                     {
                         EmployeeId = payrollEmployees[i].Id,
-                        WorkDate = monthStart.AddDays(d),
-                        Status = "absent"
+                        WorkDate = workingDays[index],
+                        Status = "absent",
+                        Source = "manual",
+                        Note = "غياب مسجّل — بيانات عرض"
                     });
                 }
             }
