@@ -41,6 +41,7 @@ public sealed class UserRowItem
         if (parts.Length == 1) return parts[0].Substring(0, Math.Min(2, parts[0].Length));
         return string.Concat(parts[0][0], parts[1][0]);
     }
+
 }
 
 public sealed class BackupRowItem
@@ -48,7 +49,7 @@ public sealed class BackupRowItem
     public BackupRowItem(AllamErp.Domain.Entities.BackupLog log)
     {
         When = log.At.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
-        Size = $"{log.SizeBytes / 1024d / 1024d:0.0} م.ب";
+        Size = SizeLabels.SizeLabel(log.SizeBytes, log.FilePath);
         Kind = log.TriggerType == "manual" ? "يدوي" : "تلقائي";
         Integrity = log.IntegrityOk ? "سليمة" : "تحتاج فحص";
         PillBackground = log.IntegrityOk ? "#EAF2ED" : "#F7E3DC";
@@ -228,7 +229,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             if (last is not null)
             {
                 LastBackupLabel = last.At.ToString("dd/MM HH:mm", CultureInfo.InvariantCulture);
-                LastBackupSize = $"{last.SizeBytes / 1024d / 1024d:0.0} م.ب";
+                LastBackupSize = SizeLabels.SizeLabel(last.SizeBytes, last.FilePath);
                 LastBackupPlace = last.FilePath;
             }
             else
@@ -470,5 +471,28 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             StatusMessage = $"مش قادر أفتح المجلد «{folder}»: {ex.Message}";
         }
+    }
+}
+
+/// <summary>تنسيق حجم الملف بوحدة مقروءة — مشترك بين كارت آخر نسخة وجدول النسخ.</summary>
+internal static class SizeLabels
+{
+    /// <summary>
+    /// حجم مقروء بالوحدة المناسبة: أقل من ميجا بيتكتب ك.ب بدل «0.0 م.ب»،
+    /// والصفوف القديمة اللي اتسجلت بحجم صفر بنقرا حجم الملف من القرص بدل ما نقول صفر.
+    /// </summary>
+    internal static string SizeLabel(long bytes, string? filePath)
+    {
+        if (bytes <= 0 && !string.IsNullOrWhiteSpace(filePath))
+        {
+            try { if (System.IO.File.Exists(filePath)) bytes = new System.IO.FileInfo(filePath).Length; }
+            catch { /* الملف مقفول أو مش موجود — بنرجع للصفر */ }
+        }
+
+        return bytes <= 0
+            ? "—"
+            : bytes < 1024 * 1024
+                ? $"{bytes / 1024d:0} ك.ب"
+                : $"{bytes / 1024d / 1024d:0.0} م.ب";
     }
 }
