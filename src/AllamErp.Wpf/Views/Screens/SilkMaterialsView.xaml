@@ -266,9 +266,11 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <ui:EmptyState Title="مفيش سندات في الفترة دي"
+                    <!-- السجل بيتحمّل لأمر واحد بس (SelectedJob)، فالفاضي سببه الأمر أو الفترة —
+                         «امسح الفلتر» مش بيمسح الأمر، فالنص القديم كان بيودّي المستخدم في حيطة. -->
+                    <ui:EmptyState Title="مفيش سندات على الأمر المختار في الفترة دي"
                                    ui:FilterEmpty.Source="{Binding}"
-                                   Hint="غيّر الفترة أو امسح الفلتر عشان تشوف كل السندات."
+                                   Hint="غيّر الأمر من فوق، أو وسّع الفترة، أو امسح فلتر الحركة."
                                    ActionText="امسح الفلتر" ActionCommand="{Binding ClearFilterCommand}"
                                    Visibility="{Binding Rows, Converter={StaticResource EmptyCollection}}" />
                 </Grid>

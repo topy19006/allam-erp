@@ -165,8 +165,17 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Style="{StaticResource PillSuccess}" VerticalAlignment="Bottom" Margin="0,12,0,0">
-                        <TextBlock Text="بعد التكلفة الفعلية" Style="{StaticResource PillText}" />
+                        <Border Grid.Column="0" VerticalAlignment="Bottom" Margin="0,12,0,0">
+                            <Border.Style>
+                                <Style TargetType="Border" BasedOn="{StaticResource PillSuccess}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasProfitWarning}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource WarningSoftBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{Binding ProfitPillText}" Style="{StaticResource PillText}" />
                         </Border>
                     </Grid>
                 </Grid>
@@ -360,7 +369,11 @@
                             AutomationProperties.Name="مسح فلتر الفترة" />
                 </Grid>
 
+                <!-- بند ٨١ بيقول الافتراضي virtualized، لكن الجدول ده جوه كارت ارتفاعه محسوب:
+                     الـDataGrid بيسأل عن ارتفاعه من الصفوف اللي اتحققت، فآخر صف بيفضل بره الحساب
+                     والعدّاد بيقول ٥ والجدول بيرسم ٤. نفس سبب SalesAnalysis. -->
                 <DataGrid Grid.Row="2" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedOrder}"
+                          EnableRowVirtualization="False"
                           AutoGenerateColumns="False" IsReadOnly="True"
                           CanUserAddRows="False" HeadersVisibility="Column" VerticalScrollBarVisibility="Auto"
                           Background="Transparent" BorderThickness="0" Margin="8,0,8,0"
@@ -381,7 +394,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="الهامش" Width="0.8*" MinWidth="90">
+                        <DataGridTemplateColumn Header="الهامش" Width="0.8*" MinWidth="70">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Margin}" Style="{StaticResource ProfitCell}" />
@@ -409,8 +422,11 @@
                                    Margin="8,0,24,0" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <TextBlock Text="ربح الفترة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding TotalProfit}" Style="{StaticResource MoneyText}"
-                                   Margin="8,0,0,0" FontWeight="SemiBold"
+                                   Margin="8,0,24,0" FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding ProfitNote}" Style="{StaticResource Caption}"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                   Visibility="{Binding HasProfitWarning, Converter={StaticResource BoolToVis}}" />
                     </StackPanel>
                 </Border>
             </Grid>

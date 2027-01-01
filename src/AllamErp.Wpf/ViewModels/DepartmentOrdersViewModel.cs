@@ -43,6 +43,7 @@ public sealed class DepartmentOrderItem
         Margin = row.CostMissing ? "—" : MoneyFormat.Percent(row.MarginPct);
         Status = row.Status;
         DueDate = row.DueDate?.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture) ?? "—";
+        CostMissing = row.CostMissing;
         Tone = row.CostMissing ? "warning" : row.Profit < 0m ? "danger" : "success";
         Mode = row.Mode;
         MachineOwned = row.MachineOwned;
@@ -89,6 +90,8 @@ public sealed class DepartmentOrderItem
     public string MachineCost { get; }
     public int QtyValue { get; }
     public decimal PriceValue { get; }
+    /// <summary>تكلفة الأمر مش مسجّلة — الربح مش صفر، الربح مش معروف.</summary>
+    public bool CostMissing { get; }
     public decimal RevenueValue { get; }
     public decimal CostValue { get; }
     public decimal ProfitValue { get; }
@@ -138,6 +141,9 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
     [ObservableProperty] private string totalRevenue = "0.00";
     [ObservableProperty] private string totalProfit = "0.00";
     [ObservableProperty] private string orderCount = "0";
+    [ObservableProperty] private bool hasProfitWarning;
+    [ObservableProperty] private string profitNote = string.Empty;
+    [ObservableProperty] private string profitPillText = "بعد التكلفة الفعلية";
     [ObservableProperty] private string? errorMessage;
     [ObservableProperty] private string? infoMessage;
 
@@ -289,7 +295,21 @@ public sealed partial class DepartmentOrdersViewModel : ObservableObject, IReloa
 
             OrderCount = Rows.Count.ToString(CultureInfo.InvariantCulture);
             TotalRevenue = MoneyFormat.Amount(Rows.Sum(r => r.RevenueValue));
-            TotalProfit = MoneyFormat.Amount(Rows.Sum(r => r.ProfitValue));
+            // ربح الفترة على إيراد 45,896.80 كان بيطلع 0.00 لأن كل الصفوف تكلفتها غير مسجّلة.
+            // الصفر هنا مش ربح — ده تكلفة ناقصة. بنجمع اللي معروف بس، ولو مفيش ولا أمر
+            // بتكلفة معروفة بنقول «—» بدل ما نقول صفر.
+            var missingCost = Rows.Count(r => r.CostMissing);
+            var knownProfit = Rows.Where(r => !r.CostMissing).Sum(r => r.ProfitValue);
+            TotalProfit = Rows.Count > 0 && missingCost == Rows.Count
+                ? "—"
+                : MoneyFormat.Amount(knownProfit);
+            HasProfitWarning = missingCost > 0;
+            ProfitNote = missingCost == 0
+                ? string.Empty
+                : missingCost == Rows.Count
+                    ? "كل الأوامر المعروضة تكلفتها غير مسجّلة — مفيش ربح محسوب"
+                    : $"{missingCost.ToString("N0", CultureInfo.InvariantCulture)} من {Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر تكلفته غير مسجّلة — الربح محسوب على الباقي";
+            ProfitPillText = missingCost == 0 ? "بعد التكلفة الفعلية" : "تكلفة ناقصة";
             PeriodLabel = $"{DepartmentTitle} — أوامر {from:dd/MM/yyyy} إلى {to:dd/MM/yyyy}";
 
             if (SelectedOrder is not null)

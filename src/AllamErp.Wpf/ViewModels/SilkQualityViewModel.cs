@@ -181,6 +181,10 @@ public sealed partial class SilkQualityViewModel : ObservableObject
     {
         Jobs.Clear();
         var jobPicks = await _silk.ListJobOptionsAsync();
+        // «كل الأوامر» أول القايمة: قبل كده الشاشة كانت بتختار أول أمر من غير ما تقول،
+        // فالسجل والعدّاد يوروا صفر مشاكل الأمر ده، وكروت «أكثر مشكلة بتتكرر» تورّي ٤٦ عيب
+        // على كل الأوامر — رقمين متناقضين على نفس الشاشة.
+        Jobs.Add(new SilkPickOption(0, "كل الأوامر"));
         foreach (var job in jobPicks.Rows)
             Jobs.Add(new SilkPickOption(job.Id, $"{job.JobNumber} — {job.DesignName}"));
         if (jobPicks.Total > jobPicks.Rows.Count)
@@ -210,7 +214,7 @@ public sealed partial class SilkQualityViewModel : ObservableObject
     [RelayCommand]
     private async Task RecordAsync()
     {
-        if (SelectedJob is null)
+        if (SelectedJob is null || SelectedJob.Id == 0)
         {
             Message = "اختار أمر الطباعة";
             MessageTone = "danger";
@@ -276,7 +280,8 @@ public sealed partial class SilkQualityViewModel : ObservableObject
         var to = ParseDate(ToDate, today);
 
         _allRows.Clear();
-        foreach (var row in await _silk.ListQualityIssuesAsync(SelectedJob?.Id, from, to))
+        var jobFilter = SelectedJob is { Id: > 0 } picked ? picked.Id : (int?)null;
+        foreach (var row in await _silk.ListQualityIssuesAsync(jobFilter, from, to))
             _allRows.Add(new SilkQualityRowItem(row));
         ApplyQualityFilter();
 
