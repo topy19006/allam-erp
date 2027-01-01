@@ -169,10 +169,10 @@
                         <DataGridTextColumn Header="رقم المرتجع" Binding="{Binding Number}" Width="150" />
                         <DataGridTextColumn Header="المورد" Binding="{Binding Supplier}" Width="*" />
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
-                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="100"
+                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="100" MinWidth="64"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="110"
+                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="110" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" />
