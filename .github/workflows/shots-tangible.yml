@@ -174,4 +174,4 @@ jobs:
 
 concurrency:
   group: shots-tangible-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
