@@ -357,8 +357,22 @@ public sealed class OperationsAndPerformanceTests : IDisposable
         (await _db.PurchaseOrders.CountAsync()).Should().Be(1);
         (await _db.GoodsReceipts.CountAsync()).Should().Be(1);
 
+        // الرصيد اللي في المخزن = اللي اتستلم فعلًا = اللي اتطلب على أمر الشراء.
+        var poQty = await _db.PurchaseOrderLines.SumAsync(l => l.Qty);
+        var receiptQty = await _db.GoodsReceiptLines.SumAsync(l => l.AcceptedQty);
+        var balanceQty = await _db.StockBalances.SumAsync(b => b.Qty);
+        balanceQty.Should().Be(receiptQty, "رصيد المخزن لازم يساوي الكمية المستلمة");
+        receiptQty.Should().Be(poQty, "الاستلام لازم يغطي أمر الشراء كله");
+
         var entries = await _db.JournalEntries.Include(e => e.Lines).ToListAsync();
         entries.Should().Contain(e => e.ReferenceType == nameof(GoodsReceipt));
+
+        // القيد بقيمته الحقيقية: مجموع (كمية × سعر) على أمر الشراء.
+        var receiptEntryValue = entries.Where(e => e.ReferenceType == nameof(GoodsReceipt))
+            .SelectMany(e => e.Lines).Sum(l => l.Debit);
+        var expectedValue = AllamErp.Domain.Calculators.RoundingPolicy.Money(
+            await _db.PurchaseOrderLines.SumAsync(l => l.Qty * l.UnitPrice));
+        receiptEntryValue.Should().Be(expectedValue, "قيد الاستلام لازم يساوي قيمة أمر الشراء");
         entries.Should().NotContain(e => e.ReferenceType == nameof(Item),
             "قيد المخزون الافتتاحي المصطنع اتشال — القيد بقى من الاستلام");
         entries.Sum(e => e.Lines.Sum(l => l.Debit))
