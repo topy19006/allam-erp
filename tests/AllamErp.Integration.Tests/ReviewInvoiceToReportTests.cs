@@ -72,6 +72,8 @@ public sealed class ReviewInvoiceToReportTests : IDisposable
         var db = Db();
         await db.Database.EnsureCreatedAsync();
         await _scope.ServiceProvider.GetRequiredService<DbSeeder>().SeedAsync();
+        await FiscalYearTestSeed.EnsurePreviousAndCurrentYearAsync(db,
+            _scope.ServiceProvider.GetRequiredService<IClock>());
     }
 
     private async Task<Customer> CustomerAsync(decimal creditLimit = 0m, decimal balance = 0m)
