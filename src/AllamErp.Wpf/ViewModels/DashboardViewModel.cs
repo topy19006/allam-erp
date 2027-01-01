@@ -718,7 +718,7 @@ public sealed partial class DashboardViewModel : ObservableObject
         var current = comparison.Current.ToString("N0", CultureInfo.InvariantCulture);
         var previous = comparison.Previous.ToString("N0", CultureInfo.InvariantCulture);
         // مفيش فترة سابقة: النسبة مش ٠٪ — مفيش أساس نقارن بيه.
-        var delta = HonestNumber.Percent(Math.Abs(comparison.DeltaPct), comparison.HasPrevious, "0.#");
+        var delta = ArFormat.Isolate(HonestNumber.Percent(Math.Abs(comparison.DeltaPct), comparison.HasPrevious, "0.#"));
         return $"{arrow} {comparison.CurrentLabel} {current} مقابل {previous} {comparison.PreviousLabel} ({delta})";
     }
 

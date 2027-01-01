@@ -37,6 +37,10 @@ public static class MoneyFormat
             : rounded.ToString("N2", CultureInfo.InvariantCulture);
     }
 
+    /// <summary>نسبة مئوية **من غير** حروف عزل — للقيمة اللي بتتصدّر أو بتتقارن كنص.</summary>
+    public static string PercentPlain(decimal value, string format = "0.0") =>
+        Rounded(value).ToString(format, CultureInfo.InvariantCulture) + "%";
+
     /// <summary>نسبة مئوية معزولة الاتجاه — بتتعرض صح سواء كانت موجبة أو سالبة.</summary>
     public static string Percent(decimal value) => ArFormat.Percent(Rounded(value), "0.0");
 

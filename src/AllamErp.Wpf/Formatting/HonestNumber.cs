@@ -14,7 +14,7 @@ public static class HonestNumber
     public const string None = MoneyFormat.Placeholder;
 
     /// <summary>فلوس: القيمة الفاضية بتطلع «—» بدل 0.00.</summary>
-    public static string Money(decimal? value) => value is { } amount ? MoneyFormat.Amount(amount) : None;
+    public static string Money(decimal? value) => value is { } amount ? MoneyFormat.Plain(amount) : None;
 
     /// <summary>فلوس من غير أقواس السالب — للسطور اللي جنبها كلمة بتقول الإشارة.</summary>
     public static string MoneyPlain(decimal? value) =>
@@ -22,11 +22,11 @@ public static class HonestNumber
 
     /// <summary>نسبة: الأساس صفر أو مش موجود معناها «مفيش بيانات»، مش ٠٪.</summary>
     public static string Percent(decimal value, decimal? basis) =>
-        basis is { } b && b != 0m ? ArFormat.Percent(value, "0.0") : None;
+        basis is { } b && b != 0m ? MoneyFormat.PercentPlain(value, "0.0") : None;
 
     /// <summary>نسبة بأساس منطقي (زي «فيه فترة سابقة») — للأنواع اللي بتحسب الأساس بنفسها.</summary>
     public static string Percent(decimal value, bool hasBasis, string format = "0.0") =>
-        hasBasis ? ArFormat.Percent(value, format) : None;
+        hasBasis ? MoneyFormat.PercentPlain(value, format) : None;
 
     /// <summary>عدد: القيمة الفاضية «—».</summary>
     public static string Count(decimal? value) =>

@@ -282,8 +282,8 @@ public sealed partial class AccountingViewModel : ObservableObject
             NetProfitLabel = Format(f.NetProfit);
             // الهامش على إيراد صفر مش ٠٪ — مفيش إيراد يعني مفيش نسبة. ونفس الحكاية للتحصيل
             // والمخزون: «٠ يوم تحصيل» بتتقري «بنحصل فورًا»، والحقيقة إن مفيش مديونية أصلًا.
-            GrossMarginLabel = Formatting.HonestNumber.Percent(f.GrossMarginPct, f.NetRevenue);
-            NetMarginLabel = Formatting.HonestNumber.Percent(f.NetMarginPct, f.NetRevenue);
+            GrossMarginLabel = Formatting.ArFormat.Isolate(Formatting.HonestNumber.Percent(f.GrossMarginPct, f.NetRevenue));
+            NetMarginLabel = Formatting.ArFormat.Isolate(Formatting.HonestNumber.Percent(f.NetMarginPct, f.NetRevenue));
             CollectionDaysLabel = f.Receivables == 0m
                 ? Formatting.HonestNumber.None
                 : $"{f.CollectionDays.ToString("N1", CultureInfo.InvariantCulture)} يومًا";
