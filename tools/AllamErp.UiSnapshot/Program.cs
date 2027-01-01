@@ -1306,24 +1306,29 @@ public static class Program
                 // ده المسار اللي المستخدم بيشغّله من Accessibility — الـfallback فوق حاجة تانية خالص.
                 AllamErp.Wpf.Navigation.ShellMotionSpec.ReducedMotionOverride = true;
                 var reduceGhostSeen = false;
-                var reduceClock = System.Diagnostics.Stopwatch.StartNew();
+                int? reduceDoneMs = null;
+                Action<int> onReducedDone = ms => { reduceDoneMs ??= ms; };
+                AllamErp.Wpf.Navigation.ShellTransition.Completed += onReducedDone;
                 shell.ShowScreen("Dashboard");
-                Pump(30);
+                // المسار الفوري بيحط الحالة النهائية قبل ما النداء يرجع — بنقيس من غير أي Pump،
+                // لأن Pump(30) نفسها بتاخد أكتر من ٣٠ms وده اللي خلّى القياس القديم يقول ١٥٤ms.
                 reduceGhostSeen |= screenGhost.Visibility == Visibility.Visible;
-                Pump(30);
+                var reduceOpacityNow = screenHost.Opacity;
+                Pump(60);
                 reduceGhostSeen |= screenGhost.Visibility == Visibility.Visible;
-                reduceClock.Stop();
                 var reduceOpacity = screenHost.Opacity;
                 var reduceShifted = screenHost.RenderTransform is TransformGroup reduceGroup &&
                     reduceGroup.Children.OfType<TranslateTransform>().Any(t => Math.Abs(t.Y) > 0.5);
+                AllamErp.Wpf.Navigation.ShellTransition.Completed -= onReducedDone;
                 AllamErp.Wpf.Navigation.ShellMotionSpec.ReducedMotionOverride = null;
                 Pump(150);
 
                 if (reduceGhostSeen) problems.Add("تقليل الحركة لسه بيعرض لقطة الشاشة القديمة");
-                if (Math.Abs(reduceOpacity - 1) > 0.01) problems.Add("تقليل الحركة سابت الشاشة مش ظاهرة");
+                if (Math.Abs(reduceOpacity - 1) > 0.01 || Math.Abs(reduceOpacityNow - 1) > 0.01)
+                    problems.Add("تقليل الحركة سابت الشاشة مش ظاهرة");
                 if (reduceShifted) problems.Add("تقليل الحركة لسه بتحرك الشاشة رأسياً");
-                if (reduceClock.Elapsed.TotalMilliseconds > 60)
-                    problems.Add($"تقليل الحركة خدت {reduceClock.Elapsed.TotalMilliseconds:0}ms — المفروض فورية");
+                if (reduceDoneMs is null) problems.Add("تقليل الحركة مارجّعتش Completed — يعني لسه بتتحرك");
+                else if (reduceDoneMs > 60) problems.Add($"تقليل الحركة خدت {reduceDoneMs}ms — المفروض فورية");
 
                 // زمن الحركة = فرق أول وآخر فريم. الـCompleted بيتأخر بتأخير الـdispatcher فمش مقياس للحركة.
                 // الساعة بتاعة الحركة: لازم تخلص عند ٣٢٠ms (٨٠ تداخل + ٢٤٠ دخول)
@@ -1342,7 +1347,7 @@ public static class Program
                 if (frameCounts.Count > 0 && frameCounts[0] == 0)
                     problems.Add("مفيش ولا فريم اترسم أثناء الانتقال");
 
-                Console.WriteLine($"MOTION|transitions={durations.Count}|wall={string.Join(",", durations)}|frames={string.Join(",", frameCounts)}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|fallbackGhost={fallbackGhost}|fallbackOpacity={fallbackOpacity:0.###}|reduceGhost={reduceGhostSeen}|reduceOpacity={reduceOpacity:0.###}|reduceMs={reduceClock.Elapsed.TotalMilliseconds:0}");
+                Console.WriteLine($"MOTION|transitions={durations.Count}|wall={string.Join(",", durations)}|frames={string.Join(",", frameCounts)}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|fallbackGhost={fallbackGhost}|fallbackOpacity={fallbackOpacity:0.###}|reduceGhost={reduceGhostSeen}|reduceOpacity={reduceOpacity:0.###}|reduceMs={reduceDoneMs?.ToString() ?? "none"}");
             }
 
             foreach (var problem in problems) Console.WriteLine($"MOTION-FAIL: {problem}");
