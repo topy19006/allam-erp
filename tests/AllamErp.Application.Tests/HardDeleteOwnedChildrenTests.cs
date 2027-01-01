@@ -129,7 +129,10 @@ public sealed class HardDeleteOwnedChildrenTests : IDisposable
 
         // الخدمة بتمنع الحذف قبل ما توصل للقاعدة، فبنجرب المسار اللي بيمسك رفض القاعدة نفسه:
         // مسح الأب مباشرة والـSaveChanges هي اللي بترفض.
-        _db.IntegrityCheckRuns.Remove(run);
+        // كيان جديد بالـId بس — بلا navigations. لو مسحنا الكيان الأصلي، الـRemove بيمشي على
+        // جراف الذاكرة (الابن لسه في run.Issues من الـfixup) ويرجع يفصل علاقة required من جوه EF
+        // قبل ما القاعدة تشوف الحذف أصلًا. الـstub بيمشي عليه هو لوحده، فالرفض ييجي من القاعدة.
+        _db.IntegrityCheckRuns.Remove(new IntegrityCheckRun { Id = run.Id });
         var act = async () => await _db.SaveChangesAsync();
 
         var thrown = await act.Should().ThrowAsync<DomainException>();
