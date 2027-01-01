@@ -6,6 +6,7 @@ using Allam.Separation.Import;
 using Allam.Separation.Separation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -1396,7 +1397,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         var outDir = Path.Combine(Path.GetTempPath(), "allam-films", DateTime.Now.ToString("HHmmss"));
         Directory.CreateDirectory(outDir);
 
-        OnUi(() => ProgressText = $"2/3 فصل الألوان — {SelectedProcess} / {PaperLabel} / {Lpi} LPI");
+        OnUi(() => ProgressText = $"2/3 فصل الألوان — {ArFormat.Isolate($"{SelectedProcess} / {PaperLabel} / {Lpi}")} LPI");
         var pipeline = new SeparationPipeline();
         IReadOnlyList<SeparationPipeline.FilmFile> files;
         IReadOnlyList<string> notes;
@@ -1514,7 +1515,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
                     ? UnderbaseWarning
                     : $"{QualitySummary} · {UnderbaseWarning}";
             }
-            Status = $"{Channels.Count} فيلم جاهز — {SelectedProcess} / {PaperLabel} / {Lpi} LPI — {stopwatch.Elapsed.TotalSeconds:0.0} ث";
+            Status = $"{Channels.Count} فيلم جاهز — {ArFormat.Isolate($"{SelectedProcess} / {PaperLabel} / {Lpi}")} LPI — {stopwatch.Elapsed.TotalSeconds:0.0} ث";
             RememberApplied();
             OnPropertyChanged(nameof(HasFilms));
             OnPropertyChanged(nameof(CanvasImagePath));
@@ -1522,7 +1523,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
             OnPropertyChanged(nameof(FileInfoLine));
             IsBusy = false;
             ProgressText = string.Empty;
-            ShowToast($"{Channels.Count} فيلم جاهز — {SelectedProcess} / {PaperLabel}");
+            ShowToast($"{Channels.Count} فيلم جاهز — {ArFormat.Isolate($"{SelectedProcess} / {PaperLabel}")}");
             SaveRecoverySnapshot();
         });
     }

@@ -109,7 +109,7 @@ public sealed partial class SilkScreensViewModel : ObservableObject
             _allScreens.Add(new SilkScreenRowItem(row.Id, row.ScreenNo, row.SizeLabel ?? "—",
                 row.ColorsCount.ToString("N0", CultureInfo.InvariantCulture),
                 row.MeshCount?.ToString("N0", CultureInfo.InvariantCulture) ?? "—",
-                $"{row.UsageCount}/{row.MaxUses}", row.StateLabel, MoneyFormat.Amount(row.Cost),
+                ArFormat.Isolate($"{row.UsageCount}/{row.MaxUses}"), row.StateLabel, MoneyFormat.Amount(row.Cost),
                 row.JobId?.ToString() ?? "—"));
         }
         ApplyScreenFilter();

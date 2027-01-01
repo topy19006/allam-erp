@@ -3,6 +3,7 @@ using AllamErp.Application.Services;
 using AllamErp.Application.Services.Insights;
 using AllamErp.Infrastructure.Persistence;
 using AllamErp.Shared;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels.Insights;
 
@@ -43,7 +44,7 @@ public sealed class ReportDailyOpsViewModel : InsightTableViewModel
             new KpiCard("قطع دخلت النهاردة", Number(_data.EnteredPieces)),
             new KpiCard("قطع خرجت النهاردة", Number(_data.ExitedPieces), "good"),
             new KpiCard("متوسط وقت المرحلة", Quantity(_data.AvgStageMinutes) + " دقيقة"),
-            new KpiCard("عمال حاضرين", $"{_data.PresentWorkers} / {_data.TotalWorkers}"),
+            new KpiCard("عمال حاضرين", ArFormat.Isolate($"{_data.PresentWorkers} / {_data.TotalWorkers}")),
             new KpiCard("أوامر متأخرة", Number(_data.LateOrders), _data.LateOrders > 0 ? "danger" : "good"),
             new KpiCard("مستحق النهاردة", Number(_data.OrdersDueToday)),
             new KpiCard("مبيعات النهاردة", Money(_data.TodaySales)),

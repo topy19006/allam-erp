@@ -251,7 +251,7 @@
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="Auto" MinWidth="90" />
                         <!-- أرضية مستثناة: كود HTTP — ٣ أرقام -->
-                        <DataGridTextColumn Header="كود الاستجابة" Binding="{Binding Http}" Width="Auto" MinWidth="70"
+                        <DataGridTextColumn Header="كود الاستجابة" Binding="{Binding Http}" Width="Auto" MinWidth="104"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
                         <DataGridTextColumn Header="النتيجة" Binding="{Binding Result}" Width="Auto" MinWidth="90" />
