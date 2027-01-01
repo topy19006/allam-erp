@@ -167,6 +167,9 @@ public sealed partial class StockCountViewModel : ObservableObject
     [ObservableProperty] private string countDate = DateTime.Today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
     [ObservableProperty] private bool isBlind;
     [ObservableProperty] private string linesCount = "0";
+
+    /// <summary>من أصناف الشيت، اللي ليه رصيد فعلي في المخزن — الشجرة بتعدّ دول بس.</summary>
+    [ObservableProperty] private string inStockCount = "0";
     [ObservableProperty] private string differencesCount = "0";
     [ObservableProperty] private string lastSession = "—";
     [ObservableProperty] private string? message;
@@ -260,6 +263,8 @@ public sealed partial class StockCountViewModel : ObservableObject
 
         LastSession = last ?? "—";
         LinesCount = _all.Count.ToString("N0", CultureInfo.InvariantCulture);
+        // نفس التمييز اللي في شجرة المخازن: «صنف برصيد» ≠ «صنف ليه صف في المخزن».
+        InStockCount = _all.Count(l => l.SystemQty != 0m).ToString("N0", CultureInfo.InvariantCulture);
         ApplyFilter();
         RecalculateTotals();
     }
