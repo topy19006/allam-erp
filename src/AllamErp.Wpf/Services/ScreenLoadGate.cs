@@ -24,6 +24,13 @@ public static class ScreenLoadGate
 
     private static readonly Dictionary<object, Task> InFlight = new(ReferenceEqualityComparer.Instance);
 
+    /// <summary>
+    /// علامة كل تنفيذ شغّال. الإخلاء من <see cref="InFlight"/> بيحصل بالعلامة مش بالمفتاح:
+    /// تنفيذ قديم بيخلص بعد ما واحد جديد سجّل نفسه مكانه كان بيشيل الجديد من البوابة،
+    /// فالبوابة تقول «مفيش تحميل شغّال» وفي الحقيقة فيه تحميل شغّال على نفس الشاشة.
+    /// </summary>
+    private static readonly Dictionary<object, object> Tokens = new(ReferenceEqualityComparer.Instance);
+
     /// <summary>الشاشات اللي ليها تحميل شغّال دلوقتي — للتشخيص في سجل الأخطاء.</summary>
     public static string Snapshot()
     {
@@ -72,8 +79,10 @@ public static class ScreenLoadGate
             Serilog.Log.Debug("load-gate start {Key} {Hash}", key.GetType().Name,
                 System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(key));
             LoadTrace.Gate("start", key);
-            var task = ExecuteAsync(key, work);
+            var token = new object();
+            var task = ExecuteAsync(key, token, work);
             InFlight[key] = task;
+            Tokens[key] = token;
             return task;
         }
     }
@@ -90,13 +99,15 @@ public static class ScreenLoadGate
         lock (Sync)
         {
             var previous = InFlight.TryGetValue(key, out var running) ? running : Task.CompletedTask;
-            var next = RunAfterAsync(key, previous, work);
+            var token = new object();
+            var next = RunAfterAsync(key, token, previous, work);
             InFlight[key] = next;
+            Tokens[key] = token;
             return next;
         }
     }
 
-    private static async Task RunAfterAsync(object key, Task previous, Func<Task> work)
+    private static async Task RunAfterAsync(object key, object token, Task previous, Func<Task> work)
     {
         try
         {
@@ -107,10 +118,10 @@ public static class ScreenLoadGate
             // فشل التحميل السابق بيتسجل في الشل، ومش بيمنع اللي بعده.
         }
 
-        await ExecuteAsync(key, work).ConfigureAwait(true);
+        await ExecuteAsync(key, token, work).ConfigureAwait(true);
     }
 
-    private static async Task ExecuteAsync(object key, Func<Task> work)
+    private static async Task ExecuteAsync(object key, object token, Func<Task> work)
     {
         // الخروج من القفل قبل ما الشغل يبدأ: الحجز بيحصل جوه RunAsync، والتنفيذ بعديها.
         await Task.Yield();
@@ -125,7 +136,16 @@ public static class ScreenLoadGate
                 System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(key));
             LoadTrace.Gate("end", key);
             ParallelLoads.Release();
-            lock (Sync) InFlight.Remove(key);
+            lock (Sync)
+            {
+                // بس لو التنفيذ ده هو اللي مسجّل دلوقتي — تنفيذ قديم بيخلص متأخر
+                // مايشيلش التنفيذ الجديد من البوابة.
+                if (Tokens.TryGetValue(key, out var current) && ReferenceEquals(current, token))
+                {
+                    Tokens.Remove(key);
+                    InFlight.Remove(key);
+                }
+            }
         }
     }
 }
