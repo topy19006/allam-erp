@@ -1,0 +1,8 @@
+01-dialog-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+01-dialog-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+02-stock-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+03-stock-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+rm-Dashboard-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+rm-Dashboard-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+rm-Sales-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+rm-Sales-dark.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}

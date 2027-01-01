@@ -1,1 +1,1 @@
-batch=after shots=2
+batch=after shots=4
