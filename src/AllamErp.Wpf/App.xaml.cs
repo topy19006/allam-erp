@@ -88,6 +88,11 @@ public partial class App : System.Windows.Application
                 .CreateLogger();
             builder.Logging.ClearProviders();
             builder.Logging.AddSerilog(Log.Logger, dispose: true);
+
+            // أي استثناء بيتجاهله الكود بيكمّل بعده لازم يبان في نفس اللوج،
+            // مش يفضل مدفون في catch فاضي.
+            AllamErp.Application.Services.Swallow.Route(
+                (context, ex) => Serilog.Log.Warning(ex, "{Context}", context));
             builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"),
                 optional: false, reloadOnChange: false);
 
