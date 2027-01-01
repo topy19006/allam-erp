@@ -1,0 +1,23 @@
+[
+  {
+    "Screen": "WarehouseTreeSetup",
+    "Theme": "light",
+    "File": "shots\\warehouse-registry\\WarehouseTreeSetup-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Warehouses",
+    "Theme": "light",
+    "File": "shots\\warehouse-registry\\Warehouses-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "StockCount",
+    "Theme": "light",
+    "File": "shots\\warehouse-registry\\StockCount-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  }
+]
