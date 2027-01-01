@@ -129,9 +129,10 @@ public sealed class IdleSessionService : IHostedService, IDisposable
                     if (audit is not null)
                         await audit.LogAsync("session.lock", "User", null, "قفل تلقائي بعد خمول");
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // سجل القفل مش حرج
+                    // سجل القفل مش حرج للتشغيل — بس سجل أمان ناقص حاجة لازم نعرفها.
+                    Serilog.Log.Warning(ex, "IdleSessionService: كتابة حدث القفل في سجل الأمان فشلت");
                 }
             });
 
@@ -140,9 +141,10 @@ public sealed class IdleSessionService : IHostedService, IDisposable
             if (owner is not null && !ReferenceEquals(owner, window)) window.Owner = owner;
             window.ShowDialog();
         }
-        catch
+        catch (Exception ex)
         {
-            // لو الشل مقفول خلاص، مفيش حاجة تتعمل
+            // لو الشل مقفول خلاص مفيش حاجة تتعمل — بس بنسجّل عشان نعرف إن القفل ما ظهرش.
+            Serilog.Log.Warning(ex, "IdleSessionService: شاشة القفل ما ظهرتش");
         }
         finally
         {
@@ -167,9 +169,10 @@ public sealed class IdleSessionService : IHostedService, IDisposable
                     if (audit is not null)
                         await audit.LogSignOutAsync(userName, "خروج من شاشة القفل");
                 }
-                catch
+                catch (Exception ex)
                 {
-                    // سجل الخروج مش حرج
+                    // سجل الخروج مش حرج للتشغيل — بس حدث خروج ضايع من سجل الأمان.
+                    Serilog.Log.Warning(ex, "IdleSessionService: كتابة حدث الخروج في سجل الأمان فشلت");
                 }
             });
 
@@ -183,9 +186,10 @@ public sealed class IdleSessionService : IHostedService, IDisposable
                 if (window is ShellWindow shell && !ReferenceEquals(window, login)) shell.Close();
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // لو الشل مقفول خلاص
+            // لو الشل مقفول خلاص — بس بنسجّل عشان نعرف إن الخروج ما كمّلش.
+            Serilog.Log.Warning(ex, "IdleSessionService: تسجيل الخروج من شاشة القفل ما كمّلش");
         }
     }
 
