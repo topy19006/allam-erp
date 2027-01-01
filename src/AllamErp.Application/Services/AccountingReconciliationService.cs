@@ -118,7 +118,7 @@ public sealed class AccountingReconciliationService
         var boxes = await _db.CashBoxes.AsNoTracking()
             .Select(b => new { b.Id, b.Name, b.Balance }).ToListAsync(cancellationToken);
         var rows = boxes.OrderBy(b => b.Id)
-            .Select(b => (b.Id, b.Name, RoundingPolicy.Money(b.Balance))).ToList();
+            .Select(b => (Id: b.Id, Name: b.Name, Balance: RoundingPolicy.Money(b.Balance))).ToList();
 
         var cashId = await _posting.ResolveAccountIdAsync(AccountKeys.Cash, cancellationToken);
         var ledgerValue = cashId is null ? 0m : await BalanceAsync(cashId.Value, asOf, cancellationToken);
