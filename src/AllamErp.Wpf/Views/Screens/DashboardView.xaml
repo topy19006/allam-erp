@@ -819,7 +819,7 @@
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
                                     <DataGridTextColumn Header="المستحق" Binding="{Binding Due}" Width="110" />
-                                    <DataGridTextColumn Header="أيام التأخير" Binding="{Binding DaysLate}" Width="90" />
+                                    <DataGridTextColumn Header="أيام التأخير" Binding="{Binding DaysLate}" Width="108" />
                                     <DataGridTextColumn Header="أقدم فاتورة" Binding="{Binding OldestInvoice}" Width="120" />
                                     <DataGridTemplateColumn Header="كشف الحساب" Width="100">
                                         <DataGridTemplateColumn.CellTemplate>

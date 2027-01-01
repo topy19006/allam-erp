@@ -351,22 +351,22 @@
                             <DataGrid ItemsSource="{Binding Colors}" MaxHeight="220"
                                       AutomationProperties.Name="ألوان الشبلونة">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="اللون" Binding="{Binding ColorNo}" Width="50"
+                                    <DataGridTextColumn Header="اللون" Binding="{Binding ColorNo}" Width="64"
                                                         ElementStyle="{StaticResource NumericCell}" controls:ColumnFloor.Ignore="True" />
                                     <DataGridTextColumn Header="اسم اللون" Binding="{Binding Name}" Width="*"
                                                         ElementStyle="{StaticResource TableCellStrong}" />
                                     <DataGridTextColumn Header="نوع الحبر" Binding="{Binding InkType}" Width="130"
                                                         ElementStyle="{StaticResource TableCell}" />
-                                    <DataGridTextColumn Header="الترتيب" Binding="{Binding PrintOrder}" Width="60"
+                                    <DataGridTextColumn Header="الترتيب" Binding="{Binding PrintOrder}" Width="80"
                                                         ElementStyle="{StaticResource NumericCell}" controls:ColumnFloor.Ignore="True" />
                                     <DataGridTextColumn Header="جرام/قطعة" Binding="{Binding GramsPerPiece}" Width="128" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="سعر الكيلو" Binding="{Binding PricePerKg}" Width="90"
+                                    <DataGridTextColumn Header="سعر الكيلو" Binding="{Binding PricePerKg}" Width="104"
                                                         ElementStyle="{StaticResource MoneyText}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                     <DataGridTextColumn Header="جم/سم²" Binding="{Binding GramsPerCm2}" Width="128" MinWidth="128"
                                                         ElementStyle="{StaticResource NumericCell}" />
-                                    <DataGridTextColumn Header="ألوان القطعة (مفصولة بفاصلة)" Binding="{Binding GarmentColors}" Width="200"
+                                    <DataGridTextColumn Header="ألوان القطعة (مفصولة بفاصلة)" Binding="{Binding GarmentColors}" Width="224"
                                                         ElementStyle="{StaticResource TableCell}" />
                                 </DataGrid.Columns>
                             </DataGrid>
@@ -404,7 +404,7 @@
                                 <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="128" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="السقوط من الرقبة (سم)" Binding="{Binding DropNeckCm}" Width="150" MinWidth="150"
+                                <DataGridTextColumn Header="السقوط من الرقبة (سم)" Binding="{Binding DropNeckCm}" Width="176" MinWidth="176"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="عرض الطبعة (سم)" Binding="{Binding DropWidthCm}" Width="130" MinWidth="130"
                                                     ElementStyle="{StaticResource NumericCell}"
