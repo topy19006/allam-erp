@@ -567,7 +567,7 @@ public sealed partial class ToolsViewModel : ObservableObject
         var health = scope.ServiceProvider.GetRequiredService<DatabaseHealthService>();
         var size = await health.SizeAsync();
         var biggest = size.Tables.FirstOrDefault();
-        StatusMessage = $"حجم القاعدة {(size.FileMegabytes).ToString("N0", CultureInfo.InvariantCulture)} ميجا · {(size.RowCount).ToString("N0", CultureInfo.InvariantCulture)} صف" +
+        StatusMessage = $"حجم القاعدة {(size.FileMegabytes).ToString("N1", CultureInfo.InvariantCulture)} ميجا · {(size.RowCount).ToString("N0", CultureInfo.InvariantCulture)} صف" +
                         (biggest is null ? string.Empty : $" · أكبر جدول {biggest.Table} ({(biggest.Rows).ToString("N0", CultureInfo.InvariantCulture)} صف)") +
                         (size.OverLimit ? $" · عدّى الحد {size.LimitMegabytes} ميجا" : string.Empty);
     }

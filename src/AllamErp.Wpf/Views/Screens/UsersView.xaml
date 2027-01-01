@@ -223,10 +223,10 @@
                                                         ElementStyle="{StaticResource TableCell}" />
                                     <DataGridTextColumn Header="مقفل حتى" Binding="{Binding Locked}" Width="Auto" MinWidth="90"
                                                         ElementStyle="{StaticResource MoneyText}" />
-                                    <DataGridTemplateColumn Header="إجراءات" Width="250">
+                                    <DataGridTemplateColumn Header="إجراءات" Width="300">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <StackPanel Orientation="Horizontal">
+                                                <WrapPanel Orientation="Horizontal">
                                                     <Button Content="تصفير السر" Style="{StaticResource GhostButton}" Height="{StaticResource ButtonHeightSmall}" Padding="8,0" Margin="0,0,4,0"
                                                             Command="{Binding DataContext.ResetPasswordCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                             CommandParameter="{Binding}" AutomationProperties.Name="تصفير السر" />
@@ -236,7 +236,7 @@
                                                     <Button Content="فك القفل" Style="{StaticResource GhostButton}" Height="{StaticResource ButtonHeightSmall}" Padding="8,0"
                                                             Command="{Binding DataContext.UnlockCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                                             CommandParameter="{Binding}" AutomationProperties.Name="فك القفل" />
-                                                </StackPanel>
+                                                </WrapPanel>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -489,7 +489,7 @@
                             </DataGrid>
                             <ui:EmptyState VerticalAlignment="Center" Margin="18,14,18,14"
                                            Title="مفيش جلسات مفتوحة"
-                                           Hint="كل جلسة بتتفتح عند الدخول وبتتقفل بالخروج أو إغلاق البرنامج — يعني مفيش حد جوه البرنامج دلوقتي غيرك."
+                                           Hint="كل جلسة بتتفتح عند الدخول وبتتقفل بالخروج أو إغلاق البرنامج."
                                            Visibility="{Binding Sessions.Count, Converter={StaticResource EmptyCollection}}" />
                         </Grid>
                         <Border Grid.Row="2" Background="{DynamicResource Surface2Brush}" Padding="{StaticResource StripPadding}"
