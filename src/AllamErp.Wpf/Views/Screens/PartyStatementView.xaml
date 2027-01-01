@@ -158,8 +158,8 @@
                               MaxHeight="440" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="حركات كشف حساب الطرف">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="180" />
-                            <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="150" />
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="Auto" MinWidth="180" />
+                            <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="Auto" MinWidth="150" />
                             <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*" />
                             <DataGridTextColumn Header="مدين" Binding="{Binding DebitLabel}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
