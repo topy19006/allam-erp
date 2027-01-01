@@ -1283,23 +1283,47 @@ public static class Program
                 if (screenHost.RenderTransform is TransformGroup rapidGroup && rapidGroup.Children.Count > 2)
                     problems.Add("فيه ترانسفورم زيادة على الشاشة (طبقات)");
 
-                // (٣) الـfallback (تقليل الحركة أو جهاز بطيء): نفس الشكل بمدد v6 — ١٤٠ خروج و٢٢٠ دخول
+                // (٣) الـfallback (جهاز بطيء): نفس الشكل بمدد v6 — ١٤٠ خروج و٢٢٠ دخول.
+                // ده مش «تقليل الحركة»: تقليل الحركة بيتقاس في (٤) تحت وبيتقفل خالص.
                 AllamErp.Wpf.Theme.ThemeService.AnimationOverride = false;
                 AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
                 shell.ShowScreen("Stock");
                 Pump(60);
-                var reducedGhost = screenGhost.Visibility;
+                var fallbackGhost = screenGhost.Visibility;
                 Pump(500);
-                var reducedOpacity = screenHost.Opacity;
+                var fallbackOpacity = screenHost.Opacity;
                 AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
                 AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
 
-                if (reducedGhost != Visibility.Visible) problems.Add("الـfallback مش بيعرض لقطة الشاشة القديمة");
-                if (Math.Abs(reducedOpacity - 1) > 0.01) problems.Add("الحركة المخفّضة سابت الشاشة مش ظاهرة");
+                if (fallbackGhost != Visibility.Visible) problems.Add("الـfallback مش بيعرض لقطة الشاشة القديمة");
+                if (Math.Abs(fallbackOpacity - 1) > 0.01) problems.Add("الـfallback ساب الشاشة مش ظاهرة");
 
                 AllamErp.Wpf.Navigation.ShellTransition.Completed -= Collect;
 
                 CompositionTarget.Rendering -= onFrame;
+
+                // (٤) تقليل الحركة من إعدادات ويندوز: الانتقال بيتقفل خالص، مش بيقصر.
+                // ده المسار اللي المستخدم بيشغّله من Accessibility — الـfallback فوق حاجة تانية خالص.
+                AllamErp.Wpf.Navigation.ShellMotionSpec.ReducedMotionOverride = true;
+                var reduceGhostSeen = false;
+                var reduceClock = System.Diagnostics.Stopwatch.StartNew();
+                shell.ShowScreen("Dashboard");
+                Pump(30);
+                reduceGhostSeen |= screenGhost.Visibility == Visibility.Visible;
+                Pump(30);
+                reduceGhostSeen |= screenGhost.Visibility == Visibility.Visible;
+                reduceClock.Stop();
+                var reduceOpacity = screenHost.Opacity;
+                var reduceShifted = screenHost.RenderTransform is TransformGroup reduceGroup &&
+                    reduceGroup.Children.OfType<TranslateTransform>().Any(t => Math.Abs(t.Y) > 0.5);
+                AllamErp.Wpf.Navigation.ShellMotionSpec.ReducedMotionOverride = null;
+                Pump(150);
+
+                if (reduceGhostSeen) problems.Add("تقليل الحركة لسه بيعرض لقطة الشاشة القديمة");
+                if (Math.Abs(reduceOpacity - 1) > 0.01) problems.Add("تقليل الحركة سابت الشاشة مش ظاهرة");
+                if (reduceShifted) problems.Add("تقليل الحركة لسه بتحرك الشاشة رأسياً");
+                if (reduceClock.Elapsed.TotalMilliseconds > 60)
+                    problems.Add($"تقليل الحركة خدت {reduceClock.Elapsed.TotalMilliseconds:0}ms — المفروض فورية");
 
                 // زمن الحركة = فرق أول وآخر فريم. الـCompleted بيتأخر بتأخير الـdispatcher فمش مقياس للحركة.
                 // الساعة بتاعة الحركة: لازم تخلص عند ٣٢٠ms (٨٠ تداخل + ٢٤٠ دخول)
@@ -1318,7 +1342,7 @@ public static class Program
                 if (frameCounts.Count > 0 && frameCounts[0] == 0)
                     problems.Add("مفيش ولا فريم اترسم أثناء الانتقال");
 
-                Console.WriteLine($"MOTION|transitions={durations.Count}|wall={string.Join(",", durations)}|frames={string.Join(",", frameCounts)}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|reducedGhost={reducedGhost}|reducedOpacity={reducedOpacity:0.###}");
+                Console.WriteLine($"MOTION|transitions={durations.Count}|wall={string.Join(",", durations)}|frames={string.Join(",", frameCounts)}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|fallbackGhost={fallbackGhost}|fallbackOpacity={fallbackOpacity:0.###}|reduceGhost={reduceGhostSeen}|reduceOpacity={reduceOpacity:0.###}|reduceMs={reduceClock.Elapsed.TotalMilliseconds:0}");
             }
 
             foreach (var problem in problems) Console.WriteLine($"MOTION-FAIL: {problem}");
