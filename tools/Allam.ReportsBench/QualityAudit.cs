@@ -74,7 +74,7 @@ public static class QualityAudit
                         {
                             var sum = cells.Select(v => TryNumber(v, out var n) ? n : 0m).Sum();
                             if (Math.Abs(sum - total) > Math.Max(1m, Math.Abs(sum) * 0.01m))
-                                defects.Add(new Defect(entry.Key, "إجمالي غلط", $"«{section.Title}»/«{column.Title}»: مجموع الصفوف {sum:N2} والإجمالي المطبوع {total:N2}"));
+                                defects.Add(new Defect(entry.Key, "إجمالي غلط", $"«{section.Title}»/«{column.Title}»: مجموع الصفوف {sum.ToString("N2", CultureInfo.InvariantCulture)} والإجمالي المطبوع {total.ToString("N2", CultureInfo.InvariantCulture)}"));
                         }
                     }
                 }
