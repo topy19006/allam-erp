@@ -40,7 +40,9 @@ public sealed record SettlementLine(string Description, decimal Amount, bool IsE
 public sealed record SettlementResult(int EmployeeId, string EmployeeName, DateOnly AsOf, decimal LastWage,
     decimal YearsOfService, decimal LeaveDays, decimal LeaveValue, decimal EndOfServiceAward, decimal Bonuses,
     decimal Penalties, decimal LoanRemaining, decimal CustodyValue, decimal NetSettlement,
-    IReadOnlyList<SettlementLine> Lines, decimal AwardMonths = 0m, bool LeaveBalanceMissing = false);
+    IReadOnlyList<SettlementLine> Lines, decimal AwardMonths = 0m, bool LeaveBalanceMissing = false,
+    int LastWageDays = 0, int LastWageDaysInMonth = 0, bool LastWageFullMonth = false,
+    decimal BonusesPaidInPayroll = 0m, IReadOnlyList<int>? BonusesPaidRunIds = null);
 
 /// <summary>
 /// القسم ٨ — بنود ١٤٨ و١٤٩ و١٥٠: العقود وتجديدها وتنبيه الانتهاء، تقييم الأداء وربطه بالمكافآت،

@@ -310,6 +310,18 @@ public sealed partial class PayrollService
             return Result.Failure<PayrollResult>(posted.Error);
         }
 
+        // العلامة بتتحط **هنا**، بعد ما القيد اترحّل: الفلوس اتحركت. لو حطيناها عند اعتماد المسودة،
+        // مسودة اتلغت بعد كده كانت هتفضل معلّمة «مدفوعة» والموظف يخسر مكافأته.
+        var paidBonuses = await _db.EmployeeAdjustments
+            .Where(a => a.Status == "approved" && a.Kind == "bonus" && a.EffectiveDate <= end
+                        && a.PayrollRunId == null)
+            .ToListAsync(cancellationToken);
+        foreach (var bonus in paidBonuses)
+        {
+            bonus.PayrollRunId = run.Id;
+            bonus.PayrollLineId = run.Lines.FirstOrDefault(l => l.EmployeeId == bonus.EmployeeId)?.Id;
+        }
+
         run.JournalEntryId = posted.Value?.Id;
         run.Status = "locked";
         run.LockedAt = _clock.UtcNow;
@@ -557,6 +569,13 @@ public sealed partial class PayrollService
             .Where(a => a.Status == "approved" && a.EffectiveDate <= end
                         && (a.Kind != "penalty" || a.Amount - a.DeductedAmount > 0))
             .ToListAsync(cancellationToken);
+
+        // المكافأة اللي اتدفعت في مسير مرحّل مابتدخلش مسير تاني. قبل كده الشرط كان «معتمدة و
+        // EffectiveDate ≤ آخر الشهر» بلا أي حد أدنى، فمكافأة يونيو كانت بتتدفع كل شهر بعده.
+        var paidRunIds = await PayrollPaidAdjustments.PostedRunIdsAsync(_db, cancellationToken);
+        adjustments = adjustments
+            .Where(a => a.Kind != "bonus" || !PayrollPaidAdjustments.IsPaid(a, paidRunIds))
+            .ToList();
 
         // سياسة خصم/مكافأة نهاية الخدمة (القسم ٢) — منفصلة عن سياسة صافي المسير القديمة.
         var taxPolicy = await PolicyAsync(cancellationToken, start.Year);

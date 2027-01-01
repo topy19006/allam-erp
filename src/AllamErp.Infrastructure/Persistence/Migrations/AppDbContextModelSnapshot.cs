@@ -2877,6 +2877,12 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<int?>("PayrollLineId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PayrollRunId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Reason")
                         .IsRequired()
                         .HasMaxLength(400)

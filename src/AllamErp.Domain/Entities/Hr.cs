@@ -188,6 +188,14 @@ public class EmployeeAdjustment
     public DateOnly EffectiveDate { get; set; }
     public string Status { get; set; } = "pending";
     public int? ApprovedByUserId { get; set; }
+    /// <summary>
+    /// المسير اللي **رحّل** المكافأة دي (لحظة الترحيل، مش لحظة اعتماد المسودة — الاعتماد مابيحرّكش فلوس
+    /// وقابل للرجوع). NULL = لسه ما اتدفعتش في مسير. المخالصة بتستثني اللي مسيره لسه مرحّل،
+    /// وعكس قيد المسير بيرجّعها تتحسب تاني من غير ما نمسح العلامة.
+    /// </summary>
+    public int? PayrollRunId { get; set; }
+    /// <summary>سطر المسير اللي المكافأة اندفعت فيه — بيقول مين دفعها، مش boolean.</summary>
+    public int? PayrollLineId { get; set; }
     public DateTime CreatedAt { get; set; }
 }
 

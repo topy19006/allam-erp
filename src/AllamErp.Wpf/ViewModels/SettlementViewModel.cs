@@ -193,9 +193,16 @@ public sealed partial class SettlementViewModel : ObservableObject
         AllowanceLabel = Money(employee.FixedAllowance);
 
         LastWageLabel = Money(result.LastWage);
-        LastWageBasisLabel = employee.FixedAllowance > 0m
-            ? $"أساسي {Money(employee.BaseSalaryOrRate)} + بدل {Money(employee.FixedAllowance)} · شهر كامل"
-            : "أساسي فقط · شهر كامل";
+        // التركيب + الفترة اللي الرقم بيغطيها. آخر شهر بيتناسب على آخر يوم عمل من سجل الحضور؛
+        // ولو مفيش سجل حضور في الشهر، بنقول إنه شهر كامل بالسبب بدل ما الرقم يبان من غير تفسير.
+        var wageBasis = employee.FixedAllowance > 0m
+            ? $"أساسي {Money(employee.BaseSalaryOrRate)} + بدل {Money(employee.FixedAllowance)}"
+            : "أساسي فقط";
+        var wagePeriod = result.LastWageFullMonth
+            ? "شهر كامل (مفيش سجل حضور في شهر الخروج)"
+            : $"{result.LastWageDays.ToString("N0", CultureInfo.InvariantCulture)} من " +
+              $"{result.LastWageDaysInMonth.ToString("N0", CultureInfo.InvariantCulture)} يومًا";
+        LastWageBasisLabel = $"{wageBasis} · {wagePeriod}";
 
         LeaveDaysLabel = result.LeaveDays.ToString("0.#", CultureInfo.InvariantCulture);
         // رصيد السنة مش مرحّل ⇒ القيمة مش معروفة: «—» وسببها، مش صفر كأنه حقيقة.
@@ -205,6 +212,10 @@ public sealed partial class SettlementViewModel : ObservableObject
             : $"أيام متبقية: {result.LeaveDays.ToString("0.#", CultureInfo.InvariantCulture)}";
         LoanRemainingLabel = Money(result.LoanRemaining);
         BonusesLabel = Money(result.Bonuses);
+        // المكافأة اللي المسير دفعها بتفضل معروضة — بس بتقول مسيرها، عشان محمد يشوفها ومايظنهاش ضاعت.
+        BonusesBasisLabel = result.BonusesPaidInPayroll > 0m
+            ? $"مدفوعة في مسير رقم {string.Join("، ", result.BonusesPaidRunIds ?? new List<int>())} — مش محسوبة هنا"
+            : "معتمدة في السنة — صفر يعني مفيش مكافآت معتمدة";
         PenaltiesLabel = Money(result.Penalties);
         // تاريخ تعيين مش مسجّل ⇒ المكافأة مش معروفة، مش صفر.
         var hireDateRecorded = employee.HireDate.Year >= 1900;
