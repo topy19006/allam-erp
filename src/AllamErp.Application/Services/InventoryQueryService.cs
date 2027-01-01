@@ -1,3 +1,4 @@
+using AllamErp.Shared;
 using AllamErp.Application.Abstractions;
 using AllamErp.Domain.Common;
 using Microsoft.EntityFrameworkCore;
@@ -24,7 +25,15 @@ public sealed partial class InventoryQueryService
 
     private readonly IAppDbContext _db;
 
-    public InventoryQueryService(IAppDbContext db) => _db = db;
+    private readonly IClock _clock;
+
+    // الساعة محقونة: تقارير الأعمار والصلاحية بتقارن بتاريخ «النهاردة»، ولما كانت بتقرا
+    // ساعة الجهاز كانت الأرقام بتتغيّر لوحدها مع الوقت وأي تيست بتاريخ ثابت بيفشل بعدين.
+    public InventoryQueryService(IAppDbContext db, IClock clock)
+    {
+        _db = db;
+        _clock = clock;
+    }
 
     /// <param name="withSummary">
     /// الإجماليات (عدد/قيمة/تحت الحد + آخر حركة) بتتجاهل لما الشاشة مش محتاجاها: كل استعلام تجميع

@@ -198,7 +198,7 @@ public sealed partial class StatementsViewModel : ObservableObject
 
         CostCenters.Clear();
         foreach (var center in _costCenters.Where(c => Match(c.Name)))
-            CostCenters.Add(new MoneyRowItem($"{center.Name} (مصروفات {center.Expenses.ToString("N2", CultureInfo.InvariantCulture)} · أجور {center.Wages.ToString("N2", CultureInfo.InvariantCulture)})", center.Total));
+            CostCenters.Add(new MoneyRowItem($"{center.Name} (مصروفات {ArFormat.Number(center.Expenses, "N2")} · أجور {ArFormat.Number(center.Wages, "N2")})", center.Total));
 
         FilterNote = filtering
             ? "الأرقام المعروضة بعد البحث — الإجماليات بتتحسب على الصفوف المطابقة بس، مش على الميزانية الكاملة."

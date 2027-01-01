@@ -9,6 +9,7 @@ using AllamErp.Shared;
 using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -241,19 +242,19 @@ public sealed partial class AccountingStatementsViewModel : ReportPageViewModel
     {
         ApplyType(value?.Key ?? "trial");
         if (_applying) return;
-        _ = LoadAsync();
+        UiTask.Fire(LoadAsync, nameof(AccountingStatementsViewModel));
     }
 
     partial void OnSelectedAccountChanged(LedgerAccountOption? value)
     {
         if (_applying || !IsLedgerReport) return;
-        _ = LoadAsync();
+        UiTask.Fire(LoadAsync, nameof(AccountingStatementsViewModel));
     }
 
     partial void OnVatYearChanged(int value)
     {
         if (_applying || !IsVatReport) return;
-        _ = LoadAsync();
+        UiTask.Fire(LoadAsync, nameof(AccountingStatementsViewModel));
     }
 
     private void ApplyType(string key)

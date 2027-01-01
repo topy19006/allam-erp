@@ -11,7 +11,9 @@ public sealed record KpiComparison(decimal Current, decimal Previous, string Cur
 {
     public bool IsUp => Current >= Previous;
     public bool IsFlat => Current == Previous;
-    public decimal DeltaPct => Previous == 0m ? (Current == 0m ? 0m : 100m)
+    /// مفيش فترة سابقة نقارن بيها — دي قسمة على صفر، مش نمو ١٠٠٪.
+    public bool HasPrevious => Previous != 0m;
+    public decimal DeltaPct => Previous == 0m ? 0m
         : Math.Round((Current - Previous) / Math.Abs(Previous) * 100m, 1, MidpointRounding.AwayFromZero);
 }
 
@@ -87,17 +89,23 @@ public sealed record TodayPlan(IReadOnlyList<TodayOrderRow> Orders, IReadOnlyLis
 public sealed class HomeInsightsService
 {
     /// <summary>الكروت اللي المستخدم يقدر يرتّبها أو يخفيها — كل مفتاح له عنوان عربي ثابت.</summary>
+    /// <remarks>
+    /// الترتيب هنا هو **ترتيب الأماكن على الشاشة** (من فوق لتحت، ومن اليمين للشمال): صف أول فيه
+    /// كروت الأرقام و«يحتاج قرارك»، صف تاني حركة الإنتاج وأوامر التشغيل، وبعدهم المتأخرات،
+    /// وتحتهم الخزنة والهدف والتشغيل والمواد. أي كارت جديد لازم يتزاد في آخر الترتيب ده —
+    /// أو في مكانه الطبيعي مع مكان جديد في <c>DashboardCardSlots.Slots</c>.
+    /// </remarks>
     public static readonly IReadOnlyList<(string Key, string Title)> CardCatalog = new[]
     {
         ("kpis", "كروت الأرقام"),
+        ("decisions", "يحتاج قرارك"),
+        ("production", "حركة الإنتاج ٧ أيام"),
+        ("orders", "أوامر التشغيل النشطة"),
         ("overdue", "أكبر ٥ متأخرات"),
         ("treasury", "كارت الخزنة"),
         ("goal", "هدف الشهر"),
         ("operations", "آخر العمليات"),
-        ("materials", "تنبيه الخامات الحرجة"),
-        ("decisions", "يحتاج قرارك"),
-        ("production", "حركة الإنتاج ٧ أيام"),
-        ("orders", "أوامر التشغيل النشطة")
+        ("materials", "تنبيه الخامات الحرجة")
     };
 
     /// <summary>أسماء الخامات اللي بيتنبّه عليها قبل ما تخلص.</summary>
@@ -144,9 +152,11 @@ public sealed class HomeInsightsService
             .CountAsync(o => !o.IsDeleted && o.DueDate >= prevStart && o.DueDate <= prevEnd
                              && !ClosedStatuses.Contains(o.Status), cancellationToken);
 
-        var salesPrevMonth = await _db.Invoices
+        var salesPrevMonthRows = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= prevStart && i.InvoiceDate <= prevEnd)
-            .SumAsync(i => i.Total, cancellationToken);
+            .Select(i => new { i.Subtotal, i.AdditionAmount, i.FxRate })
+            .ToListAsync(cancellationToken);
+        var salesPrevMonth = salesPrevMonthRows.Sum(i => RoundingPolicy.Money((i.Subtotal + i.AdditionAmount) * (i.FxRate <= 0m ? 1m : i.FxRate)));
 
         var stockThisMonth = await NetStockMovementValueAsync(monthStart, today, cancellationToken);
         var stockPrevMonth = await NetStockMovementValueAsync(prevStart, prevEnd, cancellationToken);
@@ -275,9 +285,11 @@ public sealed class HomeInsightsService
 
         stockValue = RoundingPolicy.Money(stockValue);
 
-        var monthSales = await _db.Invoices
+        var monthSalesRows = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= monthStart && i.InvoiceDate <= today)
-            .SumAsync(i => i.Total, cancellationToken);
+            .Select(i => new { i.Subtotal, i.AdditionAmount, i.FxRate })
+            .ToListAsync(cancellationToken);
+        var monthSales = monthSalesRows.Sum(i => RoundingPolicy.Money((i.Subtotal + i.AdditionAmount) * (i.FxRate <= 0m ? 1m : i.FxRate)));
 
         var openOrders = await _db.ProductionOrders
             .CountAsync(o => !o.IsDeleted && !ClosedStatuses.Contains(o.Status), cancellationToken);
@@ -391,9 +403,11 @@ public sealed class HomeInsightsService
         var goal = await _db.MonthlyGoals
             .FirstOrDefaultAsync(g => g.Year == today.Year && g.Month == today.Month, cancellationToken);
 
-        var salesActual = await _db.Invoices
+        var salesActualRows = await _db.Invoices
             .Where(i => !i.IsDeleted && i.Status != "cancelled" && i.InvoiceDate >= monthStart && i.InvoiceDate <= today)
-            .SumAsync(i => i.Total, cancellationToken);
+            .Select(i => new { i.Subtotal, i.AdditionAmount, i.FxRate })
+            .ToListAsync(cancellationToken);
+        var salesActual = salesActualRows.Sum(i => RoundingPolicy.Money((i.Subtotal + i.AdditionAmount) * (i.FxRate <= 0m ? 1m : i.FxRate)));
 
         var productionActual = await _db.ProductionLogs
             .Where(l => l.WorkDate >= monthStart && l.WorkDate <= today)

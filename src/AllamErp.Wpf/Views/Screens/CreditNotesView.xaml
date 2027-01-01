@@ -157,10 +157,10 @@
                           MaxHeight="430" VerticalScrollBarVisibility="Auto"
                           AutomationProperties.Name="إشعارات الدائن المسجّلة">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="رقم الإشعار" Binding="{Binding Number}" Width="1.3*" MinWidth="120" />
+                        <DataGridTextColumn Header="رقم الإشعار" Binding="{Binding Number}" Width="Auto" MinWidth="150" />
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="0.9*" MinWidth="85" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding CustomerName}" Width="1.6*" MinWidth="130" />
-                        <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="1.2*" MinWidth="115" />
+                        <DataGridTextColumn Header="الفاتورة" Binding="{Binding InvoiceNumber}" Width="Auto" MinWidth="150" />
                         <DataGridTextColumn Header="القيمة" Binding="{Binding TotalLabel}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />

@@ -36,7 +36,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
 
     public bool IsRecordType => SelectedType?.NeedsRecord == true;
 
-    partial void OnSearchChanged(string value) => _ = LoadRecordsAsync();
+    partial void OnSearchChanged(string value) => UiTask.Fire(LoadRecordsAsync, nameof(PaperCenterViewModel));
 
     public ObservableCollection<PaperTypeRow> Types { get; } = new();
     public ObservableCollection<PaperRecordRow> Records { get; } = new();
@@ -62,6 +62,10 @@ public sealed partial class PaperCenterViewModel : ObservableObject
             "المبلغ كتابةً والخزينة وطريقة الدفع", true));
         Types.Add(new PaperTypeRow(PaperKind.Delivery, "إذن تسليم",
             "المحتويات والكراتين والمستندات المرافقة", true));
+        Types.Add(new PaperTypeRow(PaperKind.PurchaseOrder, "أمر شراء",
+            "بيانات المورد والبنود وقبل الضريبة والضريبة والإجمالي", true));
+        Types.Add(new PaperTypeRow(PaperKind.GoodsReceipt, "إذن استلام",
+            "المورد وأمر الشراء والكميات المستلمة والمرفوضة وتوقيعات الاستلام", true));
         Types.Add(new PaperTypeRow(PaperKind.Report, "تقرير المبيعات والإنتاج",
             "أرقام الفترة، الإيراد الشهري، أوامر الشهر، المستحقات، وأفضل العملاء", false));
     }
@@ -87,7 +91,7 @@ public sealed partial class PaperCenterViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedTitle));
         OnPropertyChanged(nameof(SelectedHint));
         SelectedRecord = null;
-        _ = LoadRecordsAsync();
+        UiTask.Fire(LoadRecordsAsync, nameof(PaperCenterViewModel));
     }
 
     private async Task LoadRecordsAsync()
@@ -287,6 +291,52 @@ public sealed partial class PaperCenterViewModel : ObservableObject
                     r.VoucherDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                     r.VoucherType == "payment" ? "سند صرف" : "سند قبض",
                     r.Amount.ToString("N2", CultureInfo.InvariantCulture))).ToList();
+            }
+
+            case PaperKind.PurchaseOrder:
+            {
+                var query = from order in _db.PurchaseOrders.AsNoTracking()
+                            join supplier in _db.Suppliers.AsNoTracking() on order.SupplierId equals supplier.Id
+                            where !order.IsDeleted
+                            select new
+                            {
+                                order.Id, order.PoNumber, order.OrderDate, order.Total,
+                                SupplierName = supplier.Name
+                            };
+
+                if (hasTerm)
+                {
+                    query = query.Where(x => x.PoNumber.Contains(term!) || x.SupplierName.Contains(term!));
+                }
+
+                var rows = await query.OrderByDescending(x => x.OrderDate).ThenByDescending(x => x.Id)
+                    .Take(pageSize).ToListAsync();
+
+                return rows.Select(r => new PaperRecordRow(r.Id, r.PoNumber, r.SupplierName,
+                    r.OrderDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), "أمر شراء",
+                    r.Total.ToString("N2", CultureInfo.InvariantCulture))).ToList();
+            }
+
+            case PaperKind.GoodsReceipt:
+            {
+                var query = from receipt in _db.GoodsReceipts.AsNoTracking()
+                            join supplier in _db.Suppliers.AsNoTracking() on receipt.SupplierId equals supplier.Id
+                            select new
+                            {
+                                receipt.Id, receipt.ReceiptNumber, receipt.ReceiptDate,
+                                SupplierName = supplier.Name
+                            };
+
+                if (hasTerm)
+                {
+                    query = query.Where(x => x.ReceiptNumber.Contains(term!) || x.SupplierName.Contains(term!));
+                }
+
+                var rows = await query.OrderByDescending(x => x.ReceiptDate).ThenByDescending(x => x.Id)
+                    .Take(pageSize).ToListAsync();
+
+                return rows.Select(r => new PaperRecordRow(r.Id, r.ReceiptNumber, r.SupplierName,
+                    r.ReceiptDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), "إذن استلام", "")).ToList();
             }
 
             case PaperKind.Delivery:

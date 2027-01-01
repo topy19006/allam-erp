@@ -6,6 +6,7 @@ using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -213,7 +214,7 @@ public sealed partial class PieceRatesViewModel : ObservableObject
         if (openOrders > 0)
         {
             var confirmed = await Views.ConfirmDialog.AskAsync(null, "سعر قطعة على أوامر مفتوحة",
-                $"{row.Employee} — {row.Stage}: السعر هيتغيّر من {(row.OriginalRate).ToString("N2", CultureInfo.InvariantCulture)} لـ {(rate).ToString("N2", CultureInfo.InvariantCulture)}. " +
+                $"{row.Employee} — {row.Stage}: السعر هيتغيّر من {ArFormat.Number((row.OriginalRate), "N2")} لـ {ArFormat.Number((rate), "N2")}. " +
                 $"فيه {openOrders} أمر مفتوح هياخد السعر الجديد من النهارده.", "غيّر السعر");
             if (!confirmed) return;
         }
@@ -242,7 +243,7 @@ public sealed partial class PieceRatesViewModel : ObservableObject
         row.EffectiveFrom = today.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture);
         row.Source = "سعر بتاريخ سريان";
         row.RowMessage = "اتحفظ";
-        Message = $"اتحفظ سعر {row.Employee} على {row.Stage}: {(rate).ToString("N2", CultureInfo.InvariantCulture)} من {today:dd/MM/yyyy}.";
+        Message = $"اتحفظ سعر {row.Employee} على {row.Stage}: {ArFormat.Number((rate), "N2")} من {today:dd/MM/yyyy}.";
         HasMessage = true;
     }
 
@@ -293,7 +294,7 @@ public sealed partial class PieceRatesViewModel : ObservableObject
         }
 
         await _db.SaveChangesAsync();
-        Message = $"اتحفظ سعر {(rate).ToString("N2", CultureInfo.InvariantCulture)} لـ {SelectedEmployee.Label} على {SelectedStage.Label} من {effectiveFrom:dd/MM/yyyy}.";
+        Message = $"اتحفظ سعر {ArFormat.Number((rate), "N2")} لـ {SelectedEmployee.Label} على {SelectedStage.Label} من {effectiveFrom:dd/MM/yyyy}.";
         HasMessage = true;
         await RefreshAsync();
     }

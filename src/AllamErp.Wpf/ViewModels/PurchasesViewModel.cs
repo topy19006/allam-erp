@@ -76,6 +76,7 @@ public sealed partial class PurchasesViewModel : ObservableObject
 
     private readonly PurchasesQueryService _purchases;
     private readonly AllamErp.Shared.IClock _clock;
+    private readonly AllamErp.Wpf.Services.PaperPrintService _paper;
 
     [ObservableProperty] private bool isLoading = true;
 
@@ -127,10 +128,12 @@ public sealed partial class PurchasesViewModel : ObservableObject
     private int _page = 1;
     private int _total;
 
-    public PurchasesViewModel(PurchasesQueryService purchases, AllamErp.Shared.IClock clock)
+    public PurchasesViewModel(PurchasesQueryService purchases, AllamErp.Shared.IClock clock,
+        AllamErp.Wpf.Services.PaperPrintService paper)
     {
         _purchases = purchases;
         _clock = clock;
+        _paper = paper;
         var today = _clock.Today;
         MonthLabel = $"{ArabicMonths[today.Month - 1]} {today.Year.ToString(CultureInfo.InvariantCulture)}";
 
@@ -331,29 +334,20 @@ public sealed partial class PurchasesViewModel : ObservableObject
                 $"هيتطبع {selected.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر شراء في ملف واحد. نكمل؟",
                 "اطبع")) return;
 
-        var sections = new List<ExportSection>();
-        foreach (var order in selected)
-        {
-            var lines = await _purchases.OrderLinesAsync(order.Id);
-            sections.Add(new ExportSection($"أمر {order.Number} — {order.Supplier} — {order.Total} ج.م",
-                new[] { new ExportColumn("الكود", 1f), new ExportColumn("الصنف", 2.4f),
-                    new ExportColumn("الكمية", 1f, true), new ExportColumn("السعر", 1f, true),
-                    new ExportColumn("الإجمالي", 1.2f, true) },
-                lines.Select(l => (IReadOnlyList<string>)new[]
-                {
-                    l.Sku, l.Name, QtyFormat.Value(l.Qty),
-                    l.UnitPrice.ToString("N2", CultureInfo.InvariantCulture),
-                    l.Total.ToString("N2", CultureInfo.InvariantCulture)
-                }).ToList(),
-                new[] { $"المتبقي للتوريد: {order.Remaining} ج.م" }));
-        }
-
+        // مستند مورد رسمي لكل أمر — مش تقرير جدول: ترويسة الشركة وبيانات المورد والبنود
+        // وقبل الضريبة والضريبة والإجمالي، وصفحة لكل أمر في نفس الملف.
         try
         {
-            var path = ReportExporter.Pdf("أوامر شراء مختارة",
-                $"{selected.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر — طُبع {DateTime.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)}",
-                sections, ExportHeader.Default);
-            Message = $"اتحفظ ملف الأوامر: {path}";
+            var printed = await _paper.PrintPurchaseOrdersAsync(selected.Select(order => order.Id).ToList());
+            if (printed.IsFailure)
+            {
+                Message = printed.Error.Message;
+                HasMessage = true;
+                return;
+            }
+
+            Message = $"اتحفظ ملف الأوامر: {printed.Value}";
+            AllamErp.Wpf.Services.PrintService.Open(printed.Value);
         }
         catch (Exception ex)
         {

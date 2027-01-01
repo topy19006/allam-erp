@@ -10,6 +10,7 @@ using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -183,7 +184,7 @@ public sealed partial class AccountingReportsViewModel : ReportPageViewModel
     {
         ApplyType(value?.Key ?? "vat");
         if (_applyingType) return;
-        _ = LoadAsync();
+        UiTask.Fire(LoadAsync, nameof(AccountingReportsViewModel));
     }
 
     private bool _applyingType;

@@ -194,8 +194,10 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid>
-                        <!-- حلقة التركيز: 3px بلون الأكسنت الشفاف، بتظهر بالكيبورد بس -->
-                        <Border x:Name="Ring" Margin="-3" CornerRadius="14" BorderThickness="3"
+                        <!-- حلقة التركيز: 2px بلون الأكسنت المعتم — ٨٫٦:١ في الغامق و٥:١ في الفاتح -->
+                        <Border x:Name="Ring" Margin="{StaticResource FocusRingMargin}"
+                                CornerRadius="{StaticResource FocusRingRadius}"
+                                BorderThickness="{StaticResource FocusRingThickness}"
                                 BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False" />
                         <Border x:Name="Root" Background="{TemplateBinding Background}"
                                 CornerRadius="{StaticResource ControlRadius}"
@@ -243,11 +245,21 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Root" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
-                            CornerRadius="{StaticResource SmallRadius}" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Border>
+                    <Grid>
+                        <!-- تبويب الراديو مكانش فيه أي إشارة تركيز بالكيبورد -->
+                        <Border x:Name="Ring" Margin="{StaticResource FocusRingMargin}"
+                                CornerRadius="{StaticResource FocusRingSmallRadius}"
+                                BorderThickness="{StaticResource FocusRingThickness}"
+                                BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False" />
+                        <Border x:Name="Root" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
+                                CornerRadius="{StaticResource SmallRadius}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                        </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Root" Property="Background" Value="{DynamicResource CardBrush}" />
                             <Setter TargetName="Root" Property="Effect" Value="{DynamicResource CardShadowNear}" />
@@ -276,7 +288,9 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid>
-                        <Border x:Name="Ring" Margin="-3" CornerRadius="14" BorderThickness="3"
+                        <Border x:Name="Ring" Margin="{StaticResource FocusRingMargin}"
+                                CornerRadius="{StaticResource FocusRingRadius}"
+                                BorderThickness="{StaticResource FocusRingThickness}"
                                 BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False" />
                         <Border x:Name="Root" Background="{TemplateBinding Background}"
                                 BorderBrush="{DynamicResource BorderBrushSofter}"
@@ -424,8 +438,10 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
                     <Grid>
-                        <!-- هالة التركيز: 3px كوبالت شفاف حوالين الحقل -->
-                        <Border x:Name="Ring" Margin="-3" CornerRadius="14" BorderThickness="3"
+                        <!-- هالة التركيز: 2px بلون الأكسنت المعتم حوالين الحقل (كانت 3px بشفافية ١٥٪ = ١٫٣:١) -->
+                        <Border x:Name="Ring" Margin="{StaticResource FocusRingMargin}"
+                                CornerRadius="{StaticResource FocusRingRadius}"
+                                BorderThickness="{StaticResource FocusRingThickness}"
                                 BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False" />
                         <Border x:Name="Root" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
@@ -493,6 +509,42 @@
         <Setter Property="FlowDirection" Value="RightToLeft" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        <!--
+            حقل كلمة السر كان من غير قالب: بياخد قالب ويندوز الافتراضي (مربع أبيض بحدود النظام)
+            وإطار تركيز منقّط مش بيتشاف. القالب هنا نفس قالب الحقل بالظبط، فبقى ليه نفس الحلقة
+            ونفس لون الحد عند التركيز.
+        -->
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="PasswordBox">
+                    <Grid>
+                        <Border x:Name="Ring" Margin="{StaticResource FocusRingMargin}"
+                                CornerRadius="{StaticResource FocusRingRadius}"
+                                BorderThickness="{StaticResource FocusRingThickness}"
+                                BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False" />
+                        <Border x:Name="Root" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{StaticResource ControlRadius}">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
+                                          VerticalAlignment="Center" />
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource FocusBorderBrush}" />
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource BorderBrushStrong}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.55" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- القايمة المنسدلة: نفس شكل باقي الحقول، ومؤشر نزول مرسوم بالثيم بدل مؤشر ويندوز القديم -->
@@ -540,6 +592,13 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ComboBox">
                     <Grid>
+                        <!-- حلقة التركيز: الكومبو كان بيغيّر **لون** الحد ١px بس — لون بيتغيّر
+                             من غير أي سمك زيادة، و١px مش بيتشاف على خلفية غامقة، ومكانش فيه
+                             حلقة خالص. دلوقتي بقى له نفس حلقة الحقل. -->
+                        <Border x:Name="Ring" Margin="{StaticResource FocusRingMargin}"
+                                CornerRadius="{StaticResource FocusRingRadius}"
+                                BorderThickness="{StaticResource FocusRingThickness}"
+                                BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False" />
                         <ToggleButton x:Name="Toggle" Focusable="False" ClickMode="Press"
                                       IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                             <ToggleButton.Template>
@@ -591,6 +650,7 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
                             <Setter Property="BorderBrush" Value="{DynamicResource FocusBorderBrush}" />
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
                         </Trigger>
                         <!-- مفيش اختيار لسه: النص الإرشادي يظهر في مكان القيمة -->
                         <Trigger Property="SelectedItem" Value="{x:Null}">
@@ -741,6 +801,8 @@
         <Setter Property="controls:TableKeyboard.Enabled" Value="True" />
         <!-- ترتيب أعمدة الجداول وعرضها بيتحفظوا لكل مستخدم — behavior واحد بيغطي كل الجداول -->
         <Setter Property="controls:GridLayout.Enabled" Value="True" />
+        <!-- أرضية عرض لأي عمود * من غير MinWidth — الأداة مش بتلمس عمود محدّدله أرضية -->
+        <Setter Property="controls:ColumnFloor.Enabled" Value="True" />
         <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
         <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="FontSize" Value="{StaticResource BodySize}" />
@@ -892,6 +954,11 @@
             <Setter.Value>
                 <ControlTemplate TargetType="DatePicker">
                     <Grid>
+                        <!-- حلقة التركيز: التاريخ كان بيغيّر لون الحد بس -->
+                        <Border x:Name="Ring" Margin="{StaticResource FocusRingMargin}"
+                                CornerRadius="{StaticResource FocusRingRadius}"
+                                BorderThickness="{StaticResource FocusRingThickness}"
+                                BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False" />
                         <Border x:Name="Root" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
@@ -938,6 +1005,7 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
                             <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource FocusBorderBrush}" />
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource BorderBrushStrong}" />
@@ -1013,6 +1081,33 @@
     <Style TargetType="ComboBox" BasedOn="{StaticResource AppComboBox}" />
     <Style TargetType="DatePicker" BasedOn="{StaticResource AppDatePicker}" />
 
+    <!--
+        شبكة أمان للتركيز: كل كنترول ليه قالب عندنا بقى فيه حلقة تركيز (فوق)، لكن Slider
+        والراديو العادي (اللي بيتكتب من غير ستايل) مالهومش ستايل هنا، فبيفضلوا على إطار
+        ويندوز المنقّط اللي مش بيتشاف على خلفية غامقة. الستايل ده FocusVisualStyle:
+        بيترسم بالكيبورد بس (مش بالماوس) وبيتحط على أي كنترول محتاجه.
+    -->
+    <Style x:Key="FocusRingVisual" TargetType="Control">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Border Margin="{StaticResource FocusRingMargin}"
+                            CornerRadius="{StaticResource FocusRingSmallRadius}"
+                            BorderThickness="{StaticResource FocusRingThickness}"
+                            BorderBrush="{DynamicResource FocusRingBrush}" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="RadioButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
+    </Style>
+
+    <Style TargetType="Slider">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingVisual}" />
+    </Style>
+
 
     <!-- ===== خلية جدول بيتبني وقت التشغيل (AutoGenerateColumns): رقم LTR ونص RTL ===== -->
     <Style x:Key="AutoCell" TargetType="TextBlock">
@@ -1037,18 +1132,29 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <StackPanel Orientation="Horizontal" Background="Transparent">
-                        <Border x:Name="Box" Width="18" Height="18" CornerRadius="5" VerticalAlignment="Center"
-                                Background="{DynamicResource CardBrush}"
-                                BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1.5">
-                            <TextBlock x:Name="Tick" Text="&#xE73E;" FontFamily="{StaticResource IconFont}"
-                                       FontSize="11" Foreground="{DynamicResource WhiteBrush}"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       Visibility="Collapsed" />
-                        </Border>
-                        <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
-                    </StackPanel>
+                    <Grid>
+                        <!-- حلقة التركيز: التشيك بوكس مكانش فيه أي إشارة تركيز —
+                             كان بيعتمد على الإطار المنقّط الافتراضي بتاع ويندوز، وده مش بيتشاف على غامق. -->
+                        <Border x:Name="Ring" Margin="{StaticResource FocusRingMargin}"
+                                CornerRadius="{StaticResource FocusRingSmallRadius}"
+                                BorderThickness="{StaticResource FocusRingThickness}"
+                                BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False" />
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <Border x:Name="Box" Width="18" Height="18" CornerRadius="5" VerticalAlignment="Center"
+                                    Background="{DynamicResource CardBrush}"
+                                    BorderBrush="{DynamicResource BorderBrushSoft}" BorderThickness="1.5">
+                                <TextBlock x:Name="Tick" Text="&#xE73E;" FontFamily="{StaticResource IconFont}"
+                                           FontSize="11" Foreground="{DynamicResource WhiteBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Visibility="Collapsed" />
+                            </Border>
+                            <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                        </StackPanel>
+                    </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                        </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Box" Property="Background" Value="{DynamicResource PrimaryBrush}" />
                             <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
@@ -1097,14 +1203,24 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabItem">
-                    <Border x:Name="Root" Background="Transparent" Padding="14,8" Margin="0,0,4,0">
-                        <StackPanel>
-                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" />
-                            <Border x:Name="Underline" Height="2" CornerRadius="1" Margin="0,6,0,0"
-                                    Background="Transparent" />
-                        </StackPanel>
-                    </Border>
+                    <Grid>
+                        <!-- التبويب كان بيتحرك له بالـTab من غير أي إشارة بصرية -->
+                        <Border x:Name="Ring" Margin="{StaticResource FocusRingMargin}"
+                                CornerRadius="{StaticResource FocusRingSmallRadius}"
+                                BorderThickness="{StaticResource FocusRingThickness}"
+                                BorderBrush="{DynamicResource FocusRingBrush}" Opacity="0" IsHitTestVisible="False" />
+                        <Border x:Name="Root" Background="Transparent" Padding="14,8" Margin="0,0,4,0">
+                            <StackPanel>
+                                <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" />
+                                <Border x:Name="Underline" Height="2" CornerRadius="1" Margin="0,6,0,0"
+                                        Background="Transparent" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                        </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
                             <Setter Property="FontWeight" Value="SemiBold" />

@@ -96,9 +96,21 @@
     <Color x:Key="HeroGridColor">#262218</Color>
 
     <!-- ===== ٩. حالات التفاعل ===== -->
-    <Color x:Key="FocusRingColor">#260E6B4E</Color>
+    <!--
+        حلقة التركيز: كانت #26… (شفافية ١٥٪). على الكارت (#E4E2DD) كانت بتطلع بتباين ١٫٢٣:١ —
+        أي غير مرئية عمليًا. بقت معتمة بالكامل: ٥٫٠٢:١ على الكارت و٤٫١٣:١ على أغمق سطح،
+        فوق عتبة ٣:١ لـWCAG 2.1 (1.4.11 التركيز المرئي + 2.4.11).
+        الأرقام دي محسوبة من التوكنز نفسها ومتحروسة في tests/AllamErp.Wpf.Tests/FocusRingGateTests.cs.
+    -->
+    <Color x:Key="FocusRingColor">#0E6B4E</Color>
     <Color x:Key="FocusBorderColor">#0E6B4E</Color>
     <Color x:Key="DangerRingColor">#1CC43C33</Color>
+    <!-- سمك حلقة التركيز وهامشها ونصف قطرها: المقاسات في التوكنز مش في الكنترولز.
+         ٢px بره الحد — عشان حلقة ١px على خلفية غامقة مش بتتشاف. -->
+    <Thickness x:Key="FocusRingThickness">2</Thickness>
+    <Thickness x:Key="FocusRingMargin">-2</Thickness>
+    <CornerRadius x:Key="FocusRingRadius">13</CornerRadius>
+    <CornerRadius x:Key="FocusRingSmallRadius">11</CornerRadius>
     <Color x:Key="TableSelectedColor">#D6DCD8</Color>
     <Color x:Key="OverlayColor">#66000000</Color>
     <!-- ستارة خفيفة أثناء التحديث: علامة إن الأرقام المعروضة من التحميل اللي فات -->

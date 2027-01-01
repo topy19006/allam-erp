@@ -77,7 +77,8 @@
                       Margin="{StaticResource CardGap}">
             <StackPanel>
                 <!-- العنوان والأزرار -->
-                <Grid Margin="{StaticResource StackGap}">
+                <!-- TabIndex ٩٩: حفظ الأمر/تحديث الورقة/رجوع آخر الشاشة في ترتيب الـTab -->
+                <Grid Margin="{StaticResource StackGap}" KeyboardNavigation.TabIndex="99">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -257,53 +258,63 @@
                             <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,16,16">
                                 <TextBlock Text="سعر الشبلونة" Style="{StaticResource Label}" Margin="0,0,0,6" />
                                 <TextBox Style="{StaticResource NumBox}"
+                                         AutomationProperties.Name="سعر الشبلونة"
                                          Text="{Binding ScreenCostPerScreen, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,16,16">
                                 <TextBlock Text="سعر الفيلم للون" Style="{StaticResource Label}" Margin="0,0,0,6" />
                                 <TextBox Style="{StaticResource NumBox}"
+                                         AutomationProperties.Name="سعر الفيلم للون"
                                          Text="{Binding FilmCostPerColor, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,16,16">
                                 <TextBlock Text="إيمولشن للشبلونة" Style="{StaticResource Label}" Margin="0,0,0,6" />
                                 <TextBox Style="{StaticResource NumBox}"
+                                         AutomationProperties.Name="إيمولشن للشبلونة"
                                          Text="{Binding EmulsionCostPerScreen, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="0" Grid.Column="3" Margin="0,0,0,16">
                                 <TextBlock Text="سنسيتايزر للشبلونة" Style="{StaticResource Label}" Margin="0,0,0,6" />
                                 <TextBox Style="{StaticResource NumBox}"
+                                         AutomationProperties.Name="سنسيتايزر للشبلونة"
                                          Text="{Binding SensitizerCostPerScreen, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
 
                             <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,16,16">
                                 <TextBlock Text="بلاكر مانع هجرة (إجمالي)" Style="{StaticResource Label}" Margin="0,0,0,6" />
                                 <TextBox Style="{StaticResource NumBox}"
+                                         AutomationProperties.Name="بلاكر مانع هجرة (إجمالي)"
                                          Text="{Binding BlockerCostTotal, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,16,16">
                                 <TextBlock Text="بنزين (إجمالي)" Style="{StaticResource Label}" Margin="0,0,0,6" />
                                 <TextBox Style="{StaticResource NumBox}"
+                                         AutomationProperties.Name="بنزين (إجمالي)"
                                          Text="{Binding BenzineCostTotal, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,16,16">
                                 <TextBlock Text="تنظيف / سولفت (إجمالي)" Style="{StaticResource Label}" Margin="0,0,0,6" />
                                 <TextBox Style="{StaticResource NumBox}"
+                                         AutomationProperties.Name="تنظيف / سولفت (إجمالي)"
                                          Text="{Binding SolventCostTotal, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="3" Margin="0,0,0,16">
                                 <TextBlock Text="قماش / القطعة (لحسابي)" Style="{StaticResource Label}" Margin="0,0,0,6" />
                                 <TextBox Style="{StaticResource NumBox}"
+                                         AutomationProperties.Name="قماش / القطعة (لحسابي)"
                                          Text="{Binding BlanksCostPerPiece, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
 
                             <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,16,0">
                                 <TextBlock Text="أجر الطباعة للقطعة" Style="{StaticResource Label}" Margin="0,0,0,6" />
                                 <TextBox Style="{StaticResource NumBox}"
+                                         AutomationProperties.Name="أجر الطباعة للقطعة"
                                          Text="{Binding LabourCostPerPiece, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                             <StackPanel Grid.Row="2" Grid.Column="1">
                                 <TextBlock Text="كهرباء وفرن للقطعة" Style="{StaticResource Label}" Margin="0,0,0,6" />
                                 <TextBox Style="{StaticResource NumBox}"
+                                         AutomationProperties.Name="كهرباء وفرن للقطعة"
                                          Text="{Binding ElectricityCostPerPiece, UpdateSourceTrigger=PropertyChanged}"  ui:Input.NumericOnly="True"/>
                             </StackPanel>
                         </Grid>

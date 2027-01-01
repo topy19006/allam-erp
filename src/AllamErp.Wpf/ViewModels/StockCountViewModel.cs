@@ -84,7 +84,8 @@ public sealed class CountLineItem : ObservableObject
 
     public string VarianceLabel => QtyFormat.Value(Variance);
 
-    public string VarianceValueLabel => VarianceValue.ToString("N2", CultureInfo.InvariantCulture);
+    // فرق القيمة ممكن يبقى سالب (عجز)، فبيمشي على MoneyFormat عشان الإشارة تفضل قبل الرقم.
+    public string VarianceValueLabel => MoneyFormat.Amount(VarianceValue);
 
     public string AutomationName =>
         $"{Name}: رصيد النظام {SystemLabel}، المعدود {Counted}، الفرق {DeltaLabel}";
@@ -163,7 +164,7 @@ public sealed partial class StockCountViewModel : ObservableObject
 
     partial void OnSelectedWarehouseChanged(CountWarehouseOption? value)
     {
-        if (!_loading && value is not null) _ = LoadLinesAsync();
+        if (!_loading && value is not null) UiTask.Fire(LoadLinesAsync, nameof(StockCountViewModel));
     }
 
     partial void OnSearchChanged(string value)
@@ -455,7 +456,7 @@ public sealed partial class StockCountViewModel : ObservableObject
             return;
         }
 
-        Message = $"اتعتمد جرد {created.Value.SessionNumber}: {counted.Count} صنف بفرق، وقيمته {value.ToString("N2", CultureInfo.InvariantCulture)} ج.م.";
+        Message = $"اتعتمد جرد {created.Value.SessionNumber}: {counted.Count} صنف بفرق، وقيمته {ArFormat.Number(value, "N2")} ج.م.";
         HasMessage = true;
         await LoadLinesAsync();
     }

@@ -55,7 +55,22 @@ jobs:
           Get-ChildItem 'motion-small\*.png' | ForEach-Object { Copy-Item $_.FullName ("motion\small-" + $_.Name) -Force }
           if (-not (Test-Path 'motion/small-transition-220ms.png')) { throw 'مفيش فريم 220ms بمقاس 1024x788' }
 
+      - name: Frames at 1280 x 800 (the smallest real screen)
+        shell: pwsh
+        env:
+          ALLAM_LICENSE_DEV: '1'
+        run: |
+          $snap = 'publish-snapshot\AllamErp.UiSnapshot.exe'
+          & $snap --screen Dashboard --width 1280 --height 800 --out motion/frames-1280.png --motion-frames motion-1280 2>&1 |
+            Tee-Object -FilePath motion/1280.log | Out-Host
+          $code = $LASTEXITCODE
+          Get-Content motion/1280.log | Select-String -Pattern 'FRAME\|' | ForEach-Object { Write-Host $_.Line }
+          if ($code -ne 0) { throw "فشل التقاط فرامات 1280x800 — شوف motion/1280.log" }
+          Get-ChildItem 'motion-1280\*.png' | ForEach-Object { Copy-Item $_.FullName ("motion\small1280-" + $_.Name) -Force }
+          if (-not (Test-Path 'motion/small1280-transition-220ms.png')) { throw 'مفيش فريم 220ms بمقاس 1280x800' }
+
       - name: Motion check (measured duration, rapid navigation, fallback)
+
         shell: pwsh
         env:
           ALLAM_LICENSE_DEV: '1'

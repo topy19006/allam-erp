@@ -21,8 +21,11 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="TextBox">
                         <Grid>
-                            <Border x:Name="Ring" CornerRadius="{StaticResource ControlRadius}" Margin="-3"
-                                    BorderThickness="3" BorderBrush="{DynamicResource FocusRingBrush}"
+                            <!-- نفس حلقة الثيم: ٢px بلون الأكسنت المعتم (شوف Theme/Controls.xaml) -->
+                            <Border x:Name="Ring" CornerRadius="{StaticResource FocusRingRadius}"
+                                    Margin="{StaticResource FocusRingMargin}"
+                                    BorderThickness="{StaticResource FocusRingThickness}"
+                                    BorderBrush="{DynamicResource FocusRingBrush}"
                                     Opacity="0" IsHitTestVisible="False" />
                             <Border x:Name="Root" Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"

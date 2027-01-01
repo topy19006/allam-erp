@@ -7,6 +7,7 @@ using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -98,12 +99,12 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
     {
         if (_loading) return;
         _ = RefreshAsync();
-        _ = LoadReceiptsAsync();
+        UiTask.Fire(LoadReceiptsAsync, nameof(SupplierReturnViewModel));
     }
 
     partial void OnSelectedReceiptChanged(ReturnOption? value)
     {
-        if (!_loading) _ = LoadReceiptItemsAsync();
+        if (!_loading) UiTask.Fire(LoadReceiptItemsAsync, nameof(SupplierReturnViewModel));
     }
 
     /// <summary>الاستلامات اللي ليها رصيد مرتجع للمورد ده — المرتجع مربوط بالاستلام الأصلي.</summary>
@@ -289,7 +290,7 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
             return;
         }
 
-        Message = $"اتسجل مرتجع {created.Value.ReturnNumber} على الاستلام {SelectedReceipt.Label} بقيمة {created.Value.TotalValue.ToString("N2", CultureInfo.InvariantCulture)} ج.م — خصم من المخزون ومن مستحق المورد.";
+        Message = $"اتسجل مرتجع {created.Value.ReturnNumber} على الاستلام {SelectedReceipt.Label} بقيمة {ArFormat.Number(created.Value.TotalValue, "N2")} ج.م — خصم من المخزون ومن مستحق المورد.";
         HasMessage = true;
         Qty = "0";
         await RefreshAsync();

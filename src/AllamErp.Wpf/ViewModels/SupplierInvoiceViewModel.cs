@@ -7,6 +7,7 @@ using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -84,7 +85,7 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
 
     partial void OnSelectedSupplierChanged(BillOption? value)
     {
-        if (!_loading) _ = LoadOrdersAsync();
+        if (!_loading) UiTask.Fire(LoadOrdersAsync, nameof(SupplierInvoiceViewModel));
     }
 
     private async Task LoadOrdersAsync()
@@ -195,7 +196,8 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
 
         var receivedValue = received.Sum(l => l.AcceptedQty * l.UnitPrice + l.AllocatedLandedCost);
         ReceivedValue = MoneyFormat.Amount(receivedValue);
-        VarianceLabel = (value - receivedValue).ToString("N2", CultureInfo.InvariantCulture);
+        // الفرق ممكن يبقى سالب (فاتورة أقل من الاستلام)، فبيمشي على MoneyFormat زي ReceivedValue.
+        VarianceLabel = MoneyFormat.Amount(value - receivedValue);
         HasMessage = true;
         Message = received.Count == 0
             ? "الأمر ده مفيش عليه استلام — سجّل الاستلام الأول."
@@ -243,7 +245,7 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
         }
 
         Message = $"اتسجلت الفاتورة {saved.Value.Bill.BillNumber} والمطابقة فرقها " +
-                  saved.Value.PriceVariance.ToString("N2", CultureInfo.InvariantCulture) + " ج.م واترحّلت للحسابات.";
+                  ArFormat.Number(saved.Value.PriceVariance, "N2") + " ج.م واترحّلت للحسابات.";
         HasMessage = true;
         await RefreshAsync();
     }
