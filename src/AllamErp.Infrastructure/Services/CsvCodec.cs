@@ -39,9 +39,33 @@ public static class CsvCodec
     /// <summary>خلية واحدة: الاقتباس لو فيها فاصلة أو علامة تنصيص أو سطر جديد.</summary>
     public static string Escape(string? value)
     {
-        var text = value ?? string.Empty;
+        var text = StripBidiMarks(value);
         if (text.IndexOfAny(new[] { ',', '"', '\r', '\n' }) < 0) return text;
         return "\"" + text.Replace("\"", "\"\"") + "\"";
+    }
+
+    /// <summary>
+    /// بيشيل علامات الاتجاه المخفية (U+200E/U+200F وعلامات العزل U+202A–U+202E وU+2066–U+2069).
+    /// صيغة التاريخ العربية-المصرية (d/M/yyyy) بتحقن U+200F بين اليوم والشهر والسنة، فالنص بيبان
+    /// متساوي وهو مش متساوي — وده بيكسر أي مقارنة نصية وبيلخبط إكسل وأي أداة بتقرا الملف.
+    /// <para>
+    /// <b>نسخة مشتركة — لو فيه <c>BidiText.Clean</c> في <c>AllamErp.Shared</c>، استخدمها وشيل دي.</b>
+    /// الدالة مكرّرة في أكتر من مشروع، والتكرار معناه إن واحدة هتتعدّل والتانية لأ.
+    /// </para>
+    /// </summary>
+    public static string StripBidiMarks(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return string.Empty;
+
+        var clean = new StringBuilder(value.Length);
+        foreach (var c in value)
+        {
+            if (c is '\u200E' or '\u200F' or '\u202A' or '\u202B' or '\u202C' or '\u202D' or '\u202E'
+                or '\u2066' or '\u2067' or '\u2068' or '\u2069') continue;
+            clean.Append(c);
+        }
+
+        return clean.ToString();
     }
 
     /// <summary>
