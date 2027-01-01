@@ -275,7 +275,7 @@
         </StackPanel>
 
 
-        <controls:EmptyState Filtered="True" ActionCommand="{Binding ClearFilterCommand}"
+        <controls:EmptyState Filtered="{Binding HasFilter}" ActionText="{Binding ClearFilterText}" ActionCommand="{Binding ClearFilterCommand}"
                              Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
 
         <!-- أول تحميل: هيكل رمادي بدل شاشة فاضية -->

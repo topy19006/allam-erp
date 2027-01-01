@@ -141,7 +141,37 @@ public sealed partial class AccountingReportsViewModel : ReportPageViewModel
         _tax = tax;
         _prices = prices;
         _gaps = gaps;
+
+        // «فيه فلتر شغال؟» — الحالة الفاضية كانت مربوطة بـFiltered="True" ثابت، فكانت بتقول
+        // «مفيش نتائج للبحث» على نظام مفيهوش ولا فاتورة. الفترة الافتراضية هي «الشهر الحالي»،
+        // فأي فترة تانية معناها إن المستخدم غيّر الفلتر بنفسه.
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(FromDate) or nameof(ToDate) or nameof(IsMonthPreset)
+                or nameof(IsTodayPreset) or nameof(IsWeekPreset) or nameof(IsCustomPreset))
+            {
+                OnPropertyChanged(nameof(HasFilter));
+                OnPropertyChanged(nameof(ClearFilterText));
+            }
+        };
     }
+
+    /// <summary>فيه فلتر فترة فعّله المستخدم بنفسه؟ (الافتراضي: الشهر الحالي كامل).</summary>
+    public bool HasFilter
+    {
+        get
+        {
+            if (!IsMonthPreset) return true;
+            var today = _clock.Today;
+            var monthStart = new DateTime(today.Year, today.Month, 1);
+            if (FromDate is { } from && from.Date != monthStart) return true;
+            if (ToDate is { } to && to.Date != today.ToDateTime(TimeOnly.MinValue).Date) return true;
+            return false;
+        }
+    }
+
+    /// <summary>نص زرار الحالة الفاضية — فاضي لما مفيش فلتر، فالزرار يختفي.</summary>
+    public string ClearFilterText => HasFilter ? "امسح الفلتر" : string.Empty;
 
     public override string ReportKey => "accounting-integrity";
 

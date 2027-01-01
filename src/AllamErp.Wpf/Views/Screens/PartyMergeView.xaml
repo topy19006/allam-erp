@@ -65,6 +65,12 @@
                     </StackPanel>
                 </Grid>
 
+                <!-- مفيش أطراف تدمجها: الرسالة بتقول من فين يتسجّلوا، مش تسيب الكارت فاضي -->
+                <ui:EmptyState MinHeight="150" Margin="0,10,0,0"
+                               Title="مفيش أطراف تدمجها"
+                               Hint="سجّل الطرفين الأول من شاشة «قائمة الأطراف»، وبعدها ارجع هنا واختار الأصلي والمكرر."
+                               Visibility="{Binding Parties.Count, Converter={StaticResource EmptyCollection}}" />
+
                 <!-- ١٥٣: معاينة قبل/بعد + ١٥٤ تأكيد بالكتابة -->
                 <Border Background="{DynamicResource Surface2Brush}" CornerRadius="{StaticResource MarkRadius}" Padding="12" Margin="0,10,0,0"
                         Visibility="{Binding HasPreview, Converter={StaticResource BoolToVis}}">

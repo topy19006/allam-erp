@@ -177,6 +177,19 @@ public sealed partial class InventoryViewModel : ObservableObject
         _service = service;
         _share = share;
         _itemEditor = itemEditor;
+
+        // أي تغيير في فلتر (أو في حالة التحميل) بيغيّر رسالة الحالة الفاضية وزرارها،
+        // فبنبلّغ من مكان واحد بدل ما كل setter يفتكر.
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(SearchText) or nameof(StatusFilter) or nameof(WarehouseFilter)
+                or nameof(HasAdvanced) or nameof(IsLoading))
+            {
+                OnPropertyChanged(nameof(HasFilter));
+                OnPropertyChanged(nameof(ClearFilterText));
+                OnPropertyChanged(nameof(ShowEmpty));
+            }
+        };
     }
 
     public ObservableCollection<InventoryRowItem> Rows { get; } = new();
@@ -188,6 +201,21 @@ public sealed partial class InventoryViewModel : ObservableObject
 
     /// <summary>زر المسح جوه مربع البحث بيبان لما يكون فيه كلام مكتوب.</summary>
     public bool HasSearch => !string.IsNullOrWhiteSpace(SearchText);
+
+    /// <summary>
+    /// فلتر شغال فعلاً (بحث/حالة/مخزن/تصفية متقدمة) — الحالة الفاضية بتفرّق بيه بين
+    /// «مفيش أصناف لسه» و«فيه فلتر مخبي النتايج»، ومحمد لازم يعرف المشكلة في بياناته ولا في فلتر.
+    /// </summary>
+    public bool HasFilter => !string.IsNullOrWhiteSpace(SearchText)
+        || StatusFilter != "الكل"
+        || (WarehouseFilter is not null && WarehouseFilter != "كل المخازن")
+        || HasAdvanced;
+
+    /// <summary>نص زرار الحالة الفاضية — فاضي لما مفيش فلتر، فالزرار يختفي بدل ما يبان وهو مالوش لازمة.</summary>
+    public string ClearFilterText => HasFilter ? "امسح الفلتر" : string.Empty;
+
+    /// <summary>مفيش صفوف بعد ما التحميل خلص — أثناء التحميل الهيكل الرمادي هو اللي بيغطي الشاشة.</summary>
+    public bool ShowEmpty => _hasLoadedOnce && !IsLoading && Rows.Count == 0;
 
     public async Task LoadAsync()
     {
@@ -219,6 +247,8 @@ public sealed partial class InventoryViewModel : ObservableObject
         finally
         {
             IsLoading = false;
+            // الحالة الفاضية بتتحسب بعد ما التحميل يخلص: قبل كده الهيكل الرمادي هو اللي بيغطي الشاشة.
+            OnPropertyChanged(nameof(ShowEmpty));
         }
     }
 
@@ -301,6 +331,23 @@ public sealed partial class InventoryViewModel : ObservableObject
     {
         if (_page <= 1) return;
         _page--;
+        await LoadAsync();
+    }
+
+    /// <summary>«امسح الفلتر» في الحالة الفاضية: بيرجّع الشاشة لكل الأصناف مش البحث بس.</summary>
+    [RelayCommand]
+    private async Task ClearAllFiltersAsync()
+    {
+        SearchText = string.Empty;
+        StatusFilter = "الكل";
+        WarehouseFilter = "كل المخازن";
+        MinQtyText = string.Empty;
+        MaxQtyText = string.Empty;
+        BelowMinimumOnly = false;
+        HasAdvanced = false;
+        AdvancedSummary = string.Empty;
+        IsAdvancedOpen = false;
+        _page = 1;
         await LoadAsync();
     }
 
