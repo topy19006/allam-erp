@@ -152,7 +152,7 @@ public sealed partial class ApprovalsViewModel : ObservableObject
         var token = _searchCts.Token;
         _ = Task.Delay(200, token).ContinueWith(task =>
         {
-            if (!task.IsCanceled) UiTask.Fire(LoadAsync, nameof(ApprovalsViewModel));
+            if (!task.IsCanceled) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
         }, CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion,
             TaskScheduler.FromCurrentSynchronizationContext());
     }

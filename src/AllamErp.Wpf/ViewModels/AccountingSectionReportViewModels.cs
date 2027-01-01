@@ -466,7 +466,7 @@ public sealed partial class DebtAgingViewModel : ReportPageViewModel
     partial void OnShowSuppliersChanged(bool value)
     {
         OnPropertyChanged(nameof(ShowCustomers));
-        UiTask.Fire(LoadAsync, nameof(DebtAgingViewModel));
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);
     }
 
     protected override IReadOnlyList<ExportSection> BuildSections()

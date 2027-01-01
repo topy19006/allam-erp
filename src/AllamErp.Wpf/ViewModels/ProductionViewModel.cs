@@ -223,7 +223,7 @@ public sealed partial class ProductionViewModel : ObservableObject
             TodayStagesLabel = (await _production.ActiveStagesTodayAsync(DepartmentFilter, month))
                 .ToString("N0", CultureInfo.InvariantCulture);
 
-            ApplySearch();
+            ApplySearch(board);
         }
         finally
         {
@@ -252,7 +252,10 @@ public sealed partial class ProductionViewModel : ObservableObject
         }, CancellationToken.None, TaskContinuationOptions.OnlyOnRanToCompletion, TaskScheduler.FromCurrentSynchronizationContext());
     }
 
-    private void ApplySearch()
+    private void ApplySearch() => ApplySearch(_board);
+
+    /// <summary>يبني الأعمدة من <c>_allColumns</c>. <paramref name="board"/> هو اللوحة اللي التحميل ده جابها.</summary>
+    private void ApplySearch(KanbanBoard? board)
     {
         var term = (SearchText ?? string.Empty).Trim().ToLowerInvariant();
         Columns.Clear();
@@ -279,10 +282,18 @@ public sealed partial class ProductionViewModel : ObservableObject
             : string.Empty;
 
         HasFilter = !string.IsNullOrWhiteSpace(SearchText) || DepartmentFilter != "all";
-        IsEmpty = Columns.All(c => c.Cards.Count == 0);
+        // IsEmpty بتخفي اللوحة كلها في الـXAML — فمصدرها بيانات اللوحة اللي التحميل ده جابها،
+        // مش Columns اللي ممكن تكون وسط إعادة بناء (تحميل متداخل شال _allColumns)
+        // فتختفي لوحة فيها أوامر والعدادات شغالة.
+        // الاستثناء الوحيد: بحث/قسم شغّال مالوش نتايج فعلاً (_allColumns متبنية وكاملة) —
+        // دي حالة «مفيش نتائج» مقصودة وEmptyState بيقولها.
+        var filteredNoMatches = HasFilter && _allColumns.Count > 0 && Columns.All(c => c.Cards.Count == 0);
+        IsEmpty = board is null || board.ActiveOrders == 0 || filteredNoMatches;
     }
 
-    partial void OnSelectedPeriodChanged(string value) => UiTask.Fire(LoadAsync, nameof(ProductionViewModel));
+    // على البوابة: تغيير الفترة بييجي من الكومبو وقت الفتح، ولو دخل مع تحميل الشاشة بيدوّر على _allColumns
+    // وهي فاضية. البوابة بترتّبه ورا التحميل الشغّال.
+    partial void OnSelectedPeriodChanged(string value) => _ = ScreenLoadGate.EnqueueAsync(this, LoadAsync);
 
     [RelayCommand]
     private async Task FilterAsync(string department)

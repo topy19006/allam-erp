@@ -138,7 +138,7 @@ public sealed partial class PurchaseMatchViewModel : ObservableObject
     partial void OnSelectedOrderChanged(MatchOrderOption? value)
     {
         if (_selectingOrder) return;
-        UiTask.Fire(LoadMatchAsync, nameof(PurchaseMatchViewModel));
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadMatchAsync);
     }
 
     private async Task LoadMatchAsync()

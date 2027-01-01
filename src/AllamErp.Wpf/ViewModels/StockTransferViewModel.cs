@@ -174,12 +174,12 @@ public sealed partial class StockTransferViewModel : ObservableObject
 
     partial void OnSelectedItemChanged(TransferOption? value)
     {
-        if (!_loading && value is not null) UiTask.Fire(LoadAvailableAsync, nameof(StockTransferViewModel));
+        if (!_loading && value is not null) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAvailableAsync);
     }
 
     partial void OnFromWarehouseChanged(TransferOption? value)
     {
-        if (!_loading && value is not null) UiTask.Fire(LoadAvailableAsync, nameof(StockTransferViewModel));
+        if (!_loading && value is not null) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAvailableAsync);
     }
 
     partial void OnStepChanged(int value)

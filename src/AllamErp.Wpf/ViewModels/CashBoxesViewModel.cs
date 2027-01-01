@@ -228,7 +228,7 @@ public sealed partial class CashBoxesViewModel : ObservableObject
 
     partial void OnSelectedBoxChanged(CashBoxItem? value)
     {
-        if (!_suppressReload) UiTask.Fire(LoadMovementsAsync, nameof(CashBoxesViewModel));
+        if (!_suppressReload) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadMovementsAsync);
     }
 
     [RelayCommand]

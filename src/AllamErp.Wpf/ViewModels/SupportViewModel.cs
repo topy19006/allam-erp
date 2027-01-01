@@ -28,7 +28,7 @@ public partial class SupportViewModel : ObservableObject
         _license = license;
         _scopes = scopes;
         MachineCode = license.MachineId;
-        UiTask.Fire(LoadLicenseStateAsync, nameof(SupportViewModel));
+        _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadLicenseStateAsync);
     }
 
     public string MachineCode { get; }

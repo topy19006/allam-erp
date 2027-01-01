@@ -144,7 +144,7 @@ public sealed partial class SupplierInvoiceViewModel : ObservableObject
 
     partial void OnSelectedSupplierChanged(BillOption? value)
     {
-        if (!_loading) UiTask.Fire(LoadOrdersAsync, nameof(SupplierInvoiceViewModel));
+        if (!_loading) _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadOrdersAsync);
     }
 
     private async Task LoadOrdersAsync()
