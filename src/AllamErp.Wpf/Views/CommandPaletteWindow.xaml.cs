@@ -92,7 +92,7 @@ public partial class CommandPaletteWindow : Window
     {
         if (!AllamErp.Wpf.Theme.MotionEngine.Enabled) return;
 
-        var duration = new Duration(TimeSpan.FromMilliseconds(240));
+        var duration = new Duration(TimeSpan.FromMilliseconds(MotionTokens.SurfaceMs));
         var ease = new SpringEasingFunction { Stiffness = MotionTokens.SurfaceStiffness, Damping = MotionTokens.SurfaceDamping };
         if (Panel.RenderTransform is TransformGroup group)
         {
