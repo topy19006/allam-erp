@@ -1,0 +1,52 @@
+name: paper-audit
+
+# تدقيق الورق بالعين مش بالكود: بيبني الحل على ويندوز، بيصدّر أربع مستندات PDF حقيقية
+# (فاتورة ١٢ بند · إيصال حراري ٨٠مم · أمر تشغيل · أمر شراء) ويرفعهم artifact.
+# الفاتورة والايصال بنفس الأرقام: ٨٬٧٠٠٬٠٠٠ + ١٥٪ − خصم ٥٬٠٠٠٫٠١ = ٩٬٩٩٩٬٩٩٩٫٩٩
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paper-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  paper-audit:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Generate the four paper PDFs
+        shell: pwsh
+        run: |
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          dotnet run --project tools/Allam.PrintSamples/Allam.PrintSamples.csproj -c Release -- paper-samples audit 2>&1 |
+            Tee-Object -FilePath paper-audit.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: List the PDFs
+        shell: pwsh
+        run: |
+          if (-not (Test-Path paper-samples)) { throw 'مفيش مجلد paper-samples' }
+          Get-ChildItem paper-samples | Select-Object Name, Length | Format-Table -AutoSize
+          $count = (Get-ChildItem paper-samples -Filter *.pdf).Count
+          Write-Host "PDF count: $count"
+          if ($count -ne 4) { throw "المتوقع ٤ ملفات PDF، طلع $count" }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paper-audit
+          path: |
+            paper-samples
+            paper-audit.log
+          if-no-files-found: error
