@@ -41,7 +41,9 @@ on:
 
 concurrency:
   group: glass-proof-${{ github.ref }}
-  cancel-in-progress: true
+  # push/PR لسه بيلغوا بعض، لكن التشغيل اليدوي (workflow_dispatch) مبيتلغاش أبدًا:
+  # تشغيلين بمُدخلات مختلفة على نفس الفرع لازم يكمّلوا الاتنين.
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 permissions:
   contents: write
