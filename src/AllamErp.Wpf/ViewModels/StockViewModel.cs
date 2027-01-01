@@ -57,6 +57,9 @@ public sealed partial class StockViewModel : ObservableObject
     [ObservableProperty] private string search = UiState.Get("stock.search");
     [ObservableProperty] private string itemCountLabel = "0";
     [ObservableProperty] private string totalValue = "0.00";
+
+    /// <summary>سطر صغير تحت «قيمة المخزون»: قيمة المخزن المختار بس. فاضي لما مفيش فلتر مخزن.</summary>
+    [ObservableProperty] private string selectedWarehouseValueHint = string.Empty;
     [ObservableProperty] private string belowMinimumLabel = "0";
     [ObservableProperty] private string lastUpdateLabel = "—";
     [ObservableProperty] private StockOption? selectedWarehouse;
@@ -180,8 +183,17 @@ public sealed partial class StockViewModel : ObservableObject
                 $"الرصيد {QtyFormat.Value(row.Qty)} — الحد الأدنى {QtyFormat.Value(row.MinQty)}"));
         }
 
+        // «قيمة المخزون» لازم تبقى إجمالي كل المخازن — نفس رقم Warehouses وStockReports وOwnerDashboard.
+        // الفلتر بيأثر على الجدول، وقيمة المخزن المختار بتظهر في سطر صغير تحت الرقم.
+        var totals = SelectedWarehouse is null
+            ? page.Summary
+            : (await _inventory.LoadAsync(new InventoryFilter(null, null, null, 1, 1))).Summary;
+
         ItemCountLabel = page.Summary.ItemCount.ToString("N0", CultureInfo.InvariantCulture);
-        TotalValue = Money(page.Summary.TotalValue);
+        TotalValue = Money(totals.TotalValue);
+        SelectedWarehouseValueHint = SelectedWarehouse is null
+            ? string.Empty
+            : $"المخزن المختار: {Money(page.Summary.TotalValue)}";
         BelowMinimumLabel = page.Summary.BelowMinimum.ToString("N0", CultureInfo.InvariantCulture);
         LastUpdateLabel = page.Summary.LastUpdate is { } date
             ? date.ToString(AppDate.DisplayFormat, CultureInfo.InvariantCulture)
