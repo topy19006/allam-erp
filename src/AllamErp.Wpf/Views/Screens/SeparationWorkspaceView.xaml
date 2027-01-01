@@ -506,9 +506,11 @@
                                    TextWrapping="Wrap" Foreground="{DynamicResource PrimaryBrush}"
                                    Visibility="{Binding HasTrapSummary, Converter={StaticResource BoolToVis}}" />
 
-                        <CheckBox Content="أرضية بيضا من الشفافية" IsChecked="{Binding AutoUnderbase}"
+                        <!-- مفتاح واحد صريح: مقفول افتراضيًا، ولما يتشغّل بيطلع فيلم أرضية زيادة.
+                             اللي تحته خيار فرعي للتصميمات اللي مالهاش شفافية (خلفية ورق). -->
+                        <CheckBox Content="أرضية بيضا (فيلم زيادة)" IsChecked="{Binding AutoUnderbase}"
                                   Margin="0,10,0,0" />
-                        <CheckBox Content="أرضية بيضا للتصميمات الغامقة (من غير شفافية)"
+                        <CheckBox Content="كمان للتصميمات اللي مالهاش شفافية (خلفية ورق)"
                                   IsChecked="{Binding AutoUnderbaseOpaque}"
                                   IsEnabled="{Binding AutoUnderbase}" Margin="0,4,0,0" />
                         <TextBlock Text="{Binding UnderbaseLabel}" Style="{StaticResource CardDescription}" FontSize="{StaticResource FontLabel}" />
