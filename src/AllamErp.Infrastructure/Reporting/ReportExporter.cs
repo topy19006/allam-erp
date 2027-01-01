@@ -33,8 +33,6 @@ public sealed record ExportSection(string Title, IReadOnlyList<ExportColumn> Col
 /// </summary>
 public static class ReportExporter
 {
-    private static readonly CultureInfo Arabic = new("ar-EG");
-
     /// <summary>اسم المستخدم اللي بيتكتب في الفوتر — البرنامج بيحطه بعد تسجيل الدخول.</summary>
     public static string CurrentUser { get; set; } = Environment.UserName;
 
@@ -568,7 +566,16 @@ public static class ReportExporter
         // المبالغ السالبة بتتطبع بين قوسين — «(8,352.50)». NumberStyles.Number مش بيعرف الأقواس،
         // فالخلية كانت بتقع «نص»: مش بتتجمع في إكسل، ومعاها حروف اتجاه مخفية من العزل.
         // نفس اللي TryParsePercent بيعمله — الأقواس معناها سالب، والقيمة جواها موجبة.
-        var text = ArabicInput.Normalize(value).Trim();
+        // حروف العزل اللي الشاشة بتحطها حوالين الرقم (LRE/RLE/PDF/LRI/RLI/FSI/PDI) —
+        // المحلل بيشيلها بنفسه. الاعتماد على إن اللي بينادي نضّف النص قبله ترتيب هش:
+        // أي مسار جديد بينادي من غير ScreenExporter بيرجع لنفس العيب، نص بدل رقم.
+        var text = ArabicInput.Normalize(value)
+            .Replace("\u202A", string.Empty).Replace("\u202B", string.Empty)
+            .Replace("\u202C", string.Empty).Replace("\u202D", string.Empty)
+            .Replace("\u202E", string.Empty)
+            .Replace("\u2066", string.Empty).Replace("\u2067", string.Empty)
+            .Replace("\u2068", string.Empty).Replace("\u2069", string.Empty)
+            .Trim();
         if (text.Length > 2 && text.StartsWith('(') && text.EndsWith(')'))
         {
             if (!ArabicNumbers.TryParseDecimal(text[1..^1], out var inner))
@@ -581,7 +588,7 @@ public static class ReportExporter
             return true;
         }
 
-        return ArabicNumbers.TryParseDecimal(value, out number);
+        return ArabicNumbers.TryParseDecimal(text, out number);
     }
 
     private static string SafeSheetName(string title)
