@@ -1,0 +1,67 @@
+00:47:38.140 start
+00:47:48.535 payroll seeded
+00:47:48.551 treasury: opening 50,000 + in 154,280 - out 0 = 204,280
+00:47:48.551 demo data seeded
+00:47:49.072 resolving shell window
+00:47:50.201 shell resolved
+00:47:52.586 window forced to 1280x1031 (client 1280x1000), actual 1044x788
+00:47:52.586 window stuck at 1044x788 (requested client 1280x1000) — falling back to the offscreen exact render
+00:47:52.586 rendering the shell offscreen at the exact requested size 1280x1000
+00:47:52.587 shell initialized after 0 ms (completed=True)
+00:47:56.088 window 1044x788 view DashboardView
+00:47:56.089 sections | 0:kpis,1:decisions,2:production,3:orders,4:overdue,5:treasury,6:goal,7:operations,8:materials
+00:47:56.402 title bar 31px — window 1044x788, content 1000px requested
+00:47:56.750 scrolled to top (7 scrollers)
+00:47:57.286 captured 1280x1000 content 100%
+00:47:57.318 rendered Dashboard
+00:47:57.346 done 0
+00:47:57.348 process exit
+00:47:57.765 start
+00:47:59.844 resolving shell window
+00:48:00.320 shell resolved
+00:48:02.451 window forced to 1280x1031 (client 1280x1000), actual 1044x788
+00:48:02.451 window stuck at 1044x788 (requested client 1280x1000) — falling back to the offscreen exact render
+00:48:02.451 rendering the shell offscreen at the exact requested size 1280x1000
+00:48:02.451 shell initialized after 0 ms (completed=True)
+00:48:05.952 window 1044x788 view DashboardView
+00:48:05.954 section drag preview 0->3 @ 0.45 | 0:kpis,1:decisions,2:production,3:orders,4:overdue,5:treasury,6:goal,7:operations,8:materials
+00:48:05.954 sections | 0:kpis,1:decisions,2:production,3:orders,4:overdue,5:treasury,6:goal,7:operations,8:materials
+00:48:06.266 title bar 31px — window 1044x788, content 1000px requested
+00:48:06.630 scrolled to top (7 scrollers)
+00:48:07.176 captured 1280x1000 content 100%
+00:48:07.208 rendered Dashboard
+00:48:07.233 done 0
+00:48:07.235 process exit
+00:48:07.636 start
+00:48:09.731 resolving shell window
+00:48:10.203 shell resolved
+00:48:12.278 window forced to 1280x1031 (client 1280x1000), actual 1044x788
+00:48:12.279 window stuck at 1044x788 (requested client 1280x1000) — falling back to the offscreen exact render
+00:48:12.279 rendering the shell offscreen at the exact requested size 1280x1000
+00:48:12.279 shell initialized after 0 ms (completed=True)
+00:48:15.785 window 1044x788 view DashboardView
+00:48:15.787 section drag preview 0->3 @ 1.00 | 0:kpis,1:decisions,2:production,3:orders,4:overdue,5:treasury,6:goal,7:operations,8:materials
+00:48:18.895 sections after commit (200ms) | slots=0:decisions,1:production,2:orders,3:kpis,4:overdue,5:treasury,6:goal,7:operations,8:materials | prefs=decisions,production,orders,kpis,overdue,treasury,goal,operations,materials
+00:48:18.896 sections drag committed
+00:48:18.896 sections | 0:decisions,1:production,2:orders,3:kpis,4:overdue,5:treasury,6:goal,7:operations,8:materials
+00:48:19.214 title bar 31px — window 1044x788, content 1000px requested
+00:48:19.560 scrolled to top (7 scrollers)
+00:48:20.006 captured 1280x1000 content 100%
+00:48:20.038 rendered Dashboard
+00:48:20.064 done 0
+00:48:20.065 process exit
+00:48:20.474 start
+00:48:22.550 resolving shell window
+00:48:23.021 shell resolved
+00:48:25.092 window forced to 1280x1031 (client 1280x1000), actual 1044x788
+00:48:25.092 window stuck at 1044x788 (requested client 1280x1000) — falling back to the offscreen exact render
+00:48:25.093 rendering the shell offscreen at the exact requested size 1280x1000
+00:48:25.093 shell initialized after 0 ms (completed=True)
+00:48:28.592 window 1044x788 view DashboardView
+00:48:28.593 sections | 0:decisions,1:production,2:orders,3:kpis,4:overdue,5:treasury,6:goal,7:operations,8:materials
+00:48:28.901 title bar 31px — window 1044x788, content 1000px requested
+00:48:29.266 scrolled to top (7 scrollers)
+00:48:29.776 captured 1280x1000 content 100%
+00:48:29.808 rendered Dashboard
+00:48:29.834 done 0
+00:48:29.836 process exit

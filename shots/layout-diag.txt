@@ -1,0 +1,4 @@
+01-before.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+02-mid-drag.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+03-after.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+04-reopened.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
