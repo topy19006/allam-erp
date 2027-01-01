@@ -731,7 +731,6 @@ public static class Program
             Log($"license imported for machine {license.MachineId}, expires {stored?.ExpiresAt:yyyy-MM-dd}");
         }
 
-        var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
         var darkTheme = string.Equals(ValueOf(args, "--theme"), "dark", StringComparison.OrdinalIgnoreCase);
 
         // --reduce-motion: بيقفل الحركة من المحرك نفسه (نفس مسار «تقليل الحركة» في ويندوز)
@@ -744,38 +743,25 @@ public static class Program
             // البوابة لازم تثبت إنها شغالة: السطر ده بيتقرأ في اللوج وبيتأكد إن المحرك فعلاً قافل.
             Console.WriteLine($"REDUCE-MOTION|override=false|animationsEnabled={AllamErp.Wpf.Theme.ThemeService.AnimationsEnabled}");
         }
-        app.Resources.MergedDictionaries.Add(new ResourceDictionary
+        // أداة اللقطات كانت بتعيد بناء موارد App.xaml بإيدها (ديكشنري ورا ديكشنري وكونفرتر ورا كونفرتر)،
+        // وكل مرة يتضاف مفتاح جديد في App.xaml بينسى هنا — فالشاشة بتقع في الجرد بس وتبان سليمة في التطبيق.
+        // بنقرا App.xaml بدل التكرار اليدوي: نفس الموارد، من غير بناء Application تاني جوه أداة قياس
+        // (البناء كان بيعلّق الجرد — smoke قعد ٨٧ دقيقة).
+        var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
+
+        foreach (var themeFile in AppXamlThemeDictionaries())
         {
-            Source = new Uri($"pack://application:,,,/AllamErp;component/Theme/{(darkTheme ? "TokensDark" : "Tokens")}.xaml")
-        });
-        app.Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri("pack://application:,,,/AllamErp;component/Theme/Controls.xaml")
-        });
-        // سلّم الخطوط لازم يتدمج زي App.xaml بالظبط: من غيره أي شاشة بتستخدم PageTitle/KpiNumber/Meta…
-        // بتقع بـXamlParseException «Cannot find resource named 'PageTitle'» واللقطة بتطلع فاضية.
-        app.Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri("pack://application:,,,/AllamErp;component/Theme/Typography.xaml")
-        });
-        app.Resources.MergedDictionaries.Add(new ResourceDictionary
-        {
-            Source = new Uri("pack://application:,,,/AllamErp;component/Theme/Motion.xaml")
-        });
-        app.Resources["BoolToVis"] = new System.Windows.Controls.BooleanToVisibilityConverter();
-        app.Resources["EmptyToCollapsed"] = new AllamErp.Wpf.Converters.EmptyToCollapsedConverter();
-        app.Resources["Placeholder"] = new AllamErp.Wpf.Converters.CollapsedWhenFilledConverter();
-        app.Resources["InverseBoolToVisibility"] = new AllamErp.Wpf.Converters.InverseBoolToVisibilityConverter();
-        app.Resources["StatusToArabic"] = new AllamErp.Wpf.Converters.StatusToArabicConverter();
-        app.Resources["RatioStar"] = new AllamErp.Wpf.Converters.RatioStarConverter();
-        app.Resources["ImagePath"] = new AllamErp.Wpf.Converters.ImagePathConverter();
-        // Percent كان ناقص من القايمة دي، فشاشتين (SilkJobFormView و MarginLadderView) كانوا
-        // بيفشلوا بـXamlParseException «Cannot find resource named 'Percent'» في الجرد.
-        app.Resources["Percent"] = new AllamErp.Wpf.Converters.PercentConverter();
-        // نفس اللي في App.xaml — من غيرهم أي شاشة فيها EmptyState بتقع بـXamlParseException.
-        app.Resources["EmptyCollection"] = new AllamErp.Wpf.Converters.EmptyCollectionToVisibleConverter();
-        app.Resources["FilledCollection"] = new AllamErp.Wpf.Converters.FilledCollectionToVisibleConverter();
-        app.Resources["SelectionBoxContent"] = new AllamErp.Wpf.Converters.SelectionBoxContentConverter();
+            var source = darkTheme && themeFile.EndsWith("Tokens.xaml", StringComparison.Ordinal)
+                ? "Theme/TokensDark.xaml"
+                : themeFile;
+            app.Resources.MergedDictionaries.Add(new ResourceDictionary
+            {
+                Source = new Uri($"pack://application:,,,/AllamErp;component/{source}")
+            });
+        }
+
+        RegisterAppXamlResources(app);
+        Console.WriteLine($"APPXAML|dictionaries={app.Resources.MergedDictionaries.Count}|resources={app.Resources.Count}|dark={darkTheme}");
 
         // حوار علامات التسجيل نافذة مستقلة.
         if (string.Equals(screen, "RegistrationMarkers", StringComparison.OrdinalIgnoreCase))
@@ -4350,6 +4336,135 @@ static void Collect(DependencyObject node, List<DependencyObject> into)
     var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(node);
     for (var i = 0; i < count; i++) Collect(System.Windows.Media.VisualTreeHelper.GetChild(node, i), into);
 }
+    /// <summary>ديكشنريّات الثيم اللي App.xaml بيدمجها — بتتقري من الملف نفسه مش من قايمة مكتوبة بإيد.</summary>
+    private static List<string> AppXamlThemeDictionaries()
+    {
+        var fallback = new List<string>
+        {
+            "Theme/Tokens.xaml", "Theme/Controls.xaml", "Theme/Typography.xaml",
+            "Theme/Motion.xaml", "Theme/ShellMotion.xaml"
+        };
+
+        var doc = AppXamlDocument();
+        if (doc is null) return fallback;
+
+        var list = doc.Descendants()
+            .Where(e => e.Name.LocalName == "ResourceDictionary")
+            .Select(e => (string?)e.Attribute("Source"))
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .Select(v => v!)
+            .ToList();
+
+        return list.Count > 0 ? list : fallback;
+    }
+
+    /// <summary>
+    /// كل مورد معرّف في App.xaml بيتسجل هنا بالانعكاس — أي كونفرتر جديد يدخل الأداة تلقائيًا
+    /// من غير ما حد يفتكر يضيفه.
+    /// </summary>
+    private static void RegisterAppXamlResources(System.Windows.Application app)
+    {
+        var doc = AppXamlDocument();
+        if (doc is null)
+        {
+            // شبكة أمان: لو App.xaml مش متاح كـresource (بيتحوّل BAML وقت البناء)، بنرجع للقايمة
+            // الصريحة بدل ما الشاشات تقع كلها. القراءة من الملف هي المسار الأساسي.
+            Console.WriteLine("APPXAML|error=App.xaml not readable|using fallback list");
+            RegisterFallbackConverters(app);
+            return;
+        }
+
+        System.Xml.Linq.XNamespace xamlNs = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var assembly = typeof(AllamErp.Wpf.Converters.ItemLabelConverter).Assembly;
+
+        foreach (var element in doc.Descendants())
+        {
+            var key = (string?)element.Attribute(xamlNs + "Key");
+            if (string.IsNullOrWhiteSpace(key)) continue;
+
+            var localName = element.Name.LocalName;
+            Type? type = element.Name.NamespaceName.Contains("AllamErp.Wpf.Converters", StringComparison.Ordinal)
+                ? assembly.GetType("AllamErp.Wpf.Converters." + localName)
+                : localName switch
+                {
+                    "BooleanToVisibilityConverter" => typeof(System.Windows.Controls.BooleanToVisibilityConverter),
+                    _ => null
+                };
+
+            if (type is null)
+            {
+                Console.WriteLine($"APPXAML|skip={localName}");
+                continue;
+            }
+
+            object? instance;
+            try { instance = Activator.CreateInstance(type); }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"APPXAML|fail={localName}|{ex.Message}");
+                continue;
+            }
+
+            if (instance is null) continue;
+
+            foreach (var attribute in element.Attributes())
+            {
+                if (attribute.IsNamespaceDeclaration) continue;
+                if (attribute.Name.NamespaceName == xamlNs.NamespaceName) continue;
+
+                var property = type.GetProperty(attribute.Name.LocalName);
+                if (property is null || !property.CanWrite) continue;
+
+                try
+                {
+                    var value = property.PropertyType == typeof(bool)
+                        ? bool.Parse(attribute.Value)
+                        : Convert.ChangeType(attribute.Value, property.PropertyType, System.Globalization.CultureInfo.InvariantCulture);
+                    property.SetValue(instance, value);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"APPXAML|attr={localName}.{attribute.Name.LocalName}|{ex.Message}");
+                }
+            }
+
+            app.Resources[key] = instance;
+        }
+    }
+
+    /// <summary>القايمة الاحتياطية — بتشتغل بس لو App.xaml مش مقروء كـresource.</summary>
+    private static void RegisterFallbackConverters(System.Windows.Application app)
+    {
+        app.Resources["BoolToVis"] = new System.Windows.Controls.BooleanToVisibilityConverter();
+        app.Resources["EmptyToCollapsed"] = new AllamErp.Wpf.Converters.EmptyToCollapsedConverter();
+        app.Resources["Placeholder"] = new AllamErp.Wpf.Converters.CollapsedWhenFilledConverter();
+        app.Resources["InverseBoolToVisibility"] = new AllamErp.Wpf.Converters.InverseBoolToVisibilityConverter();
+        app.Resources["StatusToArabic"] = new AllamErp.Wpf.Converters.StatusToArabicConverter();
+        app.Resources["RatioStar"] = new AllamErp.Wpf.Converters.RatioStarConverter();
+        app.Resources["ImagePath"] = new AllamErp.Wpf.Converters.ImagePathConverter();
+        app.Resources["Percent"] = new AllamErp.Wpf.Converters.PercentConverter();
+        app.Resources["EmptyCollection"] = new AllamErp.Wpf.Converters.EmptyCollectionToVisibleConverter();
+        app.Resources["FilledCollection"] = new AllamErp.Wpf.Converters.FilledCollectionToVisibleConverter();
+        app.Resources["ItemLabel"] = new AllamErp.Wpf.Converters.ItemLabelConverter();
+    }
+
+    private static System.Xml.Linq.XDocument? AppXamlDocument()
+    {
+        try
+        {
+            var info = System.Windows.Application.GetResourceStream(
+                new Uri("pack://application:,,,/AllamErp;component/App.xaml"));
+            if (info is null) return null;
+            using var reader = new StreamReader(info.Stream);
+            return System.Xml.Linq.XDocument.Load(reader);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("APPXAML|error=" + ex.Message);
+            return null;
+        }
+    }
+
 }
 
 /// <summary>
@@ -4371,4 +4486,5 @@ internal sealed class BindingErrorListener : TraceListener
         if (string.IsNullOrWhiteSpace(message)) return;
         if (_messages.Count < 200) _messages.Add(message.Trim());
     }
+
 }
