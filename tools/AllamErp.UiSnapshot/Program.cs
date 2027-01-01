@@ -1034,6 +1034,15 @@ public static class Program
         if (int.TryParse(ValueOf(args, "--perf-entries"), out var perfEntries) && perfEntries > 0)
         {
             var perfCapMs = int.TryParse(ValueOf(args, "--perf-cap-ms"), out var perfCap) ? perfCap : 45000;
+
+            // نفس سياق الواجهة اللي التطبيق بيشتغل جواه (زي مسار التقارير تحت): من غيره الـawait
+            // جوه الـViewModel بيرجع على ثريد من الـpool، فتعديل Rows والقيم بيحصل برّه ثريد
+            // الواجهة والتحميل بيقف في نصّه — والأداة كانت بتقيس العطل اللي هي سببته.
+            var perfPreviousContext = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(
+                new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
+            try
+            {
             var perfMonitor = host.Services.GetService(typeof(AllamErp.Application.Abstractions.IPerformanceMonitor))
                 as AllamErp.Application.Abstractions.IPerformanceMonitor;
             Console.WriteLine($"PERF-BEGIN|{screen}|entries={perfEntries}|cap={perfCapMs}");
@@ -1062,6 +1071,12 @@ public static class Program
                 shell.ShowScreen("Dashboard");
                 WaitUntilScreenReady(shell, 30000);
                 Pump(600);
+            }
+
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(perfPreviousContext);
             }
 
             if (perfMonitor is not null)
