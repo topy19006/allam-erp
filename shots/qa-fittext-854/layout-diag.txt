@@ -1,0 +1,6 @@
+PartyProfile-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+PartyProfile-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Accounting-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Accounting-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Purchases-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Purchases-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}

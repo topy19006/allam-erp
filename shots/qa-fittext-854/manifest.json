@@ -1,0 +1,44 @@
+[
+  {
+    "Screen": "PartyProfile",
+    "Theme": "light",
+    "File": "shots\\qa-fittext-854\\PartyProfile-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "PartyProfile",
+    "Theme": "dark",
+    "File": "shots\\qa-fittext-854\\PartyProfile-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Accounting",
+    "Theme": "light",
+    "File": "shots\\qa-fittext-854\\Accounting-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Accounting",
+    "Theme": "dark",
+    "File": "shots\\qa-fittext-854\\Accounting-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Purchases",
+    "Theme": "light",
+    "File": "shots\\qa-fittext-854\\Purchases-light-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  },
+  {
+    "Screen": "Purchases",
+    "Theme": "dark",
+    "File": "shots\\qa-fittext-854\\Purchases-dark-1920x1200.png",
+    "Ok": true,
+    "Note": "1920x1200"
+  }
+]
