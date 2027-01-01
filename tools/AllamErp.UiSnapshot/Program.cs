@@ -2516,21 +2516,25 @@ public static class Program
 
         var demoPhones = new[] { "01001234567", "01123456789", "01234567890", "01555667788" };
         var demoAddresses = new[] { "طنطا - شارع البحر", "المحلة الكبرى - شبرا", "المنصورة - شارع الجيش", "الزقازيق - شارع المديرية" };
+        // صف صف بالكود: لو نص العملاء موجودين، الناقص بس هو اللي بيتضاف.
         var customers = new List<Customer>();
-        var existing = await db.Customers.OrderBy(c => c.Id).Take(4).ToListAsync();
-        customers.AddRange(existing);
-        for (var i = customers.Count; i < demoCustomers.Length; i++)
+        for (var i = 0; i < demoCustomers.Length; i++)
         {
-            var created = new Customer
+            var code = $"DEMO-{i + 1:000}";
+            var row = await db.Customers.FirstOrDefaultAsync(c => c.Code == code);
+            if (row is null)
             {
-                Code = $"DEMO-{i + 1:000}",
-                Name = demoCustomers[i],
-                Phone = demoPhones[i % demoPhones.Length],
-                Address = demoAddresses[i % demoAddresses.Length]
-            };
-            db.Customers.Add(created);
-            await db.SaveChangesAsync();
-            customers.Add(created);
+                row = new Customer
+                {
+                    Code = code,
+                    Name = demoCustomers[i],
+                    Phone = demoPhones[i % demoPhones.Length],
+                    Address = demoAddresses[i % demoAddresses.Length]
+                };
+                db.Customers.Add(row);
+                await db.SaveChangesAsync();
+            }
+            customers.Add(row);
         }
 
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -2732,11 +2736,16 @@ public static class Program
         };
         foreach (var (sku, name, cost, minQty, qty, unit) in items)
         {
-            var item = new Item { Sku = sku, Name = name, AvgCost = cost, MinQty = minQty, BaseUnit = unit, SalePrice = cost * 1.6m };
-            db.Items.Add(item);
-            await db.SaveChangesAsync();
+            var item = await db.Items.FirstOrDefaultAsync(x => x.Sku == sku);
+            if (item is null)
+            {
+                item = new Item { Sku = sku, Name = name, AvgCost = cost, MinQty = minQty, BaseUnit = unit, SalePrice = cost * 1.6m };
+                db.Items.Add(item);
+                await db.SaveChangesAsync();
+            }
             var targetWarehouseId = WarehouseFor(sku);
-            if (targetWarehouseId > 0)
+            if (targetWarehouseId > 0 &&
+                !await db.StockBalances.AnyAsync(b => b.ItemId == item.Id && b.WarehouseId == targetWarehouseId))
             {
                 db.StockBalances.Add(new StockBalance
                 {
@@ -2766,6 +2775,7 @@ public static class Program
 
         foreach (var spec in invoiceSpecs)
         {
+            if (await db.Invoices.AnyAsync(x => x.InvoiceNumber == spec.Number)) continue;
             // الكمية × سعر الوحدة لازم تساوي إجمالي السطر بالظبط. قبل كده كانت الكمية
             // بتتقص (48735 / 120 = 406) والإجمالي بيفضل 48735، فالسطر كان بيقرا
             // 406 × 120 = 48720 على الشاشة — فرق 15 جنيه في بيانات العرض.
@@ -2869,9 +2879,11 @@ public static class Program
         var supplierBalances = new[] { 41800m, 12650m, 7320m, 2400m };
         for (var i = suppliers.Count; i < supplierNames.Length; i++)
         {
+            var supplierCode = $"SUP-{i + 1:000}";
+            if (await db.Suppliers.AnyAsync(x => x.Code == supplierCode)) continue;
             var supplier = new Supplier
             {
-                Code = $"SUP-{i + 1:000}",
+                Code = supplierCode,
                 Name = supplierNames[i],
                 Phone = supplierPhones[i % supplierPhones.Length],
                 Address = supplierAddresses[i % supplierAddresses.Length],
@@ -2934,6 +2946,7 @@ public static class Program
         var firstItemId = await db.Items.OrderBy(x => x.Id).Select(x => x.Id).FirstOrDefaultAsync();
         foreach (var spec in poSpecs)
         {
+            if (await db.PurchaseOrders.AnyAsync(x => x.PoNumber == spec.Number)) continue;
             // الإجمالي بيتحسب من البنود مش العكس: الكمية الأول، وبعدها السعر والضريبة والإجمالي.
             // زمان كان بيقرّب الكمية ويحط Total = spec.Total، فأمر الشراء كان بيطلع على ٩٦٬٤٠٠
             // وسطوره ٩٦٬٣٧٩٫٥٠ — رقمين لنفس الأمر في الديمو.
@@ -3300,19 +3313,32 @@ public static class Program
 
         var existingCustomers = await db.Customers.OrderBy(c => c.Id).Take(4).ToListAsync();
 
-        var customer = new Customer
+        // الحراسة على الكود نفسه مش على جدول تاني: السيدر بيتنادى أكتر من مرة،
+        // والحراسة على أوامر الإنتاج كانت بتخلي العميل يتضاف مرتين → UNIQUE constraint failed.
+        var customer = await db.Customers.FirstOrDefaultAsync(c => c.Code == "C-0001");
+        if (customer is null)
         {
-            Code = "C-0001", Name = "ورشة النور للملابس", Phone = "01001234567",
-            Address = "المحلة الكبرى - شارع الجمهورية",
-            PaymentTermsDays = 30, CreatedAt = DateTime.UtcNow
-        };
-        var customer2 = new Customer
+            customer = new Customer
+            {
+                Code = "C-0001", Name = "ورشة النور للملابس", Phone = "01001234567",
+                Address = "المحلة الكبرى - شارع الجمهورية",
+                PaymentTermsDays = 30, CreatedAt = DateTime.UtcNow
+            };
+            db.Customers.Add(customer);
+        }
+
+        var customer2 = await db.Customers.FirstOrDefaultAsync(c => c.Code == "C-0002");
+        if (customer2 is null)
         {
-            Code = "C-0002", Name = "براند ستريت وير", Phone = "01123456789",
-            Address = "القاهرة - مدينة نصر",
-            PaymentTermsDays = 15, CreatedAt = DateTime.UtcNow
-        };
-        db.Customers.AddRange(customer, customer2);
+            customer2 = new Customer
+            {
+                Code = "C-0002", Name = "براند ستريت وير", Phone = "01123456789",
+                Address = "القاهرة - مدينة نصر",
+                PaymentTermsDays = 15, CreatedAt = DateTime.UtcNow
+            };
+            db.Customers.Add(customer2);
+        }
+
         await db.SaveChangesAsync();
 
         var sales = scope.ServiceProvider.GetRequiredService<SalesService>();
