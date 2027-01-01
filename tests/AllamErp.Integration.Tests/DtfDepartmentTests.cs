@@ -225,6 +225,86 @@ public sealed class DtfDepartmentTests : IDisposable
     }
 
     /// <summary>
+    /// نفس المدخلات على قسمين: لو الخياطة بتقول «التكلفة مش مسجّلة»، الـDTF لازم تقول نفس الحكاية.
+    /// </summary>
+    [Fact]
+    public async Task Dtf_and_sewing_agree_when_cost_is_not_recorded()
+    {
+        var seed = await SeedAsync();
+
+        Db().ProductionOrders.Add(new ProductionOrder
+        {
+            OrderNumber = "SO-NOCOST-1", CustomerId = seed.CustomerId, Department = Departments.Sewing,
+            Qty = 40, SalePrice = 25m, OrderDate = _clock.Today, DueDate = _clock.Today.AddDays(5),
+            Status = "new", CreatedAt = _clock.UtcNow
+        });
+        await Db().SaveChangesAsync();
+
+        var sources = _scope.ServiceProvider.GetServices<IDepartmentOrderSource>().ToList();
+        var sewing = sources.Single(s => s.DepartmentKey == Departments.Sewing);
+        var dtf = sources.Single(s => s.DepartmentKey == Departments.Dtf);
+
+        var created = await dtf.CreateAsync(new DepartmentOrderDraft(
+            seed.CustomerId, "شغل من غير تكلفة", 40, 25m, DateOnly.FromDateTime(DateTime.UtcNow.AddDays(5)),
+            OperationMode.PrintForOthers, true, 2m, 0m, 0m, 0m));
+        created.IsSuccess.Should().BeTrue(created.IsFailure ? created.Error.Message : string.Empty);
+
+        var sewingRow = (await sewing.ReadAsync(_clock.Today.AddDays(-1), _clock.Today.AddDays(1)))
+            .Single(r => r.Number == "SO-NOCOST-1");
+        var dtfRow = (await dtf.ReadAsync(_clock.Today.AddDays(-1), _clock.Today.AddDays(1)))
+            .Single(r => r.Number.StartsWith("DTF", StringComparison.Ordinal));
+
+        sewingRow.CostMissing.Should().BeTrue("الخياطة من غير تكلفة = مش مسجّلة");
+        dtfRow.CostMissing.Should().Be(sewingRow.CostMissing, "نفس المدخلات لازم تطلع نفس الحكم في القسمين");
+        dtfRow.MarginPct.Should().Be(0m, "الشاشة بتعرض «—» لما التكلفة مش مسجّلة");
+        dtfRow.MarginPct.Should().Be(sewingRow.MarginPct);
+    }
+
+    /// <summary>
+    /// الأقسام الأربعة بنفس الحكم: طلب من غير تكلفة مسجّلة = «مش مسجّلة» وهامش مش رقم.
+    /// </summary>
+    [Fact]
+    public async Task All_departments_agree_when_cost_is_not_recorded()
+    {
+        var seed = await SeedAsync();
+
+        Db().ProductionOrders.Add(new ProductionOrder
+        {
+            OrderNumber = "SO-ALL-1", CustomerId = seed.CustomerId, Department = Departments.Sewing,
+            Qty = 10, SalePrice = 25m, OrderDate = _clock.Today, DueDate = _clock.Today.AddDays(5),
+            Status = "new", CreatedAt = _clock.UtcNow
+        });
+        Db().PrintingJobs.Add(new PrintingJob
+        {
+            JobNumber = "PJ-ALL-1", CustomerId = seed.CustomerId, QtyRequired = 100, QtyPrinted = 100,
+            SalePricePerPiece = 20m, OrderDate = _clock.Today, Status = "completed", CreatedAt = _clock.UtcNow
+        });
+        Db().SublimationOrders.Add(new SublimationOrder
+        {
+            OrderNumber = "SUB-ALL-1", CustomerId = seed.CustomerId, OrderDate = _clock.Today,
+            Status = SublimationStatus.Completed, FabricMetres = 10m, RollWidthCm = 150m,
+            SalePricePerMetre = 500m, Revenue = 5000m, TotalCost = 0m, Profit = 5000m, MarginPct = 100m
+        });
+        await Db().SaveChangesAsync();
+
+        var sources = _scope.ServiceProvider.GetServices<IDepartmentOrderSource>().ToList();
+        var dtf = sources.Single(s => s.DepartmentKey == Departments.Dtf);
+        var created = await dtf.CreateAsync(new DepartmentOrderDraft(
+            seed.CustomerId, "شغل من غير تكلفة", 40, 25m, DateOnly.FromDateTime(DateTime.UtcNow.AddDays(5)),
+            OperationMode.PrintForOthers, true, 2m, 0m, 0m, 0m));
+        created.IsSuccess.Should().BeTrue(created.IsFailure ? created.Error.Message : string.Empty);
+
+        var rows = new List<DepartmentOrderRow>();
+        foreach (var source in sources)
+            rows.AddRange(await source.ReadAsync(_clock.Today.AddDays(-1), _clock.Today.AddDays(1)));
+
+        var withRevenue = rows.Where(r => r.Revenue > 0m && r.Cost == 0m).ToList();
+        withRevenue.Should().NotBeEmpty("فيه أمر في كل قسم من غير تكلفة مسجّلة");
+        withRevenue.Should().OnlyContain(r => r.CostMissing, "كل قسم لازم يعلّم التكلفة الناقصة");
+        withRevenue.Should().OnlyContain(r => r.MarginPct == 0m, "مفيش هامش رقم على تكلفة ناقصة");
+    }
+
+    /// <summary>
     /// السبليميشن: الربح والهامش بيتحسبوا من التكلفة مش من الأعمدة المخزّنة، وتكلفة صفر
     /// معناها «مش مسجّلة» — حتى لو العمود المخزّن بيقول ربح كامل وهامش ١٠٠٪.
     /// </summary>
