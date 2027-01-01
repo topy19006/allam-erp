@@ -79,7 +79,10 @@ public sealed class YearEndCloseTests : IDisposable
         // التيست بيملا ١٢ شهر حركة وبعدين يقفل السنة. أول يناير مفيش شهر عدّى، فاللوب تحت
         // بيخرج فورًا (تاريخ ١٥/١ أكبر من النهاردة) → صفر حركة → مفيش قيد إقفال → FirstAsync
         // على القيد بترمي «Sequence contains no elements». فبنقفل **السنة اللي فاتت** (سنة كاملة).
-        var closeYear = Today.Month == 1 && Today.Day == 1 ? Today.Year - 1 : Today.Year;
+        // يناير كله بيقفل السنة اللي فاتت: أي يوم قبل ١٥ يناير، أول شهر في السنة الحالية
+        // لسه مجاش، فالحركة بتطلع صفر والإقفال بيرجع نجاح من غير قيد. الحارس القديم
+        // (Today.Day == 1) كان بيغطي أول يناير بس، فالتست كان بيفشل من ٢ لـ١٤ يناير كل سنة.
+        var closeYear = Today.Month == 1 ? Today.Year - 1 : Today.Year;
         var year = await Db.FiscalYears.Include(y => y.Periods).FirstAsync(y => y.YearCode == closeYear);
         var posting = Service<JournalPostingService>();
         var sales = Service<SalesService>();
@@ -121,6 +124,13 @@ public sealed class YearEndCloseTests : IDisposable
                 "manual", "مصروف شهري", null, null, "مصروف تشغيل شهري"));
             expense.IsSuccess.Should().BeTrue(expense.IsFailure ? expense.Error.Message : string.Empty);
         }
+
+        // تشخيص: القيود موجودة فعلًا قبل الإقفال؟ (سطر قياس، مش تغيير سلوك)
+        _output.WriteLine($"DIAG year={year.YearCode} start={year.StartDate} end={year.EndDate} " +
+                          $"invoices={Db.Invoices.Count()} entries={Db.JournalEntries.Count()} " +
+                          $"posted={Db.JournalEntries.Count(e => e.IsPosted)} lines={Db.JournalLines.Count()} " +
+                          $"linesInYear={Db.JournalLines.Count(l => l.JournalEntry!.EntryDate >= year.StartDate && l.JournalEntry.EntryDate <= year.EndDate)} " +
+                          $"postedInYear={Db.JournalLines.Count(l => l.JournalEntry!.IsPosted && l.JournalEntry.EntryDate >= year.StartDate && l.JournalEntry.EntryDate <= year.EndDate)}");
 
         var yearEnd = year.EndDate;
         var nextYearStart = yearEnd.AddDays(1);
