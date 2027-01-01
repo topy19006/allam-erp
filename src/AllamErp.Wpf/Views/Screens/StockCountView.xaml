@@ -195,7 +195,7 @@
                               MaxHeight="480" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="جدول الجرد الفعلي">
                         <DataGrid.Columns>
-<DataGridTemplateColumn Header="الكود" Width="1.1*">
+<DataGridTemplateColumn Header="الكود" Width="1.1*" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <!-- الكود بيتحاذى على حافة عموده اليمين صريحاً، فمش بيلزق

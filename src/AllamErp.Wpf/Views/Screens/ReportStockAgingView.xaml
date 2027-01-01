@@ -79,7 +79,7 @@
                             <DataGrid ItemsSource="{Binding Aging}" MaxHeight="{StaticResource TableMaxLg}" VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="جدول أعمار المخزون">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="الكود" Width="1*">
+                                    <DataGridTemplateColumn Header="الكود" Width="1*" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"
@@ -138,7 +138,7 @@
                             <DataGrid ItemsSource="{Binding Cover}" MaxHeight="{StaticResource TableMaxSm}" VerticalScrollBarVisibility="Auto"
                                       AutomationProperties.Name="جدول تغطية الأصناف">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="الكود" Width="1*">
+                                    <DataGridTemplateColumn Header="الكود" Width="1*" MinWidth="110">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding Sku}" Style="{StaticResource MoneyText}"
