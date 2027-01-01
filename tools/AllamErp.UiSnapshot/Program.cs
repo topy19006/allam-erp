@@ -1249,6 +1249,10 @@ public static class Program
             // قياس بالفرامات: بنسجّل وقت أول وآخر فريم اترسم أثناء الحركة (CompositionTarget.Rendering)،
             // فالرقم ده هو زمن الحركة الحقيقي من غير تأخير جدولة الـCompleted.
             var durations = new List<int>();
+            // اسم كل انتقال وزمنه — عشان يبان لو واحد منهم دايمًا أقصر (انتقال اتقطع بانتقال تاني).
+            var transitionNames = new List<string>();
+            var pendingFrom = "Dashboard";
+            var pendingTarget = "?";
             var frameCounts = new List<int>();
             var frames = 0;
             var sampling = false;
@@ -1261,6 +1265,8 @@ public static class Program
             void Collect(int ms)
             {
                 durations.Add(ms);
+                transitionNames.Add($"{pendingFrom}→{pendingTarget}");
+                pendingFrom = pendingTarget;
                 if (sampling) frameCounts.Add(frames);
                 sampling = false;
             }
@@ -1285,6 +1291,7 @@ public static class Program
                 // (١) انتقال واحد: لقطة في نص الحركة + قياس المدة
                 frames = 0;
                 sampling = true;
+                pendingTarget = "Stock";
                 shell.ShowScreen("Stock");
                 Pump(60);
                 var ghostMidVisible = screenGhost.Visibility == Visibility.Visible && screenGhost.Source is not null;
@@ -1306,10 +1313,13 @@ public static class Program
                 if (Math.Abs(afterFirstOpacity - 1) > 0.01) problems.Add("شفافية الشاشة مارجعتش ١ بعد الانتقال");
 
                 // (٢) ضغط سريع ٣ مرات ورا بعض على شاشات مختلفة
+                pendingTarget = "Dashboard";
                 shell.ShowScreen("Dashboard");
                 Pump(35);
+                pendingTarget = "Stock";
                 shell.ShowScreen("Stock");
                 Pump(35);
+                pendingTarget = "Dashboard";
                 shell.ShowScreen("Dashboard");
                 Pump(1200);
 
@@ -1319,23 +1329,53 @@ public static class Program
                 if (screenHost.RenderTransform is TransformGroup rapidGroup && rapidGroup.Children.Count > 2)
                     problems.Add("فيه ترانسفورم زيادة على الشاشة (طبقات)");
 
-                // (٣) الـfallback (تقليل الحركة أو جهاز بطيء): نفس الشكل بمدد v6 — ١٤٠ خروج و٢٢٠ دخول
+                // (٣) الـfallback (جهاز بطيء): نفس الشكل بمدد v6 — ١٤٠ خروج و٢٢٠ دخول.
+                // ده مش «تقليل الحركة»: تقليل الحركة بيتقاس في (٤) تحت وبيتقفل خالص.
                 AllamErp.Wpf.Theme.ThemeService.AnimationOverride = false;
                 AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
+                pendingTarget = "Stock";
                 shell.ShowScreen("Stock");
                 Pump(60);
-                var reducedGhost = screenGhost.Visibility;
+                var fallbackGhost = screenGhost.Visibility;
                 Pump(500);
-                var reducedOpacity = screenHost.Opacity;
+                var fallbackOpacity = screenHost.Opacity;
                 AllamErp.Wpf.Theme.ThemeService.AnimationOverride = null;
                 AllamErp.Wpf.Theme.ThemeService.ApplyMotion();
 
-                if (reducedGhost != Visibility.Visible) problems.Add("الـfallback مش بيعرض لقطة الشاشة القديمة");
-                if (Math.Abs(reducedOpacity - 1) > 0.01) problems.Add("الحركة المخفّضة سابت الشاشة مش ظاهرة");
+                if (fallbackGhost != Visibility.Visible) problems.Add("الـfallback مش بيعرض لقطة الشاشة القديمة");
+                if (Math.Abs(fallbackOpacity - 1) > 0.01) problems.Add("الـfallback ساب الشاشة مش ظاهرة");
 
                 AllamErp.Wpf.Navigation.ShellTransition.Completed -= Collect;
 
                 CompositionTarget.Rendering -= onFrame;
+
+                // (٤) تقليل الحركة من إعدادات ويندوز: الانتقال بيتقفل خالص، مش بيقصر.
+                // ده المسار اللي المستخدم بيشغّله من Accessibility — الـfallback فوق حاجة تانية خالص.
+                AllamErp.Wpf.Navigation.ShellMotionSpec.ReducedMotionOverride = true;
+                var reduceGhostSeen = false;
+                int? reduceDoneMs = null;
+                Action<int> onReducedDone = ms => { reduceDoneMs ??= ms; };
+                AllamErp.Wpf.Navigation.ShellTransition.Completed += onReducedDone;
+                shell.ShowScreen("Dashboard");
+                // المسار الفوري بيحط الحالة النهائية قبل ما النداء يرجع — بنقيس من غير أي Pump،
+                // لأن Pump(30) نفسها بتاخد أكتر من ٣٠ms وده اللي خلّى القياس القديم يقول ١٥٤ms.
+                reduceGhostSeen |= screenGhost.Visibility == Visibility.Visible;
+                var reduceOpacityNow = screenHost.Opacity;
+                Pump(60);
+                reduceGhostSeen |= screenGhost.Visibility == Visibility.Visible;
+                var reduceOpacity = screenHost.Opacity;
+                var reduceShifted = screenHost.RenderTransform is TransformGroup reduceGroup &&
+                    reduceGroup.Children.OfType<TranslateTransform>().Any(t => Math.Abs(t.Y) > 0.5);
+                AllamErp.Wpf.Navigation.ShellTransition.Completed -= onReducedDone;
+                AllamErp.Wpf.Navigation.ShellMotionSpec.ReducedMotionOverride = null;
+                Pump(150);
+
+                if (reduceGhostSeen) problems.Add("تقليل الحركة لسه بيعرض لقطة الشاشة القديمة");
+                if (Math.Abs(reduceOpacity - 1) > 0.01 || Math.Abs(reduceOpacityNow - 1) > 0.01)
+                    problems.Add("تقليل الحركة سابت الشاشة مش ظاهرة");
+                if (reduceShifted) problems.Add("تقليل الحركة لسه بتحرك الشاشة رأسياً");
+                if (reduceDoneMs is null) problems.Add("تقليل الحركة مارجّعتش Completed — يعني لسه بتتحرك");
+                else if (reduceDoneMs > 60) problems.Add($"تقليل الحركة خدت {reduceDoneMs}ms — المفروض فورية");
 
                 // زمن الحركة = فرق أول وآخر فريم. الـCompleted بيتأخر بتأخير الـdispatcher فمش مقياس للحركة.
                 // الساعة بتاعة الحركة: لازم تخلص عند ٣٢٠ms (٨٠ تداخل + ٢٤٠ دخول)
@@ -1346,7 +1386,9 @@ public static class Program
                 {
                     if (ms > expectedEnter + 400)
                         problems.Add($"ساعة الحركة خلصت عند {ms}ms — أكتر من {expectedEnter}ms");
-                    if (ms < expectedEnter - 20)
+                    // الحد الأدنى ٤٠ms مش ٢٠: كادنس رانر ويندوز بيقيس بفريم واحد (~١٦–٢٥ms)،
+                    // فانتقال سليم بيطلع أحيانًا ٢٣٩ms بدل ٢٦٠. الفرق فريم، مش سبرينج أسرع.
+                    if (ms < expectedEnter - 40)
                         problems.Add($"ساعة الحركة خلصت عند {ms}ms — أقل من {expectedEnter}ms (الحركة بتتقص)");
                 }
                 // عدد الفريمات معلوماتي: الـrunner مالوش شاشة حقيقية فمش بيرسم ٦٠ هرتز،
@@ -1354,7 +1396,7 @@ public static class Program
                 if (frameCounts.Count > 0 && frameCounts[0] == 0)
                     problems.Add("مفيش ولا فريم اترسم أثناء الانتقال");
 
-                Console.WriteLine($"MOTION|transitions={durations.Count}|wall={string.Join(",", durations)}|frames={string.Join(",", frameCounts)}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|reducedGhost={reducedGhost}|reducedOpacity={reducedOpacity:0.###}");
+                Console.WriteLine($"MOTION|transitions={durations.Count}|wall={string.Join(",", durations)}|frames={string.Join(",", frameCounts)}|midGhost={ghostMidVisible}|midPixels={midPixels}|afterGhost={afterFirstGhost}|afterSource={afterFirstSource}|afterOpacity={afterFirstOpacity:0.###}|fallbackGhost={fallbackGhost}|fallbackOpacity={fallbackOpacity:0.###}|reduceGhost={reduceGhostSeen}|reduceOpacity={reduceOpacity:0.###}|reduceMs={reduceDoneMs?.ToString() ?? "none"}|t={string.Join(",", transitionNames.Select((nm, i) => $"{nm}:{(i < durations.Count ? durations[i] : 0)}"))}");
             }
 
             foreach (var problem in problems) Console.WriteLine($"MOTION-FAIL: {problem}");
