@@ -145,7 +145,12 @@ public sealed class AnimatedNumber : Panel
                   if (_cellHeight <= 0) return cell.Target;
                   var baseOffset = cell.Strip is null ? -cell.Target * _cellHeight : cell.Strip.Margin.Top;
                   var delta = cell.Shift?.Y ?? 0;
-                  return -(baseOffset + delta) / _cellHeight;
+
+                  // القسمة على ارتفاع الخانة بتطلّع كسور فاصلة عائمة (5.000000000000001)
+                  // رغم إن الإزاحة نفسها مضبوطة — التقريب لـ٣ خانات بيرجّع وحدة «خانة»
+                  // نظيفة، و«-0» بتتحوّل لصفر عشان أي مقارنة بعد كده تبقى بسيطة.
+                  var position = Math.Round(-(baseOffset + delta) / _cellHeight, 3);
+                  return position == 0d ? 0d : position;
               })
               .ToList();
 
@@ -182,6 +187,16 @@ public sealed class AnimatedNumber : Panel
 
     /// <summary>تصفير محرك الحركة (بين اختبار واختبار).</summary>
     internal static void ResetMotionForTests() => SpringMotion.Reset();
+
+    /// <summary>فيه حركة WPF (مسار v6) لسه ماسكة ترانسفورم أي خانة — للاختبار.</summary>
+    internal bool HasHeldShift =>
+        _cells.Any(cell => cell.Shift is { } shift && shift.HasAnimatedProperties);
+
+    /// <summary>
+    /// بينادي مسار «الحركة خلصت» زي ما محرك الحركة بينادي عليه، من غير ما يستنى
+    /// مؤقت الرسم — الاختبار بيتأكد من القيمة النهائية على طول.
+    /// </summary>
+    internal void CompleteForTests() => OnSpringCompleted();
 
     // ===== التنسيق =====
 
@@ -237,16 +252,86 @@ public sealed class AnimatedNumber : Panel
         return decimals;
     }
 
-    /// <summary>النص كله أرقام وعلامات رقم (فواصل/إشارة/أقواس/نسبة) — يستحق اللف بالخانات.</summary>
+    /// <summary>
+    /// النص كله أرقام وعلامات رقم — يستحق اللف بالخانات.
+    ///
+    /// القاعدة: شرطة سالبة أو قوس فتح في الأول (مرة واحدة)، وقوس قفل أو نسبة مئوية في
+    /// الآخر، وجوّه أرقام (لاتينية أو عربي-هندي)، ونقطة عشرية واحدة كحد أقصى، وفاصلات آلاف
+    /// قبلها بس وبين رقمين، ومسافة بين رقمين بس (فاصل مجموعات). أي محرف تاني — شرطة في
+    /// النص، علامة زائد، حروف — يعني «مش رقم»، فالنص بيتعرض زي ما هو من غير أي لف.
+    ///
+    /// ده اللي بيمنع تاريخ زي 2027-01-01 أو مرجع زي 12-2027 إنه يتعدّد كأنه رقم.
+    /// </summary>
     internal static bool IsNumericText(string text)
     {
         if (text.Length == 0) return false;
 
+        var start = 0;
+        var end = text.Length - 1;
+
+        if (text[start] is '-' or '(') start++;
+        if (end >= start && text[end] is '%' or ')') end--;
+        if (start > end) return false;
+
+        var digits = 0;
+        var sawDot = false;
+        var previousWasDigit = false;
+
+        for (var i = start; i <= end; i++)
+        {
+            var ch = text[i];
+
+            if (IsDigitChar(ch))
+            {
+                digits++;
+                previousWasDigit = true;
+                continue;
+            }
+
+            if (ch == '.')
+            {
+                if (sawDot) return false;
+                sawDot = true;
+                previousWasDigit = false;
+                continue;
+            }
+
+            if (ch == ',')
+            {
+                // فاصلة الآلاف بتتكرر كل ٣ أرقام (12,345,678.90) — بس قبل العلامة العشرية
+                // وبين رقمين، مش في الأول ولا في الآخر ولا ورا نقطة.
+                if (sawDot || !previousWasDigit) return false;
+                previousWasDigit = false;
+                continue;
+            }
+
+            // مسافة فاصل مجموعات: بين رقمين بس، مش في الأول ولا في الآخر ولا مرتين ورا بعض.
+            if (ch is ' ' or '\u00A0')
+            {
+                if (!previousWasDigit) return false;
+                previousWasDigit = false;
+                continue;
+            }
+
+            return false;
+        }
+
+        return digits > 0 && previousWasDigit;
+    }
+
+    /// <summary>رقم لاتيني أو عربي-هندي (٠-٩ أو ۰-۹).</summary>
+    private static bool IsDigitChar(char ch) =>
+        char.IsAsciiDigit(ch) || ch is >= '\u0660' and <= '\u0669' || ch is >= '\u06F0' and <= '\u06F9';
+
+    /// <summary>
+    /// كل الأرقام لاتينية. الخانات بترسم سطمبة ٠..٩ لاتينية، فالنص العربي-هندي بيتعرض
+    /// كنص بالحرف (نفس قيمته) بدل ما نرسم أرقام لاتينية مكانه أو خانات فاضية.
+    /// </summary>
+    private static bool IsLatinDigits(string text)
+    {
         foreach (var ch in text)
         {
-            if (char.IsAsciiDigit(ch)) continue;
-            if (ch is ',' or '.' or '-' or '+' or '(' or ')' or '%' or ' ' or '\u00A0' or '\u202A' or '\u202C') continue;
-            return false;
+            if (IsDigitChar(ch) && !char.IsAsciiDigit(ch)) return false;
         }
 
         return true;
@@ -404,7 +489,7 @@ public sealed class AnimatedNumber : Panel
         // محارف العزل (U+202A/U+202C وغيرها) جاية مع نصوص MoneyFormat/Ltr — لو خدت خانة
         // بتزحزح الرقم كله وبيبان فاضي، فبنشيلها قبل التقسيم.
         var cellText = StripIsolation(text);
-        if (!IsNumericText(cellText))
+        if (!IsNumericText(cellText) || !IsLatinDigits(cellText))
         {
             BuildFallback(text, mode != BuildMode.Instant);
             return;
@@ -438,7 +523,10 @@ public sealed class AnimatedNumber : Panel
         var block = new TextBlock
         {
             Text = text,
-            FlowDirection = FlowDirection.RightToLeft,
+            // الاتجاه من النص نفسه: نص فيه عربي بيتقرا من اليمين، ونص أرقام ورموز بس
+            // («0 / 11» · «48,720.00» · «82.1%») بيتقرا من الشمال. RTL على نص محايد
+            // كان بيقلب ترتيب الشرطة والمسافات: «0 / 11» كانت تظهر «11 / 0».
+            FlowDirection = HasArabic(text) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
             TextAlignment = TextAlignment.Right,
             TextWrapping = TextWrapping.NoWrap,
             FontFamily = EffectiveFontFamily(),
@@ -557,7 +645,7 @@ public sealed class AnimatedNumber : Panel
 
         // الأساس في الـlayout (من الرقم القديم)، والترانسفورم بيلف الفرق بس.
         cell.Strip.Margin = new Thickness(0, -from * _cellHeight, 0, 0);
-        if (cell.Shift is not null) cell.Shift.Y = 0;
+        ReleaseShift(cell);
 
         // المحرك المشترك بيتولّى السقف وتقليل الحركة والجهاز البطيء لوحده
         // (بيرجع لمدد v6 بنفس الشكل في الحالات دي).
@@ -570,7 +658,7 @@ public sealed class AnimatedNumber : Panel
         if (cell.Strip is not null) SpringMotion.Detach(cell.Strip);
         cell.Target = digit;
         if (cell.Strip is not null) cell.Strip.Margin = new Thickness(0, -digit * _cellHeight, 0, 0);
-        if (cell.Shift is not null) cell.Shift.Y = 0;
+        ReleaseShift(cell);
     }
 
     /// <summary>بعد ما الحركة تستقر: الإزاحة ترجع للـlayout والترانسفورم يتصفّر.</summary>
@@ -580,8 +668,35 @@ public sealed class AnimatedNumber : Panel
         {
             if (cell.Strip is null) continue;
             cell.Strip.Margin = new Thickness(0, -cell.Target * _cellHeight, 0, 0);
-            if (cell.Shift is not null) cell.Shift.Y = 0;
+            ReleaseShift(cell);
         }
+    }
+
+    /// <summary>
+    /// بيفك أي حركة WPF ماسكة ترانسفورم الخانة ويرجّع الأساس لصفر.
+    ///
+    /// ليه؟ مسار مدد v6 (تقليل حركة / جهاز بطيء / سقف الـ٤٠ عنصر) بيعمل DoubleAnimation
+    /// بـFillBehavior.HoldEnd: بعد ما تخلص بتفضل ماسكة القيمة النهائية، و«Y = 0» بيغيّر
+    /// القيمة الأساسية بس ومش بيغلبها. النتيجة كانت خانة بتستقر مزحزحة ضعف المسافة —
+    /// رقم غلط أو خانة فاضية — ولما تتحرك تاني بتبدأ من مكان الحركة القديمة مش من الرقم
+    /// اللي معروض. السطر ده هو اللي بيضمن إن القيمة النهائية = الرقم الصح بالظبط.
+    /// </summary>
+    private static void ReleaseShift(Cell cell)
+    {
+        if (cell.Shift is null) return;
+        cell.Shift.BeginAnimation(TranslateTransform.YProperty, null);
+        cell.Shift.Y = 0;
+    }
+
+    /// <summary>فيه حرف عربي في النص؟ (النص العربي بيتقرا من اليمين، وغيره من الشمال).</summary>
+    private static bool HasArabic(string text)
+    {
+        foreach (var ch in text)
+        {
+            if (ch is >= '\u0600' and <= '\u06FF') return true;
+        }
+
+        return false;
     }
 
     private void FadeIn()
@@ -609,6 +724,11 @@ public sealed class AnimatedNumber : Panel
         foreach (var cell in _cells)
         {
             if (cell.Strip is not null) SpringMotion.Detach(cell.Strip);
+            if (cell.Strip is null) continue;
+
+            // الخروج من الشجرة في نص اللف مايسيبش الخانة على الرقم القديم.
+            cell.Strip.Margin = new Thickness(0, -cell.Target * _cellHeight, 0, 0);
+            ReleaseShift(cell);
         }
 
         SpringMotion.Detach(this);

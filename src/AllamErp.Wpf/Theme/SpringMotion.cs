@@ -332,6 +332,13 @@ public static class SpringMotion
             if (delayMs > 0) animation.BeginTime = TimeSpan.FromMilliseconds(delayMs);
             animation.Completed += (_, _) =>
             {
+                // HoldEnd بيسيب الحركة ماسكة القيمة النهائية، فأي كتابة بعدها على نفس
+                // الخاصية (بداية حركة جديدة، أو تثبيت الإزاحة في الـlayout زي SettleCells)
+                // كانت بتتجاهل والقيمة القديمة تفضل معروضة. بنفك الحركة ونسيب القيمة
+                // النهائية على الأساس: الشكل زي ما هو بالظبط، والكتابة اللي بعدها مسموعة.
+                target.BeginAnimation(dependency, null);
+                if (target is DependencyObject owner) owner.SetCurrentValue(dependency, targetValue);
+
                 remaining--;
                 if (remaining == 0) onCompleted?.Invoke();
             };

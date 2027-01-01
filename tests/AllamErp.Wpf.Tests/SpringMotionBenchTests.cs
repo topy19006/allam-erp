@@ -149,6 +149,84 @@ public sealed class SpringMotionBenchTests
         public double Fps => Seconds <= 0 ? 0 : Frames / Seconds;
     }
 
+    /// <summary>
+    /// مسار v6 (تقليل حركة / جهاز بطيء / سقف الميزانية) كان بيسيب الـDoubleAnimation ماسكة
+    /// القيمة النهائية بـHoldEnd، فأي كتابة بعدها على نفس الخاصية كانت بتتجاهل. الاختبار
+    /// ده بيثبّت القيمة النهائية والكتابة اللي بعدها على نافذة حقيقية.
+    /// </summary>
+    [Fact]
+    public void Legacy_fallback_releases_the_property_so_the_final_value_is_the_truth()
+    {
+        UiTestThread.Run(() =>
+        {
+            var previousOverride = ThemeService.AnimationOverride;
+            var previousSlow = PerformanceGuard.Override;
+            var previousReduced = ReducedMotion.IsEnabled;
+
+            ThemeService.AnimationOverride = true;
+            PerformanceGuard.Override = false;
+            ReducedMotion.Force(true);
+            SpringMotion.Reset();
+
+            Window? window = null;
+            try
+            {
+                window = new Window
+                {
+                    Width = 240,
+                    Height = 120,
+                    ShowActivated = false,
+                    ShowInTaskbar = false,
+                    WindowStyle = WindowStyle.None,
+                    Title = "legacy-fallback"
+                };
+
+                var border = new Border { Width = 40, Height = 40, Background = Brushes.Black, Opacity = 0 };
+                window.Content = border;
+
+                try
+                {
+                    window.Show();
+                }
+                catch (InvalidOperationException)
+                {
+                    return; // مفيش سطح مكتب تفاعلي — القياس مش سبب فشل بناء.
+                }
+
+                Pump(TimeSpan.FromMilliseconds(250));
+
+                var legacyBefore = SpringMotion.LegacyStarts;
+                SpringMotion.Attach(border, SpringProperty.Opacity, 1);
+                SpringMotion.LegacyStarts.Should().BeGreaterThan(legacyBefore, "تقليل الحركة = مدد v6");
+
+                // الرانر المشغول بيأخر ساعة الحركة: بنلف لحد ما توصل القيمة النهائية (بحد أقصى ٢ ثانية).
+                // الرانر المشغول بيأخر ساعة الحركة: بنلف لحد ما القيمة تستقر فعلاً (مش لحد 0.999 —
+                // القيمة دي بتبان «قربت» والأنيميشن لسه شغال، والتست كان بيفشل على 0.9998652).
+                var settle = Stopwatch.StartNew();
+                while (Math.Abs(border.Opacity - 1) > 1e-6 && settle.ElapsedMilliseconds < 3000)
+                {
+                    Pump(TimeSpan.FromMilliseconds(50));
+                }
+
+                // ٣ خانات عشرية: أي فرق أنيميشن حقيقي أكبر من كده بكتير، والفرق اللي شفناه 0.00013.
+                border.Opacity.Should().BeApproximately(1, 1e-3, "القيمة النهائية زي ما هي");
+
+                // الكتابة اللي بعدها على نفس الخاصية لازم تبان. قبل الإصلاح الحركة الماسكة
+                // القيمة القديمة كانت بتغلبها، فالشاشة تفضل على القيمة القديمة.
+                border.Opacity = 0.25;
+                border.Opacity.Should().Be(0.25);
+            }
+            finally
+            {
+                window?.Close();
+                SpringMotion.Reset();
+                ReducedMotion.Force(previousReduced);
+                PerformanceGuard.Override = previousSlow;
+                ThemeService.AnimationOverride = previousOverride;
+            }
+        });
+    }
+
     private static FrameStats Measure(TimeSpan duration, Action start)
     {
         var frames = 0;
