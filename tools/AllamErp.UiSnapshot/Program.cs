@@ -2987,7 +2987,7 @@ public static class Program
             if (posted.IsFailure)
                 Log($"opening stock FAILED: {posted.Error?.Code} {posted.Error?.Message}");
             else
-                Log($"opening stock posted: {posted.Value:N2} on {openingLines.Count} lines");
+                Log($"opening stock posted: {posted.Value.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)} on {openingLines.Count} lines");
         }
 
         var invoiceSpecs = new (string Number, int CustomerIndex, int DayOffset, decimal Total, decimal Paid, string Status)[]
@@ -3694,7 +3694,7 @@ public static class Program
             const decimal demoOpeningBalance = 50000m; // رصيد افتتاحي لبيانات العرض بس
             demoBox.Balance = demoOpeningBalance + demoIn - demoOut;
             await db.SaveChangesAsync();
-            Log($"treasury: opening {demoOpeningBalance:N0} + in {demoIn:N0} - out {demoOut:N0} = {demoBox.Balance:N0}");
+            Log($"treasury: opening {demoOpeningBalance.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} + in {demoIn.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} - out {demoOut.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} = {demoBox.Balance.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}");
         }
 
         Log("demo data seeded");

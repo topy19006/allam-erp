@@ -89,10 +89,10 @@ public static class Measures
         await MeasureAsync("شاشة المبيعات", "الصفحة الأولى (٣٠ صف)", async () =>
         {
             var page = await WithServiceAsync(s => s.SalesOverviewAsync(From, To, null, null, 1, pageSize));
-            return $"{page.Rows.Count} صف من {page.TotalCount:N0} · متبقي {page.Summary.Outstanding:N0}";
+            return $"{page.Rows.Count} صف من {page.TotalCount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} · متبقي {page.Summary.Outstanding.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}";
         });
 
-        await MeasureAsync("شاشة المبيعات", $"آخر صفحة ({lastPage:N0})", async () =>
+        await MeasureAsync("شاشة المبيعات", $"آخر صفحة ({lastPage.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)})", async () =>
         {
             var page = await WithServiceAsync(s => s.SalesOverviewAsync(From, To, null, null, lastPage, pageSize));
             return $"{page.Rows.Count} صف";
@@ -106,34 +106,34 @@ public static class Measures
         await MeasureAsync("شاشة المبيعات", "بحث باسم عميل", async () =>
         {
             var page = await WithServiceAsync(s => s.SalesOverviewAsync(From, To, null, sampleCustomerName, 1, pageSize));
-            return $"{page.Rows.Count} صف من {page.TotalCount:N0}";
+            return $"{page.Rows.Count} صف من {page.TotalCount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}";
         });
 
         await MeasureAsync("شاشة المبيعات", "بحث برقم فاتورة", async () =>
         {
             var page = await WithServiceAsync(s => s.SalesOverviewAsync(From, To, null, sampleInvoiceNumber, 1,
                 pageSize));
-            return $"{page.Rows.Count} صف من {page.TotalCount:N0}";
+            return $"{page.Rows.Count} صف من {page.TotalCount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}";
         });
 
         await MeasureAsync("شاشة المبيعات", "فلتر حالة (مدفوعة جزئيًا)", async () =>
         {
             var page = await WithServiceAsync(s => s.SalesOverviewAsync(From, To, InvoiceStatus.PartiallyPaid, null, 1,
                 pageSize));
-            return $"{page.Rows.Count} صف من {page.TotalCount:N0}";
+            return $"{page.Rows.Count} صف من {page.TotalCount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}";
         });
 
         await MeasureAsync("شاشة المبيعات", "فلتر متبقي فقط", async () =>
         {
             var page = await WithServiceAsync(s => s.SalesOverviewAsync(From, To, null, null, 1, pageSize,
                 remainingOnly: true));
-            return $"{page.Rows.Count} صف من {page.TotalCount:N0}";
+            return $"{page.Rows.Count} صف من {page.TotalCount.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}";
         });
 
         await MeasureAsync("شاشة المبيعات", "لوحة الملخص (إجمالي/محصّل/متأخر)", async () =>
         {
             var page = await WithServiceAsync(s => s.SalesOverviewAsync(From, To, null, null, 1, pageSize));
-            return $"إجمالي {page.Summary.Total:N0} · محصّل {page.Summary.Collected:N0} · متأخر {page.Summary.Overdue:N0}";
+            return $"إجمالي {page.Summary.Total.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} · محصّل {page.Summary.Collected.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} · متأخر {page.Summary.Overdue.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}";
         });
 
         // المستحق الحقيقي = متبقي الفواتير − الإشعارات الدائنة المفتوحة (نفس تعريف رصيد العميل).
@@ -149,38 +149,38 @@ public static class Measures
         await MeasureAsync("أعمار الديون", "أعمار العملاء حتى اليوم", async () =>
         {
             aging = await WithServiceAsync(s => s.AgingAsync("customer", To));
-            return $"{aging.Rows.Count:N0} عميل · إجمالي {aging.Rows.Sum(r => r.Balance):N0}";
+            return $"{aging.Rows.Count.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} عميل · إجمالي {(aging.Rows.Sum(r => r.Balance)).ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}";
         });
 
         await MeasureAsync("كشف حساب العميل", "كشف سنة كاملة", async () =>
         {
             var statement = await WithServiceAsync(s => s.StatementAsync("customer", statementCustomerId, From, To));
-            return statement is null ? "مفيش" : $"{statement.Rows.Count:N0} حركة · ختامي {statement.ClosingBalance:N0}";
+            return statement is null ? "مفيش" : $"{statement.Rows.Count.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} حركة · ختامي {statement.ClosingBalance.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}";
         });
 
         IReadOnlyList<CustomerProfitRow> profits = Array.Empty<CustomerProfitRow>();
         await MeasureAsync("ربحية العملاء", "ربحية سنة كاملة (١٠٠ عميل)", async () =>
         {
             profits = await WithServiceAsync(s => s.CustomerProfitabilityAsync(From, To, 100));
-            return $"{profits.Count:N0} عميل · ربح {profits.Sum(p => p.Profit):N0}";
+            return $"{profits.Count.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} عميل · ربح {(profits.Sum(p => p.Profit)).ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}";
         });
 
         await MeasureAsync("أعلى العملاء", "أفضل ٥٠ عميل", async () =>
         {
             var rows = await WithServiceAsync(s => s.SalesByCustomerAsync(From, To, 50));
-            return $"{rows.Count:N0} عميل";
+            return $"{rows.Count.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} عميل";
         });
 
         await MeasureAsync("تحليل المبيعات", "مبيعات بالأصناف", async () =>
         {
             var rows = await WithServiceAsync(s => s.SalesByItemAsync(From, To));
-            return $"{rows.Count:N0} صنف";
+            return $"{rows.Count.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} صنف";
         });
 
         await MeasureAsync("التحصيل الميداني", "قايمة التحصيل الميداني", async () =>
         {
             var rows = await WithServiceAsync(s => s.CollectionRemindersAsync(To));
-            return $"{rows.Count:N0} عميل متأخر";
+            return $"{rows.Count.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} عميل متأخر";
         });
 
         var itemId = 1;
@@ -194,20 +194,20 @@ public static class Measures
                     new SalesLineRequest(2, itemId, "بند ٢", 50m, 40m, 0m, 14m),
                     new SalesLineRequest(3, null, "شحن", 1m, 150m, 0m, 14m)
                 }, DiscountKind.None, 0m, 0m, null)));
-            return result.IsSuccess ? $"{result.Value.InvoiceNumber} · {result.Value.Total:N2}" : "فشل: " + result.Error.Message;
+            return result.IsSuccess ? $"{result.Value.InvoiceNumber} · {result.Value.Total.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}" : "فشل: " + result.Error.Message;
         }, 3);
 
         await MeasureAsync("تحصيل", "تحصيل ١٠٠ على فاتورة", async () =>
         {
             var result = await WithServiceAsync(s => s.AddPaymentAsync(openInvoice, 100m, new DateOnly(2026, 12, 29)));
-            return result.IsSuccess ? $"تحصيل {result.Value.Amount:N2}" : "فشل: " + result.Error.Message;
+            return result.IsSuccess ? $"تحصيل {result.Value.Amount.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}" : "فشل: " + result.Error.Message;
         }, 3);
 
         await MeasureAsync("إشعار دائن", "إشعار ٥٠ على فاتورة", async () =>
         {
             var result = await WithServiceAsync(s => s.CreateCreditNoteAsync(openInvoice, 50m,
                 new DateOnly(2026, 12, 29), "مرتجع"));
-            return result.IsSuccess ? $"{result.Value.NoteNumber} · {result.Value.Total:N2}" : "فشل: " + result.Error.Message;
+            return result.IsSuccess ? $"{result.Value.NoteNumber} · {result.Value.Total.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}" : "فشل: " + result.Error.Message;
         }, 3);
 
         await checks_build(dbPath, profits, aging, outstandingBeforeAging, checks);
@@ -285,8 +285,8 @@ public static class Measures
         var agingTotal = aging?.Rows.Sum(r => r.Balance) ?? 0m;
         var diff = Math.Abs(outstandingBeforeAging - agingTotal);
         var tolerance = Math.Max(1m, outstandingBeforeAging * 0.001m);
-        checks.Add(new NumberCheck("أعمار الديون = إجمالي المستحق", $"≈ {outstandingBeforeAging:N2}", $"{agingTotal:N2}",
-            diff <= tolerance, $"فرق {diff:N2} (سماحية ٠٫١٪ — لقطة قبل قياس الإنشاء/التحصيل)"));
+        checks.Add(new NumberCheck("أعمار الديون = إجمالي المستحق", $"≈ {outstandingBeforeAging.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}", $"{agingTotal.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}",
+            diff <= tolerance, $"فرق {diff.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)} (سماحية ٠٫١٪ — لقطة قبل قياس الإنشاء/التحصيل)"));
 
         var ids = profits.Select(p => p.CustomerId).ToList();
         var idList = ids.Count == 0 ? "0" : string.Join(",", ids);
@@ -298,8 +298,8 @@ public static class Measures
               AND CustomerId IN ({idList})
             """);
         var revenueDiff = Math.Abs(serviceRevenue - sqlRevenue);
-        checks.Add(new NumberCheck("إيراد ربحية العملاء = مبيعات الفترة (SQL)", $"≈ {sqlRevenue:N0}", $"{serviceRevenue:N0}",
-            revenueDiff <= Math.Max(1000m, sqlRevenue * 0.01m), $"فرق {revenueDiff:N0} لأعلى ١٠٠ عميل"));
+        checks.Add(new NumberCheck("إيراد ربحية العملاء = مبيعات الفترة (SQL)", $"≈ {sqlRevenue.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}", $"{serviceRevenue.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)}",
+            revenueDiff <= Math.Max(1000m, sqlRevenue * 0.01m), $"فرق {revenueDiff.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} لأعلى ١٠٠ عميل"));
 
         var identityBroken = profits.Count(p => Math.Abs(p.Profit - (p.Revenue - p.Returns - p.Cost)) > 0.01m);
         checks.Add(new NumberCheck("الربح = البيع − المرتجعات − التكلفة الفعلية", "٠ صف مختلف",
@@ -311,8 +311,8 @@ public static class Measures
         // raw-sql-ok: ScalarDecimalAsync بيقسم على ١٠٠٠٠.
         var storedBalance = await ScalarDecimalAsync(db, "SELECT COALESCE(SUM(Balance),0) FROM Customers");
         var balanceDiff = Math.Abs(storedBalance - outstanding);
-        checks.Add(new NumberCheck("رصيد العملاء = إجمالي المستحق", $"≈ {outstanding:N2}", $"{storedBalance:N2}",
-            balanceDiff < 1m, $"فرق {balanceDiff:N2}"));
+        checks.Add(new NumberCheck("رصيد العملاء = إجمالي المستحق", $"≈ {outstanding.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}", $"{storedBalance.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}",
+            balanceDiff < 1m, $"فرق {balanceDiff.ToString("N2", System.Globalization.CultureInfo.InvariantCulture)}"));
 
         // raw-sql-ok: COUNT لعملاء حالتهم غلط، والسماحية بالوحدة المخزّنة.
         var overCredited = await ScalarAsync(db, """

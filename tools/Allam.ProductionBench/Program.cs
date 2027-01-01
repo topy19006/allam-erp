@@ -263,7 +263,7 @@ public static class Program
                 o.Status ?? "", o.Qty.ToString(), o.DueDate.ToString("dd/MM/yyyy")))
             .Take(60000).ToListAsync();
 
-        await MeasureAsync(result, "search-local-60k", $"البحث المحلي على {searchRows.Count:N0} صف", () =>
+        await MeasureAsync(result, "search-local-60k", $"البحث المحلي على {searchRows.Count.ToString("N0", CultureInfo.InvariantCulture)} صف", () =>
         {
             var view = new System.Collections.ObjectModel.ObservableCollection<SearchRow>();
             LocalSearch.Apply(view, searchRows, "PO-2025-01");
@@ -353,7 +353,7 @@ public static class Program
         {
             var ms = measure.Ms < 0 ? "فشل" : measure.Ms.ToString("N0", CultureInfo.InvariantCulture);
             var flag = measure.Ms > 2000 ? " ⚠️" : "";
-            Console.WriteLine($"| {measure.Title} | {ms}{flag} | {measure.Rows:N0} | {measure.Note} |");
+            Console.WriteLine($"| {measure.Title} | {ms}{flag} | {measure.Rows.ToString("N0", CultureInfo.InvariantCulture)} | {measure.Note} |");
         }
 
         Console.WriteLine();

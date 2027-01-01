@@ -90,7 +90,7 @@ internal static class Verifier
                 : row.Matches;
             if (!matches) failures++;
             Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                $"{row.Item} | {row.Old:N2} | {row.New:N2} | {row.Difference:N2} | {(matches ? "مطابق" : "مختلف")}"));
+                $"{row.Item} | {row.Old.ToString("N2", CultureInfo.InvariantCulture)} | {row.New.ToString("N2", CultureInfo.InvariantCulture)} | {row.Difference.ToString("N2", CultureInfo.InvariantCulture)} | {(matches ? "مطابق" : "مختلف")}"));
         }
 
         var debit = rows.Single(r => r.Item.StartsWith("قيد افتتاحي — مدين", StringComparison.Ordinal)).New;
@@ -98,8 +98,8 @@ internal static class Verifier
         var balanced = Math.Abs(debit - credit) < 0.005m;
         Console.WriteLine();
         Console.WriteLine(balanced
-            ? $"القيد الافتتاحي متوازن: مدين {debit:N2} = دائن {credit:N2}"
-            : $"القيد الافتتاحي غير متوازن! مدين {debit:N2} / دائن {credit:N2}");
+            ? $"القيد الافتتاحي متوازن: مدين {debit.ToString("N2", CultureInfo.InvariantCulture)} = دائن {credit.ToString("N2", CultureInfo.InvariantCulture)}"
+            : $"القيد الافتتاحي غير متوازن! مدين {debit.ToString("N2", CultureInfo.InvariantCulture)} / دائن {credit.ToString("N2", CultureInfo.InvariantCulture)}");
 
         if (failures > 0)
             Console.WriteLine($"{failures} بند مختلف — راجع تقرير الاستيراد والصفوف المرفوضة.");

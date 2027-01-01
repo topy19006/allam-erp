@@ -8,7 +8,7 @@ namespace AllamErp.Application.Services;
 public sealed record ReportIndexItem(string Key, string Title, string Group, string Format, string Description,
     string ScreenKey, int Records, string LastDataLabel)
 {
-    public string RecordsLabel => Records.ToString("N0") + " سجل";
+    public string RecordsLabel => Records.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " سجل";
 }
 
 public sealed record ReportIndexGroup(string Group, IReadOnlyList<ReportIndexItem> Items);

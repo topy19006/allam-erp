@@ -173,10 +173,10 @@ public static class AdminPdfDocuments
                             .AlignLeft().Text(value).FontFamily(ArabicFont);
                     }
 
-                    Row("إجمالي المبلغ قبل الخصم", model.GrossAmount.ToString("N2"));
+                    Row("إجمالي المبلغ قبل الخصم", model.GrossAmount.ToString("N2", CultureInfo.InvariantCulture));
                     Row("نسبة الخصم", model.RatePct.ToString("N2", CultureInfo.InvariantCulture) + "٪");
-                    Row("قيمة الخصم المحتجزة", model.WhtAmount.ToString("N2"));
-                    Row("الصافي المدفوع", (model.GrossAmount - model.WhtAmount).ToString("N2"));
+                    Row("قيمة الخصم المحتجزة", model.WhtAmount.ToString("N2", CultureInfo.InvariantCulture));
+                    Row("الصافي المدفوع", (model.GrossAmount - model.WhtAmount).ToString("N2", CultureInfo.InvariantCulture));
                 });
 
                 if (!string.IsNullOrWhiteSpace(model.Notes))

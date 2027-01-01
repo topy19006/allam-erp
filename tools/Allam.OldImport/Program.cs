@@ -93,7 +93,7 @@ internal static class Program
             $"الإجمالي | {report.TotalRead} | {report.TotalImported} | {report.TotalSkipped} | {report.TotalRejected}"));
 
         if (report.OpeningPosted)
-            Console.WriteLine($"قيد افتتاحي {report.OpeningEntryNumber}: مدين {report.OpeningDebit:N2} / دائن {report.OpeningCredit:N2}");
+            Console.WriteLine($"قيد افتتاحي {report.OpeningEntryNumber}: مدين {report.OpeningDebit.ToString("N2", CultureInfo.InvariantCulture)} / دائن {report.OpeningCredit.ToString("N2", CultureInfo.InvariantCulture)}");
 
         foreach (var warning in report.Warnings) Console.WriteLine($"تنبيه: {warning}");
 

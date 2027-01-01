@@ -89,7 +89,7 @@ public sealed class BaselineBuilder
                 rows,
                 new[]
                 {
-                    $"{invoices.Count:N0} فاتورة",
+                    $"{invoices.Count.ToString("N0", CultureInfo.InvariantCulture)} فاتورة",
                     $"الإجمالي {Money(invoices.Sum(i => i.Total))}",
                     $"المتبقي {Money(invoices.Sum(i => i.Total - i.PaidAmount))}"
                 })
@@ -121,7 +121,7 @@ public sealed class BaselineBuilder
         {
             new ExportSection("حركة المخزون",
                 new[] { new ExportColumn("الصنف", 2.4f), new ExportColumn("الوارد", 1f, true), new ExportColumn("المنصرف", 1f, true), new ExportColumn("القيمة", 1.2f, true) },
-                rows, new[] { $"{movements.Count:N0} حركة في الفترة" })
+                rows, new[] { $"{movements.Count.ToString("N0", CultureInfo.InvariantCulture)} حركة في الفترة" })
         };
     }
 
@@ -143,7 +143,7 @@ public sealed class BaselineBuilder
         {
             new ExportSection("أوامر الشراء",
                 new[] { new ExportColumn("التاريخ", 1f), new ExportColumn("الأمر", 1.2f), new ExportColumn("المورد", 2f), new ExportColumn("الحالة", 1f), new ExportColumn("الإجمالي", 1.2f, true) },
-                rows, new[] { $"{orders.Count:N0} أمر", $"الإجمالي {Money(orders.Sum(p => p.Total))}" })
+                rows, new[] { $"{orders.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر", $"الإجمالي {Money(orders.Sum(p => p.Total))}" })
         };
     }
 
@@ -199,7 +199,7 @@ public sealed class BaselineBuilder
             new ExportSection("أسباب الهالك مرتبة",
                 new[] { new ExportColumn("السبب", 2.2f), new ExportColumn("المرحلة", 1.4f), new ExportColumn("الكمية", 0.9f, true), new ExportColumn("القيمة", 1.2f, true), new ExportColumn("النسبة", 0.9f, true) },
                 reasons,
-                new[] { $"الكمية {report.TotalQty:N0}", $"القيمة {Money(report.TotalValue)}" })
+                new[] { $"الكمية {report.TotalQty.ToString("N0", CultureInfo.InvariantCulture)}", $"القيمة {Money(report.TotalValue)}" })
         };
     }
 
@@ -256,7 +256,7 @@ public sealed class BaselineBuilder
             new ExportSection("المشاكل والمرتجعات",
                 new[] { new ExportColumn("التاريخ", 1f, true), new ExportColumn("العميل", 1.8f), new ExportColumn("التصميم", 1.6f), new ExportColumn("النوع", 1.2f), new ExportColumn("الكمية", 0.8f, true), new ExportColumn("التكلفة", 1f, true), new ExportColumn("السبب", 2f) },
                 rows,
-                new[] { $"{report.TotalIssues:N0} مشكلة", $"{report.TotalQty:N0} قطعة", $"التكلفة {Money(report.TotalCost)}" })
+                new[] { $"{report.TotalIssues.ToString("N0", CultureInfo.InvariantCulture)} مشكلة", $"{report.TotalQty.ToString("N0", CultureInfo.InvariantCulture)} قطعة", $"التكلفة {Money(report.TotalCost)}" })
         };
     }
 
@@ -282,7 +282,7 @@ public sealed class BaselineBuilder
         {
             new ExportSection("أوامر الطباعة",
                 new[] { new ExportColumn("الأمر", 1.2f), new ExportColumn("التصميم", 1.8f), new ExportColumn("العميل", 1.8f), new ExportColumn("مطلوب", 0.9f, true), new ExportColumn("مطبوع", 0.9f, true), new ExportColumn("تالف", 0.8f, true), new ExportColumn("الحالة", 1f) },
-                rows, new[] { $"{jobs.Count:N0} أمر" })
+                rows, new[] { $"{jobs.Count.ToString("N0", CultureInfo.InvariantCulture)} أمر" })
         };
     }
 
@@ -311,7 +311,7 @@ public sealed class BaselineBuilder
         {
             new ExportSection("الأجور والمستحقات",
                 new[] { new ExportColumn("الشهر", 1f, true), new ExportColumn("الموظف", 2.4f), new ExportColumn("الصافي", 1.4f, true) },
-                rows, new[] { $"{lines.Count:N0} سطر", $"الإجمالي {Money(runs.Sum(r => r.TotalNet))}" })
+                rows, new[] { $"{lines.Count.ToString("N0", CultureInfo.InvariantCulture)} سطر", $"الإجمالي {Money(runs.Sum(r => r.TotalNet))}" })
         };
     }
 

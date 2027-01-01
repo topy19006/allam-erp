@@ -135,8 +135,8 @@ public sealed partial class DataExchangeViewModel : ObservableObject
         {
             var line = report.Rows.FirstOrDefault(r => r.Method == channel.Code);
             Channels.Add(new CommissionViewRow(channel.Id, channel.Code, channel.NameAr,
-                (line?.Count ?? 0).ToString("N0"), (line?.Collected ?? 0m).ToString("N2"),
-                (line?.Commission ?? 0m).ToString("N2"), channel.CommissionPct, channel.FixedFee, channel.IsActive));
+                (line?.Count ?? 0).ToString("N0", CultureInfo.InvariantCulture), (line?.Collected ?? 0m).ToString("N2", CultureInfo.InvariantCulture),
+                (line?.Commission ?? 0m).ToString("N2", CultureInfo.InvariantCulture), channel.CommissionPct, channel.FixedFee, channel.IsActive));
         }
 
         completed = true;
@@ -160,7 +160,7 @@ public sealed partial class DataExchangeViewModel : ObservableObject
         StatementRows.Clear();
         foreach (var row in preview.Rows)
             StatementRows.Add(new StatementPreviewRow(row.Date.ToString("dd/MM/yyyy"), row.Description ?? string.Empty,
-                row.Reference ?? string.Empty, row.Amount.ToString("N2"), row.MatchNote ?? string.Empty));
+                row.Reference ?? string.Empty, row.Amount.ToString("N2", CultureInfo.InvariantCulture), row.MatchNote ?? string.Empty));
         StatusMessage = $"معاينة: {preview.Total} سطر · {preview.Matched} متطابق · {preview.Errors.Count} خطأ";
     }
 
