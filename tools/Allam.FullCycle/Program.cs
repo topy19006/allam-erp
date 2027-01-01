@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 // مسار كامل بأرقام ثابتة: صنف ← أمر شراء ← استلام ← فاتورة ← قيد ← تقرير.
 // مفيش DateTime.Today ومفيش عشوائية: كل تاريخ مكتوب، وكل رقم متوقع مكتوب جنب الفعلي.
 // أي خطوة تفشل بتوقف المسار وبتطبع رسالة الخطأ الحقيقية بالنص، مش "unexpected error".
+// ٢٧ خطوة: المسار التجاري الكامل + متوسط المخزن ومتوسط الصنف على مخزنين (٨٠ و١٢٠ → الصنف ١٠٠).
 
 var inv = CultureInfo.InvariantCulture;
 var root = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "fullcycle");
