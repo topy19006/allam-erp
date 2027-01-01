@@ -69,8 +69,18 @@ public sealed record SewingMarginRow(int MarginPct, string MarginLabel, string P
 /// نوع التشغيل الافتراضي تصنيع للغير، والماكنة ملكي، والهالك مدخل، والقسم متعبّي ومعطّل.
 /// </summary>
 public sealed partial class SewingOrderFormViewModel : ObservableObject, IDepartmentOrderForm,
-    IDepartmentOrderPrintouts
+    IDepartmentOrderPrintouts, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveOrderCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly SewingService _sewing;
     private readonly IClock _clock;
     private int? _editingOrderId;

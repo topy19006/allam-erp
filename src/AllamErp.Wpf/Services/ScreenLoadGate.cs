@@ -129,6 +129,10 @@ public static class ScreenLoadGate
         try
         {
             await work();
+
+            // الشاشة خلصت تحميل: دي الحالة الأصلية اللي Esc بيقارن بيها.
+            // النداء هنا مرة واحدة، مش في ٣٧ شاشة — عشان محدش ينسى يسجّل البصمة.
+            (key as AllamErp.Wpf.Shell.IUnsavedWork)?.MarkClean();
         }
         finally
         {

@@ -57,8 +57,18 @@ public sealed record LeaveCalendarHeader(string Name);
 /// أرصدة كل نوع على حدة، ترحيل السنة الجديدة، وإلغاء طلب معتمد بيرجّع الرصيد.
 /// كل الحساب في <see cref="LeaveService"/> — الشاشة بتعرض وبتنفذ بس.
 /// </summary>
-public sealed partial class LeavesViewModel : ObservableObject
+public sealed partial class LeavesViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveEntitlementCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly IAppDbContext _db;
     private readonly IClock _clock;
     private readonly LeaveService _leaves;

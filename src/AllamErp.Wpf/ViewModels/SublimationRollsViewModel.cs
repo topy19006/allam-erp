@@ -20,8 +20,18 @@ public sealed record RollStatusOption(string Key, string Label) { public overrid
 /// مخزن السبليميشن: رولات بالمتر (رقم الرول · العرض · المتر المتاح · الجرام · الحالة)
 /// وتبويب أمانة العملاء (قماش العميل: دخل · خرج · رصيد).
 /// </summary>
-public sealed partial class SublimationRollsViewModel : ObservableObject
+public sealed partial class SublimationRollsViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveRollCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private static decimal Parse(string? value) =>
         AllamErp.Shared.ArabicInput.TryNumber(value, out var parsedNumber) ? parsedNumber : 0m;
 

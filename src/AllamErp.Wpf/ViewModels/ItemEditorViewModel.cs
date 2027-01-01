@@ -16,8 +16,18 @@ public sealed record ItemCategoryOption(int? Id, string Label) { public override
 /// طريقة لتعديل اسم أو وحدة أو سعر من البرنامج. الحفظ بيمشي على ItemService، وده بيسجل
 /// أي تغيير في سعر البيع أو التكلفة في سجل تغيير الأسعار.
 /// </summary>
-public sealed partial class ItemEditorViewModel : ObservableObject
+public sealed partial class ItemEditorViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly ItemService _items;
     private int? _itemId;
 

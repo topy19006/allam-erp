@@ -24,8 +24,18 @@ public sealed record SubMarginRow(string MarginLabel, string PricePerMetre, stri
 /// لكل نسبة ربح من ١٠٪ لـ١٠٠٪ على سعر البيع: السعر = التكلفة ÷ (١ − الهامش).
 /// التكلفة كلها من <see cref="SublimationCosting"/> — مفيش محرك تاني، والوحدة متر.
 /// </summary>
-public sealed partial class SublimationCalculatorViewModel : ObservableObject
+public sealed partial class SublimationCalculatorViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "CreateOrderCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private static decimal Parse(string? value) =>
         AllamErp.Shared.ArabicInput.TryNumber(value, out var parsedNumber) ? parsedNumber : 0m;
 

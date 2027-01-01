@@ -27,8 +27,18 @@ public sealed record StoreIssueRow(string Reference, string Message);
 /// تبادل البيانات مع الأنظمة الخارجية: استيراد كشف البنك ومطابقته، ملف المحاسب الشهري،
 /// التحصيل الإلكتروني وعمولاته، وطلبات المتجر كعروض أسعار.
 /// </summary>
-public sealed partial class DataExchangeViewModel : ObservableObject
+public sealed partial class DataExchangeViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveChannelsCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly AppDbContext _db;
     private readonly BankStatementImportService _bank;
     private readonly AccountantExportService _accountant;

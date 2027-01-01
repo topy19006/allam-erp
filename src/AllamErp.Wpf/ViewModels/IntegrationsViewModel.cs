@@ -43,8 +43,18 @@ public sealed class NotificationRow
 /// القسم ١١ (الشاشة): إعداد القنوات الخارجية وحالتها، سجل الرسائل، مفاتيح الواجهة البرمجية،
 /// التنبيهات، وحالة الفاتورة الإلكترونية — كل قناة بتقول الناقص فيها بالعربي.
 /// </summary>
-public sealed partial class IntegrationsViewModel : ObservableObject
+public sealed partial class IntegrationsViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly IntegrationSettingsService _settings;
     private readonly OutboundMessagingService _messaging;
     private readonly ApiKeyService _keys;

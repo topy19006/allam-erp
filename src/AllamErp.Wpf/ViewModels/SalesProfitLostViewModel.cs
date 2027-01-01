@@ -18,8 +18,18 @@ public sealed record InstallmentUiItem(int InvoiceId, string Invoice, string Cus
 /// بند ١٢٨: الفواتير الآجلة وتقسيطها — جدول أقساط بتاريخ استحقاق لكل قسط،
 /// والأقساط القريبة والمتأخرة في قايمة واحدة.
 /// </summary>
-public sealed partial class SalesInstallmentsViewModel : ObservableObject
+public sealed partial class SalesInstallmentsViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "CreateScheduleCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly SalesService _sales;
     private readonly IAppDbContext _db;
     private readonly IClock _clock;

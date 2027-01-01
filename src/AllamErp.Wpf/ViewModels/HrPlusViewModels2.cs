@@ -16,8 +16,18 @@ public sealed record InstallmentUiRow(int Seq, string DueDate, string Amount, st
 /// بند ١٤٤: السلف وأقساطها — المتبقي والقسط الجاي، إنشاء جدول أقساط بتاريخ استحقاق،
 /// والخصم بيتنفّذ آليًا في المسير والسلفة بتتقفل لوحدها.
 /// </summary>
-public sealed partial class HrLoansViewModel : ObservableObject
+public sealed partial class HrLoansViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "CreateScheduleCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly PayrollService _payroll;
     private readonly IClock _clock;
 
@@ -224,8 +234,18 @@ public sealed record ProposalUiRow(int Id, string EmployeeName, string Kind, str
 /// بند ١٤٥: قواعد الجزاء والمكافأة — ٣ تأخيرات = جزاء، غياب بدون إذن = خصم أيام،
 /// والتطبيق بيولّد جزاءات بحالة انتظار لحد ما تراجعها وتاعتمدها قبل المسير.
 /// </summary>
-public sealed partial class HrAdjustmentRulesViewModel : ObservableObject
+public sealed partial class HrAdjustmentRulesViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly HrAdjustmentService _hr;
     private readonly IClock _clock;
 

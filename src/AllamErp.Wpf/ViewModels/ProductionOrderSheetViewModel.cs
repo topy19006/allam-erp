@@ -43,8 +43,18 @@ public sealed class OrderStepperItem
 /// صفحة الأمر الكاملة: الكمية والمراحل والصرف والتسليمات والتكلفة الفعلية جنب المقدرة في شاشة واحدة،
 /// بدل ما المستخدم يتنقل بين شاشات. الشاشة قراءة بس — التسجيل بيتم من شاشاته.
 /// </summary>
-public sealed partial class ProductionOrderSheetViewModel : ObservableObject
+public sealed partial class ProductionOrderSheetViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveWorkSheetPdfCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly IAppDbContext _db;
     private readonly ProductionService _production;
     private readonly SettingsService _settings;

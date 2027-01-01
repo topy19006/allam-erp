@@ -70,8 +70,18 @@ public sealed partial class DailyEntryRow : ObservableObject
 /// إدخال يومي سريع: العمال في عمود، الكميات سليم وهالك بتتكتب بسرعة بالكيبورد،
 /// والإجمالي بيتحسب لوحده، والحفظ مرة واحدة على دفعة الورشة.
 /// </summary>
-public sealed partial class ProductionDailyEntryViewModel : ObservableObject
+public sealed partial class ProductionDailyEntryViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly IAppDbContext _db;
     private readonly ProductionService _production;
     private readonly IClock _clock;

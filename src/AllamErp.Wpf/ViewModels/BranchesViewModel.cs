@@ -39,8 +39,18 @@ public sealed record BranchLinkRow(int Id, string Name, string BranchName);
 /// شاشة الفروع (بند ١٨٣): تعريف فرع، ربط المخازن والخزائن بيه، وتقرير لكل فرع
 /// وتجميع على مستوى الشركة.
 /// </summary>
-public sealed partial class BranchesViewModel : ObservableObject
+public sealed partial class BranchesViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly BranchService _branches;
     private readonly IAppDbContext _db;
     private readonly IClock _clock;

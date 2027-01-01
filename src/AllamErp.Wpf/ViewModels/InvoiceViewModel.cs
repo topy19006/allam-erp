@@ -79,8 +79,18 @@ public sealed record InvoiceAttachmentRow(int Id, string FileName, string Size, 
 /// وبتسمح بتعديل البنود والخصم (للفاتورة اللي عليها حركة ممنوعة بس)، وتسجيل دفعة،
 /// وطباعة الإيصال، وإضافة مرفقات.
 /// </summary>
-public sealed partial class InvoiceViewModel : ObservableObject
+public sealed partial class InvoiceViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveEditCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly SalesService _sales;
     private readonly InvoiceEditService _editor;
     private readonly DocumentGuardService _guard;

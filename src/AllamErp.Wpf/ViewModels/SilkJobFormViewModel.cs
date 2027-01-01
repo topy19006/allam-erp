@@ -25,8 +25,18 @@ public sealed record SilkRulerMark(double X, double ChipLeft, double ChipWidth, 
 /// نموذج أمر الطباعة: ١٧ حقل من المشروع القديم + الرقم التلقائي + الحاسبة الحية.
 /// كل الأرقام المالية من `SilkScreenCosting` في الـDomain — مفيش حساب هنا.
 /// </summary>
-public sealed partial class SilkJobFormViewModel : ObservableObject
+public sealed partial class SilkJobFormViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     // ألوان الشرائح: أخضر ≥٤٠٪ · عنبري ٢٠–٤٠٪ · أحمر <٢٠٪ · خسارة أحمر غامق
     private const string ToneGreen = "#4FD1A5";
     private const string ToneAmber = "#E0A02B";

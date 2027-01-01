@@ -87,8 +87,18 @@ public sealed partial class OpeningBalanceRowModel : ObservableObject
 public sealed record OpeningPickOption(int Id, string Label) { public override string ToString() => Label; }
 
 /// <summary>أرصدة افتتاحية في شاشة واحدة بقيد واحد متوازن، ومنع الترحيل لو مش متوازن (بند ٣٢).</summary>
-public sealed partial class OpeningBalancesViewModel : ObservableObject
+public sealed partial class OpeningBalancesViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "PostCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly PeriodCloseService _service;
     private readonly IClock _clock;
     private readonly AppDbContext _db;

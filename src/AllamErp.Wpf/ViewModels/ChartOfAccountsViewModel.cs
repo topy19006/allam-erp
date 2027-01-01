@@ -89,8 +89,18 @@ public sealed partial class MappingEditItem : ObservableObject
 /// دليل الحسابات: شجرة كاملة بأرصدة متراكمة، إضافة وتعديل وإيقاف، وربط المفاتيح المحاسبية
 /// اللي الترحيل التلقائي بيدور عليها — من غير ما حد يفتح قاعدة البيانات.
 /// </summary>
-public sealed partial class ChartOfAccountsViewModel : ObservableObject
+public sealed partial class ChartOfAccountsViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveAccountCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly AccountingSectionService _section;
     private readonly IClock _clock;
 

@@ -57,8 +57,20 @@ public sealed class EtaItemRow
 /// شاشة الفاتورة الإلكترونية المصرية: إعداد التسجيل الضريبي والشهادة، متابعة حالة كل فاتورة عند ETA،
 /// وإرسال/تحديث/تصدير المستندات — كل رسالة فيها بتقول السبب بالعربي.
 /// </summary>
-public sealed partial class EtaInvoicingViewModel : ObservableObject
+public sealed partial class EtaInvoicingViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    // أوامر حفظ متعددة (SaveItemCodesCommand, SaveSetupCommand) — مفيش «احفظ» واحد،
+    // فالسؤال بيبقى اتجاهل/رجوع بس. البصمة بتغطي كل الخانات.
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly AppDbContext _db;
     private readonly EtaInvoicingService _service;
     private readonly IClock _clock;

@@ -53,8 +53,18 @@ public sealed record DtfOption(int Id, string Label)
 /// أمر DTF: العميل والتصميمات والكمية والسعر، ونوع التشغيل (افتراضي القسم: طباعة للغير)،
 /// وملكية المكنة ونسبة الهالك — والتكلفة بتتحسب من محرك الـDomain وتتعرض بند بند قبل الحفظ.
 /// </summary>
-public sealed partial class DtfOrderViewModel : ObservableObject
+public sealed partial class DtfOrderViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly DtfService _dtf;
     private readonly SalesService _sales;
     private int? _orderId;
