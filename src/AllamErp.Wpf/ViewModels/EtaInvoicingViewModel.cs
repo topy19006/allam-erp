@@ -217,7 +217,7 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject
         DefaultItemCode = setup.DefaultItemCode;
         DefaultUnitType = setup.DefaultUnitType;
         ZeroVatSubType = setup.ZeroVatSubType;
-        NationalIdThreshold = setup.NationalIdThreshold.ToString("0.##");
+        NationalIdThreshold = setup.NationalIdThreshold?.ToString("0.##") ?? string.Empty;
         PostalCode = setup.PostalCode ?? string.Empty;
         ReceiverGovernate = setup.ReceiverGovernate;
         ReceiverCity = setup.ReceiverCity;
@@ -336,7 +336,18 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject
     [RelayCommand]
     private async Task SaveSetupAsync()
     {
-        AllamErp.Shared.ArabicInput.TryNumber(NationalIdThreshold, out var threshold);
+        // الحد «مش متسجل» = خانة فاضية، مش صفر (صفر معناها حذّر على أي فاتورة).
+        decimal? threshold = null;
+        if (!string.IsNullOrWhiteSpace(NationalIdThreshold))
+        {
+            if (!AllamErp.Shared.ArabicInput.TryNumber(NationalIdThreshold, out var parsedThreshold))
+            {
+                StatusMessage = "حد الرقم القومي مش رقم صحيح.";
+                return;
+            }
+
+            threshold = parsedThreshold;
+        }
         var setup = new EtaSetup(Enabled, Environment, ClientId.Trim(), ClientSecret, CertificatePath.Trim(),
             CertificatePassword, CertificateThumbprint.Trim(), Rin.Trim(), IssuerName.Trim(), ActivityCode.Trim(),
             BranchId.Trim(), Governate.Trim(), City.Trim(), Street.Trim(), BuildingNumber.Trim(),

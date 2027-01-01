@@ -67,6 +67,16 @@ public static class ArabicInput
         return false;
     }
 
+    /// <summary>
+    /// رقم إجباري: الخانة الفاضية مش صفر — دي «ما حددش». سعر أو تكلفة أو كمية في سطر مستند
+    /// لو اتسابت فاضية، الشاشة لازم تطلب القيمة بدل ما تحفظ صفر.
+    /// </summary>
+    public static bool TryRequiredNumber(string? text, out decimal value)
+    {
+        if (Normalize(text).Length == 0) { value = 0m; return false; }
+        return TryNumber(text, out value);
+    }
+
     /// <summary>رقم صحيح من خانة إدخال (عدد قطع، عدد ألوان…).</summary>
     public static bool TryInt(string? text, out int value, int emptyValue = 0)
     {
