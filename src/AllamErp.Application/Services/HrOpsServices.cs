@@ -295,9 +295,10 @@ public sealed class EvaluationService
             join employee in _db.Employees on evaluation.EmployeeId equals employee.Id
             where evaluation.Period == month
             // الوسيط الأخير مكتوب صريح: استدعاء كونستراكتور بوسيط اختياري جوه expression tree ممنوع.
+            // الوسائط الاختيارية مكتوبة صريح: expression tree ممنوع فيه استدعاء بوسائط اختيارية (CS0854).
             select new EvaluationRow(evaluation.Id, evaluation.EmployeeId, employee.FullName, evaluation.Period,
                 evaluation.EfficiencyScore, evaluation.PunctualityScore, evaluation.QualityScore,
-                evaluation.TotalScore, evaluation.Notes, true)).ToListAsync(cancellationToken);
+                evaluation.TotalScore, evaluation.Notes, true, false, false, false)).ToListAsync(cancellationToken);
 
         // الترتيب بيستبعد اللي مالوش سجلات ولا حضور في الشهر: درجة ٧٩ الافتراضية بتخليه يظهر
         // في «أفضل ١٠» على حساب موظف شغال فعلًا. الرقم نفسه مايتغيّرش — الترتيب بس.
