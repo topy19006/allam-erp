@@ -135,13 +135,13 @@
 639,147	33.6	33.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Excel
 564,147	34.6	34.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Word
 1295,201	277.5	58.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مدين الفترة
-1018,218	277.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A0.00\u202C
+1018,218	277.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u202A0.00\u202C
 976,201	277.5	53.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	دائن الفترة
-698,218	277.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A0.00\u202C
+698,218	277.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u202A0.00\u202C
 656,201	277.5	117.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الرصيد حتى 01/01/2027
-379,218	277.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A0.00\u202C
+379,218	277.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u202A0.00\u202C
 337,201	285.5	83.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أقدم من 90 يوم
-51,218	285.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+51,218	285.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 1291,301	56.3	56.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	أعمار الديون
 1211,290	288.9	23.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	حالي
 922,308	288.9	33.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	0.00

@@ -136,19 +136,19 @@
 1291,354	1182.5	266.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	عدّل المستلم والمرفوض والسعر\u060C ورقم الشحنة والصلاحية
 63,344	37.5	37.5	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	سطور: 1
 1281,401	26.8	26.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الكود
-1181,401	35.9	35.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الصنف
-948,401	42.3	42.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المتبقي
-820,401	44.1	44.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المستلم
-692,401	50.6	50.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المرفوض
-564,401	69.9	69.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	السعر الفعلي
-436,401	59.6	59.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	رقم الشحنة
-306,401	47.1	47.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الصلاحية
-1211,441	51.9	46.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	RM-001
-1181,441	212.6	208	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	قماش سنجل جيرسيه أبيض 180 جم
-850,441	88	54.4	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	2,082.00
-722,441	88	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
-594,441	88	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
-466,441	88	26.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	68.5
+1171,401	35.9	35.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الصنف
+938,401	42.3	42.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المتبقي
+810,401	44.1	44.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المستلم
+682,401	50.6	50.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المرفوض
+554,401	69.9	69.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	السعر الفعلي
+426,401	59.6	59.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	رقم الشحنة
+296,401	47.1	47.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الصلاحية
+1201,441	51.9	46.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	RM-001
+1171,441	212.6	208	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	قماش سنجل جيرسيه أبيض 180 جم
+840,441	88	54.4	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	2,082.00
+712,441	88	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
+584,441	88	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
+456,441	88	26.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	68.5
 690,429	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34	
 775,475	203.3	203.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش سطور في أمر الشراء ده
 886,499	426.7	426.7	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	اختار أمر شراء فيه كميات مستنية \u2014 السطور هتظهر هنا وتقدر تعدّل المستلم والمرفوض.

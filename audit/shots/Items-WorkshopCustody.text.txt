@@ -127,11 +127,11 @@
 159,157	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 79,157	28.1	28.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	رجوع
 1291,230	368	57.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	عهد متأخرة
-923,251	368	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+923,251	368	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 865,230	368	64.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	عهد مفتوحة
-497,251	368	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+497,251	368	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 439,230	384	110.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	قيمة العهد المفتوحة
-55,251	384	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+55,251	384	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 1291,343	880	74	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	عهدة جديدة
 1291,367	880	231.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الخامة اللي بتخرج للورشة أو العامل\u060C ومن أي مخزن
 1291,398	153.5	86.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الورشة أو العامل

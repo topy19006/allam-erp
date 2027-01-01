@@ -125,24 +125,24 @@
 785,173	62.1	62.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	كل الفترات
 116,173	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 1291,251	259	83.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	تصميم معكوس
-1286,272	5.4	5.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	8.4	0
-1280,289	14.8	14.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر
+1276,272	15.4	16.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	23.8	0
+1270,289	14.8	14.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر
 1283,363	53.1	53.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	1 · التصميم
 974,251	259	84.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	طباعة على الورق
-969,272	5.4	5.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	8.4	0
-963,289	14.8	14.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر
+959,272	15.4	16.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	23.8	0
+953,289	14.8	14.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر
 966,363	50	50	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	2 · الطباعة
 657,251	259	56.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	كبس حراري
-652,272	5.4	5.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	8.4	0
-646,289	14.8	14.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر
+642,272	15.4	16.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	23.8	0
+636,289	14.8	14.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر
 649,363	44.5	44.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	3 · الكبس
 340,251	275	79.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	تشطيب وفحص
-335,272	5.4	5.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	8.4	0
-329,289	14.8	14.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر
+325,272	15.4	16.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	23.8	0
+319,289	14.8	14.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر
 332,363	58	58	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	4 · التشطيب
 1290,420	826	105.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إيراد الأوامر في الفترة
-1271,441	18.5	19.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	8.4	\u202A0.00\u202C
-1263,464	18.2	18.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ج.م
+1222,441	68	70.8	3	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	30.8	\u202A0.00\u202C
+1214,464	18.2	18.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ج.م
 415,423	150	47.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ربح مباشر
 265,445	150	33.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	\u202A0.00\u202C
 415,467	150	92.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	بعد كل بنود التكلفة

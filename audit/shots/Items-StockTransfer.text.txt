@@ -167,9 +167,9 @@
 888,944	214.7	214.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش تحويلات بين المخازن لسه
 1041,967	520.2	520.2	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	ابدأ تحويل من الخطوة 1 فوق: اختار «من مخزن» و«إلى مخزن»\u060C ضيف الأصناف والكميات\u060C وبعدها راجع واعتمد.
 213,774	158	44.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مسودات
-55,795	158	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+55,795	158	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 213,887	158	42.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	معتمدة
-55,909	158	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+55,909	158	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 298,546	200	128.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صنف تحت الحد الأدنى
 298,562	200	220.6	21	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حبر بلاستيسول أبيض \u2014 باقي 12 والحد الأدنى 20
 162,611	65.7	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح المخزون

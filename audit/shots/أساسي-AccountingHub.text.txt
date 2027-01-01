@@ -153,9 +153,10 @@
 506,359	13.7	13.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	 / 
 519,377	132.5	130.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	\u202A9,299,773,509.00\u202C
 652,395	252.5	125.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	أرصدة الميزانية لحد النهارده
-345,339	265.5	90.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	ميزان المراجعة
-79,359	265.5	41.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	متوازن
-345,377	265.5	236	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	مدين \u202A9,301,828,933.00\u202C = دائن \u202A9,301,828,933.00\u202C
+345,339	265.5	127.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	ميزان مراجعة تراكمي
+345,359	265.5	104.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	من البداية لحد النهاردة
+79,374	265.5	41.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	متوازن
+345,392	265.5	236	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	مدين \u202A9,301,828,933.00\u202C = دائن \u202A9,301,828,933.00\u202C
 1273,462	827	89.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	محتاج تصرف
 1261,501	732.5	196.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	فترات مالية مفتوحة بعد ميعادها
 1261,516	732.5	248.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	12 فترة عدّت ومتقفلتش \u2014 الأرقام هتتغير بعد الإقفال

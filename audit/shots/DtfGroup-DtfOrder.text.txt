@@ -178,14 +178,14 @@
 230,392	165	24	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	هالك
 65,411	165	28	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
 395,457	330	73.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إجمالي التكلفة
-65,479	330	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
-395,507	155	65.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	تكلفة القطعة
-240,526	155	28	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
-230,507	165	20.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الربح
-65,526	165	28	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
-383,567	287.5	136.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	الهامش من سعر البيع
-383,591	287.5	161.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	التكلفة مقابل سعر البيع اللي كتبته
-77,570	18.5	19.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	8.4	0.00
+65,479	330	82.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	36	0.00
+395,536	155	65.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	تكلفة القطعة
+240,555	155	28	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
+230,536	165	20.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الربح
+65,555	165	28	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
+383,596	268.9	136.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	الهامش من سعر البيع
+383,620	268.9	161.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	التكلفة مقابل سعر البيع اللي كتبته
+77,599	37.1	38.6	2	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	16.8	0.00
 298,546	200	128.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صنف تحت الحد الأدنى
 298,562	200	220.6	21	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حبر بلاستيسول أبيض \u2014 باقي 12 والحد الأدنى 20
 162,611	65.7	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح المخزون

@@ -1,4 +1,4 @@
-13:49:54.848 start
+14:56:53.865 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -56,9 +56,9 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT COUNT(*)
       FROM "Items" AS "i"
       WHERE NOT ("i"."IsDeleted")
-13:49:56.123 DB-READY attempt=1 max=6
+14:56:56.080 DB-READY attempt=1 max=6
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -244,7 +244,11 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-13:49:56.510 resolving shell window
+APPXAML|error='', hexadecimal value 0x0C, is an invalid character. Line 1, position 1.
+APPXAML|error='', hexadecimal value 0x0C, is an invalid character. Line 1, position 1.
+APPXAML|error=App.xaml not readable|using fallback list
+APPXAML|dictionaries=5|resources=11|dark=False
+14:56:56.691 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -353,7 +357,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
 RAIL|nav SelectedNav visible=False spring=False
-13:49:56.891 shell resolved
+14:56:57.348 shell resolved
 RAIL|snap visible=False animate=False spring=False
 RAIL|show rowH=38 host=Grid
 RAIL|snap visible=True animate=False spring=False
@@ -435,7 +439,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT "c"."Balance"
       FROM "CashBoxes" AS "c"
 RAIL|snap visible=True animate=False spring=False
-GATE|start|DashboardViewModel#19758242
+GATE|start|DashboardViewModel#61227544
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 51)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -681,7 +685,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(ef_sum(CAST("p"."QtyGood" AS TEXT)), '0.0')
       FROM "ProductionLogs" AS "p"
       WHERE "p"."WorkDate" >= @monthStart AND "p"."WorkDate" <= @today
@@ -815,7 +819,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5, @stageIds6, @stageIds7, @stageIds8, @stageIds9, @stageIds10)
-GATE|end|DashboardViewModel#19758242
+GATE|end|DashboardViewModel#61227544
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
@@ -877,8 +881,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       UPDATE "AppSettings" SET "Value" = @p0
       WHERE "Key" = @p1
       RETURNING 1;
-13:49:59.062 window forced to 1600x931 (client 1600x900), actual 1600x931
-13:49:59.064 shell initialized after 0 ms (completed=True)
+14:57:00.557 window forced to 1600x931 (client 1600x900), actual 1600x931
+14:57:00.558 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -900,7 +904,7 @@ RAIL|snap visible=True animate=True spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
-GATE|start|AccountingViewModel#23298491
+GATE|start|AccountingViewModel#64348573
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 50)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -954,7 +958,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT COUNT(*)
       FROM "JournalEntries" AS "j"
       WHERE NOT ("j"."IsPosted") AND "j"."EntryDate" >= @fromDate AND "j"."EntryDate" <= @toDate
-GATE|end|AccountingViewModel#23298491
+GATE|end|AccountingViewModel#64348573
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
@@ -965,29 +969,29 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       WHERE "a"."Key" = @key
       LIMIT 1
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 50), @p1='?' (Size = 6), @p2='?' (DbType = Int64), @p3='?' (DbType = Int64), @p4='?' (Size = 418)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 50), @p1='?' (Size = 6), @p2='?' (DbType = Int64), @p3='?' (DbType = Int64), @p4='?' (Size = 416)], CommandType='Text', CommandTimeout='5']
       INSERT INTO "AppSettings" ("Key", "DataType", "MaxValue", "MinValue", "Value")
       VALUES (@p0, @p1, @p2, @p3, @p4);
 DATACONTEXT Accounting view=AccountingView dc=AccountingViewModel binding-errors=0
-13:50:02.612 DATACONTEXT Accounting view=AccountingView dc=AccountingViewModel binding-errors=0
-13:50:02.614 window 1600x931 view AccountingView
+14:57:04.167 DATACONTEXT Accounting view=AccountingView dc=AccountingViewModel binding-errors=0
+14:57:04.169 window 1600x931 view AccountingView
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
-13:50:03.262 title bar 39px — window 1600x939, content 900px requested
+14:57:04.823 title bar 39px — window 1600x939, content 900px requested
 RAIL|snap visible=True animate=False spring=False
-13:50:03.349 diag window=1600x939 ScreenHost=1288x435 page=1278x915
-13:50:03.351 diag window scroll[0] actual=723 viewport=723 extent=723 vbar=Collapsed
-13:50:03.352 diag window scroll[1] actual=15 viewport=15 extent=15 vbar=Collapsed
-13:50:03.352 diag window scroll[2] actual=476 viewport=484 extent=440 vbar=Collapsed
-13:50:03.397 captured 1600x900 content 96%
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
+14:57:04.918 diag window=1600x939 ScreenHost=1288x435 page=1278x915
+14:57:04.926 diag window scroll[0] actual=723 viewport=723 extent=723 vbar=Collapsed
+14:57:04.927 diag window scroll[1] actual=15 viewport=15 extent=15 vbar=Collapsed
+14:57:04.927 diag window scroll[2] actual=476 viewport=484 extent=440 vbar=Collapsed
+14:57:05.000 captured 1600x900 content 96%
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
-13:50:03.452 rendered Accounting
-13:50:03.473 done 0
-13:50:03.475 process exit
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+14:57:05.113 rendered Accounting
+14:57:05.151 done 0
+14:57:05.154 process exit

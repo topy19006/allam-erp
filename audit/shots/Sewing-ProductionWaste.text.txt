@@ -125,9 +125,9 @@
 1312,178	1206.3	289.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	سجّل الهالك بسببه وتكلفته \u2014 والتقرير بيوريك أكتر سبب بيخسرك
 89,129	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 1291,226	376	60.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	كمية الهالك
-915,247	376	12.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	51
+915,247	376	35.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	51
 865,226	376	62.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	تكلفة الهالك
-489,247	376	51	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A1,734.00\u202C
+489,247	376	144.4	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u202A1,734.00\u202C
 865,285	376	140	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	آخر 90 يوم \u2014 من 03/10/2026
 439,226	384	87.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أكتر سبب بيخسرك
 439,247	384	88.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	22	عيب خامة

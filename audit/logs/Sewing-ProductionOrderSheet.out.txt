@@ -1,4 +1,4 @@
-13:27:35.519 start
+14:27:05.303 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (13ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT count(*) AS Value FROM sqlite_master WHERE type='table' AND name='AppSettings'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
@@ -56,9 +56,9 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT COUNT(*)
       FROM "Items" AS "i"
       WHERE NOT ("i"."IsDeleted")
-13:27:36.622 DB-READY attempt=1 max=6
+14:27:07.535 DB-READY attempt=1 max=6
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -125,7 +125,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "Shifts" AS "s")
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT EXISTS (
           SELECT 1
           FROM "FiscalYears" AS "f"
@@ -244,7 +244,11 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-13:27:36.985 resolving shell window
+APPXAML|error='', hexadecimal value 0x0C, is an invalid character. Line 1, position 1.
+APPXAML|error='', hexadecimal value 0x0C, is an invalid character. Line 1, position 1.
+APPXAML|error=App.xaml not readable|using fallback list
+APPXAML|dictionaries=5|resources=11|dark=False
+14:27:08.177 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -353,7 +357,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
 RAIL|nav SelectedNav visible=False spring=False
-13:27:37.341 shell resolved
+14:27:08.828 shell resolved
 RAIL|snap visible=False animate=False spring=False
 RAIL|show rowH=38 host=Grid
 RAIL|snap visible=True animate=False spring=False
@@ -435,7 +439,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT "c"."Balance"
       FROM "CashBoxes" AS "c"
 RAIL|snap visible=True animate=False spring=False
-GATE|start|DashboardViewModel#19758242
+GATE|start|DashboardViewModel#61227544
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 51)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -681,7 +685,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(ef_sum(CAST("p"."QtyGood" AS TEXT)), '0.0')
       FROM "ProductionLogs" AS "p"
       WHERE "p"."WorkDate" >= @monthStart AND "p"."WorkDate" <= @today
@@ -815,7 +819,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5, @stageIds6, @stageIds7, @stageIds8, @stageIds9, @stageIds10)
-GATE|end|DashboardViewModel#19758242
+GATE|end|DashboardViewModel#61227544
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
@@ -824,6 +828,7 @@ RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|retry done ticks=1 visible=True
+RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
@@ -853,7 +858,6 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       LIMIT 1
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 47)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -877,8 +881,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       UPDATE "AppSettings" SET "Value" = @p0
       WHERE "Key" = @p1
       RETURNING 1;
-13:27:39.335 window forced to 1600x931 (client 1600x900), actual 1600x931
-13:27:39.335 shell initialized after 0 ms (completed=True)
+14:27:12.050 window forced to 1600x931 (client 1600x900), actual 1600x931
+14:27:12.051 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -900,7 +904,7 @@ RAIL|snap visible=True animate=True spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
-GATE|start|ProductionOrderSheetViewModel#52057573
+GATE|start|ProductionOrderSheetViewModel#35764382
 RAIL|snap visible=True animate=False spring=False
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@p='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
@@ -949,28 +953,28 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT "o"."Id", "o"."Actual", "o"."Category", "o"."Description", "o"."Estimated", "o"."ItemId", "o"."ProductionOrderId", "o"."Qty"
       FROM "OrderCostLines" AS "o"
       WHERE "o"."ProductionOrderId" = @order_Id
-GATE|end|ProductionOrderSheetViewModel#52057573
+GATE|end|ProductionOrderSheetViewModel#35764382
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 DATACONTEXT ProductionOrderSheet view=ProductionOrderSheetView dc=ProductionOrderSheetViewModel binding-errors=0
-13:27:42.895 DATACONTEXT ProductionOrderSheet view=ProductionOrderSheetView dc=ProductionOrderSheetViewModel binding-errors=0
-13:27:42.896 window 1600x931 view ProductionOrderSheetView
+14:27:15.625 DATACONTEXT ProductionOrderSheet view=ProductionOrderSheetView dc=ProductionOrderSheetViewModel binding-errors=0
+14:27:15.627 window 1600x931 view ProductionOrderSheetView
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
-13:27:43.550 title bar 39px — window 1600x939, content 900px requested
+14:27:16.289 title bar 39px — window 1600x939, content 900px requested
 RAIL|snap visible=True animate=False spring=False
-13:27:43.646 diag window=1600x939 ScreenHost=1288x435 page=1278x921
-13:27:43.648 diag window scroll[0] actual=443 viewport=443 extent=330 vbar=Collapsed
-13:27:43.648 diag window scroll[1] actual=138 viewport=138 extent=138 vbar=Collapsed
-13:27:43.648 diag window scroll[2] actual=0 viewport=0 extent=0 vbar=Visible
-13:27:43.707 captured 1600x900 content 96%
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
+14:27:16.385 diag window=1600x939 ScreenHost=1288x435 page=1278x921
+14:27:16.388 diag window scroll[0] actual=443 viewport=443 extent=330 vbar=Collapsed
+14:27:16.389 diag window scroll[1] actual=138 viewport=138 extent=138 vbar=Collapsed
+14:27:16.389 diag window scroll[2] actual=0 viewport=0 extent=0 vbar=Visible
+14:27:16.436 captured 1600x900 content 96%
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
-13:27:43.744 rendered ProductionOrderSheet
-13:27:43.764 done 0
-13:27:43.765 process exit
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+14:27:16.520 rendered ProductionOrderSheet
+14:27:16.555 done 0
+14:27:16.557 process exit

@@ -159,9 +159,9 @@
 259,567	89.2	89.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تسجيل المرتجع
 373,603	318	335.2	17	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	التالف بيتحمّل على حساب الهالك\u060C وإعادة التشغيل بترجع القيمة للمخزون.
 377,679	138	102.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	قرارات رجوع للمخزون
-239,696	138	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+239,696	138	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 197,679	146	60.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	تكلفة التالف
-51,696	146	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+51,696	146	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 298,546	200	128.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صنف تحت الحد الأدنى
 298,562	200	220.6	21	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حبر بلاستيسول أبيض \u2014 باقي 12 والحد الأدنى 20
 162,611	65.7	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح المخزون

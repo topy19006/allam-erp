@@ -133,38 +133,38 @@
 817,194	16.5	16.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إلى
 1295,276	392	52.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	الأصول
 1293,308	200	105.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	1110 الخزينة النقدية
-991,308	71.5	67.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A506,214.00\u202C
+993,308	70	67.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A506,214.00\u202C
 1293,355	200	62.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	1210 عملاء
-991,355	71.5	65.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A352,156.00\u202C
+993,355	70	65.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A352,156.00\u202C
 1293,402	200	112.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	1310 مخزون الخامات
-952,402	110.6	106.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A9,299,749,869.00\u202C
+993,402	70	106.5	37	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A9,299,749,869.00\u202C
 1293,449	200	83.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إجمالي الأصول
-952,449	110.6	108.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A9,300,608,239.00\u202C
+993,449	70	108.1	38	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A9,300,608,239.00\u202C
 1124,363	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34	
 1189,409	164.8	164.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش أرصدة في الميزان
 1247,432	280.8	280.8	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	سجّل قيود أو أرصدة افتتاحية الأول \u2014 الميزان بيتجمع منها.
 869,276	392	56.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	الخصوم
 865,308	196	72	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	2110 موردون
-526,308	110.6	107.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A9,299,625,509.00\u202C
+567,308	70	107.1	37	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A9,299,625,509.00\u202C
 865,355	196	113.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	2130 رواتب مستحقة
-565,355	71.5	67.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A148,000.00\u202C
+567,355	70	67.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A148,000.00\u202C
 865,402	196	87.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إجمالي الخصوم
-526,402	110.6	106.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A9,299,773,509.00\u202C
+567,402	70	106.3	36	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A9,299,773,509.00\u202C
 698,363	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34	
 763,409	164.8	164.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش أرصدة في الميزان
 821,432	280.8	280.8	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	سجّل قيود أو أرصدة افتتاحية الأول \u2014 الميزان بيتجمع منها.
 443,276	408	100.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	حقوق الملكية
 439,308	196	111.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	3110 أرصدة افتتاحية
-139,308	71.5	70.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A650,000.00\u202C
+141,308	70	70.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A650,000.00\u202C
 439,355	196	89.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صافي ربح الفترة
-139,355	71.5	66.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A184,730.00\u202C
+141,355	70	66.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A184,730.00\u202C
 439,402	196	121.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إجمالي حقوق الملكية
-139,402	71.5	69.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A834,730.00\u202C
+141,402	70	69.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A834,730.00\u202C
 1295,549	613	161.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	التدفق النقدي الشهري
 1238,581	196	104	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	يناير 2027 · تشغيل
-920,582	90	27.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A0.00\u202C
+920,582	90	60.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A93,786.00\u202C
 1238,628	196	105.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	يناير 2027 · استثمار
-920,629	90	60.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A93,786.00\u202C
+920,629	90	27.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A0.00\u202C
 1238,675	196	99.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	يناير 2027 · تمويل
 920,676	90	27.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A0.00\u202C
 1238,722	196	145.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	يناير 2027 · رصيد آخر الشهر

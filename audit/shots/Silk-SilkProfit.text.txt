@@ -405,7 +405,7 @@
 188,403	23.1	23.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الربح
 82,403	56	56	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الهامش %
 -8,403	29	29	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الحالة
-1291,442	170.1	144.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-132541
+1291,442	170.1	146.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-142433
 1158,442	120.4	120.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	شعار أمامي \u2014 ٣ ألوان
 1018,442	110.1	110.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	شركة النيل للملابس
 856,442	34	23.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	860
@@ -417,7 +417,7 @@
 112,442	66	12.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014
 12,442	70	12.5	-	LeftToRight	Center	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014
 -16,443	88.1	88.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	التكلفة غير مسجّلة
-1291,489	183.4	156.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-132541-2
+1291,489	183.4	158.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-142433-2
 1158,489	116	91.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	ظهر كبير \u2014 لونين
 1018,489	110.1	110.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	شركة النيل للملابس
 856,489	34	23.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	500
@@ -429,7 +429,7 @@
 112,489	66	12.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014
 12,489	70	12.5	-	LeftToRight	Center	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014
 -16,490	88.1	88.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	التكلفة غير مسجّلة
-1291,536	183.4	156.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-132541-3
+1291,536	183.4	158.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-142433-3
 1158,536	116	106.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	كم أيسر \u2014 لون واحد
 1018,536	110.1	110.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	شركة النيل للملابس
 856,536	34	24	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	800
@@ -441,7 +441,7 @@
 112,536	66	12.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014
 12,536	70	12.5	-	LeftToRight	Center	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014
 -16,537	88.1	88.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	التكلفة غير مسجّلة
-1291,583	170.1	147.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-132542
+1291,583	183.4	158.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-142433-4
 1158,583	126.9	126.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	طباعة شاملة \u2014 ٤ ألوان
 1018,583	110.1	110.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	شركة النيل للملابس
 856,583	34	21	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	120
@@ -453,10 +453,10 @@
 112,583	66	12.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014
 12,583	70	12.5	-	LeftToRight	Center	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014
 -16,584	88.1	88.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	التكلفة غير مسجّلة
-1291,630	183.4	159	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-132542-2
+1291,630	183.4	159.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-142433-5
 1158,630	116	103	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	جيب صغير \u2014 لونين
 1018,630	110.1	110.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	شركة النيل للملابس
-855,630	35.8	32.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	1,000
+856,630	34	32.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	1,000
 728,630	88	59.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A13,490.00\u202C
 600,630	88	74.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00 (تقديري)
 472,630	88	60.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	مش مسجّلة

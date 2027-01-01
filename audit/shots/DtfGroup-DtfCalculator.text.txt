@@ -147,7 +147,7 @@
 919,250	216	81.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الأمتار المستهلكة
 703,269	216	28	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
 703,250	216	54.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	تكلفة المتر
-487,267	216	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+487,267	216	55.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	24	0.00
 487,250	216	65.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	تكلفة القطعة
 271,269	216	28	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
 271,250	216	68.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	إجمالي التكلفة
@@ -169,7 +169,7 @@
 919,482	825.4	146.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حرّك النسبة وشوف السعر بيتغير
 86,471	22.6	22.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	30٪
 919,513	288	47.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	سعر المتر
-631,534	288	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+631,534	288	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 631,513	288	56.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	إجمالي الأمر
 343,536	288	28	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
 343,513	288	54.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الربح بالجنيه

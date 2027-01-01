@@ -139,56 +139,56 @@
 766,167	72.2	72.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	رفض الطلب
 651,167	119.2	119.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	ترحيل للسنة الجديدة
 1291,224	581	104.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إجمالي الأيام المتاحة
-710,245	581	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+710,245	581	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 652,224	597	69.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	طلبات معلّقة
-55,245	597	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+55,245	597	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 1291,325	1158.3	54.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	الأرصدة
 1291,348	1158.3	184.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	مستحق + مرحّل − مستخدم لكل موظف
 65,338	57.7	57.7	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	موظفين: 11
 1293,383	26.8	26.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الكود
-1203,383	44.9	44.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الموظف
+1183,383	44.9	44.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الموظف
 383,383	49.8	49.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المستحق
 293,383	28.9	28.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مرحّل
 213,383	46.4	46.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مستخدم
 133,383	31.8	31.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المتاح
-1233,423	31.8	29.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	E-02
-1201,423	796	64.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	أحمد سعيد
+1213,423	31.8	29.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	E-02
+1181,423	776	64.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	أحمد سعيد
 323,423	50	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 243,423	40	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 163,423	40	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 73,423	50	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
-1233,470	31.8	26.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	E-12
-1201,470	796	64.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	حسام الدين
+1213,470	31.8	26.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	E-12
+1181,470	776	64.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	حسام الدين
 323,470	50	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 243,470	40	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 163,470	40	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 73,470	50	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
-1233,517	31.8	28.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	E-07
-1201,517	796	54.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	سارة فؤاد
+1213,517	31.8	28.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	E-07
+1181,517	776	54.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	سارة فؤاد
 323,517	50	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 243,517	40	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 163,517	40	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 73,517	50	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
-1233,564	31.8	29.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	E-08
-1201,564	796	61.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	عمرو حسن
+1213,564	31.8	29.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	E-08
+1181,564	776	61.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	عمرو حسن
 323,564	50	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 243,564	40	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 163,564	40	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 73,564	50	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
-1233,611	31.8	29.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	E-06
-1201,611	796	70.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	كريم عبد الله
+1213,611	31.8	29.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	E-06
+1181,611	776	70.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	كريم عبد الله
 323,611	50	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 243,611	40	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 163,611	40	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 73,611	50	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
-1233,658	31.8	26.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	E-01
-1201,658	796	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
+1213,658	31.8	26.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	E-01
+1181,658	776	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 323,658	50	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 243,658	40	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 163,658	40	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 73,658	50	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
-1233,705	31.8	29.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	E-04
-1201,705	796	77.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمود فتحي
+1213,705	31.8	29.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	E-04
+1181,705	776	77.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمود فتحي
 323,705	50	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 243,705	40	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0
 163,705	40	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0

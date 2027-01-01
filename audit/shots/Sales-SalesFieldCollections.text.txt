@@ -133,11 +133,11 @@
 791,145	31.2	31.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	عرض
 717,145	67.4	67.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	توريد للخزنة
 1295,199	384	56.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	قبض اليوم
-911,216	384	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+911,216	384	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 869,199	384	23	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	اتورّد
-485,216	384	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+485,216	384	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 443,199	392	92.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	في عهدة المندوب
-51,216	392	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+51,216	392	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 1291,296	1157.5	107.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	وصولات المندوب
 1291,320	1157.5	246.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	كل وصل قبضه المندوب النهارده\u060C وحالة توريـده للخزنة
 437,357	288.3	288.3	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	بحث في وصولات المندوب بالرقم أو العميل أو الحالة

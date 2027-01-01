@@ -132,7 +132,7 @@
 1077,172	48.3	48.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مخصص
 997,182	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
 863,182	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
-733,182	302	73.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	آخر تحديث 13:38
+733,182	302	73.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	آخر تحديث 14:42
 402,181	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 324,181	25.5	25.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PDF
 259,181	33.8	33.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إكسل

@@ -130,11 +130,11 @@
 971,270	39.5	39.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	العميل: 
 932,270	124	124	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مصنع الدلتا للطباعة
 1291,339	394.7	47.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المستحق
-896,361	394.7	54.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	9,600.00
+896,361	394.7	154.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	9,600.00
 896,339	394.7	42.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المدفوع
-502,361	394.7	54.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	9,600.00
+502,361	394.7	154.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	9,600.00
 502,339	394.7	40.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المتبقي
-107,361	394.7	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+107,361	394.7	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 67,361	27.9	27.9	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	\u202A100%\u200E\u202C
 1291,471	1170	78	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	مراحل الأوردر
 1291,495	1170	156	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	كل مرحلة بنسبتها والمحصَّل منها

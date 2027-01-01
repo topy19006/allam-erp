@@ -128,11 +128,11 @@
 992,93	355.7	355.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	المتوقع في الفترة والمحصّل منها\u060C وتوزيع أي تحصيل على الفواتير الأقدم أولًا
 79,92	28.1	28.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	رجوع
 1295,145	277.5	41.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المتوقع
-1018,166	277.5	60.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	93,786.00
+1018,166	277.5	172.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	93,786.00
 976,145	277.5	43.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المحصّل
-698,162	277.5	60.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	93,786.00
+698,162	277.5	172.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	93,786.00
 656,145	277.5	40.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المتبقي
-379,162	277.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A0.00\u202C
+379,162	277.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u202A0.00\u202C
 337,145	247.1	72.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	نسبة التحصيل
 51,145	30.4	30.4	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	\u202A100%\u200E\u202C
 337,180	285.5	184.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	01/01/2027 \u2014 01/01/2027 · كل العملاء

@@ -120,27 +120,27 @@
 179,93	131.4	120.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PO-3001 \u2014 9,727.00
 314,94	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
 1297,147	281.5	78.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	قيمة أمر الشراء
-1016,164	281.5	51	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A9,727.00\u202C
+1016,164	281.5	144.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u202A9,727.00\u202C
 978,147	281.5	72.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	قيمة المستلم
-696,164	281.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A0.00\u202C
+696,164	281.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u202A0.00\u202C
 658,147	281.5	67.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	قيمة الفاتورة
-377,164	281.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A0.00\u202C
+377,164	281.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u202A0.00\u202C
 339,147	289.5	35.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مطابق
-49,164	289.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A0.00\u202C
+49,164	289.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u202A0.00\u202C
 1295,238	854.3	130.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	الفروق سطر بسطر
 1295,261	854.3	198.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الكمية والسعر في الأمر والاستلام والفاتورة
 376,252	247.8	247.8	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	بحث في بنود المطابقة بكود الصنف أو اسمه
 61,253	33.8	33.8	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	بنود: 0
 1293,301	26.8	26.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الكود
-1253,301	35.9	35.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الصنف
-1143,301	40.5	40.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مطلوب
-1015,301	36.5	36.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مستلم
-887,301	30.7	30.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مفوتر
-759,301	49.3	49.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	سعر الأمر
-631,301	68.6	68.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	سعر الاستلام
-451,301	64.5	64.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	سعر الفاتورة
-271,301	51.6	51.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	فرق كمية
-161,301	47.1	47.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	فرق سعر
+1183,301	35.9	35.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الصنف
+1073,301	40.5	40.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مطلوب
+945,301	36.5	36.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مستلم
+817,301	30.7	30.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مفوتر
+689,301	49.3	49.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	سعر الأمر
+561,301	68.6	68.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	سعر الاستلام
+381,301	64.5	64.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	سعر الفاتورة
+201,301	51.6	51.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	فرق كمية
+91,301	47.1	47.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	فرق سعر
 690,315	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34	
 742,361	138.6	138.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش فروق تعرضها
 900,384	454	454	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	اختار أمر شراء من فوق \u2014 الكمية والسعر في الأمر والاستلام والفاتورة هيظهروا هنا سطر بسطر.

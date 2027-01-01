@@ -137,11 +137,11 @@
 315,231	72.2	72.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تصدير Excel
 217,232	162.3	162.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	جاهز للمسح \u2014 امسح باركود الصنف
 1291,302	197.6	91	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أصناف في المخزن
-1093,323	197.6	12.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	12
+1093,323	197.6	36.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	12
 1035,302	197.6	82.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أصناف فيها فرق
-838,323	197.6	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+838,323	197.6	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 780,302	197.6	121.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مفيش فروق في القيمة
-582,323	197.6	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A0.00\u202C
+582,323	197.6	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u202A0.00\u202C
 780,361	197.6	7.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	\u2014
 524,332	469.2	307	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	مسح الباركود في وضع الجرد السريع بيزوّد العدّاد واحد بصوت تأكيد.
 1291,414	1173.7	136.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	أصناف الجرد والفرق

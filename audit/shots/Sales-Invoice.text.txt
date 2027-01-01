@@ -139,7 +139,7 @@
 726,248	67.4	67.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	مسدد بالكامل
 1268,307	301.6	34.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	العميل
 1268,327	301.6	228.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	24	شركة النيل للملابس
-1268,360	114.1	114.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	كود العميل DEMO-001
+1268,360	114.1	114.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	كود العميل \u202ADEMO-001\u202C
 1148,360	2.4	2.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	·
 1072,360	67.9	67.9	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	01001234567
 950,307	206.4	34.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	العنوان

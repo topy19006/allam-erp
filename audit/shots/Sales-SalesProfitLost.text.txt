@@ -153,9 +153,9 @@
 1114,356	57.3	57.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	فواتير ملغاة
 1020,356	28.3	28.3	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	0.00
 437,147	168	125.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	قيمة العروض المرفوضة
-269,164	168	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+269,164	168	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 227,147	176	61.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	فواتير ملغاة
-51,164	176	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+51,164	176	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 433,244	308.3	202.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	أصناف مطلوبة في عروض ضاعت
 67,248	45.7	45.7	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	أصناف: 0
 435,292	35.9	35.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الصنف

@@ -137,13 +137,13 @@
 116,104	40.9	40.9	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	2027-01
 89,104	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 1295,168	277.5	47.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	أجور الشهر
-1018,191	277.5	53	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	1,440.00
+1018,191	277.5	150.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	1,440.00
 976,168	277.5	91.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	أجور الشهر اللي فات
-698,191	277.5	59	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	15,082.50
+698,191	277.5	167.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	15,082.50
 656,168	277.5	57.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	تكلفة الإنتاج
-379,191	277.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+379,191	277.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 337,168	285.5	61.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	نسبة العمالة
-51,191	285.5	12	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u2014
+51,191	285.5	34	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u2014
 1291,267	1236	174.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	تكلفة العمالة لكل مرحلة
 1291,288	1236	198.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	تحت كل عمود قيمته ونسبته من الإجمالي
 1195,313	96	43.3	-	LeftToRight	Center	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	1,440.00

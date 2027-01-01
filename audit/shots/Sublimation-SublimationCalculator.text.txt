@@ -146,7 +146,7 @@
 743,168	688.3	174	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	التكلفة وسعر البيع المطلوب
 743,192	688.3	294.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	التكلفة من مدخلاتك \u2014 والسعر من الهامش اللي انت واقف عليه
 743,223	172.1	54.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	تكلفة المتر
-571,244	172.1	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+571,244	172.1	55.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	24	0.00
 571,223	172.1	58.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	تكلفة الطلب
 399,246	172.1	28	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
 399,223	172.1	84.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	متر/قطعة · الأمتار
@@ -155,7 +155,7 @@
 55,246	172.1	28.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	30%
 743,311	688.3	242.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	السعر المطلوب عند الهامش اللي انت واقف عليه
 743,333	229.4	44.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	سعر المتر
-514,356	229.4	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+514,356	229.4	55.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	24	0.00
 514,333	229.4	60	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	سعر القطعة
 284,356	229.4	28	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
 284,333	229.4	93.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	إجمالي الطلب · الربح

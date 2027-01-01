@@ -143,31 +143,31 @@
 1291,199	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
 748,172	142	76.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	خصومات أخرى
 1291,269	260.3	137.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	المستحقات (إجازات + مكافآت)
-1031,292	260.3	59.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	79,750.00
-1017,285	11	11	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	22	−
+1031,292	260.3	169.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	79,750.00
+1017,297	11	11	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	22	−
 992,269	260.3	124.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الخصومات (جزاءات + أخرى)
-732,292	260.3	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
-718,285	11	11	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	22	−
+732,292	260.3	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
+718,297	11	11	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	22	−
 693,269	260.3	73	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	السلف المتبقية
-432,292	260.3	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
-418,285	11	11	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	22	=
+432,292	260.3	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
+418,297	11	11	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	22	=
 377,279	306.3	83	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الصافي المستحق
-71,298	306.3	59.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	79,750.00
-1295,368	277.5	54.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	بدل الإجازات
-1018,391	277.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
-1295,429	277.5	32	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	أيام:  0
-976,368	277.5	59.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	سلف متبقية
-698,391	277.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
-656,368	277.5	75.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	مكافآت / جزاءات
-379,391	277.5	76.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	0.00  /  0.00
-337,368	285.5	76.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	صافي المخالصة
-51,391	285.5	59.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	79,750.00
-1291,486	1236	65.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	التفاصيل
-1291,526	200	83.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الموظف / التعيين
-1091,526	1036	148.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	أحمد سعيد  ·  12/06/2022
-1291,562	200	63.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الأجر الأساسي
-55,562	1036	59.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	14,500.00
-1291,598	1236	711.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الاعتماد بيرحّل قيد المخالصة على الحسابات (مستحقات ومكافأة وسلف)\u060C ويحوّل حالة الموظف لـ«منتهي»\u060C ويقفل سلفه\u060C ويسجل الحدث في تاريخه الوظيفي.
+71,298	306.3	179.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	36	79,750.00
+1295,394	277.5	54.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	بدل الإجازات
+1018,417	277.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
+1295,455	277.5	32	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	أيام:  0
+976,394	277.5	59.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	سلف متبقية
+698,417	277.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
+656,394	277.5	75.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	مكافآت / جزاءات
+379,417	277.5	76.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	0.00  /  0.00
+337,394	285.5	76.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	صافي المخالصة
+51,417	285.5	169.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	79,750.00
+1291,512	1236	65.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	التفاصيل
+1291,551	200	83.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الموظف / التعيين
+1091,551	1036	148.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	أحمد سعيد  ·  12/06/2022
+1291,587	200	63.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الأجر الأساسي
+55,587	1036	59.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	14,500.00
+1291,624	1236	711.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الاعتماد بيرحّل قيد المخالصة على الحسابات (مستحقات ومكافأة وسلف)\u060C ويحوّل حالة الموظف لـ«منتهي»\u060C ويقفل سلفه\u060C ويسجل الحدث في تاريخه الوظيفي.
 298,546	200	128.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صنف تحت الحد الأدنى
 298,562	200	220.6	21	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حبر بلاستيسول أبيض \u2014 باقي 12 والحد الأدنى 20
 162,611	65.7	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح المخزون

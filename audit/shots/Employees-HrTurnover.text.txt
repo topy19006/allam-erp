@@ -136,11 +136,11 @@
 299,104	170.1	170.1	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	بحث في الشهور وأسباب الخروج
 89,104	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 1291,160	368	62.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	نسبة الدوران
-923,173	368	20.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A0%\u200E\u202C
+923,173	368	57.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u202A0%\u200E\u202C
 865,160	368	125.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	متوسط مدة البقاء (سنة)
-497,173	368	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+497,173	368	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 439,160	384	106.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	عدد العمال آخر السنة
-55,173	384	12.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	12
+55,173	384	36.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	12
 1291,241	1236	140.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	دوران العمالة شهريًا
 1291,264	1236	244.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الداخل والخارج ومتوسط البقاء وعدد العمال لكل شهر
 1293,299	29.8	29.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الشهر

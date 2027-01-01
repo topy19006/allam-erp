@@ -149,9 +149,9 @@
 1291,413	739.3	130.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الأصناف المطلوبة والكميات
 499,402	42.7	42.7	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	سطور: 0
 1293,448	26.8	26.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الكود
-1193,448	35.9	35.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الصنف
-894,448	34.2	34.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الكمية
-766,448	42.2	42.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ملاحظة
+1183,448	35.9	35.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الصنف
+889,448	34.2	34.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الكمية
+761,448	42.2	42.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ملاحظة
 907,466	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34	
 970,512	160.7	160.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش سطور في الطلب
 994,535	208	208	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	أضف الأصناف من فورم «طلب جديد» فوق.

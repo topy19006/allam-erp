@@ -156,7 +156,7 @@
 880,324	152	152	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش أحداث للموظف
 1086,347	565	565	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	اختار موظف واضغط «عرض التايم لاين» \u2014 الأحداث بتيجي من العقود والرواتب والجزاءات والإجازات والتقييمات والسلف.
 267,168	226	57.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	عدد الأحداث
-41,187	226	7.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	2
+41,187	226	21.4	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	2
 267,231	226	487	261	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	التايم لاين بيقرأ من العقود والرواتب والجزاءات والإجازات والتقييمات والسلف \u2014 أي حدث جديد بيظهر لوحده.
 298,546	200	128.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صنف تحت الحد الأدنى
 298,562	200	220.6	21	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حبر بلاستيسول أبيض \u2014 باقي 12 والحد الأدنى 20

@@ -138,6 +138,8 @@
 160,105	35.8	35.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	مسودة
 89,104	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 1295,168	140	29.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الشهر
+1228,199	59.2	54.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	يناير 2027
+1295,199	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
 1145,168	180	99.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أساس خصم الغياب
 1016,199	36.7	36.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	٢٦ يوم
 1145,199	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
@@ -145,13 +147,13 @@
 271,200	89	89	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	احتساب المسير
 139,200	70.7	70.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	قفل المسير
 1291,269	261.5	101.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إجمالي الاستحقاقات
-1030,291	261.5	68.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	144,840.00
+1030,291	261.5	193.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	144,840.00
 972,269	261.5	159.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ضريبة وتأمينات (حصة الموظف)
-710,291	261.5	58.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	26,281.58
+710,291	261.5	166.4	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	26,281.58
 652,269	261.5	92	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إجمالي الخصومات
-391,291	261.5	59	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	29,994.91
+391,291	261.5	167.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	29,994.91
 333,269	277.5	38.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الصافي
-55,291	277.5	64.4	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	114,845.09
+55,291	277.5	182.4	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	114,845.09
 333,329	277.5	50	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	12 موظف
 1295,384	750.5	44.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الموظف
 623,415	64.4	64.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	أحمد سعيد

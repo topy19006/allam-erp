@@ -143,11 +143,11 @@
 678,172	130	57.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	شهر البداية
 520,204	84.6	84.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تسجيل القرض
 1291,277	368	68	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	قروض شغّالة
-923,299	368	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+923,299	368	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 865,277	368	77.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إجمالي القروض
-497,299	368	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+497,299	368	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 439,277	384	40.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المتبقي
-55,299	384	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+55,299	384	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 1291,379	1170.6	96.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	السلف الجارية
 1291,401	1170.6	301	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	المتبقي والقسط الجاي لكل عامل \u2014 والخصم بيتسجل على المسير
 65,391	45.4	45.4	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	قروض: 0

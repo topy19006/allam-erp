@@ -123,7 +123,7 @@
 15,161	27.6	27.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تمام
 1312,80	953.7	181.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الأقسام · سلك سكرين · أمر طباعة جديد
 1312,97	390.9	390.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	34	أمر طباعة سلك سكرين
-772,111	128.8	128.8	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Inter	10.5	PRINT-20270101-132949
+772,111	128.6	128.6	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Inter	10.5	PRINT-20270101-143007
 735,111	74.6	74.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	تجهيز الشبلونات
 1312,139	953.7	220.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الرقم بيتولد تلقائيًا · التكلفة بتتحسب وانت بتكتب
 340,109	98.4	98.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	حفظ أمر الطباعة

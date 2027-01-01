@@ -128,13 +128,13 @@
 122,113	118.3	118.3	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	01/01/2027 \u2014 31/01/2027
 89,111	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 1291,180	261.5	65.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إجمالي الإيراد
-1030,201	261.5	60	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	37,050.00
+1030,201	261.5	170.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	37,050.00
 972,180	261.5	73.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إجمالي التكلفة
-710,201	261.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+710,201	261.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 652,180	261.5	139.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	صافي الربح قبل المصروفات
-391,201	261.5	12	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u2014
+391,201	261.5	34	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u2014
 333,180	277.5	60.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	هامش الربح
-55,201	277.5	12	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u2014
+55,201	277.5	34	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u2014
 1295,293	1210.3	39.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	الإيراد
 43,296	33.7	33.7	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	FIN-02
 1299,332	236.8	31.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	خياطة

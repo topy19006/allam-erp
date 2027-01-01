@@ -136,7 +136,7 @@
 1265,165	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
 1173,165	26.3	26.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	السنة
 1021,164	117.6	117.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	اطبع التقرير الشهري
-873,165	824.2	221	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	التقرير الإداري \u2014 يناير 2027-20270101-1346.pdf
+873,165	824.2	220.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	التقرير الإداري \u2014 يناير 2027-20270101-1452.pdf
 1297,235	281.5	42.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	المبيعات
 1016,255	281.5	109.4	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	22	\u202A93,786.00\u202C
 978,235	281.5	40.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	التحصيل

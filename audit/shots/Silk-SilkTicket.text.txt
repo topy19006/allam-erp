@@ -122,7 +122,7 @@
 1303,161	16	16	-	RightToLeft	Left	Segoe MDL2 Assets	16	
 15,161	27.6	27.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تمام
 1312,80	968.2	293.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	34	كارت التشغيل A4
-1130,128	182.1	161.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	PRINT-20270101-132542-2
+1130,128	182.1	162.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	PRINT-20270101-142433-5
 1118,128	62.4	62.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	علام تكستايل
 326,95	68.8	68.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	اطبع الورقة
 206,95	76.9	76.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	ابعت واتساب
@@ -138,12 +138,12 @@
 965,226	487.1	143.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	22	علام تكستايل
 965,250	487.1	236.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	ورشة طباعة السلك سكرين \u2014 Silk Screen Workshop
 959,269	197.1	197.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	كارت تشغيل ورشة \u2014 Workshop Traveler
-575,226	143.2	36.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	TICKET
-461,236	143.2	143.2	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	PRINT-20270101-132542-2
-453,226	89.7	59.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	ORDER REF
+575,226	143.2	25.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	تذكرة
+461,236	143.2	143.2	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	PRINT-20270101-142433-5
+453,226	89.7	49.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	رقم الطلب
 381,236	89.7	89.7	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	PRD-2027-0005
 965,302	128	57.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	تاريخ الإنشاء
-863,315	128	88.2	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Inter	10.5	01/01/2027 13:25
+863,315	128	88.9	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Inter	10.5	01/01/2027 14:24
 848,302	128	63.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	حالة التشغيل
 848,315	128	66.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	12.5	فحص الجودة
 731,302	128	78.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	الكمية المطلوبة

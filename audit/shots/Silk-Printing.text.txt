@@ -277,7 +277,7 @@
 262,294	10.5	8.6	-	LeftToRight	Center	/AllamErp;component/Assets/Fonts/#Inter	15	7
 262,312	10.5	9.6	-	LeftToRight	Center	/AllamErp;component/Assets/Fonts/#Inter	15	8
 262,330	10.5	9.6	-	LeftToRight	Center	/AllamErp;component/Assets/Fonts/#Inter	15	9
-1056,238	228	161.3	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-132542-2
+1056,238	228	161.4	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-142433-5
 1276,261	66.5	66.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	فحص الجودة
 1284,284	228	112.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	جيب صغير \u2014 لونين
 1284,308	228	92.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	شركة النيل للملابس
@@ -293,7 +293,7 @@
 1170,393	114	61.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	السعر/قطعة
 1056,406	114	25.8	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	13.49
 1198,434	56.8	56.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	افتح الأمر
-788,238	228	149.2	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-132542
+788,238	228	161.2	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-142433-4
 1008,261	109.2	109.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	مرحلة التجفيف والفرن
 1016,284	228	139	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	طباعة شاملة \u2014 ٤ ألوان
 1016,308	228	92.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	شركة النيل للملابس
@@ -309,7 +309,7 @@
 902,393	114	61.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	السعر/قطعة
 788,406	114	27.9	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	23.36
 930,434	56.8	56.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	افتح الأمر
-520,238	228	158.8	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-132541-3
+520,238	228	161.1	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-142433-3
 740,261	35.8	35.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	مكتمل
 748,284	228	116.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	كم أيسر \u2014 لون واحد
 748,308	228	92.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	شركة النيل للملابس
@@ -325,7 +325,7 @@
 634,393	114	61.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	السعر/قطعة
 520,406	114	22	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	9.64
 662,434	56.8	56.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	افتح الأمر
-252,238	228	158.8	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-132541-2
+252,238	228	161.1	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-142433-2
 472,261	78.4	78.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	تجهيز الشبلونات
 480,284	228	100.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	ظهر كبير \u2014 لونين
 480,308	228	92.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	شركة النيل للملابس
@@ -341,7 +341,7 @@
 366,393	114	61.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	السعر/قطعة
 252,406	114	24.5	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	14.01
 394,434	56.8	56.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	افتح الأمر
-1056,497	228	146.7	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-132541
+1056,497	228	149	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-142433
 1276,520	58.9	58.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	قيد الطباعة
 1284,543	228	131.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	شعار أمامي \u2014 ٣ ألوان
 1284,567	228	92.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	شركة النيل للملابس

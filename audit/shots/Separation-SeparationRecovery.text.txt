@@ -109,12 +109,17 @@
 15,161	27.6	27.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تمام
 1312,80	542.3	542.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	34	استرداد شغل فصل التصميمات
 758,93	416.8	416.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	النسخ دي اتكتبت على القرص قبل القفل غير الطبيعي \u2014 مفيش حاجة اتمسحت من شغلك.
-334,94	302.1	302.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	لقينا 1 نسخة من جلسة ما اتقفلتش صح \u2014 اختار اللي تحب ترجعلها
-1104,146	190	118.1	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	01/01/2027 13:31:14
+336,94	304.1	304.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	لقينا 2 نسخة من جلسة ما اتقفلتش صح \u2014 اختار اللي تحب ترجعلها
+1104,146	190	122.2	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	01/01/2027 14:32:01
 1294,166	190	62.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	silenced.jpg
 1092,146	939	240.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	لون سادة · A4 · 240 مم · 45 LPI · 300 DPI
 1092,161	939	53.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	أحمر · أسود
 117,156	48.8	48.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	استعادة
+1104,198	190	121.6	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	01/01/2027 14:31:56
+1294,218	190	62.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	silenced.jpg
+1092,198	939	240.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	لون سادة · A4 · 240 مم · 45 LPI · 300 DPI
+1092,213	939	91.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	مفيش أحبار متولدة
+117,208	48.8	48.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	استعادة
 1270,463	99.4	99.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	استعادة المختارة
 1115,463	85.5	85.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	امسح المختارة
 976,463	63.9	63.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	امسح الكل

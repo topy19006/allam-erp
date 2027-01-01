@@ -124,16 +124,16 @@
 315,112	200	140.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	ابحث بالاسم أو اسم المستخدم...
 89,110	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 1291,176	261.5	60.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مستخدمون
-1030,189	261.5	5.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	1
+1030,189	261.5	14.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	1
 1291,231	261.5	64.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حساب مسجّل
 972,176	261.5	22	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أدوار
-710,189	261.5	7.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	6
+710,189	261.5	22.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	6
 972,231	261.5	95.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	دور معرّف بصلاحياته
 652,176	261.5	111.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	محاولات دخول (7 أيام)
-391,189	261.5	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+391,189	261.5	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 652,231	261.5	64.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	ناجحة وفاشلة
 333,176	277.5	112.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أجهزة بمحاولات فاشلة
-55,189	277.5	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+55,189	277.5	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 333,231	277.5	102.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	راجعها قبل فك القفل
 1291,304	1236	87.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	مستخدم جديد
 1291,324	1236	235.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	اسم الدخول والاسم الكامل والدور وكلمة سر مؤقتة
@@ -155,21 +155,21 @@
 1099,578	23.6	23.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الدور
 989,578	29	29	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الحالة
 909,578	47	47	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	آخر دخول
-789,578	19.6	19.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	PIN
-729,578	44.9	44.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الموظف
-609,578	57.3	57.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مقفل حتى
-519,578	38	38	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إجراءات
+789,578	61.6	61.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الرقم السري
+708,578	44.9	44.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الموظف
+588,578	57.3	57.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مقفل حتى
+498,578	38	38	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إجراءات
 1293,617	90	41.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	admin
 1183,617	63.7	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1099,617	90	64	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مدير النظام
 989,617	60	26.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	نشط
 809,617	100	62	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	لم يدخل بعد
-749,617	40	12.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014
-729,617	100	8.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	\u2014
-539,617	70	12.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014
-510,617	64.5	64.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تصفير السر
-424,617	76.4	76.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تفعيل/إيقاف
-325,617	59.8	59.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	فك القفل
+728,617	61.6	12.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014
+708,617	100	8.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	\u2014
+518,617	70	12.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014
+489,617	64.5	64.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تصفير السر
+402,617	76.4	76.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تفعيل/إيقاف
+304,617	59.8	59.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	فك القفل
 690,650	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34	
 767,696	187.2	187.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش مستخدمين مسجلين
 821,719	295.1	295.1	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	أي مستخدم بتضيفه من الفورم فوق بيظهر هنا بدوره وحالته.

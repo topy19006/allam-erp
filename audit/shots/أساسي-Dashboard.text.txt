@@ -117,14 +117,14 @@
 999,-466	16.3	16.3	-	RightToLeft	Left	Segoe MDL2 Assets	16	
 1290,-398	488.5	100.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المبيعات المتحققة
 1159,-398	123.5	123.5	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	▼ \u202A82.1%\u200E\u202C عن الفترة السابقة
-1261,-374	29.4	29	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	8.4	93,786
-1253,-353	18.5	18.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ج.م
+1136,-374	154.1	151.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	44	93,786
+1128,-353	18.5	18.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ج.م
 1290,-312	162.8	63.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	قيمة المخزون
 1127,-295	162.8	62	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	930,038
 1127,-312	162.8	67.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	تحصيل النهاردة
 964,-295	162.8	50.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	93,786
 964,-312	162.8	49.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	رصيد الخزنة
-802,-295	162.8	55.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	194,614
+802,-295	162.8	79.4	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	194,614.00
 1290,-259	421.8	51.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	هدف الشهر
 802,-259	66.7	66.7	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مفيش هدف
 747,-407	155	58.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أوامر شغالة
@@ -258,83 +258,83 @@
 1291,974	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,974	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,974	786	123.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #Dashboard
-171,974	116	64.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:48
+171,974	116	64.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:55
 1291,1007	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1007	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1007	786	179.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #SeparationRecovery
-171,1007	116	64.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:48
+171,1007	116	64.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:55
 1291,1040	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1040	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1040	786	123.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #Dashboard
-171,1040	116	64.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:48
+171,1040	116	64.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:55
 1291,1073	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1073	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1073	786	86.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #Tools
-171,1073	116	64.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:48
+171,1073	116	64.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:54
 1291,1106	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1106	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1106	786	123.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #Dashboard
-171,1106	116	64.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:48
+171,1106	116	64.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:54
 1291,1139	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1139	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1139	786	140.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #SystemStatus
-171,1139	116	64.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:48
+171,1139	116	64.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:54
 1291,1172	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1172	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1172	786	123.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #Dashboard
-171,1172	116	64.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:48
+171,1172	116	64.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:54
 1291,1205	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1205	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1205	786	150.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #FirstRunImport
-171,1205	116	63.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:47
+171,1205	116	64.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:54
 1291,1238	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1238	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1238	786	123.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #Dashboard
-171,1238	116	63.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:47
+171,1238	116	64.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:54
 1291,1271	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1271	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1271	786	147.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #DeviceSettings
-171,1271	116	63.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:47
+171,1271	116	64.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:54
 1291,1304	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1304	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1304	786	123.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #Dashboard
-171,1304	116	63.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:47
+171,1304	116	64.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:54
 1291,1337	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1337	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1337	786	112.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #Branches
-171,1337	116	63.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:47
+171,1337	116	64.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:54
 1291,1370	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1370	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1370	786	123.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #Dashboard
-171,1370	116	63.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:47
+171,1370	116	64.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:53
 1291,1403	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1403	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1403	786	148.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #AdminSettings
-171,1403	116	63.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:47
+171,1403	116	64.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:53
 1291,1436	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1436	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1436	786	123.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #Dashboard
-171,1436	116	63.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:47
+171,1436	116	64.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:53
 1291,1469	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1469	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1469	786	117.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #Approvals
-171,1469	116	63.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:47
+171,1469	116	64.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:53
 1291,1502	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1502	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1502	786	123.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #Dashboard
-171,1502	116	63.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:47
+171,1502	116	64.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:53
 1291,1535	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1535	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1535	786	111.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #AuditLog
-171,1535	116	63.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:47
+171,1535	116	64.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:53
 1291,1568	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1568	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1568	786	123.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #Dashboard
-171,1568	116	63.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:47
+171,1568	116	64.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:53
 1291,1601	156	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محمد علام
 1111,1601	106	75.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	screen.open
 981,1601	786	129.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	Screen #Permissions
-171,1601	116	63.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 13:47
+171,1601	116	64.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01 14:53
 1295,1609	1244	123.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	تنبيه الخامات الحرجة
 1295,1633	1244	296.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حبر وإيمولشن وفيلم وشبلونات قبل ما تخلص بفترة تكفي الطلب
 1293,1667	33.5	33.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الخامة

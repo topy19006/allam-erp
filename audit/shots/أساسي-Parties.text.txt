@@ -121,7 +121,7 @@
 534,168	53.6	53.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	كل المدن
 472,168	10	10	-	RightToLeft	Left	Segoe MDL2 Assets	10	
 1312,80	1278	129.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	34	العملاء
-1312,128	1278	243.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	6 العملاء · 3 عليهم مستحقات · إجمالي 352,156 ج.م
+1312,128	1278	277.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	6.00 العملاء · 3 عليهم مستحقات · إجمالي 352,156.00 ج.م
 1291,230	934.3	53.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	العملاء
 1291,252	934.3	113.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	بيانات العملاء وأرصدتهم
 342,243	53.6	53.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	العملاء 6

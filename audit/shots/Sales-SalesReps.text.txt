@@ -133,24 +133,24 @@
 318,98	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
 142,97	90.3	90.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صرف العمولات
 1295,155	384	110	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إجمالي عمولات الشهر
-911,172	384	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+911,172	384	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 869,155	384	96.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مندوبين على الشهر
-485,172	384	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+485,172	384	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 443,155	392	87.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مندوبين مسجلين
-51,172	392	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+51,172	392	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 1291,248	811.2	159.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	عمولات الشهر والمندوبين
 1291,272	811.2	249.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	العمولة على صافي الفاتورة بعد الخصم وقبل الضريبة
 419,262	48.8	48.8	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	صفوف: 0
 586,299	84.5	84.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	عمولات الشهر
 470,299	56.9	56.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	المندوبون
 1293,362	26.8	26.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الكود
-1213,362	44.1	44.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المندوب
-1077,362	34.6	34.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	النسبة
-987,362	29.5	29.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	فواتير
-897,362	82.3	82.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	صافي المبيعات
-769,362	42	42	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	العمولة
-641,362	31.3	31.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مرحّلة
-513,362	44.9	44.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مصروفة
+1183,362	44.1	44.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المندوب
+1073,362	34.6	34.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	النسبة
+983,362	29.5	29.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	فواتير
+893,362	82.3	82.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	صافي المبيعات
+765,362	42	42	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	العمولة
+637,362	31.3	31.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مرحّلة
+509,362	44.9	44.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مصروفة
 866,420	34.7	34.7	-	RightToLeft	Left	Segoe MDL2 Assets	34	
 969,466	239.4	239.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش عمولات مرحّلة على الشهر ده
 979,489	260.7	260.7	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	اختار شهر فيه فواتير\u060C أو رحّل العمولات من الزر فوق.

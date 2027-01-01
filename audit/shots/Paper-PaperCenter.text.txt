@@ -207,10 +207,10 @@
 541,842	88	66.4	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	21/12/2026
 511,842	220	118.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تيشيرت قطن \u2014 أبيض
 173,842	88	59.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	41,349.00
-540,514	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34	
-621,560	195.8	195.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش سجلات جاهزة للطباعة
-673,583	300.8	300.8	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	اختار نوع ورق تاني\u060C أو غيّر كلمة البحث\u060C أو ابدأ بإصدار أول مستند.
-991,887	936	101.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	12 سجل جاهز للطباعة
+540,302	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34	
+621,348	195.8	195.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش سجلات جاهزة للطباعة
+673,371	300.8	300.8	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	اختار نوع ورق تاني\u060C أو غيّر كلمة البحث\u060C أو ابدأ بإصدار أول مستند.
+991,884	936	101.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	12 سجل جاهز للطباعة
 298,546	200	128.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صنف تحت الحد الأدنى
 298,562	200	220.6	21	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حبر بلاستيسول أبيض \u2014 باقي 12 والحد الأدنى 20
 162,611	65.7	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح المخزون

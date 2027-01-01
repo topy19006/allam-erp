@@ -136,11 +136,11 @@
 246,104	117	117	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	بحث في تنبيه الصباح
 89,104	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 1291,172	368	65.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	غايب النهاردة
-923,193	368	10.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	11
+923,193	368	29.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	11
 865,172	368	26.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	متأخر
-497,193	368	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+497,193	368	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 439,172	384	63.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	عهدة متأخرة
-55,193	384	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+55,193	384	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 1291,273	529.1	91.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	غايب النهاردة
 1291,296	529.1	131.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	مفيش بصمة حضور النهاردة
 710,286	41.9	41.9	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حالات: 11

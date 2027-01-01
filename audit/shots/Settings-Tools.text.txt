@@ -240,14 +240,14 @@
 492,1339	35.4	35.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	القيمة
 255,1339	42.2	42.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ملاحظة
 642,1378	130	64.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	ساعة الجهاز
-490,1378	213	114	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01/2027 13:48:17
+490,1378	213	116.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01/2027 14:54:47
 642,1425	130	64.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	توقيت UTC
-490,1425	213	114	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01/2027 13:48:17
+490,1425	213	116.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01/2027 14:54:47
 642,1472	130	89.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	المنطقة الزمنية
 490,1472	213	24.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	UTC
 255,1472	180	92.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	فرق UTC 00:00
 642,1519	130	111	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	ساعة القاعدة (UTC)
-490,1519	213	114	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01/2027 13:48:17
+490,1519	213	116.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01/01/2027 14:54:47
 255,1519	180	110	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	الساعتان متطابقتان
 371,1411	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34	
 429,1457	150.3	150.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش بيانات معروضة

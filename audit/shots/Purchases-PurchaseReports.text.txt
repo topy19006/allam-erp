@@ -124,13 +124,13 @@
 829,145	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 749,145	28.1	28.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	رجوع
 1297,199	1240	37.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	السطور
-57,216	1240	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+57,216	1240	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 978,199	281.5	43.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الإجمالي
-696,216	281.5	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+696,216	281.5	34	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u2014
 658,199	281.5	60	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	متأخر / حالي
-377,216	281.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+377,216	281.5	34	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u2014
 339,199	289.5	67.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مستحق حالي
-49,216	289.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+49,216	289.5	34	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u2014
 1291,292	1173.3	88.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	تفاصيل التقرير
 1291,316	1173.3	160.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الأعمدة بتتغيّر حسب التقرير المختار
 65,306	42.7	42.7	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	سطور: 0

@@ -137,7 +137,7 @@
 63,368	589	49.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	1.7 ميجا
 1291,463	589	27.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	النسخ
 1291,478	589	113.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	آخر نسخة احتياطية
-702,502	589	219.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	01/01/2027 13:25 (من 22 دقيقة)
+702,502	589	220.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	01/01/2027 14:24 (من 30 دقيقة)
 652,463	589	35.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الأخطاء
 652,478	589	83.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	مفيش أخطاء
 63,502	589	38.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	مفيش
@@ -147,7 +147,7 @@
 1291,663	589	385.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	فعّل البرنامج بكود الترخيص قبل ما التجربة تخلص \u2014 بعدها البرنامج يبقى قراءة فقط
 652,597	589	24.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الأداء
 652,612	589	141.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	متوسط تحميل الشاشة
-63,636	589	150	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	24 مللي ثانية (2 تحميل)
+63,636	589	149.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	47 مللي ثانية (2 تحميل)
 1291,732	589	24.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الأداء
 1291,747	589	105	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	عدد الاستعلامات
 702,771	589	25.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	145

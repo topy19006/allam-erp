@@ -138,11 +138,11 @@
 276,104	97.4	97.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	حساب المخالصة
 136,104	83.9	83.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تنفيذ التصفية
 1291,172	368	82.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	صافي المخالصة
-923,185	368	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+923,185	368	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 865,172	368	72.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	سنوات الخدمة
-497,185	368	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+497,185	368	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 439,172	384	62.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إجازات متاحة
-55,185	384	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+55,185	384	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 1291,265	904	102.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	بنود المخالصة
 1291,288	904	279.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	إجازات غير مستخدمة ومكافأة نهاية الخدمة والسلف والعهدة
 1293,323	22.9	22.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	البند

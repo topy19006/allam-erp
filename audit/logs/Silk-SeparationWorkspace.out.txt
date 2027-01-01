@@ -1,4 +1,4 @@
-13:31:04.034 start
+14:31:46.088 start
 app log: D:\a\allam-erp\allam-erp\app-logs
 di-check=ok
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
@@ -46,7 +46,7 @@ warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
 warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
       Entity 'Supplier' has a global query filter defined and is the required end of a relationship with the entity 'SupplierItem'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='5']
       SELECT count(*) AS Value FROM sqlite_master WHERE type='table' AND name='AppSettings'
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
@@ -56,9 +56,9 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT COUNT(*)
       FROM "Items" AS "i"
       WHERE NOT ("i"."IsDeleted")
-13:31:05.189 DB-READY attempt=1 max=6
+14:31:48.289 DB-READY attempt=1 max=6
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (4ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (7ms) [Parameters=[@key='?' (Size = 26)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
       FROM "AppSettings" AS "a"
       WHERE "a"."Key" = @key
@@ -125,7 +125,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "Shifts" AS "s")
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (0ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (1ms) [Parameters=[@year='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT EXISTS (
           SELECT 1
           FROM "FiscalYears" AS "f"
@@ -244,7 +244,11 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
           SELECT 1
           FROM "ProductionOrders" AS "p"
           WHERE NOT ("p"."IsDeleted"))
-13:31:05.564 resolving shell window
+APPXAML|error='', hexadecimal value 0x0C, is an invalid character. Line 1, position 1.
+APPXAML|error='', hexadecimal value 0x0C, is an invalid character. Line 1, position 1.
+APPXAML|error=App.xaml not readable|using fallback list
+APPXAML|dictionaries=5|resources=11|dark=False
+14:31:48.913 resolving shell window
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 32)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -353,7 +357,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
       RETURNING "Id";
 RAIL|nav SelectedNav visible=False spring=False
-13:31:05.931 shell resolved
+14:31:49.555 shell resolved
 RAIL|snap visible=False animate=False spring=False
 RAIL|show rowH=38 host=Grid
 RAIL|snap visible=True animate=False spring=False
@@ -435,7 +439,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       SELECT "c"."Balance"
       FROM "CashBoxes" AS "c"
 RAIL|snap visible=True animate=False spring=False
-GATE|start|DashboardViewModel#19758242
+GATE|start|DashboardViewModel#61227544
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@key='?' (Size = 51)], CommandType='Text', CommandTimeout='5']
       SELECT "a"."Key", "a"."DataType", "a"."MaxValue", "a"."MinValue", "a"."Value"
@@ -681,7 +685,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       FROM "Invoices" AS "i"
       WHERE NOT ("i"."IsDeleted") AND NOT ("i"."IsDeleted") AND "i"."Status" <> 'cancelled' AND "i"."InvoiceDate" >= @monthStart AND "i"."InvoiceDate" <= @today
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
-      Executed DbCommand (3ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
+      Executed DbCommand (5ms) [Parameters=[@monthStart='?' (DbType = Date), @today='?' (DbType = Date)], CommandType='Text', CommandTimeout='5']
       SELECT COALESCE(ef_sum(CAST("p"."QtyGood" AS TEXT)), '0.0')
       FROM "ProductionLogs" AS "p"
       WHERE "p"."WorkDate" >= @monthStart AND "p"."WorkDate" <= @today
@@ -815,7 +819,7 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       ) AS "e1" ON "e"."EmployeeId" = "e1"."Id"
       INNER JOIN "ProductionStages" AS "p" ON "e"."StageId" = "p"."Id"
       WHERE NOT ("e1"."IsDeleted") AND "p"."Name" IN (@stageIds1, @stageIds2, @stageIds3, @stageIds4, @stageIds5, @stageIds6, @stageIds7, @stageIds8, @stageIds9, @stageIds10)
-GATE|end|DashboardViewModel#19758242
+GATE|end|DashboardViewModel#61227544
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
@@ -877,8 +881,8 @@ info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       UPDATE "AppSettings" SET "Value" = @p0
       WHERE "Key" = @p1
       RETURNING 1;
-13:31:07.928 window forced to 1600x931 (client 1600x900), actual 1600x931
-13:31:07.929 shell initialized after 0 ms (completed=True)
+14:31:52.717 window forced to 1600x931 (client 1600x900), actual 1600x931
+14:31:52.718 shell initialized after 0 ms (completed=True)
 info: Microsoft.EntityFrameworkCore.Database.Command[20101]
       Executed DbCommand (0ms) [Parameters=[@userId='?' (DbType = Int32)], CommandType='Text', CommandTimeout='5']
       SELECT "u"."RoleId"
@@ -903,37 +907,35 @@ RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=0
-13:31:11.491 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=0
-13:31:11.501 separation print width 240 mm
+14:31:56.323 DATACONTEXT SeparationWorkspace view=SeparationWorkspaceView dc=SeparationWorkspaceViewModel binding-errors=0
+14:31:56.340 separation print width 240 mm
 separation print width 240 mm
-13:31:11.501 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
+14:31:56.341 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg
 separation demo design D:\a\allam-erp\allam-erp\publish-snapshot\designs\silenced.jpg dpi=300
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
-13:31:14.799 separation films=2 in 2750 ms: أحمر, أسود
-separation films=2 in 2750 ms: أحمر, أسود
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+14:32:01.990 separation films=2 in 5000 ms: أحمر, أسود
+separation films=2 in 5000 ms: أحمر, أسود
 SEP-TILE أحمر shown=20.95٪
 SEP-CHANNEL أحمر ink=#D05754 area=32.98% mean=20.95% flat=True
 SEP-TILE أسود shown=72.60٪
 SEP-CHANNEL أسود ink=#121111 area=91.24% mean=72.60% flat=True
-13:31:14.802 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
+14:32:01.996 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
 RAIL-UI trapLabel=0.2 مم = 2 بكسل على 300 DPI | trapSummary= | underbaseLabel=شوك 1.0 مم = 12 بكسل على 300 DPI | underbaseSummary=
-13:31:14.802 window 1600x931 view SeparationWorkspaceView
+14:32:01.997 window 1600x931 view SeparationWorkspaceView
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
-13:31:15.429 title bar 39px — window 1600x939, content 900px requested
+14:32:02.640 title bar 39px — window 1600x939, content 900px requested
 RAIL|snap visible=True animate=False spring=False
-13:31:15.529 diag window=1600x939 ScreenHost=1288x435 page=1278x938
-13:31:15.531 diag window scroll[0] actual=410 viewport=410 extent=1672 vbar=Visible
-13:31:15.531 diag window scroll[1] actual=105 viewport=105 extent=105 vbar=Collapsed
-13:31:15.532 diag window scroll[2] actual=102 viewport=102 extent=38 vbar=Collapsed
-13:31:15.592 captured 1600x900 content 96%
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
-RAIL|snap visible=True animate=False spring=False
+14:32:02.739 diag window=1600x939 ScreenHost=1288x663 page=1278x938
+14:32:02.743 diag window scroll[0] actual=410 viewport=410 extent=1672 vbar=Visible
+14:32:02.744 diag window scroll[1] actual=105 viewport=105 extent=105 vbar=Collapsed
+14:32:02.744 diag window scroll[2] actual=102 viewport=102 extent=38 vbar=Collapsed
+14:32:02.807 captured 1600x900 content 96%
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
@@ -941,6 +943,10 @@ RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
 RAIL|snap visible=True animate=False spring=False
-13:31:15.640 rendered SeparationWorkspace
-13:31:15.659 done 0
-13:31:15.661 process exit
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+RAIL|snap visible=True animate=False spring=False
+14:32:02.905 rendered SeparationWorkspace
+14:32:02.941 done 0
+14:32:02.944 process exit

@@ -126,9 +126,9 @@
 1312,178	1155.2	173.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	عمر الشبلونة وحد الاستخدام والتجديد
 139,165	86.8	86.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	احفظ الشبلونة
 1295,214	605	74.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	شبلونات جاهزة
-710,247	589	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+710,247	589	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 656,214	605	68.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	محتاجة تجديد
-71,247	589	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+71,247	589	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 1295,323	1207.3	92.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	بيانات الشبلونة
 1295,347	1207.3	187.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الرقم والمقاس والشبكة وتكلفة الشبلونة
 80,325	36.8	36.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	شبلونة 

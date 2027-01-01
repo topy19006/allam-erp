@@ -127,11 +127,11 @@
 835,168	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 755,168	28.1	28.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	رجوع
 1291,234	368	71.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	قيمة المخزون
-923,255	368	67.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A930,037.50\u202C
+923,255	368	191.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u202A930,037.50\u202C
 865,234	368	115.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أصناف تحت الحد الأدنى
-497,255	368	7.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	2
+497,255	368	21.4	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	2
 439,234	368	61.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أصناف راكدة
-71,255	368	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+71,255	368	22.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	6
 1291,343	1180.1	85.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	نتيجة التقرير
 1291,366	1180.1	193.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الأعمدة بتتغير مع التقرير المختار من فوق
 63,356	39.9	39.9	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	سطور: 6

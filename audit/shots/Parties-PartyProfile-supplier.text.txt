@@ -116,13 +116,13 @@
 1201,130	39.6	39.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	C-0002
 79,106	28.1	28.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	رجوع
 1291,179	368	83.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إجمالي المبيعات
-1272,201	18.5	19.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	8.4	\u202A0.00\u202C
-1266,215	18.2	18.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ج.م
+1238,201	52.6	54.7	2	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	23.8	\u202A0.00\u202C
+1232,215	18.2	18.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ج.م
 865,179	368	46.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	آخر دفعة
-497,201	368	12	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u2014
+497,201	368	34	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u2014
 865,235	368	73.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مفيش دفعات
 439,179	384	91.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	متوسط أيام التأخير
-55,201	384	12	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u2014
+55,201	384	34	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u2014
 439,235	384	77.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مفيش متأخرات
 1282,319	35.6	35.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	عملاء
 1204,319	45.6	45.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	موردون

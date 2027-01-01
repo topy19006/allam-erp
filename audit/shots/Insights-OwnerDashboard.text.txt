@@ -131,7 +131,7 @@
 1312,81	207.7	207.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	34	لوحة المالك
 1090,94	164.9	164.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	أرقام النهاردة مقابل الشهر اللي فات
 137,93	88.5	88.5	-	RightToLeft	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	بحث في الجدول
-1287,164	856.2	73.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	آخر تحديث 13:43
+1287,164	856.2	74.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	آخر تحديث 14:48
 402,163	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 324,163	25.5	25.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PDF
 259,163	33.8	33.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إكسل

@@ -125,15 +125,15 @@
 1291,189	261.5	82	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	علام تكستايل
 1291,217	261.5	54.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	العملة: ج.م
 972,176	261.5	114.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ضريبة القيمة المضافة
-956,189	15.5	13.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	14
-956,206	10.7	10.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	%
+928,189	44	37.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	14
+928,206	10.7	10.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	%
 972,231	261.5	116.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	بداية السنة المالية: 01/01
 652,176	261.5	67.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المستخدمون
-391,189	261.5	5.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	1
+391,189	261.5	14.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	1
 652,231	261.5	123.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حساب مسجّل على البرنامج
 333,176	277.5	92.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	آخر نسخة احتياطية
-55,189	277.5	81.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	01/01 13:25
-333,216	277.5	60.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الحجم: 1 ك.ب
+55,189	277.5	82.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	01/01 14:24
+333,216	277.5	60.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الحجم: \u202A1 ك.ب\u202C
 1291,304	1236	171.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	النسخ الاحتياطي والاستعادة
 1291,324	1236	730.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	النسخة بتتحفظ في المجلد اللي تحت\u060C وبتتشفر بكلمة السر المحفوظة في الإعدادات المتقدمة. الاستعادة بتاخد نسخة أمان تلقائية الأول\u060C والبرنامج بيقفل بعدها.
 391,357	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15	

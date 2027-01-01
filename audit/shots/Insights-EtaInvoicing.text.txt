@@ -308,13 +308,13 @@
 173,2189	88	32.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	V009
 141,2189	76	59.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محتاج كود
 1291,2236	530	160.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	طقم أحبار CMYK (1000 مل)
-631,2236	98.5	93.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	DTF-INK-CMYK
+641,2236	88	93.8	6	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	DTF-INK-CMYK
 609,2236	56	25.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	EGS
 349,2236	56	17.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	EA
 173,2236	88	32.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	V009
 141,2236	76	59.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	محتاج كود
 1291,2283	530	142.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	حبر أبيض DTF (1000 مل)
-639,2283	90.1	85.4	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	DTF-INK-WHT
+641,2283	88	85.4	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	DTF-INK-WHT
 609,2283	56	25.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	EGS
 349,2283	56	17.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	EA
 173,2283	88	32.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	V009

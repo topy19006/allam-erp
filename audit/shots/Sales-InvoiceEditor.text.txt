@@ -171,28 +171,28 @@
 369,517	286.3	40.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	الضريبة
 55,517	27.7	27.3	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A0.00\u202C
 369,567	314	43.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الإجمالي
-350,584	18.5	19.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	8.4	0.00
-342,584	17.3	17.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	ج.م
-293,635	79.7	79.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إصدار الفاتورة
-108,635	35.6	35.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إيصال
-369,717	314	93	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	معاينة الطباعة
-369,741	314	171.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	نفس الشكل اللي هيطلع في الطباعة
-290,785	62	54.6	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Inter	10.5	31/01/2027
-290,785	218	8.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	\u2014
-352,817	88	35.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الوصف
-253,817	25.9	25.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	كمية
-194,817	21.7	21.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	سعر
-150,817	78	34.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	إجمالي
-352,838	88	85	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	(سطر بدون وصف)
-243,838	6.8	4.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	10.5	1
-195,838	23.3	22.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	10.5	0.00
-150,838	78	22.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	10.5	0.00
-352,883	231.4	75.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الإجمالي النهائي
-72,872	48.6	50.6	2	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Inter	22	0.00
-369,969	237	86.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	حساب العميل
-120,973	53	53	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	حد الائتمان
-369,1002	314	104.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	حد الائتمان مفتوح
-369,1025	314	170.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	حد الخصم لدور «مدير النظام»: \u202A10.00%\u200E\u202C
+313,584	55.6	57.9	2	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	25.2	0.00
+305,591	17.3	17.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	ج.م
+293,643	79.7	79.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إصدار الفاتورة
+108,643	35.6	35.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إيصال
+369,724	314	93	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	معاينة الطباعة
+369,748	314	171.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	نفس الشكل اللي هيطلع في الطباعة
+290,792	62	54.6	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Inter	10.5	31/01/2027
+290,792	218	8.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	\u2014
+352,825	88	35.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الوصف
+253,825	25.9	25.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	كمية
+194,825	21.7	21.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	سعر
+150,825	78	34.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	إجمالي
+352,845	88	85	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	(سطر بدون وصف)
+243,845	6.8	4.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	10.5	1
+195,845	23.3	22.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	10.5	0.00
+150,845	78	22.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Inter	10.5	0.00
+352,891	231.4	75.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الإجمالي النهائي
+72,879	48.6	50.6	2	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Inter	22	0.00
+369,977	237	86.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	حساب العميل
+120,981	53	53	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	حد الائتمان
+369,1009	314	104.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	حد الائتمان مفتوح
+369,1032	314	170.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	حد الخصم لدور «مدير النظام»: \u202A10.00%\u200E\u202C
 298,546	200	128.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صنف تحت الحد الأدنى
 298,562	200	220.6	21	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حبر بلاستيسول أبيض \u2014 باقي 12 والحد الأدنى 20
 162,611	65.7	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح المخزون

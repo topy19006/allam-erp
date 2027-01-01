@@ -142,13 +142,13 @@
 235,187	25.4	25.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	سنة
 1291,224	1236	108.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	براند ستريت وير · 0 حركة
 1295,285	277.5	82.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الرصيد الافتتاحي
-1018,303	277.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A0.00\u202C
+1018,303	277.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u202A0.00\u202C
 976,285	277.5	78.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مدين في الفترة
-698,303	277.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A0.00\u202C
+698,303	277.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u202A0.00\u202C
 656,285	277.5	73	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	دائن في الفترة
-379,303	277.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A0.00\u202C
+379,303	277.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u202A0.00\u202C
 337,285	285.5	74.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الرصيد الختامي
-51,303	285.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A0.00\u202C
+51,303	285.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u202A0.00\u202C
 1291,375	1169	87.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	حركات الحساب
 1291,399	1169	231.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	كل حركة بالتاريخ والمستند والرصيد التراكمي بعدها
 110,388	43	43	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حركات: 0

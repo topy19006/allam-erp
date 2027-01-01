@@ -144,13 +144,13 @@
 848,168	165	17.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	من
 673,168	165	16.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إلى
 1291,269	261.5	86.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إجمالي المستحق
-1030,291	261.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+1030,291	261.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 972,269	261.5	76.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	القطع السليمة
-710,291	261.5	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+710,291	261.5	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 652,269	261.5	53.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أيام العمل
-391,291	261.5	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+391,291	261.5	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 333,269	277.5	90.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مستحق / مصروف
-55,291	277.5	71.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00  /  0.00
+55,291	277.5	201.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00  /  0.00
 1291,371	1062	116.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	بنود المستحقات
 1291,393	1062	309.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	كل سطر = قطعة سليمة على مرحلة\u060C بسعرها الساري وقت التسجيل
 65,383	154	154	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	من 01/01/2027 إلى 01/01/2027

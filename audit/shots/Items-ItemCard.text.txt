@@ -129,14 +129,14 @@
 562,168	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 482,168	28.1	28.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	رجوع
 1291,234	261.5	32.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الرصيد
-1030,255	261.5	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A0\u202C
+1030,255	261.5	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u202A0\u202C
 1291,293	261.5	30.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	قطعة
 972,234	261.5	83.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المتوسط المرجح
-710,255	261.5	35.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	92.00
+710,255	261.5	99.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	92.00
 652,234	261.5	71.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	قيمة المخزون
-391,255	261.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+391,255	261.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 333,234	277.5	39.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	آخر شراء
-55,255	277.5	12	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u2014
+55,255	277.5	34	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u2014
 333,293	277.5	7.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	\u2014
 333,308	277.5	7.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	\u2014
 1291,381	178	79.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	صورة الصنف

@@ -320,7 +320,7 @@
 443,987	25.3	25.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	صادر
 315,987	35.4	35.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	القيمة
 204,987	42.9	42.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المستند
-1131,1026	150.3	101.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	01/01/2027 13:25
+1131,1026	150.3	102.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	01/01/2027 14:24
 1111,1026	139	51.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	opening
 952,1026	212.6	106.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	خيط تطريز بوليستر
 719,1026	127.6	81.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	خامات الخياطة
@@ -328,7 +328,7 @@
 335,1026	108	12.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014
 234,1026	71.5	54.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	5,040.00
 204,1026	139	103.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	OpeningBalance
-1131,1073	150.3	101.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	01/01/2027 13:25
+1131,1073	150.3	102.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	01/01/2027 14:24
 1111,1073	139	51.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	opening
 952,1073	212.6	128.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	قماش قطن 160 جرام
 719,1073	127.6	81.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	خامات الخياطة
@@ -336,7 +336,7 @@
 335,1073	108	12.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u2014
 234,1073	71.5	65.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	187,200.00
 204,1073	139	103.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	OpeningBalance
-1131,1120	150.3	101.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	01/01/2027 13:25
+1131,1120	150.3	102.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	01/01/2027 14:24
 1111,1120	139	51.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	opening
 952,1120	212.6	208	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	قماش سنجل جيرسيه أبيض 180 جم
 719,1120	127.6	81.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	خامات الخياطة

@@ -148,21 +148,21 @@
 1233,406	181.9	181.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش مسير رواتب متحسب
 1256,429	227.6	530.1	303	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	القسايم بتتولد من مسير الرواتب \u2014 احسب الشهر من «تشغيل الرواتب» الأول\u060C وبعدها ارجع هنا واضغط «تحديث».
 939,224	250.7	67.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	صافي المسير
-688,237	250.7	64.4	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	114,845.09
+688,237	250.7	182.4	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	114,845.09
 630,224	250.7	95.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ضريبة كسب العمل
-380,237	250.7	57	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	11,098.64
+380,237	250.7	161.5	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	11,098.64
 322,224	266.7	172.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	التأمينات (حصة الموظف + الشركة)
-55,237	266.7	59.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	41,062.93
+55,237	266.7	168.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	41,062.93
 322,271	266.7	258	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حصة الموظف + حصة الشركة \u2014 إجماليات المسير المختار
 939,345	26.8	26.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الكود
-919,345	44.9	44.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الموظف
-799,345	44.6	44.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الإجمالي
-671,345	31.7	31.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ضريبة
-543,345	38.8	38.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	تأمينات
-415,345	39.5	39.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الصافي
-287,345	65.1	65.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إجازات متاحة
-159,345	66.8	66.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	سلف متبقية
-31,345	61.1	61.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	كشف الراتب
+829,345	44.9	44.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الموظف
+709,345	44.6	44.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الإجمالي
+581,345	31.7	31.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ضريبة
+453,345	38.8	38.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	تأمينات
+325,345	39.5	39.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الصافي
+197,345	65.1	65.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إجازات متاحة
+69,345	66.8	66.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	سلف متبقية
+-59,345	61.1	61.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	كشف الراتب
 514,427	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34	
 575,473	155.7	155.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش قسايم معروضة
 769,496	544.1	544.1	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	اختار مسير من القائمة على الشمال واضغط «عرض القسايم» \u2014 لو المسير لسه ما اتحسبش مفيش قسايم تتعرض.

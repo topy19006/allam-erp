@@ -127,13 +127,13 @@
 247,129	70.8	70.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	طباعة الإذن
 134,129	81.5	81.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تسجيل تسليم
 1291,226	269.5	52	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	كمية الأمر
-1022,247	269.5	24.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	400
+1022,247	269.5	68.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	400
 972,226	269.5	37.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المسلَّم
-702,247	269.5	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+702,247	269.5	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 652,226	269.5	40.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المتبقي
-383,247	269.5	24.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	400
+383,247	269.5	68.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	400
 333,226	277.5	65	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	جاهز للتسليم
-55,247	277.5	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+55,247	277.5	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 333,285	277.5	43.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	0 قطعة
 1291,353	1236	110.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	تسجيل إذن تسليم
 1291,381	385	23.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الأمر

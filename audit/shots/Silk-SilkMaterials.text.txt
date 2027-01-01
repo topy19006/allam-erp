@@ -158,7 +158,7 @@
 79,93	28.1	28.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	رجوع
 1295,151	1244	58.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	سند جديد
 1295,183	406.7	58.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر الطباعة
-1204,210	301.8	277.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-132542-2 \u2014 جيب صغير \u2014 لونين
+1204,210	301.8	277.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	PRINT-20270101-142433-5 \u2014 جيب صغير \u2014 لونين
 1295,210	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	
 880,183	406.7	36.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المخزن
 569,210	81.3	81.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	خامات الخياطة
@@ -187,8 +187,8 @@
 1295,455	1188.9	221.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	كل سند على أمر الطباعة\u060C بالقيد المحاسبي بتاعه
 63,444	31.1	31.1	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	0 سند
 690,523	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34	
-767,569	187.1	187.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش سندات في الفترة دي
-795,592	244.8	244.8	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	غيّر الفترة أو امسح الفلتر عشان تشوف كل السندات.
+823,569	299.8	299.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش سندات على الأمر المختار في الفترة دي
+802,592	258.7	258.7	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	غيّر الأمر من فوق\u060C أو وسّع الفترة\u060C أو امسح فلتر الحركة.
 704,630	61.6	61.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	امسح الفلتر
 1295,711	60.2	60.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	عدد السندات
 1218,711	8.4	8.4	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12	0

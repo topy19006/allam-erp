@@ -188,15 +188,15 @@
 321,672	104.5	104.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	احفظ كعرض سعر
 166,672	84	84	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	عروض الأسعار
 1290,617	70.8	70.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	تكلفة القطعة
-1219,634	70.8	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
-1203,617	54.1	54.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	تكلفة الأمر
-1149,634	54.1	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
-1116,630	111.9	111.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	نقطة التعادل للقطعة
-1004,647	111.9	33.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	0.00
-982,630	56.3	56.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	صافي الربح
-926,647	56.3	33.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	0.00
-904,630	50.8	50.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	نسبة الربح
-853,647	50.8	33.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	0.00
+1219,634	70.8	70.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	30.8	0.00
+1203,617	68	54.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	تكلفة الأمر
+1135,634	68	70.8	3	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	30.8	0.00
+1102,630	111.9	111.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	نقطة التعادل للقطعة
+990,647	111.9	33.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	0.00
+968,630	56.3	56.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	صافي الربح
+912,647	56.3	33.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	0.00
+890,630	50.8	50.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	نسبة الربح
+839,647	50.8	33.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	0.00
 75,642	6.6	6.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	\u2014
 298,546	200	128.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صنف تحت الحد الأدنى
 298,562	200	220.6	21	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حبر بلاستيسول أبيض \u2014 باقي 12 والحد الأدنى 20

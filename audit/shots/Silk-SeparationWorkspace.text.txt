@@ -125,8 +125,8 @@
 1212,-12	29.4	29.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	عرض
 1132,-12	32	32	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	أدوات
 1050,-12	46.8	46.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مساعدة
-1299,40	216	216	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	2 فيلم جاهز \u2014 \u202Aلون سادة / A4 / 45\u202C LPI \u2014 2.7 ث
-1083,27	1036	304.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	34	فصل التصميمات
+1299,40	214.3	214.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	2 فيلم جاهز \u2014 \u202Aلون سادة / A4 / 45\u202C LPI \u2014 5.1 ث
+1085,27	1037.7	304.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	34	فصل التصميمات
 1290,78	1234	772.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	الورقة المختارة (A4) مش متسعة: المطلوب 265.4 مم والمتاح فيها 210.0 مم \u2014 الفيلم طلع على A3 Plus والتصميم مطبوع 1:1 = 240.0 مم.\u000D\u000Aالأحبار: أحمر\u060C أسود
 642,594	161.6	161.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	2 فيلم جاهز \u2014 \u202Aلون سادة / A4\u202C
 605,352	87.6	87.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	بيولّد الأفلام
@@ -224,16 +224,6 @@
 234,872	28.7	28.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	إلغاء
 161,872	39.1	39.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تطبيق
 235,872	79.4	79.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تراجع (Ctrl+Z)
-298,546	200	128.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صنف تحت الحد الأدنى
-298,562	200	220.6	21	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حبر بلاستيسول أبيض \u2014 باقي 12 والحد الأدنى 20
-162,611	65.7	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح المخزون
-80,552	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15	
-50,552	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15	
-298,668	200	128.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	صنف تحت الحد الأدنى
-298,683	200	193.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	ورق ترانسفير DTF \u2014 باقي 4 والحد الأدنى 6
-162,717	65.7	65.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح المخزون
-80,673	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15	
-50,673	15.3	15.3	-	RightToLeft	Left	Segoe MDL2 Assets	15	
 298,774	200	82	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	أمر إنتاج متأخر
 298,789	200	219.5	20	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	شركة النيل للملابس \u2014 متأخر 3 يوم\u060C 500 قطعة
 151,839	54.9	54.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	افتح الإنتاج

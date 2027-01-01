@@ -130,9 +130,9 @@
 211,93	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 132,93	80.6	80.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	جدول الفاتورة
 1295,147	597	146.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أقساط مستحقة خلال 30 يوم
-698,164	597	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+698,164	597	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 656,147	605	69.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أقساط متأخرة
-51,164	605	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+51,164	605	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 1291,240	830.7	50.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	الأقساط
 1291,264	830.7	189.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	القريبة والمتأخرة وجدول الفاتورة المختارة
 409,254	39.3	39.3	-	LeftToRight	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	قريبة: 0

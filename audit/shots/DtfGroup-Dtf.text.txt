@@ -121,24 +121,24 @@
 149,165	86.7	86.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	+ أمر DTF جديد
 276,197	232.2	232.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	0 أمر مفتوح · إيراد مفتوح \u202A0.00\u202C · ربح متوقع \u202A0.00\u202C
 1291,233	259	67.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أوامر مفتوحة
-1286,254	5.4	5.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	8.4	0
-1280,271	14.8	14.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر
+1276,254	15.4	16.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	23.8	0
+1270,271	14.8	14.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر
 1283,345	90.5	90.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	شغالة على المراحل
 974,233	259	114.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مستنية اعتماد تصميم
-969,254	5.4	5.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	8.4	0
-963,271	14.8	14.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر
+959,254	15.4	16.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	23.8	0
+953,271	14.8	14.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر
 966,345	65.3	65.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	مستنية قرارك
 657,233	259	84.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	في طباعة الفيلم
-652,254	5.4	5.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	8.4	0
-646,271	14.8	14.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر
+642,254	15.4	16.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	23.8	0
+636,271	14.8	14.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر
 649,345	58.6	58.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	على الطابعة
 340,233	275	65.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	بودر وتحريض
-335,254	5.4	5.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	8.4	0
-329,271	14.8	14.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر
+325,254	15.4	16.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	23.8	0
+319,271	14.8	14.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر
 332,345	52.8	52.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	قبل الكبس
 1290,402	995	156.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	متوسط الهامش على أوامر DTF
-1267,423	23.5	24.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	8.4	\u202A0.00\u202C٪
-1259,446	68.1	68.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	من سعر البيع
+1204,423	86	88.8	3	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	30.8	\u202A0.00\u202C٪
+1196,446	68.1	68.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	من سعر البيع
 246,405	180	80.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مكبوس النهاردة
 66,427	180	9.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	0
 246,449	180	119.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	قطعة عدّت على المكبس
@@ -196,10 +196,10 @@
 1291,1025	1226	107.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	15	أوامر قسم DTF
 1291,1047	1226	249	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	كل الأوامر على كل المراحل \u2014 الرقم والعميل والهامش
 1293,1085	23.7	23.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الأمر
-1143,1085	46.1	46.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الشغلانة
-871,1085	37.9	37.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	العميل
-681,1085	38.9	38.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المرحلة
-531,1085	44.7	44.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	التشغيل
+1113,1085	46.1	46.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الشغلانة
+852,1085	37.9	37.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	العميل
+669,1085	38.9	38.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المرحلة
+526,1085	44.7	44.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	التشغيل
 395,1085	34.2	34.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الكمية
 267,1085	31.7	31.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الفيلم
 139,1085	42.2	42.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الهامش

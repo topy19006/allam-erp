@@ -151,15 +151,15 @@
 719,291	32.3	32.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	تسليم
 670,293	10	10	-	RightToLeft	Left	Segoe MDL2 Assets	10	
 1291,367	205.6	33	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الكمية
-1085,388	205.6	24.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	400
+1085,388	205.6	68.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	400
 1035,367	205.6	37.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المسلَّم
-830,388	205.6	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+830,388	205.6	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 780,367	205.6	40.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المتبقي
-574,388	205.6	24.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	400
+574,388	205.6	68.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	400
 524,367	205.6	77.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المقدر / الفعلي
-319,388	205.6	98.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A6,983.40\u202C  /  \u202A0.00\u202C
+319,388	205.6	205.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	25.1	\u202A6,983.40\u202C  /  \u202A0.00\u202C
 269,367	213.6	27.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الفرق
-55,388	213.6	63.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	\u202A(6,983.40)\u202C
+55,388	213.6	180.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	\u202A(6,983.40)\u202C
 269,424	213.6	42.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	\u202A-100.0%\u200E\u202C
 1291,493	591	46.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	المراحل
 1278,530	315	28.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	قص

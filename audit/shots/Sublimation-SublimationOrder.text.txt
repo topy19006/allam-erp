@@ -183,7 +183,7 @@
 245,665	179.7	24	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	هالك
 65,684	179.7	28	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
 784,732	179.7	73.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إجمالي التكلفة
-604,753	179.7	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+604,753	179.7	55.2	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	24	0.00
 604,732	179.7	50.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	تكلفة المتر
 424,755	179.7	28	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
 424,732	179.7	25.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	الإيراد

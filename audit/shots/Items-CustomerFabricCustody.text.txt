@@ -129,11 +129,11 @@
 602,168	44.6	44.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	المخازن
 516,168	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 1291,218	261.5	86.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الرصيد عندنا (متر)
-1030,239	261.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+1030,239	261.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 972,218	261.5	104.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	سلّم من قماش (متر)
-710,239	261.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+710,239	261.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 652,218	261.5	97.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	اتصرف / اتسلّم (متر)
-391,239	261.5	27.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0.00
+391,239	261.5	78.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0.00
 333,218	277.5	69.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	كشف الحساب
 55,239	277.5	164.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	15	آخر رصيد: \u202A0.00\u202C م · 0 حركة
 1282,317	16	16	-	RightToLeft	Left	Segoe MDL2 Assets	16	
@@ -144,9 +144,9 @@
 1281,443	31.1	31.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	التاريخ
 1153,443	29.4	29.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	السند
 1025,443	25.4	25.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	النوع
-1005,443	23	23	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمتار
-877,443	62.3	62.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الرصيد بعده
-749,443	23.7	23.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الأمر
+980,443	23	23	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمتار
+852,443	62.3	62.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الرصيد بعده
+724,443	23.7	23.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الأمر
 995,501	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34	
 1089,547	222.1	222.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش حركة أمانة على العميل ده
 1245,571	533.2	533.2	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	سجّل استلام قماش من العميل أو صرف للتشغيل أو تسليم من الفورم تحت\u060C والحركة هتظهر هنا بالرصيد بعدها.

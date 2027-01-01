@@ -137,16 +137,16 @@
 220,104	63.2	63.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	حضور الكل
 114,104	62	62	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	حفظ اليوم
 1291,172	261.5	25.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	حاضر
-1030,193	261.5	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+1030,193	261.5	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 1291,231	261.5	105.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مع المهمات الخارجية
 972,172	261.5	24.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	غايب
-710,193	261.5	10.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	11
+710,193	261.5	29.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	11
 972,231	261.5	96	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	بيتخصم في المسير
 652,172	261.5	26.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	متأخر
-391,193	261.5	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+391,193	261.5	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 652,231	261.5	87.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	بعد سماح الوردية
 333,172	277.5	61.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	انصراف مبكر
-55,193	277.5	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+55,193	277.5	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 333,231	277.5	85.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	قبل نهاية الوردية
 1297,282	67.5	67.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	حضور اليوم
 1191,282	105.8	105.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	استيراد من البصمة

@@ -122,16 +122,16 @@
 303,-191	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 219,-191	167.9	167.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تصدير شامل (Excel + قاعدة)
 1291,-127	261.5	67.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	قواعد الترقيم
-1030,-113	261.5	12.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	15
+1030,-113	261.5	35.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	15
 1291,-71	261.5	108.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	مستند ليه قاعدة ترقيم
 972,-127	261.5	72.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	قوالب الطباعة
-710,-113	261.5	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	4
+710,-113	261.5	23	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	4
 972,-71	261.5	86.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	قالب جاهز للتعديل
 652,-127	261.5	78.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	النسخ المجدولة
-391,-113	261.5	36	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	03:00
+391,-113	261.5	102.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	03:00
 652,-71	261.5	95.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	وقت النسخة اليومية
 333,-127	277.5	103	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أقل طول لكلمة السر
-55,-113	277.5	7.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	8
+55,-113	277.5	22.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	8
 333,-71	277.5	71.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	حرف على الأقل
 1295,2	1154	103.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	ترقيم المستندات
 1295,22	1154	311.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	البادئة ورقم البداية وعدد الخانات \u2014 والسنوي بيبدأ من جديد كل سنة

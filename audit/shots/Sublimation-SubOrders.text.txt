@@ -120,16 +120,16 @@
 192,117	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 111,117	59	59	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	+ أمر جديد
 1291,182	368	55.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	عدد الأوامر
-1286,203	5.4	5.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	8.4	0
-1278,220	14.8	14.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر
+1276,203	15.4	16.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	23.8	0
+1268,220	14.8	14.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	أمر
 1283,294	225.4	225.4	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	السبليميشن \u2014 أوامر 01/10/2026 إلى 01/01/2027
 865,182	368	50.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	إيراد الفترة
-846,203	18.5	19.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	8.4	\u202A0.00\u202C
-838,220	18.2	18.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ج.م
+812,203	52.6	54.7	2	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	23.8	\u202A0.00\u202C
+804,220	18.2	18.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ج.م
 857,294	100.3	100.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	من الأوامر المعروضة
 439,182	384	46	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ربح الفترة
-420,203	18.5	19.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	8.4	\u202A0.00\u202C
-412,220	18.2	18.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ج.م
+386,203	52.6	54.7	2	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	23.8	\u202A0.00\u202C
+378,220	18.2	18.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	ج.م
 431,294	91.9	91.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10	بعد التكلفة الفعلية
 1291,420	1185.2	67.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	13	أوامر الفترة
 1291,444	1185.2	228.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	10.5	السبليميشن \u2014 أوامر 01/10/2026 إلى 01/01/2027
@@ -139,16 +139,16 @@
 137,508	68.8	68.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	امسح الفلتر
 1293,553	45.7	45.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	رقم الأمر
 1193,553	37.9	37.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	العميل
-1069,553	65.5	65.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	نوع التشغيل
-965,553	60.9	60.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الكمية (متر)
-837,553	30.3	30.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	السعر
-709,553	29	29	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الإيراد
-581,553	37.2	37.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	التكلفة
-453,553	71	71	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مصدر التكلفة
-368,553	23.1	23.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الربح
-280,553	42.2	42.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الهامش
-190,553	39.8	39.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	التسليم
-105,553	29	29	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الحالة
+1065,553	65.5	65.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	نوع التشغيل
+958,553	60.9	60.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الكمية (متر)
+830,553	30.3	30.3	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	السعر
+702,553	29	29	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الإيراد
+574,553	37.2	37.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	التكلفة
+446,553	71	71	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	مصدر التكلفة
+361,553	23.1	23.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الربح
+270,553	42.2	42.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الهامش
+195,553	39.8	39.8	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	التسليم
+108,553	29	29	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الحالة
 690,612	34	34	-	RightToLeft	Left	Segoe MDL2 Assets	34	
 783,658	219.9	219.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	14	مفيش أوامر في الفترة المعروضة
 802,681	258.8	258.8	-	RightToLeft	Center	/AllamErp;component/Assets/Fonts/#Alexandria	11	غيّر الفترة من فوق\u060C أو امسح الفلتر وابدأ من أول الشهر

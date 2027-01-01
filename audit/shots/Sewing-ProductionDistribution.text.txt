@@ -126,11 +126,11 @@
 208,129	77.6	77.6	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	طباعة اللوحة
 89,129	37.7	37.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	تحديث
 1291,226	376	52	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	كمية الأمر
-915,247	376	23.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	450
+915,247	376	67.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	450
 865,226	376	78	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	المتبقي للتوزيع
-489,247	376	23.7	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	450
+489,247	376	67.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	450
 439,226	384	27.2	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	عمال
-55,247	384	8.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12	0
+55,247	384	22.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	34	0
 1291,335	348	23.7	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	11	الأمر
 1145,370	188.2	181.5	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	OP-1043 \u2014 هودي قطن \u2014 كحلي
 1291,370	15	15	-	RightToLeft	Left	Segoe MDL2 Assets	15	

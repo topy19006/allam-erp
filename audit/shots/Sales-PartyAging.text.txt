@@ -162,7 +162,7 @@
 1181,433	166.7	129.9	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مصنع الشروق للملابس
 894,433	96.3	79	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01123456789
 784,433	88	60.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A118,138.00\u202C
-681,433	71.5	60.9	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	118,138.00
+689,433	55.2	60.9	6	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	118,138.00
 607,433	27.7	27.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
 512,433	27.7	27.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
 417,433	27.7	27.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
@@ -173,7 +173,7 @@
 1181,477	166.7	110.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	شركة النيل للملابس
 894,477	96.3	80.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01001234567
 784,477	88	59.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A117,810.00\u202C
-681,477	71.5	59.8	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	117,810.00
+689,477	55.2	59.8	5	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	117,810.00
 607,477	27.7	27.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
 512,477	27.7	27.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
 417,477	27.7	27.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
@@ -184,7 +184,7 @@
 1181,521	166.7	113.1	-	RightToLeft	Left	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	مصنع الدلتا للطباعة
 894,521	96.3	83.1	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Alexandria	12.5	01234567890
 784,521	88	64.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	\u202A116,208.00\u202C
-681,521	71.5	64.6	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	116,208.00
+689,521	55.2	64.6	9	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	116,208.00
 607,521	27.7	27.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
 512,521	27.7	27.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
 417,521	27.7	27.3	-	LeftToRight	Right	/AllamErp;component/Assets/Fonts/#Inter	12.5	0.00
