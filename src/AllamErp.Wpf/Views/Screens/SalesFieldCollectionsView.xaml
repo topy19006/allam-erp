@@ -102,7 +102,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="الوصل" Binding="{Binding Receipt}" Width="120" />
                         <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="130" />
-                        <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="110"
+                        <DataGridTextColumn MinWidth="128" Header="المبلغ" Binding="{Binding Amount}" Width="110"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="الطريقة" Binding="{Binding Method}" Width="90" />

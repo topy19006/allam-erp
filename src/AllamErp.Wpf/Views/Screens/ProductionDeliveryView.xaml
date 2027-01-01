@@ -128,7 +128,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="رقم الإذن" Binding="{Binding Number}" Width="*" />
                         <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
-                        <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="100"
+                        <DataGridTextColumn MinWidth="96" Header="الكمية" Binding="{Binding Qty}" Width="100"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="المستلم" Binding="{Binding ReceivedBy}" Width="200" />
