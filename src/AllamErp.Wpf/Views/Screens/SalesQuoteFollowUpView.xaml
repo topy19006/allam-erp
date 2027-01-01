@@ -67,17 +67,17 @@
                               MaxHeight="430" VerticalScrollBarVisibility="Auto"
                               AutomationProperties.Name="جدول عروض الأسعار">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="العرض" Binding="{Binding Number}" Width="120"
+                            <DataGridTextColumn Header="العرض" Binding="{Binding Number}" Width="120" MinWidth="112"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*" MinWidth="130" />
-                            <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="110"
+                            <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="110" MinWidth="104"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
                             <DataGridTextColumn Header="المتابعة" Binding="{Binding NextFollowUp}" Width="110" />
                             <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="90" />
-                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="110"
+                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="110" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -165,13 +165,13 @@
                                   AutomationProperties.Name="سطور العرض الإنجليزي">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الوصف" Binding="{Binding Description}" Width="1.6*" MinWidth="110" />
-                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="60"
+                                <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="60" MinWidth="64"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="سعر الوحدة" Binding="{Binding UnitPrice}" Width="80"
+                                <DataGridTextColumn Header="سعر الوحدة" Binding="{Binding UnitPrice}" Width="80" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="80"
+                                <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="80" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             </DataGrid.Columns>
