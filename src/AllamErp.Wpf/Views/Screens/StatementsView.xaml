@@ -89,7 +89,15 @@
                               HeadersVisibility="None" RowHeaderWidth="0" GridLinesVisibility="Horizontal" VerticalScrollBarVisibility="Hidden"
                               AutomationProperties.Name="جدول الأصول">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="220" />
+                            <!-- الاسم Auto + MinWidth 220، والقص من الآخر لو أطول من الكارت -->
+                            <DataGridTextColumn Binding="{Binding Name}" Width="Auto" MinWidth="220">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource TableCell}">
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                        <Setter Property="ToolTip" Value="{Binding Name}" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
                             <DataGridTextColumn Binding="{Binding Amount}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" MinWidth="110" />

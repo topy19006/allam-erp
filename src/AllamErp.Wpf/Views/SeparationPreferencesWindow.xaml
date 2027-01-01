@@ -133,13 +133,17 @@
         </ScrollViewer>
 
         <Border Grid.Row="2" Style="{StaticResource Card}" Padding="0" Margin="0,12,0,0">
-            <StackPanel Orientation="Horizontal" Margin="16,8">
+            <StackPanel Margin="16,8">
+                <TextBlock x:Name="PrefsMessage" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                           Margin="0,0,0,8" Visibility="Collapsed" />
+                <StackPanel Orientation="Horizontal">
                 <Button x:Name="DefaultsButton" Content="إرجاع الافتراضي" Style="{StaticResource SecondaryButton}"
                         Width="150" Click="OnDefaults" AutomationProperties.Name="إرجاع الافتراضي" />
                 <Button x:Name="CancelButton" Content="إلغاء" Style="{StaticResource SecondaryButton}"
                         Width="110" Margin="8,0,0,0" Click="OnCancel" AutomationProperties.Name="إلغاء" />
                 <Button x:Name="SaveButton" Content="حفظ" Style="{StaticResource PrimaryButton}"
                         Width="130" Margin="8,0,0,0" Click="OnSave" AutomationProperties.Name="حفظ التفضيلات" />
+                </StackPanel>
             </StackPanel>
         </Border>
     </Grid>
