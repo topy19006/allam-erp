@@ -16,12 +16,14 @@ public sealed class VectorArt
     public int ImageCount { get; set; }
     public int GradientCount { get; set; }
     public int ClipCount { get; set; }
+    public int FilterCount { get; set; }
     public List<VectorFill> Fills { get; } = new();
 
     public bool HasGradients => GradientCount > 0;
     public bool HasRaster => ImageCount > 0;
     public bool HasText => TextCount > 0;
     public bool HasClip => ClipCount > 0;
+    public bool HasFilter => FilterCount > 0;
     public int DistinctFills => Fills.Count;
 }
 
@@ -87,8 +89,14 @@ public static class SvgVectorReader
                 case "mask":
                     art.ClipCount++;
                     continue;
+                case "filter":
+                    art.FilterCount++;
+                    continue;
             }
 
+            if (element.Attribute("filter") is not null) art.FilterCount++;
+            // القص والقناع ممكن يجوا كخاصية على الشكل نفسه من غير عنصر <clipPath> في الملف.
+            if (element.Attribute("clip-path") is not null || element.Attribute("mask") is not null) art.ClipCount++;
             if (!ShapeElements.Contains(name)) continue;
             art.ShapeCount++;
             if (name.Equals("path", StringComparison.OrdinalIgnoreCase)) art.PathCount++;
