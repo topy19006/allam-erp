@@ -1,0 +1,86 @@
+[
+  {
+    "Screen": "Dashboard",
+    "Theme": "light",
+    "File": "shots\\qa-fix6b\\Dashboard-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Dashboard",
+    "Theme": "dark",
+    "File": "shots\\qa-fix6b\\Dashboard-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Invoice",
+    "Theme": "light",
+    "File": "shots\\qa-fix6b\\Invoice-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Invoice",
+    "Theme": "dark",
+    "File": "shots\\qa-fix6b\\Invoice-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Quotes",
+    "Theme": "light",
+    "File": "shots\\qa-fix6b\\Quotes-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Quotes",
+    "Theme": "dark",
+    "File": "shots\\qa-fix6b\\Quotes-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Purchases",
+    "Theme": "light",
+    "File": "shots\\qa-fix6b\\Purchases-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Purchases",
+    "Theme": "dark",
+    "File": "shots\\qa-fix6b\\Purchases-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Collections",
+    "Theme": "light",
+    "File": "shots\\qa-fix6b\\Collections-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "Collections",
+    "Theme": "dark",
+    "File": "shots\\qa-fix6b\\Collections-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "StockCount",
+    "Theme": "light",
+    "File": "shots\\qa-fix6b\\StockCount-light-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  },
+  {
+    "Screen": "StockCount",
+    "Theme": "dark",
+    "File": "shots\\qa-fix6b\\StockCount-dark-1280x800.png",
+    "Ok": true,
+    "Note": "1280x800"
+  }
+]
