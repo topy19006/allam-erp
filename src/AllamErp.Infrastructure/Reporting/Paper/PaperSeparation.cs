@@ -113,7 +113,9 @@ public static class PaperSeparation
                     column.Item().Element(c => AllamPaperV2.Section(c, "01", "ترتيب الألوان على البرس",
                         order.Length > 0 ? null : "مفيش شبلونات"));
                     if (order.Length > 0)
-                        column.Item().PaddingTop(0.6f, Unit.Millimetre).Row(row =>
+                        // الصفحة نفسها RTL (ContentFromRightToLeft في AllamPaper.Setup)، فالـRow
+                        // بيتعكس والنص بيورّث الاتجاه. الفرع ده بيتفتح LTR عشان الترتيب يبقى 1 → 2 → 3.
+                        column.Item().ContentFromLeftToRight().PaddingTop(0.6f, Unit.Millimetre).Row(row =>
                         {
                             for (var i = 0; i < channels.Count; i++)
                             {
