@@ -1,3 +1,4 @@
+using Allam.PrintSamples;
 using AllamErp.Infrastructure.Reporting;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
@@ -8,6 +9,14 @@ QuestPDF.Settings.License = LicenseType.Community;
 
 var outDir = args.Length > 0 ? args[0] : "samples";
 Directory.CreateDirectory(outDir);
+
+// paper-audit: أربع مستندات ورقية بنفس البيانات للمراجعة البصرية — فاتورة ١٢ بند،
+// إيصال حراري ٨٠مم، أمر تشغيل، وأمر شراء. الـworkflow بيرفعهم كـartifact.
+if (args.Contains("audit"))
+{
+    PaperAudit.Generate(outDir);
+    return;
+}
 
 var company = new CompanyHeader("علام تكستايل", "بلبيس - الشرقية", "512-345-678", "01001234567");
 var today = new DateOnly(2026, 12, 30);

@@ -22,6 +22,17 @@ jobs:
           dotnet run --project tools/Allam.PrintSamples/Allam.PrintSamples.csproj -c Release -- samples 2>&1 | Tee-Object -FilePath samples.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      - name: Generate the four paper-audit PDFs
+        shell: pwsh
+        run: |
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          dotnet run --project tools/Allam.PrintSamples/Allam.PrintSamples.csproj -c Release -- paper-samples audit 2>&1 | Tee-Object -FilePath paper-audit.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-ChildItem paper-samples | Select-Object Name, Length | Format-Table -AutoSize
+          $count = (Get-ChildItem paper-samples -Filter *.pdf).Count
+          Write-Host "paper-audit PDF count: $count"
+          if ($count -ne 4) { throw "المتوقع ٤ ملفات PDF، طلع $count" }
+
       - name: List samples
         shell: pwsh
         run: Get-ChildItem samples | Select-Object Name, Length | Format-Table -AutoSize
@@ -31,3 +42,12 @@ jobs:
           name: print-samples
           path: samples
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paper-audit
+          path: |
+            paper-samples
+            paper-audit.log
+          if-no-files-found: warn
