@@ -172,7 +172,7 @@
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTextColumn MinWidth="112" Header="إلى" Binding="{Binding To}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn controls:ColumnFloor.Ignore="True" Header="أيام" Binding="{Binding Days}" Width="80"
+                            <DataGridTextColumn MinWidth="96" Header="أيام" Binding="{Binding Days}" Width="80"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />

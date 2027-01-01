@@ -470,7 +470,7 @@
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="الوحدة" Binding="{Binding UnitType}" Width="80" />
-                        <DataGridTextColumn MinWidth="112" Header="الضريبة" Binding="{Binding TaxSubType}" Width="90"
+                        <DataGridTextColumn MinWidth="128" Header="الضريبة" Binding="{Binding TaxSubType}" Width="90"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="الحالة" Binding="{Binding State, Converter={StaticResource StatusToArabic}}" Width="100" IsReadOnly="True" />

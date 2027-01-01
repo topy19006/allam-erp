@@ -165,7 +165,7 @@
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTextColumn MinWidth="112" Header="إلى" Binding="{Binding To}" Width="115"
                                                 ElementStyle="{StaticResource NumericCell}" />
-                            <DataGridTextColumn controls:ColumnFloor.Ignore="True" Header="أيام" Binding="{Binding Days}" Width="80"
+                            <DataGridTextColumn MinWidth="96" Header="أيام" Binding="{Binding Days}" Width="80"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTemplateColumn Header="الحالة" Width="110">
@@ -270,7 +270,7 @@
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول الأرصدة">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الموظف" Binding="{Binding Employee}" Width="*" MinWidth="130" />
-                            <DataGridTextColumn MinWidth="96" Header="سنوي مستحق" Binding="{Binding AnnualEntitled}" Width="100"
+                            <DataGridTextColumn MinWidth="128" Header="سنوي مستحق" Binding="{Binding AnnualEntitled}" Width="100"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn MinWidth="96" Header="مرحّل" Binding="{Binding AnnualCarried}" Width="80"
