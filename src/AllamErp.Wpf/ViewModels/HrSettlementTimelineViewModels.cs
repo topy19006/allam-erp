@@ -35,9 +35,14 @@ public sealed partial class HrSettlementCalcViewModel : ObservableObject
     [ObservableProperty] private string exitReason = "استقالة";
     [ObservableProperty] private string message = string.Empty;
     [ObservableProperty] private bool hasMessage;
-    [ObservableProperty] private string netLabel = "0.00";
-    [ObservableProperty] private string yearsLabel = "0";
-    [ObservableProperty] private string leaveLabel = "0";
+    // «—» مش «0»: قبل أي حساب مفيش نتيجة، ورقم صفر معناه «اتحسب وطلع صفر» — فرق كبير
+    // لمحاسب بياخد الرقم ويدفعه للموظف.
+    [ObservableProperty] private string netLabel = "—";
+    [ObservableProperty] private string yearsLabel = "—";
+    [ObservableProperty] private string leaveLabel = "—";
+
+    /// <summary>فيه نتيجة محسوبة على الشاشة ولا لسه.</summary>
+    [ObservableProperty] private bool hasResult;
 
     private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
 
@@ -98,8 +103,12 @@ public sealed partial class HrSettlementCalcViewModel : ObservableObject
                 .OrderBy(e => e.FullName).Select(e => new { e.Id, e.FullName }).ToListAsync();
             foreach (var employee in employees)
                 Employees.Add(new KeyValuePair<int, string>(employee.Id, employee.FullName));
-            if (Employees.Count > 0) SelectedEmployee = Employees[0];
+            if (Employees.Count > 0 && SelectedEmployee.Key == 0) SelectedEmployee = Employees[0];
         }
+
+        // الشاشة بتحسب لوحدها للموظف المختار. قبل كده كانت بتفتح على «0 سنة · مفيش بنود»
+        // والمستخدم لازم يدوس زرار — فكانت بتعرض صفر كأنه نتيجة (والموظف متعيّن من ٤ سنين).
+        if (SelectedEmployee.Key != 0) await CalculateAsync();
 
         loadOk = true;
     }
@@ -107,6 +116,12 @@ public sealed partial class HrSettlementCalcViewModel : ObservableObject
     {
         EndLoadVisual(loadOk);
     }
+    }
+
+    /// <summary>تغيير الموظف بيعيد الحساب فورًا — الشاشة مالهاش حالة «رقم قديم لموظف تاني».</summary>
+    partial void OnSelectedEmployeeChanged(KeyValuePair<int, string> value)
+    {
+        if (value.Key != 0) _ = CalculateAsync();
     }
 
     [RelayCommand]
@@ -121,6 +136,10 @@ public sealed partial class HrSettlementCalcViewModel : ObservableObject
         var result = await _settlement.CalculateAsync(SelectedEmployee.Key);
         if (result is null)
         {
+            HasResult = false;
+            NetLabel = "—";
+            YearsLabel = "—";
+            LeaveLabel = "—";
             Show("الموظف غير موجود");
             return;
         }
@@ -132,6 +151,7 @@ public sealed partial class HrSettlementCalcViewModel : ObservableObject
                 line.IsEarning ? "مستحق" : "خصم"));
         }
 
+        HasResult = true;
         NetLabel = Money(result.NetSettlement);
         YearsLabel = result.YearsOfService.ToString("0.##", CultureInfo.InvariantCulture);
         LeaveLabel = result.LeaveDays.ToString("0.#", CultureInfo.InvariantCulture);
@@ -158,6 +178,10 @@ public sealed partial class HrSettlementCalcViewModel : ObservableObject
         if (result.IsSuccess)
         {
             Employees.Clear();
+            HasResult = false;
+            NetLabel = "—";
+            YearsLabel = "—";
+            LeaveLabel = "—";
             await LoadAsync();
         }
     }

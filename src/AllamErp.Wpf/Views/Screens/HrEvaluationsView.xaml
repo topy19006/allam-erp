@@ -103,6 +103,8 @@
                 <Border Style="{StaticResource MotionCard}" Padding="16,12" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="أفضل 10" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                        <TextBlock Text="{Binding TopEmptyHint}" Style="{StaticResource KpiLabel}" TextWrapping="Wrap"
+                                   Visibility="{Binding Top.Count, Converter={StaticResource EmptyCollection}}" />
                         <ItemsControl ItemsSource="{Binding Top}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -126,6 +128,8 @@
                 <Border Style="{StaticResource MotionCard}" Padding="16,12" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="أضعف 10" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+                        <TextBlock Text="{Binding BottomEmptyHint}" Style="{StaticResource KpiLabel}" TextWrapping="Wrap"
+                                   Visibility="{Binding Bottom.Count, Converter={StaticResource EmptyCollection}}" />
                         <ItemsControl ItemsSource="{Binding Bottom}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
