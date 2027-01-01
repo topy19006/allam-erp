@@ -25,27 +25,34 @@ try:
 except Exception:
     pass
 
-root = pathlib.Path("src")
-if not root.exists():
+# كل مجلد فيه كود بيتحوّل ضمن الحل (AllamErp.sln): src ومعه tools (الأدوات نفسها مشاريع في الحل
+# وبتتبني مع البناء)، عشان أي رقم بيتنسّق جوه أداة مايفلتش من البوابة كمان.
+roots = [pathlib.Path(p) for p in ("src", "tools", "installer")]
+if not roots[0].exists():
     print("run me from the repository root")
     sys.exit(2)
 
 # {expr:N0} — but not {expr.ToString("N0", ...)} which is already explicit.
-INTERP = re.compile(r"\{([^{}\":]+?):(N[0-9])\}")
-TOSTRING = re.compile(r'\.ToString\("(N[0-9])"\)')
+INTERP = re.compile(r"\{([^{}\":]+?):(N[0-9]|F[0-9])\}")
+TOSTRING = re.compile(r'\.ToString\("(N[0-9]|F[0-9]|0\.0+|#,##0[^"]*)"\)')
 
 errors = []
 
 SKIP = ("/obj/", "/bin/", "/Migrations/")
 
-for path in sorted(root.rglob("*.cs")):
+files = sorted(p for r in roots if r.exists() for p in r.rglob("*.cs"))
+for path in files:
     posix = path.as_posix()
     if any(part in posix for part in SKIP):
         continue  # مولّد آليًا، مالوش دخل بواجهة المستخدم
     if path.stat().st_size > 400_000:
         continue
     text = path.read_text(encoding="utf-8", errors="replace")
-    if ":N" not in text:
+    # فلتر سريع: الملف اللي مافيهوش أي علامة تنسيق رقمي (interpolation ":N" أو ".ToString(\"N…\")")
+    # مالوش لازمة نمسحه سطر سطر. الفلتر القديم كان بيدوّر على ":N" بس، فكان بيعدّي أي ملف
+    # فيه ToString("N0") من غير interpolation — ٣٠ موضع في ١٢ ملف كانوا بيفلتوا من البوابة
+    # (الرئيسية، كروت المؤشرات، تقارير PDF والحرارة، والرسوم).
+    if ":N" not in text and '.ToString("' not in text:
         continue
     rel = path
     for i, line in enumerate(text.splitlines(), 1):
@@ -56,7 +63,7 @@ for path in sorted(root.rglob("*.cs")):
         if TOSTRING.search(line):
             errors.append(("tostring-culture", f"{rel}:{i}: {line.strip()[:90]}"))
 
-print(f"files scanned: {len(list(root.rglob('*.cs')))}   problems: {len(errors)}")
+print(f"files scanned: {len(files)}   problems: {len(errors)}")
 for code, message in errors:
     print(f"  [{code}] {message}")
 
