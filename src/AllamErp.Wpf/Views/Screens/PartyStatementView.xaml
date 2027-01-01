@@ -161,10 +161,10 @@
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="180" />
                             <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="150" />
                             <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*" />
-                            <DataGridTextColumn Header="مدين" Binding="{Binding DebitLabel}" Width="110" MinWidth="128"
+                            <DataGridTextColumn Header="مدين" Binding="{Binding DebitLabel}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="دائن" Binding="{Binding CreditLabel}" Width="110" MinWidth="128"
+                            <DataGridTextColumn Header="دائن" Binding="{Binding CreditLabel}" Width="128" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTemplateColumn Header="الرصيد التراكمي" Width="150">

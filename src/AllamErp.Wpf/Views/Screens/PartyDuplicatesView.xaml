@@ -68,9 +68,9 @@
                             <DataGridTextColumn Header="القيمة" Binding="{Binding Key}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="عدد" Binding="{Binding Count}" Width="70" MinWidth="128"
+                            <DataGridTextColumn Header="عدد" Binding="{Binding Count}" Width="70"
                                                 ElementStyle="{StaticResource NumericCell}"
-                                                EditingElementStyle="{StaticResource NumericCellEditor}" />
+                                                EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
                         </DataGrid.Columns>
                     </DataGrid>
                     <ui:EmptyState Grid.Row="2" MinHeight="160" Padding="16" Margin="8,8,8,8"
@@ -125,7 +125,7 @@
                             </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="1.6*" MinWidth="130" />
                                 <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="120" />
-                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="110" MinWidth="128"
+                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Balance}" Width="128" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <!-- عدد فواتير — العمود ضيق عن قصد -->

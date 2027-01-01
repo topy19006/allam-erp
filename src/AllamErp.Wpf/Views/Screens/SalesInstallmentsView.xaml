@@ -97,7 +97,7 @@
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="180" />
-                                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="120" MinWidth="128"
+                                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="128" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <!-- أيام تأخير (رقم صغير) — العمود ضيق عن قصد -->
@@ -129,7 +129,7 @@
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="180" />
-                                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="110" MinWidth="128"
+                                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="128" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <!-- أيام تأخير (رقم صغير) — العمود ضيق عن قصد -->
@@ -159,7 +159,7 @@
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                         <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="180" />
-                                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="120" MinWidth="128"
+                                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="128" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}"
                                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                                     </DataGrid.Columns>
