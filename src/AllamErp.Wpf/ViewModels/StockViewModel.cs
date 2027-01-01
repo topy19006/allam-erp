@@ -79,8 +79,56 @@ public sealed partial class StockViewModel : ObservableObject
 
     public bool HasSearch => !string.IsNullOrWhiteSpace(Search);
 
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     public async Task LoadAsync()
     {
+        BeginLoadVisual();
+        var completed = false;
+        try
+        {
         Warehouses.Clear();
         foreach (var warehouse in await _db.Warehouses.AsNoTracking().Where(w => !w.IsDeleted)
                      .OrderBy(w => w.Id).ToListAsync())
@@ -99,11 +147,21 @@ public sealed partial class StockViewModel : ObservableObject
         SelectedOrder ??= Orders.FirstOrDefault();
 
         await RefreshAsync();
+            completed = true;
+        }
+        finally
+        {
+            EndLoadVisual(completed);
+        }
     }
 
     [RelayCommand]
     private async Task RefreshAsync()
     {
+        BeginLoadVisual();
+        var completed = false;
+        try
+        {
         var page = await _inventory.LoadAsync(new InventoryFilter(
             string.IsNullOrWhiteSpace(Search) ? null : Search.Trim(),
             SelectedWarehouse?.Id, null, 1, 200));
@@ -137,6 +195,12 @@ public sealed partial class StockViewModel : ObservableObject
         SelectedItem ??= Items.FirstOrDefault();
 
         await LoadMovementsAsync();
+            completed = true;
+        }
+        finally
+        {
+            EndLoadVisual(completed);
+        }
     }
 
     // ---------------- حركات الفترة ----------------

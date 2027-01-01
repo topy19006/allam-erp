@@ -25,6 +25,51 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
     private readonly InventoryService _inventory;
     private readonly IAppDbContext _db;
 
+
+    // ---------------- حالة التحميل (علامة متأخرة ١٨٠ مللي: مفيش وميض على الشاشات السريعة) ----------------
+
+    private const int VisualDelayMs = 180;
+
+    private int _loadDepth;
+    private int _visualToken;
+    private bool _hasLoadedOnce;
+    private bool _showLoadingVisual;
+
+    /// <summary>لسه مفيش بيانات على الشاشة: الهيكل الرمادي بيغطيها (أول تحميل بس).</summary>
+    public bool ShowSkeleton => _showLoadingVisual && !_hasLoadedOnce;
+
+    /// <summary>تحديث فوق بيانات موجودة: علامة بس — مش بيغطي الشاشة ومش بيمنع الاستخدام.</summary>
+    public bool ShowRefreshing => _showLoadingVisual && _hasLoadedOnce;
+
+    private void BeginLoadVisual()
+    {
+        if (++_loadDepth != 1) return;
+        var token = ++_visualToken;
+        _ = ShowLoadingVisualAfterDelayAsync(token);
+    }
+
+    private async System.Threading.Tasks.Task ShowLoadingVisualAfterDelayAsync(int token)
+    {
+        await System.Threading.Tasks.Task.Delay(VisualDelayMs);
+        if (token == _visualToken && _loadDepth > 0) SetLoadingVisual(true);
+    }
+
+    private void EndLoadVisual(bool success)
+    {
+        if (--_loadDepth > 0) return;
+        if (success) _hasLoadedOnce = true;
+        _visualToken++;
+        SetLoadingVisual(false);
+    }
+
+    private void SetLoadingVisual(bool value)
+    {
+        if (_showLoadingVisual == value) return;
+        _showLoadingVisual = value;
+        OnPropertyChanged(nameof(ShowSkeleton));
+        OnPropertyChanged(nameof(ShowRefreshing));
+    }
+
     public SupplierReturnViewModel(InventoryService inventory, IAppDbContext db)
     {
         _inventory = inventory;
@@ -57,6 +102,10 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
     private bool _loading;
 
     public async Task LoadAsync()
+    {
+        var completed = false;
+        BeginLoadVisual();
+    try
     {
         _loading = true;
         try
@@ -93,6 +142,12 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
 
         await RefreshAsync();
         await LoadReceiptsAsync();
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     partial void OnSelectedSupplierChanged(ReturnOption? value)
@@ -206,6 +261,10 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
+        var completed = false;
+        BeginLoadVisual();
+    try
+    {
         _allReturns.Clear();
         var rows = await (
             from ret in _db.SupplierReturns.AsNoTracking()
@@ -242,6 +301,12 @@ public sealed partial class SupplierReturnViewModel : ObservableObject
                 .Select(s => s.Balance).FirstOrDefaultAsync();
             SupplierBalance = MoneyFormat.Amount(balance);
         }
+        completed = true;
+    }
+    finally
+    {
+        EndLoadVisual(completed);
+    }
     }
 
     [RelayCommand]
