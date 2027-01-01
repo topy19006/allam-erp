@@ -194,7 +194,7 @@
                                                 FlowDirection="LeftToRight" Margin="0,0,0,8"
                                                 AutomationProperties.Name="تاريخ أمر DTF" />
                                     <TextBlock Text="تاريخ التسليم" Style="{StaticResource FieldCap}" />
-                                    <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                                    <TextBox Style="{StaticResource AppTextBox}"
                                              Text="{Binding DueDate, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="تاريخ تسليم أمر DTF" />
                                 </StackPanel>

@@ -180,13 +180,13 @@
                         <TextBlock Text="بداية جديدة" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10"
                                  Text="{Binding NewStart, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 TextAlignment="Right"
                                  AutomationProperties.Name="بداية العقد الجديد" />
 
                         <TextBlock Text="نهاية جديدة" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,10"
                                  Text="{Binding NewEnd, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 TextAlignment="Right"
                                  AutomationProperties.Name="نهاية العقد الجديد" />
 
                         <TextBlock Text="الراتب (اختياري)" Style="{StaticResource FieldLabel}" />

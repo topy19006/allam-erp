@@ -98,7 +98,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="5" Margin="0,0,8,0">
                         <TextBlock Text="التاريخ" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                        <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                        <TextBox Style="{StaticResource AppTextBox}" TextAlignment="Left"
                                  Text="{Binding WorkDateText}" AutomationProperties.Name="تاريخ الهالك" />
                     </StackPanel>
                     <Button Grid.Column="6" Content="تسجيل الهالك" Style="{StaticResource PrimaryButton}"

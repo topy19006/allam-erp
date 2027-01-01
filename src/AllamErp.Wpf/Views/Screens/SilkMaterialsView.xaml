@@ -130,7 +130,7 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Margin="0,0,8,0">
                         <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Width="195" Height="34" FlowDirection="LeftToRight"
+                        <TextBox Style="{StaticResource AppTextBox}" Width="195" Height="34"
                                  AutomationProperties.Name="تاريخ السند"
                                  Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
@@ -167,11 +167,11 @@
             <DockPanel LastChildFill="False">
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
                     <TextBlock Text="الفترة" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBox Style="{StaticResource AppTextBox}" Width="195" Height="34" FlowDirection="LeftToRight"
+                    <TextBox Style="{StaticResource AppTextBox}" Width="195" Height="34"
                              AutomationProperties.Name="من تاريخ"
                              Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                     <TextBlock Text="إلى" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0" />
-                    <TextBox Style="{StaticResource AppTextBox}" Width="195" Height="34" FlowDirection="LeftToRight"
+                    <TextBox Style="{StaticResource AppTextBox}" Width="195" Height="34"
                              AutomationProperties.Name="إلى تاريخ"
                              Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                     <TextBlock Text="النوع" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,8,0" />

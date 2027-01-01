@@ -260,7 +260,7 @@
                                     <TextBlock Text="تاريخ التسليم" Style="{StaticResource DocLabel}" />
                                     <TextBlock Text="{Binding DueDate}" Style="{StaticResource DocNumber}" />
                                     <TextBox Style="{StaticResource AppTextBox}" Height="34" Margin="0,6,0,0"
-                                             FlowDirection="LeftToRight" TextAlignment="Left"
+                                             TextAlignment="Left"
                                              Text="{Binding EditDueDate, UpdateSourceTrigger=PropertyChanged}"
                                              Visibility="{Binding IsEditing, Converter={StaticResource BoolToVis}}"
                                              AutomationProperties.Name="تاريخ تسليم الفاتورة" />
@@ -579,7 +579,7 @@
                                          Text="{Binding PaymentAmount, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="مبلغ الدفعة" ui:Input.NumericOnly="True" />
                                 <TextBlock Text="التاريخ" Style="{StaticResource FieldLabel}" Margin="0,12,0,8" />
-                                <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                                <TextBox Style="{StaticResource AppTextBox}" TextAlignment="Left"
                                          Text="{Binding PaymentDate, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="تاريخ الدفعة" />
                                 <TextBlock Text="طريقة الدفع" Style="{StaticResource FieldLabel}" Margin="0,12,0,8" />

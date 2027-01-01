@@ -270,7 +270,7 @@
                                     <TextBlock Text="من تاريخ" Style="{StaticResource Caption}" />
                                     <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
                                              HorizontalAlignment="Stretch" VerticalContentAlignment="Center"
-                                             FlowDirection="LeftToRight" TextAlignment="Left"
+                                             TextAlignment="Left"
                                              Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="من تاريخ" />
                                 </StackPanel>
@@ -278,7 +278,7 @@
                                     <TextBlock Text="إلى تاريخ" Style="{StaticResource Caption}" />
                                     <TextBox Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
                                              HorizontalAlignment="Stretch" VerticalContentAlignment="Center"
-                                             FlowDirection="LeftToRight" TextAlignment="Left"
+                                             TextAlignment="Left"
                                              Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="إلى تاريخ" />
                                 </StackPanel>

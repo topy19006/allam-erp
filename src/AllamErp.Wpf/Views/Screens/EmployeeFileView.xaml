@@ -143,7 +143,7 @@
                         </ComboBox.ItemTemplate>
                     </ComboBox>
                     <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,8,0"
-                             Text="{Binding EventDate}" FlowDirection="LeftToRight" TextAlignment="Right"
+                             Text="{Binding EventDate}" TextAlignment="Right"
                              AutomationProperties.Name="تاريخ الحدث" />
                     <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,8,0"
                              Text="{Binding EventTitle}" AutomationProperties.Name="عنوان الحدث" />
@@ -354,7 +354,7 @@
                     <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,8,0"
                              Text="{Binding DocumentPath}" AutomationProperties.Name="مسار المستند" />
                     <TextBox Grid.Column="3" Style="{StaticResource AppTextBox}" Height="34" Margin="0,0,8,0"
-                             Text="{Binding DocumentDate}" FlowDirection="LeftToRight" TextAlignment="Right"
+                             Text="{Binding DocumentDate}" TextAlignment="Right"
                              AutomationProperties.Name="تاريخ المستند" />
                     <Button Grid.Column="4" Content="إضافة" Style="{StaticResource SecondaryButton}"
                             Command="{Binding AddDocumentCommand}" AutomationProperties.Name="إضافة مستند" />

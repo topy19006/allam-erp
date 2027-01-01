@@ -313,7 +313,7 @@
                                        Margin="{StaticResource GapRow}" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,8"
                                      Text="{Binding ArchiveCutoff, UpdateSourceTrigger=PropertyChanged}"
-                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                     TextAlignment="Right"
                                      AutomationProperties.Name="تاريخ الأرشفة" />
                             <Button Content="أرشفة (بموافقة مدير)" Style="{StaticResource SecondaryButton}"
                                     Command="{Binding ArchiveAttachmentsCommand}"

@@ -171,7 +171,7 @@
 
                             <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,12">
                                 <TextBlock Text="التاريخ" Style="{StaticResource FieldCap}" />
-                                <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                                <TextBox Style="{StaticResource AppTextBox}"
                                          Text="{Binding WorkDate, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="تاريخ التشغيل" />
                             </StackPanel>

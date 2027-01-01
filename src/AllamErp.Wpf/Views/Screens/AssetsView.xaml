@@ -59,7 +59,7 @@
                         <StackPanel Grid.Column="4">
                             <TextBlock Text="العمر (شهر)" Style="{StaticResource FieldLabel}" />
                             <TextBox Style="{StaticResource AppTextBox}" Text="{Binding LifeMonths, UpdateSourceTrigger=PropertyChanged}"
-                                     FlowDirection="LeftToRight" TextAlignment="Right" />
+                                     TextAlignment="Right" />
                         </StackPanel>
                     </Grid>
                     <Grid Margin="0,10,0,0">
@@ -72,12 +72,12 @@
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
                             <TextBlock Text="تاريخ الشراء" Style="{StaticResource FieldLabel}" />
                             <TextBox Style="{StaticResource AppTextBox}" Text="{Binding PurchaseDate, UpdateSourceTrigger=PropertyChanged}"
-                                     FlowDirection="LeftToRight" TextAlignment="Right" />
+                                     TextAlignment="Right" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="0,0,8,0">
                             <TextBlock Text="شهر الإهلاك" Style="{StaticResource FieldLabel}" />
                             <TextBox Style="{StaticResource AppTextBox}" Text="{Binding Month, UpdateSourceTrigger=PropertyChanged}"
-                                     FlowDirection="LeftToRight" TextAlignment="Right" />
+                                     TextAlignment="Right" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="0,0,8,0" VerticalAlignment="Bottom">
                             <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" TextWrapping="Wrap" />

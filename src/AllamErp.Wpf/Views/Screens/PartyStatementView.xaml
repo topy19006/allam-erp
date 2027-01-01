@@ -65,13 +65,13 @@
                 <StackPanel Grid.Column="2" Margin="0,0,8,0">
                     <TextBlock Text="من" Style="{StaticResource Label}" Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Width="180" Height="{StaticResource ControlHeight}"
-                             FlowDirection="LeftToRight" AutomationProperties.Name="من تاريخ"
+                             AutomationProperties.Name="من تاريخ"
                              Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <StackPanel Grid.Column="3" Margin="0,0,8,0">
                     <TextBlock Text="إلى" Style="{StaticResource Label}" Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource AppTextBox}" Width="180" Height="{StaticResource ControlHeight}"
-                             FlowDirection="LeftToRight" AutomationProperties.Name="إلى تاريخ"
+                             AutomationProperties.Name="إلى تاريخ"
                              Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
                 <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,8,0">

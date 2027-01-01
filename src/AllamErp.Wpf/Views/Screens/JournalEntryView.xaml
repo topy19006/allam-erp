@@ -39,7 +39,7 @@
                                VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}"
                              Text="{Binding DateText, UpdateSourceTrigger=PropertyChanged}"
-                             FlowDirection="LeftToRight" TextAlignment="Right"
+                             TextAlignment="Right"
                              AutomationProperties.Name="تاريخ القيد" />
                     <TextBlock Grid.Column="2" Text="البيان" Style="{StaticResource Label}"
                                VerticalAlignment="Center" Margin="20,0,8,0" />

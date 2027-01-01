@@ -104,7 +104,7 @@
                     <StackPanel Grid.Column="2" Margin="0,0,10,0">
                         <TextBlock Text="من" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0"
-                                 Text="{Binding FromText}" FlowDirection="LeftToRight"
+                                 Text="{Binding FromText}"
                                  ph:GridKeyboard.SelectAllOnFocus="True" AutomationProperties.Name="من تاريخ" />
                     </StackPanel>
                     <StackPanel Grid.Column="3" Margin="0,0,10,0">

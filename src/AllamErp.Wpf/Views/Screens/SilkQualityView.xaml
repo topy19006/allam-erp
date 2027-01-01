@@ -48,11 +48,11 @@
                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                      AutomationProperties.Name="بحث في مشاكل الجودة" />
             <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBox Style="{StaticResource AppTextBox}" Width="175" Height="34" FlowDirection="LeftToRight"
+                <TextBox Style="{StaticResource AppTextBox}" Width="175" Height="34"
                          VerticalAlignment="Center" AutomationProperties.Name="من تاريخ"
                          Text="{Binding FromDate, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Text="إلى" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0" />
-                <TextBox Style="{StaticResource AppTextBox}" Width="175" Height="34" FlowDirection="LeftToRight"
+                <TextBox Style="{StaticResource AppTextBox}" Width="175" Height="34"
                          VerticalAlignment="Center" AutomationProperties.Name="إلى تاريخ"
                          Text="{Binding ToDate, UpdateSourceTrigger=PropertyChanged}" />
                 <Button Content="تحديث التقرير" Style="{StaticResource SecondaryButton}" Height="34" Margin="8,0,8,0"
@@ -115,7 +115,7 @@
                     <StackPanel Grid.Column="6">
                         <TextBlock Text="التاريخ (يوم/شهر/سنة)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                         <!-- MinWidth: التاريخ كان بيتقص لـ«01/01/20» لأن العمود بيتضغط -->
-                        <TextBox Style="{StaticResource AppTextBox}" Height="34" MinWidth="118" FlowDirection="LeftToRight"
+                        <TextBox Style="{StaticResource AppTextBox}" Height="34" MinWidth="118"
                                  AutomationProperties.Name="تاريخ المشكلة"
                                  Text="{Binding Date, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
