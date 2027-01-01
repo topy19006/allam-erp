@@ -71,7 +71,8 @@ public class SilkScreenCostingTests
         cost.TotalUnitCost.Should().BeGreaterThan(0m);
         cost.TotalRevenue.Should().Be(0m);
         cost.NetProfit.Should().Be(0m);
-        cost.ProfitMarginPercent.Should().Be(0m);
+        // مفيش سعر بيع = مش متسعّر، مش «هامش ٠٪». الهامش بيبقى null والشاشة بتعرض «—».
+        cost.ProfitMarginPercent.Should().BeNull();
         cost.IsLoss.Should().BeFalse();
         cost.RecommendedPrice20.Should().BeGreaterThan(cost.TotalUnitCost);
     }
