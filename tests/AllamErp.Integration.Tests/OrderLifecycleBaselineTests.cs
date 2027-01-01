@@ -338,9 +338,10 @@ public sealed class OrderLifecycleBaselineTests : IDisposable
         Db.PrintingCostLines.AddRange(
             new PrintingCostLine { JobId = job.Id, Category = "ink", Amount = 3_450m },
             new PrintingCostLine { JobId = job.Id, Category = "screen", Amount = printingCostLines - 3_450m });
-        Db.PrintingStageLogs.Add(new PrintingStageLog
+        // الأجر على سجل أمر الإنتاج المربوط (مصدر واحد) — نفس الرقم.
+        Db.ProductionLogs.Add(new ProductionLog
         {
-            JobId = job.Id, Stage = "print", WorkDate = Today, QtyIn = Qty, QtyOut = Qty,
+            ProductionOrderId = orderId, WorkDate = Today, QtyGood = Qty,
             Wage = printingWages, CreatedAt = DateTime.UtcNow
         });
         await Db.SaveChangesAsync();
