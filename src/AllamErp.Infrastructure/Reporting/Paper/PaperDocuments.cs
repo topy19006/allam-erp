@@ -103,25 +103,17 @@ public static class PaperDocuments
 
                     row.ConstantItem(200).Column(col =>
                     {
-                        // نفس سلّم الإيصال الحراري: كل رقم مطبوع يقدر العميل يطرحه ويطلع على اللي تحته.
-                        // من غير خصم: قبل الضريبة + الضريبة = الإجمالي.
-                        // مع خصم: قبل الضريبة + الضريبة = الإجمالي قبل الخصم، وناقص الخصم = الإجمالي.
-                        var beforeDiscount = model.Subtotal + model.Vat + model.DiscountWithVat;
-                        TotalsLine(col, "قبل الضريبة", Money(model.Subtotal));
-                        TotalsLine(col, $"ضريبة {model.VatRate.ToString("0.##", CultureInfo.InvariantCulture)}٪", Money(model.Vat));
-                        if (model.DiscountWithVat > 0m)
+                        // سلّم المجاميع من فوق لتحت على أساس واحد: صافي → ضريبة → الإجمالي.
+                        // مع خصم، الأساس هو «بعد الخصم»، وتفصيل ما قبل الخصم بيتكتب في سطر صغير تحته
+                        // عشان العين متقراهوش كسطر رابع في المجموع.
+                        foreach (var (label, value, bold) in TotalsRows(model))
                         {
-                            TotalsLine(col, "الإجمالي قبل الخصم", Money(beforeDiscount));
-                            TotalsLine(col, "الخصم شامل الضريبة", Money(model.DiscountWithVat));
+                            TotalsLine(col, label, value, bold);
                         }
-                        TotalsLine(col, "الإجمالي", Money(model.Total), bold: true);
-                        TotalsLine(col, "المدفوع", Money(model.Paid));
-                        if (model.Credited > 0m)
+                        if (DiscountCaption(model) is { } caption)
                         {
-                            TotalsLine(col, "مرتجعات (إشعارات دائنة)", Money(model.Credited));
+                            col.Item().PaddingTop(3).Element(c => AllamPaperV2.Caption(c, caption));
                         }
-                        // المتبقي = الإجمالي − المدفوع − الإشعارات الدائنة، نفس قاعدة InvoiceDetail.Remaining.
-                        TotalsLine(col, "المتبقي", Money(model.Total - model.Paid - model.Credited), bold: true);
                     });
                 });
 
@@ -207,6 +199,51 @@ public static class PaperDocuments
                 DateTime.Now.ToString("dd/MM/yyyy · HH:mm", CultureInfo.InvariantCulture), model.IssuedBy);
         });
     });
+
+    /// <summary>
+    /// سلّم المجاميع المطبوع على الفاتورة، بترتيب القراءة: الصافي → الضريبة → الإجمالي.
+    /// مع خصم فاتورة الأساس هو الصافي **بعد** الخصم (نفس اللي InvoiceCalculator بيحسب عليه
+    /// الضريبة)، عشان العمود كله يتقرا على أساس واحد.
+    /// </summary>
+    public static IReadOnlyList<(string Label, string Value, bool Bold)> TotalsRows(InvoicePaperModel model)
+    {
+        var rate = model.VatRate.ToString("0.##", CultureInfo.InvariantCulture);
+        var discounted = model.DiscountWithVat > 0m;
+        var rows = new List<(string Label, string Value, bool Bold)>
+        {
+            (discounted ? "الصافي بعد الخصم" : "قبل الضريبة", Money(model.Subtotal), false),
+            (discounted ? $"ضريبة {rate}٪ على الصافي بعد الخصم" : $"ضريبة {rate}٪", Money(model.Vat), false),
+            (discounted ? "الإجمالي بعد الخصم" : "الإجمالي", Money(model.Total), true),
+            ("المدفوع", Money(model.Paid), false)
+        };
+        if (model.Credited > 0m)
+        {
+            rows.Add(("مرتجعات (إشعارات دائنة)", Money(model.Credited), false));
+        }
+        // المتبقي = الإجمالي − المدفوع − الإشعارات الدائنة، نفس قاعدة InvoiceDetail.Remaining.
+        rows.Add(("المتبقي", Money(model.Total - model.Paid - model.Credited), true));
+        return rows;
+    }
+
+    /// <summary>
+    /// سطر تفصيل الخصم: بيبني «الإجمالي قبل الخصم» من **صافي ما قبل الخصم + ضريبته**،
+    /// مش من الإجمالي بعد الخصم + الخصم. الاتنين بيدّوا نفس الرقم (٧٠٢٢٫٤٠)، لكن التفصيل
+    /// لازم يطبع ٦١٦٠٫٠٠ و٨٦٢٫٤٠ — وإلا العميل بيجمع صافي بعد الخصم على ضريبته ويلاقي فرق.
+    /// </summary>
+    public static string? DiscountCaption(InvoicePaperModel model)
+    {
+        if (model.DiscountWithVat <= 0m) return null;
+
+        var rate = model.VatRate;
+        var vatOnDiscount = decimal.Round(model.DiscountWithVat * rate / (100m + rate), 2, MidpointRounding.AwayFromZero);
+        var netDiscount = model.DiscountWithVat - vatOnDiscount;
+        var preNet = model.Subtotal + netDiscount;
+        var preVat = model.Vat + vatOnDiscount;
+        var preTotal = preNet + preVat;
+
+        return $"الخصم شامل الضريبة {Money(model.DiscountWithVat)} — الإجمالي قبل الخصم {Money(preTotal)} "
+             + $"(صافي {Money(preNet)} + ضريبة {Money(preVat)})";
+    }
 
     private static void TotalsLine(ColumnDescriptor column, string label, string value, bool bold = false)
     {
