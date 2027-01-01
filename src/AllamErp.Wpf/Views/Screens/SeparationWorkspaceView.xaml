@@ -742,7 +742,7 @@
             <WrapPanel Orientation="Horizontal">
                 <Button Content="تصغير" Style="{StaticResource SecondaryButton}" Width="64" Height="28"
                         Command="{Binding SetZoomCommand}" CommandParameter="0.8" />
-                <TextBlock Text="{Binding Zoom, StringFormat={}{0:0.0}×}" VerticalAlignment="Center"
+                <TextBlock Text="{Binding Zoom, Converter={StaticResource ZoomText}}" VerticalAlignment="Center"
                            Margin="8,0" />
                 <Button Content="تكبير" Style="{StaticResource SecondaryButton}" Width="64" Height="28"
                         Command="{Binding SetZoomCommand}" CommandParameter="1.25" />
