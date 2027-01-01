@@ -429,6 +429,40 @@ public sealed class AccountingIntegrityTests : IDisposable
         after.Difference.Should().Be(0m);
     }
 
+    // ===== مطابقة الخزائن مع حساب النقدية =====
+
+    [Fact]
+    public async Task Cash_reconciliation_names_the_gap_between_boxes_and_the_ledger()
+    {
+        await SeedAsync();
+        var db = Service<AppDbContext>();
+        var recon = Service<AccountingReconciliationService>();
+
+        // خزنة برصيد مخزّن ٤٠٠ من غير أي حركة في الأستاذ: الفرق لازم يبان ٤٠٠.
+        db.CashBoxes.Add(new CashBox { Code = "CX-T", Name = "خزنة اختبار", Balance = 400m });
+        await db.SaveChangesAsync();
+
+        var before = await recon.CashAsync(Today);
+        before.BoxesTotal.Should().Be(400m);
+        before.LedgerValue.Should().Be(0m);
+        before.IsMatched.Should().BeFalse("رصيد الخزنة مش في الدفاتر");
+        before.Difference.Should().Be(400m);
+
+        // حركة نقدية في الأستاذ من غير خزنة: نفس الفرق لازم يقلّ بالقيمة دي.
+        var posting = Service<JournalPostingService>();
+        var cashId = await posting.ResolveAccountIdAsync(AccountKeys.Cash);
+        var revenueId = await posting.ResolveAccountIdAsync(AccountKeys.SalesRevenue);
+        await posting.PostAsync(new PostJournalRequest(Today, new[]
+        {
+            new JournalLineRequest(cashId!.Value, 400m, 0m, null, "تحصيل نقدي"),
+            new JournalLineRequest(revenueId!.Value, 0m, 400m, null, "إيراد نقدي")
+        }, "manual", "تحصيل نقدي", null, null, "حركة بلا خزنة"));
+
+        var after = await recon.CashAsync(Today);
+        after.LedgerValue.Should().Be(400m);
+        after.IsMatched.Should().BeTrue("الخزنة والدفاتر اتفقوا");
+    }
+
     // ===== ٤٢: مطابقة أرصدة الأطراف =====
 
     [Fact]
