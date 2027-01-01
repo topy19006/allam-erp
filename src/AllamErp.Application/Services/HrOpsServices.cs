@@ -329,11 +329,31 @@ public sealed class EvaluationService
         // «مقاس» = سجلات إنتاج (كفاءة وجودة) + حضور (التزام). موظف عنده حضور بس بياخد كفاءة ٦٠
         // وجودة ٧٠ افتراضيين، فدرجته (٧٩) مش قياس — وماينفعش تترتب في «أفضل ١٠» ضد رقم مقاس.
         var measuredIds = workedIds.Where(attendedIds.Contains).ToHashSet();
-        var measured = rows.Where(r => measuredIds.Contains(r.EmployeeId)).OrderByDescending(r => r.Total).ToList();
+        // الترتيب بات Tie-break كامل (الدرجة ثم الاسم ثم الرقم): من غيره ترتيب المتساويين
+        // بيتغيّر بين تشغيل وتشغيل، والاسم بيطلع في «أفضل» مرة و«أضعف» مرة.
+        var measured = rows.Where(r => measuredIds.Contains(r.EmployeeId))
+            .OrderByDescending(r => r.Total)
+            .ThenBy(r => r.EmployeeName, StringComparer.CurrentCulture)
+            .ThenBy(r => r.EmployeeId)
+            .ToList();
         var insufficient = rows.Where(r => !measuredIds.Contains(r.EmployeeId))
-            .OrderByDescending(r => r.Total).ToList();
-        return (measured.Take(count).ToList(), measured.AsEnumerable().Reverse().Take(count).ToList(),
-            insufficient.Take(count).ToList());
+            .OrderByDescending(r => r.Total)
+            .ThenBy(r => r.EmployeeName, StringComparer.CurrentCulture)
+            .ThenBy(r => r.EmployeeId)
+            .ToList();
+
+        var top = measured.Take(count).ToList();
+        // «أقل ١٠» كان `measured.Reverse().Take(count)` — يعني نفس القايمة مقلوبة، فبـ١١ موظف
+        // بيطلع ٩ أسماء في القايمتين. الأسوأ قايمة مستقلة، وبلا أي اسم موجود في «الأفضل».
+        var topIds = top.Select(r => r.EmployeeId).ToHashSet();
+        var bottom = measured.Where(r => !topIds.Contains(r.EmployeeId))
+            .OrderBy(r => r.Total)
+            .ThenBy(r => r.EmployeeName, StringComparer.CurrentCulture)
+            .ThenBy(r => r.EmployeeId)
+            .Take(count)
+            .ToList();
+
+        return (top, bottom, insufficient.Take(count).ToList());
     }
 
     /// <summary>ربط التقييم بالمكافأة: الموظف اللي عدّى الحد بيترشح لمكافأة (مقترح للمراجعة).</summary>
