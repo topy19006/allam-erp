@@ -132,3 +132,144 @@ public sealed class AppResourceCoverageTests
         throw new InvalidOperationException("مش لاقي جذر الريبو من " + AppContext.BaseDirectory);
     }
 }
+
+/// <summary>
+/// حارس ضد رجوع النمط اللي دفن «no such table: AppSettings» وقتل مراقبة الخمول في صمت:
+/// catch فاضي بيمسك استثناء وما بيعملش بيه حاجة.
+/// بيقيس السلوك مش النص — بيشيل التعليقات قبل الفحص، فـ`// catch { }` في تعليق مش هيفشّله.
+/// الموجود مسجَّل في الـbaseline (مش بنصلحه كله في يوم)، وأي واحد جديد بيفشّل البناء.
+/// </summary>
+public sealed class EmptyCatchGuardTests
+{
+    /// <summary>عدد الـcatch الفاضي المعروف في كل ملف وقت كتابة الحارس. الرقم بينزل، مايزيدش.</summary>
+    private static readonly Dictionary<string, int> Baseline = new(StringComparer.Ordinal)
+    {
+        ["src/Allam.Separation/Separation/SeparationRecovery.cs"] = 3,
+        ["src/AllamErp.Domain/Common/CairoTime.cs"] = 2,
+        ["src/AllamErp.Infrastructure/Backup/BackupKeyStore.cs"] = 2,
+        ["src/AllamErp.Infrastructure/Backup/BackupService.cs"] = 3,
+        ["src/AllamErp.Infrastructure/Backup/RestoreService.cs"] = 7,
+        ["src/AllamErp.Infrastructure/Drafts/FileDraftStore.cs"] = 2,
+        ["src/AllamErp.Infrastructure/Eta/EtaSigner.cs"] = 1,
+        ["src/AllamErp.Infrastructure/Integrations/LocalApiHostedService.cs"] = 2,
+        ["src/AllamErp.Infrastructure/Licensing/LicenseCode.cs"] = 1,
+        ["src/AllamErp.Infrastructure/Licensing/LicenseKeys.cs"] = 2,
+        ["src/AllamErp.Infrastructure/Licensing/LicenseRecordStore.cs"] = 4,
+        ["src/AllamErp.Infrastructure/Licensing/LicenseService.cs"] = 4,
+        ["src/AllamErp.Infrastructure/Licensing/MachineFingerprint.cs"] = 3,
+        ["src/AllamErp.Infrastructure/Persistence/DatabaseIndexService.cs"] = 2,
+        ["src/AllamErp.Infrastructure/Persistence/DatabaseUpgradeService.cs"] = 1,
+        ["src/AllamErp.Infrastructure/Persistence/SqlitePragmas.cs"] = 1,
+        ["src/AllamErp.Infrastructure/Reporting/ArabicFonts.cs"] = 1,
+        ["src/AllamErp.Infrastructure/Reporting/ReportExporter.cs"] = 1,
+        ["src/AllamErp.Infrastructure/Security/DatabaseEncryption.cs"] = 3,
+        ["src/AllamErp.Infrastructure/Security/SingleInstanceLock.cs"] = 1,
+        ["src/AllamErp.Infrastructure/Security/SqlCipherBootstrapper.cs"] = 1,
+        ["src/AllamErp.Infrastructure/Services/AttachmentMaintenanceService.cs"] = 3,
+        ["src/AllamErp.Infrastructure/Services/DataExportService.cs"] = 1,
+        ["src/AllamErp.Infrastructure/Services/DataSafetyMonitor.cs"] = 1,
+        ["src/AllamErp.Infrastructure/Services/DatabaseHealthService.cs"] = 2,
+        ["src/AllamErp.Infrastructure/Services/DocumentSequenceService.cs"] = 1,
+        ["src/AllamErp.Infrastructure/Services/StartupHealthService.cs"] = 1,
+        ["src/AllamErp.Wpf/App.xaml.cs"] = 4,
+        ["src/AllamErp.Wpf/Controls/GridLayout.cs"] = 1,
+        ["src/AllamErp.Wpf/Controls/NumericColumns.cs"] = 1,
+        ["src/AllamErp.Wpf/Controls/ProdHr/AvatarTile.cs"] = 1,
+        ["src/AllamErp.Wpf/Navigation/NavigationService.cs"] = 3,
+        ["src/AllamErp.Wpf/Services/Debouncer.cs"] = 2,
+        ["src/AllamErp.Wpf/Services/DocumentShareService.cs"] = 1,
+        ["src/AllamErp.Wpf/Services/FirstRunSeed.cs"] = 1,
+        ["src/AllamErp.Wpf/Services/IdleSessionService.cs"] = 7,
+        ["src/AllamErp.Wpf/Services/PrintPreferences.cs"] = 1,
+        ["src/AllamErp.Wpf/Services/PrinterGateway.cs"] = 1,
+        ["src/AllamErp.Wpf/Services/ScreenExporter.cs"] = 2,
+        ["src/AllamErp.Wpf/Services/ScreenLoadGate.cs"] = 1,
+        ["src/AllamErp.Wpf/Services/StartupTrace.cs"] = 1,
+        ["src/AllamErp.Wpf/Services/TrainingMode.cs"] = 1,
+        ["src/AllamErp.Wpf/Services/UiState.cs"] = 1,
+        ["src/AllamErp.Wpf/Services/UiTask.cs"] = 2,
+        ["src/AllamErp.Wpf/Services/WindowBounds.cs"] = 2,
+        ["src/AllamErp.Wpf/Theme/MotionEngine.cs"] = 1,
+        ["src/AllamErp.Wpf/Theme/PerformanceGuard.cs"] = 3,
+        ["src/AllamErp.Wpf/Theme/ThemeManager.cs"] = 1,
+        ["src/AllamErp.Wpf/UiRegistration.cs"] = 1,
+        ["src/AllamErp.Wpf/ViewModels/AboutSeparationViewModel.cs"] = 1,
+        ["src/AllamErp.Wpf/ViewModels/DashboardViewModel.cs"] = 2,
+        ["src/AllamErp.Wpf/ViewModels/DataExchangeViewModel.cs"] = 1,
+        ["src/AllamErp.Wpf/ViewModels/InventoryViewModel.cs"] = 1,
+        ["src/AllamErp.Wpf/ViewModels/ItemCardViewModel.cs"] = 1,
+        ["src/AllamErp.Wpf/ViewModels/PricingViewModel.cs"] = 1,
+        ["src/AllamErp.Wpf/ViewModels/ReportPageViewModel.cs"] = 3,
+        ["src/AllamErp.Wpf/ViewModels/ReportsViewModel.cs"] = 1,
+        ["src/AllamErp.Wpf/ViewModels/SeparationWorkspaceViewModel.cs"] = 5,
+        ["src/AllamErp.Wpf/ViewModels/ShellViewModel.cs"] = 4,
+        ["src/AllamErp.Wpf/ViewModels/StockCountViewModel.cs"] = 1,
+        ["src/AllamErp.Wpf/ViewModels/SupportViewModel.cs"] = 1,
+        ["src/AllamErp.Wpf/Views/ChangeSummaryCard.xaml.cs"] = 1,
+        ["src/AllamErp.Wpf/Views/SearchPalette.cs"] = 1,
+    };
+
+    private static readonly Regex CatchBlock = new(@"catch\s*(\([^)]*\))?\s*(when\s*\([^)]*\))?\s*\{", RegexOptions.Compiled);
+
+    [Fact]
+    public void مفيش_catch_فاضي_جديد_في_الشيفرة()
+    {
+        var root = RepoRoot();
+        var added = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories))
+        {
+            var normalized = file.Replace('\\', '/');
+            if (normalized.Contains("/obj/") || normalized.Contains("/bin/") || normalized.Contains("/Migrations/")) continue;
+
+            var count = CountEmptyCatches(File.ReadAllText(file));
+            if (count == 0) continue;
+
+            var path = Path.GetRelativePath(root, file).Replace('\\', '/');
+            var allowed = Baseline.TryGetValue(path, out var known) ? known : 0;
+            if (count > allowed) added.Add($"{path}: {count} (المسموح {allowed})");
+        }
+
+        added.Should().BeEmpty("catch فاضي بيدفن العيب — استخدم Swallow.Note(ex, \"السياق\") أو سجّل الاستثناء");
+    }
+
+    /// <summary>بيشيل التعليقات الأول: `// catch { }` في تعليق مش كود.</summary>
+    private static int CountEmptyCatches(string text)
+    {
+        var code = Regex.Replace(text, @"/\*.*?\*/", string.Empty, RegexOptions.Singleline);
+        code = Regex.Replace(code, @"//[^\n]*", string.Empty);
+
+        var count = 0;
+        foreach (Match match in CatchBlock.Matches(code))
+        {
+            var open = match.Index + match.Length - 1;
+            var depth = 0;
+            for (var i = open; i < code.Length; i++)
+            {
+                if (code[i] == '{') depth++;
+                else if (code[i] == '}')
+                {
+                    depth--;
+                    if (depth == 0)
+                    {
+                        if (code.Substring(open + 1, i - open - 1).Trim().Length == 0) count++;
+                        break;
+                    }
+                }
+            }
+        }
+
+        return count;
+    }
+
+    private static string RepoRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "AllamErp.sln"))) return directory.FullName;
+            directory = directory.Parent;
+        }
+
+        throw new InvalidOperationException("مش لاقي جذر الريبو من " + AppContext.BaseDirectory);
+    }
+}
