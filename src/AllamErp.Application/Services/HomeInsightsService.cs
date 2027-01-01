@@ -89,17 +89,23 @@ public sealed record TodayPlan(IReadOnlyList<TodayOrderRow> Orders, IReadOnlyLis
 public sealed class HomeInsightsService
 {
     /// <summary>الكروت اللي المستخدم يقدر يرتّبها أو يخفيها — كل مفتاح له عنوان عربي ثابت.</summary>
+    /// <remarks>
+    /// الترتيب هنا هو **ترتيب الأماكن على الشاشة** (من فوق لتحت، ومن اليمين للشمال): صف أول فيه
+    /// كروت الأرقام و«يحتاج قرارك»، صف تاني حركة الإنتاج وأوامر التشغيل، وبعدهم المتأخرات،
+    /// وتحتهم الخزنة والهدف والتشغيل والمواد. أي كارت جديد لازم يتزاد في آخر الترتيب ده —
+    /// أو في مكانه الطبيعي مع مكان جديد في <c>DashboardCardSlots.Slots</c>.
+    /// </remarks>
     public static readonly IReadOnlyList<(string Key, string Title)> CardCatalog = new[]
     {
         ("kpis", "كروت الأرقام"),
+        ("decisions", "يحتاج قرارك"),
+        ("production", "حركة الإنتاج ٧ أيام"),
+        ("orders", "أوامر التشغيل النشطة"),
         ("overdue", "أكبر ٥ متأخرات"),
         ("treasury", "كارت الخزنة"),
         ("goal", "هدف الشهر"),
         ("operations", "آخر العمليات"),
-        ("materials", "تنبيه الخامات الحرجة"),
-        ("decisions", "يحتاج قرارك"),
-        ("production", "حركة الإنتاج ٧ أيام"),
-        ("orders", "أوامر التشغيل النشطة")
+        ("materials", "تنبيه الخامات الحرجة")
     };
 
     /// <summary>أسماء الخامات اللي بيتنبّه عليها قبل ما تخلص.</summary>

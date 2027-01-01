@@ -1785,6 +1785,44 @@ public static class Program
             }
         }
 
+        // سحب أقسام الرئيسية برمجيًا (الأماكن الثابتة) للقطات:
+        // --drag-sections 0,3 --drag-progress 0.45 --drag-commit
+        if (ValueOf(args, "--drag-sections") is { Length: > 0 } sectionSpec)
+        {
+            var sectionParts = sectionSpec.Split(',');
+            if (sectionParts.Length != 2) throw new InvalidOperationException("--drag-sections محتاج from,to");
+
+            var sectionFrom = int.Parse(sectionParts[0], System.Globalization.CultureInfo.InvariantCulture);
+            var sectionTo = int.Parse(sectionParts[1], System.Globalization.CultureInfo.InvariantCulture);
+            var sectionProgress = double.TryParse(ValueOf(args, "--drag-progress"),
+                System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture,
+                out var parsedSectionProgress)
+                ? parsedSectionProgress
+                : 0.45;
+
+            if (shell.CurrentView is not AllamErp.Wpf.Views.Screens.DashboardView dashboardView)
+                throw new InvalidOperationException("الشاشة الحالية مش الرئيسية — السحب ده على أقسام الرئيسية بس");
+
+            if (!dashboardView.PreviewCardDrag(sectionFrom, sectionTo, sectionProgress))
+                throw new InvalidOperationException($"سحب الأقسام البرمجي مش اشتغل ({sectionFrom}->{sectionTo})");
+
+            Log($"section drag preview {sectionFrom}->{sectionTo} @ {sectionProgress:0.00} | {dashboardView.DescribeCardSlots()}");
+
+            if (args.Contains("--drag-commit"))
+            {
+                Pump(600);
+                if (!dashboardView.CommitCardDrag()) throw new InvalidOperationException("تثبيت سحب الأقسام فشل");
+                // الحفظ في القاعدة غير متزامن — بنسيب وقت كافي قبل ما اللقطة تتاخد.
+                Pump(3000);
+                Log($"sections after commit | {dashboardView.DescribeCardSlots()}");
+                Log("sections drag committed");
+            }
+        }
+
+        // دليل في السجل: مين قاعد فين في الأماكن التسعة بعد التحميل (وبعد إعادة الفتح كمان).
+        if (shell.CurrentView is AllamErp.Wpf.Views.Screens.DashboardView dashboardSlots)
+            Log($"sections | {dashboardSlots.DescribeCardSlots()}");
+
         if (args.Contains("--focus-search")) FocusSearch(window);
         Pump(300);
 
@@ -2086,6 +2124,26 @@ public static class Program
         // بتبقى نفس اللي المستخدم شايفه وهو مش واقف على الزرار.
         System.Windows.Input.Keyboard.ClearFocus();
         Pump(80);
+
+        // --scroll-top: الشاشات الطويلة بتفضل واقفة على موضع تمرير قديم، فاللقطة تطلع من نص
+        // الصفحة. بنرجّع التمرير لأول الشاشة (التمرير الخارجي واللي جوه) قبل التصوير.
+        if (args.Contains("--scroll-top") && shell.CurrentView is DependencyObject topRoot)
+        {
+            var scrollers = new List<System.Windows.Controls.ScrollViewer>();
+            for (var node = topRoot; node is not null; node = VisualTreeHelper.GetParent(node))
+                if (node is System.Windows.Controls.ScrollViewer outer) scrollers.Add(outer);
+            scrollers.AddRange(ScrollViewers(topRoot));
+
+            foreach (var scroller in scrollers.Distinct())
+            {
+                scroller.ScrollToVerticalOffset(0);
+                scroller.ScrollToHorizontalOffset(0);
+            }
+
+            (topRoot as FrameworkElement)?.UpdateLayout();
+            Pump(250);
+            Log($"scrolled to top ({scrollers.Count} scrollers)");
+        }
 
         var shot = Grab(out var contentPercent);
         Log($"captured {shot.PixelWidth}x{shot.PixelHeight} content {contentPercent}%");
