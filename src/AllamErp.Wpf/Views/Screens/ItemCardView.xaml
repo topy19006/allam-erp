@@ -87,9 +87,13 @@
                 <StackPanel>
                     <TextBlock Text="آخر شراء" Style="{StaticResource KpiLabel}" />
                     <TextBlock Text="{Binding LastPrice}" Style="{StaticResource KpiNumber}" Margin="0,8,0,0" />
-                    <TextBlock Text="{Binding LastPurchaseDate}" Style="{StaticResource CardDescription}" Margin="0,4,0,0" />
-                    <TextBlock Text="{Binding LastSupplier}" Style="{StaticResource CardDescription}"
-                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Style="{StaticResource CardDescription}" Margin="0,4,0,0"
+                               TextTrimming="CharacterEllipsis">
+                        <Run Text="التاريخ: " /><Run Text="{Binding LastPurchaseDate, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource CardDescription}" TextTrimming="CharacterEllipsis">
+                        <Run Text="المورد: " /><Run Text="{Binding LastSupplier, Mode=OneWay}" />
+                    </TextBlock>
                 </StackPanel>
             </Border>
         </UniformGrid>
