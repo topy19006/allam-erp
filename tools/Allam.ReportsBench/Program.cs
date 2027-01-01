@@ -430,8 +430,12 @@ public static class Program
         try
         {
             var idle = await analytics.IdleStockAsync();
-            var stockSql = sql.Sum("StockBalances b JOIN Items i ON i.Id = b.ItemId",
+            // العمودين (Qty وAvgCost) متخزنين بمقياس ٤، فالضرب الخام مكبّر ١٠^٨ — والقسمة على
+            // ١٠٬٠٠٠ (زي أي عمود واحد) بتدّي رقم أكبر ١٠٬٠٠٠ مرة، والجمع نفسه بيـoverflow على
+            // قاعدة كبيرة (شوف docs/money-in-sql.md). بنقسم على ١٠^٨ هنا.
+            var stockSqlRaw = sql.Sum("StockBalances b JOIN Items i ON i.Id = b.ItemId",
                 "WHERE i.IsDeleted = 0", "b.Qty * i.AvgCost");
+            var stockSql = stockSqlRaw is { } raw ? raw / 100_000_000m : (decimal?)null;
             // القيمة الراكدة جزء من قيمة المخزون مش كلها — الفحص إنها مش أكبر من الإجمالي ومش سالبة
             var value = idle.IdleValue;
             checks.Add(new CheckResult("idle.value<=stock", (stockSql ?? 0m).ToString("0.##", CultureInfo.InvariantCulture),
