@@ -172,7 +172,8 @@ public class CostEngineHardeningTests
         cost.TotalJobCost.Should().BeGreaterThan(0m);
         cost.TotalRevenue.Should().Be(0m);
         cost.NetProfit.Should().Be(0m);
-        cost.ProfitMarginPercent.Should().Be(0m);
+        // مفيش سعر بيع = مش متسعّر، مش «هامش ٠٪». الهامش بيبقى null والشاشة بتعرض «—».
+        cost.ProfitMarginPercent.Should().BeNull();
         cost.IsLoss.Should().BeFalse();
         // الأسعار المقترحة بتتحسب من التكلفة — دي فايدة الحاسبة من غير سعر.
         cost.RecommendedPrice30.Should().BeGreaterThan(cost.TotalUnitCost);
