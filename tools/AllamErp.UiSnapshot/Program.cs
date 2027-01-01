@@ -79,6 +79,27 @@ public static class Program
     }
 
     /// <summary>
+    /// القاعدة فيها جدول الإعدادات؟ «الملف موجود» مش دليل على وجود المخطط — الملف الفاضي
+    /// أو قاعدة قديمة ناقصة بيدّوا نفس الانطباع، والخدمات الخلفية بتقع عليهم بـno such table.
+    /// </summary>
+    private static bool HasSettingsTable(AllamErp.Infrastructure.Persistence.AppDbContext db)
+    {
+        try
+        {
+            if (!db.Database.IsSqlite()) return true;
+            return db.Database
+                .SqlQueryRaw<int>("SELECT count(*) AS Value FROM sqlite_master WHERE type='table' AND name='AppSettings'")
+                .AsEnumerable()
+                .FirstOrDefault() > 0;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"settings table probe failed: {ex.Message}");
+            return false;
+        }
+    }
+
+    /// <summary>
     /// أول نص ظاهر جوه الشاشة فيه رقم مرجعي للدعم (REF-yyyyMMdd-HHmmss-XXXX).
     /// ده علامة إن خطأ اتعرض للمستخدم — سواء بانر الشل أو سطر خطأ جوه الشاشة نفسها.
     /// </summary>
@@ -456,12 +477,17 @@ public static class Program
             {
                 var path = cs.Split("Data Source=", StringSplitOptions.None)[1].Split(';')[0].Trim().Trim('"');
                 path = Environment.ExpandEnvironmentVariables(path);
-                if (!string.IsNullOrWhiteSpace(path) && !File.Exists(path))
+                if (!string.IsNullOrWhiteSpace(path))
                 {
                     using var scope = host.Services.CreateScope();
                     var db = scope.ServiceProvider.GetRequiredService<AllamErp.Infrastructure.Persistence.AppDbContext>();
-                    db.Database.EnsureCreated();
-                    Console.WriteLine($"schema created at {path}");
+                    // «الملف موجود» مش دليل إن المخطط موجود: الملف الفاضي أو قاعدة قديمة ناقصة
+                    // بيدّوا نفس الانطباع، والخدمات الخلفية بتقع عليهم بـ«no such table: AppSettings».
+                    if (!HasSettingsTable(db))
+                    {
+                        db.Database.EnsureCreated();
+                        Console.WriteLine($"schema created at {path}");
+                    }
                 }
             }
         }
@@ -3434,10 +3460,7 @@ public static class Program
             supplier.Balance = receiptIds.Count == 0
                 ? 0m
                 : await db.GoodsReceiptLines.Where(l => receiptIds.Contains(l.ReceiptId))
-                    // ضرب عمودين عشريين جوه SQL: الأعمدة مخزّنة ×١٠^٤ فالناتج بيطلع ×١٠^٨،
-                    // والقيمة الراجعة بتتقسم ×١٠^٤ مرة واحدة → ×١٠^٤ صافي. القسمة على 1m
-                    // بتتترجم /10000 في SQL فبترجّع الرقم الصح (نفس InventoryService.StockValueAsync).
-                    .SumAsync(l => (decimal?)(l.AcceptedQty * l.UnitPrice / 1m)) ?? 0m;
+                    .SumAsync(l => (decimal?)(l.AcceptedQty * l.UnitPrice)) ?? 0m;
             await db.SaveChangesAsync();
             suppliers.Add(supplier);
         }

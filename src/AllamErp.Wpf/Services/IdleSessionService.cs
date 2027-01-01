@@ -54,9 +54,12 @@ public sealed class IdleSessionService : IHostedService, IDisposable
                 Dispatcher.CurrentDispatcher);
             _timer.Start();
         }
-        catch
+        catch (Exception ex)
         {
-            // مراقبة الخمول مش حرجة: أي فشل في تشغيلها مايمنعش البرنامج من العمل
+            // مراقبة الخمول مش حرجة: أي فشل في تشغيلها مايمنعش البرنامج من العمل —
+            // بس لازم يتكتب. catch فاضي كان بيدفن العيب: الخدمة بتفشل بصمت،
+            // مراقبة الخمول ميتة، ومحدش عارف ليه.
+            Serilog.Log.Warning(ex, "IdleSessionService: قراءة إعداد الخمول فشلت — مراقبة الخمول متوقفة");
         }
     }
 
