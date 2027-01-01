@@ -177,6 +177,9 @@
                             <TextBlock Text="حسب العميل" Style="{StaticResource CardTitle}" />
                             <TextBlock Text="الإيراد والمحصّل والمتبقي لكل عميل" Style="{StaticResource Caption}"
                                        Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding CustomersCapNote}" Style="{StaticResource Caption}"
+                                       Margin="0,2,0,0" Foreground="{DynamicResource WarningBrush}" TextWrapping="Wrap"
+                                       Visibility="{Binding HasCustomersCap, Converter={StaticResource BoolToVis}}" />
                         </StackPanel>
                         <Border Grid.Column="1" CornerRadius="999" Padding="12,4" VerticalAlignment="Center"
                                 Background="{DynamicResource PrimarySoftBrush}">
@@ -185,7 +188,11 @@
                                        Foreground="{DynamicResource PrimaryBrush}" FlowDirection="LeftToRight" />
                         </Border>
                     </Grid>
+                    <!-- العدّاد بيقول ٤ والجدول بيرسم ٣ مع إن فيه مساحة فاضية تحته: دي مش قص ارتفاع،
+                         دي الـvirtualization مابتعملش realis للصف الأخير جوه DataGrid بسقف ارتفاع
+                         في StackPanel. إطفاؤها بسيط وآمن لقايمة سقفها ٥٠ صف. -->
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Customers}" Margin="8,0,8,0" MaxHeight="430"
+                              EnableRowVirtualization="False"
                               VerticalScrollBarVisibility="Auto"
                               ScrollViewer.HorizontalScrollBarVisibility="Auto" AutomationProperties.Name="المبيعات حسب العميل">
                         <DataGrid.Columns>
