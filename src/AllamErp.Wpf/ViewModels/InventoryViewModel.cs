@@ -283,8 +283,18 @@ public sealed partial class InventoryViewModel : ObservableObject
             ParseQty(MinQtyText), ParseQty(MaxQtyText), BelowMinimumOnly);
     }
 
-    private static decimal? ParseQty(string text) =>
-        AllamErp.Shared.ArabicInput.TryNumber(text, out var value) ? value : null;
+    /// <summary>
+    /// خانة فلتر الرصيد: **الفاضية معناها مفيش فلتر، مش صفر.**
+    /// قبل كده كانت بتستخدم TryNumber اللي بيرجّع true بقيمة ٠ للنص الفاضي، فالخانتين
+    /// الفاضيتين كانوا بيحطّوا فلتر «الرصيد = ٠ بالظبط» — يعني كل صنف رصيده أكبر من صفر
+    /// كان بيتشال من شاشة الأصناف، والشاشة تطلع فاضية والفلتر في الواجهة شكله فاضي.
+    /// </summary>
+    public static decimal? ParseQtyFilter(string? text) =>
+        string.IsNullOrWhiteSpace(text)
+            ? null
+            : AllamErp.Shared.ArabicInput.TryNumber(text, out var value) ? value : null;
+
+    private static decimal? ParseQty(string text) => ParseQtyFilter(text);
 
     /// <summary>«تصفية متقدمة»: بتفتح بانل فلتر الرصيد.</summary>
     [RelayCommand]
