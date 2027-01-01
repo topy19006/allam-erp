@@ -401,6 +401,58 @@ public sealed class InsightsAndIntegrationsTests : IDisposable
     }
 
     [Fact]
+    public async Task Top_items_keep_invoice_revenue_when_lines_have_no_item()
+    {
+        var db = await SeedAsync();
+        var customer = new Customer { Code = "C-18", Name = "عميل بند حر" };
+        db.Customers.Add(customer);
+        await db.SaveChangesAsync();
+
+        var invoice = new Invoice
+        {
+            InvoiceNumber = "INV-18", CustomerId = customer.Id, InvoiceDate = _today, Status = "issued",
+            Subtotal = 48720m, VatAmount = 0m, Total = 48720m
+        };
+        db.Invoices.Add(invoice);
+        await db.SaveChangesAsync();
+        db.InvoiceLines.Add(new InvoiceLine
+        {
+            InvoiceId = invoice.Id, LineNo = 1, Description = "تيشيرت قطن — أبيض", Qty = 406, UnitPrice = 120m,
+            Net = 48720m, Total = 48720m
+        });
+        await db.SaveChangesAsync();
+
+        var report = await Insights().TopItemsAsync(_today, _today);
+
+        // سطر مش مربوط بصنف: إيراده كان بيختفي من التقرير خالص، فالإجمالي كان بيطلع صفر
+        // على فاتورة موجودة. لازم يظهر في بند واضح والإجمالي يطابق الفاتورة.
+        report.Rows.Should().ContainSingle(r => r.Name.Contains("بدون صنف") && r.Revenue == 48720m);
+        report.TotalRevenue.Should().Be(48720m);
+    }
+
+    [Fact]
+    public async Task Year_over_year_marks_a_zero_base_as_new_instead_of_a_fake_100_percent()
+    {
+        var db = await SeedAsync();
+        var customer = new Customer { Code = "C-19", Name = "عميل أساس صفر" };
+        db.Customers.Add(customer);
+        await db.SaveChangesAsync();
+        db.Invoices.Add(new Invoice
+        {
+            InvoiceNumber = "INV-19", CustomerId = customer.Id, InvoiceDate = _today, Status = "issued",
+            Subtotal = 1000m, VatAmount = 0m, Total = 1000m
+        });
+        await db.SaveChangesAsync();
+
+        var report = await Insights().YearOverYearAsync();
+
+        var sales = report.Rows.First(r => r.Label == "المبيعات");
+        // السنة اللي فاتت صفر: نسبة التغيّر مالهاش معنى، فالصف بيتعلّم «جديد».
+        sales.NewBaseline.Should().BeTrue();
+        sales.DiffPct.Should().Be(0m);
+    }
+
+    [Fact]
     public async Task Lost_sales_collect_rejected_quotes_and_shortage_items()
     {
         var db = await SeedAsync();
