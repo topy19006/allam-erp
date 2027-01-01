@@ -73,7 +73,8 @@ public sealed class ComboBoxItemTemplateTests
     {
         var texts = new List<string>();
         foreach (var child in Descendants(root))
-            if (child is TextBlock block)
+            // العنصر المخفي بيفضل في الشجرة وبيفضل النص متحطوط فيه — اللي يهمنا المعروض بس.
+            if (child is TextBlock block && block.Visibility == Visibility.Visible)
                 texts.Add(block.Text);
         return texts;
     }
