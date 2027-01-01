@@ -13,6 +13,7 @@ public partial class AboutSeparationWindow : Window
     public AboutSeparationWindow(string? manifestPath)
     {
         InitializeComponent();
+        this.CloseOnEscape();
         DataContext = new AboutSeparationViewModel(manifestPath);
     }
 

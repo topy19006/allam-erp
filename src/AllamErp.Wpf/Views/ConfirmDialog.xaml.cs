@@ -71,6 +71,14 @@ public partial class ConfirmDialog : Window
             dialog.AlternativeButton.Visibility = Visibility.Visible;
         }
 
+        // التركيز الآمن: ديالوج الخطر (حذف) بيفتح والتركيز على «إلغاء» مش على الزر الأحمر،
+        // عشان Enter واحدة بالغلط ماتحذفش. وغير الخطر بيفضل على زر التأكيد زي ما المستخدم متعوّد.
+        dialog.Loaded += (_, _) =>
+        {
+            if (danger) dialog.CancelButton.Focus();
+            else dialog.ConfirmButton.Focus();
+        };
+
         dialog.ShowDialog();
         return Task.FromResult(dialog._choice);
     }
