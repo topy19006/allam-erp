@@ -177,10 +177,13 @@ public abstract partial class ReportPageViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task RefreshAsync()
+    private Task RefreshAsync()
     {
         NormalizePeriod();
-        await LoadAsync();
+
+        // على بوابة الشاشة: التحديث اليدوي كان بينادي LoadAsync مباشرة، فلو فيه تحميل شغّال
+        // (أول فتح/إعادة تحميل من الكاش) الاتنين بيقروا من نفس الـDbContext في نفس اللحظة.
+        return ScreenLoadGate.EnqueueAsync(this, LoadAsync);
     }
 
     [RelayCommand]
@@ -295,7 +298,7 @@ public abstract partial class ReportPageViewModel : ObservableObject
         IsWeekPreset = preset == "week";
         IsMonthPreset = preset == "month";
         IsCustomPreset = false;
-        await LoadAsync();
+        await ScreenLoadGate.EnqueueAsync(this, LoadAsync);
     }
 
     /// <summary>بند ١٧٨: طباعة التقرير — بيطلع PDF ويبعته للطابعة، ولو الطباعة المباشرة مش متاحة بيفتح الملف.</summary>

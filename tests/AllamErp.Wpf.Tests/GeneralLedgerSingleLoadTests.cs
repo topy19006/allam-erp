@@ -43,6 +43,37 @@ public sealed class GeneralLedgerSingleLoadTests
     }
 
     [Fact]
+    public void Two_refreshes_in_a_row_do_not_read_the_same_context_at_once()
+    {
+        using var host = new ScreenHost();
+
+        UiTestThread.Run(() =>
+        {
+            var dispatcher = Dispatcher.CurrentDispatcher;
+            SynchronizationContext.SetSynchronizationContext(null);
+
+            using var scope = host.CreateScope();
+            var vm = scope.ServiceProvider.GetRequiredService<GeneralLedgerViewModel>();
+
+            var first = vm.LoadAsync();
+            UiTestThread.PumpUntil(dispatcher, first);
+            first.GetAwaiter().GetResult();
+
+            // ضغطتين على «تحديث» ورا بعض: قبل الإصلاح كانوا بينادوا LoadAsync مباشرة،
+            // فالتاني بيبدأ على نفس الـDbContext والأول لسه شغّال.
+            var refreshOne = vm.RefreshCommand.ExecuteAsync(null);
+            var refreshTwo = vm.RefreshCommand.ExecuteAsync(null);
+
+            UiTestThread.PumpUntil(dispatcher, refreshOne);
+            refreshOne.GetAwaiter().GetResult();
+            UiTestThread.PumpUntil(dispatcher, refreshTwo);
+            refreshTwo.GetAwaiter().GetResult();
+
+            vm.IsLoading.Should().BeFalse("كل التحديثات خلصت وقفلت حالتها");
+        });
+    }
+
+    [Fact]
     public void Changing_the_account_still_reloads_the_ledger()
     {
         using var host = new ScreenHost();
