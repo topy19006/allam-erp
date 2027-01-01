@@ -1,0 +1,12 @@
+cycle-Dashboard-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+cycle-Printing-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+cycle-SilkJob-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+cycle-Sales-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+cycle-InvoiceEditor-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+cycle-Invoice-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+cycle-Payroll-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+cycle-ReportsAnalytics-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+cycle-SalesAnalysis-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+demo-Printing-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+demo-Sales-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+demo-Stock-light.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
