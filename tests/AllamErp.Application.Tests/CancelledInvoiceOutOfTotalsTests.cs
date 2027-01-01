@@ -78,12 +78,22 @@ public sealed class CancelledInvoiceOutOfTotalsTests
             Status = status,
             Total = total,
             Subtotal = total,
-            // المحصّل بقى من PaidAmount مش من الحالة — فاتورة «مدفوعة» لازم يكون لها مبلغ مدفوع
+            // فاتورة «مدفوعة» لازم يكون لها **مستند** دفع: التحصيل بيتحسب من صفوف الدفعات
+            // (InvoicePayments + سندات القبض) مش من العمود المخزّن. فاتورة مدفوعة بلا صف
+            // دفع هي بالظبط الانزياح اللي DataIntegrityService بيبلّغ عنه.
             PaidAmount = status == InvoiceStatus.Paid ? total : 0m,
             BaseTotal = total
         };
         db.Invoices.Add(invoice);
         await db.SaveChangesAsync();
+        if (status == InvoiceStatus.Paid)
+        {
+            db.InvoicePayments.Add(new InvoicePayment
+            {
+                InvoiceId = invoice.Id, PaymentDate = date, Amount = total, BaseAmount = total, Method = "cash"
+            });
+            await db.SaveChangesAsync();
+        }
         return invoice;
     }
 
