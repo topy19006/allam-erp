@@ -334,9 +334,11 @@ public static class SpringMotion
 
             // التحرير مرة واحدة بالظبط: Completed والمؤقت الاحتياطي بيتنادوا الاتنين.
             var released = 0;
+            var releaseKey = Guid.NewGuid().ToString("N");
             void Release()
             {
                 if (Interlocked.Exchange(ref released, 1) == 1) return;
+                _pendingReleases.Remove(releaseKey);
 
                 // HoldEnd بيسيب الحركة ماسكة القيمة النهائية، فأي كتابة بعدها على نفس
                 // الخاصية (بداية حركة جديدة، أو تثبيت الإزاحة في الـlayout زي SettleCells)
@@ -367,11 +369,25 @@ public static class SpringMotion
             };
             safety.Start();
 
+            _pendingReleases[releaseKey] = Release;
             target.BeginAnimation(dependency, animation);
         }
 
         return default;
     }
+
+    /// <summary>
+    /// تحرير فوري لكل الحركات المعلّقة — تستات بس. الاختبار كان بيلف على ساعة الرندر
+    /// لحد ما القيمة توصل، وده بيتذبذب على رانر مشغول؛ التحرير هنا حتمي وبيختبر نفس العقد.
+    /// </summary>
+    internal static void ReleasePendingForTest()
+    {
+        foreach (var release in _pendingReleases.Values.ToArray()) release();
+        _pendingReleases.Clear();
+    }
+
+    private static readonly Dictionary<string, Action> _pendingReleases = new(StringComparer.Ordinal);
+
 
     // ===================== القيم والترانسفورم =====================
 
