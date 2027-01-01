@@ -771,6 +771,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("JournalEntryId");
+
                     b.ToTable("CashCounts");
                 });
 
@@ -891,6 +893,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(30)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("JournalEntryId");
 
                     b.HasIndex("DueDate", "Status");
 
@@ -1034,8 +1038,12 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("InvoiceId");
 
+                    b.HasIndex("JournalEntryId");
+
                     b.HasIndex("NoteNumber")
                         .IsUnique();
+
+                    b.HasIndex("WarehouseId");
 
                     b.HasIndex("CustomerId", "IssueDate");
 
@@ -1624,6 +1632,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(30)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("JournalEntryId");
 
                     b.ToTable("DepreciationEntries");
                 });
@@ -2285,6 +2295,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("OrderNumber")
                         .IsUnique();
+
+                    b.HasIndex("ProductionOrderId");
 
                     b.HasIndex("CustomerId", "CreatedAt");
 
@@ -3476,6 +3488,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ExpenseDate");
+
+                    b.HasIndex("JournalEntryId");
 
                     b.HasIndex("ExpenseDate", "CashBoxId");
 
@@ -4936,6 +4950,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("EmployeeId");
 
+                    b.HasIndex("JournalEntryId");
+
                     b.ToTable("Loans");
                 });
 
@@ -6005,6 +6021,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("JournalEntryId");
+
                     b.HasIndex("Month")
                         .IsUnique();
 
@@ -6653,6 +6671,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("JobId");
 
+                    b.HasIndex("WarehouseId");
+
                     b.ToTable("PrintingMaterialIssues");
                 });
 
@@ -7145,6 +7165,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("date");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ProductionOrderId");
 
                     b.ToTable("ProductionScheduleSlots");
                 });
@@ -7895,6 +7917,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("JournalEntryId");
+
                     b.ToTable("RoundingEntries");
                 });
 
@@ -8259,6 +8283,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ProductionOrderId");
+
                     b.ToTable("StageTimeEntries");
                 });
 
@@ -8323,6 +8349,10 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ItemId");
+
+                    b.HasIndex("JournalEntryId");
+
+                    b.HasIndex("StockCountId");
 
                     b.HasIndex("WarehouseId");
 
@@ -8417,6 +8447,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasIndex("SessionNumber")
                         .IsUnique();
 
+                    b.HasIndex("WarehouseId");
+
                     b.ToTable("StockCounts");
                 });
 
@@ -8493,6 +8525,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("WarehouseId");
+
                     b.ToTable("StockCountSchedules");
                 });
 
@@ -8563,6 +8597,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ProductionOrderId");
 
                     b.HasIndex("ToWarehouseId");
 
@@ -9319,6 +9355,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasIndex("BillNumber")
                         .IsUnique();
 
+                    b.HasIndex("JournalEntryId");
+
                     b.HasIndex("SupplierId", "BillDate");
 
                     b.ToTable("SupplierBills");
@@ -9595,6 +9633,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ItemId");
+
+                    b.HasIndex("JournalEntryId");
 
                     b.HasIndex("ReturnNumber")
                         .IsUnique();
@@ -9892,6 +9932,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("JournalEntryId");
+
                     b.HasIndex("VoucherNumber")
                         .IsUnique();
 
@@ -10025,6 +10067,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ProductionOrderId");
+
                     b.ToTable("WasteLogs");
                 });
 
@@ -10077,6 +10121,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("JournalEntryId");
+
                     b.ToTable("WhtCertificates");
                 });
 
@@ -10126,6 +10172,8 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("WarehouseId");
 
                     b.HasIndex("IssueDate", "Status");
 
@@ -10182,6 +10230,22 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Reconciliation");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.CashCount", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.Cheque", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.CostLayer", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.Item", null)
@@ -10204,6 +10268,16 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasForeignKey("InvoiceId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("AllamErp.Domain.Entities.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AllamErp.Domain.Entities.Warehouse", null)
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.CreditNoteLine", b =>
@@ -10242,6 +10316,14 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.DepreciationEntry", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.DesignSeparation", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.Design", "Design")
@@ -10272,6 +10354,14 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Design");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.DtfOrder", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.ProductionOrder", null)
+                        .WithMany()
+                        .HasForeignKey("ProductionOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.DtfOrderCostLine", b =>
@@ -10354,6 +10444,14 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.Expense", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.FiscalPeriod", b =>
@@ -10533,6 +10631,11 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("AllamErp.Domain.Entities.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.LoanInstallment", b =>
@@ -10548,6 +10651,12 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AllamErp.Domain.Entities.MaterialIssue", b =>
                 {
+                    b.HasOne("AllamErp.Domain.Entities.ProductionOrder", null)
+                        .WithMany()
+                        .HasForeignKey("ProductionOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("AllamErp.Domain.Entities.Warehouse", null)
                         .WithMany()
                         .HasForeignKey("WarehouseId")
@@ -10569,6 +10678,15 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Issue");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.OrderComponent", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.ProductionOrder", null)
+                        .WithMany()
+                        .HasForeignKey("ProductionOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.OrderCostLine", b =>
@@ -10618,6 +10736,14 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("PayrollRun");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.PayrollRun", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.PrintingCostLine", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
@@ -10651,6 +10777,14 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("FabricColor");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.PrintingJob", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.ProductionOrder", null)
+                        .WithMany()
+                        .HasForeignKey("ProductionOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.PrintingJobColor", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
@@ -10678,6 +10812,12 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.HasOne("AllamErp.Domain.Entities.PrintingJob", "Job")
                         .WithMany("MaterialIssues")
                         .HasForeignKey("JobId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AllamErp.Domain.Entities.Warehouse", null)
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -10723,6 +10863,33 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Job");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.ProductionLog", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.ProductionOrder", null)
+                        .WithMany()
+                        .HasForeignKey("ProductionOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.ProductionOrder", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.ProductionScheduleSlot", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.ProductionOrder", null)
+                        .WithMany()
+                        .HasForeignKey("ProductionOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.PurchaseOrder", b =>
@@ -10804,6 +10971,23 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Role");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.RoundingEntry", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.StageTimeEntry", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.ProductionOrder", null)
+                        .WithMany()
+                        .HasForeignKey("ProductionOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.StockAdjustment", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.Item", null)
@@ -10811,6 +10995,16 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ItemId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("AllamErp.Domain.Entities.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AllamErp.Domain.Entities.StockCount", null)
+                        .WithMany()
+                        .HasForeignKey("StockCountId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("AllamErp.Domain.Entities.Warehouse", null)
                         .WithMany()
@@ -10827,6 +11021,15 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("AllamErp.Domain.Entities.Warehouse", null)
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.StockCount", b =>
+                {
                     b.HasOne("AllamErp.Domain.Entities.Warehouse", null)
                         .WithMany()
                         .HasForeignKey("WarehouseId")
@@ -10851,6 +11054,15 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Session");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.StockCountSchedule", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.Warehouse", null)
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.StockMovement", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.Item", null)
@@ -10858,6 +11070,11 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ItemId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("AllamErp.Domain.Entities.ProductionOrder", null)
+                        .WithMany()
+                        .HasForeignKey("ProductionOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("AllamErp.Domain.Entities.Warehouse", null)
                         .WithMany()
@@ -10914,6 +11131,14 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Order");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.SublimationOrder", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.ProductionOrder", null)
+                        .WithMany()
+                        .HasForeignKey("ProductionOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.SublimationStageLog", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.SublimationOrder", "Order")
@@ -10927,6 +11152,11 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AllamErp.Domain.Entities.SupplierBill", b =>
                 {
+                    b.HasOne("AllamErp.Domain.Entities.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("AllamErp.Domain.Entities.Supplier", null)
                         .WithMany()
                         .HasForeignKey("SupplierId")
@@ -10983,6 +11213,11 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("AllamErp.Domain.Entities.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("AllamErp.Domain.Entities.Supplier", null)
                         .WithMany()
                         .HasForeignKey("SupplierId")
@@ -11001,6 +11236,14 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                     b.Navigation("Role");
                 });
 
+            modelBuilder.Entity("AllamErp.Domain.Entities.Voucher", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("AllamErp.Domain.Entities.VoucherAllocation", b =>
                 {
                     b.HasOne("AllamErp.Domain.Entities.Voucher", "Voucher")
@@ -11010,6 +11253,31 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Voucher");
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.WasteLog", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.ProductionOrder", null)
+                        .WithMany()
+                        .HasForeignKey("ProductionOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.WhtCertificate", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.JournalEntry", null)
+                        .WithMany()
+                        .HasForeignKey("JournalEntryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("AllamErp.Domain.Entities.WorkshopCustody", b =>
+                {
+                    b.HasOne("AllamErp.Domain.Entities.Warehouse", null)
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("AllamErp.Domain.Entities.WorkshopCustodyLine", b =>
