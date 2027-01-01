@@ -138,7 +138,7 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -167,11 +167,11 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject
 
         await RefreshAsync();
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 
@@ -183,7 +183,7 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -301,11 +301,11 @@ public sealed partial class ProductionOrderSheetViewModel : ObservableObject
             IsLoading = false;
         }
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 
