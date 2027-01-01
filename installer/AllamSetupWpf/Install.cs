@@ -429,7 +429,11 @@ foreach ($prog in @([Environment]::GetFolderPath('Programs'), [Environment]::Get
   Remove-Item (Join-Path $prog $app) -Recurse -Force
 }
 Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' 'AllamTextileERP' -Force
-Remove-Item 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AllamTextileERP' -Recurse -Force
+# المفتاح بيتكتب في HKCU لو التثبيت لكل-مستخدم، وفي HKLM لو مرفوع الصلاحيات —
+# بنمسح من الاتنين، وإلا بيفضل إدخال ميت في «إضافة أو إزالة البرامج».
+foreach ($root in @('HKCU:', 'HKLM:')) {
+  Remove-Item "$root\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\AllamTextileERP" -Recurse -Force -ErrorAction SilentlyContinue
+}
 Start-Sleep -Milliseconds 400
 Remove-Item $Target -Recurse -Force
 Remove-Item $self -Force
@@ -439,8 +443,16 @@ Remove-Item $self -Force
 
     public static void Uninstall()
     {
-        var target = AppDomain.CurrentDomain.BaseDirectory;
-        using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\" + KeyName, true);
-        key?.DeleteSubKeyTree(KeyName, false);
+        // Register() بيكتب في HKCU لما التثبيت لكل-مستخدم وفي HKLM لما المثبّت مرفوع —
+        // فلازم نمسح من المكان اللي اتكتب فيه فعلًا، مش من HKLM على طول.
+        foreach (var root in new[] { Registry.CurrentUser, Registry.LocalMachine })
+        {
+            try
+            {
+                using var key = root.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", true);
+                key?.DeleteSubKeyTree(KeyName, false);
+            }
+            catch (Exception ex) { LogError("uninstall key " + root.Name, ex); }
+        }
     }
 }

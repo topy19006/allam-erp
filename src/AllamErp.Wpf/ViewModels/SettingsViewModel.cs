@@ -4,6 +4,7 @@ using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Backup;
 using AllamErp.Shared;
+using AllamErp.Wpf.Services;
 using AllamErp.Wpf.Theme;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -172,6 +173,22 @@ public sealed partial class SettingsViewModel : ObservableObject
         _license = license;
         _db = db;
         IsDarkTheme = ThemeService.IsDark;
+
+        // مقفول افتراضيًا: بنقرا الحالة من الريجستري من غير ما نكتبها تاني أثناء التحميل.
+        _suppressStartupWrite = true;
+        StartWithWindows = StartupRegistration.IsEnabled;
+        _suppressStartupWrite = false;
+    }
+
+    private bool _suppressStartupWrite;
+
+    /// <summary>فتح البرنامج مع تشغيل ويندوز — مقفول افتراضيًا ومتحكم فيه من هنا بس.</summary>
+    [ObservableProperty] private bool startWithWindows;
+
+    partial void OnStartWithWindowsChanged(bool value)
+    {
+        if (_suppressStartupWrite) return;
+        StartupRegistration.Set(value);
     }
 
     public ObservableCollection<UserRowItem> Users { get; } = new();
