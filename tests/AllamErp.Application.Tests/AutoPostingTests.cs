@@ -34,6 +34,7 @@ public sealed class AutoPostingTests : IDisposable
             .Options);
         _db.Database.EnsureCreated();
         SeedChartAndYear();
+        SeedReferencedRows();
 
         var journal = new JournalPostingService(_db, new DocumentSequenceService(_db), new FixedClock());
         _service = new AutoPostingService(_db, journal, new FixedClock());
@@ -336,6 +337,29 @@ public sealed class AutoPostingTests : IDisposable
     {
         public DateTime UtcNow => new(2026, 3, 31, 9, 0, 0, DateTimeKind.Utc);
         public DateOnly Today => new(2026, 3, 31);
+    }
+
+
+    /// <summary>
+    /// الصفوف اللي المستندات بتشاور عليها: المخزن والصنفين والموظف وأمر التشغيل.
+    /// الفيكستشر القديم كان بيكتب Id = 1 من غير ما ينشئ الصف، وده كان بيعدّي على قاعدة
+    /// من غير مفاتيح أجنبية؛ بعد ما المفاتيح اتقيدت لازم الصفوف تبقى موجودة فعلًا.
+    /// </summary>
+    private void SeedReferencedRows()
+    {
+        _db.Warehouses.Add(new Warehouse { Code = "W-1", NameAr = "مخزن رئيسي" });
+        _db.Items.Add(new Item { Sku = "IT-1", Name = "صنف تجريبي ١", BaseUnit = "قطعة" });
+        _db.Items.Add(new Item { Sku = "IT-2", Name = "صنف تجريبي ٢", BaseUnit = "قطعة" });
+        _db.Employees.Add(new Employee { Code = "E-1", FullName = "موظف تجريبي", Department = "إنتاج", JobTitle = "عامل", HireDate = new DateOnly(2026, 1, 1) });
+        _db.ProductionOrders.Add(new ProductionOrder
+        {
+            OrderNumber = "PO-1",
+            CustomerId = _customerId,
+            OrderDate = new DateOnly(2026, 3, 1),
+            DueDate = new DateOnly(2026, 3, 20),
+            Status = "open"
+        });
+        _db.SaveChanges();
     }
 
     private void SeedChartAndYear()

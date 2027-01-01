@@ -47,8 +47,6 @@ public partial class AppDbContext
             .HasForeignKey(x => x.ProductionOrderId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<StockMovement>().HasOne<ProductionOrder>().WithMany()
             .HasForeignKey(x => x.ProductionOrderId).OnDelete(DeleteBehavior.Restrict);
-        modelBuilder.Entity<MaterialIssue>().HasOne<ProductionOrder>().WithMany()
-            .HasForeignKey(x => x.ProductionOrderId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<OrderComponent>().HasOne<ProductionOrder>().WithMany()
             .HasForeignKey(x => x.ProductionOrderId).OnDelete(DeleteBehavior.Restrict);
         modelBuilder.Entity<PrintingJob>().HasOne<ProductionOrder>().WithMany()
