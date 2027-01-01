@@ -27,7 +27,7 @@ public sealed class CountLineItem : ObservableObject
         Unit = unit;
         SystemQty = systemQty;
         AvgCost = avgCost;
-        _counted = systemQty.ToString("0.###", CultureInfo.InvariantCulture);
+        _counted = QtyFormat.Value(systemQty);
     }
 
     public int ItemId { get; }
@@ -345,7 +345,7 @@ public sealed partial class StockCountViewModel : ObservableObject
         if (QuickCount)
         {
             var next = line.CountedQty + 1m;
-            line.Counted = next.ToString("0.###", CultureInfo.InvariantCulture);
+            line.Counted = QtyFormat.Value(next);
             ScanFeedback = $"{line.Name} — العدّاد {QtyFormat.Value(next)}";
             try
             {
@@ -377,7 +377,7 @@ public sealed partial class StockCountViewModel : ObservableObject
     {
         foreach (var line in _all)
         {
-            line.Counted = IsBlind ? string.Empty : line.SystemQty.ToString("0.###", CultureInfo.InvariantCulture);
+            line.Counted = IsBlind ? string.Empty : QtyFormat.Value(line.SystemQty);
         }
 
         RecalculateTotals();
