@@ -322,6 +322,23 @@ public sealed class WarehouseCustodyIntegrationTests : IDisposable
         tree.Rows.Where(r => r.Depth == 1).Sum(r => r.Qty).Should().Be(tree.Rows[0].Qty);
     }
 
+    /// <summary>
+    /// مخزن رصيده صفر لازم يظهر في الأرصدة زي التام والهالك والأمانة — الإخفاء بيخلّي
+    /// المستخدم يفتكر إن إنشاء المخزن فشل.
+    /// </summary>
+    [Fact]
+    public async Task A_zero_stock_warehouse_still_gets_a_row_in_the_balances_tree()
+    {
+        var odd = new Warehouse { Code = "WH-EMPTY", NameAr = "مخزن لسه فاضي", Kind = "raw" };
+        Db.Warehouses.Add(odd);
+        await Db.SaveChangesAsync();
+
+        var tree = await Service<InventoryQueryService>().WarehouseTreeAsync();
+
+        tree.Rows.Should().Contain(r => r.WarehouseId == odd.Id && r.Qty == 0m && r.ItemCount == 0);
+        tree.Rows.Where(r => r.Depth == 1).Sum(r => r.Value).Should().Be(tree.CentralValue);
+    }
+
     /// <summary>حذف مخزن الأمانة وأمتار العملاء مسجلة بيسيب أمتار من غير سطر — ممنوع.</summary>
     [Fact]
     public async Task Deleting_the_custody_warehouse_is_refused_while_customer_fabric_is_recorded()
