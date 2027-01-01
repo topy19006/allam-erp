@@ -255,7 +255,7 @@ public sealed partial class BranchesViewModel : ObservableObject
         Report.Add(new BranchReportRow(company.Unassigned));
 
         TotalsLabel = $"إجمالي الشركة: مخزون {MoneyFormat.Plain(company.TotalStockValue)} · خزائن {(company.TotalCashBalance).ToString("N0", CultureInfo.InvariantCulture)} · " +
-                      $"{(company.Branches.Count).ToString("N0", CultureInfo.InvariantCulture)} فرع";
+                      $"{QtyFormat.Value((company.Branches.Count))} فرع";
     }
 }
 
@@ -264,9 +264,9 @@ public sealed record BranchReportRow(BranchReport Report)
 {
     public string Name => Report.BranchName;
     public string Warehouses => Report.Warehouses.ToString("N0", CultureInfo.InvariantCulture);
-    public string CashBoxes => Report.CashBoxes.ToString("N0", CultureInfo.InvariantCulture);
+    public string CashBoxes => QtyFormat.Value(Report.CashBoxes);
     public string StockValue => MoneyFormat.Plain(Report.StockValue);
     public string CashBalance => MoneyFormat.Plain(Report.CashBalance);
-    public string Movements => Report.StockMovements.ToString("N0", CultureInfo.InvariantCulture);
+    public string Movements => QtyFormat.Value(Report.StockMovements);
     public string MovementValue => Report.MovementValue.ToString("N0", CultureInfo.InvariantCulture);
 }

@@ -148,12 +148,12 @@ public sealed partial class ProductionStagesViewModel : ObservableObject
             var searching = !string.IsNullOrWhiteSpace(SearchText);
             PageNote = pageResult.TotalOrders == 0
                 ? string.Empty
-                : (searching ? pageResult.TotalOrders.ToString("N0", CultureInfo.InvariantCulture) + " نتيجة بحث · "
+                : (searching ? QtyFormat.Value(pageResult.TotalOrders) + " نتيجة بحث · "
                              : string.Empty)
                   + "صفحة " + pageResult.Page.ToString("N0", CultureInfo.InvariantCulture) + " من " +
                   pageResult.PageCount.ToString("N0", CultureInfo.InvariantCulture) +
                   (searching ? string.Empty
-                             : " — " + pageResult.TotalOrders.ToString("N0", CultureInfo.InvariantCulture) + " أمر");
+                             : " — " + QtyFormat.Value(pageResult.TotalOrders) + " أمر");
 
             if (StageOptions.Count == 1)
             {

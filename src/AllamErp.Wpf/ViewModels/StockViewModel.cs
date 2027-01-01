@@ -260,7 +260,7 @@ public sealed partial class StockViewModel : ObservableObject
         NetMovement = QtyFormat.Value(page.Totals.NetQty);
         // «من … إلى …» بدل الشرطة: في RTL الشرطة بين تاريخين بتقرا مقلوبة (31/12 — 02/12).
         PeriodLabel = $"من {from:dd/MM/yyyy} إلى {to:dd/MM/yyyy}";
-        TotalsHint = $"{page.Totals.Count.ToString("N0", CultureInfo.InvariantCulture)} حركة · " +
+        TotalsHint = $"{QtyFormat.Value(page.Totals.Count)} حركة · " +
                      $"وارد {Money(page.Totals.InValue)} ج.م · صادر {Money(page.Totals.OutValue)} ج.م";
     }
 

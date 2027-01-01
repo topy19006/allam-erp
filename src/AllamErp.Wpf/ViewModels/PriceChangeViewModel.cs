@@ -296,7 +296,7 @@ public sealed partial class PriceChangeViewModel : ObservableObject
             Log.Add(new PriceLogRowItem(row.ChangedAt.ToString(AppDate.DisplayFormatWithTime, CultureInfo.InvariantCulture),
                 row.Sku, row.Name, row.KindLabel, row.OldValue.ToString("N2", CultureInfo.InvariantCulture),
                 row.NewValue.ToString("N2", CultureInfo.InvariantCulture),
-                ArFormat.Percent(row.ChangePct, "0.0"),
+                ArFormat.IsolateUnlessDash(HonestNumber.Percent(row.ChangePct, row.HasBaseline)),
                 row.ChangedByName ?? "—", row.Reason ?? "—"));
     }
 

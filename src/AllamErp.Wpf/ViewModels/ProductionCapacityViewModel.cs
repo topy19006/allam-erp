@@ -156,10 +156,10 @@ public sealed partial class ProductionCapacityViewModel : ObservableObject
                 row.CustomerNotified));
         }
 
-        LateLabel = late.Total.ToString("N0", CultureInfo.InvariantCulture);
+        LateLabel = QtyFormat.Value(late.Total);
         LateNote = late.Rows.Count < late.Total
             ? "بيعرض أول " + late.Rows.Count.ToString("N0", CultureInfo.InvariantCulture) + " من " +
-              late.Total.ToString("N0", CultureInfo.InvariantCulture) + " أمر متأخر"
+              QtyFormat.Value(late.Total) + " أمر متأخر"
             : string.Empty;
 
         var efficiency = await _production.StageEfficiencyAsync();

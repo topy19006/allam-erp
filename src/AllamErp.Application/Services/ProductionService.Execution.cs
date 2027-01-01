@@ -506,7 +506,8 @@ public sealed partial class ProductionService
             rows.Add(new DepartmentPerformanceRow(group.Key, departmentOrders.Count, totalQty, delivered, efficiency,
                 totalQty == 0 ? 0m : RoundingPolicy.Percent(wasteQty * 100m / totalQty), late,
                 totalQty == 0 ? 0m : RoundingPolicy.Money(totalCost / totalQty),
-                revenue == 0m ? 0m : RoundingPolicy.Percent((revenue - totalCost) * 100m / revenue)));
+                revenue == 0m ? 0m : RoundingPolicy.Percent((revenue - totalCost) * 100m / revenue),
+                revenue));
         }
 
         return rows.OrderByDescending(row => row.Qty).ToList();

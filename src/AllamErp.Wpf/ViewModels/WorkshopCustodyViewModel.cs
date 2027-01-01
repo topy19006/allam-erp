@@ -193,7 +193,7 @@ public sealed partial class WorkshopCustodyViewModel : ObservableObject
             var daysOpen = today.DayNumber - row.IssueDate.DayNumber;
             var overdueDays = row.Status == "closed" ? 0 : daysOpen - ExpectedReturnDays;
             var label = overdueDays > 0
-                ? $"متأخر {overdueDays.ToString("N0", CultureInfo.InvariantCulture)} يوم"
+                ? $"متأخر {QtyFormat.Value(overdueDays)} يوم"
                 : $"باقي {Math.Max(0, ExpectedReturnDays - daysOpen).ToString("N0", CultureInfo.InvariantCulture)} يوم";
             return new CustodyRow(row.Id, row.CustodyNumber, row.CustodianName,
                 row.IssueDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),

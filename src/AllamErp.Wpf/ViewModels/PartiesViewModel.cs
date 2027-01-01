@@ -171,7 +171,7 @@ public sealed partial class PartiesViewModel : ObservableObject
             Title = Kind == "supplier" ? "الموردون" : "العملاء";
             NewPartyLabel = Kind == "supplier" ? "مورد جديد" : "عميل جديد";
             TotalLabel = MoneyFormat.Plain(page.Summary.Total);
-            WithBalanceLabel = page.Summary.WithBalance.ToString("N0", CultureInfo.InvariantCulture);
+            WithBalanceLabel = QtyFormat.Value(page.Summary.WithBalance);
             BalanceLabel = MoneyFormat.Plain(page.Summary.TotalBalance);
             Subtitle = $"{TotalLabel} {Title} · {WithBalanceLabel} عليهم مستحقات · إجمالي {BalanceLabel} ج.م";
 
@@ -280,8 +280,9 @@ public sealed partial class PartiesViewModel : ObservableObject
 
         var summary = new[]
         {
-            $"{Title}: {page.TotalCount.ToString("N0", CultureInfo.InvariantCulture)}",
-            $"عليهم مستحقات: {page.Summary.WithBalance.ToString("N0", CultureInfo.InvariantCulture)}",
+
+            $"{Title}: {QtyFormat.Plain(page.TotalCount)}",
+            $"عليهم مستحقات: {QtyFormat.Value(page.Summary.WithBalance)}",
             $"إجمالي الأرصدة: {ArFormat.Number(page.Summary.TotalBalance, "N2")} ج.م"
         };
 

@@ -280,10 +280,16 @@ public sealed partial class AccountingViewModel : ObservableObject
             GrossLabel = Format(f.GrossProfit);
             OpexLabel = f.OperatingExpenses == 0 ? "—" : $"({Format(f.OperatingExpenses)})";
             NetProfitLabel = Format(f.NetProfit);
-            GrossMarginLabel = ArFormat.Percent(f.GrossMarginPct, "N1");
-            NetMarginLabel = ArFormat.Percent(f.NetMarginPct, "N1");
-            CollectionDaysLabel = $"{f.CollectionDays.ToString("N1", CultureInfo.InvariantCulture)} يومًا";
-            InventoryTurnsLabel = $"{f.InventoryTurns.ToString("N1", CultureInfo.InvariantCulture)} مرة";
+            // الهامش على إيراد صفر مش ٠٪ — مفيش إيراد يعني مفيش نسبة. ونفس الحكاية للتحصيل
+            // والمخزون: «٠ يوم تحصيل» بتتقري «بنحصل فورًا»، والحقيقة إن مفيش مديونية أصلًا.
+            GrossMarginLabel = Formatting.ArFormat.IsolateUnlessDash(Formatting.HonestNumber.Percent(f.GrossMarginPct, f.NetRevenue));
+            NetMarginLabel = Formatting.ArFormat.IsolateUnlessDash(Formatting.HonestNumber.Percent(f.NetMarginPct, f.NetRevenue));
+            CollectionDaysLabel = f.Receivables == 0m
+                ? Formatting.HonestNumber.None
+                : $"{f.CollectionDays.ToString("N1", CultureInfo.InvariantCulture)} يومًا";
+            InventoryTurnsLabel = f.Inventory == 0m
+                ? Formatting.HonestNumber.None
+                : $"{f.InventoryTurns.ToString("N1", CultureInfo.InvariantCulture)} مرة";
             CashLabel = Format(f.Cash);
             LiabilitiesLabel = Format(f.Liabilities);
             TotalDebitLabel = Format(board.TrialRows.Sum(r => r.Debit));

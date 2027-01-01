@@ -86,6 +86,9 @@ public sealed partial class LabourCostViewModel : ObservableObject
     [ObservableProperty] private string totalCurrentLabel = "0.00";
     [ObservableProperty] private string totalPreviousLabel = "0.00";
     [ObservableProperty] private string productionCostLabel = "0.00";
+    /// <summary>«٣ من ٧ أوامر من غير تكلفة مسجلة» — الرقم من غير سياقه كدبة.</summary>
+    [ObservableProperty] private string productionCostNote = string.Empty;
+    [ObservableProperty] private bool hasProductionCostNote;
     [ObservableProperty] private string shareLabel = "0٪";
     /// <summary>رسالة الشاشة: خطأ تحميل أو ملاحظة إن مفيش حركة إنتاج الشهر ده.</summary>
     [ObservableProperty] private string? message;
@@ -230,16 +233,26 @@ public sealed partial class LabourCostViewModel : ObservableObject
 
         ApplySearchFilter();
 
-        var productionCost = await _db.ProductionOrders.AsNoTracking()
-            .Where(o => !o.IsDeleted && o.OrderDate >= monthStart && o.OrderDate <= monthEnd)
-            .SumAsync(o => (decimal?)o.ActualCost) ?? 0m;
+        // نفس الفلتر بالحرف للرقم وللعدّ — «٣ من ٧» تحت تكلفة محسوبة على ٥ أوامر تناقض جديد.
+        var monthOrders = _db.ProductionOrders.AsNoTracking()
+            .Where(o => !o.IsDeleted && o.OrderDate >= monthStart && o.OrderDate <= monthEnd);
+        var orderCount = await monthOrders.CountAsync();
+        var missingCost = await monthOrders.CountAsync(o => o.ActualCost == null || o.ActualCost == 0m);
+        var productionCost = await monthOrders.SumAsync(o => (decimal?)o.ActualCost);
 
         TotalCurrentLabel = Money(currentTotal);
         TotalPreviousLabel = Money(previousTotal);
-        ProductionCostLabel = Money(productionCost);
-        ShareLabel = productionCost == 0m
-            ? "—"
-            : ArFormat.Percent(currentTotal / productionCost * 100m, "0.#");
+        // نفس المنطق للاتنين: صفر أو مش مسجل = «—». قبل كده النسبة كانت «—» والرقم 0.00
+        // في نفس الشاشة، يعني الكود عارف إنه مش رقم وبيعرضه كرقم برضه.
+        ProductionCostLabel = productionCost is { } cost && cost != 0m ? Money(cost) : Formatting.HonestNumber.None;
+        ShareLabel = productionCost is { } basis && basis != 0m
+            ? ArFormat.Percent(currentTotal / basis * 100m, "0.#")
+            : Formatting.HonestNumber.None;
+
+        HasProductionCostNote = missingCost > 0 && orderCount > 0;
+        ProductionCostNote = HasProductionCostNote
+            ? $"{missingCost} من {orderCount} أمر من غير تكلفة مسجلة — نسبة العمالة مش محسوبة"
+            : string.Empty;
     }
 
     [RelayCommand]

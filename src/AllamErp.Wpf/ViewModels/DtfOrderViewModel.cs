@@ -311,7 +311,11 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         TotalCost = MoneyFormat.Amount(detail.Order.EstimatedCostTotal);
         CostPerPiece = MoneyFormat.Amount(detail.Order.CostPerPiece);
         Profit = MoneyFormat.Amount(detail.Order.SellingPriceTotal - detail.Order.EstimatedCostTotal);
-        MarginPct = ArFormat.Percent(detail.Order.MarginPct, "0.##");
+        // الهامش محفوظ على الأمر وقت التكلفة. لو سعر البيع كان صفر ساعتها، الرقم المحفوظ ٠
+        // ومعناه «مفيش أساس»، مش «ربح صفر». الأساس (SellingPriceTotal) موجود على الأمر.
+        MarginPct = detail.Order.SellingPriceTotal > 0m
+            ? ArFormat.Percent(detail.Order.MarginPct, "0.##")
+            : MoneyFormat.Placeholder;
         MarginTone = detail.Order.MarginPct < 0m ? "danger"
             : detail.Order.MarginPct < 20m ? "warning" : "success";
         HasCost = detail.CostLines.Count > 0;
@@ -409,7 +413,10 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         TotalCost = MoneyFormat.Amount(preview.Cost.TotalCost);
         CostPerPiece = MoneyFormat.Amount(preview.Cost.CostPerTransfer);
         Profit = MoneyFormat.Amount(preview.Cost.Profit);
-        MarginPct = ArFormat.Percent(preview.Cost.MarginPct, "0.##");
+        // إيراد صفر = مفيش أساس للهامش. «٠٪» بتتقري «بعت بلا ربح»، والحقيقة إن مفيش سعر بيع.
+        MarginPct = preview.Cost.Revenue > 0m
+            ? ArFormat.Percent(preview.Cost.MarginPct, "0.##")
+            : MoneyFormat.Placeholder;
         MarginTone = preview.Cost.IsLoss ? "danger" : preview.Cost.IsLowMargin ? "warning" : "success";
         HasCost = true;
     }

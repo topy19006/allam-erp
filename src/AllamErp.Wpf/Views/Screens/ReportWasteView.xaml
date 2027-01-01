@@ -89,7 +89,7 @@
                                                  VerticalAlignment="Center" Margin="0,0,8,0" />
                                         <TextBlock Grid.Column="1" Text="{Binding Label}" Style="{StaticResource Caption}"
                                                    TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Grid.Column="2" Text="{Binding Value, StringFormat={}{0:N2}}"
+                                        <TextBlock Grid.Column="2" Text="{Binding Value, Converter={StaticResource MoneyText}}"
                                                    Style="{StaticResource Caption}" FlowDirection="LeftToRight" />
                                     </Grid>
                                 </DataTemplate>

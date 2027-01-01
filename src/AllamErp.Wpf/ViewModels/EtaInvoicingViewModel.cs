@@ -217,7 +217,9 @@ public sealed partial class EtaInvoicingViewModel : ObservableObject
         DefaultItemCode = setup.DefaultItemCode;
         DefaultUnitType = setup.DefaultUnitType;
         ZeroVatSubType = setup.ZeroVatSubType;
-        NationalIdThreshold = setup.NationalIdThreshold?.ToString("0.##") ?? string.Empty;
+        NationalIdThreshold = setup.NationalIdThreshold is decimal threshold
+            ? AllamErp.Shared.ArabicInput.NumberText(threshold)
+            : string.Empty;
         PostalCode = setup.PostalCode ?? string.Empty;
         ReceiverGovernate = setup.ReceiverGovernate;
         ReceiverCity = setup.ReceiverCity;

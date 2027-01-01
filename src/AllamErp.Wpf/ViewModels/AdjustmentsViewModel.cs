@@ -34,7 +34,8 @@ public sealed partial class AdjustmentsViewModel : ObservableObject
 
     [ObservableProperty] private AdjustmentEmployeeOption? selectedEmployee;
     [ObservableProperty] private string selectedKind = "bonus";
-    [ObservableProperty] private string amountText = "0";
+    // الخانة بتفتح فاضية بدل «0» — التحقق عند الحفظ بيرفض الصفر والفراغ مع بعض.
+    [ObservableProperty] private string amountText = "";
     [ObservableProperty] private string reasonText = string.Empty;
     [ObservableProperty] private string dateText = string.Empty;
     [ObservableProperty] private string bonusTotalLabel = "0.00";
@@ -221,7 +222,7 @@ public sealed partial class AdjustmentsViewModel : ObservableObject
 
         Message = $"اتسجل بند {(SelectedKind == "penalty" ? "جزاء" : "مكافأة")} {Money(amount)} — مستني الموافقة قبل المسير.";
         HasMessage = true;
-        AmountText = "0";
+        AmountText = "";
         ReasonText = string.Empty;
         await RefreshAsync();
     }

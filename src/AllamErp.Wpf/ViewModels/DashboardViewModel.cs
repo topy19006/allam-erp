@@ -641,9 +641,11 @@ public sealed partial class DashboardViewModel : ObservableObject
         foreach (var alert in Decisions.Take(3)) HeaderAlerts.Add(alert);
 
         var totals = snapshot.Totals;
-        TotalsCustomers = $"{(totals.Customers).ToString("N0", CultureInfo.InvariantCulture)} عملاء";
-        TotalsOrders = $"{(totals.Orders).ToString("N0", CultureInfo.InvariantCulture)} أوامر نشطة";
-        TotalsQty = totals.Qty.ToString("N0", CultureInfo.InvariantCulture);
+
+
+        TotalsCustomers = $"{QtyFormat.Value((totals.Customers))} عملاء";
+        TotalsOrders = $"{QtyFormat.Value((totals.Orders))} أوامر نشطة";
+        TotalsQty = QtyFormat.Value(totals.Qty);
         TotalsValue = $"قطعة قيد التنفيذ — قيمة ج.م {MoneyFormat.Plain(totals.Value)}";
 
         ProductionSeries.Clear();
@@ -713,7 +715,11 @@ public sealed partial class DashboardViewModel : ObservableObject
     private static string CompareText(KpiComparison comparison)
     {
         var arrow = comparison.IsFlat ? "=" : comparison.IsUp ? "▲" : "▼";
-        return $"{arrow} {comparison.CurrentLabel} {(comparison.Current).ToString("N0", CultureInfo.InvariantCulture)} مقابل {(comparison.Previous).ToString("N0", CultureInfo.InvariantCulture)} {comparison.PreviousLabel} ({ArFormat.Percent(Math.Abs(comparison.DeltaPct), "0.#")})";
+        var current = comparison.Current.ToString("N0", CultureInfo.InvariantCulture);
+        var previous = comparison.Previous.ToString("N0", CultureInfo.InvariantCulture);
+        // مفيش فترة سابقة: النسبة مش ٠٪ — مفيش أساس نقارن بيه.
+        var delta = ArFormat.IsolateUnlessDash(HonestNumber.Percent(Math.Abs(comparison.DeltaPct), comparison.HasPrevious, "0.#"));
+        return $"{arrow} {comparison.CurrentLabel} {current} مقابل {previous} {comparison.PreviousLabel} ({delta})";
     }
 
     private static string Tone(KpiComparison comparison, bool invert = false)

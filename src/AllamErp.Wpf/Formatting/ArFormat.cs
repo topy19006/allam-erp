@@ -22,6 +22,10 @@ public static class ArFormat
     /// <summary>لف نص في تضمين اتجاه من اليسار لليمين.</summary>
     public static string Isolate(string text) => Lre + text + Pdf;
 
+    /// <summary>زي <see cref="Isolate"/> بس بيسيب «—» (مفيش رقم) زي ما هي — مش رقم عشان يتلف.</summary>
+    public static string IsolateUnlessDash(string text) =>
+        text == MoneyFormat.Placeholder ? text : Isolate(text);
+
     public static string Number(decimal value, string format = "N0") =>
         Isolate(value.ToString(format, CultureInfo.InvariantCulture));
 

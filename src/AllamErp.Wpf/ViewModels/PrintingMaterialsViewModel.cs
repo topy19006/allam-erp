@@ -232,7 +232,7 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
         foreach (var item in _all) Rows.Add(item);
         CapNote = page.Note;
 
-        RowsLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
+        RowsLabel = QtyFormat.Value(page.Total);
         LowLabel = summary.LowCount.ToString("N0", CultureInfo.InvariantCulture);
         // «0 تحت الحد» لوحدها بتتقري «كله تمام» — لازم يبان جنبها اللي مش مقاس أصلًا.
         NoMinimumLabel = page.Total == 0
