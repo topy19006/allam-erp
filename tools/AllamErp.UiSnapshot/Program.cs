@@ -3434,7 +3434,10 @@ public static class Program
             supplier.Balance = receiptIds.Count == 0
                 ? 0m
                 : await db.GoodsReceiptLines.Where(l => receiptIds.Contains(l.ReceiptId))
-                    .SumAsync(l => (decimal?)(l.AcceptedQty * l.UnitPrice)) ?? 0m;
+                    // ضرب عمودين عشريين جوه SQL: الأعمدة مخزّنة ×١٠^٤ فالناتج بيطلع ×١٠^٨،
+                    // والقيمة الراجعة بتتقسم ×١٠^٤ مرة واحدة → ×١٠^٤ صافي. القسمة على 1m
+                    // بتتترجم /10000 في SQL فبترجّع الرقم الصح (نفس InventoryService.StockValueAsync).
+                    .SumAsync(l => (decimal?)(l.AcceptedQty * l.UnitPrice / 1m)) ?? 0m;
             await db.SaveChangesAsync();
             suppliers.Add(supplier);
         }

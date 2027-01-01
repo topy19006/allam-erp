@@ -96,4 +96,57 @@ public sealed class StockWarehouseCostTests : IDisposable
         row.Value.Should().Be(450m);
         row.AvgCost.Should().Be(18m); // 450 ÷ 25
     }
+
+    /// <summary>
+    /// مسار الاستلام نفسه (مش أرصدة مكتوبة بالإيد): صنف واحد، مخزنين، استلام ٥٠×٨٠ في الأول
+    /// و٥٠×١٢٠ في التاني. قبل الإصلاح كان متوسط المخزن بيفضل null ومتوسط الصنف بياخد كمية
+    /// المخزن المستلِم بدل كمية الصنف كلها، فكان بيطلع ١٢٠ (آخر سعر دُفع) مش ١٠٠.
+    /// </summary>
+    [Fact]
+    public async Task Receipt_into_a_second_warehouse_keeps_both_averages()
+    {
+        var sp = _scope.ServiceProvider;
+        var db = sp.GetRequiredService<AppDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        await sp.GetRequiredService<DbSeeder>().SeedAsync();
+        var inventory = sp.GetRequiredService<InventoryService>();
+        var clock = sp.GetRequiredService<IClock>();
+
+        var warehouses = await db.Warehouses.OrderBy(w => w.Id).Take(2).ToListAsync();
+        warehouses.Should().HaveCount(2);
+
+        var item = new Item { Sku = "WC-2", Name = "قماش تكلفتين", AvgCost = 0m, BaseUnit = "متر", SalePrice = 200m };
+        db.Items.Add(item);
+        var supplier = new Supplier { Code = "S-WC-2", Name = "مورد التست", CreatedAt = clock.UtcNow };
+        db.Suppliers.Add(supplier);
+        await db.SaveChangesAsync();
+
+        var day = new DateOnly(2026, 6, 15);
+
+        async Task ReceiveIntoAsync(int warehouseId, decimal unitPrice)
+        {
+            var po = await inventory.CreatePurchaseOrderAsync(supplier.Id, day, day.AddDays(7), null, null, "confirmed",
+                new[] { (item.Id, 50m, unitPrice, 14m) });
+            po.IsSuccess.Should().BeTrue(po.IsSuccess ? "تم" : po.Error.Code + ": " + po.Error.Message);
+
+            var lineId = po.Value.Lines.First().Id;
+            var receipt = await inventory.ReceiveAgainstPoAsync(po.Value.Id, warehouseId, day, 0m,
+                new[] { new PoReceiptLineRequest(lineId, 50m, 50m, 0m, unitPrice) });
+            receipt.IsSuccess.Should().BeTrue(receipt.IsSuccess ? "تم" : receipt.Error.Code + ": " + receipt.Error.Message);
+        }
+
+        await ReceiveIntoAsync(warehouses[0].Id, 80m);
+        await ReceiveIntoAsync(warehouses[1].Id, 120m);
+
+        var balances = await db.StockBalances.AsNoTracking().Where(b => b.ItemId == item.Id).ToListAsync();
+        balances.Should().HaveCount(2);
+        balances.Single(b => b.WarehouseId == warehouses[0].Id).AvgCost.Should().Be(80m);
+        balances.Single(b => b.WarehouseId == warehouses[1].Id).AvgCost.Should().Be(120m);
+
+        var itemAfter = await db.Items.AsNoTracking().FirstAsync(i => i.Id == item.Id);
+        itemAfter.AvgCost.Should().Be(100m);
+
+        var value = balances.Sum(b => b.Qty * (b.AvgCost ?? itemAfter.AvgCost));
+        value.Should().Be(10_000m);
+    }
 }
