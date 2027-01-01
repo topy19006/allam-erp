@@ -217,6 +217,17 @@ public sealed partial class InventoryViewModel : ObservableObject
     /// <summary>مفيش صفوف بعد ما التحميل خلص — أثناء التحميل الهيكل الرمادي هو اللي بيغطي الشاشة.</summary>
     public bool ShowEmpty => _hasLoadedOnce && !IsLoading && Rows.Count == 0;
 
+    /// <summary>
+    /// دخول الشاشة: بتبدأ من الصفحة الأولى. قبل كده كانت الشاشة بترجع للصفحة اللي المستخدم
+    /// سابها — ولو البيانات قلت أو الفلتر ضاق، الصفحة دي بتبقى فاضية والعداد لسه بيقول فيه أصناف.
+    /// (ما ينفعش نصفّر الصفحة جوه LoadAsync نفسها: الترقيم بينادي LoadAsync بعد ما يزوّد الصفحة.)
+    /// </summary>
+    public Task EnterAsync()
+    {
+        _page = 1;
+        return LoadAsync();
+    }
+
     public async Task LoadAsync()
     {
         IsLoading = true;
@@ -241,7 +252,11 @@ public sealed partial class InventoryViewModel : ObservableObject
             PageLabel = _page.ToString("N0", CultureInfo.InvariantCulture);
             PageInfo = $"{Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {_total.ToString("N0", CultureInfo.InvariantCulture)}";
             PageCount = $"{pages.ToString("N0", CultureInfo.InvariantCulture)} صفحة";
-            SummarySubtitle = $"{page.Summary.ItemCount.ToString("N0", CultureInfo.InvariantCulture)} صنفًا في المخازن — القيمة الدفترية {page.Summary.TotalValue.ToString("N0", CultureInfo.InvariantCulture)} ج.م · آخر تحديث {SummaryUpdated}";
+            // رقمين مش رقم واحد: «أصناف» = أصناف مميزة، و«أرصدة» = صفوف (صنف × مخزن).
+            // قبل كده كان المعروض صفوف الأرصدة باسم «أصناف»، فالصنف في مخزنين بيتعدّ مرتين.
+            SummarySubtitle = $"{page.Summary.ItemCount.ToString("N0", CultureInfo.InvariantCulture)} صنف · " +
+                              $"{page.TotalCount.ToString("N0", CultureInfo.InvariantCulture)} رصيد في المخازن — " +
+                              $"القيمة الدفترية {page.Summary.TotalValue.ToString("N0", CultureInfo.InvariantCulture)} ج.م · آخر تحديث {SummaryUpdated}";
             MarkLoaded();
         }
         finally
@@ -280,8 +295,18 @@ public sealed partial class InventoryViewModel : ObservableObject
             ParseQty(MinQtyText), ParseQty(MaxQtyText), BelowMinimumOnly);
     }
 
-    private static decimal? ParseQty(string text) =>
-        AllamErp.Shared.ArabicInput.TryNumber(text, out var value) ? value : null;
+    /// <summary>
+    /// خانة فلتر الرصيد: **الفاضية معناها مفيش فلتر، مش صفر.**
+    /// قبل كده كانت بتستخدم TryNumber اللي بيرجّع true بقيمة ٠ للنص الفاضي، فالخانتين
+    /// الفاضيتين كانوا بيحطّوا فلتر «الرصيد = ٠ بالظبط» — يعني كل صنف رصيده أكبر من صفر
+    /// كان بيتشال من شاشة الأصناف، والشاشة تطلع فاضية والفلتر في الواجهة شكله فاضي.
+    /// </summary>
+    public static decimal? ParseQtyFilter(string? text) =>
+        string.IsNullOrWhiteSpace(text)
+            ? null
+            : AllamErp.Shared.ArabicInput.TryNumber(text, out var value) ? value : null;
+
+    private static decimal? ParseQty(string text) => ParseQtyFilter(text);
 
     /// <summary>«تصفية متقدمة»: بتفتح بانل فلتر الرصيد.</summary>
     [RelayCommand]

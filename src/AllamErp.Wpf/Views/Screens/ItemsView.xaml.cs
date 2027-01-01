@@ -22,7 +22,7 @@ public partial class ItemsView : UserControl
     private async Task OnLoadedAsync()
     {
         Loaded -= OnLoaded;
-        await _viewModel.LoadAsync();
+        await _viewModel.EnterAsync();
     
     }
 }
