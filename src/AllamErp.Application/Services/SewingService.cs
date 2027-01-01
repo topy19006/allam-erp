@@ -275,7 +275,8 @@ public sealed class SewingService
         order.CustomerGoodsPerUnit = request.Qty > 0 ? RoundingPolicy.Money(costing.Fabric / request.Qty) : 0m;
         order.EstimatedCost = costing.TotalCost;
         order.Profit = costing.Profit;
-        order.MarginPct = costing.MarginPct;
+        // العمود المخزّن تاريخي — القراء بيستخدموا MarginMath على التكلفة الفعلية.
+        order.MarginPct = costing.MarginPct ?? (costing.Revenue > 0m ? 100m : 0m);
 
         await _db.SaveChangesAsync(cancellationToken);
 

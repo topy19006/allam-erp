@@ -318,7 +318,8 @@ public sealed class SublimationService
         order.CostPerMetre = result.CostPerMetre;
         order.Revenue = result.Revenue;
         order.Profit = result.Profit;
-        order.MarginPct = result.MarginPct;
+        // العمود المخزّن تاريخي — القراء بيستخدموا MarginMath على التكلفة الفعلية.
+        order.MarginPct = result.MarginPct ?? (result.Revenue > 0m ? 100m : 0m);
         order.CostIfFabricOwned = result.CostIfFabricOwned;
 
         if (order.Status == SublimationStatus.Draft) order.Status = SublimationStatus.Design;
