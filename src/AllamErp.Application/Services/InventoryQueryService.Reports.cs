@@ -184,9 +184,11 @@ public sealed partial class InventoryQueryService
 
         // آخر حركة لكل صنف: تجميع في القاعدة. قبل كده كان بيسحب ٤٠٠ ألف حركة للذاكرة
         // ويدوّر على كل صنف فيهم بلفة كاملة (١٥ ألف صنف × ٤٠٠ ألف حركة).
-        // نفس تعريف الركود في StockAgingAsync و IdleStockAsync: آخر **صرف** (كمية سالبة).
+        //
+        // **أي اتجاه، مش الصرف بس.** قبل كده كان `Qty < 0` بس، فالصنف اللي اترصّد النهاردة
+        // وعمره ما اتصرف كان بيتحسب «متحركش أبدًا» وياخد `idle = days` — يعني صنف عمره
+        // ساعات في المخزن كان بيتقال عليه «راكد ٣٠ يوم»، والرقم ده مختلق مش مقاس.
         var lastMovements = await _db.StockMovements.AsNoTracking()
-            .Where(m => m.Qty < 0m)
             .GroupBy(m => m.ItemId)
             .Select(g => new { ItemId = g.Key, Last = g.Max(m => m.CreatedAt) })
             .ToListAsync(cancellationToken);
@@ -199,7 +201,9 @@ public sealed partial class InventoryQueryService
             var last = lastByItem.TryGetValue(row.ItemId, out var at) ? at : DateTime.MinValue;
             if (last >= since) continue;
 
-            var idle = last == DateTime.MinValue ? days : (int)(DateTime.UtcNow - last).TotalDays;
+            // ٩٩٩ = مفيش حركة مسجّلة خالص (نفس عُرف StockAgingAsync، والشاشة بتعرضها «—»).
+            // `days` كان رقم مختلق: بيقول «راكد ٣٠ يوم» لصنف عمره ساعات في المخزن.
+            var idle = last == DateTime.MinValue ? 999 : (int)(DateTime.UtcNow - last).TotalDays;
             dead.Add(new DeadStockRow(row.Sku, row.Name, row.Qty, row.Value,
                 last == DateTime.MinValue ? null : DateOnly.FromDateTime(last), idle));
         }
