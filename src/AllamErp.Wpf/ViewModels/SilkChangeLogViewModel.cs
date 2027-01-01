@@ -145,9 +145,10 @@ public sealed partial class SilkChangeLogViewModel : ObservableObject
             Approvals.Add(new ApprovalRowItem(row));
 
         var approvalsTotal = await _silk.CountApprovalsAsync(null);
+        // كل رقم بيتلف لوحده: الأرقام جوه «(أول …)» والقوسين محايدين، والقوس بيتقلب من غير عزل.
         ApprovalsTotal = approvalsTotal > Approvals.Count
-            ? $"{approvalsTotal.ToString("N0", CultureInfo.InvariantCulture)} (أول {Approvals.Count.ToString("N0", CultureInfo.InvariantCulture)})"
-            : approvalsTotal.ToString("N0", CultureInfo.InvariantCulture);
+            ? $"{ArFormat.Isolate(approvalsTotal.ToString("N0", CultureInfo.InvariantCulture))} (أول {ArFormat.Isolate(Approvals.Count.ToString("N0", CultureInfo.InvariantCulture))})"
+            : ArFormat.Isolate(approvalsTotal.ToString("N0", CultureInfo.InvariantCulture));
 
         completed = true;
     }

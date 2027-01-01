@@ -133,8 +133,8 @@ public sealed partial class ReportIdleStockViewModel : ReportPageViewModel
             ApplyFilter();
 
             IdleValue = MoneyFormat.Amount(_report.IdleValue);
-            Idle60Value = _report.Idle60.Sum(r => r.Value).ToString("N2", CultureInfo.InvariantCulture);
-            Idle90Value = _report.Idle90.Sum(r => r.Value).ToString("N2", CultureInfo.InvariantCulture);
+            Idle60Value = ArFormat.Isolate(_report.Idle60.Sum(r => r.Value).ToString("N2", CultureInfo.InvariantCulture));
+            Idle90Value = ArFormat.Isolate(_report.Idle90.Sum(r => r.Value).ToString("N2", CultureInfo.InvariantCulture));
             Idle60QtyTotal = QtyFormat.Value(_report.Idle60.Sum(r => r.Qty));
             Idle90QtyTotal = QtyFormat.Value(_report.Idle90.Sum(r => r.Qty));
             Idle60Count = _report.Idle60.Count.ToString("N0", CultureInfo.InvariantCulture);

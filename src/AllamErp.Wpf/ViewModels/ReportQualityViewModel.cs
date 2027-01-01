@@ -127,7 +127,7 @@ public sealed partial class ReportQualityViewModel : ReportPageViewModel
             TotalQty = _report.TotalQty.ToString("N0", CultureInfo.InvariantCulture);
             TotalCost = MoneyFormat.Amount(_report.TotalCost);
             DefectsPer1000 = _report.DefectsPer1000.ToString("0.0", CultureInfo.InvariantCulture);
-            ProducedQty = _report.ProducedQty.ToString("N0", CultureInfo.InvariantCulture);
+            ProducedQty = ArFormat.Isolate(_report.ProducedQty.ToString("N0", CultureInfo.InvariantCulture));
             Subtitle = $"{PeriodLabel} · معدل التكرار = المرتجعات ÷ المفوتر لكل عميل";
             MarkUpdated();
             SetStatus(string.Empty);

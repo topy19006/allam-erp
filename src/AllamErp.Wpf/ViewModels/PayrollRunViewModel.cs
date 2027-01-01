@@ -9,6 +9,7 @@ using AllamErp.Wpf.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -90,7 +91,8 @@ public sealed class PayrollRunLineItem
     public string AttendanceTooltip =>
         $"حضور {PresentLabel} · غياب {AbsentLabel} · إجازات {LeaveLabel}";
 
-    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+    // عزل في المصدر: ضريبة كشف الراتب بتدخل جوه «ضريبة {0}» في سطر عربي.
+    private static string Money(decimal value) => ArFormat.Isolate(value.ToString("N2", CultureInfo.InvariantCulture));
 }
 
 /// <summary>سطر قسم في كشف رواتب الشهر — الأرقام من PayrollService.DepartmentSheetAsync جاهزة.</summary>

@@ -10,6 +10,7 @@ using AllamErp.Shared;
 using AllamErp.Wpf.Navigation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Formatting;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -84,7 +85,7 @@ public sealed class ScheduleRowItem
         Frequency = row.Frequency;
         Format = row.Format;
         NextRun = row.NextRunLabel;
-        LastRun = row.LastRunLabel;
+        LastRun = ArFormat.Isolate(row.LastRunLabel);
         IsActive = row.IsActive;
         ToggleLabel = row.IsActive ? "إيقاف" : "تشغيل";
     }
@@ -326,7 +327,7 @@ public sealed partial class ReportsViewModel : ObservableObject
         try
         {
             var today = DateTime.Today;
-            MonthLabel = ArabicMonth(today.Month) + " " + today.Year.ToString(CultureInfo.InvariantCulture);
+            MonthLabel = ArabicMonth(today.Month) + " " + ArFormat.Isolate(today.Year.ToString(CultureInfo.InvariantCulture));
 
             var schedules = await _catalog.LoadSchedulesAsync();
             Schedules.Clear();

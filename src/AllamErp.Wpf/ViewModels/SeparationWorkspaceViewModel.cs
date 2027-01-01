@@ -1100,7 +1100,7 @@ public sealed partial class SeparationWorkspaceViewModel : ObservableObject
         var result = Allam.Separation.Vector.VectorPreflight.Analyze(DesignPath);
         _vectorArt = result.Art;
         VectorVerdict = result.VerdictLabel;
-        VectorConfidence = result.ConfidencePercent;
+        VectorConfidence = ArFormat.Isolate(result.ConfidencePercent.ToString(System.Globalization.CultureInfo.InvariantCulture));
         VectorReasons = string.Join(" · ", result.Reasons);
         ApplyCleanup();
     }

@@ -692,8 +692,8 @@ public sealed partial class DashboardViewModel : ObservableObject
         GoalProductionTarget = goal.ProductionTarget > 0m ? goal.ProductionTarget.ToString("0.##", CultureInfo.InvariantCulture) : string.Empty;
         GoalSalesPct = ArFormat.Percent(goal.SalesPct, "0.#");
         GoalProductionPct = ArFormat.Percent(goal.ProductionPct, "0.#");
-        GoalSalesRemaining = goal.SalesRemaining.ToString("N0", CultureInfo.InvariantCulture);
-        GoalProductionRemaining = goal.ProductionRemaining.ToString("N0", CultureInfo.InvariantCulture);
+        GoalSalesRemaining = ArFormat.Isolate(goal.SalesRemaining.ToString("N0", CultureInfo.InvariantCulture));
+        GoalProductionRemaining = ArFormat.Isolate(goal.ProductionRemaining.ToString("N0", CultureInfo.InvariantCulture));
         GoalDaysLeft = goal.HasGoal
             ? $"باقي {(goal.DaysLeft).ToString("N0", CultureInfo.InvariantCulture)} يوم من {(goal.DaysInMonth).ToString("N0", CultureInfo.InvariantCulture)}"
             : "مفيش هدف متسجل للشهر ده — حدد الهدف";
@@ -1004,7 +1004,7 @@ public sealed partial class DashboardViewModel : ObservableObject
     public async Task LoadTodayPlanAsync()
     {
         var plan = await _insights.LoadTodayPlanAsync();
-        TodayPlanDate = plan.DateLabel;
+        TodayPlanDate = ArFormat.Isolate(plan.DateLabel);
         TodayOrders.Clear();
         foreach (var row in plan.Orders) TodayOrders.Add(row);
         TodayStages.Clear();
