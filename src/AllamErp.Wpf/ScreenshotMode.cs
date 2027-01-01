@@ -38,11 +38,52 @@ public static class ScreenshotMode
             Path.Combine(folder, "activation.png"));
         Capture(new SupportWindow(new SupportViewModel(license, new StubScopes())), Path.Combine(folder, "support.png"));
 
+        // ديالوج التأكيد بالحالة الخطر (حذف) — أهم ديالوج في البرنامج، وشكله هو اللي
+        // بيتقال عليه «الزراير بتدخل في بعض». الارتفاع SizeToContent، فبنقيسه.
+        var confirm = new ConfirmDialog { Title = "متأكد من حذف صنف؟" };
+        confirm.TitleText.Text = "متأكد من حذف صنف؟";
+        confirm.BodyText.Text = "«شيفون 120» هيتشال من القايمة. العملية دي مش بترجع بعد التأكيد.";
+        confirm.ConfirmButton.Content = "احذف";
+        confirm.CancelButton.IsDefault = true;
+        CaptureAutoHeight(confirm, Path.Combine(folder, "confirm-delete.png"));
+
         // شاشة كود الاسترجاع — أول حاجة العميل يشوفها بعد التثبيت، وبتظهر في فيديو البيع.
         Capture(new RecoveryCodeWindow("7K2M-9QXF-4BTR-8WLD", previewOnly: true),
             Path.Combine(folder, "recovery-code.png"));
 
         return true;
+    }
+
+    /// <summary>
+    /// نافذة ارتفاعها SizeToContent: بنقيس المحتوى بعرضها الثابت ونرسم بالارتفاع الطبيعي،
+    /// لأن Capture بياخد window.Height اللي بيكون NaN في الحالة دي.
+    /// </summary>
+    private static void CaptureAutoHeight(Window window, string path)
+    {
+        var content = (FrameworkElement)window.Content;
+        window.Content = null;
+
+        var host = new System.Windows.Controls.Border
+        {
+            Background = window.Background,
+            DataContext = window.DataContext,
+            FlowDirection = FlowDirection.RightToLeft,
+            Width = window.Width,
+            Child = content
+        };
+
+        host.Measure(new Size(window.Width, double.PositiveInfinity));
+        var height = System.Math.Ceiling(host.DesiredSize.Height);
+        host.Arrange(new Rect(0, 0, window.Width, height));
+        host.UpdateLayout();
+
+        var bmp = new RenderTargetBitmap((int)window.Width, (int)height, 96, 96, PixelFormats.Pbgra32);
+        bmp.Render(host);
+
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bmp));
+        using var stream = File.Create(path);
+        encoder.Save(stream);
     }
 
     private static void Capture(Window window, string path)
