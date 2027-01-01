@@ -299,6 +299,12 @@ public sealed partial class ReportsInsightsService
         var taxes = await DueVatAsync(start, cancellationToken);
         var cashBoxes = await _db.CashBoxes.SumAsync(c => (decimal?)c.Balance, cancellationToken) ?? 0m;
 
+        // المورد اللي عليه رصيد ومفيش عليه فاتورة: مالوش شروط سداد ولا تاريخ استحقاق،
+        // فهو مستحق حالًا. لو سقط من التوقع، الرئيسية بتقول رقم والتوقع يقول صفر لنفس الاسم.
+        var undatedPayables = (await SupplierPayablesLedger.LinesAsync(_db, cancellationToken))
+            .Where(l => l.BillCount == 0)
+            .Sum(l => l.Total);
+
         var weekRows = new List<CashForecastWeek>();
         var overdueIn = openInvoices.Where(i => i.DueDate is { } due && due < start).Sum(i => i.Total - i.PaidAmount);
         var overdueOut = openBills.Where(b => b.DueDate is { } due && due < start).Sum(b => b.Total - b.PaidAmount);
@@ -321,6 +327,11 @@ public sealed partial class ReportsInsightsService
             var payablesOut = openBills
                 .Where(b => b.DueDate is { } due && due >= from && due <= to)
                 .Sum(b => b.Total - b.PaidAmount);
+            if (w == 0 && undatedPayables > 0m)
+            {
+                payablesOut += undatedPayables;
+                notes.Add($"{undatedPayables.ToString("N2", CultureInfo.InvariantCulture)} مستحق بدون فاتورة (رصيد مورد)");
+            }
             if (w == 0 && overdueOut > 0m)
             {
                 payablesOut += overdueOut;
