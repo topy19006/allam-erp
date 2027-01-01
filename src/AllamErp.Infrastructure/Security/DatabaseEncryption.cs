@@ -429,7 +429,12 @@ public static class DatabaseEncryption
         return Result.Success(state.Count);
     }
 
-    public static void ClearAttempts(string databasePath) => TryDelete(AttemptsPathFor(databasePath));
+    public static void ClearAttempts(string databasePath)
+    {
+        // الـmemory بيتفضّى مع الملف، وإلا محاولة ناجحة كانت هتفضل محسوبة.
+        MemoryAttempts.TryRemove(databasePath, out _);
+        TryDelete(AttemptsPathFor(databasePath));
+    }
 
     public static TimeSpan? LockedFor(string databasePath)
     {
@@ -467,29 +472,52 @@ public static class DatabaseEncryption
     /// <summary>نص SQL آمن: علامة التنصيص الواحدة بتتضاعف.</summary>
     private static string Literal(string value) => "'" + value.Replace("'", "''") + "'";
 
+    /// <summary>
+    /// نسخة من عدّاد المحاولات في الذاكرة: لو ملف العدّاد اتقفل أو الكتابة عليه فشلت، القفل لازم
+    /// يفضل شغّال. من غير النسخة دي فشل الكتابة = **محاولات غير محدودة** — يعني الحماية مش موجودة
+    /// ومحدش عارف. الحل مش لوج: العدّاد نفسه لازم يفضل حي.
+    /// </summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, AttemptState> MemoryAttempts =
+        new(StringComparer.OrdinalIgnoreCase);
+
     private static AttemptState ReadAttempts(string databasePath)
     {
+        var memory = MemoryAttempts.TryGetValue(databasePath, out var cached) ? cached : null;
         try
         {
             var path = AttemptsPathFor(databasePath);
-            if (!File.Exists(path)) return new AttemptState();
-            return JsonSerializer.Deserialize<AttemptState>(File.ReadAllText(path)) ?? new AttemptState();
+            if (!File.Exists(path)) return memory ?? new AttemptState();
+
+            var stored = JsonSerializer.Deserialize<AttemptState>(File.ReadAllText(path)) ?? new AttemptState();
+            if (memory is null) return stored;
+
+            // الأخطر هو الأعلى: ملف اتعدّل أو اتمسح مايفتحش الباب تاني في نفس الجلسة.
+            return new AttemptState
+            {
+                Count = Math.Max(stored.Count, memory.Count),
+                LastAt = stored.LastAt is null ? memory.LastAt
+                    : memory.LastAt is null ? stored.LastAt
+                    : (stored.LastAt > memory.LastAt ? stored.LastAt : memory.LastAt)
+            };
         }
-        catch
+        catch (Exception ex)
         {
-            return new AttemptState();
+            AllamErp.Application.Services.Swallow.Note(ex, "DatabaseEncryption.ReadAttempts");
+            return memory ?? new AttemptState();
         }
     }
 
     private static void WriteAttempts(string databasePath, AttemptState state)
     {
+        // الذاكرة الأول: لو الملف فشل، القفل بيفضل شغّال في الجلسة الحالية.
+        MemoryAttempts[databasePath] = state;
         try
         {
             File.WriteAllText(AttemptsPathFor(databasePath), JsonSerializer.Serialize(state));
         }
-        catch
+        catch (Exception ex)
         {
-            // ملف المحاولات مساعد: فشل الكتابة مايمنعش البرنامج
+            AllamErp.Application.Services.Swallow.Note(ex, "DatabaseEncryption.WriteAttempts");
         }
     }
 
