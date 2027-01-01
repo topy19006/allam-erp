@@ -170,7 +170,7 @@
                 <Grid Grid.Row="1" Margin="{StaticResource CardBodyMargin}">
                     <!-- أقل ارتفاع للجدول: الشريط الزجاجي بيقعد على حافته السفلية، فلو الجدول
                          طلع قصير (أصناف قليلة) الشريط كان بيغطّي الصفوف بدل ما يقعد تحتها. -->
-                    <DataGrid x:Name="StockGrid" ItemsSource="{Binding Rows}"
+                    <DataGrid ui:TableFit.Enabled="True" x:Name="StockGrid" ItemsSource="{Binding Rows}"
                               MinHeight="{StaticResource TableMaxSm}"
                               MaxHeight="{StaticResource TableMaxLg}" VerticalScrollBarVisibility="Auto"
                               SelectionMode="Extended" SelectionUnit="FullRow"
