@@ -44,8 +44,14 @@ internal static class TextDump
             if (root is null) return;
 
             var lines = new List<string> { $"# window: {Describe(root)}" };
+
             var bounds = new Rect(0, 0, root.ActualWidth, root.ActualHeight);
             Collect(root, root, lines, bounds);
+
+            // «شافت كام من كام»: عدد العناصر اللي الدامب بيبلّغ عنها وهي مش مرسومة. بيتكتب في
+            // الهيدر عشان أي حد يقرا الملف يعرف إن فيه صفوف مالها صورة تتأكد منها.
+            var notRendered = lines.Count(l => l.EndsWith("\tnotrendered", StringComparison.Ordinal));
+            lines.Insert(1, $"# notrendered: {notRendered}");
 
             File.WriteAllLines(Path.ChangeExtension(imagePath, ".text.txt"), lines, Encoding.UTF8);
         }
@@ -142,7 +148,7 @@ internal static class TextDump
                         block.FontFamily.Source,
                         $"{block.FontSize:0.#}",
                         Visible(text),
-                        OnScreen(block, x, y, window) ? "onscreen" : "offscreen"));
+                        RenderState(block, root, x, y, window)));
                 }
             }
 
@@ -155,6 +161,24 @@ internal static class TextDump
     /// بس مفيش صورة تقدر تتأكد منه — والكروب بيرجع خلفية أو حاجة تانية فوقه، فالواحد بيفسّره غلط.
     /// بنعلّمه بدل ما نشيله: وجوده برّه الشاشة معلومة في حد ذاتها (حاوية بتبني أطول من النافذة).
     /// </summary>
+    /// <summary>
+    /// حالة الرسم: `notrendered` / `offscreen` / `onscreen`.
+    /// <para>
+    /// `notrendered`: العنصر مش متصل بنافذة أصلًا (حاوية افتراضية، DataGrid بيفرّغ صفوفه، تاب
+    /// مقفول). الدامب بيبلّغه بإحداثيات تخطيط — والكروب بيرجع خلفية أو عنصر تاني فوقه، فالواحد
+    /// يفسّره «سليم» أو «مقصوص» غلط. الكروب الفاضي أسوأ من الصف الموسوم.
+    /// </para>
+    /// </summary>
+    private static string RenderState(TextBlock block, Visual root, double x, double y, Rect window)
+    {
+        if (!block.IsVisible
+            || PresentationSource.FromVisual(block) is null
+            || !block.IsDescendantOf(root))
+            return "notrendered";
+
+        return OnScreen(block, x, y, window) ? "onscreen" : "offscreen";
+    }
+
     private static bool OnScreen(TextBlock block, double x, double y, Rect window)
     {
         var centerX = x + block.ActualWidth / 2;
