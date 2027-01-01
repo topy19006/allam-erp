@@ -17,6 +17,9 @@ namespace AllamErp.UiSnapshot;
 /// `45h` = قص بالارتفاع (TextBlock بيلف، ارتفاعه المتاح أقل من اللي النص محتاجه).
 /// من غير الوحدة الرقم مش بيقول حاجة: «clip 445» على فقرة ملفوفة كان عيب وهمي.
 ///
+/// **العمود الأخير**: `onscreen` / `offscreen` — العنصر مركزه جوّه النافذة ولا برّاها.
+/// اللي برّه الشاشة مالوش صورة تتأكد منها، فبيتعلّم مش بيتشال.
+///
 /// ليه؟ الصورة بتقول «فيه حاجة غلط»، والنص بيقول «إيه هي». الحاجة اللي بيدوّر عليها:
 ///
 /// ١) **الشكل**: المحارف اللي مش بتترسم (فواصل عربية ٬/٫، مسافة غير فاصلة، حروف عزل الاتجاه)
@@ -41,7 +44,8 @@ internal static class TextDump
             if (root is null) return;
 
             var lines = new List<string> { $"# window: {Describe(root)}" };
-            Collect(root, root, lines);
+            var bounds = new Rect(0, 0, root.ActualWidth, root.ActualHeight);
+            Collect(root, root, lines, bounds);
 
             File.WriteAllLines(Path.ChangeExtension(imagePath, ".text.txt"), lines, Encoding.UTF8);
         }
@@ -92,7 +96,7 @@ internal static class TextDump
         return $"{title} {window.ActualWidth:0}x{window.ActualHeight:0}";
     }
 
-    private static void Collect(DependencyObject node, Visual root, List<string> lines)
+    private static void Collect(DependencyObject node, Visual root, List<string> lines, Rect window)
     {
         var count = VisualTreeHelper.GetChildrenCount(node);
         for (var i = 0; i < count; i++)
@@ -137,12 +141,26 @@ internal static class TextDump
                         block.TextAlignment.ToString(),
                         block.FontFamily.Source,
                         $"{block.FontSize:0.#}",
-                        Visible(text)));
+                        Visible(text),
+                        OnScreen(block, x, y, window) ? "onscreen" : "offscreen"));
                 }
             }
 
-            Collect(child, root, lines);
+            Collect(child, root, lines, window);
         }
+    }
+
+    /// <summary>
+    /// العنصر مركزه جوّه النافذة ولا لأ. العنصر اللي برّه الشاشة بيبان في الـdump بقياس تخطيط سليم،
+    /// بس مفيش صورة تقدر تتأكد منه — والكروب بيرجع خلفية أو حاجة تانية فوقه، فالواحد بيفسّره غلط.
+    /// بنعلّمه بدل ما نشيله: وجوده برّه الشاشة معلومة في حد ذاتها (حاوية بتبني أطول من النافذة).
+    /// </summary>
+    private static bool OnScreen(TextBlock block, double x, double y, Rect window)
+    {
+        var centerX = x + block.ActualWidth / 2;
+        var centerY = y + block.ActualHeight / 2;
+        return centerX >= window.Left && centerX <= window.Right
+            && centerY >= window.Top && centerY <= window.Bottom;
     }
 
     /// <summary>نص الـTextBlock سواء كان Text مباشر أو Runs جوّاه (كارت «المقدر/الفعلي» بيستخدم Runs).</summary>
