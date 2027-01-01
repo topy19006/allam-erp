@@ -10835,12 +10835,6 @@ namespace AllamErp.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("AllamErp.Domain.Entities.MaterialIssue", b =>
                 {
-                    b.HasOne("AllamErp.Domain.Entities.ProductionOrder", null)
-                        .WithMany()
-                        .HasForeignKey("ProductionOrderId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("AllamErp.Domain.Entities.Warehouse", null)
                         .WithMany()
                         .HasForeignKey("WarehouseId")
