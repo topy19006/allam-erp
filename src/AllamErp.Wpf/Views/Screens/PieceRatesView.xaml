@@ -21,7 +21,7 @@
                 <TextBlock Text="سعر لكل عامل على كل مرحلة بتاريخ سريان — تعديل السعر مايغيّرش أجور قديمة" Style="{StaticResource CardDescription}" Margin="0,8,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="220" Margin="0,0,8,0"
+                <TextBox Style="{StaticResource AppTextBox}" Height="34" Width="272" Margin="0,0,8,0"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                          FlowDirection="RightToLeft" VerticalContentAlignment="Center"
                          AutomationProperties.Name="بحث في أسعار القطعة بالعامل أو المرحلة" />
