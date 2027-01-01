@@ -112,6 +112,12 @@ public sealed class AuditGapFixTests : IDisposable
     [Fact]
     public async Task Draft_journal_delete_needs_accounting_delete_permission_and_is_audited()
     {
+        // الحسابات اللي سطور القيد بتشاور عليها — القيود الجديدة بترفض حساب مش موجود.
+        _db.Accounts.AddRange(
+            new Account { Code = "1100", Name = "خزينة", AccountType = "asset", NormalSide = "debit" },
+            new Account { Code = "4100", Name = "إيراد مبيعات", AccountType = "revenue", NormalSide = "credit" });
+        await _db.SaveChangesAsync();
+
         var entry = new JournalEntry
         {
             EntryNumber = "JE-1", EntryDate = _clock.Today, IsPosted = false,
@@ -164,9 +170,17 @@ public sealed class AuditGapFixTests : IDisposable
     [Fact]
     public async Task Unit_conversion_delete_is_audited()
     {
+        var conversionItem = new Item
+        {
+            Sku = "ITM-UOM", Name = "صنف تحويل", BaseUnit = "لفة", SalePrice = 10m, AvgCost = 5m,
+            IsActive = true, CreatedAt = _clock.UtcNow
+        };
+        _db.Items.Add(conversionItem);
+        await _db.SaveChangesAsync();
+
         var conversion = new ItemUnitConversion
         {
-            ItemId = 1, FromUnit = "لفة", ToUnit = "متر", Factor = 50m, IsActive = true
+            ItemId = conversionItem.Id, FromUnit = "لفة", ToUnit = "متر", Factor = 50m, IsActive = true
         };
         _db.ItemUnitConversions.Add(conversion);
         await _db.SaveChangesAsync();
@@ -263,15 +277,25 @@ public sealed class AuditGapFixTests : IDisposable
         _db.DeliveryNotes.Add(new DeliveryNote
             { DeliveryNumber = "DN-1", ProductionOrderId = order.Id, DeliveryDate = today, Qty = 80 });
 
+        // الصرف بيشاور على صنف ومخزن — القيود الجديدة بترفض صف مش موجود.
+        var issueItem = new Item
+        {
+            Sku = "ITM-ISSUE-PROF", Name = "صنف صرف", BaseUnit = "متر", SalePrice = 10m, AvgCost = 5m,
+            IsActive = true, CreatedAt = _clock.UtcNow
+        };
+        var issueWarehouse = new Warehouse { Code = "W-ISSUE-PROF", NameAr = "مخزن صرف" };
+        _db.Items.Add(issueItem);
+        _db.Warehouses.Add(issueWarehouse);
+        await _db.SaveChangesAsync();
         var sewingIssue = new MaterialIssue
-            { IssueNumber = "MI-1", ProductionOrderId = order.Id, IssueDate = today };
+            { IssueNumber = "MI-1", ProductionOrderId = order.Id, IssueDate = today, WarehouseId = issueWarehouse.Id };
         var printingIssue = new MaterialIssue
-            { IssueNumber = "MI-2", ProductionOrderId = 0, PrintingJobId = linkedJob.Id, IssueDate = today };
+            { IssueNumber = "MI-2", ProductionOrderId = 0, PrintingJobId = linkedJob.Id, IssueDate = today, WarehouseId = issueWarehouse.Id };
         _db.MaterialIssues.AddRange(sewingIssue, printingIssue);
         await _db.SaveChangesAsync();
         _db.MaterialIssueLines.AddRange(
-            new MaterialIssueLine { IssueId = sewingIssue.Id, ItemId = 1, Qty = 1m, TotalCost = 400m },
-            new MaterialIssueLine { IssueId = printingIssue.Id, ItemId = 1, Qty = 1m, TotalCost = 60m });
+            new MaterialIssueLine { IssueId = sewingIssue.Id, ItemId = issueItem.Id, Qty = 1m, TotalCost = 400m },
+            new MaterialIssueLine { IssueId = printingIssue.Id, ItemId = issueItem.Id, Qty = 1m, TotalCost = 60m });
         await _db.SaveChangesAsync();
 
         var service = new ProfitabilityService(_db);

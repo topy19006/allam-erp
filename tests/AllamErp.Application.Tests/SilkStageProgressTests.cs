@@ -176,15 +176,25 @@ public sealed class SilkStageProgressTests : IDisposable
         _db.WasteLogs.Add(new WasteLog { ProductionOrderId = order.Id, WorkDate = today, Qty = 2, CostValue = 25m });
         _db.DeliveryNotes.Add(new DeliveryNote
             { DeliveryNumber = "DN-PROF", ProductionOrderId = order.Id, DeliveryDate = today, Qty = 80 });
+        // الصرف بيشاور على صنف ومخزن — القيود الجديدة بترفض صف مش موجود.
+        var issueItem = new Item
+        {
+            Sku = "ITM-ISSUE-SILK", Name = "صنف صرف", BaseUnit = "متر", SalePrice = 10m, AvgCost = 5m,
+            IsActive = true, CreatedAt = _clock.UtcNow
+        };
+        var issueWarehouse = new Warehouse { Code = "W-ISSUE-SILK", NameAr = "مخزن صرف" };
+        _db.Items.Add(issueItem);
+        _db.Warehouses.Add(issueWarehouse);
+        await _db.SaveChangesAsync();
         var sewingIssue = new MaterialIssue
-            { IssueNumber = "MI-PROF", ProductionOrderId = order.Id, IssueDate = today };
+            { IssueNumber = "MI-PROF", ProductionOrderId = order.Id, IssueDate = today, WarehouseId = issueWarehouse.Id };
         var jobIssue = new MaterialIssue
-            { IssueNumber = "MI-PROF-JOB", ProductionOrderId = 0, PrintingJobId = job.Id, IssueDate = today };
+            { IssueNumber = "MI-PROF-JOB", ProductionOrderId = 0, PrintingJobId = job.Id, IssueDate = today, WarehouseId = issueWarehouse.Id };
         _db.MaterialIssues.AddRange(sewingIssue, jobIssue);
         await _db.SaveChangesAsync();
         _db.MaterialIssueLines.AddRange(
-            new MaterialIssueLine { IssueId = sewingIssue.Id, ItemId = 1, Qty = 1m, TotalCost = 400m },
-            new MaterialIssueLine { IssueId = jobIssue.Id, ItemId = 1, Qty = 1m, TotalCost = 60m });
+            new MaterialIssueLine { IssueId = sewingIssue.Id, ItemId = issueItem.Id, Qty = 1m, TotalCost = 400m },
+            new MaterialIssueLine { IssueId = jobIssue.Id, ItemId = issueItem.Id, Qty = 1m, TotalCost = 60m });
         await _db.SaveChangesAsync();
 
         var summary = await new ProfitabilityService(_db).SummaryAsync(today, today);
@@ -303,20 +313,31 @@ public sealed class SilkStageProgressTests : IDisposable
         _db.PrintingJobs.Add(job);
         await _db.SaveChangesAsync();
 
+        // الصرف بيشاور على صنف ومخزن — القيود الجديدة بترفض صف مش موجود.
+        var issueItem = new Item
+        {
+            Sku = "ITM-ISSUE-COST", Name = "صنف صرف", BaseUnit = "متر", SalePrice = 10m, AvgCost = 5m,
+            IsActive = true, CreatedAt = _clock.UtcNow
+        };
+        var issueWarehouse = new Warehouse { Code = "W-ISSUE-COST", NameAr = "مخزن صرف" };
+        _db.Items.Add(issueItem);
+        _db.Warehouses.Add(issueWarehouse);
+        await _db.SaveChangesAsync();
         var issue = new MaterialIssue
         {
-            IssueNumber = "MI-COST", IssueDate = _clock.Today, PrintingJobId = job.Id, ProductionOrderId = 0
+            IssueNumber = "MI-COST", IssueDate = _clock.Today, PrintingJobId = job.Id, ProductionOrderId = 0,
+            WarehouseId = issueWarehouse.Id
         };
         var cancelled = new MaterialIssue
         {
             IssueNumber = "MI-CANCELLED", IssueDate = _clock.Today, PrintingJobId = job.Id, ProductionOrderId = 0,
-            Status = "cancelled", CancelReason = "صرف بالغلط"
+            Status = "cancelled", CancelReason = "صرف بالغلط", WarehouseId = issueWarehouse.Id
         };
         _db.MaterialIssues.AddRange(issue, cancelled);
         await _db.SaveChangesAsync();
         _db.MaterialIssueLines.AddRange(
-            new MaterialIssueLine { IssueId = issue.Id, ItemId = 1, Qty = 1m, TotalCost = 60m },
-            new MaterialIssueLine { IssueId = cancelled.Id, ItemId = 1, Qty = 1m, TotalCost = 40m });
+            new MaterialIssueLine { IssueId = issue.Id, ItemId = issueItem.Id, Qty = 1m, TotalCost = 60m },
+            new MaterialIssueLine { IssueId = cancelled.Id, ItemId = issueItem.Id, Qty = 1m, TotalCost = 40m });
         await _db.SaveChangesAsync();
 
         var costs = await new PrintingJobCostService(_db).ComputeAsync(new[] { job.Id });
