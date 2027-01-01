@@ -47,7 +47,19 @@ public sealed class StockTransferValueTests : IDisposable
     {
         var from = new Warehouse { Code = "WH-A", NameAr = "من", Kind = "raw" };
         var to = new Warehouse { Code = "WH-B", NameAr = "إلى", Kind = "raw" };
+        // الأصناف اللي سطور التحويل بتشاور عليها — القيد الجديد بيرفض صنف مش موجود.
+        var itemA = new Item
+        {
+            Sku = "TR-A", Name = "صنف تحويل أ", BaseUnit = "متر",
+            SalePrice = 12m, AvgCost = 10.25m, IsActive = true, CreatedAt = DateTime.UtcNow
+        };
+        var itemB = new Item
+        {
+            Sku = "TR-B", Name = "صنف تحويل ب", BaseUnit = "متر",
+            SalePrice = 5m, AvgCost = 4m, IsActive = true, CreatedAt = DateTime.UtcNow
+        };
         _db.Warehouses.AddRange(from, to);
+        _db.Items.AddRange(itemA, itemB);
         await _db.SaveChangesAsync();
 
         _db.StockTransfers.Add(new StockTransfer
@@ -56,8 +68,8 @@ public sealed class StockTransferValueTests : IDisposable
             TransferDate = new DateOnly(2026, 12, 30), Status = "draft",
             Lines =
             {
-                new StockTransferLine { ItemId = 1, Qty = 2.5m, UnitCost = 10.25m },
-                new StockTransferLine { ItemId = 2, Qty = 1m, UnitCost = 4m }
+                new StockTransferLine { ItemId = itemA.Id, Qty = 2.5m, UnitCost = 10.25m },
+                new StockTransferLine { ItemId = itemB.Id, Qty = 1m, UnitCost = 4m }
             }
         });
         await _db.SaveChangesAsync();
