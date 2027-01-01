@@ -73,10 +73,10 @@ public sealed partial class ReportBuilder
         return new[]
         {
             Section("أعمار ديون الموردين",
-                new[] { ("المورد", 2.2f, false), ("الهاتف", 1.1f, false), ("جاري", 1f, true), ("قريب", 1f, true), ("متأخر", 1f, true), ("أقدم", 1f, true), ("بدون مستند", 1.1f, true), ("الإجمالي", 1.2f, true), ("سداد أسبوعي", 1.2f, true), ("أقدم فاتورة مفتوحة", 1.1f, true), ("الخطة", 1.6f, false) },
+                new[] { ("المورد", 2.2f, false), ("الهاتف", 1.1f, false), ("غير مستحق", 1f, true), ("متأخر 1–30", 1f, true), ("متأخر 31–90", 1f, true), ("أقدم من 90", 1f, true), ("بدون مستند", 1.1f, true), ("الإجمالي", 1.2f, true), ("سداد أسبوعي", 1.2f, true), ("أقدم فاتورة مفتوحة", 1.1f, true), ("الخطة", 1.6f, false) },
                 OrEmpty(rows, 11),
                 $"الإجمالي {Money(report.Total)}", $"المتأخر {Money(report.TotalLate)}",
-                $"المستحق قريب {Money(report.TotalDueSoon)}",
+                $"متأخر 1–30 {Money(report.TotalDueSoon)}",
                 $"بدون مستند {Money(report.UndocumentedTotal)}")
         };
     }
