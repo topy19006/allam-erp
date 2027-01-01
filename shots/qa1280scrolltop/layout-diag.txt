@@ -1,0 +1,14 @@
+Dashboard-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Dashboard-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+SalesAnalysis-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+SalesAnalysis-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Stock-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Stock-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Payroll-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+Payroll-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+PayrollRun-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+PayrollRun-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+HrPayslips-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+HrPayslips-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportComparison-light-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
+ReportComparison-dark-2x.png [start] {"version":1,"order":[],"defaultOrder":[],"locked":false}
