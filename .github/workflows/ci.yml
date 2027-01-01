@@ -135,10 +135,15 @@ jobs:
             "tests/AllamErp.Wpf.Tests/AllamErp.Wpf.Tests.csproj",
             "tests/Allam.Separation.Tests/Allam.Separation.Tests.csproj"
           )
+          # اللفة بتشغّل كل المشاريع وتجمّع الفشل — مفيش exit جوه اللفة.
+          # أول مشروع بيفشل كان بيقفل اللي بعده، فالبوابة كانت بتشوف مشروع واحد
+          # فاشل وتقول «١ فاشل» بينما مشاريع تانية ماشتغلتش خالص (Separation مثلًا).
+          $failed = @()
           foreach ($p in $projects) {
             dotnet test $p -c Release --no-build --logger "trx;LogFileName=test-results.trx" 2>&1 | Tee-Object -FilePath test.log -Append
-            if ($LASTEXITCODE -ne 0) { exit 1 }
+            if ($LASTEXITCODE -ne 0) { $failed += $p; Write-Host "::error::مشروع تست فشل: $p" }
           }
+          if ($failed.Count -gt 0) { Write-Host "مشاريع فشلت: $($failed -join ', ')"; exit 1 }
 
       - name: Tests (main - full solution)
         if: github.event_name != 'pull_request'
