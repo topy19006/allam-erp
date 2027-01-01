@@ -245,10 +245,10 @@ public sealed partial class SilkScreenService
         // الأجر من سجلات أمر الإنتاج المربوط — نفس المصدر اللي المسير والتكلفة بيقروا منه.
         // لو أكتر من أمر سلك مربوطين بنفس أمر الإنتاج مفيش نسبة محددة بينهم، فبنسيب الأجر صفر
         // بدل ما نعدّه مرتين على أمرين.
-        var sharesOrder = job.ProductionOrderId is int sharedOrderId
-            && await _db.PrintingJobs.AsNoTracking().AnyAsync(
-                j => j.ProductionOrderId == sharedOrderId && j.Id != jobId && !j.IsDeleted, cancellationToken);
-        var labour = job.ProductionOrderId is int linkedOrderId && !sharesOrder
+        // التوزيع بين الأوامر اللي بتشارك نفس الأمر بيحصل في PrintingJobLabour. الحماية
+        // القديمة (صفر لو الأمر مشترك) كانت كود ميت: figures?.Labour بيغطي عليها تحتها،
+        // ولو اشتغلت كانت هتخلي الهامش يطلع أعلى من الحقيقة.
+        var labour = job.ProductionOrderId is int linkedOrderId
             ? await _db.ProductionLogs.AsNoTracking()
                 .Where(l => l.ProductionOrderId == linkedOrderId)
                 .SumAsync(l => (decimal?)l.Wage, cancellationToken) ?? 0m
