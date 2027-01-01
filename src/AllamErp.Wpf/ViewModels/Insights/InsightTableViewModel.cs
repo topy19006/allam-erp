@@ -124,19 +124,26 @@ public abstract partial class InsightTableViewModel : ReportPageViewModel
                 cardWarning = $"بعض أرقام التقرير مش جاهزة: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
             }
 
+            string? trendWarning = null;
             try
             {
                 TrendBars.Clear();
                 foreach (var bar in await BuildTrendAsync()) TrendBars.Add(bar);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                // رسم فاضي شكله «مفيش بيانات» وهو «فشل تحميل» — والمستخدم بيبني قرار على صفر
+                // مش حقيقي. لازم يقول إن الاتجاه مش متاح وليه.
                 TrendBars.Clear();
+                trendWarning = $"الاتجاه مش متاح: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
             }
 
             OnPropertyChanged(nameof(HasTrend));
             MarkUpdated();
-            SetStatus(cardWarning ?? (rows.Count == 0 ? "مفيش بيانات في الفترة دي" : string.Empty));
+            var warnings = new[] { cardWarning, trendWarning }.Where(w => !string.IsNullOrWhiteSpace(w)).ToArray();
+            SetStatus(warnings.Length > 0
+                ? string.Join(" · ", warnings)
+                : rows.Count == 0 ? "مفيش بيانات في الفترة دي" : string.Empty);
         }
         catch (Exception ex)
         {

@@ -280,9 +280,13 @@ public sealed partial class InventoryViewModel : ObservableObject
                 WarehouseOptions.Add(warehouse.Name);
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // القائمة مش حرجة: الفلتر بيفضل «كل المخازن».
+            // الفلتر بيفضل «كل المخازن»، بس ده معناه إن الأرقام على مخازن أقل من غير ما يقول —
+            // فبنكتبها في اللوج وبانر الشاشة بدل ما تفضل مخفية.
+            Serilog.Log.Warning(ex, "InventoryViewModel: قراءة المخازن للفلتر فشلت");
+            ExportMessage = $"فلتر المخازن مش متاح دلوقتي — الأرقام على كل المخازن ({AllamErp.Application.Services.FriendlyErrors.Message(ex)})";
+            HasExportMessage = true;
         }
     }
 

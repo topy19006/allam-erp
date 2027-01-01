@@ -137,9 +137,10 @@ public sealed partial class ReportWasteViewModel : ReportPageViewModel
                 ? $"آخر {(points.Count).ToString("N0", CultureInfo.InvariantCulture)} شهور — إجمالي {ArFormat.Number((points.Sum(p => p.Value)), "N2")} ج.م"
                 : "مفيش بيانات كفاية للاتجاه";
         }
-        catch
+        catch (Exception ex)
         {
-            TrendNote = "اتجاه الهالك مش متاح دلوقتي";
+            // «مش متاح دلوقتي» من غير سبب مش بتقول للمستخدم يعمل إيه.
+            TrendNote = $"اتجاه الهالك مش متاح: {AllamErp.Application.Services.FriendlyErrors.Message(ex)}";
         }
     }
 
