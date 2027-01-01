@@ -138,6 +138,34 @@ public sealed class DashboardCardSlotsTests
     }
 
     [Fact]
+    public void Arranging_twice_keeps_working_the_second_time()
+    {
+        UiTestThread.Run(() =>
+        {
+            var (window, _, cards) = BuildScreen();
+            try
+            {
+                var host = DashboardCardSlotHost.Build(Keys(cards), (_, _) => { })!;
+
+                // أول ترتيب (زي أول فتح للشاشة).
+                host.Arrange(new[] { "card-2", "card-1", "card-0" });
+                host.Describe().Should().Be("0:card-2,1:card-1,2:card-0");
+
+                // ترتيب تاني (زي سحب بعد ما الشاشة مفتوحة). المكان كان ماسك مرجع القسم القديم،
+                // فإعادة التوزيع كانت بترمي أو بتسيب الشاشة زي ما هي — الترتيب يتطبّق بعد إعادة
+                // الفتح بس. ده العيب اللي التيست ده بيقفله.
+                host.Arrange(new[] { "card-1", "card-0", "card-2" });
+                host.Describe().Should().Be("0:card-1,1:card-0,2:card-2");
+                cards[1].Parent.Should().BeSameAs(host.Frames[0]);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
     public void A_drag_that_is_dropped_asks_to_save_the_new_order()
     {
         UiTestThread.Run(() =>

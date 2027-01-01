@@ -439,10 +439,17 @@ public sealed partial class SilkScreenService
         if (stageEntity is null)
             return Result.Failure<PrintingJob>(new Error("silk.stage", "مرحلة غير معروفة"));
 
+        // الأجر: لو أجر القطعة اتساب صفر والمرحلة متسجلة على عامل، بنجيب سعر المرحلة بتاعه
+        // (أحدث سعر بتاريخ سريان، وإلا سعر الإعداد) — نفس القاعدة اللي المسير بيعرضها.
+        // من غير كده الأجر بيتسجل صفر والمرحلة بتتحسب أجور محدش استلمها.
+        var effectiveRate = pieceRate > 0m ? pieceRate : 0m;
+        if (effectiveRate <= 0m && employeeId is int rateEmployee)
+            effectiveRate = await ResolveStageRateAsync(rateEmployee, stage, cancellationToken);
+
         var production = new ProductionService(_db, _numbers, _settings, _audit, _currentUser, _clock);
         var batch = await production.LogBatchAsync(order.Id, _clock.Today,
             new[] { new ProductionLogRow(employeeId, stageEntity.Id, qtyOut, defects, 0, minutesWorked,
-                pieceRate > 0m ? pieceRate : null) },
+                effectiveRate > 0m ? effectiveRate : null) },
             cancellationToken: cancellationToken);
         if (batch.IsFailure) return Result.Failure<PrintingJob>(batch.Error);
 
@@ -456,15 +463,88 @@ public sealed partial class SilkScreenService
             ? finished
             : logs.GroupBy(l => l.StageId).Select(g => g.Sum(x => x.QtyGood)).DefaultIfEmpty(0).Max();
         job.DefectQty = logs.Sum(l => l.QtyDefect);
-        job.Status = job.QtyPrinted >= job.QtyRequired ? SilkStatus.Completed : SilkStatus.Printing;
+        job.Status = StatusAfterStage(stage, job.QtyPrinted >= job.QtyRequired);
         await _db.SaveChangesAsync(cancellationToken);
 
         await _audit.WriteAsync("silk.stage.production", nameof(PrintingJob), job.Id.ToString(),
-            newValueJson: $"stage={stage};in={qtyIn};out={qtyOut};defects={defects};rate={pieceRate};" +
+            newValueJson: $"stage={stage};in={qtyIn};out={qtyOut};defects={defects};rate={effectiveRate};" +
                           $"order={order.Id};printed={job.QtyPrinted}",
             cancellationToken: cancellationToken);
 
         return Result.Success(job);
+    }
+
+    /// <summary>
+    /// الحالة بعد تسجيل مرحلة: كل مرحلة بتقدّم الأمر لخطوتها، والتشطيب بس هو اللي بيقفل الأمر.
+    /// قبل كده كانت الحالة بتتحدد من الكمية لوحدها، فتسجيل ٢٠٠ قطعة على «تحضير» كان بيخلّي
+    /// الأمر «مكتمل» قبل ما يتطبع أصلاً.
+    /// </summary>
+    private static string StatusAfterStage(string stage, bool reachedRequired) => stage switch
+    {
+        "تحضير" => SilkStatus.ScreensPrep,
+        "طباعة" => SilkStatus.Printing,
+        "تجفيف" => SilkStatus.Dryer,
+        "تشطيب" => reachedRequired ? SilkStatus.Completed : SilkStatus.Quality,
+        _ => SilkStatus.Printing
+    };
+
+    /// <summary>
+    /// عمال المرحلة وسعر كل واحد فيها — للاختيار في ديالوج تسجيل الإنتاج.
+    /// السعر بنفس قاعدة ResolveStageRateAsync عشان اللي بيتعرض هو اللي بيتسجل.
+    /// </summary>
+    public async Task<List<(int EmployeeId, string Name, decimal PieceRate)>> StageWorkersAsync(string stage,
+        CancellationToken cancellationToken = default)
+    {
+        var stageEntity = await _db.ProductionStages.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Name == stage, cancellationToken);
+        if (stageEntity is null) return new List<(int, string, decimal)>();
+
+        var today = _clock.Today;
+        var employees = await (
+            from rate in _db.EmployeeStageRates.AsNoTracking()
+            join employee in _db.Employees.AsNoTracking() on rate.EmployeeId equals employee.Id
+            where rate.StageId == stageEntity.Id && !employee.IsDeleted && employee.Status == "active"
+            select new { employee.Id, employee.FullName, rate.PieceRate }).ToListAsync(cancellationToken);
+
+        var dated = await _db.StagePieceRates.AsNoTracking()
+            .Where(r => r.StageId == stageEntity.Id && r.EffectiveFrom <= today)
+            .Select(r => new { r.EmployeeId, r.PieceRate, r.EffectiveFrom })
+            .ToListAsync(cancellationToken);
+
+        return employees.Select(e =>
+        {
+            var latest = dated.Where(d => d.EmployeeId == e.Id)
+                .OrderByDescending(d => d.EffectiveFrom)
+                .Select(d => (decimal?)d.PieceRate)
+                .FirstOrDefault();
+            return (e.Id, e.FullName, latest ?? e.PieceRate);
+        }).ToList();
+    }
+
+    /// <summary>
+    /// سعر المرحلة للعامل: أحدث سعر بتاريخ سريان (StagePieceRates) وإلا سعر الإعداد (EmployeeStageRates).
+    /// نفس قاعدة PayrollService.EligibleEmployeesAsync، عشان الأجر اللي بيتسجل على المرحلة
+    /// يبقى هو نفسه اللي المسير بيحسبه — مش رقمين لنفس الشغل.
+    /// </summary>
+    public async Task<decimal> ResolveStageRateAsync(int employeeId, string stage,
+        CancellationToken cancellationToken = default)
+    {
+        var stageEntity = await _db.ProductionStages.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Name == stage, cancellationToken);
+        if (stageEntity is null) return 0m;
+
+        var dated = await _db.StagePieceRates.AsNoTracking()
+            .Where(r => r.EmployeeId == employeeId && r.StageId == stageEntity.Id && r.EffectiveFrom <= _clock.Today)
+            .OrderByDescending(r => r.EffectiveFrom)
+            .Select(r => (decimal?)r.PieceRate)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (dated is decimal rate && rate > 0m) return rate;
+
+        var setting = await _db.EmployeeStageRates.AsNoTracking()
+            .Where(r => r.EmployeeId == employeeId && r.StageId == stageEntity.Id)
+            .Select(r => (decimal?)r.PieceRate)
+            .FirstOrDefaultAsync(cancellationToken);
+        return setting ?? 0m;
     }
 
     /// <summary>تحصيل: يسجّل الدفعة ويعيد حساب المتبقي وحالة السداد.</summary>
