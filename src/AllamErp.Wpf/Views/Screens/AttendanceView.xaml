@@ -162,7 +162,7 @@
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Header="القسم" Binding="{Binding Department}" Width="1*" />
                         <DataGridTextColumn Header="الوردية" Binding="{Binding ShiftName}" Width="1*" />
-                        <DataGridTemplateColumn Header="حضور" Width="0.9*">
+                        <DataGridTemplateColumn Header="حضور" Width="0.9*" MinWidth="130">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBox Style="{StaticResource AppTextBox}" Height="30" FontSize="{StaticResource FontSmall}"
@@ -173,7 +173,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="انصراف" Width="0.9*">
+                        <DataGridTemplateColumn Header="انصراف" Width="0.9*" MinWidth="130">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBox Style="{StaticResource AppTextBox}" Height="30" FontSize="{StaticResource FontSmall}"
