@@ -364,6 +364,9 @@ public sealed class DtfOrderSource : DepartmentOrderSourceBase
 
             var revenue = RoundingPolicy.Money(order.SellingPriceTotal);
             var cost = RoundingPolicy.Money(order.EstimatedCostTotal);
+            // تكلفة مش مسجّلة مش صفر: قبل كده الربح كان بيطلع = الإيراد والهامش ١٠٠٪،
+            // يعني قسم تكلفته مجهولة بيبان أربح قسم في المصنع.
+            var costMissing = revenue > 0m && cost == 0m;
 
             // المواد: الصرف الفعلي لو موجود، وإلا تقدير ورقة التكلفة — من غير مضاعفة.
             var actualMaterials = Sum(DtfCostCategory.MaterialIssue);
@@ -371,16 +374,18 @@ public sealed class DtfOrderSource : DepartmentOrderSourceBase
             var labour = Sum(DtfCostCategory.Labour);
             var waste = Sum(DtfCostCategory.Waste);
             var machine = Sum(DtfCostCategory.Machine);
-            var profit = RoundingPolicy.Money(revenue - cost);
+            var profit = costMissing ? 0m : RoundingPolicy.Money(revenue - cost);
 
             rows.Add(new DepartmentOrderRow(order.Id, "order", order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
                 order.Mode, OperationModes.TitleAr(order.Mode), order.QtyRequired,
                 order.QtyRequired > 0 ? RoundingPolicy.Money(revenue / order.QtyRequired) : 0m,
-                revenue, cost, profit, revenue > 0m ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m,
+                revenue, cost, profit, !costMissing && revenue > 0m
+                    ? RoundingPolicy.Percent(profit / revenue * 100m) : 0m,
                 DtfStatus.Label(order.Status), order.DueDate, order.MachineOwned, order.WastePercent,
                 RoundingPolicy.Money(materials), RoundingPolicy.Money(labour), RoundingPolicy.Money(waste),
-                RoundingPolicy.Money(machine)));
+                RoundingPolicy.Money(machine),
+                CostBasis: costMissing ? "unrecorded" : "estimated", CostMissing: costMissing));
         }
 
         return rows.OrderBy(r => r.DueDate ?? DateOnly.MaxValue).ThenBy(r => r.Number, StringComparer.Ordinal)
@@ -433,19 +438,27 @@ public sealed class SublimationOrderSource : DepartmentOrderSourceBase
         foreach (var order in orders)
         {
             var metres = order.FabricMetres;
+            // الربح والهامش بيتحسبوا من التكلفة، مش من الأعمدة المخزّنة — والعمود المخزّن
+            // ممكن يكون قديم أو صفر، والتكلفة صفر معناها «مش مسجّلة» مش «ربح كامل».
+            var revenue = RoundingPolicy.Money(order.Revenue);
+            var cost = RoundingPolicy.Money(order.TotalCost);
+            var costMissing = revenue > 0m && cost == 0m;
+            var profit = costMissing ? 0m : RoundingPolicy.Money(revenue - cost);
+            var margin = !costMissing && revenue > 0m
+                ? RoundingPolicy.Percent(profit / revenue * 100m)
+                : 0m;
+
             rows.Add(new DepartmentOrderRow(order.Id, "sub", order.OrderNumber,
                 customers.TryGetValue(order.CustomerId, out var name) ? name : "—",
                 order.Mode, OperationModes.TitleAr(order.Mode),
                 (int)Math.Round(metres, MidpointRounding.AwayFromZero),
                 order.SalePricePerMetre,
-                RoundingPolicy.Money(order.Revenue),
-                RoundingPolicy.Money(order.TotalCost),
-                RoundingPolicy.Money(order.Profit),
-                RoundingPolicy.Percent(order.MarginPct),
+                revenue, cost, profit, margin,
                 order.Status, order.DueDate, order.MachineOwned, order.WastePercent,
                 RoundingPolicy.Money(order.MaterialsCost), RoundingPolicy.Money(order.LabourCost),
                 RoundingPolicy.Money(order.WasteCost), RoundingPolicy.Money(order.ExpensesCost),
-                QtyMetres: metres));
+                QtyMetres: metres,
+                CostBasis: costMissing ? "unrecorded" : "actual", CostMissing: costMissing));
         }
 
         return rows.OrderBy(r => r.DueDate ?? DateOnly.MaxValue).ThenBy(r => r.Number, StringComparer.Ordinal).ToList();
