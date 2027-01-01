@@ -102,7 +102,7 @@ public sealed partial class ProductionReopenViewModel : ObservableObject
 
     public async Task LoadAsync()
     {
-        var completed = false;
+        var loadOk = false;
         BeginLoadVisual();
     try
     {
@@ -127,11 +127,11 @@ public sealed partial class ProductionReopenViewModel : ObservableObject
         await LoadStagesAsync();
         await LoadHistoryAsync();
 
-        completed = true;
+        loadOk = true;
     }
     finally
     {
-        EndLoadVisual(completed);
+        EndLoadVisual(loadOk);
     }
     }
 
