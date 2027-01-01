@@ -347,7 +347,7 @@
                     <StackPanel Grid.Column="2" Margin="0,0,8,0">
                         <TextBlock Text="الكمية" Style="{StaticResource Label}" />
                         <TextBox x:Name="IssueQtyBox" Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
-                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 TextAlignment="Right"
                                  AutomationProperties.Name="الكمية المصروفة"
                                  Text="{Binding IssueQty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>

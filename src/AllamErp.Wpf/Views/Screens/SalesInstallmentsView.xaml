@@ -238,7 +238,7 @@
                                   SelectedItem="{Binding SelectedInvoice}" AutomationProperties.Name="الفاتورة المفتوحة" />
                         <TextBlock Text="عدد الأقساط" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,8"
-                                 Text="{Binding Count, UpdateSourceTrigger=PropertyChanged}" FlowDirection="LeftToRight"
+                                 Text="{Binding Count, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="عدد الأقساط" ui:Input.NumericOnly="True" />
                         <TextBlock Text="تاريخ أول قسط" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,8"
@@ -247,7 +247,7 @@
                         <TextBlock Text="الفاصل بالأيام" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}" Margin="0,0,0,12"
                                  Text="{Binding IntervalDays, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" AutomationProperties.Name="الفاصل بالأيام"
+                                 AutomationProperties.Name="الفاصل بالأيام"
                                  ui:Input.NumericOnly="True" />
                         <Button Content="إنشاء جدول الأقساط" Style="{StaticResource PrimaryButton}"
                                 Command="{Binding CreateScheduleCommand}" AutomationProperties.Name="إنشاء جدول الأقساط" />

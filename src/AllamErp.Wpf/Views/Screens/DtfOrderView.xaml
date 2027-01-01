@@ -151,13 +151,13 @@
 
                                 <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,10,12">
                                     <TextBlock Text="عدد القطع" Style="{StaticResource FieldCap}" />
-                                    <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                                    <TextBox Style="{StaticResource AppTextBox}"
                                              Text="{Binding QtyRequired, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="عدد القطع" ui:Input.NumericOnly="True" />
                                 </StackPanel>
                                 <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,12">
                                     <TextBlock Text="سعر البيع الكلي (ج.م)" Style="{StaticResource FieldCap}" />
-                                    <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                                    <TextBox Style="{StaticResource AppTextBox}"
                                              Text="{Binding SellingPriceTotal, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="سعر بيع أمر DTF" ui:Input.NumericOnly="True" />
                                 </StackPanel>
@@ -275,7 +275,7 @@
                                                 <StackPanel Grid.Row="0" Grid.Column="3" Margin="0,0,10,0">
                                                     <TextBlock Text="الكمية" Style="{StaticResource Mini}" />
                                                     <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,0"
-                                                             FlowDirection="LeftToRight"
+
                                                              Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}"
                                                              AutomationProperties.Name="كمية التصميم" ui:Input.NumericOnly="True" />
                                                 </StackPanel>

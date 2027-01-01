@@ -456,7 +456,7 @@
                             <StackPanel Grid.Column="1" Margin="0,0,8,0">
                                 <TextBlock Text="عدد الرولات" Style="{StaticResource CardDescription}" Margin="0,0,0,4" />
                                 <TextBox Height="{StaticResource ButtonHeight}"
-                                         FlowDirection="LeftToRight" TextAlignment="Right"
+                                         TextAlignment="Right"
                                          AutomationProperties.Name="عدد الرولات"
                                          Text="{Binding RollCount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             </StackPanel>
@@ -556,7 +556,7 @@
                         <StackPanel Grid.Column="0" Margin="0,0,8,0">
                             <TextBlock Text="الكمية" Style="{StaticResource Label}" />
                             <TextBox Height="{StaticResource ButtonHeight}" Margin="0,4,0,0"
-                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                     TextAlignment="Right"
                                      AutomationProperties.Name="كمية التحويل"
                                      Text="{Binding TransferQty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         </StackPanel>

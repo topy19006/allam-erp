@@ -431,7 +431,7 @@
                                  AutomationProperties.Name="مدة التوريد"
                                  Text="{Binding SupplyLeadTime, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBox Grid.Column="2" Height="{StaticResource ControlHeight}" Margin="0,0,8,0"
-                                 FlowDirection="LeftToRight" FontFamily="{StaticResource AppFont}"
+                                 FontFamily="{StaticResource AppFont}"
                                  AutomationProperties.Name="سعر التوريد"
                                  Text="{Binding SupplyPrice, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         <Button Grid.Column="3" Content="إضافة" Style="{StaticResource SecondaryButton}"

@@ -149,7 +149,7 @@
                             <TextBlock Text="المبلغ" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Margin="0,0,0,10"
                                      Text="{Binding TransferAmount, UpdateSourceTrigger=PropertyChanged}"
-                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                     TextAlignment="Right"
                                      AutomationProperties.Name="مبلغ التحويل" ui:Input.NumericOnly="True" />
                             <Button Content="مراجعة التحويل" Style="{StaticResource PrimaryButton}" Command="{Binding TransferCommand}"
                                     AutomationProperties.Name="مراجعة التحويل" />

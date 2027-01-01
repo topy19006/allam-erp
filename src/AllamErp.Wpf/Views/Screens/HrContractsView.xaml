@@ -192,7 +192,7 @@
                         <TextBlock Text="الراتب (اختياري)" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Margin="0,4,0,12"
                                  Text="{Binding NewSalary, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 TextAlignment="Right"
                                  AutomationProperties.Name="راتب العقد الجديد" />
 
                         <Button Content="تجديد العقد" Style="{StaticResource PrimaryButton}"

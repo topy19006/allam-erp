@@ -68,7 +68,7 @@
                         <StackPanel Grid.Column="4" Margin="0,0,8,0">
                             <TextBlock Text="القيمة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
                             <TextBox Style="{StaticResource AppTextBox}" Text="{Binding NewAmount, UpdateSourceTrigger=PropertyChanged}"
-                                     FlowDirection="LeftToRight" TextAlignment="Right"
+                                     TextAlignment="Right"
                                      AutomationProperties.Name="قيمة الشيك" ui:Input.NumericOnly="True" />
                         </StackPanel>
                         <Button Grid.Column="5" Content="تسجيل الشيك" Style="{StaticResource PrimaryButton}"

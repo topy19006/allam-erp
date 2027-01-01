@@ -260,7 +260,7 @@
                                                 <StackPanel>
                                                     <TextBlock Text="ضريبة القيمة المضافة %" Style="{StaticResource FieldLabelTop}" />
                                                     <TextBox Text="{Binding VatRate, UpdateSourceTrigger=PropertyChanged}"
-                                                             Style="{StaticResource FieldBox}" FlowDirection="LeftToRight" ui:Input.NumericOnly="True" />
+                                                             Style="{StaticResource FieldBox}" ui:Input.NumericOnly="True" />
                                                 </StackPanel>
                                             </StackPanel>
                                         </Border>

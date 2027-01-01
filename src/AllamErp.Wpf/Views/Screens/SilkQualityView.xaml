@@ -90,25 +90,25 @@
                     </StackPanel>
                     <StackPanel Grid.Column="2" Margin="0,0,8,0">
                         <TextBlock Text="الكمية" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
+                        <TextBox Style="{StaticResource AppTextBox}" Height="34"
                                  AutomationProperties.Name="الكمية"
                                  Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
                     <StackPanel Grid.Column="3" Margin="0,0,8,0">
                         <TextBlock Text="أعيد طباعتها" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
+                        <TextBox Style="{StaticResource AppTextBox}" Height="34"
                                  AutomationProperties.Name="أعيد طباعتها"
                                  Text="{Binding ReprintQty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
                     <StackPanel Grid.Column="4" Margin="0,0,8,0">
                         <TextBlock Text="تكلفة الهالك" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
+                        <TextBox Style="{StaticResource AppTextBox}" Height="34"
                                  AutomationProperties.Name="تكلفة الهالك"
                                  Text="{Binding Cost, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>
                     <StackPanel Grid.Column="5" Margin="0,0,8,0">
                         <TextBlock Text="تكلفة الإعادة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                        <TextBox Style="{StaticResource AppTextBox}" Height="34" FlowDirection="LeftToRight"
+                        <TextBox Style="{StaticResource AppTextBox}" Height="34"
                                  AutomationProperties.Name="تكلفة الإعادة"
                                  Text="{Binding ReprintCost, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                     </StackPanel>

@@ -68,13 +68,13 @@
                         </StackPanel>
                         <StackPanel Grid.Column="3" Margin="0,0,8,0">
                             <TextBlock Text="الكمية" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                            <TextBox Style="{StaticResource AppTextBox}"
                                      TextAlignment="Right" Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.Name="الكمية" ui:Input.NumericOnly="True" />
                         </StackPanel>
                         <StackPanel Grid.Column="4" Margin="0,0,8,0">
                             <TextBlock Text="تكلفة الوحدة" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
-                            <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                            <TextBox Style="{StaticResource AppTextBox}"
                                      TextAlignment="Right" Text="{Binding UnitCost, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.Name="تكلفة الوحدة" ui:Input.NumericOnly="True" />
                         </StackPanel>

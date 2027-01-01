@@ -225,7 +225,7 @@
                             <StackPanel Grid.Column="1" Margin="0,0,8,0">
                                 <TextBlock Text="الرولات" Style="{StaticResource CardDescription}" Margin="0,0,0,4" />
                                 <TextBox Height="{StaticResource ButtonHeight}"
-                                         FlowDirection="LeftToRight" TextAlignment="Right"
+                                         TextAlignment="Right"
                                          AutomationProperties.Name="عدد الرولات"
                                          Text="{Binding RollCount, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             </StackPanel>

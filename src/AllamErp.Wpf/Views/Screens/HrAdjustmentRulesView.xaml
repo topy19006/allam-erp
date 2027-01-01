@@ -140,7 +140,7 @@
                                  FlowDirection="LeftToRight" AutomationProperties.Name="حد التطبيق" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="32" Margin="0,0,0,8"
                                  Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" AutomationProperties.Name="قيمة الجزاء" ui:Input.NumericOnly="True" />
+                                 AutomationProperties.Name="قيمة الجزاء" ui:Input.NumericOnly="True" />
                         <ComboBox Style="{StaticResource AppComboBox}" Height="32" Margin="0,0,0,8"
                                   SelectedValue="{Binding Unit}" SelectedValuePath="Tag">
                             <ComboBoxItem Content="مبلغ ثابت" Tag="amount" />

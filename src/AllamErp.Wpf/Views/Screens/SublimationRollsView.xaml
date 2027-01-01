@@ -176,7 +176,7 @@
                             </StackPanel>
                             <StackPanel Grid.Column="1">
                                 <TextBlock Text="سعر المتر" Style="{StaticResource FieldCap}" />
-                                <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                                <TextBox Style="{StaticResource AppTextBox}"
                                          AutomationProperties.Name="سعر المتر"
                                          Text="{Binding PricePerMetre, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                             </StackPanel>

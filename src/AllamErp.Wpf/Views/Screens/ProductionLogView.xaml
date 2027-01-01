@@ -348,7 +348,7 @@
                         <TextBlock Text="الكمية السليمة" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
                                  Text="{Binding QtyGood, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 TextAlignment="Right"
                                  ph:GridKeyboard.SelectAllOnFocus="True"
                                  AutomationProperties.Name="الكمية السليمة" ui:Input.NumericOnly="True" />
                     </StackPanel>
@@ -356,7 +356,7 @@
                         <TextBlock Text="الهالك" Style="{StaticResource FieldLabel}" />
                         <TextBox Style="{StaticResource AppTextBox}" Height="{StaticResource ControlHeight}"
                                  Text="{Binding QtyDefect, UpdateSourceTrigger=PropertyChanged}"
-                                 FlowDirection="LeftToRight" TextAlignment="Right"
+                                 TextAlignment="Right"
                                  ph:GridKeyboard.SelectAllOnFocus="True"
                                  AutomationProperties.Name="كمية الهالك" ui:Input.NumericOnly="True" />
                     </StackPanel>

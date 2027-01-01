@@ -464,7 +464,7 @@
                                               SelectedItem="{Binding DiscountMode}"
                                               AutomationProperties.Name="نوع الخصم" />
                                     <TextBox Grid.Column="2" Margin="8,0,0,0" Style="{StaticResource AppTextBox}"
-                                             FlowDirection="LeftToRight" TextAlignment="Left"
+                                             TextAlignment="Left"
                                              Text="{Binding DiscountValue, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="قيمة الخصم" ui:Input.NumericOnly="True" />
                                 </Grid>
@@ -575,7 +575,7 @@
                             <StackPanel Margin="0,12,0,0"
                                         Visibility="{Binding IsPaymentOpen, Converter={StaticResource BoolToVis}}">
                                 <TextBlock Text="المبلغ" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
-                                <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                                <TextBox Style="{StaticResource AppTextBox}" TextAlignment="Left"
                                          Text="{Binding PaymentAmount, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="مبلغ الدفعة" ui:Input.NumericOnly="True" />
                                 <TextBlock Text="التاريخ" Style="{StaticResource FieldLabel}" Margin="0,12,0,8" />

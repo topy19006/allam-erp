@@ -173,7 +173,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="3" Margin="0,0,12,0">
                             <TextBlock Text="قيمة الخصم" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                            <TextBox Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight" TextAlignment="Left"
+                            <TextBox Style="{StaticResource AppTextBox}" TextAlignment="Left"
                                      FontFamily="{StaticResource NumFont}" AutomationProperties.Name="قيمة الخصم"
                                      Text="{Binding DiscountValue, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                         </StackPanel>
@@ -208,7 +208,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="0,0,12,0">
                             <TextBlock Text="أيام الاستحقاق" Style="{StaticResource Label}" Margin="0,0,0,8" />
-                            <TextBox Width="110" Style="{StaticResource AppTextBox}" FlowDirection="LeftToRight"
+                            <TextBox Width="110" Style="{StaticResource AppTextBox}"
                                      TextAlignment="Left" FontFamily="{StaticResource NumFont}"
                                      AutomationProperties.Name="أيام شروط الدفع"
                                      Text="{Binding StageDays, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
@@ -382,13 +382,13 @@
                                                          AutomationProperties.Name="وصف السطر"
                                                          Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
                                                 <TextBox Grid.Column="1" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"
-                                                         FlowDirection="LeftToRight" TextAlignment="Left"
+                                                         TextAlignment="Left"
                                                          FontFamily="{StaticResource NumFont}"
                                                          Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"
                                                          AutomationProperties.Name="الكمية"
                                                          Text="{Binding Qty, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True" />
                                                 <TextBox Grid.Column="2" Style="{StaticResource AppTextBox}" Margin="0,0,8,0"
-                                                         FlowDirection="LeftToRight" TextAlignment="Left"
+                                                         TextAlignment="Left"
                                                          FontFamily="{StaticResource NumFont}"
                                                          Typography.NumeralAlignment="Tabular" VerticalAlignment="Center"
                                                          AutomationProperties.Name="سعر الوحدة"

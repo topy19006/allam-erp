@@ -156,14 +156,14 @@
                                 <StackPanel Margin="0,0,12,0">
                                     <TextBlock Text="الرصيد من" Style="{StaticResource Label}" />
                                     <TextBox Width="120" Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
-                                             VerticalContentAlignment="Center" FlowDirection="LeftToRight"
+                                             VerticalContentAlignment="Center"
                                              AutomationProperties.Name="الرصيد من"
                                              Text="{Binding MinQtyText, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"/>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,12,0">
                                     <TextBlock Text="الرصيد إلى" Style="{StaticResource Label}" />
                                     <TextBox Width="120" Height="{StaticResource ControlHeight}" Margin="0,4,0,0"
-                                             VerticalContentAlignment="Center" FlowDirection="LeftToRight"
+                                             VerticalContentAlignment="Center"
                                              AutomationProperties.Name="الرصيد إلى"
                                              Text="{Binding MaxQtyText, UpdateSourceTrigger=PropertyChanged}" ui:Input.NumericOnly="True"/>
                                 </StackPanel>
