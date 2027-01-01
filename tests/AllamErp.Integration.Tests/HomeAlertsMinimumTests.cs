@@ -123,7 +123,7 @@ public sealed class HomeAlertsMinimumTests : IDisposable
         await db.SaveChangesAsync();
 
         var clock = _scope.ServiceProvider.GetRequiredService<IClock>();
-        var kpis = await Home(db).LoadKpisAsync(clock.Today, new DateOnly(clock.Today.Year, clock.Today.Month, 1));
+        var kpis = await Home(db).LoadKpisAsync(clock.Today, new DateOnly(clock.Today.Year, clock.Today.Month, 1), CancellationToken.None);
 
         kpis.ItemsBelowMinimum.Should().Be(1,
             "الصنف الموزّع إجماليه ٦ والحد ٥ فمش محتاج يتطلب، والعدّ بالمخزن كان هيعدّه مرتين");
