@@ -100,6 +100,9 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
     [ObservableProperty] private string search = string.Empty;
     [ObservableProperty] private string rowsLabel = "0";
     [ObservableProperty] private string lowLabel = "0";
+
+    /// <summary>عدد الخامات اللي محدش سجّل لها حد أدنى — «غير مقاسة»، مش «فوق الحد».</summary>
+    [ObservableProperty] private string noMinimumLabel = "—";
     [ObservableProperty] private string valueLabel = "0";
     [ObservableProperty] private string? message;
     [ObservableProperty] private bool hasMessage;
@@ -231,6 +234,12 @@ public sealed partial class PrintingMaterialsViewModel : ObservableObject
 
         RowsLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
         LowLabel = summary.LowCount.ToString("N0", CultureInfo.InvariantCulture);
+        // «0 تحت الحد» لوحدها بتتقري «كله تمام» — لازم يبان جنبها اللي مش مقاس أصلًا.
+        NoMinimumLabel = page.Total == 0
+            ? "—"
+            : summary.NoMinimumCount == 0
+                ? "كل الخامات لها حد أدنى"
+                : $"{summary.NoMinimumCount.ToString("N0", CultureInfo.InvariantCulture)} من غير حد أدنى متسجل";
         ValueLabel = summary.TotalValue.ToString("N2", CultureInfo.InvariantCulture);
     }
 

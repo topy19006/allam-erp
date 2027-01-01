@@ -63,6 +63,8 @@
                         <TextBlock Text="صنف تحت الحد الأدنى" Style="{StaticResource KpiLabel}" />
                         <TextBlock Text="{Binding SummaryLow}" Style="{StaticResource KpiNumber}"
                                    Foreground="{DynamicResource DangerBrush}" Margin="0,8,0,0" />
+                        <TextBlock Text="{Binding SummaryNoMinimum}" Margin="0,2,0,0" FontSize="11"
+                                   Foreground="{DynamicResource SecondaryInkBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
             </UniformGrid>

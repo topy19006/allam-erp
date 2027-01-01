@@ -8,7 +8,12 @@ namespace AllamErp.Application.Services;
 public sealed record InventoryRow(int ItemId, string Sku, string Name, string Warehouse, string Unit,
     decimal Qty, decimal AvgCost, decimal Value, decimal MinQty, string Status);
 
-public sealed record InventorySummary(int ItemCount, decimal TotalValue, int BelowMinimum, DateOnly? LastUpdate);
+/// <summary>
+/// إجماليات شاشة المخزون. <paramref name="NoMinimumCount"/> أصناف محدش سجّل لها حد أدنى —
+/// <c>null</c> معناها «مش محسوبة» (شاشة مش طالبة الإجماليات)، مش صفر.
+/// </summary>
+public sealed record InventorySummary(int ItemCount, decimal TotalValue, int BelowMinimum, DateOnly? LastUpdate,
+    int? NoMinimumCount = null);
 
 public sealed record InventoryPage(IReadOnlyList<InventoryRow> Rows, int TotalCount, InventorySummary Summary);
 
@@ -77,7 +82,7 @@ public sealed partial class InventoryQueryService
         // التصفية المتقدمة على الرصيد — في القاعدة مش في الذاكرة.
         if (filter.MinQty is decimal minQty) query = query.Where(x => x.Qty - minQty >= 0m);
         if (filter.MaxQty is decimal maxQty) query = query.Where(x => x.Qty - maxQty <= 0m);
-        if (filter.BelowMinimumOnly) query = query.Where(x => x.MinQty > 0m && x.Qty < x.MinQty);
+        if (filter.BelowMinimumOnly) query = query.Where(x => x.MinQty > 0m && x.Qty <= x.MinQty);
 
         // الحالة محسوبة من الرصيد والحد الأدنى — بنفس تعريف StatusOf بالظبط.
         if (!string.IsNullOrWhiteSpace(filter.Status))
@@ -110,8 +115,13 @@ public sealed partial class InventoryQueryService
                 .SumAsync(cancellationToken))
             : 0m;
         var notAvailable = withSummary
-            ? await query.CountAsync(x => x.Qty <= 0m || (x.MinQty > 0m && x.Qty < x.MinQty), cancellationToken)
+            ? await query.CountAsync(x => x.Qty <= 0m || (x.MinQty > 0m && x.Qty <= x.MinQty), cancellationToken)
             : 0;
+        // «مفيش حد أدنى متسجل» مش «فوق الحد»: الرقم ده بيتعرض جنب اللي فوقه عشان
+        // «0 تحت الحد» ما تتقريش «المخزون كله تمام» وهي فعلاً «مفيش مقياس».
+        int? noMinimum = withSummary
+            ? await query.CountAsync(x => x.MinQty <= 0m, cancellationToken)
+            : null;
 
         var pageSize = filter.PageSize <= 0 ? 12 : filter.PageSize;
         var page = filter.Page <= 0 ? 1 : filter.Page;
@@ -169,7 +179,7 @@ public sealed partial class InventoryQueryService
             : mapped.Select(r => r.ItemId).Distinct().Count();
 
         var summary = new InventorySummary(distinctItems,
-            RoundingPolicy.Money(totalValue), notAvailable, lastMovement);
+            RoundingPolicy.Money(totalValue), notAvailable, lastMovement, noMinimum);
 
         return new InventoryPage(mapped, withSummary ? totalCount : mapped.Count, summary);
     }
