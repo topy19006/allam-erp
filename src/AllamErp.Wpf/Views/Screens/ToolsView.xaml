@@ -242,13 +242,13 @@
                                       VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول صيانة المرفقات">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="القسم" Binding="{Binding Area}" Width="*" />
-                                    <DataGridTextColumn Header="الملفات" Binding="{Binding Files}" Width="90"
+                                    <DataGridTextColumn controls:ColumnFloor.Ignore="True" Header="الملفات" Binding="{Binding Files}" Width="90"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="الحجم" Binding="{Binding Size}" Width="100"
+                                    <DataGridTextColumn controls:ColumnFloor.Ignore="True" Header="الحجم" Binding="{Binding Size}" Width="100"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                    <DataGridTextColumn Header="مفقود" Binding="{Binding Missing}" Width="90"
+                                    <DataGridTextColumn controls:ColumnFloor.Ignore="True" Header="مفقود" Binding="{Binding Missing}" Width="90"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 </DataGrid.Columns>
@@ -347,7 +347,7 @@
 <DataGrid Grid.Row="1" ItemsSource="{Binding Errors}" Margin="8,0,8,10" MaxHeight="200"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول سجل الأخطاء">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="الوقت" Binding="{Binding When}" Width="150"
+                                <DataGridTextColumn controls:ColumnFloor.Ignore="True" Header="الوقت" Binding="{Binding When}" Width="150"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <DataGridTextColumn Header="الشاشة" Binding="{Binding Screen}" Width="130" />
                                 <DataGridTextColumn Header="الرسالة" Binding="{Binding Message}" Width="*" MinWidth="180" />

@@ -47,10 +47,10 @@
                                   BorderThickness="0" Margin="0,8,0,0">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الموظف" Binding="{Binding EmployeeName}" Width="1.6*" MinWidth="130" />
-                                <DataGridTextColumn Header="قيمة السلفة" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="110" EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" ElementStyle="{StaticResource NumericCell}" Width="110" />
+                                <DataGridTextColumn MinWidth="128" Header="قيمة السلفة" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="110" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn MinWidth="128" Header="المتبقي" Binding="{Binding Remaining}" ElementStyle="{StaticResource NumericCell}" Width="110" />
                                 <DataGridTextColumn Header="القسط الجاي" Binding="{Binding NextDue}" Width="110" />
-                                <DataGridTextColumn Header="قيمته" Binding="{Binding NextAmount}" ElementStyle="{StaticResource NumericCell}" Width="100" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn MinWidth="128" Header="قيمته" Binding="{Binding NextAmount}" ElementStyle="{StaticResource NumericCell}" Width="100" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                             </DataGrid.Columns>
                         </DataGrid>
                         <ui:EmptyState VerticalAlignment="Center" Margin="20,32,20,0"
@@ -68,10 +68,10 @@
                                   HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                   Background="Transparent" BorderThickness="0" Margin="0,8,0,0">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="القسط" Binding="{Binding Seq}" ElementStyle="{StaticResource NumericCell}" Width="70" />
+                                <DataGridTextColumn MinWidth="128" Header="القسط" Binding="{Binding Seq}" ElementStyle="{StaticResource NumericCell}" Width="70" />
                                 <DataGridTextColumn Header="الاستحقاق" Binding="{Binding DueDate}" Width="180" />
-                                <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="110" EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                                <DataGridTextColumn Header="المسدّد" Binding="{Binding Paid}" ElementStyle="{StaticResource NumericCell}" Width="110" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn MinWidth="128" Header="المبلغ" Binding="{Binding Amount}" ElementStyle="{StaticResource NumericCell}" Width="110" EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                                <DataGridTextColumn MinWidth="128" Header="المسدّد" Binding="{Binding Paid}" ElementStyle="{StaticResource NumericCell}" Width="110" EditingElementStyle="{StaticResource NumericCellEditor}"/>
                                 <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="100" />
                             </DataGrid.Columns>
                         </DataGrid>

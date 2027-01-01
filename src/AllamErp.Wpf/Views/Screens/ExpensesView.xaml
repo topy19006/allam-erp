@@ -160,13 +160,13 @@
                             <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
                             <DataGridTextColumn Header="البند" Binding="{Binding Title}" Width="*" />
                             <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="110"  ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTextColumn Header="قبل الضريبة" Binding="{Binding Amount}" Width="110"
+                            <DataGridTextColumn MinWidth="128" Header="قبل الضريبة" Binding="{Binding Amount}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الضريبة" Binding="{Binding Vat}" Width="110"
+                            <DataGridTextColumn MinWidth="128" Header="الضريبة" Binding="{Binding Vat}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="110"
+                            <DataGridTextColumn MinWidth="128" Header="الإجمالي" Binding="{Binding Total}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الحالة" Binding="{Binding Status, Converter={StaticResource StatusToArabic}}" Width="90" />
@@ -226,10 +226,10 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="البند" Binding="{Binding Title}" Width="*" />
                             <DataGridTextColumn Header="التصنيف" Binding="{Binding Category}" Width="110"  ElementStyle="{StaticResource TableCell}" />
-                            <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="110"
+                            <DataGridTextColumn MinWidth="128" Header="المبلغ" Binding="{Binding Amount}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="اليوم" Binding="{Binding Day}" Width="110"
+                            <DataGridTextColumn MinWidth="96" Header="اليوم" Binding="{Binding Day}" Width="110"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="آخر ترحيل" Binding="{Binding LastMonth}" Width="110" />
