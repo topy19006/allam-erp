@@ -125,13 +125,13 @@
                                                     ElementStyle="{StaticResource TableCellStrong}" />
                                 <DataGridTextColumn Header="البادئة" Binding="{Binding Prefix}" Width="120"
                                                     ElementStyle="{StaticResource TableCell}" />
-                                <DataGridTextColumn Header="رقم البداية" Binding="{Binding StartNumber}" Width="110"
+                                <DataGridTextColumn Header="رقم البداية" Binding="{Binding StartNumber}" Width="Auto" MinWidth="150"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <DataGridTextColumn Header="الخانات" Binding="{Binding Padding}" Width="90"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTextColumn Header="آخر رقم" Binding="{Binding LastSequence}" Width="90" IsReadOnly="True"
+                                <DataGridTextColumn Header="آخر رقم" Binding="{Binding LastSequence}" Width="Auto" MinWidth="150" IsReadOnly="True"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                                 <DataGridCheckBoxColumn Header="سنوي" Binding="{Binding ResetYearly}" Width="70">
