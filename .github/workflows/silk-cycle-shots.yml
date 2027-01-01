@@ -64,9 +64,13 @@ jobs:
         run: |
           $env:ALLAM_ERP_CONNECTION = "Data Source=" + (Join-Path $env:GITHUB_WORKSPACE "demo.db")
           $snap = "publish-snapshot/AllamErp.UiSnapshot.exe"
-          & $snap --screen Printing --width 1920 --height 1200 --out shots/demo-Printing-light.png 2>&1 |
-            Tee-Object -FilePath shots/demo.log -Append | Out-Host
-          Write-Host "demo seed exit=$LASTEXITCODE"
+          # كل لقطة من قاعدة العرض نفسها: الطباعة (سعر الوحدة) والمبيعات (٢٣١) والمخزون (الكمية).
+          foreach ($s in @("Printing","Sales","Stock")) {
+            $out = "shots/demo-$s-light.png"
+            & $snap --screen $s --width 1920 --height 1200 --out $out 2>&1 |
+              Tee-Object -FilePath shots/demo.log -Append | Out-Host
+            Write-Host "demo screen=$s exit=$LASTEXITCODE out=$out"
+          }
           python -c "import sqlite3,os; p=os.path.join(os.environ['GITHUB_WORKSPACE'],'demo.db'); c=sqlite3.connect(p); rows=list(c.execute('SELECT JobNumber, Mode, QtyRequired, QtyPrinted, CostPerPiece, SalePricePerPiece FROM PrintingJobs')); print('DEMO ROWS:', len(rows)); [print('ROW', r) for r in rows]" 2>&1 |
             Tee-Object -FilePath shots/rows.txt | Out-Host
           Get-Content shots/rows.txt | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
