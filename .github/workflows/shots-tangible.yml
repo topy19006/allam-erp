@@ -38,7 +38,9 @@ permissions:
 jobs:
   shots:
     runs-on: windows-latest
-    timeout-minutes: 45
+    # ٤٥ دقيقة مكانت كفاية لـ٦ شاشات بس. القايمة الكاملة ١٧٤ شاشة × ~١٢ث ≈ ٣٥ دقيقة تصوير
+    # + ~٤ دقايق setup/publish + الرفع والنشر — فالـ٤٥ كانت بتقطع الران قبل ما ينشر.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
