@@ -153,7 +153,7 @@
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <!-- نسبة مئوية — أقصى ٤ خانات + ٪ -->
-                        <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="Auto" MinWidth="100" controls:ColumnFloor.Ignore="True"
+                        <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="Auto" MinWidth="100"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>
