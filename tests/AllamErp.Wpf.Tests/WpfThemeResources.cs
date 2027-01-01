@@ -52,7 +52,12 @@ internal static class WpfThemeResources
         app.Resources["RatioStar"] = new AllamErp.Wpf.Converters.RatioStarConverter();
         app.Resources["ImagePath"] = new AllamErp.Wpf.Converters.ImagePathConverter();
         app.Resources["Percent"] = new AllamErp.Wpf.Converters.PercentConverter();
+        // نفس الكونفرتر بتلات إعدادات زي App.xaml — والحارس بيمسك أي واحد يتنسى.
+        // (MoneyText موجود كمان كـStyle في Typography.xaml، فالحارس بيعدّي عليه غلط
+        // من غير تسجيل — وده اللي بيخلّي الشاشات اللي بتستخدمه كـConverter تقع.)
+        app.Resources["MoneyText"] = new AllamErp.Wpf.Converters.NumberTextConverter();
         app.Resources["MoneyText0"] = new AllamErp.Wpf.Converters.NumberTextConverter { Format = "N0" };
+        app.Resources["ZoomText"] = new AllamErp.Wpf.Converters.NumberTextConverter { Format = "N1", Suffix = "×" };
         app.Resources["SelectionBoxContent"] = new AllamErp.Wpf.Converters.SelectionBoxContentConverter();
     }
 }
