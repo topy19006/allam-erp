@@ -186,8 +186,9 @@ public static class SalesDocuments
                 if (model.VatAmount > 0m)
                 {
                     TotalLine("المجموع قبل الضريبة", Money(model.Subtotal), 7);
+                    // عزل LTR للنسبة: من غيره «15٪» بترسم «٪15» (علامة النسبة محايدة اتجاهيًا).
                     TotalLine(model.VatRatePct > 0m
-                            ? $"ض.ق.م {model.VatRatePct.ToString("0.##", CultureInfo.InvariantCulture)}٪"
+                            ? "ض.ق.م " + PdfDocuments.Isolate(model.VatRatePct.ToString("0.##", CultureInfo.InvariantCulture) + "٪")
                             : "ض.ق.م",
                         Money(model.VatAmount), 7);
                 }
@@ -214,7 +215,9 @@ public static class SalesDocuments
                     column.Item().Row(row =>
                     {
                         row.RelativeItem().Text(label).FontFamily(ArabicFont).FontSize(size);
-                        row.ConstantItem(58).AlignLeft().Text(value).FontFamily(ArabicFont).FontSize(size);
+                        // 66 مش 58: «9,999,999.99 ج.م» عند 9pt ≈ 64pt — على 58 الـ«ج.م»
+                        // كانت بتنزل سطر لوحدها وتاكل ورق في إيصال ٨٠مم.
+                        row.ConstantItem(66).AlignLeft().Text(value).FontFamily(ArabicFont).FontSize(size);
                     });
                 }
             });
