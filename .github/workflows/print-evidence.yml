@@ -4,6 +4,14 @@ name: print-evidence
 # عشان تتراجع بعين من غير ما نحمّل artifacts (تحميل الـartifact محتاج توكن).
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - "audit/print-docs-v2"
+
+# ران واحد بس في المرة: دفع جديد بيلغي اللي قبله بدل ما يصفّ في الطابور.
+concurrency:
+  group: print-evidence-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
