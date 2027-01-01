@@ -95,6 +95,7 @@ public sealed class OrderLifecycleBaselineTests : IDisposable
     {
         await Db.Database.EnsureCreatedAsync();
         await Service<DbSeeder>().SeedAsync();
+        await FiscalYearTestSeed.EnsurePreviousAndCurrentYearAsync(Db, Service<IClock>());
         var today = Today;
 
         var customer = new Customer
@@ -364,6 +365,7 @@ public sealed class OrderLifecycleBaselineTests : IDisposable
     {
         await Db.Database.EnsureCreatedAsync();
         await Service<DbSeeder>().SeedAsync();
+        await FiscalYearTestSeed.EnsurePreviousAndCurrentYearAsync(Db, Service<IClock>());
         var today = Today;
 
         var customer = new Customer

@@ -199,7 +199,7 @@ public sealed partial class CustomerStatementViewModel : ReportPageViewModel
 
     partial void OnSelectedCustomerChanged(CustomerOption? value)
     {
-        if (!_suppressReload) _ = LoadAsync();
+        if (!_suppressReload) UiTask.Fire(LoadAsync, nameof(CustomerStatementViewModel));
     }
 
     protected override IReadOnlyList<ExportSection> BuildSections()

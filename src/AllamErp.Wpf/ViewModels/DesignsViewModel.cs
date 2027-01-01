@@ -4,6 +4,7 @@ using AllamErp.Infrastructure.Services;
 using AllamErp.Shared;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AllamErp.Wpf.Services;
 
 namespace AllamErp.Wpf.ViewModels;
 
@@ -110,7 +111,7 @@ public sealed partial class DesignsViewModel : ObservableObject
     {
         HasSelection = value is not null;
         SelectedTitle = value?.Name ?? "اختار رسمة من المكتبة";
-        _ = LoadUsagesAsync(value?.Id);
+        UiTask.Fire(() => LoadUsagesAsync(value?.Id), nameof(DesignsViewModel));
     }
 
     partial void OnSearchTextChanged(string value) => _ = AllamErp.Wpf.Services.ScreenLoadGate.EnqueueAsync(this, LoadAsync);

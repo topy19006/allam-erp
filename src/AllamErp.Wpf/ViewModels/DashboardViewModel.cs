@@ -481,6 +481,8 @@ public sealed partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private bool heroCompareUp;
     [ObservableProperty] private bool heroCompareFlat = true;
     [ObservableProperty] private string heroTargetPct = "0٪";
+    /// فيه خارج خزنة النهاردة؟ الأحمر معناه فلوس خارجة، مش صفر.
+    [ObservableProperty] private bool hasCashOut;
     [ObservableProperty] private double heroTargetPercent;
     [ObservableProperty] private string heroStockValue = "0";
     [ObservableProperty] private string heroCashIn = "0";
@@ -555,6 +557,8 @@ public sealed partial class DashboardViewModel : ObservableObject
         HeroTargetPercent = (double)Math.Clamp(overview.Goal.SalesPct, 0m, 100m);
         HeroStockValue = k.StockValue.ToString("N0", CultureInfo.InvariantCulture);
         HeroCashIn = overview.Treasury.TodayIn.ToString("N0", CultureInfo.InvariantCulture);
+        HasCashOut = overview.Treasury.TodayOut > 0m;
+        HasGoal = overview.Goal.HasGoal;
         HeroCashBalance = overview.Treasury.Balance.ToString("N0", CultureInfo.InvariantCulture);
         SalesSparkPoints.Clear();
         foreach (var point in k.SalesSpark) SalesSparkPoints.Add(point);

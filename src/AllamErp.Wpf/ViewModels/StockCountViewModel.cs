@@ -164,7 +164,7 @@ public sealed partial class StockCountViewModel : ObservableObject
 
     partial void OnSelectedWarehouseChanged(CountWarehouseOption? value)
     {
-        if (!_loading && value is not null) _ = LoadLinesAsync();
+        if (!_loading && value is not null) UiTask.Fire(LoadLinesAsync, nameof(StockCountViewModel));
     }
 
     partial void OnSearchChanged(string value)
