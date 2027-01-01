@@ -3295,6 +3295,10 @@ public static class Program
         if (!await db.PrintingJobs.AnyAsync())
         {
             var silk = scope.ServiceProvider.GetRequiredService<SilkScreenService>();
+            // اللي أمر السلك هيتسجل عليه: عامل وورقة حبر من نفس بيانات العرض.
+            var seedSilkEmployeeId = await db.Employees.Where(e => !e.IsDeleted)
+                .OrderBy(e => e.Id).Select(e => (int?)e.Id).FirstOrDefaultAsync();
+            var seedInkItemId = await db.Items.Where(i => i.Sku == "RM-014").Select(i => i.Id).FirstOrDefaultAsync();
             var specs = new (string Title, int Qty, int Colors, int Screens, string Ink, string Place, decimal Price,
                 int Printed, int Defects, string Status)[]
             {
@@ -3341,6 +3345,73 @@ public static class Program
                         job.DefectQty = spec.Defects;
                     }
                     job.Status = spec.Status;
+
+                    // أمر إنتاج للسلك + سجل مرحلة الطباعة + صرف خامات فعلي.
+                    // من غيرهم تكلفة الشغلانة تطلع صفر في الشغلانة والمسير:
+                    // MaterialsActual = فيه صرف فعلي، و LaborRecorded = فيه سجل بأجر قطعة.
+                    if (job.ProductionOrderId is null)
+                    {
+                        var silkOrder = new ProductionOrder
+                        {
+                            OrderNumber = "SLK-PO-" + job.JobNumber,
+                            CustomerId = job.CustomerId,
+                            ProductName = spec.Title,
+                            Qty = job.QtyRequired,
+                            Department = Departments.Silk,
+                            Mode = OperationMode.PrintForOthers,
+                            MachineOwned = true,
+                            OrderDate = today.AddDays(-4),
+                            DueDate = today.AddDays(2),
+                            Status = "in_progress",
+                            CreatedAt = DateTime.UtcNow
+                        };
+                        db.ProductionOrders.Add(silkOrder);
+                        await db.SaveChangesAsync();
+                        job.ProductionOrderId = silkOrder.Id;
+
+                        var printStageId = await db.ProductionStages
+                            .Where(s => s.Name == "طباعة").Select(s => s.Id).FirstOrDefaultAsync();
+                        var printedQty = spec.Printed > 0 ? spec.Printed : job.QtyRequired;
+                        var pieceRate = 1.5m;
+                        db.ProductionLogs.Add(new ProductionLog
+                        {
+                            ProductionOrderId = silkOrder.Id,
+                            StageId = printStageId == 0 ? null : printStageId,
+                            EmployeeId = seedSilkEmployeeId,
+                            WorkDate = today.AddDays(-2),
+                            QtyGood = printedQty,
+                            QtyDefect = spec.Defects,
+                            PieceRate = pieceRate,
+                            Wage = Math.Round(printedQty * pieceRate, 2),
+                            CreatedAt = DateTime.UtcNow
+                        });
+
+                        if (seedInkItemId > 0)
+                        {
+                            var inkQty = Math.Round(job.QtyRequired * 0.008m, 3);
+                            var inkCost = Math.Round(inkQty * 210m, 2);
+                            var inkIssue = new PrintingMaterialIssue
+                            {
+                                JobId = job.Id,
+                                IssueNumber = "PMI-" + job.JobNumber,
+                                Kind = "issue",
+                                WarehouseId = WarehouseFor("RM-014"),
+                                IssueDate = today.AddDays(-3),
+                                TotalCost = inkCost,
+                                CreatedAt = DateTime.UtcNow
+                            };
+                            db.PrintingMaterialIssues.Add(inkIssue);
+                            await db.SaveChangesAsync();
+                            db.PrintingMaterialIssueLines.Add(new PrintingMaterialIssueLine
+                            {
+                                IssueId = inkIssue.Id,
+                                ItemId = seedInkItemId,
+                                Qty = inkQty,
+                                UnitCost = 210m,
+                                TotalCost = inkCost
+                            });
+                        }
+                    }
 
                     if (spec.Status == SilkStatus.Completed)
                     {
