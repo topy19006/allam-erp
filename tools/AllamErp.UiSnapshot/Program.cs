@@ -2934,58 +2934,79 @@ public static class Program
                 Console.WriteLine("CREDITNOTE-SEED-FAILED: " + creditNote.Error?.Message);
         }
 
-        var suppliers = await db.Suppliers.OrderBy(x => x.Id).Take(4).ToListAsync();
+        // الرصيد نتيجة مش مصدر: بنعمل استلامات ببنود حقيقية (صنف × كمية × سعر الوحدة)،
+        // ورصيد المورد بيطلع مجموع الاستلامات ناقص المدفوعات. قبل كده كان الرقم مكتوب
+        // بإيد والاستلام بيتولّد منه — فالفحص كان بيقول «مطابق» وهو بيكدب.
         var supplierNames = new[] { "مصنع الأقمشة الحديثة", "شركة النصر للأصباغ", "مؤسسة الشرق للخيوط", "مصنع الدلتا للأزرار" };
         var supplierPhones = new[] { "0402334455", "0225478899", "0551234567", "0482367788" };
         var supplierAddresses = new[] { "المحلة الكبرى - شارع البحر", "القاهرة - شبرا الخيمة", "طنطا - شارع سعيد", "المحلة الكبرى - المنطقة الصناعية" };
-        var supplierBalances = new[] { 41800m, 12650m, 7320m, 2400m };
-        for (var i = suppliers.Count; i < supplierNames.Length; i++)
+        var suppliers = new List<Supplier>();
+        var supplyItems = await db.Items.Where(x => x.Sku == "RM-001" || x.Sku == "RM-022" || x.Sku == "RM-080" || x.Sku == "RM-058")
+            .OrderBy(x => x.Id).Select(x => new { x.Id, x.AvgCost }).ToListAsync();
+        var supplierReceiptTargets = new[] { 41800m, 12650m, 7320m, 2400m };
+        for (var i = 0; i < supplierNames.Length; i++)
         {
             var supplierCode = $"SUP-{i + 1:000}";
-            if (await db.Suppliers.AnyAsync(x => x.Code == supplierCode)) continue;
-            var supplier = new Supplier
+            var supplier = await db.Suppliers.FirstOrDefaultAsync(x => x.Code == supplierCode);
+            if (supplier is null)
             {
-                Code = supplierCode,
-                Name = supplierNames[i],
-                Phone = supplierPhones[i % supplierPhones.Length],
-                Address = supplierAddresses[i % supplierAddresses.Length],
-                Balance = supplierBalances[i % supplierBalances.Length]
-            };
-            db.Suppliers.Add(supplier);
-            await db.SaveChangesAsync();
-
-            // الرصيد اللي على الشاشة لازم يبقى وراه مستند: استلام خامات بقيمة الرصيد.
-            // الاستلام هو اللي بيرصّد المورد (InventoryService.Purchasing:345)، والمطابقة بتقراه.
-            var receiptValue = supplier.Balance;
-            if (receiptValue > 0m)
-            {
-                var seedReceipt = new GoodsReceipt
+                supplier = new Supplier
                 {
-                    ReceiptNumber = $"GR-DEMO-{i + 1:000}",
-                    SupplierId = supplier.Id,
-                    ReceiptDate = today.AddDays(-20 + i),
-                    LandedCostTotal = 0m,
-                    Status = "received",
-                    CreatedAt = DateTime.UtcNow
+                    Code = supplierCode,
+                    Name = supplierNames[i],
+                    Phone = supplierPhones[i % supplierPhones.Length],
+                    Address = supplierAddresses[i % supplierAddresses.Length],
+                    Balance = 0m
                 };
-                db.GoodsReceipts.Add(seedReceipt);
+                db.Suppliers.Add(supplier);
                 await db.SaveChangesAsync();
-                var partyReceiptItemId = await db.Items.OrderBy(x => x.Id).Select(x => x.Id).FirstOrDefaultAsync();
-                if (partyReceiptItemId > 0)
+            }
+
+            if (supplyItems.Count > 0)
+            {
+                var target = supplierReceiptTargets[i % supplierReceiptTargets.Length];
+                // استلامين لكل مورد: ٦٠٪ و٤٠٪ من الكمية المطلوبة، بسعر الصنف الحقيقي.
+                for (var part = 0; part < 2; part++)
                 {
+                    var receiptNumber = $"GR-DEMO-{i + 1:000}-{part + 1}";
+                    if (await db.GoodsReceipts.AnyAsync(x => x.ReceiptNumber == receiptNumber)) continue;
+                    var item = supplyItems[(i + part) % supplyItems.Count];
+                    var partValue = Math.Round(target * (part == 0 ? 0.6m : 0.4m), 2);
+                    var unitPrice = item.AvgCost > 0m ? item.AvgCost : 1m;
+                    var qty = Math.Round(partValue / unitPrice, 3);
+                    if (qty <= 0m) continue;
+                    var receipt = new GoodsReceipt
+                    {
+                        ReceiptNumber = receiptNumber,
+                        SupplierId = supplier.Id,
+                        ReceiptDate = today.AddDays(-20 + i + part),
+                        LandedCostTotal = 0m,
+                        Status = "received",
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    db.GoodsReceipts.Add(receipt);
+                    await db.SaveChangesAsync();
                     db.GoodsReceiptLines.Add(new GoodsReceiptLine
                     {
-                        ReceiptId = seedReceipt.Id,
-                        ItemId = partyReceiptItemId,
-                        ReceivedQty = 1m,
-                        AcceptedQty = 1m,
+                        ReceiptId = receipt.Id,
+                        ItemId = item.Id,
+                        ReceivedQty = qty,
+                        AcceptedQty = qty,
                         RejectedQty = 0m,
-                        UnitPrice = receiptValue
+                        UnitPrice = unitPrice
                     });
                     await db.SaveChangesAsync();
                 }
             }
 
+            // الرصيد من المستندات نفسها.
+            var receiptIds = await db.GoodsReceipts.Where(x => x.SupplierId == supplier.Id)
+                .Select(x => x.Id).ToListAsync();
+            supplier.Balance = receiptIds.Count == 0
+                ? 0m
+                : await db.GoodsReceiptLines.Where(l => receiptIds.Contains(l.ReceiptId))
+                    .SumAsync(l => (decimal?)(l.AcceptedQty * l.UnitPrice)) ?? 0m;
+            await db.SaveChangesAsync();
             suppliers.Add(supplier);
         }
 
