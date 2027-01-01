@@ -804,12 +804,18 @@ public sealed partial class ShellViewModel : ObservableObject
                 if (licenseService.ReadOnlyReason is { } readOnlyReason) parts.Add(readOnlyReason);
             }
 
+            // قيود القاعدة: لو الـPRAGMA فشلت، الحذف والتعديل بيعدّوا من غير تحقق من المفاتيح
+            // الأجنبية — دي حاجة المستخدم لازم يشوفها، مش سطر في اللوج.
+            if (AllamErp.Infrastructure.Persistence.SqlitePragmaInterceptor.LastFailure is { } pragmaFailure)
+                parts.Add($"تحذير: قيود القاعدة مش مفعّلة ({pragmaFailure}) — كلّم الدعم");
+
             _ = license;
             OnUi(() => HealthLabel = string.Join(" · ", parts));
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // فحص الصحة مايوقفش البرنامج
+            // فحص الصحة مايوقفش البرنامج — بس الشريط بيفضل فاضي من غير ما نعرف ليه.
+            Serilog.Log.Warning(ex, "ShellViewModel: فحص الصحة فشل — شريط الحالة مش محدَّث");
         }
     }
 
