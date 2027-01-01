@@ -69,7 +69,7 @@
                               AutomationProperties.Name="جدول القيود اليدوية">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الرقم" Binding="{Binding Number}" Width="Auto" MinWidth="150" />
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1.1*" />
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="1.1*" MinWidth="110" />
                             <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="2*"  ElementStyle="{StaticResource TableCell}" />
                             <DataGridTextColumn Header="مدين" Binding="{Binding Debit}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"

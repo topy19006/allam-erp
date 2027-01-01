@@ -185,7 +185,7 @@
                     <DataGrid ItemsSource="{Binding Log}" IsReadOnly="True" MaxHeight="{StaticResource TableMaxXs}"
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="سجل تغيير الأسعار">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding At}" Width="1.4*"
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding At}" Width="1.4*" MinWidth="128"
                                                 ElementStyle="{StaticResource MoneyText}" />
                             <DataGridTemplateColumn Header="الكود" Width="1*">
                                 <DataGridTemplateColumn.CellTemplate>

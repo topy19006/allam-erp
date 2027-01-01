@@ -216,7 +216,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="الرصيد" Width="130">
+                            <DataGridTemplateColumn Header="الرصيد" Width="Auto" MinWidth="130">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock x:Name="Bal" Text="{Binding Balance}" FontWeight="SemiBold"

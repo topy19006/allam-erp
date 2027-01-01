@@ -220,11 +220,11 @@
                               AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                               AutomationProperties.Name="آخر خمس حركات">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="120" MinWidth="88"
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="Auto" MinWidth="120"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="*" MinWidth="90" />
-                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -266,7 +266,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*" MinWidth="90" />
                             <DataGridTextColumn Header="الوظيفة" Binding="{Binding Role}" Width="*" MinWidth="80" />
-                            <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="130" MinWidth="104"
+                            <DataGridTextColumn Header="التليفون" Binding="{Binding Phone}" Width="Auto" MinWidth="130"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="أساسي" Binding="{Binding IsPrimaryLabel}" Width="Auto" MinWidth="70" />
@@ -319,12 +319,12 @@
                               AutoGenerateColumns="False" CanUserAddRows="False"
                               AutomationProperties.Name="سجل متابعة الطرف" VerticalScrollBarVisibility="Auto">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding ContactLabel}" Width="130" MinWidth="88"
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding ContactLabel}" Width="Auto" MinWidth="130"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="الوسيلة" Binding="{Binding Channel}" Width="Auto" MinWidth="100" />
                             <DataGridTextColumn Header="النتيجة" Binding="{Binding Result}" Width="*" MinWidth="90" />
-                            <DataGridTextColumn Header="الميعاد الجاي" Binding="{Binding NextLabel}" Width="150" MinWidth="88"
+                            <DataGridTextColumn Header="الميعاد الجاي" Binding="{Binding NextLabel}" Width="Auto" MinWidth="150"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -369,12 +369,12 @@
                               AutoGenerateColumns="False" CanUserAddRows="False"
                               AutomationProperties.Name="مستندات الطرف" VerticalScrollBarVisibility="Auto">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="120" MinWidth="88"
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding DateLabel}" Width="Auto" MinWidth="120"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="المستند" Binding="{Binding Document}" Width="*" MinWidth="90" />
                             <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="Auto" MinWidth="110" />
-                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="المبلغ" Binding="{Binding AmountLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                         </DataGrid.Columns>
@@ -405,7 +405,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="الخامة" Binding="{Binding ItemName}" Width="*" MinWidth="90" />
                             <DataGridTextColumn Header="مدة التوريد" Binding="{Binding LeadTimeLabel}" Width="Auto" MinWidth="100" />
-                            <DataGridTextColumn Header="آخر سعر" Binding="{Binding PriceLabel}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="آخر سعر" Binding="{Binding PriceLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="مفضل" Binding="{Binding PreferredLabel}" Width="Auto" MinWidth="70" />

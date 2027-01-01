@@ -250,7 +250,7 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding TotalLabel}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <DataGridTextColumn Header="المخزن" Binding="{Binding WarehouseName}" Width="*" MinWidth="120" />

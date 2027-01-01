@@ -290,13 +290,13 @@
                                       VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول صيانة المرفقات">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="القسم" Binding="{Binding Area}" Width="*" />
-                                    <DataGridTextColumn Header="الملفات" Binding="{Binding Files}" Width="90"
+                                    <DataGridTextColumn Header="الملفات" Binding="{Binding Files}" Width="Auto" MinWidth="90"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
-                                    <DataGridTextColumn Header="الحجم" Binding="{Binding Size}" Width="100"
+                                    <DataGridTextColumn Header="الحجم" Binding="{Binding Size}" Width="Auto" MinWidth="100"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
-                                    <DataGridTextColumn Header="مفقود" Binding="{Binding Missing}" Width="90"
+                                    <DataGridTextColumn Header="مفقود" Binding="{Binding Missing}" Width="Auto" MinWidth="90"
                                                         ElementStyle="{StaticResource NumericCell}"
                                                         EditingElementStyle="{StaticResource NumericCellEditor}" controls:ColumnFloor.Ignore="True" />
                                 </DataGrid.Columns>
@@ -395,7 +395,7 @@
 <DataGrid Grid.Row="1" ItemsSource="{Binding Errors}" Margin="8,0,8,10" MaxHeight="200"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول سجل الأخطاء">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="الوقت" Binding="{Binding When}" Width="150"
+                                <DataGridTextColumn Header="الوقت" Binding="{Binding When}" Width="Auto"
                                                     ElementStyle="{StaticResource NumericCell}" MinWidth="150" />
                                 <DataGridTextColumn Header="الشاشة" Binding="{Binding Screen}" Width="Auto" MinWidth="130">
                                     <DataGridTextColumn.ElementStyle>

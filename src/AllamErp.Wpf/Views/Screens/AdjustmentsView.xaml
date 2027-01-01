@@ -142,14 +142,14 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="العامل" Binding="{Binding Employee}" Width="*" />
                         <DataGridTextColumn Header="النوع" Binding="{Binding Kind}" Width="90" />
-                        <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="المبلغ" Binding="{Binding Amount}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="السبب" Binding="{Binding Reason}" Width="*" />
-                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
+                        <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="180" />
                         <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel}" Width="100" />
                         <DataGridTemplateColumn Header="إجراء" Width="170">
                             <DataGridTemplateColumn.CellTemplate>

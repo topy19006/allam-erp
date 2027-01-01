@@ -112,7 +112,7 @@
                     <DataGrid Grid.Row="1" ItemsSource="{Binding Rows}" Margin="8,0,8,0" MaxHeight="430"
                               VerticalScrollBarVisibility="Auto" AutomationProperties.Name="جدول ربحية الأوامر">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="1.1*" />
+                            <DataGridTextColumn Header="الأمر" Binding="{Binding OrderNumber}" Width="1.1*" MinWidth="150" />
                             <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="1.6*"  ElementStyle="{StaticResource TableCell}" MinWidth="184" />
                             <DataGridTextColumn Header="الكمية" Binding="{Binding Qty}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"

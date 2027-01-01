@@ -329,7 +329,7 @@
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
-                            <DataGridTemplateColumn Header="الفاتورة" Width="120">
+                            <DataGridTemplateColumn Header="الفاتورة" Width="Auto" MinWidth="120">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border Background="{DynamicResource Surface3Brush}" CornerRadius="6" Padding="8,3"
@@ -341,11 +341,11 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="العميل" Binding="{Binding Customer}" Width="*" />
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" />
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" MinWidth="180" />
                             <DataGridTextColumn Header="الأصناف" Binding="{Binding Items}" Width="90" />
-                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                            <DataGridTextColumn Header="المحصّل" Binding="{Binding Paid}" Width="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
-                            <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="120" />
+                            <DataGridTextColumn Header="الإجمالي" Binding="{Binding Total}" Width="Auto" MinWidth="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTextColumn Header="المحصّل" Binding="{Binding Paid}" Width="Auto" MinWidth="120"  EditingElementStyle="{StaticResource NumericCellEditor}"/>
+                            <DataGridTextColumn Header="المتبقي" Binding="{Binding Remaining}" Width="Auto" MinWidth="120" />
                             <DataGridTemplateColumn Header="الحالة" Width="130">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>

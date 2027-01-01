@@ -224,7 +224,7 @@
                           HorizontalScrollBarVisibility="Auto" HeadersVisibility="Column"
                           Visibility="{Binding IsCardView, Converter={StaticResource InverseBoolToVisibility}}">
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="رقم الأمر" Width="210">
+                        <DataGridTemplateColumn Header="رقم الأمر" Width="Auto" MinWidth="210">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel VerticalAlignment="Center">
@@ -284,7 +284,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="المستحق" Width="100">
+                        <DataGridTemplateColumn Header="المستحق" Width="Auto" MinWidth="100">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel VerticalAlignment="Center">

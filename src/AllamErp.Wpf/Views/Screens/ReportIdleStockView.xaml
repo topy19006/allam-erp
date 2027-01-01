@@ -105,7 +105,7 @@
                                                             ElementStyle="{StaticResource NumericCell}" />
                                         <DataGridTextColumn Header="قيمة راكدة" Binding="{Binding Value}" Width="Auto" MinWidth="128"
                                                             ElementStyle="{StaticResource NumericCell}" />
-                                        <DataGridTextColumn Header="آخر حركة" Binding="{Binding LastMovement}" Width="1*"
+                                        <DataGridTextColumn Header="آخر حركة" Binding="{Binding LastMovement}" Width="1*" MinWidth="128"
                                                             ElementStyle="{StaticResource MoneyText}" />
                                     </DataGrid.Columns>
                                 </DataGrid>

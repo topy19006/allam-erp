@@ -180,15 +180,15 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
                                 <!-- عدد قطع (رقم صغير) — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="80" controls:ColumnFloor.Ignore="True"
+                                <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <!-- عدد قطع تالفة (رقم صغير) — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="70" controls:ColumnFloor.Ignore="True"
+                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="Auto" MinWidth="70" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="أجور" Binding="{Binding Wages}" Width="128" MinWidth="128"
+                                <DataGridTextColumn Header="أجور" Binding="{Binding Wages}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <!-- نسبة مئوية — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="80" controls:ColumnFloor.Ignore="True"
+                                <DataGridTextColumn Header="النسبة" Binding="{Binding Share}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -209,12 +209,12 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="العامل" Binding="{Binding Worker}" Width="*" />
                                 <!-- عدد قطع (رقم صغير) — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="80" controls:ColumnFloor.Ignore="True"
+                                <DataGridTextColumn Header="سليم" Binding="{Binding Good}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
                                 <!-- عدد قطع تالفة (رقم صغير) — العمود ضيق عن قصد -->
-                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="70" controls:ColumnFloor.Ignore="True"
+                                <DataGridTextColumn Header="هالك" Binding="{Binding Defect}" Width="Auto" MinWidth="70" controls:ColumnFloor.Ignore="True"
                                                     ElementStyle="{StaticResource NumericCell}" />
-                                <DataGridTextColumn Header="مستحق" Binding="{Binding Wages}" Width="128" MinWidth="128"
+                                <DataGridTextColumn Header="مستحق" Binding="{Binding Wages}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -275,11 +275,11 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <!-- عدد قطع (رقم صغير) — العمود ضيق عن قصد -->
-                        <DataGridTextColumn Header="سليم" Binding="{Binding Good, UpdateSourceTrigger=PropertyChanged}" Width="90" controls:ColumnFloor.Ignore="True"
+                        <DataGridTextColumn Header="سليم" Binding="{Binding Good, UpdateSourceTrigger=PropertyChanged}" Width="Auto" MinWidth="90" controls:ColumnFloor.Ignore="True"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <!-- عدد قطع تالفة (رقم صغير) — العمود ضيق عن قصد -->
-                        <DataGridTextColumn Header="هالك" Binding="{Binding Defect, UpdateSourceTrigger=PropertyChanged}" Width="90" controls:ColumnFloor.Ignore="True"
+                        <DataGridTextColumn Header="هالك" Binding="{Binding Defect, UpdateSourceTrigger=PropertyChanged}" Width="Auto" MinWidth="90" controls:ColumnFloor.Ignore="True"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTemplateColumn Header="" Width="80">
@@ -389,22 +389,22 @@
                             </Style>
                         </DataGrid.RowStyle>
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="التاريخ" Binding="{Binding WorkDate}" Width="180" />
-                            <DataGridTextColumn Header="أمر الإنتاج" Binding="{Binding OrderNumber}" Width="140" />
+                            <DataGridTextColumn Header="التاريخ" Binding="{Binding WorkDate}" Width="Auto" MinWidth="180" />
+                            <DataGridTextColumn Header="أمر الإنتاج" Binding="{Binding OrderNumber}" Width="Auto" MinWidth="140" />
                             <DataGridTextColumn Header="المرحلة" Binding="{Binding Stage}" Width="*" />
                             <DataGridTextColumn Header="العامل" Binding="{Binding Employee}" Width="*" />
                             <!-- عدد قطع (رقم صغير) — العمود ضيق عن قصد -->
-                            <DataGridTextColumn Header="سليم" Binding="{Binding QtyGood}" Width="80" controls:ColumnFloor.Ignore="True"
+                            <DataGridTextColumn Header="سليم" Binding="{Binding QtyGood}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
                             <!-- عدد قطع تالفة (رقم صغير) — العمود ضيق عن قصد -->
-                            <DataGridTextColumn Header="هالك" Binding="{Binding QtyDefect}" Width="80" controls:ColumnFloor.Ignore="True"
+                            <DataGridTextColumn Header="هالك" Binding="{Binding QtyDefect}" Width="Auto" MinWidth="80" controls:ColumnFloor.Ignore="True"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="سعر القطعة" Binding="{Binding PieceRate}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTextColumn Header="الأجر" Binding="{Binding Wage}" Width="128" MinWidth="128"
+                            <DataGridTextColumn Header="الأجر" Binding="{Binding Wage}" Width="Auto" MinWidth="128"
                                                 ElementStyle="{StaticResource NumericCell}" />
                             <DataGridTemplateColumn Header="الحالة" Width="90">
                                 <DataGridTemplateColumn.CellTemplate>

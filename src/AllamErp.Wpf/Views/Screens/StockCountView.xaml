@@ -214,7 +214,7 @@
                                                 ElementStyle="{StaticResource NumericCell}"
                                                 Binding="{Binding Counted, UpdateSourceTrigger=PropertyChanged}"
                                                 EditingElementStyle="{StaticResource NumericCellEditor}" />
-                            <DataGridTemplateColumn Header="الفرق" Width="1.2*" IsReadOnly="True">
+                            <DataGridTemplateColumn Header="الفرق" Width="1.2*" MinWidth="128" IsReadOnly="True">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding DeltaLabel}" HorizontalAlignment="Center"

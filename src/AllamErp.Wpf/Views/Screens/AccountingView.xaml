@@ -211,11 +211,11 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="الحساب" Binding="{Binding Name}" Width="*" MinWidth="184" />
-                                <DataGridTextColumn Header="مدين" Binding="{Binding Debit}" Width="130"
+                                <DataGridTextColumn Header="مدين" Binding="{Binding Debit}" Width="Auto" MinWidth="130"
                                                     ElementStyle="{StaticResource AmountCell}" />
-                                <DataGridTextColumn Header="دائن" Binding="{Binding Credit}" Width="130"
+                                <DataGridTextColumn Header="دائن" Binding="{Binding Credit}" Width="Auto" MinWidth="130"
                                                     ElementStyle="{StaticResource AmountCell}" />
-                                <DataGridTemplateColumn Header="الرصيد" Width="150">
+                                <DataGridTemplateColumn Header="الرصيد" Width="Auto" MinWidth="150">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding BalanceLabel}" FontSize="{StaticResource FontXs}"

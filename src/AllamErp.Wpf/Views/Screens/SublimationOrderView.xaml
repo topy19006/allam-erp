@@ -477,7 +477,7 @@
                                       AutomationProperties.Name="سجل مراحل أمر السبليميشن">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="المرحلة" Binding="{Binding StageLabel}" Width="1.6*" />
-                                    <DataGridTextColumn Header="التاريخ" Binding="{Binding WorkDate}" Width="1*" />
+                                    <DataGridTextColumn Header="التاريخ" Binding="{Binding WorkDate}" Width="1*" MinWidth="110" />
                                     <DataGridTextColumn Header="داخل" Binding="{Binding MetresIn, StringFormat={}{0:N2}}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />
                                     <DataGridTextColumn Header="خارج" Binding="{Binding MetresOut, StringFormat={}{0:N2}}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />
                                     <DataGridTextColumn Header="هالك" Binding="{Binding MetresDefect, StringFormat={}{0:N2}}" Width="Auto" MinWidth="128" ElementStyle="{StaticResource NumericCell}" />

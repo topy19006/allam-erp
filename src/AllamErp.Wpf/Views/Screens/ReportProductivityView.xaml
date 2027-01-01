@@ -105,7 +105,7 @@
                                 <DataGridTextColumn Header="السابقة" Binding="{Binding Previous}" Width="Auto" MinWidth="128"
                                                     ElementStyle="{StaticResource NumericCell}"
                                                     EditingElementStyle="{StaticResource NumericCellEditor}" />
-                                <DataGridTemplateColumn Header="الفرق" Width="0.9*">
+                                <DataGridTemplateColumn Header="الفرق" Width="0.9*" MinWidth="128">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Delta}" Style="{StaticResource NumericCell}" FontWeight="SemiBold"

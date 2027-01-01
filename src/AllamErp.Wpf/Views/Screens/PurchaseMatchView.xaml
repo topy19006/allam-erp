@@ -103,30 +103,30 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                         <DataGridTextColumn Header="الصنف" Binding="{Binding Name}" Width="*" />
-                        <DataGridTextColumn Header="مطلوب" Binding="{Binding Ordered}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="مطلوب" Binding="{Binding Ordered}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="مستلم" Binding="{Binding Received}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="مستلم" Binding="{Binding Received}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="مفوتر" Binding="{Binding Invoiced}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="مفوتر" Binding="{Binding Invoiced}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="سعر الأمر" Binding="{Binding OrderedPrice}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="سعر الأمر" Binding="{Binding OrderedPrice}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="سعر الاستلام" Binding="{Binding ReceivedPrice}" Width="180" MinWidth="180"
+                        <DataGridTextColumn Header="سعر الاستلام" Binding="{Binding ReceivedPrice}" Width="Auto" MinWidth="180"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
-                        <DataGridTextColumn Header="سعر الفاتورة" Binding="{Binding InvoicedPrice}" Width="180" MinWidth="180"
+                        <DataGridTextColumn Header="سعر الفاتورة" Binding="{Binding InvoicedPrice}" Width="Auto" MinWidth="180"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <!-- فرق كمية (رقم صغير) — العمود ضيق عن قصد -->
-                        <DataGridTextColumn Header="فرق كمية" Binding="{Binding QtyVariance}" Width="90" controls:ColumnFloor.Ignore="True"
+                        <DataGridTextColumn Header="فرق كمية" Binding="{Binding QtyVariance}" Width="Auto" MinWidth="90" controls:ColumnFloor.Ignore="True"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <!-- فرق سعر — العمود ضيق عن قصد -->
-                        <DataGridTextColumn Header="فرق سعر" Binding="{Binding PriceVariance}" Width="104" controls:ColumnFloor.Ignore="True"
+                        <DataGridTextColumn Header="فرق سعر" Binding="{Binding PriceVariance}" Width="Auto" MinWidth="104" controls:ColumnFloor.Ignore="True"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                     </DataGrid.Columns>
@@ -181,7 +181,7 @@
                                 </Style>
                             </DataGridTextColumn.ElementStyle>
                         </DataGridTextColumn>
-                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="128" MinWidth="128"
+                        <DataGridTextColumn Header="القيمة" Binding="{Binding Value}" Width="Auto" MinWidth="128"
                                             ElementStyle="{StaticResource NumericCell}"
                                             EditingElementStyle="{StaticResource NumericCellEditor}" />
                         <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel, Converter={StaticResource StatusToArabic}}" Width="*" />

@@ -160,12 +160,12 @@
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="الحساب" Binding="{Binding Name}" Width="*"  ElementStyle="{StaticResource TableCell}" MinWidth="184" />
-                                <DataGridTextColumn Header="افتتاحي مدين" Binding="{Binding OpeningDebit}" Width="120" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
-                                <DataGridTextColumn Header="افتتاحي دائن" Binding="{Binding OpeningCredit}" Width="120" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
-                                <DataGridTextColumn Header="حركة مدين" Binding="{Binding Debit}" Width="120" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
-                                <DataGridTextColumn Header="حركة دائن" Binding="{Binding Credit}" Width="120" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
-                                <DataGridTextColumn Header="رصيد مدين" Binding="{Binding ClosingDebit}" Width="120" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
-                                <DataGridTextColumn Header="رصيد دائن" Binding="{Binding ClosingCredit}" Width="120" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
+                                <DataGridTextColumn Header="افتتاحي مدين" Binding="{Binding OpeningDebit}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
+                                <DataGridTextColumn Header="افتتاحي دائن" Binding="{Binding OpeningCredit}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
+                                <DataGridTextColumn Header="حركة مدين" Binding="{Binding Debit}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
+                                <DataGridTextColumn Header="حركة دائن" Binding="{Binding Credit}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
+                                <DataGridTextColumn Header="رصيد مدين" Binding="{Binding ClosingDebit}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
+                                <DataGridTextColumn Header="رصيد دائن" Binding="{Binding ClosingCredit}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
                             </DataGrid.Columns>
                         </DataGrid>
                         <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
@@ -229,12 +229,12 @@
                         <DataGrid Grid.Row="1" ItemsSource="{Binding LedgerRows}" Margin="8,0,8,0" MaxHeight="470"
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="دفتر الأستاذ">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="180" ElementStyle="{StaticResource NumericCell}" MinWidth="180" />
-                                <DataGridTextColumn Header="القيد" Binding="{Binding Number}" Width="160" ElementStyle="{StaticResource NumericCell}" MinWidth="160" />
+                                <DataGridTextColumn Header="التاريخ" Binding="{Binding Date}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="180" />
+                                <DataGridTextColumn Header="القيد" Binding="{Binding Number}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="160" />
                                 <DataGridTextColumn Header="البيان" Binding="{Binding Description}" Width="*"  ElementStyle="{StaticResource TableCell}" MinWidth="250" />
-                                <DataGridTextColumn Header="مدين" Binding="{Binding Debit}" Width="120" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
-                                <DataGridTextColumn Header="دائن" Binding="{Binding Credit}" Width="120" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
-                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Running}" Width="130" ElementStyle="{StaticResource NumericCell}" MinWidth="130" />
+                                <DataGridTextColumn Header="مدين" Binding="{Binding Debit}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
+                                <DataGridTextColumn Header="دائن" Binding="{Binding Credit}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
+                                <DataGridTextColumn Header="الرصيد" Binding="{Binding Running}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="130" />
                             </DataGrid.Columns>
                         </DataGrid>
                         <ui:EmptyState Grid.Row="1" VerticalAlignment="Center" Margin="20,0,20,16"
@@ -419,13 +419,13 @@
                             </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="الاسم" Binding="{Binding Name}" Width="*"  ElementStyle="{StaticResource TableCell}" MinWidth="184" />
                                 <DataGridTextColumn Header="الهاتف" Binding="{Binding Phone}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="116" />
-                                <DataGridTextColumn Header="الرصيد" Binding="{Binding BalanceLabel}" Width="120" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
-                                <DataGridTextColumn Header="حالي" Binding="{Binding CurrentLabel}" Width="110" ElementStyle="{StaticResource NumericCell}" MinWidth="110" />
-                                <DataGridTextColumn Header="1-30" Binding="{Binding Days30Label}" Width="110" ElementStyle="{StaticResource NumericCell}" MinWidth="110" />
-                                <DataGridTextColumn Header="31-60" Binding="{Binding Days60Label}" Width="110" ElementStyle="{StaticResource NumericCell}" MinWidth="110" />
-                                <DataGridTextColumn Header="61-90" Binding="{Binding Days90Label}" Width="110" ElementStyle="{StaticResource NumericCell}" MinWidth="110" />
-                                <DataGridTextColumn Header="+90" Binding="{Binding Over90Label}" Width="110" ElementStyle="{StaticResource NumericCell}" MinWidth="110" />
-                                <DataGridTextColumn Header="أقدم" Binding="{Binding OldestLabel}" Width="100"
+                                <DataGridTextColumn Header="الرصيد" Binding="{Binding BalanceLabel}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
+                                <DataGridTextColumn Header="حالي" Binding="{Binding CurrentLabel}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="110" />
+                                <DataGridTextColumn Header="1-30" Binding="{Binding Days30Label}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="110" />
+                                <DataGridTextColumn Header="31-60" Binding="{Binding Days60Label}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="110" />
+                                <DataGridTextColumn Header="61-90" Binding="{Binding Days90Label}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="110" />
+                                <DataGridTextColumn Header="+90" Binding="{Binding Over90Label}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="110" />
+                                <DataGridTextColumn Header="أقدم" Binding="{Binding OldestLabel}" Width="Auto" MinWidth="100"
                                                     ElementStyle="{StaticResource NumericCell}" controls:ColumnFloor.Ignore="True" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -454,15 +454,15 @@
                                   VerticalScrollBarVisibility="Auto" AutomationProperties.Name="ضريبة القيمة المضافة الشهرية">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="الشهر" Binding="{Binding Month}" Width="Auto" MinWidth="100" />
-                                <DataGridTextColumn Header="المبيعات" Binding="{Binding Sales}" Width="120" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
-                                <DataGridTextColumn Header="المشتريات" Binding="{Binding Purchases}" Width="120" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
-                                <DataGridTextColumn Header="مخرجات (مستندات)" Binding="{Binding DeclaredOutput}" Width="130" ElementStyle="{StaticResource NumericCell}" MinWidth="130" />
-                                <DataGridTextColumn Header="مدخلات (مستندات)" Binding="{Binding DeclaredInput}" Width="130" ElementStyle="{StaticResource NumericCell}" MinWidth="130" />
-                                <DataGridTextColumn Header="صافي الإقرار" Binding="{Binding DeclaredNet}" Width="120" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
-                                <DataGridTextColumn Header="مخرجات (دفاتر)" Binding="{Binding LedgerOutput}" Width="120" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
-                                <DataGridTextColumn Header="مدخلات (دفاتر)" Binding="{Binding LedgerInput}" Width="120" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
-                                <DataGridTextColumn Header="صافي الدفاتر" Binding="{Binding LedgerNet}" Width="120" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
-                                <DataGridTemplateColumn Header="الفرق" Width="110">
+                                <DataGridTextColumn Header="المبيعات" Binding="{Binding Sales}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
+                                <DataGridTextColumn Header="المشتريات" Binding="{Binding Purchases}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
+                                <DataGridTextColumn Header="مخرجات (مستندات)" Binding="{Binding DeclaredOutput}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="130" />
+                                <DataGridTextColumn Header="مدخلات (مستندات)" Binding="{Binding DeclaredInput}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="130" />
+                                <DataGridTextColumn Header="صافي الإقرار" Binding="{Binding DeclaredNet}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
+                                <DataGridTextColumn Header="مخرجات (دفاتر)" Binding="{Binding LedgerOutput}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
+                                <DataGridTextColumn Header="مدخلات (دفاتر)" Binding="{Binding LedgerInput}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
+                                <DataGridTextColumn Header="صافي الدفاتر" Binding="{Binding LedgerNet}" Width="Auto" ElementStyle="{StaticResource NumericCell}" MinWidth="120" />
+                                <DataGridTemplateColumn Header="الفرق" Width="Auto" MinWidth="110">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding Difference}" Style="{StaticResource VatDifferenceCell}" />

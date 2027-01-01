@@ -267,7 +267,7 @@
                             <DataGridTextColumn Header="نوع التشغيل" Binding="{Binding ModeTitle}" Width="1.4*" />
                             <DataGridTextColumn Header="ملكي / إهلاك" Binding="{Binding Owned}" Width="*" />
                             <DataGridTextColumn Header="عند الغير / تطبيع" Binding="{Binding Outsourced}" Width="*" />
-                            <DataGridTextColumn Header="الفرق للوحدة" Binding="{Binding Difference}" Width="*" />
+                            <DataGridTextColumn Header="الفرق للوحدة" Binding="{Binding Difference}" Width="*" MinWidth="128" />
                         </DataGrid.Columns>
                     </DataGrid>
                     <ui:EmptyState VerticalAlignment="Center" Margin="8,8,8,8"
