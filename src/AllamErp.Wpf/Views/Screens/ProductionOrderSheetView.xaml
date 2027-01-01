@@ -209,10 +209,10 @@
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Grid.Column="0" Text="{Binding Stage}" FontSize="{StaticResource FontMd}"
                                                        FontWeight="Bold" Foreground="{DynamicResource InkBrush}" />
-                                            <TextBlock Grid.Column="1" Text="{Binding Completed}" Style="{StaticResource NumericCell}"
+                                            <TextBlock Grid.Column="1" Text="{Binding Completed}" Style="{StaticResource NumericCellStandalone}"
                                                        FontSize="{StaticResource FontSmall}" TextAlignment="Right"
                                                        HorizontalAlignment="Stretch" />
-                                            <TextBlock Grid.Column="2" Text="{Binding Remaining}" Style="{StaticResource NumericCell}"
+                                            <TextBlock Grid.Column="2" Text="{Binding Remaining}" Style="{StaticResource NumericCellStandalone}"
                                                        FontSize="{StaticResource FontSmall}" TextAlignment="Right"
                                                        HorizontalAlignment="Stretch"
                                                        Foreground="{DynamicResource SecondaryInkBrush}" />
@@ -261,11 +261,11 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{Binding Category}" Style="{StaticResource Caption}"
                                                    TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Estimated}" Style="{StaticResource NumericCell}"
+                                        <TextBlock Grid.Column="1" Text="{Binding Estimated}" Style="{StaticResource NumericCellStandalone}"
                                                    FontSize="{StaticResource FontSmall}" TextAlignment="Right"
                                                    HorizontalAlignment="Stretch"
                                                    Foreground="{DynamicResource SecondaryInkBrush}" />
-                                        <TextBlock Grid.Column="2" Text="{Binding Actual}" Style="{StaticResource NumericCell}"
+                                        <TextBlock Grid.Column="2" Text="{Binding Actual}" Style="{StaticResource NumericCellStandalone}"
                                                    FontSize="{StaticResource FontSmall}" FontWeight="Bold"
                                                    TextAlignment="Right" HorizontalAlignment="Stretch" />
                                     </Grid>
@@ -284,11 +284,11 @@
                                         <ColumnDefinition Width="70" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding Number}" Style="{StaticResource Caption}" />
-                                    <TextBlock Grid.Column="1" Text="{Binding Date}" Style="{StaticResource NumericCell}"
+                                    <TextBlock Grid.Column="1" Text="{Binding Date}" Style="{StaticResource NumericCellStandalone}"
                                                FontSize="{StaticResource FontSmall}" TextAlignment="Right"
                                                HorizontalAlignment="Stretch"
                                                Foreground="{DynamicResource SecondaryInkBrush}" />
-                                    <TextBlock Grid.Column="2" Text="{Binding Qty}" Style="{StaticResource NumericCell}"
+                                    <TextBlock Grid.Column="2" Text="{Binding Qty}" Style="{StaticResource NumericCellStandalone}"
                                                FontSize="{StaticResource FontSmall}" FontWeight="Bold"
                                                TextAlignment="Right" HorizontalAlignment="Stretch" />
                                 </Grid>

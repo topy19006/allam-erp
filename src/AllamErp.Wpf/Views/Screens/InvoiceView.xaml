@@ -79,7 +79,7 @@
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Foreground" Value="{DynamicResource SecondaryInkBrush}" />
         </Style>
-        <Style x:Key="DocRowValue" TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
+        <Style x:Key="DocRowValue" TargetType="TextBlock" BasedOn="{StaticResource NumericCellStandalone}">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
@@ -684,7 +684,7 @@
                                                            VerticalAlignment="Center" />
                                                 <TextBlock Grid.Column="1" Text="{Binding Method}" Style="{StaticResource Caption}"
                                                            Margin="10,0" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="2" Text="{Binding Amount}" Style="{StaticResource NumericCell}"
+                                                <TextBlock Grid.Column="2" Text="{Binding Amount}" Style="{StaticResource NumericCellStandalone}"
                                                            FontWeight="SemiBold" />
                                             </Grid>
                                         </Border>

@@ -140,11 +140,11 @@
                                                                    Foreground="{DynamicResource SecondaryInkBrush}" />
                                                     </Border>
                                                 </StackPanel>
-                                                <TextBlock Grid.Column="1" Text="{Binding Items}" Style="{StaticResource NumericCell}"
+                                                <TextBlock Grid.Column="1" Text="{Binding Items}" Style="{StaticResource NumericCellStandalone}"
                                                            HorizontalAlignment="Center" />
-                                                <TextBlock Grid.Column="2" Text="{Binding Qty}" Style="{StaticResource NumericCell}"
+                                                <TextBlock Grid.Column="2" Text="{Binding Qty}" Style="{StaticResource NumericCellStandalone}"
                                                            HorizontalAlignment="Center" />
-                                                <TextBlock Grid.Column="3" Text="{Binding Value}" Style="{StaticResource NumericCell}"
+                                                <TextBlock Grid.Column="3" Text="{Binding Value}" Style="{StaticResource NumericCellStandalone}"
                                                            Foreground="{DynamicResource PrimaryBrush}" HorizontalAlignment="Center" />
                                                 <Button Grid.Column="4" Content="تعديل" Style="{StaticResource GhostButton}"
                                                         Height="{StaticResource ButtonHeightSmall}" Padding="12,0"

@@ -6,7 +6,7 @@
              FlowDirection="RightToLeft" FontFamily="{StaticResource AppFont}">
     <UserControl.Resources>
         <!-- أرقام لاتينية ثابتة العرض: منزلتين، فاصل آلاف، ورقم جدولي في عمود -->
-        <Style x:Key="StatementAmount" TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
+        <Style x:Key="StatementAmount" TargetType="TextBlock" BasedOn="{StaticResource NumericCellStandalone}">
             <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
             <Setter Property="TextAlignment" Value="Right" />
             <Setter Property="Margin" Value="0" />
@@ -55,7 +55,7 @@
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="TotalCell" TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
+        <Style x:Key="TotalCell" TargetType="TextBlock" BasedOn="{StaticResource NumericCellStandalone}">
             <Setter Property="FontSize" Value="{StaticResource FontSmall}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="TextAlignment" Value="Right" />

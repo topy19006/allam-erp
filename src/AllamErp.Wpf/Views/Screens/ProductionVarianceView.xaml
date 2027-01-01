@@ -132,15 +132,15 @@
                                             <TextBlock Text="{Binding Customer}" Style="{StaticResource Caption}"
                                                        TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
-                                        <TextBlock Grid.Column="1" Text="{Binding Estimated}" Style="{StaticResource NumericCell}"
+                                        <TextBlock Grid.Column="1" Text="{Binding Estimated}" Style="{StaticResource NumericCellStandalone}"
                                                    Foreground="{DynamicResource SecondaryInkBrush}"
  />
-                                        <TextBlock Grid.Column="2" Text="{Binding Actual}" Style="{StaticResource NumericCell}"
+                                        <TextBlock Grid.Column="2" Text="{Binding Actual}" Style="{StaticResource NumericCellStandalone}"
  />
                                         <TextBlock Grid.Column="3" Text="{Binding Variance}"
                                                    FontWeight="Bold">
                                             <TextBlock.Style>
-                                                <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCellStandalone}">
                                                     <Setter Property="Foreground" Value="{DynamicResource Ink4Brush}" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsOver}" Value="True">
@@ -156,7 +156,7 @@
                                         <TextBlock Grid.Column="4" Text="{Binding VariancePercent}"
 >
                                             <TextBlock.Style>
-                                                <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCell}">
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource NumericCellStandalone}">
                                                     <Setter Property="Foreground" Value="{DynamicResource Ink4Brush}" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsOver}" Value="True">
