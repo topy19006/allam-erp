@@ -63,8 +63,18 @@ public sealed partial class JournalEntryLine : ObservableObject
 /// بند ١٤٤: قيد اليومية بشريط توازن حي — مدين = دائن يبقى أخضر، وأي فرق يبقى أحمر والحفظ مقفول.
 /// الترحيل بيمشي على نفس خدمة الترحيل الموجودة، مفيش مسار محاسبي جديد من برّه الـservices.
 /// </summary>
-public sealed partial class JournalEntryViewModel : ObservableObject
+public sealed partial class JournalEntryViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly JournalPostingService _posting;
     private readonly IAppDbContext _db;
     private readonly IClock _clock;

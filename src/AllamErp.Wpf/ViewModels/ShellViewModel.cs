@@ -4,6 +4,7 @@ using AllamErp.Application.Services;
 using Microsoft.Extensions.DependencyInjection;
 using AllamErp.Wpf.Navigation;
 using AllamErp.Wpf.Services;
+using AllamErp.Wpf.Shell;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AllamErp.Wpf.Formatting;
@@ -1066,9 +1067,32 @@ public sealed partial class ShellViewModel : ObservableObject
         else dispatcher.Invoke(action);
     }
 
-    /// <summary>Esc — رجوع للشاشة الأم.</summary>
+    /// <summary>
+    /// Esc — رجوع للشاشة الأم. الشاشة النضيفة بتخرج فورًا وصامتة.
+    /// المتسخة بتاخد سؤال بتلات اختيارات والتركيز على «رجوع».
+    /// «احفظ» بينفّذ أمر الحفظ و**مايخرجش**، عشان المستخدم يشوف النتيجة قبل ما يقرر.
+    /// </summary>
     [RelayCommand]
-    private void Back() => RunOnScreen("BackCommand");
+    private async Task BackAsync()
+    {
+        if (CurrentView is System.Windows.FrameworkElement element
+            && element.DataContext is IUnsavedWork work && work.HasUnsavedChanges)
+        {
+            var choice = await Views.ConfirmDialog.AskChoiceAsync(null,
+                "فيه تعديلات مش محفوظة",
+                "الشاشة فيها تعديلات لسه ماتحفظتش. تحفظها قبل ما تخرج؟",
+                "احفظ", "اتجاهل واخرج", focusCancel: true);
+
+            if (choice == Views.ConfirmChoice.Cancel) return;
+            if (choice == Views.ConfirmChoice.Confirm)
+            {
+                RunOnScreen(work.SaveCommandName);
+                return;
+            }
+        }
+
+        RunOnScreen("BackCommand");
+    }
 
     /// <summary>
     /// Ctrl+K — بحث موحّد في الشاشات والأصناف والعملاء.

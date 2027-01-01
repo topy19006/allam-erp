@@ -47,8 +47,18 @@ public sealed record PoOption(int Id, string Label) { public override string ToS
 /// أمر شراء جديد: المورد والصنف والكمية، والبرنامج بيقترح آخر سعر شراء للصنف من نفس المورد،
 /// والأمر بيتربط بأمر الإنتاج اللي طلبه عشان تعرف الخامة اتشرت لمين.
 /// </summary>
-public sealed partial class PurchaseOrderEditorViewModel : ObservableObject
+public sealed partial class PurchaseOrderEditorViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "CreateCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly InventoryService _inventory;
     private readonly IAppDbContext _db;
 

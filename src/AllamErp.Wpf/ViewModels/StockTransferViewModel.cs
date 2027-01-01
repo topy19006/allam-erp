@@ -46,8 +46,18 @@ public sealed partial class TransferLineItem : CommunityToolkit.Mvvm.ComponentMo
 /// النقل بين المخازن في خطوتين واضحتين: الأول من مخزن لمخزن وتضيف الأصناف والكميات،
 /// وبعدها مراجعة بملخص كامل وتأكيد نهائي قبل الترحيل. الرصيد ما بيتحركش غير بعد الاعتماد.
 /// </summary>
-public sealed partial class StockTransferViewModel : ObservableObject
+public sealed partial class StockTransferViewModel : ObservableObject, AllamErp.Wpf.Shell.IUnsavedWork
 {
+    /// <summary>بصمة الشاشة وقت التحميل — Esc بيسأل قبل الخروج لو اتغيّرت.</summary>
+    private string _loadedSignature = string.Empty;
+
+    public bool HasUnsavedChanges =>
+        _loadedSignature.Length > 0 && AllamErp.Wpf.Shell.UnsavedWork.Signature(this) != _loadedSignature;
+
+    public string SaveCommandName => "SaveCommand";
+
+    public void MarkClean() => _loadedSignature = AllamErp.Wpf.Shell.UnsavedWork.Signature(this);
+
     private readonly InventoryService _inventory;
     private readonly IAppDbContext _db;
 

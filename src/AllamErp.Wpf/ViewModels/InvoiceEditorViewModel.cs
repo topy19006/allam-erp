@@ -43,6 +43,9 @@ public sealed partial class InvoiceLineDraft : ObservableObject
 /// فاتورة جديدة: سطور مربوطة بأوامر الطباعة، خصم بموافقة فوق حد الدور، حد ائتمان،
 /// وإيصال حراري ٨٠ مم بالرقم الضريبي والعنوان وشروط الدفع.
 /// </summary>
+// مش منفّذ IUnsavedWork عن قصد: الشاشة دي بتحفظ مسودة تلقائيًا بمؤقّت (AutosaveAsync)،
+// فمفيش لحظة فيها شغل غير محفوظ — والسؤال «تحفظ؟» قبل Esc كان هيبقى ضوضاء بتعلّم
+// المستخدم يدوس «تجاهل» من غير ما يقرا. شوف UnsavedWorkGateTests.Exempt.
 public sealed partial class InvoiceEditorViewModel : ObservableObject
 {
     private readonly SalesService _sales;
