@@ -1,4 +1,5 @@
 using AllamErp.Shared;
+using AllamErp.Domain.Calculators;
 using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -23,7 +24,22 @@ public sealed partial class ReportsInsightsService
                 o.SalePrice, o.EstimatedCost, o.PrintingCostPerPiece
             })
             .ToListAsync(cancellationToken);
-        if (orders.Count == 0)
+
+        // أوامر DTF مش أوامر تشغيل ولا أوامر طباعة، فالتقرير كان ناقصه قسم كامل — والربح يبان مضخّم.
+        // بنقراها من جداولها بنفس أعمدة الصف: مواد (الصرف الفعلي، وإلا التقديري) · عمالة ·
+        // مصاريف مباشرة (كهرباء وصيانة وماكينة وإيجار) · هالك.
+        var dtfOrders = await _db.DtfOrders.AsNoTracking()
+            .Where(o => !o.IsDeleted && o.OrderDate >= from && o.OrderDate <= to
+                        && o.Status != DtfStatus.Cancelled && o.Status != DtfStatus.Draft)
+            .OrderBy(o => o.OrderDate)
+            .Select(o => new
+            {
+                o.Id, o.OrderNumber, o.CustomerId, o.JobName, o.QtyRequired, o.QtyProduced,
+                o.SellingPriceTotal, o.EstimatedCostTotal
+            })
+            .ToListAsync(cancellationToken);
+
+        if (orders.Count == 0 && dtfOrders.Count == 0)
             return new OrderActualCostReport(from, to, Array.Empty<OrderActualCostRow>());
 
         // كل الاستعلامات بتوصل لنفس نطاق الأوامر بـjoin مش بقائمة مفاتيح: ٦٠ ألف أمر كانت
@@ -108,6 +124,67 @@ public sealed partial class ReportsInsightsService
                 delivered, RoundingPolicy.Money(material), RoundingPolicy.Money(labour), RoundingPolicy.Money(printing),
                 RoundingPolicy.Money(wasteCost), RoundingPolicy.Money(total), perPiece, estimated, order.SalePrice, margin,
                 incomplete));
+        }
+
+        if (dtfOrders.Count > 0)
+        {
+            var dtfScope = _db.DtfOrders.Where(o => !o.IsDeleted && o.OrderDate >= from && o.OrderDate <= to
+                                                    && o.Status != DtfStatus.Cancelled && o.Status != DtfStatus.Draft);
+
+            // أسماء العملاء بـjoin على نفس نطاق الأوامر — نفس قاعدة باقي الاستعلامات (مفيش قوائم مفاتيح).
+            var dtfCustomerRows = await (from o in dtfScope
+                                         join c in _db.Customers on o.CustomerId equals c.Id
+                                         select new { c.Id, c.Name })
+                .Distinct().ToListAsync(cancellationToken);
+            var dtfCustomers = dtfCustomerRows.GroupBy(x => x.Id)
+                .ToDictionary(g => g.Key, g => g.First().Name);
+
+            var dtfCostLines = await (from line in _db.DtfOrderCostLines
+                                      join o in dtfScope on line.OrderId equals o.Id
+                                      select new { line.OrderId, line.Category, line.Amount })
+                .ToListAsync(cancellationToken);
+
+            foreach (var order in dtfOrders)
+            {
+                var orderLines = dtfCostLines.Where(l => l.OrderId == order.Id).ToList();
+                decimal SumOf(params string[] categories)
+                {
+                    var set = categories.ToHashSet(StringComparer.Ordinal);
+                    return orderLines.Where(l => set.Contains(l.Category)).Sum(l => l.Amount);
+                }
+
+                // نفس قاعدة أرباح الأقسام: الصرف الفعلي لو موجود، وإلا التقديري.
+                var actualMaterials = SumOf(DtfCostCategory.MaterialIssue);
+                var estimatedMaterials = SumOf(DtfCostCategory.Materials);
+                var material = actualMaterials > 0m ? actualMaterials : estimatedMaterials;
+                var labour = SumOf(DtfCostCategory.Labour);
+                var directExpenses = SumOf(DtfCostCategory.Electricity, DtfCostCategory.Maintenance,
+                    DtfCostCategory.Machine, DtfCostCategory.Rent);
+                var wasteCost = SumOf(DtfCostCategory.Waste);
+
+                var total = material + labour + directExpenses + wasteCost;
+                var produced = order.QtyProduced > 0 ? order.QtyProduced : order.QtyRequired;
+                var perPiece = produced > 0 ? RoundingPolicy.Money(total / produced) : 0m;
+                var estimated = order.QtyRequired > 0
+                    ? RoundingPolicy.Money(order.EstimatedCostTotal / order.QtyRequired)
+                    : 0m;
+                var salePerPiece = produced > 0
+                    ? RoundingPolicy.Money(order.SellingPriceTotal / produced)
+                    : 0m;
+                var margin = salePerPiece > 0m
+                    ? RoundingPolicy.Percent((salePerPiece - perPiece) / salePerPiece * 100m)
+                    : 0m;
+
+                // من غير سند صرف فعلي، رقم المواد تقديري — والصف لازم يقول كده.
+                var incomplete = actualMaterials == 0m;
+
+                rows.Add(new OrderActualCostRow(order.OrderNumber,
+                    dtfCustomers.TryGetValue(order.CustomerId, out var dtfCustomer) ? dtfCustomer : "—",
+                    order.JobName, order.QtyRequired, order.QtyProduced,
+                    RoundingPolicy.Money(material), RoundingPolicy.Money(labour), RoundingPolicy.Money(directExpenses),
+                    RoundingPolicy.Money(wasteCost), RoundingPolicy.Money(total), perPiece, estimated, salePerPiece,
+                    margin, incomplete));
+            }
         }
 
         return new OrderActualCostReport(from, to, rows.OrderByDescending(r => r.VariancePct).ToList());
