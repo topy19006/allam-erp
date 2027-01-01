@@ -176,7 +176,7 @@ public sealed partial class ReportWasteViewModel : ReportPageViewModel
         {
             new ExportSection("الهالك لكل مرحلة", stageColumns, stageRows, new[]
             {
-                $"إجمالي الكمية {(_report.TotalQty).ToString("N0", CultureInfo.InvariantCulture)}", $"إجمالي القيمة {ArFormat.Number((_report.TotalValue), "N2")} ج.م"
+                $"إجمالي الكمية {QtyFormat.Value(_report.TotalQty)}", $"إجمالي القيمة {ArFormat.Number((_report.TotalValue), "N2")} ج.م"
             }),
             new ExportSection("أسباب الخسارة مرتبة", reasonColumns, reasonRows, Array.Empty<string>())
         };

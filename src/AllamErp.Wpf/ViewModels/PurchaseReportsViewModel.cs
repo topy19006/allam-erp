@@ -5,6 +5,7 @@ using AllamErp.Application.Services;
 using AllamErp.Infrastructure.Reporting;
 using AllamErp.Wpf.Services;
 using AllamErp.Wpf.Navigation;
+using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -205,8 +206,8 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
             CapNote = page.Note;
 
             Subtitle = "آخر سعر شراء لكل مورد لنفس الخامة — الفرق الموجب يعني المورد أغلى من أرخص عرض";
-            TotalLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
-            RowsLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
+            TotalLabel = QtyFormat.Value(page.Total);
+            RowsLabel = QtyFormat.Value(page.Total);
             CurrentLabel = "0.00";
             LateLabel = "0.00";
         }
@@ -233,8 +234,8 @@ public sealed partial class PurchaseReportsViewModel : ObservableObject
             Subtitle = "الأوامر اللي فات ميعاد توريدها، وعدد أيام التأخير، ومين مسؤول المتابعة";
             LateLabel = page.Items.Count(r => r.DaysLate > 0).ToString("N0", CultureInfo.InvariantCulture);
             TotalLabel = Num(page.Items.Sum(r => r.RemainingValue));
-            RowsLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
-            CurrentLabel = page.Total.ToString("N0", CultureInfo.InvariantCulture);
+            RowsLabel = QtyFormat.Value(page.Total);
+            CurrentLabel = QtyFormat.Value(page.Total);
         }
         else
         {

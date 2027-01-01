@@ -146,8 +146,8 @@ public sealed partial class SilkChangeLogViewModel : ObservableObject
 
         var approvalsTotal = await _silk.CountApprovalsAsync(null);
         ApprovalsTotal = approvalsTotal > Approvals.Count
-            ? $"{approvalsTotal.ToString("N0", CultureInfo.InvariantCulture)} (أول {Approvals.Count.ToString("N0", CultureInfo.InvariantCulture)})"
-            : approvalsTotal.ToString("N0", CultureInfo.InvariantCulture);
+            ? $"{QtyFormat.Value(approvalsTotal)} (أول {QtyFormat.Value(Approvals.Count)})"
+            : QtyFormat.Value(approvalsTotal);
 
         completed = true;
     }

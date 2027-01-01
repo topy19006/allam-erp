@@ -524,7 +524,7 @@ public sealed partial class AttendanceViewModel : ObservableObject
         HasPreview = PreviewRows.Count > 0;
         ImportSummaryLabel = _preview.DeviceProblem is not null
             ? _preview.DeviceProblem
-            : $"{(_preview.TotalLines).ToString("N0", CultureInfo.InvariantCulture)} بصمة · {(_preview.Ready).ToString("N0", CultureInfo.InvariantCulture)} جاهزة · " +
+            : $"{QtyFormat.Value((_preview.TotalLines))} بصمة · {QtyFormat.Value((_preview.Ready))} جاهزة · " +
               $"{(_preview.Skipped).ToString("N0", CultureInfo.InvariantCulture)} متخطية · {(_preview.Problems).ToString("N0", CultureInfo.InvariantCulture)} مشكلة";
     }
 

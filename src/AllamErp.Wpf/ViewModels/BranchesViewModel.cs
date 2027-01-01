@@ -3,6 +3,7 @@ using System.Globalization;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
 using AllamErp.Shared;
+using AllamErp.Wpf.Formatting;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.EntityFrameworkCore;
@@ -254,7 +255,7 @@ public sealed partial class BranchesViewModel : ObservableObject
         Report.Add(new BranchReportRow(company.Unassigned));
 
         TotalsLabel = $"إجمالي الشركة: مخزون {(company.TotalStockValue).ToString("N0", CultureInfo.InvariantCulture)} · خزائن {(company.TotalCashBalance).ToString("N0", CultureInfo.InvariantCulture)} · " +
-                      $"{(company.Branches.Count).ToString("N0", CultureInfo.InvariantCulture)} فرع";
+                      $"{QtyFormat.Value((company.Branches.Count))} فرع";
     }
 }
 
@@ -263,9 +264,9 @@ public sealed record BranchReportRow(BranchReport Report)
 {
     public string Name => Report.BranchName;
     public string Warehouses => Report.Warehouses.ToString("N0", CultureInfo.InvariantCulture);
-    public string CashBoxes => Report.CashBoxes.ToString("N0", CultureInfo.InvariantCulture);
+    public string CashBoxes => QtyFormat.Value(Report.CashBoxes);
     public string StockValue => Report.StockValue.ToString("N0", CultureInfo.InvariantCulture);
     public string CashBalance => Report.CashBalance.ToString("N0", CultureInfo.InvariantCulture);
-    public string Movements => Report.StockMovements.ToString("N0", CultureInfo.InvariantCulture);
+    public string Movements => QtyFormat.Value(Report.StockMovements);
     public string MovementValue => Report.MovementValue.ToString("N0", CultureInfo.InvariantCulture);
 }

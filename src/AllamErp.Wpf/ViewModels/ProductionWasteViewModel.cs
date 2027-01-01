@@ -160,7 +160,7 @@ public sealed partial class ProductionWasteViewModel : ObservableObject
 
         var totalQty = rows.Sum(r => r.Qty);
         var totalCost = rows.Sum(r => r.CostValue);
-        TotalQtyLabel = totalQty.ToString("N0", CultureInfo.InvariantCulture);
+        TotalQtyLabel = QtyFormat.Value(totalQty);
         TotalCostLabel = MoneyFormat.Amount(totalCost);
 
         var grouped = rows

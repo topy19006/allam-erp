@@ -246,11 +246,11 @@ public sealed partial class SilkScreenViewModel : ObservableObject
             // التبويبات بتعدّ من الاستعلام كله، والقايمة بتعرض صفحة واحدة — الفرق بيتكتب على الشاشة.
             BuildTabs(result);
             ListNote = result.Total > result.Rows.Count
-                ? $"عرض {result.Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {result.Total.ToString("N0", CultureInfo.InvariantCulture)}"
+                ? $"عرض {result.Rows.Count.ToString("N0", CultureInfo.InvariantCulture)} من {QtyFormat.Value(result.Total)}"
                 : string.Empty;
             Subtitle = result.TabCounts is { } counts && counts.TryGetValue("all", out var allCount)
                 ? allCount.ToString("N0", CultureInfo.InvariantCulture) + " أمر طباعة"
-                : result.Total.ToString("N0", CultureInfo.InvariantCulture) + " أمر طباعة";
+                : QtyFormat.Value(result.Total) + " أمر طباعة";
 
             var k = result.Kpis;
             KpiActive = k.ActiveJobs.ToString("N0", CultureInfo.InvariantCulture);
