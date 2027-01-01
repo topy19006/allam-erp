@@ -4306,28 +4306,6 @@ static void Collect(DependencyObject node, List<DependencyObject> into)
     var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(node);
     for (var i = 0; i < count; i++) Collect(System.Windows.Media.VisualTreeHelper.GetChild(node, i), into);
 }
-}
-
-/// <summary>
-/// بيسجّل أخطاء الـbinding اللي WPF بيبلّغ عنها وقت التشغيل — binding على مسار مش موجود
-/// بيسيب خانة فاضية في الشاشة من غير أي استثناء، فمن غير الليسنر ده العيب بيعدّي.
-/// </summary>
-internal sealed class BindingErrorListener : TraceListener
-{
-    private readonly List<string> _messages;
-
-    public BindingErrorListener(List<string> messages) => _messages = messages;
-
-    public override void Write(string? message)
-    {
-    }
-
-    public override void WriteLine(string? message)
-    {
-        if (string.IsNullOrWhiteSpace(message)) return;
-        if (_messages.Count < 200) _messages.Add(message.Trim());
-    }
-
     /// <summary>ديكشنريّات الثيم اللي App.xaml بيدمجها — بتتقري من الملف نفسه مش من قايمة مكتوبة بإيد.</summary>
     private static List<string> AppXamlThemeDictionaries()
     {
@@ -4456,4 +4434,27 @@ internal sealed class BindingErrorListener : TraceListener
             return null;
         }
     }
+
+}
+
+/// <summary>
+/// بيسجّل أخطاء الـbinding اللي WPF بيبلّغ عنها وقت التشغيل — binding على مسار مش موجود
+/// بيسيب خانة فاضية في الشاشة من غير أي استثناء، فمن غير الليسنر ده العيب بيعدّي.
+/// </summary>
+internal sealed class BindingErrorListener : TraceListener
+{
+    private readonly List<string> _messages;
+
+    public BindingErrorListener(List<string> messages) => _messages = messages;
+
+    public override void Write(string? message)
+    {
+    }
+
+    public override void WriteLine(string? message)
+    {
+        if (string.IsNullOrWhiteSpace(message)) return;
+        if (_messages.Count < 200) _messages.Add(message.Trim());
+    }
+
 }
