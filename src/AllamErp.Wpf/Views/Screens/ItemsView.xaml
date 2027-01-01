@@ -183,7 +183,8 @@
 
                     <!-- الجدول -->
                     <DataGrid Grid.Row="3" ItemsSource="{Binding Rows}" Margin="{StaticResource CardBodyMargin}"
-                              VerticalScrollBarVisibility="Auto" MaxHeight="430"
+                              VerticalScrollBarVisibility="Auto" MaxHeight="430" MinHeight="260"
+                              Visibility="{Binding HasRows, Converter={StaticResource BoolToVis}}"
                               AutomationProperties.Name="جدول أصناف المخزون">
                         <DataGrid.Columns>
                             <DataGridTemplateColumn MinWidth="124" Header="الكود" Width="1.1*">
@@ -293,6 +294,15 @@
                             </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
+
+                    <!-- مفيش صفوف: رسالة بتفرّق بين «مفيش أصناف لسه» و«فلتر مخبي النتايج» -->
+                    <ui:EmptyState Grid.Row="3" VerticalAlignment="Center" Margin="20,0,20,16"
+                                   Title="مفيش أصناف في المخازن لسه"
+                                   Hint="أول صنف بيتضاف من زر «صنف جديد» فوق — وبعدها الرصيد بيظهر هنا لكل مخزن."
+                                   Filtered="{Binding HasFilter}"
+                                   ActionText="{Binding ClearFilterText}"
+                                   ActionCommand="{Binding ClearAllFiltersCommand}"
+                                   Visibility="{Binding ShowEmpty, Converter={StaticResource BoolToVis}}" />
 
                     <!-- الفوتر: ترقيم الصفحات -->
                     <Border Grid.Row="4" Margin="{StaticResource CardBodyMargin}" Padding="20,12"
