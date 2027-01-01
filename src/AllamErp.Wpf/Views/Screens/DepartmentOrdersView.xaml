@@ -153,7 +153,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <StackPanel Grid.Row="0">
-                        <TextBlock Text="ربح الفترة" Style="{StaticResource KpiLabel}" />
+                        <TextBlock Text="{Binding ProfitLabel}" Style="{StaticResource KpiLabel}" />
                         <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                             <TextBlock Text="{Binding TotalProfit}" Style="{StaticResource KpiNumber}"
                                        Foreground="{DynamicResource PrimaryBrush}" />
@@ -420,7 +420,7 @@
                         <TextBlock Text="إيراد الفترة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding TotalRevenue}" Style="{StaticResource MoneyText}"
                                    Margin="8,0,24,0" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Text="ربح الفترة" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding ProfitLabel}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding TotalProfit}" Style="{StaticResource MoneyText}"
                                    Margin="8,0,24,0" FontWeight="SemiBold"
                                    Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" />
