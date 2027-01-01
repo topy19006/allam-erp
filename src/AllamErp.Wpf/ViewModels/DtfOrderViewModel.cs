@@ -57,13 +57,7 @@ public sealed partial class DtfOrderViewModel : ObservableObject
 {
     private readonly DtfService _dtf;
     private readonly SalesService _sales;
-
-    /// <summary>عامل في المرحلة الجاية: اسمه وسعر القطعة بتاعه فيها.</summary>
-    public sealed record DtfStageWorker(int Id, string Name, decimal Rate);
     private int? _orderId;
-
-    [ObservableProperty] private IReadOnlyList<DtfStageWorker> stageWorkers = Array.Empty<DtfStageWorker>();
-    [ObservableProperty] private DtfStageWorker? stageWorker;
     private int? _filmConsumableId;
 
     public DtfOrderViewModel(DtfService dtf, SalesService sales)
@@ -235,6 +229,13 @@ public sealed partial class DtfOrderViewModel : ObservableObject
         EndLoadVisual(completed);
     }
     }
+
+
+    /// <summary>عامل في المرحلة الجاية: اسمه وسعر القطعة بتاعه فيها.</summary>
+    public sealed record DtfStageWorker(int Id, string Name, decimal Rate);
+
+    [ObservableProperty] private IReadOnlyList<DtfStageWorker> stageWorkers = Array.Empty<DtfStageWorker>();
+    [ObservableProperty] private DtfStageWorker? stageWorker;
 
     /// <summary>
     /// عمال المرحلة الجاية بأسعارهم. الفشل مش بيمنع نقل المرحلة — بس بنقول للمستخدم
