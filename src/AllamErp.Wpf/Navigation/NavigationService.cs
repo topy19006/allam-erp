@@ -479,7 +479,10 @@ public sealed class NavigationService
         finally
         {
             watch.Stop();
-            monitor?.RecordScreen(key + " (كاش)", watch.Elapsed.TotalMilliseconds,
+            // اللافتة كانت «(كاش)» على إعادة تحميل كاملة: ReloadAsync بيقرا الداتا من جديد
+            // (٥٩ استعلام و~٣ ثواني للرئيسية في كل رجوع). الاسم لازم يقول اللي بيحصل فعلًا،
+            // وإلا التقرير بيقول «كاش» والكود بيعمل شغل كامل — نفس عيب العدّاد اللي بيبلّغ أرضية.
+            monitor?.RecordScreen(key + " (إعادة تحميل)", watch.Elapsed.TotalMilliseconds,
                 Math.Max(0, (monitor.QueryCount - queriesBefore)));
             trail?.Record($"إعادة تحميل {key}");
         }
