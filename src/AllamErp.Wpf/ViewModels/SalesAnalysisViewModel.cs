@@ -80,6 +80,15 @@ public sealed class SalesCustomerRowItem
     /// <summary>ترتيب العميل في القايمة (١،٢،٣…) ونصيبه من إجمالي المبيعات.</summary>
     public int Rank { get; set; }
     public double SharePct { get; set; }
+
+    /// <summary>
+    /// مساهمة العميل في إجمالي المبيعات كنص. العمود اللي اسمه «النسبة» كان مربوط بـ<c>PctLabel</c>
+    /// اللي هي **هامش الربح** — فالأربع صفوف طلعوا ٦٠٫٢٪ ومجموعهم ٢٤٠٫٨٪، والكابشن فوق الجدول
+    /// بيقول إنها مساهمة (لازم تجمع ١٠٠٪). الهامش فضل في <c>PctLabel</c> وعمود باسمه.
+    /// </summary>
+    public string ShareLabel => SharePct <= 0d
+        ? "—"
+        : ArFormat.Percent((decimal)SharePct, "0.#") ;
     public string RankLabel => Rank.ToString(CultureInfo.InvariantCulture);
     public string Initial => string.IsNullOrWhiteSpace(Name) ? "?" : Name.Trim()[..1];
 
