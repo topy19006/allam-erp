@@ -1,6 +1,8 @@
 using System.Reflection;
 using AllamErp.Application.Abstractions;
 using AllamErp.Application.Services;
+using AllamErp.Domain.Calculators;
+using AllamErp.Domain.Common;
 using AllamErp.Domain.Entities;
 using AllamErp.Infrastructure;
 using AllamErp.Infrastructure.Persistence;
@@ -237,7 +239,13 @@ public sealed class DtfDepartmentTests : IDisposable
 
         var order = await Db().DtfOrders.FirstAsync(o => o.Id == orderId);
         order.ActualMaterialsCost.Should().Be(logged.Value.IssuedCost);
-        order.EstimatedCostTotal.Should().Be(costBefore + logged.Value.IssuedCost);
+        // الصرف الفعلي بدل تقدير الخامات مش فوقه: إجمالي الأمر = مجموع سطوره، وبنود الخامات
+        // التقديرية بتتصفّر. قبل كده كان الفحص بيتوقع تقدير + فعلي مع بعض (خامات محسوبة مرتين).
+        var linesAfter = await Db().DtfOrderCostLines.AsNoTracking().Where(l => l.OrderId == orderId).ToListAsync();
+        order.EstimatedCostTotal.Should().Be(RoundingPolicy.Money(linesAfter.Sum(l => l.Amount)));
+        linesAfter.Where(l => DtfCostCategory.Materials.Contains(l.Category))
+            .Should().OnlyContain(l => l.Amount == 0m);
+        order.EstimatedCostTotal.Should().BeLessThan(costBefore + logged.Value.IssuedCost);
         (await Db().DtfOrderCostLines.CountAsync(l => l.OrderId == orderId && l.Category == "material_issue"))
             .Should().Be(1);
 
