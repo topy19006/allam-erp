@@ -198,11 +198,17 @@ public sealed partial class PurchasesQueryService
                 .ToDictionaryAsync(x => x.EntryId, x => x.Amount, cancellationToken);
 
         var rows = new List<SupplierStatementRow>();
+        // الالتزامات بتتجمّع للسن بتاريع الاستحقاق، مش تاريخ المستند.
+        var charges = new List<(DateOnly Date, DateOnly Due, decimal Amount)>();
         foreach (var order in orders)
             rows.Add(new SupplierStatementRow(order.OrderDate, order.PoNumber, "أمر شراء", 0m, 0m, 0m));
         foreach (var receipt in receipts)
+        {
             rows.Add(new SupplierStatementRow(receipt.ReceiptDate, receipt.ReceiptNumber, "استلام خامات", 0m,
                 RoundingPolicy.Money(receipt.Value), 0m));
+            // الاستلام مالوش شروط سداد مسجّلة، فسنه من تاريخه.
+            charges.Add((receipt.ReceiptDate, receipt.ReceiptDate, RoundingPolicy.Money(receipt.Value)));
+        }
         // الفاتورة بتسوّي استلامات بالترتيب: اللي بيغطيه الاستلام مش بيتحسب تاني،
         // والباقي (فرق السعر) هو اللي بيتحسب. فاتورة من غير قيد مطابقة = الاستلام غطّاها بالكامل.
         var unallocatedReceipts = RoundingPolicy.Money(receipts.Sum(r => r.Value));
@@ -221,6 +227,10 @@ public sealed partial class PurchasesQueryService
                 : "فاتورة مورد";
             rows.Add(new SupplierStatementRow(bill.BillDate, bill.BillNumber, kind, 0m,
                 RoundingPolicy.Money(variance), 0m));
+            // السن من تاريخ الاستحقاق: فاتورة مستحقة النهاردة مش «متأخرة ٤٠ يوم» لأنها اتعملت
+            // من ٤٠ يوم. ده نفس أساس الشاشة القديمة وSupplierPayablesLedger.
+            if (variance > 0m)
+                charges.Add((bill.BillDate, bill.DueDate ?? bill.BillDate, RoundingPolicy.Money(variance)));
         }
         foreach (var payment in payments)
             rows.Add(new SupplierStatementRow(payment.VoucherDate, payment.VoucherNumber, "سداد", payment.Amount, 0m, 0m));
@@ -240,7 +250,6 @@ public sealed partial class PurchasesQueryService
         // الأعمار بتتحسب على نفس سطور الكشف: كل استلام وكل فرق سعر، والسداد والمرتجعات
         // بتقفل الأقدم الأول (FIFO). قبل كده كانت بتتحسب على الفواتير المفتوحة بس،
         // فاستلام من غير فاتورة كان بيدخل الرصيد ويطلع من الأعمار.
-        var credits = ordered.Where(r => r.Credit > 0m).OrderBy(r => r.Date).ToList();
         // فرق سعر سالب (فاتورة أقل من الاستلام) بيقلّل المستحق زي السداد بالظبط.
         var remainingDebits = RoundingPolicy.Money(
             ordered.Where(r => r.Debit > 0m).Sum(r => r.Debit)
@@ -249,13 +258,13 @@ public sealed partial class PurchasesQueryService
         var days30 = 0m;
         var days60 = 0m;
         var days90 = 0m;
-        foreach (var credit in credits)
+        foreach (var charge in charges.OrderBy(c => c.Date))
         {
-            var consumed = Math.Min(credit.Credit, remainingDebits);
+            var consumed = Math.Min(charge.Amount, remainingDebits);
             remainingDebits = RoundingPolicy.Money(remainingDebits - consumed);
-            var open = RoundingPolicy.Money(credit.Credit - consumed);
+            var open = RoundingPolicy.Money(charge.Amount - consumed);
             if (open <= 0m) continue;
-            var age = today.DayNumber - credit.Date.DayNumber;
+            var age = today.DayNumber - charge.Due.DayNumber;
             if (age <= 0) current += open;
             else if (age <= 30) days30 += open;
             else if (age <= 60) days60 += open;

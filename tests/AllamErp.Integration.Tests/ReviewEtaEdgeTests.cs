@@ -148,9 +148,15 @@ public sealed class ReviewEtaEdgeTests : IDisposable
         foreach (var p in result.Problems.Take(8)) _output.WriteLine($"R15 prepare problem: {p}");
 
         // المسجّل للمراجعة: لو المستند اتبني ببيانات ناقصة من غير ما يشتكي، ده خطر امتثال.
-        (built is null || built.Outcome.Ok).Should().BeFalse(
+        // السبب بيتقال في بناء المستند نفسه — هناك بيانات العميل معروفة. التحضير بيقف
+        // الأول على إعداد المُصدر (RIN مش مسجل في التست ده)، فمش مكان الرسالة دي.
+        built.Should().NotBeNull("الفاتورة موجودة — لازم يبني مستند ويرجّع أسبابه");
+        built!.Outcome.Ok.Should().BeFalse(
             "عميل من غير رقم تسجيل ضريبي لازم يوقف المستند بسبب واضح، مش يطلع مستند ناقص");
-        result.Ok.Should().BeFalse();
-        result.Problems.Should().Contain(x => x.Contains("رقم تسجيل ضريبي"));
+        built.Outcome.Problems.Should().Contain(x => x.Contains("رقم تسجيل ضريبي"),
+            "السبب لازم يسمّي رقم التسجيل الضريبي للعميل، مش سبب عام");
+
+        result.Ok.Should().BeFalse("التحضير بيقف كمان");
+        result.Problems.Should().NotBeEmpty();
     }
 }
