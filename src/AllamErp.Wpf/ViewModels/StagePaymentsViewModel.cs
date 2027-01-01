@@ -196,7 +196,10 @@ public sealed partial class StagePaymentsViewModel : ObservableObject
         var paidTotal = Math.Min(received, value);
         PaidRatio = value <= 0m ? 0d : (double)(paidTotal / value);
         HasPayments = PaidRatio > 0d;
-        PaidPercentLabel = value <= 0m ? ArFormat.Percent(0m, "0") : ArFormat.Percent(Math.Round(100m * paidTotal / value), "0");
+        // مفيش مستحق = مفيش نسبة. «تم تحصيل ٠٪» بتتقري «محصلش حاجة من اللي عليه»، والحقيقة مفيش عليه حاجة.
+        PaidPercentLabel = value <= 0m
+            ? MoneyFormat.Placeholder
+            : ArFormat.Percent(Math.Round(100m * paidTotal / value), "0");
         DueLabel = Money(value);
         completed = true;
     }
